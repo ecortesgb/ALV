@@ -95,7 +95,10 @@ if (nueva) {
   for (const f of ["roles.sql", "esquema.sql", "datos.sql"]) correr("docker", ["cp", join(COPIA, f), `${CONTENEDOR}:/tmp/${f}`]);
   const psql = (...a) => correr("docker", ["exec", CONTENEDOR, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=0", ...a]);
   psql("-f", "/tmp/roles.sql");
-  psql("--single-transaction", "-v", "ON_ERROR_STOP=1", "-f", "/tmp/esquema.sql", "-c", "SET session_replication_role = replica", "-f", "/tmp/datos.sql");
+  // Sin parar en errores: la copia local puede no tener alguna tabla interna de auth o storage que producción sí tiene
+  // (otra versión); esa tabla se salta y lo demás se carga. Los errores se ven en pantalla.
+  psql("-f", "/tmp/esquema.sql");
+  psql("-c", "SET session_replication_role = replica", "-f", "/tmp/datos.sql");
   // Que el API vea las tablas y funciones nuevas.
   psql("-c", "NOTIFY pgrst, 'reload schema'");
 }
