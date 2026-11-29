@@ -851,7 +851,7 @@ function mesaRisa(e: EstadoPartida, r: JuegoRisa, carta: Carta | undefined, turn
     const quien = turnoDe ?? adminFisico(e);
     return { privado: { [quien]: { secreto: carta.texto } }, carta: { id: carta.id, texto: `${r.etiqueta} secreta`, tipo: "tapada" } };
   }
-  const respuesta = r.muestra === "mitad" ? carta.opcionB : r.muestra === "reves" ? carta.texto : undefined;
+  const respuesta = r.muestra === "mitad" || r.muestra === "prohibida" ? carta.opcionB : r.muestra === "reves" ? carta.texto : undefined;
   return {
     privado: respuesta ? { [adminFisico(e)]: { respuesta } } : {},
     carta: { id: carta.id, texto: carta.texto, tipo: carta.descripcion ?? (carta.prohibidas?.length ? carta.prohibidas.join("|") : "") },

@@ -14,6 +14,16 @@ describe("pantalla de carga", () => {
     expect(t[0]).toMatchObject({ titulo: "Quién pregunta", imagen: "juegos/verdad-reto.webp" });
     expect(t[4]!.consejo).toBeTruthy();
   });
+  it("los juegos de risa muestran sus propias reglas, no el texto genérico del juego físico", () => {
+    for (const id of ["no-te-rias", "palabra-prohibida", "pinzas"]) {
+      const t = tarjetasCarga({ juegoId: id });
+      expect(t[0]!.titulo, id).not.toBe("Cómo se juega");
+      expect(t.map(x => x.texto).join(" "), id).not.toMatch(/Retos en persona/);
+      expect(t.some(x => x.titulo === "Castigo"), id).toBe(true);
+      expect(t[t.length - 1]!.consejo, id).toBeTruthy();
+    }
+    expect(tarjetasCarga({ juegoId: "no-te-rias" })[1]!.texto).toMatch(/remate/);
+  });
   it("por equipos, el consejo dice cómo se suma", () => {
     expect(tarjetasCarga({ juegoId: "mas-probable", modalidad: "equipos" })[0]!.consejo).toMatch(/equipo/);
   });

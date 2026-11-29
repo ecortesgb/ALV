@@ -10,6 +10,7 @@ import type { FiguraV2 } from "../../content/personaje";
 import { rarezaPersonaje } from "../../content/personajesTienda";
 import { cargarPersonajesTienda, useTienda } from "../../servicios/tienda";
 import { useSesion } from "../../app/sesion";
+import { esFiesta } from "../../servicios/fiesta";
 
 // El taller pesa: se baja solo al abrirlo (igual que «Mi personaje»).
 const TallerTrajes = lazy(() => import("../../personajes/MiPersonaje").then(m => ({ default: m.TallerTrajes })));
@@ -20,7 +21,9 @@ export function usePuedeUsar(propio: boolean): (id: string) => boolean {
   const { uid } = useSesion();
   const { demo, catalogoPersonajes, personajes } = useTienda();
   useEffect(() => { void cargarPersonajesTienda(); }, [uid]);
-  return (id: string) => rarezaPersonaje(id) === "comun" || (propio && personajes.has(id)) || (!demo && !catalogoPersonajes?.some(c => c.id === id));
+  // Modo Fiesta (laptop): todos los personajes desbloqueados para todas las cuentas (tools/fiesta/todos-personajes.sql),
+  // también al elegirle el traje a otro jugador desde el lobby (Elías, 28 nov).
+  return (id: string) => esFiesta || rarezaPersonaje(id) === "comun" || (propio && personajes.has(id)) || (!demo && !catalogoPersonajes?.some(c => c.id === id));
 }
 
 function Espera({ texto, children }: { texto: string; children?: ReactNode }) {

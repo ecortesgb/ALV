@@ -6,6 +6,8 @@ import type { DefinicionJuego, Eje, Escenario, Lugar, MecanicaId, NivelEje, Secc
 export const EJE_DE_MAZO: Record<string, Eje> = {
   "verdad": "temperatura", "yo-nunca": "temperatura", "mas-probable": "temperatura", "que-prefieres": "temperatura", "conoces": "temperatura",
   "reto": "voltaje", "reto-escenario": "voltaje",
+  // No te rías: Frío absurdos, Caliente sarcásticos, Extremo doble sentido.
+  "risa-no-te-rias": "temperatura",
   // Castigos sin eje: son el precio de no cumplir y salen en cualquier nivel (si no, en Sobrecarga la ruleta se queda sin cartas).
 };
 
@@ -144,6 +146,10 @@ export const JUEGOS: DefinicionJuego[] = [
     mecanicas: ["temporizador", "duelo"], motor: "fisico", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "risa-pasala" },
   { id: "el-mantel", seccion: "gdlv", nombre: "El mantel", descripcion: "Jala el mantel sin tirar los vasos.",
     mecanicas: ["turnos"], motor: "fisico", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "risa-el-mantel" },
+  { id: "palabra-prohibida", seccion: "gdlv", nombre: "Palabra prohibida", descripcion: "Platiquen de una saga sin decir su palabra prohibida. Solo el administrador la sabe.",
+    mecanicas: ["temporizador"], motor: "fisico", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "risa-palabra-prohibida" },
+  { id: "no-te-rias", seccion: "gdlv", nombre: "No te rías", descripcion: "Cuenta chistes: el que se ría, pierde. Absurdos, sarcásticos o de doble sentido según la Temperatura.",
+    mecanicas: ["turnos"], motor: "fisico", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "risa-no-te-rias" },
   { id: "lista", seccion: "pvt", nombre: "Lista relámpago", sigla: "LOL", descripcion: "30 segundos por persona. Gana quien diga más.",
     mecanicas: ["temporizador", "turnos"], motor: "conteo", segundos: 30, minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "lista" },
   { id: "reloj", seccion: "pvt", nombre: "El reloj", descripcion: "Manecilla corta pregunta, manecilla larga responde.",

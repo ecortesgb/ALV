@@ -6,7 +6,7 @@ const base = JSON.parse(fs.readFileSync(new URL("../src/content/packs/base.json"
 // Copia de EJE_DE_MAZO de src/content/catalogo.ts (una prueba revisa que sean iguales).
 const EJE = {
   verdad: "temperatura", "yo-nunca": "temperatura", "mas-probable": "temperatura", "que-prefieres": "temperatura", conoces: "temperatura",
-  reto: "voltaje", "reto-escenario": "voltaje",
+  reto: "voltaje", "reto-escenario": "voltaje", "risa-no-te-rias": "temperatura",
 };
 const NOMBRE = { temperatura: ["Frío", "Caliente", "Extremo"], voltaje: ["Bajo voltaje", "Alto voltaje", "Sobrecarga"] };
 

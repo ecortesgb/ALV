@@ -40,5 +40,5 @@ export const EMOJI_JUEGO: Record<string, string> = {
   ruleta: "🎡", "dados-hot": "🎲", fisico: "💪",
   pinzas: "📎", "sin-decirla": "🤐", "ni-si-ni-no": "🙅", "para-el-reloj": "⏱️", "dame-tres": "3️⃣", "al-reves": "🔄", "termina-frase": "💬",
   "al-contrario": "🙃", chisme: "👂", "rima-o-paga": "🎤", "retrato-hablado": "✏️", "el-taxi": "🚕", sombras: "🔦", "sopla-y-tira": "🥤",
-  pasala: "💧", "el-mantel": "🍽️",
+  pasala: "💧", "el-mantel": "🍽️", "palabra-prohibida": "🚫", "no-te-rias": "😐",
 };

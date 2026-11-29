@@ -111,6 +111,14 @@ export function tarjetasCarga(o: { juegoId: string; modalidad?: Modalidad; herra
     const propias = PROPIAS[j.id]!.map((l, i, xs) => ({ ...l, grupo: "juego" as const, imagen: ARTE_JUEGOS[j.id], ...(i === xs.length - 1 ? { consejo: mod === "individual" ? r.gana : ganaGrupo(mod, j.motor ?? "") } : {}) }));
     return [...propias, ...tarjetasInicio({ ...o, explicar: false })];
   }
+  // Juegos de risa de ALV FÍSICO: sus pasos, material, puntos y castigo, no el texto genérico del motor físico (Elías, 29 nov).
+  const risa = laminasRisa(j.id);
+  if (risa) {
+    const consejo = mod === "individual" ? r.gana : ganaGrupo(mod, j.motor ?? "");
+    const ts = risa.map((l, i, xs) => ({ ...l, ...(i === 0 ? { titulo: j.nombre } : {}), grupo: "juego" as const, imagen: ARTE_JUEGOS[j.id],
+      ...(i === xs.length - 1 ? { consejo } : {}) }));
+    return [...ts, ...tarjetasInicio({ ...o, explicar: false })];
+  }
   const juego: Tarjeta = { grupo: "juego", titulo: j.nombre, texto: r.objetivo, consejo: mod === "individual" ? r.gana : ganaGrupo(mod, j.motor), icono: "🎯", imagen: ARTE_JUEGOS[j.id] };
   return [juego, ...tarjetasInicio({ ...o, explicar: false })];
 }

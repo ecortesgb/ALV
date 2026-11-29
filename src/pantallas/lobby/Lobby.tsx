@@ -8,7 +8,8 @@ import { ir } from "../../app/rutas";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
 import { DatosAcceso, ElegirComoAgregar, EntrarCuenta } from "./AgregarEnAparato";
-import { abrirEspejo, crearPersonajeRapido, entrarCuentaEnAparato, type Espejo, type PersonajeRapido } from "../../servicios/aparato";
+import { abrirEspejo, crearPersonajeRapido, entrarCuentaEnAparato, sostenidos, traerGrupoFiesta, type Espejo, type PersonajeRapido } from "../../servicios/aparato";
+import { esFiesta } from "../../servicios/fiesta";
 import { hayNube } from "../../servicios/cliente";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { BotonCast } from "./Cast";
@@ -81,6 +82,14 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   const [creando, setCreando] = useState(false), [errorRapido, setErrorRapido] = useState<string | null>(null);
   // La sala espejo se abre en cuanto el anfitrión entra a su lobby local, así también él gana sus puntos.
   useEffect(() => { if (local && soyAnfitrion) void asegurarEspejo(sala); }, [local, soyAnfitrion, sala]);
+  // Modo Fiesta (Elías, 28 nov): cada lobby en línea que abre el anfitrión empieza con el grupo fijo de la laptop. Una sola
+  // vez por sala (si saca a alguien, no vuelve al recargar).
+  useEffect(() => {
+    if (!esFiesta || local || !soyAnfitrion || !hayNube) return;
+    const marca = "alv-grupo-" + sala.id;
+    try { if (sessionStorage.getItem(marca)) return; sessionStorage.setItem(marca, "1"); } catch { return; }
+    void traerGrupoFiesta({ id: sala.id, codigo: sala.codigo }, miembros.map(m => m.id)).then(n => { if (n) { aviso(`Entraron ${n} jugadores del grupo.`); refrescar(); } });
+  }, [local, soyAnfitrion, sala.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [verResultados, setVerResultados] = useState(true);
   // En línea: «Cambiar figura» abre tus figuras guardadas en un aviso de caja de bloques (igual que en Local, Elías 26 nov).
   const [verFiguras, setVerFiguras] = useState(false);
@@ -108,6 +117,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
       <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Quitar a ${m.nombre}`} title="Quitar"><img src={ico("ico-sacar")} alt="" /></button>
     </span> :
     <span className="lb-redondos">
+      {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
+      {sostenidos.de(sala.id).includes(m.id) && <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img src={ico("ico-cambiar-figura")} alt="" /></button>}
       <button type="button" className={"lb-redondo" + (m.listo ? " activo" : "")} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><img src={ico("ico-dar-listo")} alt="" /></button>
       <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><img src={ico("ico-sacar")} alt="" /></button>
     </span>
@@ -138,10 +149,19 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
-    ? <button type="button" className="lb-agregar" onClick={() => setEditar(agregaEnLinea ? { tipo: "rapido" } : hayNube ? { tipo: "elegir" } : { tipo: "nuevo" })}><b><span>＋</span>Agregar jugador</b></button> : null) : undefined;
+    ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube ? { tipo: "elegir" } : { tipo: "nuevo" })}><b><span>＋</span>Agregar jugador</b></button> : null) : undefined;
   const guardarPersonaje = (d: DatosPersonaje) => {
     if (editar?.tipo === "nuevo") { if (!modoLocal.agregar(sala, d)) aviso("No se pudo agregar (máximo 8)."); }
-    else if (editar?.tipo === "figura") modoLocal.figura(sala, editar.m.id, d.figura);
+    else if (editar?.tipo === "figura") {
+      const m = editar.m;
+      if (local) modoLocal.figura(sala, m.id, d.figura);
+      // Una cuenta que juega en este aparato (personaje rápido o cuenta que entró aquí): la figura también se guarda en su
+      // cuenta, así la ven la TV, la sala en línea y su HUB. En Local la sesión está registrada con la sala espejo.
+      const salaSost = local ? modoLocal.espejo(sala)?.id : sala.id;
+      if (hayNube && salaSost && sostenidos.de(salaSost).includes(m.id)) {
+        void sostenidos.cambiarFigura(m.id, d.figura).then(ok => { if (!ok) aviso(`No se pudo guardar la figura de ${m.nombre}.`); refrescar(); });
+      } else if (!local) aviso(`La figura de ${m.nombre} solo se puede cambiar desde su cuenta.`);
+    }
     setEditar(null); refrescar();
   };
   const crearRapido = async (d: DatosPersonaje) => {
@@ -160,12 +180,17 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     setEditar(null); setAcceso(r); refrescar();
   };
   const entrarConCuenta = async (usuario: string, clave: string): Promise<string | null> => {
-    const espejo = await asegurarEspejo(sala);
+    // En línea (Elías, 28 nov: «mi celular es las herramientas y se lo paso»): la cuenta entra directo a esta sala y juega en
+    // este celular como un personaje rápido. En Local entra a la sala espejo.
+    const espejo = local ? await asegurarEspejo(sala) : { id: sala.id, codigo: sala.codigo };
     if (!espejo) return "No se pudo conectar con el servidor. Intenta otra vez.";
     // Su sesión se queda en esta pestaña mientras dura el lobby: así usa sus comodines en su turno (Maestro v1.72).
     const r = await entrarCuentaEnAparato(usuario, clave, espejo, miembros.map(m => m.id), true);
     if (typeof r === "string") return r;
-    if (!modoLocal.agregarCuenta(sala, { ...r, cuenta: "registrada" })) return "El lobby está lleno (8).";
+    if (!local) {
+      const c = sostenidos.cliente(r.id);
+      if (c) try { await c.rpc("marcar_en_sala", { p_evento: sala.id, p_listo: true, p_gesto: null, p_a: null }); } catch { /* el anfitrión le da listo */ }
+    } else if (!modoLocal.agregarCuenta(sala, { ...r, cuenta: "registrada" })) return "El lobby está lleno (8).";
     setEditar(null); refrescar(); aviso(`${r.nombre} entró con su cuenta.`);
     return null;
   };

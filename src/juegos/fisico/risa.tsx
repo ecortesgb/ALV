@@ -57,6 +57,9 @@ export function CartaRisa({ v, r, mio, grande }: { v: Publico; r: JuegoRisa; mio
     cuerpo = <><b className="fi-reto-t ri-reves">{alReves(c.texto)}</b>{abierto && <p className="ri-resp">Respuesta: {abierto}</p>}</>;
   } else if (r.muestra === "mitad") {
     cuerpo = <><b className="fi-reto-t">{c.texto}</b>{abierto && <p className="ri-resp">…{abierto}</p>}</>;
+  } else if (r.muestra === "prohibida") {
+    cuerpo = <><b className="fi-reto-t">{c.texto}</b>
+      <p className={abierto ? "ri-resp" : "ri-oculta"}>{abierto ? `Palabra prohibida: ${abierto}` : "🤫 Hay una palabra prohibida. ¡No la digan!"}</p></>;
   } else if (r.muestra === "reloj") {
     cuerpo = <><b className="fi-reto-t ri-objetivo">{c.texto}</b><p>Paren su cronómetro en exactamente este tiempo, con los ojos cerrados.</p></>;
   } else if (r.lista) {
@@ -71,6 +74,7 @@ export function CartaRisa({ v, r, mio, grande }: { v: Publico; r: JuegoRisa; mio
       {cuerpo}
       {/* Solo el administrador ve la respuesta antes de destaparla. */}
       {!abierto && mio?.respuesta && r.muestra === "mitad" && <p className="ri-solo-tu">Respuesta (solo tú): {mio.respuesta}</p>}
+      {!abierto && mio?.respuesta && r.muestra === "prohibida" && <p className="ri-solo-tu">Palabra prohibida (solo tú): <b>{mio.respuesta}</b></p>}
     </div>
   );
 }
@@ -129,7 +133,7 @@ export function RisaCelular({ v, r, yo, mio, soyAdmin, mandar }: { v: Publico; r
   const enviar = (valor: unknown) => void mandar("contestar", { valor });
   const miTurno = !!r.turno && v.turnoDe === yo;
   const manda = soyAdmin || miTurno;
-  const oculto = r.muestra === "tapada" || r.muestra === "mitad" || r.muestra === "reves";
+  const oculto = r.muestra === "tapada" || r.muestra === "mitad" || r.muestra === "reves" || r.muestra === "prohibida";
   const siguiente = r.muestra === "reloj" ? null : r.turno && r.segundos <= 10 ? "Siguiente (otra vez 5 s)" : `Siguiente ${r.etiqueta.toLowerCase()}`;
   return (
     <div className="a-pila ri-cel">

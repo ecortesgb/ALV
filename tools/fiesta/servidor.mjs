@@ -115,9 +115,39 @@ function reenviarSupabase(req, res) {
   req.pipe(destino);
 }
 
+// Grupo fijo de la fiesta (Elías, 28 nov: «cada vez que se abra un lobby salgan las 7 cuentas y la mía»). Las cuentas y sus
+// contraseñas viven en un archivo de la laptop, fuera del repo (por omisión ..\fiesta-cuentas-locales.txt, filas
+// «Nombre<TAB>UsuarioN<TAB>contraseña»; otro: --grupo "ruta"). Solo un administrador con sesión las pide; el servidor entra
+// con cada una y le da sus sesiones al anfitrión (las contraseñas nunca salen de la laptop).
+const iG = argumentos.indexOf("--grupo");
+const GRUPO = iG >= 0 && argumentos[iG + 1] ? argumentos[iG + 1] : join(RAIZ, "..", "fiesta-cuentas-locales.txt");
+const SB_URL = `http://${SUPABASE.host}:${SUPABASE.port}`;
+function leerGrupo() {
+  try {
+    return readFileSync(GRUPO, "utf8").split(/\r?\n/).map(l => l.split("\t")).filter(c => c.length >= 3 && /^usuario\d{1,6}$/i.test(c[1].trim()) && c[2].trim().length >= 8)
+      .map(c => ({ nombre: c[0].trim(), nick: c[1].trim().toLowerCase(), clave: c[2].trim() })).slice(0, 7);
+  } catch { return []; }
+}
+async function grupo(req, res) {
+  const token = /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1], llave = String(req.headers.apikey ?? "");
+  if (!token || !llave.startsWith("sb_publishable_")) return json(res, 401, { ok: false });
+  const admin = await fetch(`${SB_URL}/rest/v1/rpc/soy_admin`, { method: "POST", headers: { apikey: llave, authorization: `Bearer ${token}`, "content-type": "application/json" }, body: "{}" })
+    .then(r => (r.ok ? r.json() : false)).catch(() => false);
+  if (admin !== true) return json(res, 403, { ok: false });
+  const cuentas = [];
+  for (const g of leerGrupo()) {
+    const r = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: llave, "content-type": "application/json" },
+      body: JSON.stringify({ email: `${g.nick}@jugadores.alv.invalid`, password: g.clave }) }).then(x => (x.ok ? x.json() : null)).catch(() => null);
+    if (r?.access_token && r?.refresh_token && r?.user?.id) cuentas.push({ id: r.user.id, nombre: g.nombre, access_token: r.access_token, refresh_token: r.refresh_token });
+    else console.error("Grupo: no entró", g.nick);
+  }
+  json(res, 200, { ok: true, cuentas });
+}
+
 const servidor = createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://fiesta");
   if (url.pathname === PREFIJO_SB || url.pathname.startsWith(PREFIJO_SB + "/")) return reenviarSupabase(req, res);
+  if (url.pathname === "/fiesta/grupo" && req.method === "POST") return void grupo(req, res).catch(() => { if (!res.headersSent) json(res, 500, { ok: false }); });
   try {
     if (url.pathname === "/fiesta/eventos" && req.method === "GET") {
       res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", connection: "keep-alive" });

@@ -137,6 +137,42 @@ export async function crearPersonajeRapido(apodo: string, figura: FiguraV2 | nul
   return "No se pudo crear el personaje. Intenta otra vez.";
 }
 
+/**
+ * Modo Fiesta: mete al lobby el grupo fijo de la laptop (tools/fiesta/servidor.mjs, /fiesta/grupo; Elías, 28 nov). Cada
+ * cuenta entra con su propia sesión, queda lista y este aparato juega por ella (como un personaje rápido). Devuelve
+ * cuántas entraron. Solo funciona con la sesión de un administrador.
+ */
+export async function traerGrupoFiesta(sala: Espejo, yaDentro: string[]): Promise<number> {
+  if (!cliente) return 0;
+  const llave = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
+  const token = (await cliente.auth.getSession()).data.session?.access_token;
+  if (!token || !llave) return 0;
+  let cuentas: { id: string; nombre: string; access_token: string; refresh_token: string }[] = [];
+  try {
+    const r = await fetch(`${location.origin}/fiesta/grupo`, { method: "POST", headers: { authorization: `Bearer ${token}`, apikey: llave } });
+    if (!r.ok) return 0;
+    const d = await r.json() as { cuentas?: typeof cuentas };
+    cuentas = Array.isArray(d.cuentas) ? d.cuentas : [];
+  } catch (e) { log("grupo fiesta", e); return 0; }
+  let n = 0;
+  for (const g of cuentas) {
+    if (yaDentro.includes(g.id) || typeof g.access_token !== "string" || typeof g.refresh_token !== "string") continue;
+    const claveSesion = `alv-sost-grupo-${g.id.slice(0, 8)}-${Math.random().toString(36).slice(2, 8)}`;
+    const c = clienteSostenido(claveSesion);
+    if (!c) return n;
+    try {
+      const s = await c.auth.setSession({ access_token: g.access_token, refresh_token: g.refresh_token });
+      if (s.error) { log("grupo sesión", s.error); continue; }
+      const u = await c.rpc("unirse_evento", { p_codigo: sala.codigo });
+      if (u.error) { log("grupo unirse", u.error); try { await c.auth.signOut({ scope: "local" }); } catch { /* nada */ } if (/llena/.test(u.error.message)) break; continue; }
+      sostenidos.registrar(sala.id, g.id, claveSesion, c);
+      try { await c.rpc("marcar_en_sala", { p_evento: sala.id, p_listo: true, p_gesto: null, p_a: null }); } catch { /* el anfitrión le da listo */ }
+      n++;
+    } catch (e) { log("grupo fiesta", e); }
+  }
+  return n;
+}
+
 /** El siguiente UsuarioN libre. Sin la 057 (pantalla de acceso, sin sesión) no se puede preguntar: se usa un número al azar. */
 async function numeroLibre(): Promise<number> {
   try {
@@ -223,6 +259,26 @@ export const sostenidos = {
   },
   /** Se cerró la sala: suelta a todos. */
   async soltarTodos() { for (const id of (leerRegistro()?.jugadores ?? []).map(j => j.id)) await sostenidos.soltar(id); guardarRegistro(null); },
+  /**
+   * El anfitrión le cambia la figura a un personaje que juega en su aparato (Elías, 28 nov: «jugar solo con mi compu y
+   * cambiarles ahí los personajes»). Se guarda en la cápsula activa de SU cuenta, con su sesión. false si no se pudo.
+   */
+  async cambiarFigura(id: string, figura: FiguraV2 | null): Promise<boolean> {
+    const c = sostenidos.cliente(id);
+    if (!c || !figura) return false;
+    const h = haciaBase(figura);
+    if (h.tipo !== "subir") return false;
+    try {
+      const act = await c.from("figuras_jugador").select("capsula, nombre").eq("jugador", id).eq("activa", true).maybeSingle();
+      const capsula = typeof act.data?.capsula === "number" ? act.data.capsula : 1;
+      const nombre = typeof act.data?.nombre === "string" && act.data.nombre ? act.data.nombre : "Mi figura";
+      const g = await c.from("figuras_jugador").upsert([{ jugador: id, capsula, nombre, figura: h.figura, actualizado: new Date().toISOString() }], { onConflict: "jugador,capsula" });
+      if (g.error) { log("cambiarFigura", g.error); return false; }
+      const a = await c.rpc("activar_capsula", { p_capsula: capsula });
+      if (a.error) log("cambiarFigura activar", a.error);
+      return true;
+    } catch (e) { log("cambiarFigura", e); return false; }
+  },
   /** Quién tiene el celular del anfitrión en este momento ("" = el anfitrión). */
   pasarA(id: string) { enMano = id && sostenidos.cliente(id) ? id : ""; },
   enMano: () => enMano,

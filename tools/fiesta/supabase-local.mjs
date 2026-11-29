@@ -42,8 +42,11 @@ function pedirOculto(pregunta) {
   });
 }
 
-const correr = (cmd, a, opc = {}) => execFileSync(cmd, a, { stdio: "inherit", shell: win, cwd: RAIZ, ...opc });
-const leer = (cmd, a) => execFileSync(cmd, a, { encoding: "utf8", shell: win, cwd: RAIZ, stdio: ["ignore", "pipe", "inherit"] });
+// La consola solo para npx (en Windows es npx.cmd). docker va directo: por la consola, textos con espacios y comillas
+// («SET session_replication_role = replica», «NOTIFY pgrst, 'reload schema'») llegaban partidos a psql.
+const conConsola = cmd => win && cmd === "npx";
+const correr = (cmd, a, opc = {}) => execFileSync(cmd, a, { stdio: "inherit", shell: conConsola(cmd), cwd: RAIZ, ...opc });
+const leer = (cmd, a) => execFileSync(cmd, a, { encoding: "utf8", shell: conConsola(cmd), cwd: RAIZ, stdio: ["ignore", "pipe", "inherit"] });
 const supabase = (...a) => correr("npx", ["--yes", "supabase@latest", ...a, "--workdir", TRABAJO]);
 
 if (args.includes("--borrar")) {
@@ -64,8 +67,13 @@ if (!existsSync(SB)) {
   mkdirSync(SB, { recursive: true });
   const conf = readFileSync(join(RAIZ, "supabase", "config.toml"), "utf8").replace(/^project_id\s*=.*$/m, `project_id = "${PROYECTO}"`);
   writeFileSync(join(SB, "config.toml"), conf);
-  if (existsSync(join(RAIZ, "supabase", "functions"))) cpSync(join(RAIZ, "supabase", "functions"), join(SB, "functions"), { recursive: true });
+  // partida-prueba no: es solo de pruebas e importa ../../../src, que desde esta carpeta no existe (supabase start falla).
+  if (existsSync(join(RAIZ, "supabase", "functions"))) cpSync(join(RAIZ, "supabase", "functions"), join(SB, "functions"), { recursive: true,
+    filter: o => !/[\\/]partida-prueba([\\/]|$)/.test(o) });
 }
+// La copia se carga si se acaba de bajar o si nunca se cargó (una corrida anterior pudo bajarla y fallar al arrancar).
+const CARGADA = join(TRABAJO, "copia-cargada.txt");
+const cargar = nueva || !existsSync(CARGADA);
 
 // 2. Copia de producción (solo con internet).
 if (nueva) {
@@ -84,13 +92,25 @@ if (nueva) {
   supabase("db", "dump", "--db-url", url, "-f", join(COPIA, "datos.sql"), "--use-copy", "--data-only");
 }
 
+// La copia de datos tiene que estar completa: cada «COPY … FROM stdin;» cerrado con «\.». Una bajada cortada
+// (28 nov: terminó a media tabla «aperturas», sin figuras, XP ni monedas) no se carga.
+{
+  const lineas = readFileSync(join(COPIA, "datos.sql"), "utf8").split(/\r?\n/);
+  let abierta = null;
+  for (const l of lineas) { if (abierta === null) { if (/^COPY .* FROM stdin;$/.test(l)) abierta = l; } else if (l === "\\.") abierta = null; }
+  if (abierta !== null || !lineas.some(l => /^COPY "public"\."figuras_jugador"/.test(l))) {
+    console.error("La copia de datos está incompleta (la bajada se cortó). Vuelve a bajarla:  npm run fiesta:supabase -- --rehacer");
+    process.exit(1);
+  }
+}
+
 // 3. Arranca el Supabase local (la primera vez baja las imágenes de Docker: varios GB).
 console.log("2/4 Arrancando Supabase en Docker…");
-if (nueva) { try { supabase("stop", "--no-backup"); } catch { /* no estaba */ } }
+if (cargar) { try { supabase("stop", "--no-backup"); } catch { /* no estaba */ } }
 supabase("start");
 
 // 4. Carga la copia en la base local.
-if (nueva) {
+if (cargar) {
   console.log("3/4 Cargando la copia en la base local…");
   for (const f of ["roles.sql", "esquema.sql", "datos.sql"]) correr("docker", ["cp", join(COPIA, f), `${CONTENEDOR}:/tmp/${f}`]);
   const psql = (...a) => correr("docker", ["exec", CONTENEDOR, "psql", "-U", "postgres", "-d", "postgres", "-v", "ON_ERROR_STOP=0", ...a]);
@@ -98,9 +118,19 @@ if (nueva) {
   // Sin parar en errores: la copia local puede no tener alguna tabla interna de auth o storage que producción sí tiene
   // (otra versión); esa tabla se salta y lo demás se carga. Los errores se ven en pantalla.
   psql("-f", "/tmp/esquema.sql");
+  // El respaldo no trae lo que vive en el esquema auth: sin este disparador (001_base.sql) las cuentas nuevas se quedan
+  // sin perfil y el registro falla con «sin perfil» al guardar la fecha de nacimiento.
+  psql("-c", "drop trigger if exists al_crear_usuario on auth.users",
+    "-c", "create trigger al_crear_usuario after insert on auth.users for each row execute function public.crear_perfil()");
   psql("-c", "SET session_replication_role = replica", "-f", "/tmp/datos.sql");
+  // En la fiesta todos los personajes están desbloqueados para todas las cuentas, también las nuevas (Elías, 28 nov).
+  for (const f of ["todos-personajes.sql", "arreglos.sql"]) {
+    correr("docker", ["cp", join(RAIZ, "tools", "fiesta", f), `${CONTENEDOR}:/tmp/${f}`]);
+    psql("-f", `/tmp/${f}`);
+  }
   // Que el API vea las tablas y funciones nuevas.
   psql("-c", "NOTIFY pgrst, 'reload schema'");
+  writeFileSync(CARGADA, new Date().toISOString());
 }
 
 // 5. Llave publicable del Supabase local para armar la app.

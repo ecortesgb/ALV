@@ -9,7 +9,9 @@ import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 // Las fotos de las tarjetas: del servidor privado en la misma máquina que sirvió la página (en la casa, la PC).
-const FUENTE = (q.get("fuente") || `http://${location.hostname}:4193/`).replace(/\/?$/, "/");
+// Modo Fiesta: personajes de la laptop en /privados-fiesta/ (sin internet no hay entrega privada ni 4193).
+const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
+const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
 const PESTANAS = q.get("canal") === "pestanas";
 const CANAL = q.get("canal") || (import.meta.env.DEV ? "" : "nube");
 const sala = (q.get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
@@ -55,7 +57,7 @@ let personajes = [], elegido = q.get("personaje") || null, dentro = false, ultim
 // En la nube el celular no lee el índice privado: los nombres y la lista los manda la TV.
 // En la nube, las fotos y los nombres salen de la entrega privada, igual que en la TV y el HUB (sesión de ALV en este
 // celular). Sin sesión o sin permiso quedan solo los nombres que manda la TV.
-const EN_NUBE = CANAL === "nube" && !q.get("fuente");
+const EN_NUBE = CANAL === "nube" && !q.get("fuente") && !FIESTA;
 const FOTOS = {};
 const fuenteFotos = EN_NUBE
   ? (cliente ? fuentePrivada({ cliente, base: new URL("../../../", location.href).href }).catch(() => null) : Promise.resolve(null))

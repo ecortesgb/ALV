@@ -21,7 +21,10 @@ const CANAL = q.get("canal") || (import.meta.env.DEV ? "" : "nube");
 export const NUBE = CANAL === "nube" && !!cliente;
 // Modelos del mismo aparato que sirvió la página: en esta PC, localhost; si la TV abre la página desde otro aparato de la
 // casa (http://192.168.x.x:4202/…), la PC tiene que correr el servidor de personajes con --red (launch: personajes-privados-red).
-export const FUENTE = (q.get("fuente") || `http://${location.hostname}:4193/`).replace(/\/?$/, "/");
+// Modo Fiesta (laptop sin internet): la laptop sirve los personajes en /privados-fiesta/ (tools/fiesta/servidor.mjs);
+// ni la entrega privada (necesita internet y https) ni el 4193 existen ahí (28 nov: la TV se quedaba cargando).
+const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
+export const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
 export const MAX_JUGADORES = 6;
 const SIN_SENAL_MS = 15000;
 // Solo para pruebas: ?fallar=hulk,thor hace que esos personajes «no carguen» en la TV (prueba de Codex O7).
@@ -110,7 +113,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   let catalogo = new Map();
   // En la nube: los personajes de la entrega privada (service worker + bucket, como el HUB); la TV necesita sesión.
   // La base es la raíz de la app (donde vive sw-privados.js), no esta carpeta.
-  const fuente = NUBE && !q.get("fuente")
+  const fuente = NUBE && !q.get("fuente") && !FIESTA
     ? fuentePrivada({ cliente, base: new URL("../../../", location.href).href }).then(f => {
       if (!f) { const e = document.getElementById("como"); if (e) e.textContent = "Inicia sesión en ALV en esta TV para ver los personajes"; throw new Error("sin fuente privada"); }
       return f;

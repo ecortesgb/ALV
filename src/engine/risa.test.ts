@@ -24,7 +24,7 @@ function partida(id: string, n = 4, lugar: LugarId = "interior"): EstadoPartida 
 
 describe("catálogo de los juegos de risa", () => {
   it("cada juego está en el catálogo, en ALV FÍSICO, tiene modalidades, láminas y al menos 10 cartas para todos", () => {
-    expect(IDS_RISA.length).toBe(16);
+    expect(IDS_RISA.length).toBe(18);
     for (const id of IDS_RISA) {
       const j = JUEGOS.find(x => x.id === id);
       expect(j?.motor, id).toBe("fisico");
@@ -91,6 +91,41 @@ describe("carta tapada (Pinzas)", () => {
     expect(sel(e).mostrar).toBe(secreto);
     e = juega(contesta(e, "j0", "listo"), { tipo: "revelar" });
     expect((e.revelado as { oculto?: string }).oculto).toBe(secreto);
+  });
+});
+
+describe("Palabra prohibida", () => {
+  it("todas las cartas traen saga y palabra prohibida", () => {
+    for (const c of CONTENIDO.cartas.filter(c => c.mazo === "risa-palabra-prohibida")) { expect(c.texto, c.id).toBeTruthy(); expect(c.opcionB, c.id).toBeTruthy(); }
+  });
+  it("la saga se ve en la TV; la palabra solo la tiene el administrador hasta que la muestra", () => {
+    let e = partida("palabra-prohibida");
+    const palabra = (e.privado.j0 as { respuesta: string }).respuesta;
+    expect(palabra).toBeTruthy();
+    expect(vistaPublica(e).carta?.texto).toBeTruthy();
+    expect(JSON.stringify(vistaPublica(e))).not.toContain(palabra);
+    expect(JSON.stringify(vistaJugador(e, "j1"))).not.toContain(palabra);
+    e = contesta(e, "j0", { mostrar: true });
+    expect(vistaPublica(e).seleccion).toMatchObject({ mostrar: palabra });
+  });
+});
+
+describe("No te rías", () => {
+  it("cada Temperatura saca solo chistes de su nivel y el remate lo tiene el administrador", () => {
+    for (const t of [1, 2, 3] as const) {
+      const a = armarArranque(gente(4), "no-te-rias", 5, 1, 7, { ejes: { temperatura: t, voltaje: 1, drunk: false } })!;
+      const def = JUEGOS.find(j => j.id === "no-te-rias")!;
+      const e = { ...crearPartida(def, { ...a.cfg, lugar: "interior" }, a.semilla, CONTENIDO, a.rondas), control: "j0" };
+      const carta = CONTENIDO.cartas.find(c => c.id === e.carta?.id)!;
+      expect(carta.mazo).toBe("risa-no-te-rias");
+      expect(carta.nivel, `Temperatura ${t}`).toBe(t);
+      const remate = (e.privado.j0 as { respuesta: string }).respuesta;
+      expect(remate).toBe(carta.opcionB);
+      expect(JSON.stringify(vistaPublica(e))).not.toContain(remate);
+    }
+  });
+  it("hay al menos 10 chistes por nivel", () => {
+    for (const n of [1, 2, 3]) expect(CONTENIDO.cartas.filter(c => c.mazo === "risa-no-te-rias" && c.nivel === n).length).toBeGreaterThanOrEqual(10);
   });
 });
 

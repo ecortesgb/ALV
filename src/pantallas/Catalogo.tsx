@@ -15,7 +15,7 @@ export const FILAS: { id: string; nombre: string; color: string; juegos: string[
   { id: "pareja", nombre: "En pareja", color: "var(--fila-pareja)", juegos: ["conoces", "dados-hot"] },
   // Juegos de risa de ALV FÍSICO (content/risa.ts).
   { id: "risa-palabras", nombre: "Risa con palabras", color: "var(--fila-reir)",
-    juegos: ["pinzas", "sin-decirla", "ni-si-ni-no", "dame-tres", "rima-o-paga", "al-reves", "termina-frase", "chisme"] },
+    juegos: ["pinzas", "sin-decirla", "ni-si-ni-no", "dame-tres", "rima-o-paga", "al-reves", "termina-frase", "chisme", "palabra-prohibida", "no-te-rias"] },
   { id: "risa-accion", nombre: "Risa en acción", color: "var(--fila-competir)",
     juegos: ["para-el-reloj", "al-contrario", "retrato-hablado", "el-taxi", "sombras", "sopla-y-tira", "pasala", "el-mantel"] },
 ];

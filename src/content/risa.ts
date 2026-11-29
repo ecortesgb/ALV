@@ -10,7 +10,8 @@ export type MuestraRisa =
   | "publica" // en la TV y en todos los celulares
   | "reves" // la TV la muestra al revés; la respuesta se destapa después
   | "mitad" // la TV muestra la primera mitad; la segunda se destapa después
-  | "reloj"; // un tiempo objetivo: cada quien para su cronómetro a ciegas
+  | "reloj" // un tiempo objetivo: cada quien para su cronómetro a ciegas
+  | "prohibida"; // la saga en la TV y en todos; la palabra prohibida solo en el celular del administrador hasta destaparla
 
 export interface JuegoRisa {
   /** Qué sale en la carta («Palabra», «Tema», «Categoría»…). */
@@ -213,6 +214,33 @@ export const RISA: Record<string, JuegoRisa> = {
     puntos: ["Sin que se caiga nada: +2", "Si quedó todo parado: +1 extra"],
     castigo: { exterior: "Si se cayó algo, recoge todo y le revientan un globo con agua", interior: `Si se cayó algo, recoge todo ${BEBE}` },
     material: ["Mantel liso o tela sin costuras", "Vasos de plástico"],
+  },
+  // Elías, 29 nov: «no deben decir una palabra de una saga, por ejemplo Scooby Doo y si alguien dice Shaggy pierde».
+  "palabra-prohibida": {
+    etiqueta: "Saga", muestra: "prohibida", segundos: 120,
+    pasos: [
+      "La pantalla enseña una saga, una serie o un tema. Todos platican de eso: personajes, escenas, chismes.",
+      "El administrador ve en su celular la palabra prohibida, la más obvia de esa saga. Nadie más la sabe y él solo arbitra.",
+      "Quien diga la palabra prohibida pierde: el administrador grita «¡La dijiste!» y toca «Mostrar respuesta».",
+      "Si nadie la dice antes de que acabe el cronómetro, se destapa y gana la mesa.",
+    ],
+    puntos: ["Quien la dijo: −2", "Si nadie la dijo en el tiempo: +1 a todos los que platicaron"],
+    castigo: { exterior: "Quien la dijo recibe un globo con agua en la espalda", interior: `Quien la dijo habla como el personaje de la palabra hasta la siguiente ronda ${BEBE}` },
+    material: ["Globos con agua (exterior)"],
+  },
+  // Elías, 29 nov: «varios se sientan y el que se ría de los chistes pierde; doble sentido, sarcásticos, etc. según el nivel».
+  // El nivel es la Temperatura (mazo ligado en EJE_DE_MAZO): Frío absurdos, Caliente sarcásticos, Extremo doble sentido.
+  "no-te-rias": {
+    etiqueta: "Chiste", muestra: "mitad", segundos: 30,
+    pasos: [
+      "Todos se sientan en círculo, mirándose a la cara. El administrador cuenta el chiste que sale en la pantalla.",
+      "El remate solo lo ve él en su celular: lo dice con cara seria y luego toca «Mostrar respuesta».",
+      "Nadie puede reírse, sonreír ni enseñar los dientes. Quien se ría pierde la ronda.",
+      "Siguiente chiste, hasta que solo quede uno sin reírse.",
+    ],
+    puntos: ["Quien se ríe: −1", "Quien aguanta toda la ronda sin reírse: +1"],
+    castigo: { exterior: "Quien se rió recibe un globo con agua en la espalda", interior: `Quien se rió cuenta un chiste propio; si nadie se ríe, ${BEBE.slice(2)}` },
+    material: ["Globos con agua (exterior)"],
   },
 };
 
