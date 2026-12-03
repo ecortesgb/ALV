@@ -85,6 +85,14 @@ export interface OpcionesImpostor {
   castigo?: boolean;
 }
 
+/** Opciones de Aldeanos: si al salir alguien se dice su papel, si los votos se ven, si hay castigo y si hay papeles especiales. */
+export interface OpcionesAldeanos {
+  revelar: boolean;
+  votos: "visibles" | "secretos";
+  castigo: boolean;
+  especiales: boolean;
+}
+
 /** Lo que devuelve el configurador de partida, además del juego, las rondas y el nivel. */
 export interface OpcionesPartida {
   modalidad?: Modalidad;
@@ -99,6 +107,8 @@ export interface OpcionesPartida {
   /** Temporizador (herramienta opcional, Maestro 6A.11 C6): segundos por turno. Sin él no hay tiempo por turno. */
   temporizador?: number;
   impostor?: OpcionesImpostor;
+  /** Aldeanos: lo que manda el configurador (se valida al armar el arranque; lo que llega del navegador no es confiable). */
+  aldeanos?: Partial<OpcionesAldeanos>;
   /** «Cómo jugar»: explicar las reglas antes de la primera ronda. */
   explicar?: boolean;
   /** Temperatura + Voltaje (Maestro v1.52): nivel general de la partida y el interruptor Drunk. */
@@ -146,7 +156,9 @@ export type Motor =
   | "turnos-cartas" | "votacion" | "rol-secreto" | "pareja"
   | "botella" | "ruleta" | "dados" | "conteo" | "confesion" | "senalar" | "competencia"
   /** Juego físico (modos de juego, D5 y D6): retos en persona; el administrador da y quita puntos y usa herramientas. */
-  | "fisico";
+  | "fisico"
+  /** Aldeanos (Hombre lobo / Mafia con asesinos): noche, día y disparo del pistolero; motor propio en `aldeanos.ts`. */
+  | "aldeanos";
 
 export interface DefinicionJuego {
   id: string;
@@ -197,6 +209,8 @@ export interface Configuracion {
   equipos?: { id: string; nombre: string }[];
   /** El impostor con eliminación por voto (Maestro v1.44). Sin esto corre el modo clásico de rondas sueltas. */
   impostor?: OpcionesImpostor;
+  /** Aldeanos (motor propio): reglas de la partida, ya revisadas. */
+  aldeanos?: OpcionesAldeanos;
   /** «Cómo jugar» antes de la primera ronda (Maestro v1.44). */
   explicar?: boolean;
   /** Verdad o reto con elección, una sola Verdad, tomar y herramienta (Maestro 6A.6 B). Sin esto corre el modo anterior. */

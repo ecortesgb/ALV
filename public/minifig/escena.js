@@ -443,7 +443,12 @@
   // `color`; el mensaje trae `columnas` (asientos, también los vacíos de quien ya salió) y `asientos` (color de cada uno).
   //   {tipo:"nave", boton:"votar"|"quieto"|"golpe"}  → el botón late (se vota), se apaga o lo aprietan
   //   {tipo:"expulsar", id}                          → esa figura se levanta, gira y sale volando hacia arriba
-  const NAVE = MODO === "nave";
+  // Aldea (Aldeanos, asesinos y pueblo): mismas figuras sentadas en círculo, pero alrededor de una fogata y sobre troncos, con luz de
+  // noche o de día. Todo lo que depende de NAVE vale también en la aldea; lo distinto va con ALDEA.
+  //   {tipo:"aldea", luz:"noche"|"dia", fuego:"vivo"|"bajo"} → luz (transición de ~1.2 s) y altura de la llama
+  //   {tipo:"matar", id}                                      → cae hacia atrás junto a su tronco, se queda un momento y se hunde
+  const ALDEA = MODO === "aldea";
+  const NAVE = MODO === "nave" || ALDEA;
   const NV = { n: 0, R: 1.5, S: 1.9, mesa: null, sillas: [], colores: [], boton: "quieto", golpe: -9, sueltos: [] };
   const QUIETO = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const MESA_Y = 1.02, SILLA_Y = 0.52;
@@ -499,7 +504,7 @@
   function vestirSilla(s, e) {
     const grande = esBigFig(e), cojin = grande && e.apoyo != null && e.apoyo > ASIENTO_TOL ? Math.min(COJIN_MAX, e.apoyo) : 0;
     s.respaldo.visible = !grande;
-    s.tiraMalla.position.set(0, grande ? SILLA_Y - 0.06 : SILLA_Y + 0.6, grande ? 0.3 : -0.46);
+    if (!ALDEA) s.tiraMalla.position.set(0, grande ? SILLA_Y - 0.06 : SILLA_Y + 0.6, grande ? 0.3 : -0.46);
     s.cojin.visible = cojin > 0;
     if (cojin > 0) { s.cojin.scale.y = cojin; s.cojin.position.y = SILLA_Y + cojin / 2; }
   }
@@ -512,11 +517,119 @@
   const alejarN = e => (esBigFig(e) && e.pies != null ? Math.max(0, NV.R + CANTO + PIES_HOLGURA - (NV.S - e.pies)) : 0);
   // Ángulo del asiento i de n: el 0 queda al fondo, de frente a la cámara, y siguen alrededor.
   const anguloN = (i, n) => Math.PI + (i - (n - 1) / 2) * (Math.PI * 2 / n);
+  // ---------- Aldea: fogata a ras del piso, troncos de asiento, luz de noche y de día ----------
+  const FOGATA_R = 0.62;
+  const AL = { k: 1, meta: 1, fuego: 1, fuegoMeta: 1, ult: -1, base: null, piso: null, t: 0, luzF: null };
+  function armarFogata() {
+    const g = new THREE.Group();
+    const pz = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); g.add(o); return o; };
+    // Anillo de piedras.
+    const piedra = matN(0x6c6f78, 0.9, 0.05), geoP = new THREE.IcosahedronGeometry(0.13, 0);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + 0.2, o = pz(geoP, piedra, Math.sin(a) * 0.52, 0.07, Math.cos(a) * 0.52); o.scale.set(1.1 + 0.3 * Math.sin(i * 2.1), 0.7, 1); o.rotation.y = i; o.castShadow = o.receiveShadow = true; }
+    // Troncos cruzados: dos pisos.
+    const leña = matN(0x4a3020, 0.9, 0.05), geoL = new THREE.CylinderGeometry(0.07, 0.07, 0.95, 10);
+    [[0, 0.1], [Math.PI / 2, 0.1], [Math.PI / 4, 0.23], [-Math.PI / 4, 0.23]].forEach(([ry, y]) => {
+      const l = pz(geoL, leña, 0, y, 0); l.rotation.set(0, ry, Math.PI / 2); l.rotation.order = "YXZ"; l.castShadow = true;
+    });
+    // Llamas: conos con la base en el piso, sin luz propia (se ven siempre), de afuera hacia adentro.
+    const llamas = [];
+    const llama = (r, h, color, x, z, op) => {
+      const geo = new THREE.ConeGeometry(r, h, 12); geo.translate(0, h / 2, 0);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: linN(color), transparent: true, opacity: op, depthWrite: false }));
+      m.position.set(x, 0.18, z); m.renderOrder = 2; m.userData.sinSombra = true; m.userData.fase = llamas.length * 1.7; g.add(m); llamas.push(m); return m;
+    };
+    llama(0.34, 0.95, 0xff6a14, 0, 0, 0.92); llama(0.23, 0.76, 0xffb02e, 0, 0, 0.95); llama(0.13, 0.54, 0xfff2b0, 0, 0, 1);
+    [[0.18, 0.1], [-0.17, 0.12], [0.02, -0.2], [-0.1, -0.14]].forEach(([x, z], i) => llama(0.12, 0.38 + 0.06 * i, i % 2 ? 0xff8a1f : 0xffc040, x, z, 0.9));
+    // Resplandor en el piso y luz cálida que parpadea.
+    const halo = haloN(3.4, linN(0xff8a2a)); halo.position.y = 0.02; g.add(halo);
+    const luzF = new THREE.PointLight(0xff9a3c, 2.4, 9, 1.6); luzF.position.set(0, 0.75, 0); g.add(luzF);
+    scene.add(g);
+    return { g, llamas, halo, luzF };
+  }
+  // Lugar de cada jugador: un tronco acostado de lado a lado (asiento a SILLA_Y), sin respaldo, con una tira de su color en el piso al frente.
+  function armarTronco() {
+    const g = new THREE.Group();
+    const pz = (geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    const rad = SILLA_Y / 2, madera = matN(0x7a4e2c, 0.85, 0.05), tira = new THREE.MeshBasicMaterial({ color: 0x5aa6f0 });
+    const tr = pz(new THREE.CylinderGeometry(rad, rad, 0.96, 20), madera, 0, rad, -0.04); tr.rotation.z = Math.PI / 2;
+    [-1, 1].forEach(k => { const c = pz(new THREE.CylinderGeometry(rad * 0.92, rad * 0.92, 0.02, 20), matN(0xc89a62, 0.8, 0.05), k * 0.485, rad, -0.04); c.rotation.z = Math.PI / 2; c.castShadow = false; });
+    // Cojín (Big Fig con la cadera en el aire): alto 1, se escala en vestirSilla.
+    const cojin = pz(new THREE.BoxGeometry(0.8, 1, 0.5), madera, 0, SILLA_Y, -0.04); cojin.visible = false;
+    const t = pz(new THREE.BoxGeometry(0.96, 0.03, 0.12), tira, 0, 0.02, 0.5); t.castShadow = false;
+    const halo = haloN(1.5, 0x5aa6f0); halo.position.set(0, 0.02, 0.1); g.add(halo);
+    scene.add(g);
+    return { g, tira, tiraMalla: t, halo, respaldo: { visible: false }, cojin };
+  }
+  // Noche y día: se guardan los valores de siempre y se mezclan hacia la luz de la luna con k (0 día, 1 noche).
+  const nocheC = { hemi: new THREE.Color(0x3a4c96), suelo: new THREE.Color(0x0c0e22), luz: new THREE.Color(0x8fb0ff), contra: new THREE.Color(0x5a78c0), tierra: new THREE.Color(0x07090f) };
+  const diaTierra = new THREE.Color(0x8a7650), mez = new THREE.Color();
+  function aplicarLuzAldea() {
+    const b = AL.base || (AL.base = {
+      hemi: scene.children.find(o => o.isHemisphereLight), hc: null, hg: null, hi: 0, lc: luz.color.clone(), li: luz.intensity, cc: contra.color.clone(), ci: contra.intensity, ri: relleno.intensity, ex: renderer.toneMappingExposure,
+    });
+    if (b.hemi && !b.hc) { b.hc = b.hemi.color.clone(); b.hg = b.hemi.groundColor.clone(); b.hi = b.hemi.intensity; }
+    const k = AL.k, L = (a, c) => a + (c - a) * k;
+    if (b.hemi) { b.hemi.color.copy(b.hc).lerp(nocheC.hemi, k); b.hemi.groundColor.copy(b.hg).lerp(nocheC.suelo, k); b.hemi.intensity = L(b.hi, b.hi * 0.9); }
+    luz.color.copy(b.lc).lerp(nocheC.luz, k); luz.intensity = L(b.li, b.li * 0.32);
+    contra.color.copy(b.cc).lerp(nocheC.contra, k); contra.intensity = L(b.ci, b.ci * 0.3);
+    relleno.intensity = L(b.ri, 0);
+    renderer.toneMappingExposure = L(b.ex, b.ex * 0.8);
+    if (AL.piso) { AL.piso.material.color.copy(mez.copy(diaTierra).lerp(nocheC.tierra, k)); AL.piso.material.opacity = L(0.6, 1); }
+  }
+  function armarPisoAldea() {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 256;
+    const g = cv.getContext("2d"), r = g.createRadialGradient(128, 128, 20, 128, 128, 128);
+    r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.7, "rgba(255,255,255,.9)"); r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false, color: 0x07090f }));
+    m.rotation.x = -Math.PI / 2; m.position.y = 0.004; m.renderOrder = -1; m.userData.sinSombra = true; scene.add(m); return m;
+  }
+  function animarAldea(t) {
+    const dt = Math.min(0.1, Math.max(0, t - AL.t)); AL.t = t;
+    // Luz: transición de ~1.2 s hacia la meta.
+    if (AL.k !== AL.meta) { const paso = dt / 1.2; AL.k = Math.abs(AL.meta - AL.k) <= paso ? AL.meta : AL.k + Math.sign(AL.meta - AL.k) * paso; }
+    AL.fuego += (AL.fuegoMeta - AL.fuego) * Math.min(1, dt * 5);
+    if (!AL.piso && NV.mesa) { AL.piso = armarPisoAldea(); AL.ult = -1; }
+    if (AL.piso) { const r = (NV.S + (NV.lejos || 0)) + 1.6; AL.piso.scale.set(r, r, 1); }
+    if (AL.k !== AL.ult) { aplicarLuzAldea(); AL.ult = AL.k; }
+    const m = NV.mesa;
+    if (m) {
+      const f = AL.fuego;
+      m.llamas.forEach((l, i) => {
+        const ph = l.userData.fase, q = QUIETO ? 0 : 1;
+        const alto = f * (1 + q * (0.13 * Math.sin(t * 9 + ph) + 0.07 * Math.sin(t * 17 + ph * 2)));
+        const ancho = 0.8 + 0.2 * f + q * 0.07 * Math.sin(t * 7 + ph);
+        l.scale.set(ancho, Math.max(0.05, alto), ancho); l.rotation.y = q * t * 0.8 * (i % 2 ? 1 : -1);
+      });
+      const par = QUIETO ? 1 : 0.86 + 0.14 * Math.sin(t * 11) * Math.sin(t * 7.3 + 1) + 0.05 * Math.sin(t * 23);
+      m.luzF.intensity = 2.4 * (0.6 + 0.4 * f) * par * (0.9 + 0.2 * AL.k);
+      m.halo.material.opacity = (0.35 + 0.35 * AL.k) * (0.6 + 0.4 * f) * (QUIETO ? 1 : par);
+    }
+    const foco = new Set(orden.filter(id => figuras.get(id).foco).map(id => figuras.get(id).columna));
+    NV.sillas.forEach((s, i) => { s.halo.material.opacity = foco.has(i) ? 0.75 + 0.25 * Math.sin(t * 5) : 0.22; });
+    animarVuelos(t);
+    // Muerte de noche: cae de lado junto a su tronco (0.8 s), se queda acostada y luego se hunde y encoge hasta desaparecer.
+    figuras.forEach(e => {
+      if (e.cae == null) return;
+      const d = t - e.cae, n = Math.max(3, lugares()), a = anguloN(e.columna, n), S = NV.S + (e.alejar || 0);
+      const T_CAE = 0.8, T_QUIETA = 1.0, T_HUNDE = 1.5;
+      if (d >= T_CAE + T_QUIETA + T_HUNDE || (QUIETO && d >= 0.5)) { e.obj.visible = false; return; }
+      const kc = QUIETO ? 0 : 1 - Math.pow(1 - Math.min(1, d / T_CAE), 3);
+      const h = Math.min(1, Math.max(0, (d - T_CAE - T_QUIETA) / T_HUNDE));
+      // Cae hacia atrás, lejos del fuego y sin pasar encima de los vecinos: inclinación local (X) dentro del giro de su lugar (Y).
+      const Sk = S + 0.45 * kc;
+      e.obj.position.set(Math.sin(a) * Sk, SILLA_Y + (0.12 - SILLA_Y) * kc - h * 0.7, Math.cos(a) * Sk);
+      e.obj.rotation.order = "YXZ";
+      e.obj.rotation.set(-kc * Math.PI / 2, a + Math.PI, 0);
+      e.obj.scale.setScalar(QUIETO ? 1 : Math.max(0.05, 1 - h * 0.9));
+    });
+  }
   function acomodarNave() {
     const n = Math.max(3, lugares());
-    const R = 1.05 + n * 0.13;
-    if (!NV.mesa || NV.n !== n) { quitarN(NV.mesa && NV.mesa.g); NV.mesa = armarMesa(R); NV.n = n; NV.R = R; NV.S = R + 0.42; }
-    while (NV.sillas.length < n) NV.sillas.push(armarSilla());
+    const R = ALDEA ? FOGATA_R : 1.05 + n * 0.13;
+    if (ALDEA) { if (!NV.mesa) NV.mesa = armarFogata(); NV.n = n; NV.R = R; NV.S = Math.max(1.9, n * 0.3 + 0.45); }
+    else if (!NV.mesa || NV.n !== n) { quitarN(NV.mesa && NV.mesa.g); NV.mesa = armarMesa(R); NV.n = n; NV.R = R; NV.S = R + 0.42; }
+    while (NV.sillas.length < n) NV.sillas.push(ALDEA ? armarTronco() : armarSilla());
     const colorDe = new Map(), lejos = new Map(), deColumna = new Map();
     orden.forEach(id => { const e = figuras.get(id); colorDe.set(e.columna, e.color); deColumna.set(e.columna, e); e.alejar = alejarN(e); if (e.alejar) lejos.set(e.columna, e.alejar); });
     NV.lejos = Math.max(0, ...lejos.values());
@@ -529,11 +642,11 @@
       s.tira.color.copy(linN(c || "#4a5687"));
       s.halo.material.color.copy(linN(c || "#4a5687"));
       const e = deColumna.get(i);
-      vestirSilla(s, e && e.vuela == null ? e : null);
+      vestirSilla(s, e && e.vuela == null && e.cae == null ? e : null);
     });
     orden.forEach(id => {
       const e = figuras.get(id), a = anguloN(e.columna, n);
-      if (e.vuela != null) return;
+      if (e.vuela != null || e.cae != null) return;
       const S = NV.S + (e.alejar || 0);
       e.obj.position.set(Math.sin(a) * S, SILLA_Y, Math.cos(a) * S); e.obj.rotation.set(0, a + Math.PI, 0); e.obj.scale.setScalar(1);
     });
@@ -552,7 +665,7 @@
     if (t - tCab < 0.5) return; tCab = t;
     const pos = {};
     orden.forEach(id => {
-      const e = figuras.get(id); if (!e || e.vuela != null) return;
+      const e = figuras.get(id); if (!e || e.vuela != null || e.cae != null) return;
       cajaCab.setFromObject(e.obj);
       vCab.set((cajaCab.min.x + cajaCab.max.x) / 2, cajaCab.max.y + 0.08, (cajaCab.min.z + cajaCab.max.z) / 2).project(camera);
       pos[id] = [Math.round((vCab.x + 1) * 500) / 1000, Math.round((1 - vCab.y) * 500) / 1000];
@@ -568,7 +681,10 @@
     const g = t - NV.golpe; m.domo.scale.y = g < 0.35 ? 0.75 - Math.sin(g / 0.35 * Math.PI) * 0.35 : 0.75;
     const foco = new Set(orden.filter(id => figuras.get(id).foco).map(id => figuras.get(id).columna));
     NV.sillas.forEach((s, i) => { s.halo.material.opacity = foco.has(i) ? 0.75 + 0.25 * Math.sin(t * 5) : 0.22; });
-    // Expulsión: se levanta de la silla, gira y sale volando hacia arriba en 2.4 s; luego desaparece.
+    animarVuelos(t);
+  }
+  // Expulsión: se levanta de la silla, gira y sale volando hacia arriba en 2.4 s; luego desaparece.
+  function animarVuelos(t) {
     figuras.forEach(e => {
       if (e.vuela == null) return;
       const d = (t - e.vuela) / 2.4;
@@ -601,11 +717,11 @@
   }
   function encuadrarNave() {
     const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
-    const vertical = camera.aspect < 0.9, ang = vertical ? 1.05 : 0.74;
+    const vertical = camera.aspect < 0.9, ang = ALDEA ? (vertical ? 1.2 : 0.95) : vertical ? 1.05 : 0.74;
     const ext = NV.S + (NV.lejos || 0) + 0.75, ancho = 2 * ext; // con las sillas alejadas de los Big Fig, si las hay
     const prof = 2 * ext * Math.sin(ang) + 3.1 * Math.cos(ang);
     const d = Math.max((ancho / 2) / th, (prof / 2) / tv) * 0.98;
-    const y0 = 1.05;
+    const y0 = ALDEA ? 1.0 : 1.05;
     camera.position.set(0, y0 + d * Math.sin(ang), d * Math.cos(ang)); camera.lookAt(0, y0, 0); camera.updateProjectionMatrix();
     // Con Big Fig (Codex, sentado-bigfig13-verif): se aleja la cámara hasta que quepan el piso de las sillas y lo más alto de
     // cada figura sentada (la cola de Lagarto), con margen abajo. Sin Big Fig, el encuadre de siempre.
@@ -1572,7 +1688,7 @@
       // figura lo justo para que no toquen la mesa (decidió Codex, sentado-r2: Big Fig, opción 2).
       // Además, el punto más bajo del cuerpo sobre la huella del asiento (cojín si queda en el aire) y el más alto (encuadre).
       if (NAVE && p3.familia === "bigfig") {
-        const ms = inst.medirSentado(p3.sentado, grupo, { yMinPies: MESA_Y - 0.14 - PIES_HOLGURA_Y - SILLA_Y, huella: { x: 0.46, z0: -0.43, z1: 0.35 } });
+        const ms = inst.medirSentado(p3.sentado, grupo, { yMinPies: ALDEA ? -1 : MESA_Y - 0.14 - PIES_HOLGURA_Y - SILLA_Y, huella: { x: 0.46, z0: -0.43, z1: 0.35 } });
         e.pies = ms && ms.pies; e.apoyo = ms && ms.apoyo; e.techo = ms && ms.techo;
       }
       // Si el respaldo estaba a media animación de un gesto, la nueva la sigue con su lógica y el tiempo que le quedaba
@@ -1754,7 +1870,7 @@
       }
     });
     if (AZOTEA) animarAzotea(t);
-    if (NAVE) { animarNave(t); cabezasNave(t); }
+    if (NAVE) { if (ALDEA) animarAldea(t); else animarNave(t); cabezasNave(t); }
     medirContorno(renderer);
     renderer.render(scene, camera);
     if (AO.activo) dibujarAO();
@@ -1883,7 +1999,12 @@
 
   function atender(d) {
     if (d.tipo === "figuras" && Array.isArray(d.lista)) ponerFiguras(d.lista.slice(0, 12), d.columnas, d.asientos);
-    else if (NAVE && d.tipo === "nave") {
+    else if (ALDEA && d.tipo === "aldea") {
+      if ("luz" in d) AL.meta = String(d.luz) === "dia" ? 0 : 1;
+      if ("fuego" in d) AL.fuegoMeta = d.fuego === "vivo" ? 1.45 : d.fuego === "bajo" ? 0.55 : 1;
+    }
+    else if (ALDEA && d.tipo === "matar") { const e = figuras.get(String(d.id)); if (e && e.cae == null && e.vuela == null) e.cae = reloj.getElapsedTime(); }
+    else if (NAVE && !ALDEA && d.tipo === "nave") {
       if ("boton" in d) { const b = String(d.boton || "quieto"); NV.boton = b === "votar" || b === "golpe" ? b : "quieto"; if (b === "golpe") NV.golpe = reloj.getElapsedTime(); }
     }
     else if (NAVE && d.tipo === "expulsar") { const e = figuras.get(String(d.id)); if (e && e.vuela == null) e.vuela = reloj.getElapsedTime(); }

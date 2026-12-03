@@ -8,6 +8,7 @@ import { colorDe } from "../../app/colorJugador";
 import type { Miembro } from "../../servicios/enlace";
 import { desenlace, instruccion, nombreDe, nombreJuego, type Publico } from "./texto";
 import { TvImpostor } from "../impostor/tv";
+import { TvAldeanos } from "../aldeanos/tv";
 import { TvVerdadReto } from "../verdadReto/tv";
 import { TvFisico } from "../fisico/tv";
 import { ComoJugar, tocaExplicar } from "./ComoJugar";
@@ -41,6 +42,7 @@ function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   const r = (v.revelado ?? {}) as { votos?: Record<string, number>; impostor?: string };
 
   if (v.motor === "rol-secreto" && v.impostor) return <TvImpostor v={v} miembros={miembros} />;
+  if (v.motor === "aldeanos" && v.aldeanos) return <TvAldeanos v={v} miembros={miembros} />;
   if (v.motor === "turnos-cartas" && v.verdadReto) return <TvVerdadReto v={v} miembros={miembros} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;
   if (v.motor === "rol-secreto") {

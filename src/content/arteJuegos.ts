@@ -35,7 +35,7 @@ export const FONDO_ESCENARIO: Record<string, string> = {
 };
 
 export const EMOJI_JUEGO: Record<string, string> = {
-  bienvenida: "👋", "verdad-reto": "🔥", conoces: "💞", mimica: "🎭", prohibida: "🤐", impostor: "🕵️",
+  bienvenida: "👋", "verdad-reto": "🔥", conoces: "💞", mimica: "🎭", prohibida: "🤐", impostor: "🕵️", aldeanos: "🔪",
   "reto-lugar": "🏅", lista: "⚡", reloj: "🍾", "yo-nunca": "🙊", "mas-probable": "👉", "que-prefieres": "🤔",
   ruleta: "🎡", "dados-hot": "🎲", fisico: "💪",
   pinzas: "📎", "sin-decirla": "🤐", "ni-si-ni-no": "🙅", "para-el-reloj": "⏱️", "dame-tres": "3️⃣", "al-reves": "🔄", "termina-frase": "💬",

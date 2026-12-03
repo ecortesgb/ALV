@@ -38,7 +38,7 @@ export function ejesDe(op: OpcionesPartida): (EjesPartida & { drunk: boolean }) 
 export const intensidadVieja = (e: EjesPartida) => ([1, 1, 3, 4] as const)[Math.max(e.temperatura, e.voltaje)]!;
 
 /** Juegos donde el temporizador por turno funciona hoy. */
-export const JUEGOS_CON_TEMPORIZADOR = ["impostor", "verdad-reto"];
+export const JUEGOS_CON_TEMPORIZADOR = ["impostor", "verdad-reto", "aldeanos"];
 
 /** Nombres de los grupos de cada tipo de partida. */
 export const GRUPOS_EQUIPOS = [{ id: "a", nombre: "Equipo A" }, { id: "b", nombre: "Equipo B" }, { id: "c", nombre: "Equipo C" }, { id: "d", nombre: "Equipo D" }] as const;
@@ -153,6 +153,15 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     // Se juega hasta atrapar a los impostores: una vuelta por jugador alcanza (cada vuelta sale uno, salvo empate).
     return { semilla, juego, rondas: Math.max(3, miembros.length), cfg };
   }
+  if (def.motor === "aldeanos") {
+    // Opciones validadas: lo que llega del navegador no es confiable. Cada ronda es una noche, un día o un disparo.
+    const a = op.aldeanos && typeof op.aldeanos === "object" ? op.aldeanos : {};
+    cfg.aldeanos = {
+      revelar: a.revelar !== false, votos: a.votos === "secretos" ? "secretos" : "visibles",
+      castigo: a.castigo !== false, especiales: a.especiales !== false,
+    };
+    return { semilla, juego, rondas: 4 * miembros.length, cfg };
+  }
   const base = Math.max(3, Math.min(20, rondas));
   // Turnos parejos (Elías, 28 nov): en los juegos donde el turno va en orden, las rondas se redondean a un múltiplo del
   // número de jugadores para que a todos les toque lo mismo. Con ruleta o botella el turno es al azar y no se toca.
@@ -243,7 +252,10 @@ export function relojLogico(e: EstadoPartida) {
 
 /** Clave del turno que corre con temporizador (quién habla en El impostor, o la etapa en Verdad o reto). null: no corre tiempo. */
 export function claveTurno(e: EstadoPartida): string | null {
-  if (!e.cfg.temporizador || e.fase !== "contestando" || e.pausada || enCarga(e) || e.naveEtapa) return null;
+  if (!e.cfg.temporizador || e.fase !== "contestando" || e.pausada || enCarga(e)) return null;
+  // Aldeanos: el temporizador es el de la discusión del día.
+  if (e.motor === "aldeanos") return e.naveEtapa === "discusion" ? `${e.ronda}-al-disc-${e.esperas ?? 0}` : null;
+  if (e.naveEtapa) return null;
   if (conEliminacion(e) && etapaImpostor(e) === "pistas" && e.turnoDe) return `${e.ronda}-i-${e.turnoDe}-${e.esperas ?? 0}`;
   if (conVerdadReto(e) && etapaVR(e) !== "listo") return `${e.ronda}-vr-${etapaVR(e)}-${e.cambios}`;
   return null;

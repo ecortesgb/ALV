@@ -25,7 +25,7 @@ export function Copa({ tono, texto, size = 90 }: { tono: Tono; texto?: string; s
 /** ¿Es la revelación final del juego (para mostrar su podio)? */
 export function esFinalDeJuego(v: Publico): boolean {
   if (v.fase !== "revelada" || v.juegoId === "copas") return false;
-  if (v.impostor) return !!(v.revelado as { fin?: unknown } | undefined)?.fin;
+  if (v.impostor || v.aldeanos) return !!(v.revelado as { fin?: unknown } | undefined)?.fin;
   return v.ronda >= v.totalRondas;
 }
 
@@ -74,7 +74,7 @@ export function PodioJuego({ v, miembros, modo }: { v: Publico; miembros: Miembr
   const empateGrupo = !!v.grupos && v.grupos.length > 1 && v.grupos[1]!.puntos === grupo?.puntos;
   const [ver, setVer] = useState(modo === "celular");
   // El impostor en la nave: antes del podio van la expulsión y el final con castigos.
-  const retraso = v.impostor?.nave ? 17000 : 3500;
+  const retraso = v.impostor?.nave || v.aldeanos ? 17000 : 3500;
   useEffect(() => { if (modo !== "tv") return; const t = setTimeout(() => setVer(true), retraso); return () => clearTimeout(t); }, [modo, retraso]);
   const { ancla, raiz } = useRaiz();
   const banda = grupo && <p className="pj-grupo dsp ol">{empateGrupo ? "¡Empate entre grupos!" : `¡Gana ${grupo.nombre}!`} <small>{grupo.puntos} pts</small></p>;

@@ -39,6 +39,14 @@ function laminasRisa(id: string): Lamina[] | undefined {
   ];
 }
 
+PROPIAS.aldeanos = [
+  { titulo: "Tu papel secreto", texto: "Cada quien ve su papel en su celular: asesino, aldeano o un papel especial. Los asesinos se conocen entre sí.", icono: "🤫" },
+  { titulo: "De noche", texto: "Todos tocan algo en su celular para que nadie se delate. Los asesinos eligen a quién matar; el doctor protege; el detective investiga.", icono: "🌙" },
+  { titulo: "De día", texto: "Se cuenta quién murió y el pueblo discute. Después todos votan a quién sacar. Con empate o «Nadie», nadie sale.", icono: "☀️" },
+  { titulo: "¿Quién gana?", texto: "El pueblo gana si no queda ningún asesino. Los asesinos ganan si igualan en número al resto.", icono: "🏆" },
+  { titulo: "Puntos", texto: "Votar por un asesino: +1. Asesino que no sale: +1. Al final: +3 a cada uno del pueblo si gana, o +5 a cada asesino.", icono: "⭐" },
+];
+
 const GANA: Record<Modalidad, string> = {
   individual: "Gana la persona con más puntos.",
   parejas: "Los puntos se suman por pareja. Gana la pareja con más puntos.",

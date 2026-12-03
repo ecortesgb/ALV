@@ -116,7 +116,7 @@
 .D .ide-burbuja .ide-b-pn { border-radius: 999px; font-family: var(--f-titulo, "Lilita One"); }
 .D .ide-burbuja .ide-b-nom .dsp { font-family: var(--f-titulo, "Lilita One"); font-style: normal; }
 /* TV: controles de respaldo abajo a la derecha (no detrás de la banda) y sin los rayos dibujados en las copas */
-.D.a-tv.az .a-tv-respaldo { top: auto !important; bottom: 1em; right: 1em; left: auto !important; transform: none !important; }
+.D.a-tv.az .a-tv-respaldo { top: auto !important; bottom: 1em; right: 1em; left: auto !important; transform: none !important; translate: none !important; }
 .D.az.pt .cc::before { display: none; }
 .D.az.pt .d-ban { transform: none; border-radius: 14px; }
 .D.az.pt .d-ban > * { transform: none; }

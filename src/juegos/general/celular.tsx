@@ -11,6 +11,7 @@ import type { Miembro } from "../../servicios/enlace";
 import { desenlace, instruccion, nombreDe, type Publico } from "./texto";
 import { BotonAccion, CartaTurno, claveCarta, escalaTexto, selloDe, tonoDeMazo } from "./CartaTurno";
 import { CelularImpostor } from "../impostor/celular";
+import { CelularAldeanos } from "../aldeanos/celular";
 import { CelularVerdadReto } from "../verdadReto/celular";
 import { CelularFisico } from "../fisico/celular";
 import { ComoJugar, tocaExplicar } from "./ComoJugar";
@@ -52,6 +53,8 @@ export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miemb
   // Comodines (Maestro v1.74): en El impostor y ALV FÍSICO van abajo de su pantalla.
   const cm = <BloqueComodines v={p.v} mi={p.mi} mandar={p.mandar} />;
   if (p.v.motor === "rol-secreto" && p.v.impostor) return <>{reglas}<CelularImpostor {...p} />{cm}{emotes}{!p.v.impostor.palabras && podio}</>;
+  // Aldeanos: su pantalla lleva el final en páginas; sin podio ni comodines aparte.
+  if (p.v.motor === "aldeanos" && p.v.aldeanos) return <>{reglas}<CelularAldeanos {...p} />{emotes}</>;
   if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{emotes}{podio}</>;
   if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{emotes}{podio}</>;
   return <>{reglas}<HerramientaGeneral {...p} />{emotes}{podio}</>;
@@ -287,6 +290,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
       break;
     }
     case "fisico": // tiene su propia pantalla (CelularFisico)
+    case "aldeanos": // todavía sin pantalla propia
       cuerpo = <></>;
       break;
   }

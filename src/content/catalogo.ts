@@ -108,6 +108,8 @@ export const JUEGOS: DefinicionJuego[] = [
     mecanicas: ["temporizador", "cartas"], motor: "conteo", segundos: 60, minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 2, mazo: "palabra" },
   { id: "impostor", seccion: "ntp", nombre: "El impostor", sigla: "FBI", descripcion: "Todos saben la palabra menos uno. Voten quién es.",
     mecanicas: ["rol-secreto", "votacion"], motor: "rol-secreto", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
+  { id: "aldeanos", seccion: "ntp", nombre: "Aldeanos", descripcion: "De noche alguien mata. De día el pueblo vota para atrapar al asesino.",
+    mecanicas: ["rol-secreto", "votacion"], motor: "aldeanos", minJugadores: 5, maxJugadores: 16, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "reto-lugar", seccion: "gdlv", nombre: "Reto del lugar", sigla: "PVP", descripcion: "Una competencia real según dónde estén.",
     mecanicas: ["duelo", "tablero"], motor: "competencia", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 2, mazo: "competencia" },
   // Modo Físico (ALV_PLAN_MODOS_DE_JUEGO.md §5): sin cartas que contestar; el administrador da y quita puntos.

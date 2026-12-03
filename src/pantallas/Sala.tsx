@@ -23,6 +23,9 @@ import { EmotesVolando } from "../juegos/general/Emotes";
 import { esPublico, marcador, nombreJuego, quedan, type Publico } from "../juegos/general/texto";
 import { control, entregarCopas, jugada, useMotor } from "../roles/pantalla/motor";
 import { AnuncioDiscusion, PapelNave, useAnuncioDiscusion } from "../juegos/impostor/papelNave";
+import { AnuncioNoche, PapelAldeano, useAnuncioNoche } from "../juegos/aldeanos/papel";
+import { letreroAldea } from "../juegos/aldeanos/logica";
+import type { PrivadoAldeano } from "../engine/aldeanos";
 import { esFinalDeJuego } from "../juegos/general/Copas";
 import { arrancando, quitarArranque, useSala } from "../roles/sala";
 import { Marco, aviso, confirmar } from "./comun";
@@ -145,6 +148,8 @@ export function Sala({ codigo }: { codigo: string }) {
   // El impostor en la nave, papeles en la mesa (Elías, 24 nov): «Ya lo vi» se marca al instante y «¡A discutir!» se anuncia.
   const [vistoYo, setVistoYo] = useState("");
   const anuncioNave = useAnuncioDiscusion(v);
+  // Aldeanos: «¡Cae la noche!» al pasar de papeles a la primera noche.
+  const anuncioNoche = useAnuncioNoche(v);
   // Relevo: con pantalla, el motor corre en la TV. Si el anfitrión termina la partida, su celular también la procesa,
   // así la partida se cierra aunque la TV se haya apagado o desconectado (antes se quedaba trabada).
   const [relevo, setRelevo] = useState(false);
@@ -216,12 +221,16 @@ export function Sala({ codigo }: { codigo: string }) {
       : <MenuPartida alSalir={() => void salir()} salirTxt="Salir de la sala" />;
     // Local: «¡A discutir!» se ve antes de pasar el teléfono al primer turno.
     if (compartido && naveSala && anuncioNave) return <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}><AnuncioDiscusion modo="celular" /></Marco>;
+    if (compartido && anuncioNoche) return <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}><AnuncioNoche modo="celular" /></Marco>;
     const etapaNave = naveSala ? v.impostor!.etapa : null;
     const verPalabra = compartido && !!v.impostor?.nave && !naveSala && v.ronda === 1 && v.fase === "contestando" && v.impostor.etapa === "pistas" && Object.keys(v.pistas).length === 0;
     const faltaVer = verPalabra ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !yaVieron.includes(id)) : undefined;
     // Local, papeles de la nave: el teléfono pasa por cada quien que no ha visto su papel.
     const faltaPapel = compartido && etapaNave === "papeles" ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !(v.impostor!.vistos ?? []).includes(id)) : undefined;
-    const sigue = faltaPapel ?? faltaVer ?? pendientes[0] ?? anf;
+    // Local, Aldeanos: lo mismo con su papel.
+    const papelesAldea = v.aldeanos?.etapa === "papeles";
+    const faltaPapelAldea = compartido && papelesAldea ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !(v.aldeanos!.vistos ?? []).includes(id)) : undefined;
+    const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? pendientes[0] ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !soyAnfitrion))) && tocaExplicar(v) && cargaVista !== idPartida) {
       return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (soyAnfitrion) void control(idPartida, "comenzar"); }} /></Marco>;
@@ -242,6 +251,21 @@ export function Sala({ codigo }: { codigo: string }) {
             <PapelNave v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
               soyAnfitrion={soyAnfitrion && (!compartido || quien === anf)} alDiscutir={() => void control(idPartida, "discutir")} />
+          </div>
+        </Marco>
+      );
+    }
+    // Papeles de Aldeanos: cada quien ve el suyo (en Local, por turnos); luego el anfitrión abre la primera noche.
+    if (papelesAldea && (!compartido || mano === (faltaPapelAldea ?? anf))) {
+      const quien = compartido ? mano : ses.uid;
+      const sec = (s.secreto ?? {}) as { mio?: PrivadoAldeano | null };
+      const vi = (v.aldeanos!.vistos ?? []).includes(quien) || vistoYo === `${idPartida}:${quien}`;
+      return (
+        <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}>
+          <div className="pt-caja">
+            <PapelAldeano v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido}
+              alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
+              soyAnfitrion={soyAnfitrion && (!compartido || quien === anf)} alNoche={() => void control(idPartida, "discutir")} />
           </div>
         </Marco>
       );
@@ -288,6 +312,7 @@ export function Sala({ codigo }: { codigo: string }) {
         // Herramientas del anfitrión (Elías, 28 nov): ya no son una barra fija que tapa el juego; un botón abajo a la
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
+          {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && !sinPantalla && <button type="button" className="pt-momento" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
           {v.fase === "revelada" && !sinPantalla && <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>}
           <HerramientasAnfitrion pausada={!!v.pausada}>
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
@@ -304,7 +329,7 @@ export function Sala({ codigo }: { codigo: string }) {
           <AccionesALaVista clave={`${v.ronda}-${v.fase}-${v.carta?.id ?? ""}`} />
           <header className="pt-top">
             <div className="lb-banner pt-banner">
-              {!copas && <span className="lb-banner-n">{v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</span>}
+              {!copas && <span className="lb-banner-n">{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</span>}
               <span className="lb-banner-t">{nombreJuego(v.juegoId)}</span>
             </div>
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
@@ -334,7 +359,7 @@ export function Sala({ codigo }: { codigo: string }) {
             const juego = estoy ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}><HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !soyAnfitrion)} alComenzar={soyAnfitrion ? () => void control(pid, "comenzar") : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} /></div>
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
-            return !copas && !conPantalla && !v.impostor?.palabras ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
+            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
           })()}
           {/* Sin TV, las reacciones de los demás vuelan en cada celular. */}
           {!conPantalla && !copas && <EmotesVolando v={v} />}

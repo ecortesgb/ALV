@@ -41,7 +41,7 @@ export function ejesDeJuego(juego: string): Eje[] {
   const def = JUEGOS.find(j => j.id === juego);
   if (!def) return [];
   if (def.motor === "rol-secreto") return ["temperatura", "voltaje"];
-  if (def.motor === "dados") return ["voltaje"];
+  if (def.motor === "dados" || def.motor === "aldeanos") return ["voltaje"];
   const ejes = new Set((def.mazo ?? "").split("+").map(m => EJE_DE_MAZO[m]).filter((x): x is Eje => !!x));
   return (["temperatura", "voltaje"] as const).filter(e => ejes.has(e));
 }
@@ -114,7 +114,9 @@ export function SeccionIntensidad({ juego, valor, alCambiar, cuenta, sinCastigo 
   juego: string; valor: ValorIntensidad; alCambiar: (v: ValorIntensidad) => void; cuenta?: { preguntas: number; retos: number };
   /** El impostor sin «Castigo al que pierde»: el Voltaje no se usa. */ sinCastigo?: boolean;
 }) {
-  const impostor = JUEGOS.find(j => j.id === juego)?.motor === "rol-secreto";
+  const motor = JUEGOS.find(j => j.id === juego)?.motor;
+  // Aldeanos: el Voltaje es el de los castigos, como en El impostor.
+  const impostor = motor === "rol-secreto" || motor === "aldeanos";
   const usa = ejesDeJuego(juego).filter(e => !(impostor && sinCastigo && e === "voltaje"));
   const fijar = (eje: Eje) => (n: NivelEje) => alCambiar({ ...valor, [eje]: n });
   return (

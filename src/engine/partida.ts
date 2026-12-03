@@ -8,6 +8,7 @@ import { CARTAS_PODER, DADOS } from "../content/catalogo";
 import { RISA, type JuegoRisa } from "../content/risa";
 import { CON_OBJETIVO, CONTRA_OTRO, MOTORES_CON_COMODINES, MOTORES_DE_TURNO, PRORROGA_S, SUERTES, esComodinPartida, type IdComodinPartida, type Suerte } from "../content/comodinesPartida";
 import { CONTENIDO } from "../content";
+import { aldeanos } from "./aldeanos";
 import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, TemaImpostor } from "./types";
 
 export type Fase = "contestando" | "revelada" | "terminada";
@@ -80,7 +81,7 @@ export interface EstadoPartida {
   comenzada?: boolean;
   /** Papeles en la mesa (cfg.impostor.papeles): «papeles» = repartidos, cada quien ve el suyo antes de la discusión.
    * Sin valor, la vuelta de palabras de siempre. */
-  naveEtapa?: "papeles";
+  naveEtapa?: "papeles" | "discusion";
   /** Papeles: quienes ya tocaron «Ya lo vi». */
   vistos?: string[];
   /** Papeles: las palabras que dijo cada quien en las vueltas ya cerradas, en orden. */
@@ -182,10 +183,11 @@ export interface Contenido { cartas: Carta[]; temas: TemaImpostor[] }
 
 // ---------- Mecánicas ----------
 
-interface Preparacion { carta?: EstadoPartida["carta"]; privado: Record<string, unknown>; turnoDe?: string; seleccion?: Record<string, unknown> }
-interface Puntuacion { puntos: Record<string, number>; retos?: Record<string, number>; revelado: unknown; eliminados?: string[] }
+export interface Preparacion { carta?: EstadoPartida["carta"]; privado: Record<string, unknown>; turnoDe?: string; seleccion?: Record<string, unknown>; naveEtapa?: "discusion" }
+/** `privado`: si viene, reemplaza el privado de la partida (Aldeanos: lo que investigó el detective, a quién protegió el doctor). */
+export interface Puntuacion { puntos: Record<string, number>; retos?: Record<string, number>; revelado: unknown; eliminados?: string[]; privado?: Record<string, unknown> }
 
-interface Mecanica {
+export interface Mecanica {
   preparar(e: EstadoPartida, c: Contenido): Preparacion;
   /** Quién debe contestar en esta ronda. */
   quienes(e: EstadoPartida): string[];
@@ -194,9 +196,9 @@ interface Mecanica {
   puntuar(e: EstadoPartida, c?: Contenido): Puntuacion;
 }
 
-const ids = (e: EstadoPartida) => e.cfg.jugadores.map(j => j.id);
+export const ids = (e: EstadoPartida) => e.cfg.jugadores.map(j => j.id);
 const nombre = (e: EstadoPartida, id?: string) => e.cfg.jugadores.find(j => j.id === id)?.nombre ?? "";
-const azarDeRonda = (e: EstadoPartida) => crearAzar(e.semilla * 1000 + e.ronda + e.cambios * 7919);
+export const azarDeRonda = (e: EstadoPartida) => crearAzar(e.semilla * 1000 + e.ronda + e.cambios * 7919);
 
 function personalizar(texto: string, e: EstadoPartida, para: Jugador | undefined, otro: Jugador | undefined) {
   return texto
@@ -399,7 +401,7 @@ export const vivos = (e: EstadoPartida) => ids(e).filter(j => !(e.eliminados ?? 
 const ordenVuelta = (e: EstadoPartida) => ((e.seleccion?.orden ?? []) as string[]);
 /** «pistas» mientras alguien del orden no ha dicho su palabra; luego «votar». */
 export type EtapaImpostor = "papeles" | "pistas" | "votar";
-export const etapaImpostor = (e: EstadoPartida): EtapaImpostor => e.naveEtapa ?? (ordenVuelta(e).some(j => !(j in (e.pistas ?? {}))) ? "pistas" : "votar");
+export const etapaImpostor = (e: EstadoPartida): EtapaImpostor => e.naveEtapa === "papeles" ? "papeles" : (ordenVuelta(e).some(j => !(j in (e.pistas ?? {}))) ? "pistas" : "votar");
 const siguienteEnHablar = (e: EstadoPartida, pistas: Record<string, string>) => ordenVuelta(e).find(j => !(j in pistas));
 const esImpostor = (e: EstadoPartida, j: string) => (e.privado[j] as { rol?: string } | undefined)?.rol === "impostor";
 
@@ -510,11 +512,17 @@ export const conPapeles = (e: Pick<EstadoPartida, "motor" | "cfg">) => enNave(e)
 
 /** Acciones que valen mientras cada quien ve su papel. */
 const EN_PAPELES = new Set(["visto", "discutir", "comenzar", "terminar", "pausar", "reanudar", "xp-reto", "pasar-control"]);
+/** Aldeanos, discusión del día: nadie vota; solo el anfitrión (o el tiempo) la cierra. */
+const EN_DISCUSION = new Set(["discutir", "saltar", "tiempo", "comenzar", "terminar", "pausar", "reanudar", "xp-reto", "pasar-control"]);
 
 /** Castigo de la nave: a cada civil si ganan los impostores, o a cada impostor si pierden. Con Drunk, cartas de trago
  * (siempre «de lo que tengas»); sin Drunk, castigos leves. Sale con la semilla de la partida: se reconstruye igual. */
 function castigosNave(e: EstadoPartida, c: Contenido, fin: "civiles" | "impostores"): Record<string, CastigoNave> {
-  const perdedores = ids(e).filter(j => esImpostor(e, j) === (fin === "civiles"));
+  return castigosPara(e, c, ids(e).filter(j => esImpostor(e, j) === (fin === "civiles")));
+}
+
+/** Castigos para la lista de perdedores (La nave y Aldeanos): mismas cartas, mismo reparto con la semilla de la partida. */
+export function castigosPara(e: EstadoPartida, c: Contenido, perdedores: string[]): Record<string, CastigoNave> {
   const permitidas = cartasPermitidas(e.cfg, c.cartas, ["castigo-nave"]);
   // Voltaje (Elías, 25 nov): cada nivel saca sus castigos; si no hay de ese nivel, los del nivel de abajo.
   const voltaje = e.cfg.ejes?.voltaje ?? 1;
@@ -964,12 +972,12 @@ function jugadaFisico(e: EstadoPartida, jugador: string, valor: unknown, c: Cont
   return e;
 }
 
-const MECANICAS: Record<Motor, Mecanica> = {
+const MECANICAS: Record<Exclude<Motor, "aldeanos">, Mecanica> = {
   "turnos-cartas": turnosCartas, votacion, "rol-secreto": rolSecretoClasico, pareja,
   botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico,
 };
 /** La mecánica que corre esta partida (El impostor tiene dos: clásico y con eliminación). */
-const mecanica = (e: EstadoPartida): Mecanica => (conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
+const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
 
 /** Quién debe contestar en la ronda actual. */
 export const quienesContestan = (e: EstadoPartida): string[] => mecanica(e).quienes(e);
@@ -978,7 +986,9 @@ export const quienesContestan = (e: EstadoPartida): string[] => mecanica(e).quie
 
 function prepararRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
   const p = mecanica(e).preparar(e, c);
-  return conContrarreloj({ ...e, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined });
+  // Aldeanos: el día empieza con su discusión y las demás rondas sin etapa. Los demás juegos no tocan `naveEtapa`.
+  const etapa = e.motor === "aldeanos" ? { naveEtapa: p.naveEtapa } : {};
+  return conContrarreloj({ ...e, ...etapa, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined });
 }
 
 /** Da una carta de poder si hay lugar en la mano. */
@@ -1003,6 +1013,8 @@ export function crearPartida(juego: DefinicionJuego, cfg: Configuracion, semilla
   };
   // Papeles en la mesa: nace con los papeles repartidos; «discutir» abre la primera vuelta.
   if (cfg.impostor?.papeles && juego.motor === "rol-secreto") return { ...prepararRonda(base, contenido), naveEtapa: "papeles", vistos: [], palabrasVueltas: {} };
+  // Aldeanos: igual, papeles repartidos; al salir de ahí empieza la primera noche.
+  if (juego.motor === "aldeanos") return { ...prepararRonda(base, contenido), naveEtapa: "papeles", vistos: [], eliminados: [] };
   return anotarCarta(undefined, prepararRonda(base, contenido));
 }
 
@@ -1016,7 +1028,7 @@ function revelarRonda(e: EstadoPartida, ausentes: string[], contenido?: Contenid
   // Los comodines ya no se ganan jugando (Elías, 27 nov, Maestro v1.72): solo salen de sobres o de la colección.
   for (const [j, v] of Object.entries(p.retos ?? {})) if (!ausentes.includes(j)) retos[j] = (retos[j] ?? 0) + v;
   const { revelado, duraderos } = dobleEnNave(e, p.revelado);
-  return { ...e, fase: "revelada", puntos, retos, revelado, ...(duraderos !== e.duraderos ? { duraderos } : {}), ...(p.eliminados ? { eliminados: p.eliminados } : {}), ...(ausentes.length ? { ausentes } : {}), bitacora: registrar(e, "revelada", undefined, ausentes.length ? { ...(revelado as object), ausentes } : revelado) };
+  return { ...e, fase: "revelada", puntos, retos, revelado, ...(duraderos !== e.duraderos ? { duraderos } : {}), ...(p.eliminados ? { eliminados: p.eliminados } : {}), ...(p.privado ? { privado: p.privado } : {}), ...(ausentes.length ? { ausentes } : {}), bitacora: registrar(e, "revelada", undefined, ausentes.length ? { ...(revelado as object), ausentes } : revelado) };
 }
 
 /** Aplica una acción. Si es repetida o no es válida en este momento, devuelve el mismo estado sin cambios. */
@@ -1026,7 +1038,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
   const visto = [...e.accionesVistas, a.id];
   const sube = (n: EstadoPartida): EstadoPartida => anotarCarta(e, { ...n, version: e.version + 1, accionesVistas: visto });
   // Papeles: solo pasan sus propias acciones y las del anfitrión que no tocan la ronda.
-  if (e.naveEtapa && !EN_PAPELES.has(a.tipo)) return e;
+  if (e.naveEtapa && !(e.naveEtapa === "discusion" ? EN_DISCUSION : EN_PAPELES).has(a.tipo)) return e;
 
   switch (a.tipo) {
     case "contestar": {
@@ -1087,7 +1099,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
     }
     case "siguiente": {
       if (e.fase !== "revelada") return e;
-      const acaba = conEliminacion(e) ? !!(e.revelado as { fin?: unknown } | undefined)?.fin || e.ronda >= e.totalRondas : e.ronda >= e.totalRondas;
+      const acaba = conEliminacion(e) || e.motor === "aldeanos" ? !!(e.revelado as { fin?: unknown } | undefined)?.fin || e.ronda >= e.totalRondas : e.ronda >= e.totalRondas;
       if (acaba) return sube({ ...e, fase: "terminada", bitacora: registrar(e, "terminada") });
       // Papeles: las palabras de la vuelta que se cierra quedan en el tablero.
       const palabrasVueltas = conPapeles(e) ? Object.fromEntries(ids(e).map(j => [j, [...(e.palabrasVueltas?.[j] ?? []), ...(e.pistas?.[j] ? [e.pistas[j]!] : [])]])) : undefined;
@@ -1106,6 +1118,10 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       return e.pausada ? sube({ ...e, pausada: false, bitacora: registrar(e, "reanudada") }) : e;
     case "saltar": {
       if (e.fase !== "contestando") return e;
+      // Aldeanos: saltar la ronda la cierra sin que pase nada (nadie muere ni sale, nadie puntúa); un pistolero que no dispara, igual.
+      // En la discusión del día, saltar abre la votación (si no, sin temporizador la partida se quedaría sin salida).
+      if (e.motor === "aldeanos" && e.naveEtapa === "discusion") return sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "votacion") });
+      if (e.motor === "aldeanos") return sube(revelarRonda({ ...e, respuestas: {} }, m.quienes(e), contenido));
       // El impostor con eliminación: saltar en la vuelta de palabras salta solo a quien le toca hablar.
       if (conEliminacion(e) && etapaImpostor(e) === "pistas" && e.turnoDe) {
         const pistas = { ...(e.pistas ?? {}), [e.turnoDe]: "…" };
@@ -1148,6 +1164,8 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       // Temporizador: se acabó el tiempo del turno. El impostor salta a quien no dijo su palabra; en Verdad o reto,
       // si nadie decidió la fuente sale la carta de ALV, y si quien responde no eligió o no cumplió, pierde el turno (0).
       if (!e.cfg.temporizador || e.fase !== "contestando" || e.pausada || enCarga(e)) return e;
+      // Aldeanos: el temporizador es el de la discusión del día; al acabarse se abre la votación.
+      if (e.motor === "aldeanos") return e.naveEtapa === "discusion" ? sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "tiempo") }) : e;
       if (conEliminacion(e) && etapaImpostor(e) === "pistas" && e.turnoDe) {
         const pistas = { ...(e.pistas ?? {}), [e.turnoDe]: "…" };
         return sube({ ...e, pistas, turnoDe: siguienteEnHablar(e, pistas), bitacora: registrar(e, "tiempo", e.turnoDe) });
@@ -1165,6 +1183,8 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       return sube({ ...e, vistos: [...(e.vistos ?? []), a.jugador], bitacora: registrar(e, "visto", a.jugador) });
     }
     case "discutir": {
+      // Aldeanos: «discutir» también cierra la discusión del día y abre la votación.
+      if (e.naveEtapa === "discusion") return sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "votacion") });
       if (e.naveEtapa !== "papeles") return e;
       return sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "discusion") });
     }

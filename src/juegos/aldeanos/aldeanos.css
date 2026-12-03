@@ -1,0 +1,70 @@
+/* Aldeanos: la aldea de noche y de día, el panel para elegir y el final. Reusa lo de la nave (nv-*, nm-*, ns-*). */
+
+/* Celular: el cuarto es la aldea. De noche azul profundo con luz de fogata; de día cielo claro. */
+.D .al-cel.nv-cel.nm-cel { --oro: #ffb347;
+  background: radial-gradient(75% 60% at 50% 55%, rgba(255, 140, 40, .16), transparent 60%), linear-gradient(180deg, #0b1230, #060a1c); }
+.D .al-cel.nv-cel.nm-cel.dia { background: radial-gradient(75% 60% at 50% 55%, rgba(255, 220, 120, .2), transparent 60%), linear-gradient(180deg, #3b6fa8, #1c3a5e); }
+.D .al-cel.nm-cel > .nv-cel-cab { background: rgba(6, 10, 30, .72); }
+.D .al-cel.dia.nm-cel > .nv-cel-cab, .D .al-cel.dia.nm-cel > .nv-accion { background: rgba(14, 30, 56, .78); }
+
+/* Nombres sobre las cabezas */
+.D .al-nombres { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.D .al-nombre { position: absolute; translate: -50% -135%; max-width: 6.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: .12em .5em .16em;
+  border-radius: 999px; font: 800 .62em/1.1 var(--f-texto, var(--letra-cuerpo)); color: #fff; background: color-mix(in srgb, var(--pj, #4a5687) 70%, #000);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, .55), 0 2px 5px rgba(0, 0, 0, .5); }
+.D .al-nombre.yo { box-shadow: 0 0 0 2px #ffc21a, 0 2px 5px rgba(0, 0, 0, .5); }
+.D .nm-mesa.tv .al-nombre { font-size: 1.1em; }
+
+/* Panel para elegir: sobre la aldea (de la fila de la escena a la de abajo). */
+.D .al-panel { position: relative; z-index: 3; grid-row: 2 / 4; grid-column: 1; align-self: end; width: min(100%, 36em); justify-self: center; max-height: 100%; display: grid; align-content: start; justify-items: center; gap: .5em; min-height: 0; overflow: hidden;
+  padding: .6em .7em; border-radius: 18px; background: rgba(6, 10, 30, .9); backdrop-filter: blur(4px); box-shadow: inset 0 0 0 1.5px rgba(255, 179, 71, .5), 0 12px 28px rgba(0, 0, 0, .55);
+  animation: nmAbre .4s cubic-bezier(.2, 1.2, .4, 1); }
+.D .al-cel.dia .al-panel { background: rgba(14, 30, 56, .92); }
+.D .al-panel-cab { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: .6em; width: 100%; }
+.D .al-panel .al-huella { position: relative; grid-row: auto; grid-column: auto; justify-self: start; align-self: center; --ns-l: clamp(104px, 28vw, 136px); }
+.D .al-panel .al-huella .ns-l-kick { font-size: 8cqw; }
+.D .al-panel .al-huella .ns-l-pal, .D .al-panel .al-huella .ns-l-imp { font-size: 17cqw; }
+.D .al-panel .al-huella .ns-l-det { font-size: 9.5cqw; }
+.D .al-panel .al-huella .ns-l-det.chico { font-size: 9cqw; }
+.D .al-panel .al-huella .ns-l-pide { font-size: 12px; }
+.D .al-panel-t { display: grid; gap: .3em; min-width: 0; text-align: left; }
+.D .al-panel-t .dsp { font-size: 1.2em; line-height: 1.05; color: var(--oro, #ffb347); text-wrap: balance; }
+.D .al-casilla { display: flex; align-items: center; gap: .5em; min-height: 40px; font: 800 .8em/1.2 var(--f-texto, var(--letra-cuerpo)); color: #fff; }
+.D .al-casilla input { width: 22px; height: 22px; accent-color: #ffb347; }
+.D .al-panel .ide-elegir { width: 100%; gap: 8px; }
+.D .al-panel .ide-anillo { width: min(100%, 300px, 34dvh); }
+.D .al-nadie { min-height: 40px; }
+.D .al-nota { font: 700 .75em/1.3 var(--f-texto, var(--letra-cuerpo)); color: #c9d3f2; text-align: center; }
+
+/* Tu papel: nota de «Hay N asesinos» y el reparto */
+.D .al-papel .ns-l-pal { color: #1a1a24; }
+.D .al-papel .ns-discutir { justify-self: center; }
+
+/* Aviso «¡Cae la noche!» */
+.D .al-anuncio { background: radial-gradient(circle at 50% 40%, rgba(40, 70, 160, .55), rgba(4, 6, 20, .96) 62%); }
+.D .al-anuncio-luna { width: 5.5em; height: 5.5em; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #fffdf0, #f3e7b8 55%, #b8a96b 100%);
+  box-shadow: 0 0 60px rgba(255, 248, 200, .6); animation: nsHunde .6s ease .2s both; }
+
+/* TV: la aldea ocupa toda la pantalla; de noche oscura, de día clara. */
+.D .nv-tv.nm-tv.al-tv { --oro: #ffb347; background: radial-gradient(75% 65% at 50% 55%, rgba(255, 140, 40, .15), transparent 55%), linear-gradient(180deg, #0b1230, #060a1c); }
+.D .nv-tv.nm-tv.al-tv.dia { background: radial-gradient(75% 65% at 50% 55%, rgba(255, 220, 120, .2), transparent 55%), linear-gradient(180deg, #3b6fa8, #1c3a5e); }
+.D .al-tv .nm-tv-vistos { z-index: 3; }
+.D .al-tablero li.sale { scale: 1.12; filter: drop-shadow(0 0 14px rgba(255, 80, 90, .8)); }
+.D .al-nadie-tv { position: relative; display: grid; place-items: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4); }
+.D .al-nadie-tv .ide-b-ins { position: absolute; top: -.3em; right: -.3em; }
+
+/* Final: los papeles de todos */
+.D .al-papeles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); gap: .4em; width: min(100%, 52em); margin: 0; padding: 0; list-style: none; }
+.D .al-papeles li { display: flex; align-items: center; gap: .5em; padding: .3em .6em .3em .35em; border-radius: 14px; text-align: left; background: rgba(255, 255, 255, .07);
+  box-shadow: inset 4px 0 0 var(--pj, #8a93a8); }
+.D .al-papeles li.malo { background: rgba(255, 59, 78, .16); box-shadow: inset 4px 0 0 #ff3b4e; }
+.D .al-papeles li.yo { box-shadow: inset 4px 0 0 var(--pj, #8a93a8), 0 0 0 2px var(--oro, #ffb347); }
+.D .al-papeles li > span { display: grid; min-width: 0; }
+.D .al-papeles b { font: 400 1em/1 var(--f-titulo, var(--letra-display)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.D .al-papeles small { font: 800 .75em/1.1 var(--f-texto, var(--letra-cuerpo)); color: #c9d3f2; text-transform: uppercase; letter-spacing: .06em; }
+.D .al-papeles li.malo small { color: #ff8a94; }
+.D .al-fin.tv .al-papeles { font-size: 1.15em; }
+.D .al-fin.tv .nv-fin-ganan { display: none; } /* en la TV la lista de papeles ya muestra a todos; sin esto el castigo no cabe en 720 px */
+.D .al-fin.celular .al-papeles { font-size: .85em; }
+
+@media (prefers-reduced-motion: reduce) { .D .al-panel, .D .al-anuncio-luna { animation: none; } }

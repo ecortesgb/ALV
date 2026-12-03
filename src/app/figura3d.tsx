@@ -269,16 +269,18 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
   if (d.tipo === "termino" || (d.tipo === "gesto" && d.ok === false)) terminarGesto(d.id, d.cual);
 }
 
-export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, alVolar, alCabezas, vida }: { sinPedestal?: boolean;
+export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida }: { sinPedestal?: boolean;
   /** Contexto con vida automática (perfiles.ts): «lobby» o «tv». Sin él, la escena se mueve como siempre. */ vida?: Contexto;
   /** Modo «vuelo»: avance del vuelo de 0 a 1, cada cuadro (para escribir las letras al paso de la figura). */ alVolar?: (d: number) => void;
   /** Modo «nave»: dónde queda la cabeza de cada figura (fracción del lienzo, y desde arriba), para poner su palabra. */ alCabezas?: (pos: Record<string, [number, number]>) => void; figuras: EnEscena[]; momentos?: { id: string; cual: Momento; n: number }[]; className?: string; alto?: number | string;
   /** «vuelo»: una sola figura girando en el espacio (expulsión de El impostor), con fondo transparente. */
-  modo?: "hub" | "sala" | "nave" | "vuelo";
+  modo?: "hub" | "sala" | "nave" | "vuelo" | "aldea";
   /** Modo «sala»: cuántos lugares dibujar (con pedestales vacíos). En «nave»: cuántas sillas. */
   columnas?: number;
   /** Modo «nave» (El impostor): color de cada silla, cómo está el botón de la mesa y a quién se expulsa (sale volando). */
-  asientos?: string[]; boton?: "votar" | "quieto" | "golpe"; expulsar?: string | null }) {
+  asientos?: string[]; boton?: "votar" | "quieto" | "golpe"; expulsar?: string | null;
+  /** Modo «aldea» (Aldeanos): luz de noche o de día, llama de la fogata y a quién matan de noche (cae junto a su tronco). */
+  luz?: "noche" | "dia"; fuego?: "vivo" | "bajo"; matar?: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [listo, setListo] = useState(false);
   const enviar = (m: object) => ref.current?.contentWindow?.postMessage({ origen: "alv", ...m }, location.origin);
@@ -324,7 +326,9 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   const formas = useVersionFormas();
   useEffect(() => { if (listo) mandarFiguras(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, firma, vida, formas]);
   useEffect(() => { if (listo && modo === "nave") enviar({ tipo: "nave", boton: boton ?? "quieto" }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, boton]);
-  useEffect(() => { if (listo && modo === "nave" && expulsar) enviar({ tipo: "expulsar", id: expulsar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, expulsar]);
+  useEffect(() => { if (listo && (modo === "nave" || modo === "aldea") && expulsar) enviar({ tipo: "expulsar", id: expulsar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, expulsar]);
+  useEffect(() => { if (listo && modo === "aldea") enviar({ tipo: "aldea", luz: luz ?? "noche", ...(fuego ? { fuego } : {}) }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, luz, fuego]);
+  useEffect(() => { if (listo && modo === "aldea" && matar) enviar({ tipo: "matar", id: matar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, matar]);
   const vistos = useRef(new Map<string, number>());
   useEffect(() => {
     if (!listo || !listoRef.current) return;

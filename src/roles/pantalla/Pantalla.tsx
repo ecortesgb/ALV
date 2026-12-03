@@ -34,6 +34,7 @@ import { AvisoLogro } from "../../pantallas/AvisoLogro";
 import { control, useMotor } from "./motor";
 import { CargaParty, useAvisoParty } from "../../pantallas/party/CargaParty";
 import { useGestosSala } from "../../servicios/gestosSala";
+import { letreroAldea } from "../../juegos/aldeanos/logica";
 
 export function PantallaTv({ codigo }: { codigo: string }) {
   const ses = useSesion();
@@ -104,13 +105,13 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     // Ceremonia de copas: sin ronda, marcador ni controles de partida; quien tiene el control puede cerrar la sala.
     const copas = v.juegoId === "copas";
     // Mesa con los personajes a los lados (Elías, 24 nov). El impostor ya pone a todos en su escena.
-    const conMesa = !copas && !v.impostor;
+    const conMesa = !copas && !v.impostor && !v.aldeanos;
     const cerrar = async () => { if (s.sala && await confirmar({ titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true })) { await enlace.cerrar(s.sala); ir("inicio"); } };
     return marco(<>
       <header className="a-tv-top">
         {!copas && <div className="lb-banner pt-banner tv-banner">
           {/* Late al cambiar de ronda (LetreroVivo, movimiento.css). */}
-          <NumeroLetrero valor={v.ronda + (v.impostor?.etapa ?? "")}>{v.impostor?.etapa === "papeles" ? "La nave" : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</NumeroLetrero>
+          <NumeroLetrero valor={v.ronda + (v.impostor?.etapa ?? "") + (v.aldeanos?.etapa ?? "")}>{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor?.etapa === "papeles" ? "La nave" : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</NumeroLetrero>
           <span className="lb-banner-t">{nombreJuego(v.juegoId)}</span>
         </div>}
         <Conexion red={s.red} />
@@ -132,9 +133,10 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       {v.pausada && <div className="a-tv-velo"><span className="tv-pausa">Pausa</span></div>}
       {ruleta && <div className="a-tv-velo" onClick={() => setRuleta(null)}><div className="d-pnl a-tv-ruleta"><img className="tv-ruleta-ico" src={`${import.meta.env.BASE_URL}arte/ui/configurar/herr-ruleta.webp`} alt="" /><span className="lb-banner-t">Ruleta de castigos</span><span className="dsp ol a-tv-t1">{ruleta.quien}</span><span className="a-tv-sub">{ruleta.texto}</span></div></div>}
       {tengoControl && copas && <div className="a-tv-respaldo" aria-label="Controles de respaldo"><button type="button" onClick={() => void cerrar()}>Cerrar sala</button></div>}
-      {tengoControl && !copas && v.impostor?.etapa !== "papeles" && (
+      {tengoControl && !copas && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && (
         <div className="a-tv-respaldo" aria-label="Controles de respaldo">
           <button type="button" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
+          {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
           {v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
             : <button type="button" onClick={() => void control(pid, "siguiente")}>{ultima ? "Resultados" : "Siguiente"}</button>}
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>

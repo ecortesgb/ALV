@@ -49,6 +49,7 @@ import "./perfil/perfil.css";
 import "./configurar.css";
 import { nombreCategoria } from "../juegos/impostor/papelNave";
 import { OpcionesNave } from "../juegos/impostor/OpcionesNave";
+import { OpcionesAldeanos, resumenPapeles } from "../juegos/aldeanos/OpcionesAldeanos";
 import "./configurar-az.css";
 
 export interface MiembroConfig { id: string; nombre: string; figura?: FiguraV2 | null }
@@ -91,6 +92,9 @@ export function cuentaCartas(miembros: { id: string; nombre: string }[], juego: 
 
 const defJuego = (id: string) => JUEGOS.find(j => j.id === id);
 const esImpostor = (j?: DefinicionJuego) => j?.motor === "rol-secreto";
+const esAldeanos = (j?: DefinicionJuego) => j?.motor === "aldeanos";
+/** Juegos con su propia sección «Opciones del juego», sin escenario ni mazo de cartas propio (El impostor y Aldeanos). */
+const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j);
 
 /** Por qué un tipo de partida no sirve con `n` jugadores (o null si sí). */
 export function candadoTipo(tipo: Modalidad, n: number): string | null {
@@ -118,7 +122,7 @@ export function candadoEscenario(esc: EscenarioId | undefined, j?: DefinicionJue
  * escenario → resumen. El impostor pone en «Modo de juego» sus opciones y la categoría, y no pide escenario (la nave).
  */
 export function ordenPasos(juego: string, conGrupos: boolean): Seccion[] {
-  const imp = esImpostor(defJuego(juego));
+  const imp = conOpcionesPropias(defJuego(juego));
   const conModo = imp || (MODALIDADES_JUEGO[juego]?.length ?? 1) > 1;
   const conHerramientas = !imp || JUEGOS_CON_TEMPORIZADOR.includes(juego);
   const conNivel = ejesDeJuego(juego).length > 0;
@@ -197,7 +201,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
 export function mismaPartida(a: PartidaConfigurada, b: PartidaConfigurada | null | undefined): boolean {
   if (!b) return false;
   const o = (c: PartidaConfigurada) => JSON.stringify([c.juego, c.rondas, c.ejes.temperatura, c.ejes.voltaje, c.ejes.drunk, c.opciones.modalidad ?? "individual",
-    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
+    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, c.opciones.aldeanos ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
   return o(a) === o(b);
 }
 
@@ -256,6 +260,12 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [revelarNave, setRevelarNave] = useState(impInicial?.revelar !== false);
   const [pistaNave, setPistaNave] = useState(impInicial?.pista === true);
   const [castigoNave, setCastigoNave] = useState(impInicial?.castigo !== false);
+  // Aldeanos: decir el papel al salir, votos, papeles especiales y castigo al bando que pierde.
+  const aldInicial = inicial?.opciones.aldeanos;
+  const [revelarAld, setRevelarAld] = useState(aldInicial?.revelar !== false);
+  const [votosAld, setVotosAld] = useState<"visibles" | "secretos">(aldInicial?.votos === "secretos" ? "secretos" : "visibles");
+  const [castigoAld, setCastigoAld] = useState(aldInicial?.castigo !== false);
+  const [especialesAld, setEspecialesAld] = useState(aldInicial?.especiales !== false);
   const [escenario, setEscenario] = useState<EscenarioId | undefined>(inicial?.opciones.escenario);
   // ¿Quién es más probable?: votos a la vista o secretos (Elías, 27 nov). Sin repetir entre noches: solo cartas nuevas.
   const [votoSecreto, setVotoSecreto] = useState(inicial?.opciones.votoSecreto === true);
@@ -306,10 +316,11 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     modalidad: tipo,
     ...(conGrupos ? { grupos: Object.fromEntries(ids.filter(id => grupos[id]).map(id => [id, grupos[id]!])) } : {}),
     ...(conGrupos && Object.values(nombres).some(x => x.trim()) ? { nombres: Object.fromEntries(Object.entries(nombres).filter(([, x]) => x.trim()).map(([g, x]) => [g, x.trim()])) } : {}),
-    ...(escenario && !esImpostor(j) ? { escenario } : {}),
+    ...(escenario && !conOpcionesPropias(j) ? { escenario } : {}),
     ...(inst?.turno ? { turno: inst.turno } : {}),
     ...(inst?.herramienta ? { herramienta: inst.herramienta } : {}),
     ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave } } : {}),
+    ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
     ...(votoSecreto && j?.motor === "senalar" ? { votoSecreto: true } : {}),
@@ -323,7 +334,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const cuenta = useMemo(() => cuentaCartas(miembros, juego, rondas, opciones), [miembros, juego, rondas, JSON.stringify(opciones)]); // eslint-disable-line react-hooks/exhaustive-deps
   const mazosJuego = (j?.mazo ?? "").split("+").filter(Boolean);
   const nuevas = useMemo(() => cuentaNuevas(miembros, juego, rondas, opciones, salieronDe(mazosJuego)), [miembros, juego, rondas, JSON.stringify(opciones), deCero]); // eslint-disable-line react-hooks/exhaustive-deps
-  const conMazo = !!nuevas && nuevas.total > 0 && !esImpostor(j);
+  const conMazo = !!nuevas && nuevas.total > 0 && !conOpcionesPropias(j);
   const motivo = motivoConfig(config, miembros);
   const gruposOk = !!armarGrupos(conParejas(miembros), opciones);
 
@@ -336,7 +347,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const fondoEsc = kEsc >= 0 && k >= kEsc ? escenario ?? null : undefined;
   useEffect(() => { alFondo?.(fondoEsc); }, [fondoEsc, alFondo]);
   // Un escenario que ya no sirve con el juego (o El impostor, que juega en la nave) se quita.
-  useEffect(() => { if (escenario && (esImpostor(j) || candadoEscenario(escenario, j))) setEscenario(undefined); }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (escenario && (conOpcionesPropias(j) || candadoEscenario(escenario, j))) setEscenario(undefined); }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
   const falta = (s: Seccion): string | null => {
     if (s === "tipo") return candadoTipo(tipo, n);
     if (s === "grupos" && tipo === "equipos") {
@@ -378,6 +389,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     setVotoSecreto(o.votoSecreto === true);
     setMinoriaBebe(o.minoriaBebe === true);
     setComodines(o.comodines !== false);
+    const ald = o.aldeanos;
+    setRevelarAld(ald?.revelar !== false); setVotosAld(ald?.votos === "secretos" ? "secretos" : "visibles");
+    setCastigoAld(ald?.castigo !== false); setEspecialesAld(ald?.especiales !== false);
   };
   const editar = (s: Seccion) => { juegoAlEditar.current = juego; if (s === "juego") setFiltro(catDe(juego)); setDesdeResumen(true); setSec(s); };
   // Elegir y seguir (Elías, 24 nov): en pasos de una sola elección, tocar la tarjeta avanza sola tras una pausa corta.
@@ -391,15 +405,18 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   }, [avanzar]); // eslint-disable-line react-hooks/exhaustive-deps
   const color = (id: string) => colorJugador(ids.indexOf(id));
   // Pasos donde tocar ya elige y sigue: no llevan botón «Siguiente».
-  const soloTocar = sec === "escenario" || sec === "juego" || (sec === "tipo" && !esImpostor(j));
+  const soloTocar = sec === "escenario" || sec === "juego" || (sec === "tipo" && !conOpcionesPropias(j));
 
   const TITULO: Record<Seccion, string> = {
-    tipo: esImpostor(j) ? "Opciones del juego" : "Modo de juego", grupos: tipo === "sexos" ? "Ellas y ellos" : tipo === "parejas" ? "Arma las parejas" : "Arma los equipos", juego: cats.find(c => c.id === filtro)?.nombre ?? "Elige el juego",
+    tipo: conOpcionesPropias(j) ? "Opciones del juego" : "Modo de juego", grupos: tipo === "sexos" ? "Ellas y ellos" : tipo === "parejas" ? "Arma las parejas" : "Arma los equipos", juego: cats.find(c => c.id === filtro)?.nombre ?? "Elige el juego",
     intensidad: "Intensidad", opciones: "Herramientas", escenario: "¿Dónde juegan?", resumen: "¡Todo listo!",
   };
 
   let contenido: ReactNode;
-  if (sec === "tipo" && esImpostor(j)) {
+  if (sec === "tipo" && esAldeanos(j)) {
+    contenido = <OpcionesAldeanos jugadores={n} drunk={ejes.drunk} revelar={revelarAld} alRevelar={setRevelarAld} votos={votosAld} alVotos={setVotosAld}
+      especiales={especialesAld} alEspeciales={setEspecialesAld} castigo={castigoAld} alCastigo={setCastigoAld} />;
+  } else if (sec === "tipo" && esImpostor(j)) {
     // El impostor solo se juega individual (Maestro 6A.12): aquí van sus opciones y la categoría con imagen (Elías, 24 nov).
     contenido = <OpcionesNave jugadores={n} maxImpostores={maxImp} adulto={ejes.temperatura === 3} drunk={ejes.drunk} impostores={impostores} alImpostores={setImpostores}
       tema={tema} alTema={setTema} votos={votosNave} alVotos={setVotosNave} revelar={revelarNave} alRevelar={setRevelarNave}
@@ -424,7 +441,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           alElegir={id => { if (id !== juego) { setJuego(id); setInstrumento(undefined); } setAvanzar(x => x + 1); }} />
       : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} />;
   } else if (sec === "intensidad") {
-    contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!castigoNave} />;
+    contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!(esAldeanos(j) ? castigoAld : castigoNave)} />;
   } else if (sec === "opciones") {
     contenido = (
       <div className="cfg-opciones">
@@ -433,12 +450,14 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           <span className="cfg-cinta dsp ol">{j?.nombre}</span>
         </div>
         <div className="a-pila cfg-opciones-lado">
-          {esImpostor(j) ? <>
+          {conOpcionesPropias(j) ? <>
             {conTemporizador && <section className="a-pila"><span className="cfg-sub dsp ol"><ArteCfg nombre="herr-tiempo" className="cfg-sub-ico" />Temporizador</span>
               <div className="a-fila a-envuelve">{[null, 20, 30, 60, 90].map(x => (
                 <button key={x ?? 0} type="button" className={"cfg-tiempo" + (temporizador === x ? " on" : "")} aria-pressed={temporizador === x} onClick={() => setTemporizador(x)}>{x ? `${x} s` : "Sin tiempo"}</button>
               ))}</div>
-              <p className="a-nota">{temporizador ? `Cada turno dura ${temporizador} s; si se acaba, el turno pasa al siguiente.` : "Sin tiempo por turno: si alguien tarda, el anfitrión decide esperar o seguir."}</p>
+              <p className="a-nota">{esAldeanos(j)
+                ? (temporizador ? `Cada discusión dura ${temporizador} s; al acabarse se abre la votación.` : "Sin tiempo: el anfitrión abre la votación cuando quiera.")
+                : temporizador ? `Cada turno dura ${temporizador} s; si se acaba, el turno pasa al siguiente.` : "Sin tiempo por turno: si alguien tarda, el anfitrión decide esperar o seguir."}</p>
             </section>}
           </> : <>
             {j?.motor === "fisico" && RISA[j.id] ? <section className="a-pila"><span className="cfg-sub dsp ol">Lo que necesitan</span>
@@ -521,24 +540,26 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     // (y modo y escenario en los juegos que los usan) y abajo los jugadores con «Editar jugadores».
     const m = MODALIDADES.find(x => x.id === tipo)!;
     const esc = ESCENARIOS.find(e => e.id === escenario);
-    const usa = ejesDeJuego(juego).filter(e => !(esImpostor(j) && !castigoNave && e === "voltaje"));
+    const sinCastigoJuego = (esImpostor(j) && !castigoNave) || (esAldeanos(j) && !castigoAld);
+    const usa = ejesDeJuego(juego).filter(e => !(sinCastigoJuego && e === "voltaje"));
+    const pap = resumenPapeles(n, especialesAld);
     const chicas = [
       <Casilla key="nivel" titulo="Nivel" valor={usa.map(x => NIVELES_EJE[x][ejes[x]]).join(" · ") || "Sin nivel"}
-        detalle={(ejes.drunk ? "Drunk encendido" : "Drunk apagado") + (cuenta && usa.length && !esImpostor(j) ? ` · ${[usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : "", usa.includes("voltaje") ? `${cuenta.retos} retos` : ""].filter(Boolean).join(" y ")}` : "")}
+        detalle={(ejes.drunk ? "Drunk encendido" : "Drunk apagado") + (cuenta && usa.length && !conOpcionesPropias(j) ? ` · ${[usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : "", usa.includes("voltaje") ? `${cuenta.retos} retos` : ""].filter(Boolean).join(" y ")}` : "")}
         ico={usa.length === 2
           ? <span className="rz-doble"><ArteCfg nombre={`termometro-${ejes.temperatura}`} alterno={arteHub("xp")} /><ArteCfg nombre={`voltimetro-${ejes.voltaje}`} alterno={arteHub("xp")} /></span>
           : <ArteCfg nombre={usa[0] === "voltaje" ? `voltimetro-${ejes.voltaje}` : `termometro-${ejes.temperatura}`} alterno={arteHub("xp")} />}
         alTocar={() => editar("intensidad")} />,
-      <Casilla key="opc" titulo={esImpostor(j) ? "Opciones" : "Herramienta"} valor={esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "—"}
-        detalle={esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · ⏱ ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin comodines" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
-        ico={<ArteCfg nombre={esImpostor(j) ? "sec-herramienta" : `herr-${inst?.id ?? "cartas"}`} alterno={arteHub("ajustes")} />} alTocar={() => editar(esImpostor(j) ? "tipo" : "opciones")} />,
+      <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "—"}
+        detalle={esAldeanos(j) ? `${pap.papeles.length ? pap.papeles.join(", ") : "Solo asesinos y aldeanos"} · votos ${votosAld === "visibles" ? "a la vista" : "secretos"}${revelarAld ? "" : " · sin revelar"}${castigoAld ? " · con castigo" : ""}` : esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · ⏱ ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin comodines" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
+        ico={<ArteCfg nombre={conOpcionesPropias(j) ? "sec-herramienta" : `herr-${inst?.id ?? "cartas"}`} alterno={arteHub("ajustes")} />} alTocar={() => editar(conOpcionesPropias(j) ? "tipo" : "opciones")} />,
       // Herramientas de El impostor (Elías, 25 nov): se ve aunque no se use el temporizador.
-      ...(esImpostor(j) && conTemporizador ? [
-        <Casilla key="herr" titulo="Herramientas" valor={temporizador ? `${temporizador} s por turno` : "Sin temporizador"}
-          detalle={temporizador ? "Si se acaba, el turno pasa al siguiente" : "Cada quien se toma su tiempo"}
+      ...(conOpcionesPropias(j) && conTemporizador ? [
+        <Casilla key="herr" titulo="Herramientas" valor={temporizador ? `${temporizador} s ${esAldeanos(j) ? "por discusión" : "por turno"}` : "Sin temporizador"}
+          detalle={esAldeanos(j) ? (temporizador ? "Al acabarse se abre la votación" : "El anfitrión abre la votación") : temporizador ? "Si se acaba, el turno pasa al siguiente" : "Cada quien se toma su tiempo"}
           ico={<ArteCfg nombre="herr-tiempo" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />,
       ] : []),
-      ...(esImpostor(j) ? [] : [
+      ...(conOpcionesPropias(j) ? [] : [
         <Casilla key="modo" titulo="Modo" valor={m.nombre} detalle={conGrupos ? (gruposOk ? "Equipos listos" : "Falta armar equipos") : m.gana} img={srcArte(ARTE_TIPOS[tipo])} alTocar={() => editar("tipo")} />,
         <Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />,
       ]),
@@ -570,7 +591,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     grupos: conGrupos ? gruposDe(tipo as "equipos" | "parejas" | "sexos", n, cuantosEquipos).map(g => ({
       nombre: nombres[g.id]?.trim() || (tipo === "parejas" ? miembros.filter(m => grupos[m.id] === g.id).map(m => m.nombre).join(" y ") || g.nombre : g.nombre),
       jugadores: miembros.filter(m => grupos[m.id] === g.id).map(m => m.nombre) })) : [],
-    herramienta: esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "",
+    herramienta: esAldeanos(j) ? `${resumenPapeles(n, especialesAld).asesinos} ${resumenPapeles(n, especialesAld).asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "",
     nivel: ejesDeJuego(juego).map(x => NIVELES_EJE[x][ejes[x]]).join(" · ") + (ejes.drunk ? " · Drunk" : ""),
   };
   const claveVivo = JSON.stringify(vivo);
@@ -592,7 +613,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       </header>
       <div className="cfg-cuerpo" ref={cuerpo} key={sec}>{contenido}</div>
       <footer className="cfg-pie">
-        {sec === "tipo" && !esImpostor(j) && <p className="cfg-pie-info" aria-live="polite"><b className="dsp">{MODALIDADES.find(x => x.id === tipo)!.nombre}:</b> {MODALIDADES.find(x => x.id === tipo)!.gana}</p>}
+        {sec === "tipo" && !conOpcionesPropias(j) && <p className="cfg-pie-info" aria-live="polite"><b className="dsp">{MODALIDADES.find(x => x.id === tipo)!.nombre}:</b> {MODALIDADES.find(x => x.id === tipo)!.gana}</p>}
         {sec === "resumen" && predeterminada && (
           // Partida predeterminada (solo administrador): cargarla si hay otra, guardarla o quitarla.
           <div className="cfg-pred rz-pred">

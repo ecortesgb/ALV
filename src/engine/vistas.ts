@@ -2,6 +2,7 @@
 // cada celular recibe además solo lo suyo. En producción el servidor arma estas vistas
 // y la base de datos (RLS) impide leer lo privado de otro; esto define exactamente qué sale.
 import { risaDe, conEliminacion, conPapeles, enNave, type EtapaImpostor, conVerdadReto, etapaImpostor, etapaVR, seleccionVR, etapaPareja, parejasCompletas, parejasPorDecidir, porGrupos, puntosPorEquipo, quienesContestan, comodinesUsables, objetivosComodin, type EstadoPartida } from "./partida";
+import { conAldeanos, vistaAldeanos, type VistaAldeanos } from "./aldeanos";
 import type { EscenarioId, LugarId, Modalidad } from "./types";
 import { CON_OBJETIVO } from "../content/comodinesPartida";
 
@@ -65,6 +66,8 @@ export interface VistaPublica {
     nave?: { votos: "visibles" | "secretos"; revelar: boolean; castigo: boolean };
     /** Nave con votos a la vista: quién votó a quién mientras se vota («saltar» = Nadie). Con votos secretos nunca sale. */
     votosEnVivo?: Record<string, string> };
+  /** Aldeanos: cuántos asesinos y qué papeles hay (no quién), la etapa y las reglas. Nunca trae las respuestas de una noche ni de un disparo. */
+  aldeanos?: VistaAldeanos;
   /** El anfitrión pidió explicar las reglas («Cómo jugar») antes de la primera ronda. */
   explicar?: boolean;
   /** Segundos por turno, si el anfitrión eligió temporizador. */
@@ -115,7 +118,11 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     ausentes: [...(e.ausentes ?? [])],
     esperas: e.esperas ?? 0,
     // Nave con votos secretos: al revelar solo sale el conteo, nunca quién votó a quién.
-    votosDe: e.fase !== "contestando" && (e.motor === "rol-secreto" || e.motor === "senalar") && !(e.revelado as { saltada?: boolean } | undefined)?.saltada
+    votosDe: conAldeanos(e)
+      // Aldeanos: solo los votos de un día ya revelado y con votos visibles; una noche o un disparo nunca (son secretos).
+      ? (e.fase !== "contestando" && (e.seleccion as { tipo?: string } | undefined)?.tipo === "dia" && !(e.revelado as { saltada?: boolean } | undefined)?.saltada && e.cfg.aldeanos?.votos !== "secretos" && Object.keys(e.respuestas).length > 0
+        ? Object.fromEntries(Object.entries(e.respuestas).map(([j, v]) => [j, String(v)])) : undefined)
+      : e.fase !== "contestando" && (e.motor === "rol-secreto" || e.motor === "senalar") && !(e.revelado as { saltada?: boolean } | undefined)?.saltada
       && !(enNave(e) && e.cfg.impostor?.votos === "secretos")
       // ¿Quién es más probable? con voto secreto (Elías, 27 nov): igual, solo el conteo.
       && !(e.motor === "senalar" && e.cfg.votoSecreto)
@@ -133,6 +140,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
       ...(e.vr?.eleccion ? { eleccion: e.vr.eleccion } : {}), ...(e.vr?.fuente ? { fuente: e.vr.fuente } : {}), verdadUsada: [...(e.verdadUsada ?? [])],
     } } : {}),
     ...(porGrupos(e) ? { grupos: puntosPorEquipo(e).map(g => ({ ...g, nombre: e.cfg.equipos?.find(x => x.id === g.equipo)?.nombre ?? g.equipo, id: g.equipo })).map(({ equipo: _, ...g }) => g) } : {}),
+    ...(conAldeanos(e) ? { aldeanos: vistaAldeanos(e) } : {}),
     ...(conEliminacion(e) ? { impostor: {
       // Cuántos impostores hay es público (lo eligió el anfitrión, ya ajustado al número de jugadores); quiénes, no.
       total: Object.values(e.privado).filter(p => (p as { rol?: string }).rol === "impostor").length,

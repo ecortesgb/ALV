@@ -7,7 +7,8 @@ import { aplicar, crearPartida, resultados, type Accion, type EstadoPartida } fr
 import { vistaPublica } from "./vistas";
 import type { Configuracion, DefinicionJuego, Intensidad } from "./types";
 
-const JUGABLES = JUEGOS.filter(j => j.motor);
+// Aldeanos pide 5 jugadores y papeles en la mesa: tiene su propia prueba (aldeanos.test.ts).
+const JUGABLES = JUEGOS.filter(j => j.motor && j.id !== "aldeanos");
 // 5: con menos rondas la partida no da XP (economia.ts, minRondasParaContar).
 const RONDAS = 5;
 

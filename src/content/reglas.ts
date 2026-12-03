@@ -65,6 +65,11 @@ export const REGLAS: Record<Motor, Reglas> = {
     puntos: ["El administrador da o quita de 1 a 5 puntos a quien quiera, cuando quiera", "Quien termina la ronda con puntos a favor cumple un reto (cuenta para tu XP)"],
     gana: "Quien junte más puntos al terminar las rondas (o el grupo, según el modo de juego).",
   },
+  aldeanos: {
+    objetivo: "Hay asesinos escondidos en el pueblo. De noche eligen a quién matar; de día, todos discuten y votan para sacar a uno. Cada quien tiene un papel secreto: algunos protegen, investigan o disparan.",
+    puntos: ["Votar por un asesino: +1", "Asesino que no sale en la votación: +1", "Al final: +3 a cada uno del pueblo si lo atrapa, o +5 a cada asesino si gana", "El más votado sale. Con empate o con «Nadie», nadie sale"],
+    gana: "El pueblo gana si no queda ningún asesino. Los asesinos ganan si igualan al resto.",
+  },
 };
 
 /** Reglas propias de un juego cuando no son las de su mecánica (Mímica y Descríbelo comparten mecánica con Lista relámpago). */
