@@ -76,7 +76,7 @@
 
 /* Pantalla ancha: las reglas ocupan toda la mitad derecha, con más aire. */
 .D.wide .on-izq { gap: 14px; }
-.D.wide .on-reglas-b { align-content: stretch; grid-template-rows: auto repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+.D.wide .on-reglas-b { align-content: stretch; grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 8px; padding: 14px; }
 .D.wide .on-regla { padding: 10px 14px 10px 12px; gap: 14px; grid-template-columns: 46px minmax(0, 1fr) auto; }
 .D.wide .on-regla-ico { width: 46px; height: 46px; font-size: 1.45em; border-radius: 13px; }
 .D.wide .on-regla-txt b { font-size: 1.15em; } .D.wide .on-regla-txt small { font-size: .78em; white-space: normal; }
@@ -84,5 +84,9 @@
 .D.wide .on-rueda { --ancho: 6.4em; }
 .D.wide .on-cuadro { aspect-ratio: 2 / 1; }
 .D:not(.wide) .on-reglas-b > .on-cab { display: none; }
+/* Celular: con cinco reglas, filas más bajas para que la pantalla no tenga que desplazarse. */
+.D:not(.wide) .on-reglas-b { gap: 4px; }
+.D:not(.wide) .on-regla { padding-block: 3px; }
+.D:not(.wide) .on-regla-ico { width: 30px; height: 30px; }
 
 @media (prefers-reduced-motion: reduce) { .D .on-pista, .D .on-cat, .D .on-sw i { transition: none; } }

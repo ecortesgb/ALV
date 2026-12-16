@@ -143,6 +143,8 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
         nave: true, votos: op.impostor.votos === "secretos" ? "secretos" as const : "visibles" as const,
         revelar: op.impostor.revelar !== false, castigo: op.impostor.castigo !== false,
       } : {}),
+      // Última oportunidad del impostor atrapado (Elías, 16 dic): solo si el configurador la pide.
+      ...((op.impostor?.nave || op.impostor?.papeles) && op.impostor.adivina === true ? { adivina: true } : {}),
       // Papeles en la mesa (Elías, 24 nov): implica la nave; usa las categorías de la nave.
       ...(op.impostor?.papeles ? {
         nave: true, papeles: true, pista: op.impostor.pista === true,

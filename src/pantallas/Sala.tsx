@@ -20,9 +20,10 @@ import { sostenidos } from "../servicios/aparato";
 import { hayNube } from "../servicios/cliente";
 import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
 import { EmotesVolando } from "../juegos/general/Emotes";
-import { esPublico, marcador, nombreJuego, quedan, type Publico } from "../juegos/general/texto";
+import { esPublico, marcador, nombreJuego, quedan, ultimaOportunidad, type Publico } from "../juegos/general/texto";
 import { control, entregarCopas, jugada, useMotor } from "../roles/pantalla/motor";
 import { AnuncioDiscusion, PapelNave, useAnuncioDiscusion } from "../juegos/impostor/papelNave";
+import { DURA_EXPULSION } from "../juegos/impostor/nave";
 import { AnuncioNoche, PapelAldeano, useAnuncioNoche } from "../juegos/aldeanos/papel";
 import { letreroAldea } from "../juegos/aldeanos/logica";
 import type { PrivadoAldeano } from "../engine/aldeanos";
@@ -163,6 +164,14 @@ export function Sala({ codigo }: { codigo: string }) {
   const conPantalla = pantalla === "presente";
   const quedanS = useQuedan(v);
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
+  const atrapadoId = v ? ultimaOportunidad(v)?.jugador ?? "" : "";
+  const [adivinaEnMano, setAdivinaEnMano] = useState("");
+  useEffect(() => {
+    setAdivinaEnMano("");
+    if (!atrapadoId) return;
+    const t = setTimeout(() => setAdivinaEnMano(atrapadoId), DURA_EXPULSION);
+    return () => clearTimeout(t);
+  }, [atrapadoId]);
   const [copando, setCopando] = useState(false), [xpReto, setXpReto] = useState(false);
   const terminada = !!s.partida?.terminada;
   useEffect(() => { if (terminada) { sonar("exito"); void refrescarSesion(); } }, [terminada, s.partida?.id]);
@@ -230,7 +239,9 @@ export function Sala({ codigo }: { codigo: string }) {
     // Local, Aldeanos: lo mismo con su papel.
     const papelesAldea = v.aldeanos?.etapa === "papeles";
     const faltaPapelAldea = compartido && papelesAldea ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !(v.aldeanos!.vistos ?? []).includes(id)) : undefined;
-    const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? pendientes[0] ?? anf;
+    // Última oportunidad del impostor: el teléfono pasa a él cuando ya se vio la expulsión.
+    const adivinando = adivinaEnMano && enAparato(adivinaEnMano) && ultimaOportunidad(v)?.jugador === adivinaEnMano ? adivinaEnMano : undefined;
+    const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !soyAnfitrion))) && tocaExplicar(v) && cargaVista !== idPartida) {
       return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (soyAnfitrion) void control(idPartida, "comenzar"); }} /></Marco>;
@@ -313,10 +324,12 @@ export function Sala({ codigo }: { codigo: string }) {
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && !sinPantalla && <button type="button" className="pt-momento" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
-          {v.fase === "revelada" && !sinPantalla && <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>}
+          {v.fase === "revelada" && !sinPantalla && (ultimaOportunidad(v)
+            ? <button type="button" className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</button>
+            : <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>)}
           <HerramientasAnfitrion pausada={!!v.pausada}>
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
-            <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" ? control(pid, "saltar") : control(pid, "siguiente"))}><img src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
+            <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
             <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>
             {!local && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
             {/* Terminar y salir solo en el celular del anfitrión (Elías, 24 nov): ya no van abajo del juego para todos. */}

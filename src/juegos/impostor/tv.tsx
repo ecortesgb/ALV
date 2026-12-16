@@ -8,9 +8,9 @@ import { Escena3D, enEscena, type EnEscena, type Momento } from "../../app/figur
 import { NombreJugador } from "../../pantallas/comun";
 import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
-import { desenlaceImpostor, nombreDe, nombreJuego, type Publico } from "../general/texto";
+import { desenlaceImpostor, nombreDe, nombreJuego, ultimaOportunidad, type Publico } from "../general/texto";
 import { RelojTurno } from "../general/RelojTurno";
-import { ExpulsionNave, FinNave, TableroVotos, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion } from "./nave";
+import { ExpulsionNave, FinNave, TableroVotos, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion, UltimaOportunidad } from "./nave";
 import { AnuncioDiscusion, useAnuncioDiscusion } from "./papelNave";
 import { MesaPalabras, PizarraVotos } from "./mesaNave";
 import "./impostor.css";
@@ -63,7 +63,8 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   // Papeles en la mesa (Elías, 24 nov): como el celular, el cuarto visto desde arriba a pantalla completa con la mesa 3D y
   // la palabra de cada quien sobre su cabeza; arriba una franja con lo que pasa; al votar (y al ver los votos), la pizarra.
   if (sala) {
-    const conPizarra = im.etapa === "votar" || (revelada && paso === "listo" && !r.fin);
+    const atrapado = ultimaOportunidad(v);
+    const conPizarra = !atrapado && (im.etapa === "votar" || (revelada && paso === "listo" && !r.fin));
     const pie = revelada ? <p className="nm-estado">{d?.detalle ?? ""}</p> : <p className="nm-estado">Voten en su celular · faltan {faltan}</p>;
     return (
       <div className="nv-tv nm-tv" style={{ "--cuarto": arteNave("nave-cuarto") } as CSSProperties}>
@@ -82,6 +83,7 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
         {conPizarra && <PizarraVotos v={v} miembros={miembros} yo="" sel={null} alElegir={() => {}} alVotar={() => {}} puedo={false} miVoto={null} tv
           titulo={revelada ? d!.titular : "¿Quién es el impostor?"} pie={pie} />}
         {anuncio && <AnuncioDiscusion modo="tv" />}
+        {atrapado && paso === "listo" && <UltimaOportunidad v={v} miembros={miembros} modo="tv" />}
         {paso === "vuela" && <ExpulsionNave v={v} miembros={miembros} modo="tv" />}
         {paso === "victoria" && <VictoriaNave v={v} miembros={miembros} modo="tv" alSaltar={saltarVictoria} />}
         {r.fin && paso === "listo" && <FinNave v={v} miembros={miembros} modo="tv" />}

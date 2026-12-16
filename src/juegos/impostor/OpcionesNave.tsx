@@ -25,6 +25,7 @@ export interface OpcionesNaveProps {
   revelar: boolean; alRevelar: (v: boolean) => void;
   pista: boolean; alPista: (v: boolean) => void;
   castigo: boolean; alCastigo: (v: boolean) => void;
+  adivina: boolean; alAdivina: (v: boolean) => void;
 }
 
 export function OpcionesNave(p: OpcionesNaveProps) {
@@ -44,6 +45,8 @@ export function OpcionesNave(p: OpcionesNaveProps) {
           detalle={p.revelar ? "Al expulsar a alguien se sabe qué era" : "Nadie sabe qué era hasta el final"} />
         <Interruptor icono="💡" titulo="Pista para el impostor" valor={p.pista} alCambiar={p.alPista}
           detalle={p.pista ? "Ve una palabra que ayuda poquito" : "Solo ve la categoría"} />
+        <Interruptor icono="🎯" titulo="Última oportunidad" valor={p.adivina} alCambiar={p.alAdivina}
+          detalle={p.adivina ? "El atrapado gana si adivina la palabra" : "Atraparlo lo termina"} />
         <Interruptor icono={p.drunk ? "🍹" : "😬"} titulo="Castigo al que pierde" valor={p.castigo} alCambiar={p.alCastigo}
           detalle={p.castigo ? (p.drunk ? "Un trago de lo que tengas (el agua cuenta)" : "Un castigo leve del mazo") : "Solo puntos"} />
       </section>

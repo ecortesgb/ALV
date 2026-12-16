@@ -10,7 +10,7 @@ import { enlace } from "../../servicios/enlace";
 import { EscenaTv } from "../../juegos/general/tv";
 import { EmotesVolando } from "../../juegos/general/Emotes";
 import { ComodinTv } from "../../juegos/general/ComodinTv";
-import { esPublico, marcador, nombreDe, nombreJuego } from "../../juegos/general/texto";
+import { esPublico, marcador, nombreDe, nombreJuego, ultimaOportunidad } from "../../juegos/general/texto";
 import { Conexion, useDespierta, usePantalla, useQuedan } from "../../pantallas/Sala";
 import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
@@ -138,6 +138,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
           <button type="button" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
           {v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
+            : ultimaOportunidad(v) ? <button type="button" onClick={() => void control(pid, "saltar")}>No contestó</button>
             : <button type="button" onClick={() => void control(pid, "siguiente")}>{ultima ? "Resultados" : "Siguiente"}</button>}
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>
         </div>

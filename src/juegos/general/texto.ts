@@ -135,6 +135,12 @@ export function marcador(v: Publico): { id: string; nombre: string; puntos: numb
 /** Segundos que le quedan al reloj de la ronda (0 si no hay). */
 export const quedan = (v: Publico, ahora = Date.now()) => (v.reloj ? Math.max(0, (v.reloj.fin - ahora) / 1000) : 0);
 
+/** El impostor atrapado que todavía está eligiendo la palabra (última oportunidad). */
+export function ultimaOportunidad(v: Publico): { jugador: string; opciones: string[] } | null {
+  const r = (v.revelado ?? {}) as { fin?: unknown; adivina?: { jugador: string; opciones: string[] } };
+  return v.fase === "revelada" && r.adivina && !r.fin ? r.adivina : null;
+}
+
 /** El impostor con eliminación: qué pasó en la votación de esta vuelta (y quién ganó, si se acabó). */
 export function desenlaceImpostor(v: Publico): { titular: string; detalle?: string } {
   const r = (v.revelado ?? {}) as { eliminado?: string | null; eraImpostor?: boolean; empate?: boolean; quedan?: number; fin?: "civiles" | "impostores" | null; palabra?: string; impostores?: string[] };
@@ -142,6 +148,9 @@ export function desenlaceImpostor(v: Publico): { titular: string; detalle?: stri
   const palabra = r.palabra ? `La palabra era «${r.palabra}». ` : "";
   const quienes = lista((r.impostores ?? []).map(j => nombreDe(v, j)));
   const varios = (r.impostores ?? []).length > 1;
+  const atrapado = ultimaOportunidad(v);
+  if (atrapado) return { titular: `¡Atraparon a ${nombreDe(v, atrapado.jugador)}!`, detalle: "Última oportunidad: si adivina la palabra, gana." };
+  if ((r as { adivina?: { acierto?: boolean } }).adivina?.acierto) return { titular: "¡El impostor adivinó la palabra!", detalle: `${palabra}${varios ? "Los impostores eran" : "El impostor era"} ${quienes}.` };
   if (v.impostor?.nave) return desenlaceNave(v, palabra, quienes, varios);
   if (r.fin === "civiles") return { titular: "¡Ganan los civiles!", detalle: `${palabra}${varios ? "Los impostores eran" : "El impostor era"} ${quienes}.` };
   if (r.fin === "impostores") {

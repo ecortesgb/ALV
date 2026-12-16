@@ -10,9 +10,9 @@ import { NombreJugador } from "../../pantallas/comun";
 import { AnilloBurbujas, Burbuja, ElegirEnAnillo } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import type { MiVista } from "../general/celular";
-import { desenlaceImpostor, nombreDe, type Publico } from "../general/texto";
+import { desenlaceImpostor, nombreDe, ultimaOportunidad, type Publico } from "../general/texto";
 import { RelojTurno } from "../general/RelojTurno";
-import { CastigosNave, ExpulsionNave, FinNave, TableroVotos, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion } from "./nave";
+import { CastigosNave, ExpulsionNave, FinNave, TableroVotos, UltimaOportunidad, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion } from "./nave";
 import { Posiciones } from "../general/Copas";
 import { AnuncioDiscusion, LectorHuella, useAnuncioDiscusion } from "./papelNave";
 import { HistorialPalabras, MesaPalabras, PizarraVotos } from "./mesaNave";
@@ -76,6 +76,13 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
         </section>
       );
     }
+    // Última oportunidad: el atrapado elige en su celular (sin repetirle la expulsión); los demás esperan.
+    const atrapado = ultimaOportunidad(v);
+    if (atrapado && (atrapado.jugador === yo || paso !== "vuela")) return (
+      <section className="im-cel nv-cel nv-cel-adv" aria-label="El impostor" style={{ "--espacio": arteNave("espacio") } as React.CSSProperties}>
+        <UltimaOportunidad v={v} miembros={miembros} modo="celular" yo={yo} elegir={palabra => mandar("contestar", { valor: palabra })} />
+      </section>
+    );
     const sale = rv.eliminado ? { id: rv.eliminado, nombre: nombreDe(v, rv.eliminado), figura: figura(rv.eliminado), color: color(rv.eliminado) } : null;
     const d = desenlaceImpostor(v);
     // El titular ya dice si era impostor; la etiqueta solo cuando es secreto.

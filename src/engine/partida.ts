@@ -479,7 +479,12 @@ const impostorEliminacion: Mecanica = {
       puntos[j] = p;
     }
     // Premio final: en la nave +5 a cada impostor o +3 a cada civil (Elías, 24 nov); antes +3 / +2.
-    const premio = fin === "impostores" ? (nave ? 5 : 3) : (nave ? 3 : 2);
+    // Última oportunidad: si acaban de atrapar al último impostor, antes de cerrar elige la palabra entre varias.
+    if (fin === "civiles" && e.cfg.impostor?.adivina && eliminado && c) {
+      const opciones = opcionesAdivina(e, c);
+      if (opciones) return { puntos, eliminados, revelado: { votos, saltos, eliminado, empate: false, fin: null, eraImpostor: true, quedan: 0, adivina: { jugador: eliminado, opciones } } };
+    }
+    const premio = premioFinal(fin, nave);
     if (fin) for (const j of ids(e)) if ((fin === "impostores") === esImpostor(e, j)) puntos[j] = (puntos[j] ?? 0) + premio;
     const civil = ids(e).find(j => !esImpostor(e, j));
     const final = fin ? { palabra: (e.privado[civil ?? ""] as { palabra?: string } | undefined)?.palabra ?? "", impostores: ids(e).filter(j => esImpostor(e, j)) } : {};
@@ -502,6 +507,40 @@ const impostorEliminacion: Mecanica = {
     };
   },
 };
+
+const premioFinal = (fin: "civiles" | "impostores" | null, nave: boolean) => (fin === "impostores" ? (nave ? 5 : 3) : (nave ? 3 : 2));
+const palabraSecreta = (e: EstadoPartida) => (e.privado[ids(e).find(j => !esImpostor(e, j)) ?? ""] as { palabra?: string } | undefined)?.palabra ?? "";
+
+/** La palabra y hasta 5 más de su categoría, revueltas con la semilla de la partida. null si la categoría no da para elegir. */
+function opcionesAdivina(e: EstadoPartida, c: Contenido): string[] | null {
+  const tema = c.temas.find(t => `tema-${t.id}` === e.carta?.id), palabra = palabraSecreta(e);
+  if (!tema || !palabra) return null;
+  const azar = crearAzar(e.semilla * 71 + 977);
+  const otras = azar.mezclar([...new Set(palabrasDeTema(tema, e.cfg.ejes?.temperatura ?? 1))].filter(p => p !== palabra)).slice(0, 5);
+  return otras.length ? azar.mezclar([palabra, ...otras]) : null;
+}
+
+export interface Adivina { jugador: string; opciones: string[]; eleccion?: string; acierto?: boolean }
+/** El impostor atrapado que todavía no elige la palabra. Mientras exista, la ronda no se puede cerrar. */
+export function adivinaPendiente(e: EstadoPartida): Adivina | null {
+  const r = e.revelado as { fin?: unknown; adivina?: Adivina } | undefined;
+  return e.fase === "revelada" && r?.adivina && !r.fin ? r.adivina : null;
+}
+
+/** Cierra la última oportunidad: con la palabra gana el impostor; si no (o si no contestó, null), los civiles. */
+function resolverAdivina(e: EstadoPartida, c: Contenido, eleccion: string | null): EstadoPartida {
+  const pendiente = adivinaPendiente(e)!, palabra = palabraSecreta(e), acierto = eleccion === palabra;
+  const fin = acierto ? "impostores" as const : "civiles" as const;
+  const puntos = { ...e.puntos }, premio = premioFinal(fin, enNave(e));
+  for (const j of ids(e)) if (acierto === esImpostor(e, j) && !e.ausentes?.includes(j)) puntos[j] = (puntos[j] ?? 0) + premio;
+  const castigos = e.cfg.impostor?.castigo ? castigosNave(e, c, fin) : undefined;
+  const cerrado = {
+    ...(e.revelado as object), fin, palabra, impostores: ids(e).filter(j => esImpostor(e, j)),
+    adivina: { ...pendiente, ...(eleccion ? { eleccion } : {}), acierto }, ...(castigos ? { castigos } : {}),
+  };
+  const { revelado, duraderos } = dobleEnNave(e, cerrado);
+  return { ...e, puntos, revelado, ...(duraderos !== e.duraderos ? { duraderos } : {}), bitacora: registrar(e, "adivina", pendiente.jugador, { acierto }) };
+}
 
 /** Valor del voto «Nadie» (saltar el voto) en la nave. */
 export const SALTAR_VOTO = "saltar";
@@ -1042,6 +1081,12 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
 
   switch (a.tipo) {
     case "contestar": {
+      // Última oportunidad del impostor: la elección llega con la ronda ya revelada.
+      const ultima = adivinaPendiente(e);
+      if (ultima) {
+        if (e.pausada || a.jugador !== ultima.jugador || typeof a.valor !== "string" || !ultima.opciones.includes(a.valor)) return e;
+        return sube(resolverAdivina(e, contenido, a.valor));
+      }
       // Verdad o reto nuevo: las dos primeras etapas (elegir y fuente) se mandan como «contestar» y no son la respuesta final.
       if (conVerdadReto(e) && !e.pausada && e.fase === "contestando") {
         const et = etapaVR(e), s = seleccionVR(e), v = (a.valor ?? {}) as { elige?: unknown; fuente?: unknown };
@@ -1098,7 +1143,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       return sube({ ...e, esperas: (e.esperas ?? 0) + 1, bitacora: registrar(e, "espera") });
     }
     case "siguiente": {
-      if (e.fase !== "revelada") return e;
+      if (e.fase !== "revelada" || adivinaPendiente(e)) return e;
       const acaba = conEliminacion(e) || e.motor === "aldeanos" ? !!(e.revelado as { fin?: unknown } | undefined)?.fin || e.ronda >= e.totalRondas : e.ronda >= e.totalRondas;
       if (acaba) return sube({ ...e, fase: "terminada", bitacora: registrar(e, "terminada") });
       // Papeles: las palabras de la vuelta que se cierra quedan en el tablero.
@@ -1106,8 +1151,11 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       const n = prepararRonda({ ...e, ronda: e.ronda + 1, cambios: 0, ...(palabrasVueltas ? { palabrasVueltas } : {}) }, contenido);
       return sube({ ...n, bitacora: registrar(e, "ronda", undefined, { ronda: e.ronda + 1 }) });
     }
-    case "terminar":
-      return sube({ ...e, fase: "terminada", bitacora: registrar(e, "terminada") });
+    case "terminar": {
+      // Terminar con la última oportunidad abierta la cuenta como fallada: el final no se queda a medias.
+      const n = adivinaPendiente(e) ? resolverAdivina(e, contenido, null) : e;
+      return sube({ ...n, fase: "terminada", bitacora: registrar(n, "terminada") });
+    }
     case "dar-carta": {
       if (!IDS_PODER.includes(a.carta) || !(a.jugador in e.manos) || (e.manos[a.jugador]?.length ?? 0) >= MAX_EN_MANO) return e;
       return sube({ ...e, manos: conCarta(e.manos, a.jugador, a.carta), bitacora: registrar(e, "carta-recibida", a.jugador, { carta: a.carta }) });
@@ -1117,6 +1165,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
     case "reanudar":
       return e.pausada ? sube({ ...e, pausada: false, bitacora: registrar(e, "reanudada") }) : e;
     case "saltar": {
+      if (adivinaPendiente(e)) return sube(resolverAdivina(e, contenido, null));
       if (e.fase !== "contestando") return e;
       // Aldeanos: saltar la ronda la cierra sin que pase nada (nadie muere ni sale, nadie puntúa); un pistolero que no dispara, igual.
       // En la discusión del día, saltar abre la votación (si no, sin temporizador la partida se quedaría sin salida).

@@ -83,6 +83,8 @@ export interface OpcionesImpostor {
   pista?: boolean;
   /** Solo con `nave`. Castigo al final: a todos los civiles si ganan los impostores, o a los impostores si pierden. */
   castigo?: boolean;
+  /** Solo con `nave`. Última oportunidad (Elías, 16 dic): el último impostor atrapado elige la palabra; si acierta, gana. */
+  adivina?: boolean;
 }
 
 /** Opciones de Aldeanos: si al salir alguien se dice su papel, si los votos se ven, si hay castigo y si hay papeles especiales. */

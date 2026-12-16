@@ -9,12 +9,12 @@ import { Escena3D, enEscena } from "../../app/figura3d";
 import { urlArte } from "../../pantallas/comun";
 import type { Miembro } from "../../servicios/enlace";
 import { SALTAR_VOTO } from "../../engine/partida";
-import { desenlaceImpostor, nombreDe, type Publico } from "../general/texto";
+import { desenlaceImpostor, nombreDe, ultimaOportunidad, type Publico } from "../general/texto";
 import "./nave.css";
 
 export interface RevNave {
   votos?: Record<string, number>; saltos?: number; eliminado?: string | null; eraImpostor?: boolean; secreto?: boolean; empate?: boolean;
-  quedan?: number; fin?: "civiles" | "impostores" | null; palabra?: string; impostores?: string[]; castigos?: Record<string, { texto: string; trago: boolean; doble?: boolean; anulado?: boolean; de?: string }>;
+  quedan?: number; fin?: "civiles" | "impostores" | null; palabra?: string; impostores?: string[]; adivina?: { jugador: string; opciones: string[]; acierto?: boolean }; castigos?: Record<string, { texto: string; trago: boolean; doble?: boolean; anulado?: boolean; de?: string }>;
 }
 export const revNave = (v: Publico) => (v.revelado ?? {}) as RevNave;
 export const esNave = (v: Publico) => !!v.impostor?.nave;
@@ -104,15 +104,51 @@ export type PasoExpulsion = "nada" | "vuela" | "victoria" | "listo";
 export const DURA_VICTORIA = 6500;
 export function usePasoExpulsion(v: Publico): [PasoExpulsion, () => void] {
   const [paso, setPaso] = useState<PasoExpulsion>("nada");
+  // Al resolver la última oportunidad no se repite la expulsión: va directo a la victoria.
+  const resuelto = !!revNave(v).adivina && !!revNave(v).fin;
   useEffect(() => {
     if (v.fase !== "revelada" || !esNave(v)) { setPaso("nada"); return; }
-    setPaso("vuela");
     const victoria = !!v.impostor?.palabras && !!revNave(v).fin;
+    if (resuelto) {
+      setPaso(victoria ? "victoria" : "listo");
+      const t = setTimeout(() => setPaso("listo"), DURA_VICTORIA);
+      return () => clearTimeout(t);
+    }
+    setPaso("vuela");
     const t1 = setTimeout(() => setPaso(victoria ? "victoria" : "listo"), DURA_EXPULSION);
     const t2 = victoria ? setTimeout(() => setPaso(p => (p === "victoria" ? "listo" : p)), DURA_EXPULSION + DURA_VICTORIA) : undefined;
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [v.fase, v.ronda]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [v.fase, v.ronda, resuelto]); // eslint-disable-line react-hooks/exhaustive-deps
   return [paso, () => setPaso(p => (p === "victoria" ? "listo" : p))];
+}
+
+/** Última oportunidad (Elías, 16 dic): el impostor atrapado elige la palabra en su celular; la TV muestra las opciones
+ * y los demás solo esperan. */
+export function UltimaOportunidad({ v, miembros, modo, yo, elegir }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular"; yo?: string; elegir?: (palabra: string) => Promise<boolean> }) {
+  const a = ultimaOportunidad(v);
+  const [sel, setSel] = useState<string | null>(null), [enviando, setEnviando] = useState(false);
+  if (!a) return null;
+  const mio = modo === "celular" && a.jugador === yo;
+  if (modo === "tv") return <ul className="nv-adv tv" aria-label="Opciones de la palabra">{a.opciones.map(p => <li key={p} className="dsp">{p}</li>)}</ul>;
+  const p = persona(v, miembros, a.jugador);
+  const enviar = async () => {
+    if (!sel || !elegir) return;
+    setEnviando(true);
+    if (!(await elegir(sel))) setEnviando(false);
+  };
+  return (
+    <div className="nv-adv celular">
+      <Burbuja p={p} tamano="4em" />
+      <span className="nv-adv-t dsp ol">{mio ? "¡Última oportunidad!" : `${p.nombre} tiene una última oportunidad`}</span>
+      <p>{mio ? "Te atraparon. Si eliges la palabra secreta, ganas." : "Si adivina la palabra, gana. No digan nada."}</p>
+      {mio && <>
+        <div className="nv-adv-ops" role="radiogroup" aria-label="¿Cuál era la palabra?">
+          {a.opciones.map(x => <button key={x} type="button" role="radio" aria-checked={sel === x} className={"dsp" + (sel === x ? " sel" : "")} disabled={enviando || v.pausada} onClick={() => setSel(x)}>{x}</button>)}
+        </div>
+        <button type="button" className="lb-listo" disabled={!sel || enviando || v.pausada} onClick={() => void enviar()}>{enviando ? "Enviando…" : "Es esta"}</button>
+      </>}
+    </div>
+  );
 }
 
 /** La expulsión: se abre la compuerta y la figura sale girando al espacio. Sin expulsado, la compuerta no se abre. */

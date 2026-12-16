@@ -258,6 +258,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [tema, setTema] = useState<string | null>(typeof impInicial?.tema === "string" && CONTENIDO.temas.some(t => t.id === impInicial.tema && t.soloNave) ? impInicial.tema : null);
   const [votosNave, setVotosNave] = useState<"visibles" | "secretos">(impInicial?.votos === "secretos" ? "secretos" : "visibles");
   const [revelarNave, setRevelarNave] = useState(impInicial?.revelar !== false);
+  const [adivinaNave, setAdivinaNave] = useState(impInicial?.adivina !== false);
   const [pistaNave, setPistaNave] = useState(impInicial?.pista === true);
   const [castigoNave, setCastigoNave] = useState(impInicial?.castigo !== false);
   // Aldeanos: decir el papel al salir, votos, papeles especiales y castigo al bando que pierde.
@@ -319,7 +320,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     ...(escenario && !conOpcionesPropias(j) ? { escenario } : {}),
     ...(inst?.turno ? { turno: inst.turno } : {}),
     ...(inst?.herramienta ? { herramienta: inst.herramienta } : {}),
-    ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave } } : {}),
+    ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave, adivina: adivinaNave } } : {}),
     ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
@@ -420,7 +421,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     // El impostor solo se juega individual (Maestro 6A.12): aquí van sus opciones y la categoría con imagen (Elías, 24 nov).
     contenido = <OpcionesNave jugadores={n} maxImpostores={maxImp} adulto={ejes.temperatura === 3} drunk={ejes.drunk} impostores={impostores} alImpostores={setImpostores}
       tema={tema} alTema={setTema} votos={votosNave} alVotos={setVotosNave} revelar={revelarNave} alRevelar={setRevelarNave}
-      pista={pistaNave} alPista={setPistaNave} castigo={castigoNave} alCastigo={setCastigoNave} />;
+      pista={pistaNave} alPista={setPistaNave} castigo={castigoNave} alCastigo={setCastigoNave} adivina={adivinaNave} alAdivina={setAdivinaNave} />;
   } else if (sec === "tipo") {
     // Solo los modos que admite el juego elegido (Maestro 6A.12). Tocar uno elige y sigue.
     contenido = (

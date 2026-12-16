@@ -344,3 +344,16 @@
   animation: nvLatido 1.6s ease-in-out infinite alternate; }
 @keyframes nvLatido { to { opacity: .4; } }
 @media (prefers-reduced-motion: reduce) { .D .nv-xe-cielo b, .D .nv-vic-toca { animation: none; } }
+
+/* Última oportunidad del impostor atrapado. */
+.D .nv-cel-adv { align-content: center; justify-items: center; }
+.D .nv-adv.celular { display: grid; justify-items: center; gap: .7em; width: min(100%, 28em); padding: 1em; text-align: center; }
+.D .nv-adv.celular p { margin: 0; color: #f3f6ff; }
+.D .nv-adv-t { font-size: 1.7em; line-height: 1.05; color: var(--oro); }
+.D .nv-adv-ops { display: grid; grid-template-columns: 1fr 1fr; gap: .55em; width: 100%; }
+.D .nv-adv-ops button { min-height: 3.2em; padding: .5em; border: 0; border-radius: 14px; background: #24305e; color: #fff; font-size: 1.05em; overflow-wrap: anywhere; box-shadow: 0 4px 0 #141b38; }
+.D .nv-adv-ops button.sel { background: var(--oro); color: #1a1436; }
+.D .nv-adv.celular .lb-listo { width: 100%; }
+.D .nv-adv.celular .lb-listo:disabled { opacity: .5; }
+.D .nv-adv.tv { position: absolute; z-index: 4; left: 50%; bottom: 19%; translate: -50% 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5em; width: min(80%, 56em); margin: 0; padding: 0; list-style: none; }
+.D .nv-adv.tv li { display: grid; place-items: center; min-height: 2.4em; padding: .3em .6em; border-radius: 14px; background: rgba(20, 27, 56, .94); color: #fff; text-align: center; font-size: clamp(16px, 2.6vh, 34px); box-shadow: 0 0 0 2px var(--oro); }
