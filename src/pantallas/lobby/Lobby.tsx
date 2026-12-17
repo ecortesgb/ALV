@@ -149,7 +149,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
-    ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube ? { tipo: "elegir" } : { tipo: "nuevo" })}><b><span>＋</span>Agregar jugador</b></button> : null) : undefined;
+    ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube || local ? { tipo: "elegir" } : { tipo: "nuevo" })}><b><span>＋</span>Agregar jugador</b></button> : null) : undefined;
   const guardarPersonaje = (d: DatosPersonaje) => {
     if (editar?.tipo === "nuevo") { if (!modoLocal.agregar(sala, d)) aviso("No se pudo agregar (máximo 8)."); }
     else if (editar?.tipo === "figura") {
@@ -245,7 +245,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
           </div>
         </div>
       )}
-      {editar?.tipo === "elegir" && <ElegirComoAgregar conNube={hayNube && modoLocal.esCuenta(sala.anfitrionId)} alCerrar={() => setEditar(null)} alElegir={t => { setErrorRapido(null); setEditar(t === "sin-cuenta" ? { tipo: "nuevo" } : t === "rapido" ? { tipo: "rapido" } : { tipo: "cuenta" }); }} />}
+      {editar?.tipo === "elegir" && <ElegirComoAgregar conNube={hayNube && modoLocal.esCuenta(sala.anfitrionId)} conBot={local} alCerrar={() => setEditar(null)} alElegir={t => { setErrorRapido(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso("No se pudo agregar (máximo 8)."); setEditar(null); refrescar(); return; } setEditar(t === "sin-cuenta" ? { tipo: "nuevo" } : t === "rapido" ? { tipo: "rapido" } : { tipo: "cuenta" }); }} />}
       {editar?.tipo === "cuenta" && <EntrarCuenta alEntrar={entrarConCuenta} alCerrar={() => setEditar(null)} />}
       {editar?.tipo === "rapido" && <PersonajeLocal titulo="Personaje nuevo" rapido ocupado={creando} error={errorRapido} alListo={d => void crearRapido(d)} alCerrar={() => { if (!creando) setEditar(null); }} />}
       {acceso && <DatosAcceso p={acceso} enLinea={!local} alListo={() => setAcceso(null)} />}

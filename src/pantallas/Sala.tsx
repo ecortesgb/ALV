@@ -134,7 +134,9 @@ export function Sala({ codigo }: { codigo: string }) {
     ? sostenidos.de(s.sala.id).filter(id => s.miembros.some(m => m.id === id) && !enSuCelular.includes(id)) : [];
   // «Compartido»: este celular juega por varios (Local, o el anfitrión con personajes que juegan aquí).
   const compartido = local || aquiJuegan.length > 0;
-  const enAparato = (id: string) => local || id === s.sala?.anfitrionId || aquiJuegan.includes(id);
+  // Los jugadores de prueba (Local) contestan solos: el teléfono nunca se les pasa.
+  const esBot = (id: string) => !!s.miembros.find(m => m.id === id)?.bot;
+  const enAparato = (id: string) => (local && !esBot(id)) || id === s.sala?.anfitrionId || aquiJuegan.includes(id);
   const pasarA = (id: string) => { if (local) modoLocal.pasarA(id); else sostenidos.pasarA(id); };
   // Local: la pantalla de carga se ve una vez por partida, antes de pasar el teléfono.
   const [cargaVista, setCargaVista] = useState("");

@@ -8,12 +8,11 @@ import { JUEGOS } from "../content/catalogo";
 import { MODALIDADES_JUEGO } from "../content/configurar";
 import { CON_OBJETIVO } from "../content/comodinesPartida";
 import { crearAzar, type Azar } from "./azar";
+import { respuestaBot } from "./bot";
 import { armarArranque, relojLogico } from "./nucleo";
 import { cartasPermitidas } from "./filtros";
 import {
-  aplicar, comodinesUsables, conEliminacion, conVerdadReto, crearPartida, enCarga, etapaImpostor, etapaPareja, etapaVR,
-  objetivosComodin, parejasPorDecidir, porGrupos, puntosPorEquipo, quienesContestan, resultados, seleccionVR, vivos,
-  adminFisico, anfitrionDe, SALTAR_VOTO, type AccionSinId, type EstadoPartida,
+  aplicar, comodinesUsables, conVerdadReto, crearPartida, enCarga, objetivosComodin, parejasPorDecidir, porGrupos, puntosPorEquipo, quienesContestan, resultados, adminFisico, anfitrionDe, type AccionSinId, type EstadoPartida,
 } from "./partida";
 import { vistaJugador, vistaPublica } from "./vistas";
 import type { EjesPartida, OpcionesPartida } from "./types";
@@ -29,44 +28,8 @@ function juega(e: EstadoPartida, a: AccionSinId): EstadoPartida {
 
 interface Caos { comodines: number; pausas: number; saltos: number; ausentes: number; terminarEn?: number }
 
-/** Lo que contesta el bot a quien le toca, según el juego y la etapa. */
-function respuesta(e: EstadoPartida, j: string, az: Azar): AccionSinId | null {
-  const js = e.cfg.jugadores.map(x => x.id), otros = js.filter(x => x !== j);
-  if (conVerdadReto(e)) {
-    const s = seleccionVR(e), et = etapaVR(e);
-    if (et === "elegir" && j === s.responde) return { tipo: "contestar", jugador: j, valor: { elige: (e.verdadUsada ?? []).includes(j) || az.siguiente() < 0.5 ? "reto" : "verdad" } };
-    if (et === "fuente" && j === s.pregunta) return { tipo: "contestar", jugador: j, valor: { fuente: az.siguiente() < 0.8 ? "app" : "voz" } };
-    if (et === "calificar" && j === s.pregunta) return { tipo: "contestar", jugador: j, valor: az.siguiente() < 0.7 ? "cumplio" : "tomo" };
-    return null;
-  }
-  if (conEliminacion(e)) {
-    if (etapaImpostor(e) === "pistas") return j === e.turnoDe ? { tipo: "pista", jugador: j, texto: `pista ${j}` } : null;
-    const candidatos = vivos(e).filter(x => x !== j);
-    return { tipo: "contestar", jugador: j, valor: az.siguiente() < 0.1 && e.cfg.impostor?.nave ? SALTAR_VOTO : az.elegir(candidatos) };
-  }
-  switch (e.motor) {
-    case "pareja":
-      return { tipo: "contestar", jugador: j, valor: etapaPareja(e) === "calificar" ? (az.siguiente() < 0.6 ? "si" : "no") : az.elegir(["Tacos", "Pizza", "Playa"]) };
-    case "conteo": {
-      if (e.mazo === "palabra") {
-        const tope = ((e.privado[j] as { palabras?: unknown[] })?.palabras?.length ?? 0);
-        const n = az.entero(tope + 1);
-        return { tipo: "contestar", jugador: j, valor: { adivinos: Array.from({ length: n }, () => az.elegir(otros)), tachadas: e.juegoId === "prohibida" && n < tope ? 1 : 0 } };
-      }
-      return { tipo: "contestar", jugador: j, valor: az.entero(12) };
-    }
-    case "votacion":
-      return { tipo: "contestar", jugador: j, valor: js.length === 2 ? { eleccion: az.elegir(["a", "b"]), prediccion: az.elegir(["a", "b"]) } : az.elegir(["a", "b"]) };
-    case "senalar": return { tipo: "contestar", jugador: j, valor: az.elegir(js) };
-    case "confesion": return { tipo: "contestar", jugador: j, valor: az.elegir(["si", "no"]) };
-    case "dados": return { tipo: "contestar", jugador: j, valor: az.elegir(e.cfg.drunk ? ["cumplio", "paso", "tomo"] : ["cumplio", "paso"]) };
-    case "competencia": {
-      const r = az.siguiente();
-      return { tipo: "contestar", jugador: j, valor: r < 0.15 ? "nadie" : r < 0.3 ? js.slice(0, 2) : az.elegir(js) };
-    }
-    default: return { tipo: "contestar", jugador: j, valor: az.elegir(["cumplio", "paso"]) };
-  }
-}
+/** Lo que contesta el bot a quien le toca: el mismo jugador de prueba que usa Local (`engine/bot.ts`). */
+const respuesta = respuestaBot;
 
 /** Revisa lo que debe valer siempre. */
 function revisar(e: EstadoPartida, etiqueta: string) {

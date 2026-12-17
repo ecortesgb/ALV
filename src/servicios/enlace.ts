@@ -16,7 +16,9 @@ export type Gesto = "saludar" | "bailar";
 export const GESTOS: readonly Gesto[] = ["saludar", "bailar"];
 export interface Miembro { id: string; nombre: string; figura: FiguraV2 | null; anfitrion: boolean; listo: boolean;
   /** Último gesto y su contador: cuando sube el contador, la figura lo hace. */
-  gesto?: string | null; gestoN?: number }
+  gesto?: string | null; gestoN?: number;
+  /** Jugador de prueba (Local): contesta solo, sin cuenta. */
+  bot?: boolean }
 export interface PartidaPub { id: string; juego: string; version: number; estado: Record<string, unknown>; terminada: boolean }
 export type TipoFila = "contestar" | "carta" | "pista" | "control" | "comodin";
 export interface FilaAccion { id: string; jugador: string; tipo: TipoFila; datos: Record<string, unknown>; creada: string }
@@ -249,7 +251,9 @@ const nube: Enlace = {
 interface PartidaLocal extends PartidaPub { privados: Record<string, Record<string, unknown>>; acciones: FilaAccion[] }
 export interface MiembroLocal { id: string; nombre: string; listo: boolean; gesto?: string | null; gestoN?: number; figura?: FiguraV2 | null; genero?: "mujer" | "hombre" | "otro";
   /** 053: cuenta real que juega en este aparato (su id es el de la cuenta y gana sus puntos). */
-  cuenta?: "registrada" | "rapida" }
+  cuenta?: "registrada" | "rapida";
+  /** Jugador de prueba: contesta solo (lo maneja el motor de la sala, `engine/bot.ts`). */
+  bot?: boolean }
 /** `nube`: la sala espejo de la nube (053) donde están las cuentas, para que el servidor les dé sus puntos. */
 interface SalaLocal { sala: SalaV; cerrada: boolean; miembros: MiembroLocal[]; partidas: PartidaLocal[]; nube?: Espejo | null }
 /** Quién soy en el respaldo local: lo fija la sesión de demostración. */
@@ -309,7 +313,7 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
     async miembros(sala) {
       const s = leer()[sala.codigo];
       if (!s || s.cerrada) return null;
-      return s.miembros.map(m => ({ id: m.id, nombre: m.nombre, listo: m.listo, gesto: m.gesto, gestoN: m.gestoN, figura: m.figura ?? null, anfitrion: m.id === s.sala.anfitrionId }));
+      return s.miembros.map(m => ({ id: m.id, nombre: m.nombre, listo: m.listo, gesto: m.gesto, gestoN: m.gestoN, figura: m.figura ?? null, anfitrion: m.id === s.sala.anfitrionId, ...(m.bot ? { bot: true } : {}) }));
     },
     async marcarListo(sala, listo) { const yo = quien(); cambiar(t => { const m = t[sala.codigo]?.miembros.find(x => x.id === yo.id); if (m) m.listo = listo; }); },
     async gesto(sala, g) { const yo = quien(); cambiar(t => { const m = t[sala.codigo]?.miembros.find(x => x.id === yo.id); if (m && GESTOS.includes(g)) { m.gesto = g; m.gestoN = (m.gestoN ?? 0) + 1; } }); },
@@ -442,6 +446,29 @@ export const modoLocal = {
     let ok = false;
     localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8) return; s.miembros.push({ id, nombre, listo: true, figura: p.figura, genero: p.genero }); ok = true; });
     return ok ? id : null;
+  },
+  /** Agrega un jugador de prueba que contesta solo (máximo 8 en la sala). Devuelve su id o null. */
+  agregarBot(sala: SalaV): string | null {
+    const id = PREFIJO_LOCAL + "bot-" + azarCodigo().toLowerCase();
+    let ok = false;
+    localApp.cambiar(t => {
+      const s = t[sala.codigo]; if (!s || s.miembros.length >= 8) return;
+      const n = s.miembros.filter(m => m.bot).length + 1;
+      s.miembros.push({ id, nombre: `Prueba ${n}`.slice(0, 20), listo: true, figura: null, bot: true }); ok = true;
+    });
+    return ok ? id : null;
+  },
+  /** Los jugadores de prueba de esta sala. */
+  bots(sala: SalaV): string[] { return (localApp.leer()[sala.codigo]?.miembros ?? []).filter(m => m.bot).map(m => m.id); },
+  /** Un jugador de prueba contesta: la fila sale a su nombre (no al de quien tiene el teléfono). */
+  enviarComo(partida: string, jugador: string, id: string, tipo: TipoFila, datos: Record<string, unknown>) {
+    localApp.cambiar(t => {
+      for (const s of Object.values(t)) {
+        const p = s.partidas.find(x => x.id === partida); if (!p) continue;
+        if (!p.terminada && !p.acciones.some(a => a.id === id)) p.acciones.push({ id, jugador, tipo, datos, creada: new Date().toISOString() });
+        return;
+      }
+    });
   },
   /** 053: agrega una cuenta real (registrada o personaje rápido) que ya entró a la sala espejo. */
   agregarCuenta(sala: SalaV, c: { id: string; nombre: string; figura: FiguraV2 | null; cuenta: "registrada" | "rapida"; genero?: MiembroLocal["genero"] }): boolean {

@@ -20,10 +20,11 @@ function Velo({ titulo, alCerrar, children }: { titulo: string; alCerrar?: () =>
   );
 }
 
-export type TipoAgregar = "rapido" | "cuenta" | "sin-cuenta";
+export type TipoAgregar = "rapido" | "cuenta" | "sin-cuenta" | "bot";
 
 /** Primer paso: cómo entra el jugador nuevo. Con servidor: personaje nuevo o cuenta existente. Sin servidor solo existe «sin cuenta». */
-export function ElegirComoAgregar({ conNube, alElegir, alCerrar }: { conNube: boolean; alElegir: (t: TipoAgregar) => void; alCerrar: () => void }) {
+/** `conBot`: en Local también se puede agregar un jugador de prueba que contesta solo. */
+export function ElegirComoAgregar({ conNube, conBot, alElegir, alCerrar }: { conNube: boolean; conBot?: boolean; alElegir: (t: TipoAgregar) => void; alCerrar: () => void }) {
   return (
     <Velo titulo="Agregar jugador" alCerrar={alCerrar}>
       {conNube && <>
@@ -38,6 +39,9 @@ export function ElegirComoAgregar({ conNube, alElegir, alCerrar }: { conNube: bo
           (demostración) es lo único que hay. */}
       {!conNube && <button type="button" className="pl-opcion pl-opcion-suave" onClick={() => alElegir("sin-cuenta")}>
         <b>Sin cuenta</b><small>Solo para esta sesión. No gana puntos.</small>
+      </button>}
+      {conBot && <button type="button" className="pl-opcion pl-opcion-suave" onClick={() => alElegir("bot")}>
+        <b>Jugador de prueba</b><small>Contesta solo. Sirve para ver un juego completo sin juntar gente.</small>
       </button>}
     </Velo>
   );

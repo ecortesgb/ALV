@@ -8,7 +8,9 @@ import { useEffect, useRef } from "react";
 import { juegoParaGuardar, resultados, segundosTurno } from "../../engine/partida";
 import { datosDeRepeticion, datosPorJugador } from "../../engine/estadisticas";
 import { armarArranque, ESPERA_MS, idAutoRevelar, idTiempo, paraPublicar, reconstruir, relojLogico, SUSPENSO_MS } from "../../engine/nucleo";
-import { enlace, esLocal, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
+import { enlace, esLocal, modoLocal, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
+import { filasBot } from "../../engine/bot";
+import { crearAzar } from "../../engine/azar";
 import { sostenidos } from "../../servicios/aparato";
 import type { OpcionesPartida } from "../../engine/types";
 import { calcularCopas, esResultado } from "../../engine/copas";
@@ -38,7 +40,7 @@ const devueltos = new Set<string>();
  * `alTerminar` avisa una vez por partida (para refrescar la XP).
  */
 export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo: boolean, tic: number, alTerminar?: () => void) {
-  const ref = useRef<{ id: string; publicada: number; reloj: { clave: string; fin: number } | null; espera: { clave: string; fin: number } | null; turno?: { clave: string; fin: number; extra?: number; total?: number } | null; pausaDesde?: number; cerrada: boolean; suspenso?: ReturnType<typeof setTimeout>; tiempo?: ReturnType<typeof setTimeout> }>({ id: "", publicada: 0, reloj: null, espera: null, cerrada: false });
+  const ref = useRef<{ id: string; publicada: number; reloj: { clave: string; fin: number } | null; espera: { clave: string; fin: number } | null; turno?: { clave: string; fin: number; extra?: number; total?: number } | null; pausaDesde?: number; cerrada: boolean; suspenso?: ReturnType<typeof setTimeout>; tiempo?: ReturnType<typeof setTimeout>; bot?: ReturnType<typeof setTimeout> }>({ id: "", publicada: 0, reloj: null, espera: null, cerrada: false });
   const ocupado = useRef(false), repetir = useRef(false);
   useEffect(() => {
     if (!activo || !sala || !partida || partida.terminada) return;
@@ -84,6 +86,14 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         // Todos contestaron: 2 s de suspenso y la revelación sale sola (decisión 1 de §21.4).
         clearTimeout(yo.suspenso);
         if (listos) yo.suspenso = setTimeout(() => { void enlace.enviar(partida.id, idAutoRevelar(partida.id, e), "control", { que: "revelar" }); }, SUSPENSO_MS);
+        // Jugadores de prueba (Local): contestan solos, de uno en uno y con una pausa corta para que se vea correr el juego.
+        // Cada respuesta avisa a la sala y este mismo paso vuelve a correr con la siguiente.
+        clearTimeout(yo.bot);
+        if (esLocal(sala.id) && e.fase !== "terminada") {
+          const bots = modoLocal.bots(sala);
+          const [fila] = bots.length ? filasBot(e, bots, crearAzar(Math.floor(Math.random() * 2000000000))) : [];
+          if (fila) yo.bot = setTimeout(() => modoLocal.enviarComo(partida.id, fila.jugador, `bot-${e.version}-${fila.jugador}`.slice(0, 60), fila.tipo, fila.datos), 500 + Math.random() * 600);
+        }
         if (e.fase === "terminada") {
           yo.cerrada = true;
           const datos = datosPorJugador(e), rep = datosDeRepeticion(filas, sala.anfitrionId);
@@ -101,7 +111,7 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
     void paso();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activo, sala?.id, partida?.id, partida?.terminada, tic]);
-  useEffect(() => () => { clearTimeout(ref.current.suspenso); clearTimeout(ref.current.tiempo); }, []);
+  useEffect(() => () => { clearTimeout(ref.current.suspenso); clearTimeout(ref.current.tiempo); clearTimeout(ref.current.bot); }, []);
 }
 
 /** Manda una acción de control (solo sirve si la cuenta tiene el control). */
