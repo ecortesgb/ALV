@@ -1,6 +1,7 @@
 // La sala en el celular (#/sala/código): espera, partida y resultados, en un solo lugar.
 // El papel es del aparato: aquí siempre se juega. A quien tiene el control le sale además la barra del anfitrión.
 // Sin pantalla (modo mesa), el celular del anfitrión también corre el motor y se queda encendido.
+import { EsperandoA } from "../juegos/general/espera";
 import { useEffect, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
 import { ir } from "../app/rutas";
@@ -374,6 +375,7 @@ export function Sala({ codigo }: { codigo: string }) {
               <span className="fj-datos"><span>🏆 <b>{v.puntos[yo] ?? 0}</b></span>{m && <span>🏅 <b>{m.lugar}.º</b></span>}{cartas > 0 && <span>⚡ <b>{cartas}</b></span>}</span>
             </FichaJugador>;
           })()}
+          {!soyAnfitrion && !sinPantalla && <EsperandoA v={v} vencida={esperaVencida} />}
           {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez para seguir." : "Lo que ya enviaste se conserva."}</p></div>}
           {soyAnfitrion && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
             <div className="pt-aviso" role="alert">

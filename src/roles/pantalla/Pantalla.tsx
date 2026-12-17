@@ -1,5 +1,6 @@
 // La Pantalla (#/tv/código): la laptop o TV que todos ven. No juega: corre el motor y dibuja lo público.
 // Sin QR (Elías, 18 nov): quien abre ALV entra al lobby único con «¡Jugar!». Tiene controles de respaldo para quien tiene el control.
+import { EsperandoA } from "../../juegos/general/espera";
 import { useEffect, useState } from "react";
 import { cancionesDe, useFondoTema } from "../../app/temas";
 import { tocarFanfarria } from "../../app/musica";
@@ -11,7 +12,7 @@ import { EscenaTv } from "../../juegos/general/tv";
 import { EmotesVolando } from "../../juegos/general/Emotes";
 import { ComodinTv } from "../../juegos/general/ComodinTv";
 import { esPublico, marcador, nombreDe, nombreJuego, ultimaOportunidad } from "../../juegos/general/texto";
-import { Conexion, useDespierta, usePantalla, useQuedan } from "../../pantallas/Sala";
+import { Conexion, useDespierta, usePantalla, useQuedan, useVencida } from "../../pantallas/Sala";
 import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
@@ -51,6 +52,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   const v = s.partida && !s.partida.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   const final = s.partida?.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   const quedanS = useQuedan(v);
+  const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
   // Si esta pantalla es del anfitrión, también anuncia el lobby.
   useEffect(() => { if (!s.sala || !tengoControl) return; return enlace.anunciarLobby(s.sala); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.sala?.id, tengoControl]);
   const [ruleta, setRuleta] = useState<{ quien: string; texto: string } | null>(null);
@@ -119,6 +121,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       </header>
       <main className="a-tv-main">{conMesa ? <MesaJuego v={v} miembros={s.miembros} modo="tv"><EscenaTv v={v} miembros={s.miembros} /></MesaJuego> : <EscenaTv v={v} miembros={s.miembros} />}{v.fase === "revelada" && v.ausentes?.length > 0 && <p className="a-tv-sub">Sin respuesta en esta ronda: {v.ausentes.map(j => nombreDe(v, j)).join(", ")}</p>}</main>
       <EmotesVolando v={v} />
+      {!copas && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
       {!copas && !conMesa && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">
