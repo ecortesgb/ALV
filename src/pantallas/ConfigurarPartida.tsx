@@ -136,7 +136,7 @@ export function ordenPasos(juego: string, conGrupos: boolean): Seccion[] {
   const conHerramientas = !imp || JUEGOS_CON_TEMPORIZADOR.includes(juego);
   const conNivel = ejesDeJuego(juego).length > 0;
   return ["juego", ...(conModo ? ["tipo" as const] : []), ...(conGrupos ? ["grupos" as const] : []), ...(conHerramientas ? ["opciones" as const] : []),
-    ...(conNivel ? ["intensidad" as const] : []), ...(imp || defJuego(juego)?.motor === "trivia" || defJuego(juego)?.motor === "verdadera" ? [] : ["escenario" as const]), "resumen"];
+    ...(conNivel ? ["intensidad" as const] : []), ...(imp || defJuego(juego)?.motor === "trivia" || (defJuego(juego)?.motor === "verdadera" || defJuego(juego)?.motor === "mejor") ? [] : ["escenario" as const]), "resumen"];
 }
 
 /** Revisa la configuración completa. Devuelve la razón por la que no se puede iniciar, o null. */
@@ -552,7 +552,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
                 olvidarMazos(nuevas!.mazos); setDeCero(x => x + 1);
               })()}>Empezar el mazo de cero</button>}
             </section>}
-            <section className="a-pila"><span className="cfg-sub dsp ol">{j?.motor === "trivia" ? "Preguntas" : j?.motor === "verdadera" ? "Datos" : "Rondas"}</span><div className="a-fila a-envuelve">{[5, 8, 12].map(x => (
+            <section className="a-pila"><span className="cfg-sub dsp ol">{j?.motor === "trivia" ? "Preguntas" : j?.motor === "verdadera" ? "Datos" : j?.motor === "mejor" ? "Preguntas" : "Rondas"}</span><div className="a-fila a-envuelve">{[5, 8, 12].map(x => (
               <button key={x} type="button" className={"cp-num dsp ol" + (rondas === x ? " on" : "")} aria-pressed={rondas === x} onClick={() => setRondas(x)}>{x}</button>
             ))}</div></section>
           </>}
@@ -587,6 +587,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         alTocar={() => editar("intensidad")} />,
       j?.motor === "trivia" ? <Casilla key="opc" titulo="Temas" valor={temas.length === TEMAS_TRIVIA.length ? "Todos" : `${temas.length} ${temas.length === 1 ? "tema" : "temas"}`}
         detalle={castigoTrivia ? "Con castigo" : `${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
+      : j?.motor === "mejor" ? <Casilla key="opc" titulo="Preguntas" valor="Todos los temas" detalle={`${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : j?.motor === "verdadera" ? <Casilla key="opc" titulo="Datos" valor="Todos los temas" detalle={`${rondas} datos`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "—"}
         detalle={esAldeanos(j) ? `${pap.papeles.length ? pap.papeles.join(", ") : "Solo asesinos y aldeanos"} · votos ${votosAld === "visibles" ? "a la vista" : "secretos"}${revelarAld ? "" : " · sin revelar"}${castigoAld ? " · con castigo" : ""}` : esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · ⏱ ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin comodines" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
@@ -599,16 +600,16 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       ] : []),
       ...(conOpcionesPropias(j) ? [] : [
         <Casilla key="modo" titulo="Modo" valor={m.nombre} detalle={conGrupos ? (gruposOk ? "Equipos listos" : "Falta armar equipos") : m.gana} img={srcArte(ARTE_TIPOS[tipo])} alTocar={() => editar("tipo")} />,
-        ...(j?.motor === "trivia" || j?.motor === "verdadera" ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
+        ...(j?.motor === "trivia" || j?.motor === "verdadera" || j?.motor === "mejor" ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
       ]),
     ];
     contenido = (
       <div className="rz">
         <h2 className="rz-titulo dsp"><span>¡Todo listo!</span><small> – Configuración del juego</small></h2>
         <div className="rz-panel">
-          <div className={"rz-col" + (conMazo && j?.motor !== "trivia" && j?.motor !== "verdadera" ? " con-mazo" : "")}>
+          <div className={"rz-col" + (conMazo && j?.motor !== "trivia" && j?.motor !== "verdadera" && j?.motor !== "mejor" ? " con-mazo" : "")}>
             <Casilla titulo="Juego" valor={j?.nombre ?? "—"} detalle={j ? `${gente(j)} jugadores` : undefined} arte={<ArteJuego id={juego} />} alTocar={() => editar("juego")} grande />
-            {conMazo && j?.motor !== "trivia" && j?.motor !== "verdadera" && <button type="button" className="rz-editar rz-mazo dsp" onClick={() => setRevisando(true)}>Revisar mazo · {nuevas!.total} cartas</button>}
+            {conMazo && j?.motor !== "trivia" && j?.motor !== "verdadera" && j?.motor !== "mejor" && <button type="button" className="rz-editar rz-mazo dsp" onClick={() => setRevisando(true)}>Revisar mazo · {nuevas!.total} cartas</button>}
           </div>
           <div className="rz-lado">
             <div className={"rz-chicas n" + chicas.length}>{chicas}</div>

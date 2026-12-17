@@ -7,10 +7,12 @@ import risa from "./packs/risa.json" with { type: "json" };
 import trivia from "./packs/trivia.json" with { type: "json" };
 // La verdadera: 10 datos por tema (16 dic).
 import verdadera from "./packs/verdadera.json" with { type: "json" };
+// La mejor respuesta: 12 preguntas por tema (16 dic).
+import mejor from "./packs/mejor.json" with { type: "json" };
 import type { Carta, TemaImpostor } from "../engine/types";
 import type { Contenido } from "../engine/partida";
 
 export const CONTENIDO: Contenido = {
-  cartas: [...(base.cartas as Carta[]), ...(risa.cartas as Carta[]), ...(trivia.cartas as Carta[]), ...(verdadera.cartas as Carta[])],
+  cartas: [...(base.cartas as Carta[]), ...(risa.cartas as Carta[]), ...(trivia.cartas as Carta[]), ...(verdadera.cartas as Carta[]), ...(mejor.cartas as Carta[])],
   temas: base.impostor as TemaImpostor[],
 };

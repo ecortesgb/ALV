@@ -178,6 +178,8 @@ export type Motor =
   | "trivia"
   /** La verdadera: un dato con un hueco; todos inventan una respuesta falsa y se vota cuál es la verdadera. */
   | "verdadera"
+  /** La mejor respuesta: una pregunta divertida; todos responden en secreto y se vota la mejor. */
+  | "mejor"
   /** Aldeanos (Hombre lobo / Mafia con asesinos): noche, día y disparo del pistolero; motor propio en `aldeanos.ts`. */
   | "aldeanos";
 

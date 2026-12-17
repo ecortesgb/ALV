@@ -60,6 +60,11 @@ export const REGLAS: Record<Motor, Reglas> = {
     puntos: ["Elegir la verdadera: +2 puntos", "Cada voto que recibe tu respuesta falsa: +1", "No puedes votar la tuya"],
     gana: "Quien junte más puntos al terminar los datos.",
   },
+  mejor: {
+    objetivo: "Sale una pregunta divertida. Todos escriben su respuesta en secreto y luego votan cuál les gustó más.",
+    puntos: ["Cada voto que recibe tu respuesta: +1", "La más votada gana +1 más (en empate, todas)", "No puedes votar la tuya"],
+    gana: "Quien junte más puntos al terminar las preguntas.",
+  },
   senalar: {
     objetivo: "«¿Quién es más probable que…?». Todos señalan en secreto y se revela al mismo tiempo.",
     puntos: ["Coincidir con la mayoría: +1 punto", "Si empatan los más votados, todos ellos cuentan como mayoría", "Puedes votar por ti"],

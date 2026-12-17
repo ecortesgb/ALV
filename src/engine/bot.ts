@@ -90,7 +90,7 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: Opcione
     case "senalar": return { tipo: "contestar", jugador: j, valor: az.elegir(js) };
     case "trivia": return { tipo: "contestar", jugador: j, valor: az.entero(4) };
     // La verdadera: escriben una falsa de la lista y, en la votación, eligen una opción que no sea la suya.
-    case "verdadera": {
+    case "verdadera": case "mejor": {
       if (!e.falsas) return { tipo: "contestar", jugador: j, valor: FALSAS_DE_PRUEBA[az.entero(FALSAS_DE_PRUEBA.length)] };
       return primeraValida(e, j, e.falsas.autores.map((_, i) => i), az);
     }

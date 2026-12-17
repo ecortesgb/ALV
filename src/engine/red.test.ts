@@ -39,6 +39,8 @@ function respuesta(e: EstadoPartida, j: string): unknown {
     case "trivia": return 0;
     // Todos escriben lo mismo (una sola opción falsa) y luego votan una opción que no sea la suya.
     case "verdadera": return e.falsas ? Math.max(0, e.falsas.autores.findIndex(a => !a.includes(j))) : "Inventada";
+    // La mejor respuesta: cada quien escribe algo distinto y luego vota una respuesta que no sea la suya.
+    case "mejor": return e.falsas ? Math.max(0, e.falsas.autores.findIndex(a => !a.includes(j))) : `Respuesta de ${j}`;
   }
 }
 
@@ -67,7 +69,7 @@ function jugar(juego: DefinicionJuego, semilla: number) {
 
 describe("Los 16 juegos completos", () => {
   it("hay 16 juegos que corren en el motor, más los 18 de risa de ALV FÍSICO", () => {
-    expect(JUGABLES).toHaveLength(35);
+    expect(JUGABLES).toHaveLength(36);
   });
   for (const juego of JUGABLES) {
     it(`${juego.nombre}: de crear a terminar, con puntos y XP`, () => {

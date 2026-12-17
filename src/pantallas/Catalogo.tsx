@@ -8,7 +8,7 @@ import { Cabecera, Marco } from "./comun";
 
 export const FILAS: { id: string; nombre: string; color: string; juegos: string[] }[] = [
   { id: "empezar", nombre: "Para empezar", color: "var(--fila-empezar)", juegos: ["bienvenida", "lista", "que-prefieres", "trivia"] },
-  { id: "miente", nombre: "¿Quién miente?", color: "var(--fila-miente)", juegos: ["impostor", "aldeanos", "verdadera", "mas-probable"] },
+  { id: "miente", nombre: "¿Quién miente?", color: "var(--fila-miente)", juegos: ["impostor", "aldeanos", "verdadera", "mejor-respuesta", "mas-probable"] },
   { id: "secretos", nombre: "Para soltar secretos", color: "var(--fila-secretos)", juegos: ["verdad-reto", "yo-nunca"] },
   { id: "reir", nombre: "Para reír", color: "var(--fila-reir)", juegos: ["mimica", "prohibida"] },
   { id: "competir", nombre: "A competir", color: "var(--fila-competir)", juegos: ["reto-lugar", "fisico"] },

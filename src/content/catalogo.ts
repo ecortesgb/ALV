@@ -105,6 +105,14 @@ export const TEMAS_VERDADERA: { id: string; nombre: string; emoji: string }[] = 
   { id: "verdadera-inventos", nombre: "Inventos y ciencia", emoji: "💡" },
 ];
 
+/** La mejor respuesta (16 dic): los temas de sus preguntas. El id es el nombre del mazo. */
+export const TEMAS_MEJOR: { id: string; nombre: string; emoji: string }[] = [
+  { id: "mejor-diaria", nombre: "Vida diaria", emoji: "🏠" },
+  { id: "mejor-fiesta", nombre: "Fiestas", emoji: "🎉" },
+  { id: "mejor-trabajo", nombre: "Trabajo y escuela", emoji: "💼" },
+  { id: "mejor-disparates", nombre: "Disparates", emoji: "🤪" },
+];
+
 /** Trivia ALV: los temas del Maestro (6A.6 C). El id es el nombre del mazo. */
 export const TEMAS_TRIVIA: { id: string; nombre: string; emoji: string }[] = [
   { id: "trivia-cultura", nombre: "Cultura general", emoji: "🧠" },
@@ -132,6 +140,8 @@ export const JUEGOS: DefinicionJuego[] = [
     mecanicas: ["votacion"], motor: "trivia", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: TEMAS_TRIVIA.map(t => t.id).join("+") },
   { id: "verdadera", seccion: "qpm", nombre: "La verdadera", descripcion: "Inventa la respuesta falsa de un dato real. Luego voten cuál es la verdadera.",
     mecanicas: ["votacion"], motor: "verdadera", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: TEMAS_VERDADERA.map(t => t.id).join("+") },
+  { id: "mejor-respuesta", seccion: "qpm", nombre: "La mejor respuesta", descripcion: "Todos responden una pregunta divertida. Luego votan la mejor.",
+    mecanicas: ["votacion"], motor: "mejor", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: TEMAS_MEJOR.map(t => t.id).join("+") },
   { id: "impostor", seccion: "ntp", nombre: "El impostor", sigla: "FBI", descripcion: "Todos saben la palabra menos uno. Voten quién es.",
     mecanicas: ["rol-secreto", "votacion"], motor: "rol-secreto", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "aldeanos", seccion: "ntp", nombre: "Aldeanos", descripcion: "De noche alguien mata. De día el pueblo vota para atrapar al asesino.",
