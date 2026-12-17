@@ -142,8 +142,8 @@ export const RISA: Record<string, JuegoRisa> = {
     etiqueta: "Palabra para rimar", muestra: "publica", turno: { rol: "Rima" }, segundos: 5,
     pasos: [
       "Sale una palabra en la pantalla. Al que le toca dice otra que rime antes de 5 segundos.",
-      "Toca «Siguiente»: el turno pasa en círculo y cada quien rima la misma palabra sin repetir.",
-      "El que se tarde o repita, paga.",
+      "El turno pasa en círculo y cada quien rima la misma palabra, sin repetir.",
+      "El que se tarde o repita, paga. Toca «Siguiente» para otra palabra.",
     ],
     puntos: ["Cada rima buena: +1"],
     castigo: { exterior: "Un post-it en la cara por cada falla; con 3, globo con agua", interior: `Un post-it en la cara por cada falla ${BEBE}` },

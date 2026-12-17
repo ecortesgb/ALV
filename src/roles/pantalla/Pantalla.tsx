@@ -1,7 +1,7 @@
 // La Pantalla (#/tv/código): la laptop o TV que todos ven. No juega: corre el motor y dibuja lo público.
 // Sin QR (Elías, 18 nov): quien abre ALV entra al lobby único con «¡Jugar!». Tiene controles de respaldo para quien tiene el control.
 import { useCuentaAtras } from "../../app/sonidosPartida";
-import { EsperandoA } from "../../juegos/general/espera";
+import { AnfitrionCaido, EsperandoA } from "../../juegos/general/espera";
 import { useEffect, useState } from "react";
 import { cancionesDe, useFondoTema } from "../../app/temas";
 import { tocarFanfarria } from "../../app/musica";
@@ -19,7 +19,8 @@ import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
 import { FondoCuarto } from "../../pantallas/lobby/Cuarto";
 import { FondoEscenario } from "../../pantallas/Fondos";
-import { escucharSalirPantalla } from "../../servicios/difusion";
+import { escucharSalirPantalla, latidosEnSala } from "../../servicios/difusion";
+import { anfitrionCaido } from "../../app/presencia";
 import { ConfigEnVivo, useConfigEnVivo } from "../../pantallas/ConfigEnVivo";
 import { MesaJuego } from "../../pantallas/MesaJuego";
 import "../../pantallas/lobby/cast.css";
@@ -56,6 +57,18 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
   useCuentaAtras(hayReloj ? Math.ceil(quedanS) : null, hayReloj);
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
+  // La partida corre en el celular del anfitrión: si calla, la TV lo dice (solo escucha, no late).
+  const [oyendo, setOyendo] = useState<string[]>([]), [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
+  const salaId = s.sala?.id;
+  useEffect(() => {
+    setOyendo([]); setOidos(new Set());
+    if (!salaId) return;
+    return latidosEnSala(salaId, "", false, ids => {
+      setOyendo(a => (a.join() === ids.join() ? a : ids));
+      setOidos(a => (ids.every(id => a.has(id)) ? a : new Set([...a, ...ids])));
+    });
+  }, [salaId]);
+  const sinAnfitrion = s.sala?.modo === "mesa" && !!v && anfitrionCaido(s.sala.anfitrionId, oidos, oyendo);
   // Si esta pantalla es del anfitrión, también anuncia el lobby.
   useEffect(() => { if (!s.sala || !tengoControl) return; return enlace.anunciarLobby(s.sala); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.sala?.id, tengoControl]);
   const [ruleta, setRuleta] = useState<{ quien: string; texto: string } | null>(null);
@@ -124,7 +137,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       </header>
       <main className="a-tv-main">{conMesa ? <MesaJuego v={v} miembros={s.miembros} modo="tv"><EscenaTv v={v} miembros={s.miembros} /></MesaJuego> : <EscenaTv v={v} miembros={s.miembros} />}{v.fase === "revelada" && v.ausentes?.length > 0 && <p className="a-tv-sub">Sin respuesta en esta ronda: {v.ausentes.map(j => nombreDe(v, j)).join(", ")}</p>}</main>
       <EmotesVolando v={v} />
-      {!copas && <EsperandoA v={v} vencida={esperaVencida} tv />}
+      {!copas && (sinAnfitrion ? <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} tv /> : <EsperandoA v={v} vencida={esperaVencida} tv />)}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
       {!copas && !conMesa && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">

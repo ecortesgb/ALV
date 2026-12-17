@@ -2,7 +2,7 @@
 // El papel es del aparato: aquí siempre se juega. A quien tiene el control le sale además la barra del anfitrión.
 // Sin pantalla (modo mesa), el celular del anfitrión también corre el motor y se queda encendido.
 import { useAvisoDeTurno, useCuentaAtras } from "../app/sonidosPartida";
-import { EsperandoA } from "../juegos/general/espera";
+import { AnfitrionCaido, EsperandoA } from "../juegos/general/espera";
 import { useEffect, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
 import { ir } from "../app/rutas";
@@ -17,8 +17,10 @@ import { FichaJugador } from "./lobby/Ficha";
 import { AvisoCuarto, FondoCuarto } from "./lobby/Cuarto";
 import { FondoEscenario } from "./Fondos";
 import { ComoJugar, tocaExplicar } from "../juegos/general/ComoJugar";
-import { desconectados } from "../app/presencia";
-import { celularesEnSala, type PresenciaPantalla } from "../servicios/tiempoReal";
+import { anfitrionCaido, desconectados } from "../app/presencia";
+import { conCartaTapada, manoRisa } from "../juegos/fisico/manoRisa";
+import { latidosEnSala } from "../servicios/difusion";
+import type { PresenciaPantalla } from "../servicios/tiempoReal";
 import { sostenidos } from "../servicios/aparato";
 import { hayNube } from "../servicios/cliente";
 import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
@@ -113,8 +115,6 @@ function XpReto({ v, alDar, cerrar }: { v: Publico; alDar: (jugador: string, xp:
   );
 }
 
-const soyAnfitrionId = (sala: SalaV | null, uid: string) => !!sala && sala.anfitrionId === uid;
-
 export function Sala({ codigo }: { codigo: string }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
@@ -136,7 +136,8 @@ export function Sala({ codigo }: { codigo: string }) {
   useEffect(() => { if (enSuCelular.some(id => !oidos.has(id))) setOidos(new Set([...oidos, ...enSuCelular])); }, [enSuCelular]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!salaId || local || !ses.uid) return;
-    return celularesEnSala(salaId, ses.uid, !soyAnfitrionId(s.sala, ses.uid), soyAnfitrionId(s.sala, ses.uid) ? ids => setEnSuCelular(prev => (prev.join() === ids.join() ? prev : ids)) : undefined);
+    // Todos laten y todos oyen: el anfitrión sabe quién se cayó y los demás saben si se cayó él.
+    return latidosEnSala(salaId, ses.uid, true, ids => setEnSuCelular(prev => (prev.join() === ids.join() ? prev : ids)));
   }, [salaId, local, ses.uid]); // eslint-disable-line react-hooks/exhaustive-deps
   const aquiJuegan = !local && s.sala && s.sala.anfitrionId === ses.uid
     ? sostenidos.de(s.sala.id).filter(id => s.miembros.some(m => m.id === id) && !enSuCelular.includes(id)) : [];
@@ -185,6 +186,10 @@ export function Sala({ codigo }: { codigo: string }) {
   // Anfitrión: avisa al instante si se cayó el celular de alguien a quien se espera (no hace falta que venza la espera).
   const sinConexion = soyAnfitrion && !local && v?.fase === "contestando" && !v.pausada
     ? desconectados({ candidatos: v.esperados.filter(j => !v.contestaron.includes(j)), vistos: oidos, oyendo: enSuCelular, excluir: [s.sala?.anfitrionId ?? "", ...aquiJuegan] }) : [];
+  // Los demás celulares: si calla el del anfitrión, ahí se detuvo la partida.
+  const sinAnfitrion = !soyAnfitrion && !local && s.sala?.modo === "mesa" && !!v && anfitrionCaido(s.sala.anfitrionId, oidos, enSuCelular);
+  // Juegos de risa en un solo teléfono: rondas en las que quien tenía la carta tapada ya lo regresó.
+  const [turnoRisaListo, setTurnoRisaListo] = useState("");
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
   const atrapadoId = v ? ultimaOportunidad(v)?.jugador ?? "" : "";
   const [adivinaEnMano, setAdivinaEnMano] = useState("");
@@ -263,7 +268,10 @@ export function Sala({ codigo }: { codigo: string }) {
     const faltaPapelAldea = compartido && papelesAldea ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !(v.aldeanos!.vistos ?? []).includes(id)) : undefined;
     // Última oportunidad del impostor: el teléfono pasa a él cuando ya se vio la expulsión.
     const adivinando = adivinaEnMano && enAparato(adivinaEnMano) && ultimaOportunidad(v)?.jugador === adivinaEnMano ? adivinaEnMano : undefined;
-    const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? pendientes[0] ?? adivinando ?? anf;
+    // Juegos de risa: primero quien tiene la carta tapada (o quien falta de parar su reloj); luego, el anfitrión.
+    const claveRisa = `${idPartida}:${v.ronda}`;
+    const risaEn = compartido ? manoRisa(v, { enAparato, anfitrion: anf, turnoListo: turnoRisaListo === claveRisa }) : undefined;
+    const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !soyAnfitrion))) && tocaExplicar(v) && cargaVista !== idPartida) {
       return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (soyAnfitrion) void control(idPartida, "comenzar"); }} /></Marco>;
@@ -382,7 +390,8 @@ export function Sala({ codigo }: { codigo: string }) {
               <span className="fj-datos"><span>🏆 <b>{v.puntos[yo] ?? 0}</b></span>{m && <span>🏅 <b>{m.lugar}.º</b></span>}{cartas > 0 && <span>⚡ <b>{cartas}</b></span>}</span>
             </FichaJugador>;
           })()}
-          {!soyAnfitrion && !sinPantalla && <EsperandoA v={v} vencida={esperaVencida} />}
+          {sinAnfitrion && !copas && <AnfitrionCaido nombre={s.miembros.find(m => m.id === sala.anfitrionId)?.nombre ?? "el anfitrión"} />}
+          {!soyAnfitrion && !sinPantalla && !sinAnfitrion && <EsperandoA v={v} vencida={esperaVencida} yo={yo} />}
           {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez o sigue con los celulares." : "Lo que ya enviaste se conserva. El anfitrión puede seguir sin pantalla."}</p>{soyAnfitrion && <div className="pt-fila"><button type="button" className="lb-listo" onClick={() => setSinTv(true)}>Seguir sin pantalla</button></div>}</div>}
           {soyAnfitrion && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
             <div className="pt-aviso" role="alert">
@@ -402,6 +411,7 @@ export function Sala({ codigo }: { codigo: string }) {
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
             return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
           })()}
+          {risaEn === yo && conCartaTapada(v) && <button type="button" className="lb-listo pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</button>}
           {/* Sin TV, las reacciones de los demás vuelan en cada celular. */}
           {!conPantalla && !copas && <EmotesVolando v={v} />}
           {/* Con pantalla externa, el marcador y la tarjeta grande se ven en la TV: aquí solo lo tuyo. */}

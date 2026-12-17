@@ -106,8 +106,12 @@ const esAldeanos = (j?: DefinicionJuego) => j?.motor === "aldeanos";
 /** Juegos con su propia sección «Opciones del juego», sin escenario ni mazo de cartas propio (El impostor y Aldeanos). */
 const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j);
 
+/** Una pareja sola en un juego hecho para parejas: juega sin rivales y no hay grupos que armar (Elías, 17 dic). */
+const parejaSola = (tipo: Modalidad, n: number, juego?: string) => tipo === "parejas" && n === 2 && !!juego && !!defJuego(juego)?.soloParejas;
+
 /** Por qué un tipo de partida no sirve con `n` jugadores (o null si sí). */
-export function candadoTipo(tipo: Modalidad, n: number): string | null {
+export function candadoTipo(tipo: Modalidad, n: number, juego?: string): string | null {
+  if (parejaSola(tipo, n, juego)) return null;
   const m = MODALIDADES.find(x => x.id === tipo)!;
   if (n < m.minimo) return `Mínimo ${m.minimo}`;
   if (m.par && n % 2 !== 0) return "Número par";
@@ -117,7 +121,7 @@ export function candadoTipo(tipo: Modalidad, n: number): string | null {
 /** Por qué el juego no se puede jugar con `n` jugadores en ninguno de sus modos (o null si alguno sirve). */
 export function candadoModo(juego: string, n: number): string | null {
   const modos = MODALIDADES_JUEGO[juego] ?? ["individual"];
-  return modos.some(m => !candadoTipo(m, n)) ? null : candadoTipo(modos[0]!, n);
+  return modos.some(m => !candadoTipo(m, n, juego)) ? null : candadoTipo(modos[0]!, n);
 }
 
 /** Por qué el escenario no sirve con este juego (o null si sí). */
@@ -146,9 +150,9 @@ export function motivoConfig(c: PartidaConfigurada, miembros: { id: string; nomb
   if (!j) return "Elige un juego";
   const tipo = c.opciones.modalidad ?? "individual";
   if (!admite(c.juego, tipo)) return `${j.nombre} no se juega en ${MODALIDADES.find(m => m.id === tipo)!.nombre}`;
-  const t = candadoTipo(tipo, miembros.length);
+  const t = candadoTipo(tipo, miembros.length, c.juego);
   if (t) return `${MODALIDADES.find(m => m.id === tipo)!.nombre}: ${t.toLowerCase()}`;
-  if (!armarGrupos(conParejas(miembros), c.opciones)) return tipo === "sexos" ? "Falta decir de qué bando es cada quien" : "Revisa los equipos";
+  if (!armarGrupos(conParejas(miembros), c.opciones, !!j.soloParejas)) return tipo === "sexos" ? "Falta decir de qué bando es cada quien" : "Revisa los equipos";
   const cj = candadoJuego(j, miembros.length);
   if (cj) return `${j.nombre}: ${cj.toLowerCase()}`;
   const cn = faltaNivel(c.juego, c.ejes);
@@ -311,7 +315,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const instrumentos = INSTRUMENTOS[juego] ?? [];
   const inst = instrumentos.find(i => i.id === instrumento) ?? instrumentos[0];
   const maxImp = maxImpostores(n);
-  const conGrupos = tipo === "equipos" || tipo === "sexos" || tipo === "parejas";
+  const conGrupos = tipo === "equipos" || tipo === "sexos" || (tipo === "parejas" && !parejaSola(tipo, n, juego));
 
   // Al cambiar de tipo, grupos de arranque (el anfitrión los puede cambiar antes de iniciar): equipos alternados;
   // parejas por orden de llegada; ALVersus según el género de cada quien («Prefiero no decirlo» al bando con menos gente).
@@ -327,7 +331,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   useEffect(() => {
     if (admite(juego, tipo)) return;
     const modos = MODALIDADES_JUEGO[juego] ?? ["individual"];
-    setTipo(modos.find(m => !candadoTipo(m, n)) ?? modos[0]!);
+    setTipo(modos.find(m => !candadoTipo(m, n, juego)) ?? modos[0]!);
   }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const opciones: OpcionesPartida = {
@@ -358,7 +362,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const nuevas = useMemo(() => cuentaNuevas(miembros, juego, rondas, conQuitadas, salieronDe(mazosJuego)), [miembros, juego, rondas, JSON.stringify(conQuitadas), deCero]); // eslint-disable-line react-hooks/exhaustive-deps
   const conMazo = !!nuevas && nuevas.total > 0 && !conOpcionesPropias(j);
   const motivo = motivoConfig(config, miembros);
-  const gruposOk = !!armarGrupos(conParejas(miembros), opciones);
+  const gruposOk = !!armarGrupos(conParejas(miembros), opciones, !!j?.soloParejas);
 
   // Pasos sin nada que elegir se saltan (modo con uno solo, herramientas sin nada, intensidad sin ejes); El impostor
   // no pide modo ni escenario.
@@ -371,7 +375,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Un escenario que ya no sirve con el juego (o El impostor, que juega en la nave) se quita.
   useEffect(() => { if (escenario && (conOpcionesPropias(j) || candadoEscenario(escenario, j))) setEscenario(undefined); }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
   const falta = (s: Seccion): string | null => {
-    if (s === "tipo") return candadoTipo(tipo, n);
+    if (s === "tipo") return candadoTipo(tipo, n, juego);
     if (s === "grupos" && tipo === "equipos") {
       if (ids.some(id => !GRUPOS_EQUIPOS.slice(0, cuantosEquipos).some(g => g.id === grupos[id]))) return "Falta acomodar a alguien de la banca";
       if (GRUPOS_EQUIPOS.slice(0, cuantosEquipos).some(g => !ids.some(id => grupos[id] === g.id))) return "Cada equipo necesita al menos una persona";
@@ -448,7 +452,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     // Solo los modos que admite el juego elegido (Maestro 6A.12). Tocar uno elige y sigue.
     contenido = (
       <div className="cfg-tipos" role="radiogroup" aria-label="Modo de juego">
-        {MODALIDADES.filter(m => admite(juego, m.id)).map((m, i) => <CartaTipo key={m.id} id={m.id} indice={i} nombre={m.nombre} texto={m.gana} elegida={tipo === m.id} bloqueada={candadoTipo(m.id, n)}
+        {MODALIDADES.filter(m => admite(juego, m.id)).map((m, i) => <CartaTipo key={m.id} id={m.id} indice={i} nombre={m.nombre} texto={m.gana} elegida={tipo === m.id} bloqueada={candadoTipo(m.id, n, juego)}
           onClick={() => { setTipo(m.id); setAvanzar(x => x + 1); }} />)}
       </div>
     );

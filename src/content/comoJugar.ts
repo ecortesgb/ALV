@@ -140,7 +140,9 @@ export function tarjetasInicio(o: { juegoId: string; modalidad?: Modalidad; expl
   const h = o.herramienta ? HERRAMIENTA[o.herramienta] : undefined;
   if (h) out.push({ grupo: "herramienta", ...h, icono: "🎲", imagen: `ui/configurar/herr-${o.herramienta}.webp` });
   if (o.temporizador) out.push({ grupo: "herramienta", titulo: "Temporizador", icono: "⏱️", imagen: "ui/configurar/herr-tiempo.webp",
-    texto: `Cada turno dura ${o.temporizador} segundos. Si se acaba el tiempo, el turno pasa al siguiente y no suma puntos.` });
+    texto: o.juegoId === "trivia" ? `Cada pregunta dura ${o.temporizador} segundos. Quien no contesta a tiempo no suma.`
+      : o.juegoId === "aldeanos" ? `La discusión de cada día dura ${o.temporizador} segundos. Al acabarse, se abre la votación.`
+      : `Cada turno dura ${o.temporizador} segundos. Si se acaba el tiempo, el turno pasa al siguiente y no suma puntos.` });
   const esc = o.escenario ? tarjetaEscenario(o.escenario) : null;
   if (esc) out.push(esc);
   return out;
@@ -153,7 +155,7 @@ function cargaNave(n: { votos: "visibles" | "secretos"; revelar: boolean; castig
       texto: "Todos a bordo reciben la misma palabra secreta, menos los impostores. Por turnos, cada quien dice una palabra que tenga que ver, sin decir la secreta.",
       consejo: "Mantén el dedo en el lector para ver tu palabra." },
     { grupo: "juego", titulo: "Asamblea en la nave", icono: "🗳️", imagen: "impostor/nave-mesa.webp",
-      texto: `Al terminar la vuelta, cada quien vota en su celular quién se baja de la nave, o «Nadie». ${n.votos === "visibles" ? "Cada voto cae con el color de quien votó." : "Los votos son secretos: solo se ve cuántos tuvo cada quien."} El más votado sale volando; si hay empate, nadie sale.`,
+      texto: `Al terminar la vuelta, cada quien vota en su celular quién se baja de la nave, o «Nadie». ${n.votos === "visibles" ? "Cada voto cae con el color de quien votó." : "Los votos son secretos: solo se ve cuántos tuvo cada quien."} El más votado sale volando. Con empate se vota otra vez solo entre los empatados; si vuelve a empatar, nadie sale.`,
       consejo: n.revelar ? "Al expulsar se dice si era impostor." : "Si era impostor, se sabrá hasta el final." },
     { grupo: "juego", titulo: "¿Quién gana?", icono: "🏆", imagen: "impostor/nave-ganan-civiles.webp",
       texto: "Si sacan a todos los impostores, la nave está a salvo. Si los impostores igualan a los civiles, se quedan con la nave.",

@@ -1,3 +1,7 @@
+/** ¿Se cayó el celular del anfitrión? Ahí corre la partida: si calla, todo se detiene hasta que vuelva (Elías, 17 dic). */
+export const anfitrionCaido = (anfitrion: string | undefined, vistos: ReadonlySet<string>, oyendo: readonly string[]) =>
+  !!anfitrion && vistos.has(anfitrion) && !oyendo.includes(anfitrion);
+
 /**
  * Celulares caídos en una sala en línea (Elías, 16 dic): cada celular late por el canal de la sala y el del anfitrión los oye
  * (`celularesEnSala`). Se considera caído a quien ya se oyó alguna vez y ahora calla; quien nunca se oyó no cuenta

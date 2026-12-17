@@ -4,7 +4,7 @@
 // y quien lo recibe lo valida (forma y largo) antes de mostrarlo.
 import { cliente } from "./cliente";
 import { difusionFiesta, esFiesta } from "./fiesta";
-import { crearDetectorPantalla, LATIDO_PANTALLA_MS, REVISION_PANTALLA_MS, type PresenciaPantalla } from "./tiempoReal";
+import { celularesEnSala, crearDetectorPantalla, LATIDO_CELULAR_MS, LATIDO_PANTALLA_MS, REVISION_PANTALLA_MS, SILENCIO_CELULAR_MS, type PresenciaPantalla } from "./tiempoReal";
 
 export interface Difusion { enviar: (evento: string, datos?: Record<string, unknown>) => void; cerrar: () => void }
 
@@ -47,6 +47,18 @@ export function vigilarPantallaSinNube(salaId: string, soyPantalla: boolean, alE
   const d = abrirDifusion(`pantalla-${salaId}`, e => { if (emite) return; if (e === "tv") det.latido(); else if (e === "relevo") det.relevo(); });
   const reloj = emite ? setInterval(() => d.enviar(aviso), LATIDO_PANTALLA_MS) : setInterval(() => det.revisar(), REVISION_PANTALLA_MS);
   if (emite) d.enviar(aviso); else det.perdido();
+  return () => { clearInterval(reloj); d.cerrar(); };
+}
+
+/** Quién se oye en la sala ahora (`celularesEnSala`), también sin nube. `latir`: este aparato avisa que sigue aquí. */
+export function latidosEnSala(salaId: string, yo: string, latir: boolean, alOir: (ids: string[]) => void): () => void {
+  if (cliente) return celularesEnSala(salaId, yo, latir, alOir);
+  const vistos = new Map<string, number>();
+  const avisar = () => { const ahora = Date.now(); alOir([...vistos].filter(([, t]) => ahora - t < SILENCIO_CELULAR_MS).map(([id]) => id).sort()); };
+  const d = abrirDifusion(`celulares-${salaId}`, (e, x) => { if (e === "aqui" && typeof x.id === "string" && x.id) { vistos.set(x.id.slice(0, 40), Date.now()); avisar(); } });
+  const decir = () => { if (latir) d.enviar("aqui", { id: yo }); avisar(); };
+  decir();
+  const reloj = setInterval(decir, LATIDO_CELULAR_MS);
   return () => { clearInterval(reloj); d.cerrar(); };
 }
 

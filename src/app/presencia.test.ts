@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { desconectados } from "./presencia";
+import { anfitrionCaido, desconectados } from "./presencia";
 
 describe("desconectados", () => {
   const vistos = new Set(["a", "b", "c"]);
@@ -17,5 +17,17 @@ describe("desconectados", () => {
   });
   it("solo mira a los candidatos", () => {
     expect(desconectados({ candidatos: [], vistos, oyendo: [], excluir: [] })).toEqual([]);
+  });
+});
+
+describe("anfitrionCaido", () => {
+  const vistos = new Set(["ana"]);
+  it("avisa solo si ya se oyó al anfitrión y ahora calla", () => {
+    expect(anfitrionCaido("ana", vistos, [])).toBe(true);
+    expect(anfitrionCaido("ana", vistos, ["ana", "beto"])).toBe(false);
+  });
+  it("no avisa si nunca se ha oído (aún conecta, o su app es vieja)", () => {
+    expect(anfitrionCaido("ana", new Set(["beto"]), [])).toBe(false);
+    expect(anfitrionCaido(undefined, vistos, [])).toBe(false);
   });
 });

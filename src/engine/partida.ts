@@ -190,7 +190,7 @@ export interface Contenido { cartas: Carta[]; temas: TemaImpostor[] }
 
 // ---------- Mecánicas ----------
 
-export interface Preparacion { carta?: EstadoPartida["carta"]; privado: Record<string, unknown>; turnoDe?: string; seleccion?: Record<string, unknown>; naveEtapa?: "discusion" }
+export interface Preparacion { carta?: EstadoPartida["carta"]; privado: Record<string, unknown>; turnoDe?: string; seleccion?: Record<string, unknown>; naveEtapa?: "discusion"; usadas?: string[] }
 /** `privado`: si viene, reemplaza el privado de la partida (Aldeanos: lo que investigó el detective, a quién protegió el doctor). */
 export interface Puntuacion { puntos: Record<string, number>; retos?: Record<string, number>; revelado: unknown; eliminados?: string[]; privado?: Record<string, unknown> }
 
@@ -218,11 +218,16 @@ function personalizar(texto: string, e: EstadoPartida, para: Jugador | undefined
     .replaceAll("{alguien}", otro?.nombre ?? "alguien");
 }
 
+/** Juegos que nunca repiten carta aunque la partida no traiga Temperatura y Voltaje. Las demás partidas viejas (sin ejes) se
+ * reconstruyen igual que antes. */
+const SIN_REPETIR: Motor[] = ["trivia", "verdadera", "mejor"];
+const anotaUsadas = (e: Pick<EstadoPartida, "cfg" | "motor">) => !!e.cfg.ejes || SIN_REPETIR.includes(e.motor);
+
 function sacarCarta(e: EstadoPartida, c: Contenido, mazos: string[]): Carta | undefined {
   let pool = cartasPermitidas(e.cfg, c.cartas, mazos);
   if (pool.length === 0) return undefined;
   // Temperatura + Voltaje: sin repetir carta en la partida. Si ya salieron todas, se vuelve a usar el mazo completo.
-  if ((e.cfg.ejes || e.motor === "trivia" || e.motor === "verdadera" || e.motor === "mejor") && e.usadas?.length) {
+  if (anotaUsadas(e) && e.usadas?.length) {
     const nuevas = pool.filter(x => !e.usadas!.includes(x.id));
     if (nuevas.length) pool = nuevas;
   }
@@ -237,7 +242,7 @@ function sacarCarta(e: EstadoPartida, c: Contenido, mazos: string[]): Carta | un
 /** Temperatura + Voltaje: anota la carta nueva que quedó en la mesa. Las partidas sin ejes no cambian. */
 function anotarCarta(antes: EstadoPartida | undefined, n: EstadoPartida): EstadoPartida {
   const id = n.carta?.id;
-  if (!(n.cfg.ejes || n.motor === "trivia" || n.motor === "verdadera" || n.motor === "mejor") || !id || id === antes?.carta?.id || (n.usadas ?? []).includes(id)) return n;
+  if (!anotaUsadas(n) || !id || id === antes?.carta?.id || (n.usadas ?? []).includes(id)) return n;
   return { ...n, usadas: [...(n.usadas ?? []), id] };
 }
 
@@ -805,8 +810,11 @@ const conteo: Mecanica = {
     if (e.mazo === "palabra") {
       // Mímica y palabra prohibida: solo quien describe ve las palabras.
       const pool = cartasPermitidas({ ...e.cfg, escenario: e.cfg.escenario }, c.cartas, ["palabra"]);
-      const palabras = azarDeRonda(e).mezclar(pool).slice(0, PALABRAS_POR_TURNO).map(x => ({ palabra: x.texto, prohibidas: e.juegoId === "prohibida" ? x.prohibidas ?? [] : [] }));
-      return { turnoDe: turno.id, privado: { [turno.id]: { palabras } }, carta: { id: `palabras-${e.ronda}-${e.cambios}`, texto: `${turno.nombre} describe; los demás adivinan`, tipo: "palabra" } };
+      // Primero las que no han salido en la partida; si ya no alcanzan para un turno, el mazo completo.
+      const nuevas = pool.filter(x => !e.usadas?.includes(x.id));
+      const salen = azarDeRonda(e).mezclar(nuevas.length >= PALABRAS_POR_TURNO ? nuevas : pool).slice(0, PALABRAS_POR_TURNO);
+      const palabras = salen.map(x => ({ palabra: x.texto, prohibidas: e.juegoId === "prohibida" ? x.prohibidas ?? [] : [] }));
+      return { turnoDe: turno.id, ...(anotaUsadas(e) ? { usadas: [...new Set([...(e.usadas ?? []), ...salen.map(x => x.id)])] } : {}), privado: { [turno.id]: { palabras } }, carta: { id: `palabras-${e.ronda}-${e.cambios}`, texto: `${turno.nombre} describe; los demás adivinan`, tipo: "palabra" } };
     }
     const carta = sacarCarta(e, c, [e.mazo ?? "lista"]);
     return { turnoDe: turno.id, privado: {}, carta: carta && { id: carta.id, texto: carta.texto, tipo: "lista" } };
@@ -1151,12 +1159,19 @@ function aVotarMejor(e: EstadoPartida): EstadoPartida {
   return { ...e, privado, respuestas: {}, seleccion: { ...(e.seleccion ?? {}), opciones: orden.map(g => g.texto) }, falsas: { autores: orden.map(g => [...g.autores]), real: -1 }, bitacora: registrar(e, "votar") };
 }
 
+/** Pasa a votar; si todos escribieron lo mismo no hay por quién votar y la ronda se cierra ahí (antes se quedaba trabada). */
+function abrirVotoMejor(e: EstadoPartida, c: Contenido): EstadoPartida {
+  const n = aVotarMejor(e);
+  return mejor.quienes(n).length ? n : revelarRonda(n, [], c);
+}
+
 const mejor: Mecanica = {
   preparar(e, c) {
     const carta = sacarCarta(e, c, (e.mazo ?? "").split("+"));
     return { privado: {}, carta: carta && { id: carta.id, texto: carta.texto, tipo: carta.mazo } };
   },
-  quienes: ids,
+  // Al votar solo se espera a quien tiene alguna respuesta ajena por la cual votar.
+  quienes: e => (e.falsas ? ids(e).filter(j => e.falsas!.autores.some(a => !a.includes(j))) : ids(e)),
   valida: (e, j, v) => verdadera.valida(e, j, v),
   puntuar(e) {
     const f = e.falsas, opciones = (e.seleccion?.opciones ?? []) as string[];
@@ -1216,7 +1231,7 @@ function prepararRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
   const p = mecanica(e).preparar(e, c);
   // Aldeanos: el día empieza con su discusión y las demás rondas sin etapa. Los demás juegos no tocan `naveEtapa`.
   const etapa = e.motor === "aldeanos" ? { naveEtapa: p.naveEtapa } : {};
-  return conContrarreloj({ ...e, ...etapa, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined });
+  return conContrarreloj({ ...e, ...etapa, ...(p.usadas ? { usadas: p.usadas } : {}), fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined });
 }
 
 /** Da una carta de poder si hay lugar en la mano. */
@@ -1317,7 +1332,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       // Ya escribieron todos: pasan a marcar si coinciden.
       if (e.motor === "pareja" && etapaPareja(e) === "escribir" && m.quienes(n).every(j => j in n.respuestas)) return sube(aCalificar(n));
       // La verdadera: ya escribieron todos, se arma la votación.
-      if (conVotacionEscrita(e) && etapaVerdadera(e) === "escribir" && m.quienes(n).every(j => j in n.respuestas)) return sube(e.motor === "mejor" ? aVotarMejor(n) : aVotar(n, contenido));
+      if (conVotacionEscrita(e) && etapaVerdadera(e) === "escribir" && m.quienes(n).every(j => j in n.respuestas)) return sube(e.motor === "mejor" ? abrirVotoMejor(n, contenido) : aVotar(n, contenido));
       return sube(n);
     }
     case "revelar": {
@@ -1332,7 +1347,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       // Pareja: si falta alguien al escribir, se pasa a calificar con las parejas completas.
       if (e.motor === "pareja" && etapaPareja(e) === "escribir") return sube(aCalificar(e));
       // La verdadera: si falta alguien al escribir, se vota con las falsas que ya hay.
-      if (conVotacionEscrita(e) && etapaVerdadera(e) === "escribir") return sube(e.motor === "mejor" ? aVotarMejor(e) : aVotar(e, contenido));
+      if (conVotacionEscrita(e) && etapaVerdadera(e) === "escribir") return sube(e.motor === "mejor" ? abrirVotoMejor(e, contenido) : aVotar(e, contenido));
       return sube(revelarRonda(e, faltan, contenido));
     }
     case "esperar": {
@@ -1486,7 +1501,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
 /** Ranking final y XP por jugador (la XP real la confirma el servidor con la misma regla). */
 /** Juegos donde todos contestan cada ronda: ahí el grupo suma el promedio de sus integrantes (Elías, 27 nov, 6A),
  * para que un equipo de 4 no le gane a uno de 2 solo por ser más. En los juegos por turno se suma el total. */
-export const MOTORES_PROMEDIO: Motor[] = ["votacion", "senalar", "confesion", "rol-secreto"];
+export const MOTORES_PROMEDIO: Motor[] = ["votacion", "senalar", "confesion", "rol-secreto", "trivia", "verdadera", "mejor"];
 export const conPromedio = (e: Pick<EstadoPartida, "motor">) => MOTORES_PROMEDIO.includes(e.motor);
 
 /** Puntos por equipo (suma o promedio de sus integrantes, con un decimal), de mayor a menor. Vacío si nadie tiene equipo. */

@@ -58,7 +58,9 @@ export function nombreGrupo(op: OpcionesPartida, id: string): string | undefined
   return limpio || undefined;
 }
 
-export function armarGrupos(jugadores: Jugador[], op: OpcionesPartida): { jugadores: Jugador[]; equipos?: { id: string; nombre: string }[] } | null {
+/** `soloParejas`: juegos hechos para parejas; ahí dos personas bastan y juegan sin rivales (no se arma ningún grupo). */
+export function armarGrupos(jugadores: Jugador[], op: OpcionesPartida, soloParejas = false): { jugadores: Jugador[]; equipos?: { id: string; nombre: string }[] } | null {
+  if (soloParejas && op.modalidad === "parejas" && jugadores.length === 2) return { jugadores };
   const r = armarGruposBase(jugadores, op);
   if (!r?.equipos || !op.nombres) return r;
   return { ...r, equipos: r.equipos.map(g => ({ ...g, nombre: nombreGrupo(op, g.id) ?? g.nombre })) };
@@ -105,7 +107,7 @@ function armarGruposBase(jugadores: Jugador[], op: OpcionesPartida): { jugadores
 export function armarArranque(miembros: { id: string; nombre: string }[], juego: string, rondas: number, intensidad: 1 | 2 | 3 | 4, semilla: number, op: OpcionesPartida = {}): Arranque | null {
   const def = JUEGOS.find(j => j.id === juego);
   if (!def?.motor || miembros.length < def.minJugadores) return null;
-  const grupos = armarGrupos(conParejas(miembros), op);
+  const grupos = armarGrupos(conParejas(miembros), op, !!def.soloParejas);
   if (!grupos) return null;
   const escenario = op.escenario ? ESCENARIOS.find(x => x.id === op.escenario && x.activo) : undefined;
   // Temperatura + Voltaje (Maestro v1.52): con ejes, el nivel viejo se calcula de ellos, Drunk es su propio interruptor
@@ -120,7 +122,7 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     dificultad: 2, adulto: ejes ? adultoPorEjes(ejes) || !!def.adulto : intensidad >= 3 || !!def.adulto, drunk: ejes ? ejes.drunk : intensidad >= 2, turno: op.turno === "ruleta" ? "ruleta" : "orden",
     ...(ejes ? { ejes: { temperatura: ejes.temperatura, voltaje: ejes.voltaje } } : {}),
     ...(escenario ? { escenario: escenario.id } : {}),
-    ...(op.modalidad && op.modalidad !== "individual" ? { modalidad: op.modalidad, equipos: grupos.equipos } : {}),
+    ...(op.modalidad && op.modalidad !== "individual" && grupos.equipos ? { modalidad: op.modalidad, equipos: grupos.equipos } : {}),
     ...(op.explicar ? { explicar: true } : {}),
     // Temporizador por turno: solo en los juegos que tienen turnos con tiempo (6A.11 C6), entre 10 y 180 s.
     ...(op.temporizador && JUEGOS_CON_TEMPORIZADOR.includes(juego) ? { temporizador: Math.round(Math.min(180, Math.max(10, op.temporizador))) } : {}),

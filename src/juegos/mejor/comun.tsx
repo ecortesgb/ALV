@@ -25,6 +25,8 @@ export function RevelacionMejor({ v, r }: { v: Publico; r: ReveladoMejor }) {
   const nombres = (ids: string[]) => ids.map(j => nombreDe(v, j)).join(", ");
   return (
     <>
+      {/* Todos escribieron lo mismo: no hubo por quién votar y la ronda se cerró sola. */}
+      {filas.length === 1 && filas[0]!.autores.length === v.jugadores.length && <p className="dsp ol vd-aviso">¡Todos pensaron igual! Sin puntos</p>}
       <div className={"vd-opciones" + (filas.length > 5 ? " compacta" : "")}>{filas.map(o => {
         const gana = r.ganadoras.includes(o.i);
         return (
