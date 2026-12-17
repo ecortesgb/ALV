@@ -45,6 +45,8 @@ export interface VistaPublica {
   control?: string;
   /** Quiénes deben contestar en esta ronda (para saber a quién se espera). */
   esperados: string[];
+  /** Segunda vuelta de una votación empatada: entre quiénes se vota (ellos no votan) y cómo quedó la primera. */
+  desempate?: { candidatos: string[]; primera: Record<string, number> };
   /** Quienes no contestaron y la ronda se cerró sin ellos (solo tras «Seguir sin él»). */
   ausentes: string[];
   /** Veces que el anfitrión eligió esperar en esta ronda. */
@@ -115,6 +117,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     ruleta: e.ruletaExtra,
     control: e.control,
     esperados: quienesContestan(e),
+    ...(e.desempate && e.fase === "contestando" ? { desempate: { candidatos: [...e.desempate.candidatos], primera: { ...e.desempate.primera } } } : {}),
     ausentes: [...(e.ausentes ?? [])],
     esperas: e.esperas ?? 0,
     // Nave con votos secretos: al revelar solo sale el conteo, nunca quién votó a quién.

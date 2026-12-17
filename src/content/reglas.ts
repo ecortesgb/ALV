@@ -32,7 +32,7 @@ export const REGLAS: Record<Motor, Reglas> = {
   },
   "rol-secreto": {
     objetivo: "Todos ven la palabra secreta menos los impostores. Por turnos, cada quien dice una palabra que tenga que ver, sin decir la secreta, y al final de la vuelta todos votan.",
-    puntos: ["Votar por un impostor: +1", "Impostor que sobrevive una votación: +1", "Al final: +2 a cada civil si ganan o +3 a cada impostor (en la nave, +3 y +5)", "El más votado sale. Con empate, nadie sale"],
+    puntos: ["Votar por un impostor: +1", "Impostor que sobrevive una votación: +1", "Al final: +2 a cada civil si ganan o +3 a cada impostor (en la nave, +3 y +5)", "El más votado sale. Con empate se vota otra vez solo entre los empatados; si vuelve a empatar, nadie sale"],
     gana: "Quien junte más puntos al terminar.",
   },
   pareja: {
@@ -72,7 +72,7 @@ export const REGLAS: Record<Motor, Reglas> = {
   },
   aldeanos: {
     objetivo: "Hay asesinos escondidos en el pueblo. De noche eligen a quién matar; de día, todos discuten y votan para sacar a uno. Cada quien tiene un papel secreto: algunos protegen, investigan o disparan.",
-    puntos: ["Votar por un asesino: +1", "Asesino que no sale en la votación: +1", "Al final: +3 a cada uno del pueblo si lo atrapa, o +5 a cada asesino si gana", "El más votado sale. Con empate o con «Nadie», nadie sale"],
+    puntos: ["Votar por un asesino: +1", "Asesino que no sale en la votación: +1", "Al final: +3 a cada uno del pueblo si lo atrapa, o +5 a cada asesino si gana", "El más votado sale. Con empate se vota otra vez solo entre los empatados; si vuelve a empatar, o si gana «Nadie», nadie sale"],
     gana: "El pueblo gana si no queda ningún asesino. Los asesinos ganan si igualan al resto.",
   },
 };

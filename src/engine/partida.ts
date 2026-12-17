@@ -71,6 +71,9 @@ export interface EstadoPartida {
   esperas?: number;
   /** El impostor con eliminación (cfg.impostor): quienes ya salieron por votación, en orden. */
   eliminados?: string[];
+  /** Segunda vuelta: una votación del día empató entre `candidatos` y se vota otra vez solo entre ellos (ellos no votan).
+   * `primera` es el conteo de la primera votación. Se limpia al empezar la ronda siguiente. */
+  desempate?: Desempate;
   /** Verdad o reto nuevo (cfg.verdadReto): lo que se eligió en la ronda (verdad o reto, y si la pregunta la da la app o se dice en voz alta). */
   vr?: { eleccion?: "verdad" | "reto"; fuente?: "app" | "voz" };
   /** Verdad o reto nuevo: quienes ya usaron su única Verdad. */
@@ -187,8 +190,13 @@ export interface Preparacion { carta?: EstadoPartida["carta"]; privado: Record<s
 /** `privado`: si viene, reemplaza el privado de la partida (Aldeanos: lo que investigó el detective, a quién protegió el doctor). */
 export interface Puntuacion { puntos: Record<string, number>; retos?: Record<string, number>; revelado: unknown; eliminados?: string[]; privado?: Record<string, unknown> }
 
+/** Una votación empatada entre varias personas que pasa a una segunda vuelta. */
+export interface Desempate { candidatos: string[]; primera: Record<string, number> }
+
 export interface Mecanica {
   preparar(e: EstadoPartida, c: Contenido): Preparacion;
+  /** Si la votación que acaba de cerrarse empató entre personas y hay quién desempate, los empatados; si no, null. Solo se pide una vez por ronda. */
+  desempate?(e: EstadoPartida): Desempate | null;
   /** Quién debe contestar en esta ronda. */
   quienes(e: EstadoPartida): string[];
   valida(e: EstadoPartida, jugador: string, valor: unknown): boolean;
@@ -431,6 +439,30 @@ function temaElegido(e: EstadoPartida, c: Contenido, azar: ReturnType<typeof cre
   return azar.elegir(pool.length ? pool : c.temas.filter(t => !t.adulto && !!t.soloNave === nave));
 }
 
+/** Cuenta una votación de día: votos por persona y cuántos fueron a «Nadie». Solo cuentan quienes votaron. */
+export function conteoDeVotos(respuestas: Record<string, unknown>, votantes: string[]) {
+  const votos: Record<string, number> = {};
+  let saltos = 0;
+  for (const j of votantes) {
+    const v = respuestas[j] as string | undefined;
+    if (v === SALTAR_VOTO) saltos++;
+    else if (v) votos[v] = (votos[v] ?? 0) + 1;
+  }
+  return { votos, saltos };
+}
+/** ¿Esta votación empató entre personas (y no gana «Nadie»)? Devuelve los empatados si, además, queda quién los desempate. */
+export function empateDeVotos(e: EstadoPartida, votantes: string[], vivosAhora: string[]): Desempate | null {
+  if (e.desempate) return null; // una sola segunda vuelta por ronda
+  const { votos, saltos } = conteoDeVotos(e.respuestas, votantes);
+  const max = Math.max(0, ...Object.values(votos));
+  const empatados = Object.keys(votos).filter(k => votos[k] === max);
+  if (max === 0 || empatados.length < 2 || max <= saltos) return null;
+  if (vivosAhora.filter(j => !empatados.includes(j)).length < 1) return null; // todos los que siguen están empatados: nadie vota
+  return { candidatos: empatados, primera: votos };
+}
+/** Quienes votan ahora: en la segunda vuelta, los que no están empatados. */
+export const votantesDe = (e: EstadoPartida, quedan: string[]) => e.desempate ? quedan.filter(j => !e.desempate!.candidatos.includes(j)) : quedan;
+
 const impostorEliminacion: Mecanica = {
   preparar(e, c) {
     const azar = azarDeRonda(e);
@@ -458,8 +490,10 @@ const impostorEliminacion: Mecanica = {
     const orden = [...quedan.slice(inicio), ...quedan.slice(0, inicio)];
     return { privado, carta, turnoDe: orden[0], seleccion: { orden } };
   },
-  quienes: e => (e.naveEtapa ? [] : etapaImpostor(e) === "pistas" ? (e.turnoDe ? [e.turnoDe] : []) : vivos(e)),
-  valida: (e, j, v) => etapaImpostor(e) === "votar" && typeof v === "string" && ((enNave(e) && v === SALTAR_VOTO) || (v !== j && vivos(e).includes(v))),
+  quienes: e => (e.naveEtapa ? [] : etapaImpostor(e) === "pistas" ? (e.turnoDe ? [e.turnoDe] : []) : votantesDe(e, vivos(e))),
+  valida: (e, j, v) => etapaImpostor(e) === "votar" && typeof v === "string"
+    && ((enNave(e) && v === SALTAR_VOTO) || (v !== j && (e.desempate ? e.desempate.candidatos : vivos(e)).includes(v))),
+  desempate: e => etapaImpostor(e) === "votar" ? empateDeVotos(e, votantesDe(e, vivos(e)), vivos(e)) : null,
   puntuar(e, c) {
     const quedan = vivos(e), nave = enNave(e);
     const votos: Record<string, number> = {};
@@ -500,7 +534,7 @@ const impostorEliminacion: Mecanica = {
     if (!nave) {
       return {
         puntos, eliminados,
-        revelado: { votos, eliminado, eraImpostor: eliminado ? esImpostor(e, eliminado) : false, empate: masVotados.length > 1, quedan: impostoresVivos, fin, ...final },
+        revelado: { votos, eliminado, eraImpostor: eliminado ? esImpostor(e, eliminado) : false, empate: masVotados.length > 1, quedan: impostoresVivos, fin, ...(e.desempate ? { desempate: e.desempate } : {}), ...final },
       };
     }
     // «No revelar hasta descubrir a todos»: mientras la partida sigue, no se dice si el expulsado era impostor ni cuántos quedan.
@@ -510,6 +544,7 @@ const impostorEliminacion: Mecanica = {
       puntos, eliminados,
       revelado: {
         votos, saltos, eliminado, empate: masVotados.length > 1 || (max > 0 && saltos >= max), fin,
+        ...(e.desempate ? { desempate: e.desempate } : {}),
         ...(secreto ? { secreto: true } : { eraImpostor: eliminado ? esImpostor(e, eliminado) : false, quedan: impostoresVivos }),
         ...final, ...(castigos ? { castigos } : {}),
       },
@@ -1084,7 +1119,7 @@ function prepararRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
   const p = mecanica(e).preparar(e, c);
   // Aldeanos: el día empieza con su discusión y las demás rondas sin etapa. Los demás juegos no tocan `naveEtapa`.
   const etapa = e.motor === "aldeanos" ? { naveEtapa: p.naveEtapa } : {};
-  return conContrarreloj({ ...e, ...etapa, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined });
+  return conContrarreloj({ ...e, ...etapa, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined });
 }
 
 /** Da una carta de poder si hay lugar en la mano. */
@@ -1116,6 +1151,9 @@ export function crearPartida(juego: DefinicionJuego, cfg: Configuracion, semilla
 
 /** Pasa la ronda a «revelada». Los `ausentes` (si hay) no contestaron: no puntúan ni ganan retos esa ronda. */
 function revelarRonda(e: EstadoPartida, ausentes: string[], contenido?: Contenido): EstadoPartida {
+  // Segunda vuelta: si la votación empató entre personas, no se revela; se vota otra vez solo entre las empatadas.
+  const desempate = mecanica(e).desempate?.(e);
+  if (desempate) return { ...e, respuestas: {}, desempate, ausentes: undefined, esperas: 0, bitacora: registrar(e, "desempate", undefined, desempate) };
   const p = mecanica(e).puntuar(e, contenido);
   const puntos = { ...e.puntos }, retos = { ...e.retos };
   // ¿Voy a tener suerte? lo duplicó: si se cumplió, quien tiene el turno se lleva el doble.

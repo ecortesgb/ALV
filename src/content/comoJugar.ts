@@ -20,7 +20,7 @@ const PROPIAS: Record<string, Lamina[]> = {
   impostor: [
     { titulo: "La palabra secreta", texto: "Todos reciben la misma palabra en su celular… menos los impostores. Mantén el dedo en el lector para verla.", icono: "🤫" },
     { titulo: "Por turnos", texto: "Cuando te toque, di en voz alta una palabra que tenga que ver y escríbela en tu pizarrón. ¡Sin decir la secreta!", icono: "✍️" },
-    { titulo: "A votar", texto: "Al terminar la vuelta, todos votan quién creen que es impostor. El más votado sale de escena. Si hay empate, nadie sale.", icono: "🗳️" },
+    { titulo: "A votar", texto: "Al terminar la vuelta, todos votan quién creen que es impostor. El más votado sale de escena. Si hay empate, se vota otra vez solo entre los empatados; si vuelve a empatar, nadie sale.", icono: "🗳️" },
     { titulo: "¿Quién gana?", texto: "Si atrapan a todos los impostores, ganan los civiles. Si los impostores igualan a los civiles, ganan ellos.", icono: "🏆" },
     { titulo: "Puntos", texto: "Votar por un impostor: +1. Impostor que sobrevive una votación: +1. Al final: +2 a cada civil si ganan, o +3 a cada impostor.", icono: "⭐" },
   ],
@@ -42,7 +42,7 @@ function laminasRisa(id: string): Lamina[] | undefined {
 PROPIAS.aldeanos = [
   { titulo: "Tu papel secreto", texto: "Cada quien ve su papel en su celular: asesino, aldeano o un papel especial. Los asesinos se conocen entre sí.", icono: "🤫" },
   { titulo: "De noche", texto: "Todos tocan algo en su celular para que nadie se delate. Los asesinos eligen a quién matar; el doctor protege; el detective investiga.", icono: "🌙" },
-  { titulo: "De día", texto: "Se cuenta quién murió y el pueblo discute. Después todos votan a quién sacar. Con empate o «Nadie», nadie sale.", icono: "☀️" },
+  { titulo: "De día", texto: "Se cuenta quién murió y el pueblo discute. Después todos votan a quién sacar. Con empate se vota otra vez entre los empatados (y si vuelve a empatar, o gana «Nadie», nadie sale).", icono: "☀️" },
   { titulo: "¿Quién gana?", texto: "El pueblo gana si no queda ningún asesino. Los asesinos ganan si igualan en número al resto.", icono: "🏆" },
   { titulo: "Puntos", texto: "Votar por un asesino: +1. Asesino que no sale: +1. Al final: +3 a cada uno del pueblo si gana, o +5 a cada asesino.", icono: "⭐" },
 ];

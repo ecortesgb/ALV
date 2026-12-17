@@ -33,7 +33,11 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
   const soyBufon = m.rol === "bufon";
   const fuera = im.eliminados.includes(yo);
   const vivos = ids.filter(id => !im.eliminados.includes(id));
-  const clave = `${v.ronda}-${im.etapa}`;
+  // Segunda vuelta (Elías, 16 dic): si la votación empató se vota otra vez entre los empatados y sin ellos.
+  const candidatos = v.desempate?.candidatos;
+  const soyCandidato = !!candidatos?.includes(yo);
+  const porVotar = v.esperados.filter(j => !v.contestaron.includes(j)).length;
+  const clave = `${v.ronda}-${im.etapa}${candidatos ? "-2" : ""}`;
   const [texto, setTexto] = useState(""), [enviado, setEnviado] = useState<string | null>(null), [voto, setVoto] = useState<string | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [verVueltas, setVerVueltas] = useState(false);
@@ -106,7 +110,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
   }
 
   if (sala && v.fase !== "revelada") {
-    const enVoto = im.etapa === "votar" && !fuera && !yaVote && !v.pausada;
+    const enVoto = im.etapa === "votar" && !fuera && !yaVote && !v.pausada && !soyCandidato;
     const nombreSel = sel === SALTAR_VOTO ? "Nadie" : sel ? nombreDe(v, sel) : null;
     const quien = v.turnoDe ?? "";
     let accion: JSX.Element;
@@ -137,7 +141,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
       </div>
     );
     else accion = <p className="nv-ac-t dsp">Tu voto: {voto === SALTAR_VOTO ? "Nadie" : voto ? nombreDe(v, voto) : "enviado"}
-      <small>Faltan {vivos.filter(j => !v.contestaron.includes(j)).length} por votar. Si hay empate, nadie sale.</small></p>;
+      <small>Faltan {porVotar} por votar. {soyCandidato ? "Empataste: votan los demás." : "Si vuelve a empatar, nadie sale."}</small></p>;
     // Mesa con las figuras y sus palabras; al votar, encima se abre la pizarra (Elías, 24 nov).
     const votando = im.etapa === "votar" && !v.pausada;
     const hayVueltas = v.ronda > 1 && Object.values(im.palabras ?? {}).some(p => p.length > 0);
@@ -146,7 +150,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
         style={{ "--espacio": arteNave("espacio"), "--cuarto": arteNave("nave-cuarto") } as React.CSSProperties}>
         <MesaPalabras v={v} miembros={miembros} yo={yo} />
         <div className="nv-cel-cab">
-          <span className="nv-cel-k">{votando ? "¡A votar!" : `Vuelta ${v.ronda}`} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</span>
+          <span className="nv-cel-k">{votando ? (candidatos ? "¡Desempate!" : "¡A votar!") : `Vuelta ${v.ronda}`} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</span>
           <RelojTurno v={v} size="2.4em" />
           {hayVueltas && <button type="button" className="nm-ver-vueltas" onClick={() => setVerVueltas(true)}>📜 Vueltas</button>}
         </div>
@@ -234,15 +238,18 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
     cuerpo = yaVote ? (
       <Panel className="im-res"><span className="a-kick">Tu voto</span><span className="dsp ol a-t2">{voto === SALTAR_VOTO ? "Nadie, todavía" : voto ? nombreDe(v, voto) : "Enviado"}</span>
         <p className="a-estado" role="status">{v.contestaron.includes(yo) ? (nave ? "Tu voto ya está en la nave" : "La TV ya lo recibió") : "Enviado…"}</p>
-        <p className="a-nota">Faltan {vivos.filter(j => !v.contestaron.includes(j)).length} por votar.</p>
+        <p className="a-nota">Faltan {porVotar} por votar.</p>
         {nave && <TableroVotos v={v} miembros={miembros} compacto yo={yo} />}</Panel>
+    ) : soyCandidato ? (
+      <Panel className="im-res"><span className="a-kick">Empate</span><span className="dsp ol a-t2">Empataste</span>
+        <p className="a-suave">Los demás votan otra vez entre ustedes. Faltan {porVotar} por votar.</p></Panel>
     ) : nave ? (
-      <VotarNave clave={clave} gente={vivos.filter(id => id !== yo).map(id => ({ id, nombre: nombreDe(v, id), figura: figura(id), color: color(id), nota: v.pistas[id] }))} alVotar={id => void votar(id)} />
+      <VotarNave clave={clave} gente={(candidatos ?? vivos).filter(id => id !== yo).map(id => ({ id, nombre: nombreDe(v, id), figura: figura(id), color: color(id), nota: v.pistas[id] }))} alVotar={id => void votar(id)} />
     ) : (
       <section className="im-votar a-entra" aria-label="Votar">
         {/* Burbujas en anillo con la palabra de cada quien: un toque marca y «Votar» confirma. */}
-        <ElegirEnAnillo clave={clave} titulo="¿Quién es el impostor?" confirmar="Votar" alElegir={id => void votar(id)}
-          gente={vivos.filter(id => id !== yo).map(id => ({ id, nombre: nombreDe(v, id), figura: figura(id), color: color(id), nota: v.pistas[id] }))} />
+        <ElegirEnAnillo clave={clave} titulo={candidatos ? "Empate: ¿quién se va?" : "¿Quién es el impostor?"} confirmar="Votar" alElegir={id => void votar(id)}
+          gente={(candidatos ?? vivos).filter(id => id !== yo).map(id => ({ id, nombre: nombreDe(v, id), figura: figura(id), color: color(id), nota: v.pistas[id] }))} />
       </section>
     );
   }
@@ -315,7 +322,7 @@ function VotarNave({ gente, alVotar, clave }: { gente: Parameters<typeof AnilloB
           </button>
         </span>} />
       <button type="button" className="nv-saltar" aria-pressed={sel === SALTAR_VOTO} onClick={() => setSel(SALTAR_VOTO)}>Nadie, todavía</button>
-      <p className="a-nota">Toca a alguien (o «Nadie») y luego el botón. Si hay empate, nadie sale.</p>
+      <p className="a-nota">Toca a alguien (o «Nadie») y luego el botón. Si hay empate, se vota otra vez entre los empatados.</p>
     </section>
   );
 }

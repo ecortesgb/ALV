@@ -30,6 +30,7 @@ export function TvAldeanos({ v, miembros }: { v: Publico; miembros: Miembro[] })
   else if (a.etapa === "papeles") { titulo = `Hay ${cuantosAsesinos(a.asesinos)} en la aldea`; sub = `Cada quien mira su papel en su celular · ${vistos.length} de ${ids.length} listos`; }
   else if (a.etapa === "noche") { titulo = "Cae la noche"; sub = `Cada quien toca a alguien en su celular · faltan ${faltan}`; }
   else if (a.etapa === "discusion") { titulo = "¡Discutan!"; sub = "¿Quién es el asesino?"; }
+  else if (a.etapa === "votar" && v.desempate) { titulo = "¡Desempate!"; sub = `Empate entre ${v.desempate.candidatos.map(c => nombreDe(v, c)).join(" y ")}. Votan los demás · faltan ${faltan}`; }
   else if (a.etapa === "votar") { titulo = "¡A votar!"; sub = `¿Quién se va de la aldea? Voten en su celular · faltan ${faltan}`; }
   else { titulo = `${nombreDe(v, a.tirador)} era el Pistolero`; sub = "Elige a quién se lleva"; }
 

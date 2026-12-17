@@ -31,7 +31,7 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar): AccionSinId
   }
   if (conEliminacion(e)) {
     if (etapaImpostor(e) === "pistas") return j === e.turnoDe ? { tipo: "pista", jugador: j, texto: `pista ${j}` } : null;
-    const candidatos = vivos(e).filter(x => x !== j);
+    const candidatos = (e.desempate?.candidatos ?? vivos(e)).filter(x => x !== j);
     return { tipo: "contestar", jugador: j, valor: az.siguiente() < 0.1 && e.cfg.impostor?.nave ? SALTAR_VOTO : az.elegir(candidatos) };
   }
   switch (e.motor) {
@@ -39,7 +39,7 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar): AccionSinId
       // De día se vota (o se salta); de noche cada papel manda lo suyo. Se prueba hasta dar con una que el motor acepte.
       const quedan = vivos(e);
       return primeraValida(e, j, [
-        ...quedan.filter(x => x !== j), SALTAR_VOTO,
+        ...(e.desempate?.candidatos ?? quedan).filter(x => x !== j), SALTAR_VOTO,
         ...quedan.map(x => ({ objetivo: x })), { reanimar: false }, { reanimar: true },
       ], az);
     }

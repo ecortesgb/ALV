@@ -87,9 +87,9 @@ describe("datosDeRepeticion (acciones guardadas)", () => {
     const imp = impostores(e)[0]!;
     const civiles = ["j0", "j1", "j2", "j3"].filter(j => j !== imp);
     for (const j of vistaPublica(e).impostor!.orden) fila(j, "pista", { texto: "x" });
-    // Dos civiles votan por el impostor, el tercero por un civil; el impostor vota por un civil.
+    // Dos civiles votan por el impostor, el tercero por otro civil; el impostor vota por un civil (sin empate: no hay segunda vuelta).
     e = reconstruir(filas, "j0")!;
-    for (const j of vistaPublica(e).esperados) fila(j, "contestar", { valor: j === imp ? civiles[0] : j === civiles[2] ? civiles[0] : imp });
+    for (const j of vistaPublica(e).esperados) fila(j, "contestar", { valor: j === imp ? civiles[0] : j === civiles[2] ? civiles[1] : imp });
     fila("j0", "control", { que: "revelar" });
     const d = datosDeRepeticion(filas, "j0");
     expect(d[civiles[0]!]!.votoImpostor).toBe(1);

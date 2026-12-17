@@ -361,8 +361,13 @@ describe("Aldeanos: el día", () => {
     const resultado = (voto: (j: string) => string) => rev(dia(e, voto));
     // Sale el asesino (todos menos él votan por él).
     expect(resultado(j => (j === as ? a! : as))).toMatchObject({ tipo: "dia", eliminado: as, empate: false, papel: "asesino" });
-    // Empate 2-2: nadie.
-    expect(resultado(j => (j === as ? a! : j === a ? b! : j === b ? a! : b!))).toMatchObject({ eliminado: null, empate: true });
+    // Empate 2-2: se vota otra vez entre a y b (ellos no votan); si vuelve a empatar, nadie.
+    const empatan = (j: string) => (j === as ? a! : j === a ? b! : j === b ? a! : b!);
+    let otra = dia(e, empatan);
+    expect(otra.fase).toBe("contestando");
+    expect(otra.desempate!.candidatos.sort()).toEqual([a!, b!].sort());
+    for (const j of quienesContestan(otra)) otra = juega(otra, { tipo: "contestar", jugador: j, valor: j === as ? a! : b! });
+    expect(rev(revela(otra))).toMatchObject({ eliminado: null, empate: true });
     // «Nadie» con tantos votos como el más votado: nadie.
     const nadie = resultado(j => (j === as ? SALTAR_VOTO : j === a ? SALTAR_VOTO : j === b ? c! : b!));
     expect(nadie).toMatchObject({ eliminado: null, saltos: 2, empate: true });

@@ -59,19 +59,20 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
 }) {
   const im = v.impostor!;
   const ids = v.jugadores.map(j => j.id);
-  const vivos = ids.filter(id => !im.eliminados.includes(id));
   const visibles = votosVisibles(v);
-  const faltan = vivos.filter(j => !v.contestaron.includes(j)).length;
+  // Segunda vuelta: solo se puede votar a los empatados, y ellos no votan.
+  const cand = v.desempate?.candidatos;
+  const faltan = v.esperados.filter(j => !v.contestaron.includes(j)).length;
   const fila = (id: string) => {
     const p = persona(v, miembros, id);
     const fuera = im.eliminados.includes(id);
-    const puede = puedo && !fuera && id !== yo;
+    const puede = puedo && !fuera && id !== yo && (!cand || cand.includes(id));
     const voto = v.contestaron.includes(id) && !fuera;
     const actual = v.pistas[id];
     const antes = (im.palabras?.[id] ?? []).slice(0, actual ? -1 : undefined);
     const recibidos = visibles ? Object.entries(visibles).filter(([, x]) => x === id).map(([de]) => de) : [];
     return (
-      <li key={id} className={"nm-fila" + (fuera ? " fuera" : "") + (id === yo ? " yo" : "") + (sel === id ? " sel" : "") + (puede ? " elegible" : "")}
+      <li key={id} className={"nm-fila" + (fuera ? " fuera" : "") + (id === yo ? " yo" : "") + (sel === id ? " sel" : "") + (puede ? " elegible" : "") + (cand?.includes(id) ? " empatado" : "")}
         style={varsColor(p.color)} {...(puede ? { role: "radio", tabIndex: 0, "aria-checked": sel === id, onClick: () => alElegir(id),
           onKeyDown: (e: React.KeyboardEvent) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); alElegir(id); } } } : {})}>
         <span className="nm-cara"><Burbuja p={{ ...p, apagada: fuera }} tamano="2.5em" />{voto && <span className="nm-sello dsp">Votó</span>}</span>
@@ -89,7 +90,7 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
   return (
     <section className={"nm-pizarra" + (tv ? " tv" : "")} aria-label="Votación">
       <div className="nm-piz-marco">
-        <span className="nm-piz-t dsp">{titulo ?? "¿Quién es el impostor?"}</span>
+        <span className="nm-piz-t dsp">{titulo ?? (cand ? `Empate: ${cand.map(c => nombreDe(v, c)).join(" o ")}. ¿Quién se baja?` : "¿Quién es el impostor?")}</span>
         <ul className="nm-filas" role={puedo ? "radiogroup" : undefined}>
           {ids.map(fila)}
           <li className={"nm-fila nadie" + (sel === SALTAR_VOTO ? " sel" : "") + (puedo ? " elegible" : "")}
@@ -103,7 +104,7 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
         {pie !== undefined ? pie : puedo ? (
           <button type="button" className={"nm-votar dsp" + (sel ? " listo" : "")} disabled={!sel} onClick={alVotar}>{nombreSel ? `Votar: ${nombreSel}` : "Toca a alguien para votar"}</button>
         ) : (
-          <p className="nm-estado">{miVoto ? <>Tu voto: <b>{miVoto === SALTAR_VOTO ? "Nadie" : nombreDe(v, miVoto)}</b> · </> : im.eliminados.includes(yo) ? "Ya no votas · " : ""}faltan {faltan} por votar</p>
+          <p className="nm-estado">{miVoto ? <>Tu voto: <b>{miVoto === SALTAR_VOTO ? "Nadie" : nombreDe(v, miVoto)}</b> · </> : im.eliminados.includes(yo) ? "Ya no votas · " : cand?.includes(yo) ? "Empataste: votan los demás · " : ""}faltan {faltan} por votar</p>
         )}
       </div>
     </section>

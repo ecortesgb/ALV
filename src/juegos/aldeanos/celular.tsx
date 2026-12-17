@@ -31,7 +31,10 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
   const r = revAldeanos(v);
   const anuncio = useAnuncioNoche(v);
   const finListo = useTrasRevelar(v, 3600);
-  const clave = `${v.ronda}-${a.etapa}-${yo}`;
+  // Segunda vuelta (Elías, 16 dic): un empate de día se vota otra vez entre los empatados, que no votan.
+  const candidatos = v.desempate?.candidatos;
+  const soyCandidato = !!candidatos?.includes(yo);
+  const clave = `${v.ronda}-${a.etapa}${candidatos ? "-2" : ""}-${yo}`;
   const [enviado, setEnviado] = useState<string | null>(null), [reanimar, setReanimar] = useState(false), [voto, setVoto] = useState<string | null>(null);
   useEffect(() => { setEnviado(null); setReanimar(false); setVoto(null); }, [clave]);
   const yaEnvie = v.contestaron.includes(yo) || enviado === clave;
@@ -76,7 +79,8 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
   else if (fuera) accion = <p className="nv-ac-t dsp">Estás fuera <small>Ya no actúas ni votas. No hables hasta el final. Tu papel sigue en la huella.</small></p>;
   else if (a.etapa === "noche") accion = <p className="nv-ac-t dsp">Listo. Espera a que amanezca <small>Faltan {faltan} por tocar a alguien.</small></p>;
   else if (a.etapa === "discusion") accion = <p className="nv-ac-t dsp">¡Discutan! ¿Quién es el asesino? <small>El anfitrión abre la votación cuando quieran votar.</small></p>;
-  else if (a.etapa === "votar") accion = <p className="nv-ac-t dsp">Tu voto: {voto === SALTAR_VOTO ? "Nadie" : voto ? nombreDe(v, voto) : "enviado"} <small>Faltan {faltan} por votar. Con empate, nadie sale.</small></p>;
+  else if (a.etapa === "votar" && soyCandidato) accion = <p className="nv-ac-t dsp">Empataste <small>Los demás votan otra vez entre ustedes. Faltan {faltan} por votar.</small></p>;
+  else if (a.etapa === "votar") accion = <p className="nv-ac-t dsp">Tu voto: {voto === SALTAR_VOTO ? "Nadie" : voto ? nombreDe(v, voto) : "enviado"} <small>Faltan {faltan} por votar. {candidatos ? "Si vuelve a empatar, nadie sale." : "Con empate, se vota otra vez entre los empatados."}</small></p>;
   else if (a.etapa === "disparo") accion = a.tirador === yo
     ? <p className="nv-ac-t dsp">Elegiste a quién llevarte <small>Mira la pantalla.</small></p>
     : <p className="nv-ac-t dsp">{nombreDe(v, a.tirador)} era el Pistolero <small>Elige a quién se lleva.</small></p>;
@@ -89,7 +93,7 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
         <span className="nv-cel-k">{kickAldea(a)}</span>
         <RelojTurno v={v} size="2.4em" />
       </div>
-      {elige ? <PanelElegir v={v} yo={yo} mio={mio} vivos={vivos} figura={figura} clave={clave} reanimar={reanimar} setReanimar={setReanimar} enviar={enviar} />
+      {elige ? <PanelElegir v={v} yo={yo} mio={mio} vivos={a.etapa === "votar" && candidatos ? candidatos : vivos} figura={figura} clave={clave} reanimar={reanimar} setReanimar={setReanimar} enviar={enviar} />
         : <>
           <div className="nm-huella"><LectorHuella etiqueta="Mantén el dedo para ver tu papel" pide={["Tu papel", "Suelta"]}><TarjetaPapel v={v} mio={mio} modo="dia" /></LectorHuella></div>
           <div className="nv-accion">{accion}</div>
@@ -109,7 +113,7 @@ function PanelElegir({ v, yo, mio, vivos, figura, clave, reanimar, setReanimar, 
   const lista = objetivos({ etapa: a.etapa, yo, vivos, mio });
   const votos = a.votosEnVivo ? Object.values(a.votosEnVivo) : [];
   const noche = a.etapa === "noche", dia = a.etapa === "votar";
-  const titulo = noche ? `Noche ${a.noche}: elige a alguien` : dia ? "¿Quién se va de la aldea?" : `${nombreDe(v, yo)}, elige a quién te llevas`;
+  const titulo = noche ? `Noche ${a.noche}: elige a alguien` : dia ? (v.desempate ? `Empate: ${v.desempate.candidatos.map(c => nombreDe(v, c)).join(" o ")}. ¿Quién se va?` : "¿Quién se va de la aldea?") : `${nombreDe(v, yo)}, elige a quién te llevas`;
   const confirmar = noche ? "Elegir" : dia ? "Votar" : "Disparar";
   const gente = lista.map(id => ({ id, nombre: nombreDe(v, id), figura: figura(id), color: colorDe(id, ids),
     ...(dia && votos.filter(x => x === id).length > 0 ? { insignia: votos.filter(x => x === id).length } : {}) }));

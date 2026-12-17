@@ -6,7 +6,7 @@
 // Este archivo solo usa los valores de partida.ts dentro de funciones (hay un ciclo de importación): nada se
 // evalúa al cargar el módulo.
 import { crearAzar } from "./azar";
-import { SALTAR_VOTO, azarDeRonda, castigosPara, ids, vivos, type CastigoNave, type Contenido, type EstadoPartida, type Mecanica, type Preparacion, type Puntuacion } from "./partida";
+import { SALTAR_VOTO, azarDeRonda, castigosPara, empateDeVotos, ids, votantesDe, vivos, type CastigoNave, type Contenido, type EstadoPartida, type Mecanica, type Preparacion, type Puntuacion } from "./partida";
 import type { OpcionesAldeanos } from "./types";
 
 export type RolAldeano = "asesino" | "aldeano" | "detective" | "suertudo" | "doctor" | "pistolero" | "paramedico";
@@ -124,11 +124,13 @@ export const aldeanos: Mecanica = {
   quienes(e) {
     if (e.naveEtapa) return [];
     const s = seleccionDe(e);
-    return s.tipo === "disparo" ? (s.tirador ? [s.tirador] : []) : vivos(e);
+    return s.tipo === "disparo" ? (s.tirador ? [s.tirador] : []) : votantesDe(e, vivos(e));
   },
+  // Segunda vuelta: un empate del día entre personas se vota otra vez, sin los empatados.
+  desempate: e => (seleccionDe(e).tipo === "dia" ? empateDeVotos(e, votantesDe(e, vivos(e)), vivos(e)) : null),
   valida(e, j, v) {
     const s = seleccionDe(e), quedan = vivos(e);
-    if (s.tipo === "dia") return typeof v === "string" && (v === SALTAR_VOTO || (v !== j && quedan.includes(v)));
+    if (s.tipo === "dia") return typeof v === "string" && (v === SALTAR_VOTO || (v !== j && (e.desempate ? e.desempate.candidatos : quedan).includes(v)));
     if (!v || typeof v !== "object") return false;
     const x = v as { objetivo?: unknown; reanimar?: unknown };
     const vivoOtro = typeof x.objetivo === "string" && x.objetivo !== j && quedan.includes(x.objetivo);
@@ -171,6 +173,7 @@ export const aldeanos: Mecanica = {
         puntos, eliminados,
         revelado: {
           tipo: "dia", votos, saltos, eliminado, empate: masVotados.length > 1 || (max > 0 && saltos >= max), fin,
+          ...(e.desempate ? { desempate: e.desempate } : {}),
           ...(pistolero ? { pistolero: true } : {}),
           ...(eliminado && op.revelar ? { papel: rolAldeano(e, eliminado) } : {}),
           ...final,

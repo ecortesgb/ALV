@@ -102,6 +102,12 @@ describe("una vuelta: hablar en orden, votar, eliminar", () => {
     e = juega(e, { tipo: "contestar", jugador: c, valor: a });
     e = juega(e, { tipo: "contestar", jugador: d, valor: b });
     e = juega(e, { tipo: "revelar" });
+    // Primero se vota otra vez entre los empatados (j0 y j1), sin ellos; si vuelve a empatar, nadie sale.
+    expect(e.fase).toBe("contestando");
+    expect(e.desempate!.candidatos.sort()).toEqual([a, b]);
+    e = juega(e, { tipo: "contestar", jugador: c, valor: a });
+    e = juega(e, { tipo: "contestar", jugador: d, valor: b });
+    e = juega(e, { tipo: "revelar" });
     expect(e.revelado).toMatchObject({ eliminado: null, empate: true, fin: null });
     expect(e.eliminados ?? []).toEqual([]);
   });

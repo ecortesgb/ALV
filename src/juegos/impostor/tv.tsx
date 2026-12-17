@@ -81,7 +81,7 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
           </ol>
         )}
         {conPizarra && <PizarraVotos v={v} miembros={miembros} yo="" sel={null} alElegir={() => {}} alVotar={() => {}} puedo={false} miVoto={null} tv
-          titulo={revelada ? d!.titular : "¿Quién es el impostor?"} pie={pie} />}
+          titulo={revelada ? d!.titular : v.desempate ? `Empate: ${v.desempate.candidatos.map(c => nombreDe(v, c)).join(" o ")}. Votan los demás` : "¿Quién es el impostor?"} pie={pie} />}
         {anuncio && <AnuncioDiscusion modo="tv" />}
         {atrapado && paso === "listo" && <UltimaOportunidad v={v} miembros={miembros} modo="tv" />}
         {paso === "vuela" && <ExpulsionNave v={v} miembros={miembros} modo="tv" />}

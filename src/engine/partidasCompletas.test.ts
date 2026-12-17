@@ -170,7 +170,7 @@ function partida(juego: string, n: number, semilla: number, op: OpcionesPartida,
     }
     if (e.fase !== "contestando") continue;
     const reloj = relojLogico(e);
-    if (reloj.listos) { const n2 = juega(e, { tipo: "revelar" }); expect(n2.fase, `${etiqueta}: todos contestaron y no se reveló`).toBe("revelada"); e = n2; continue; }
+    if (reloj.listos) { const n2 = juega(e, { tipo: "revelar" }); if (n2.desempate && n2.fase === "contestando") { e = n2; continue; } expect(n2.fase, `${etiqueta}: todos contestaron y no se reveló`).toBe("revelada"); e = n2; continue; }
     if (falta) {
       const n2 = juega(e, { tipo: "seguir-sin" });
       if (n2 !== e) { e = n2; continue; }
