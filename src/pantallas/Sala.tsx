@@ -1,6 +1,7 @@
 // La sala en el celular (#/sala/código): espera, partida y resultados, en un solo lugar.
 // El papel es del aparato: aquí siempre se juega. A quien tiene el control le sale además la barra del anfitrión.
 // Sin pantalla (modo mesa), el celular del anfitrión también corre el motor y se queda encendido.
+import { useAvisoDeTurno, useCuentaAtras } from "../app/sonidosPartida";
 import { EsperandoA } from "../juegos/general/espera";
 import { useEffect, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
@@ -177,6 +178,10 @@ export function Sala({ codigo }: { codigo: string }) {
   const sinPantalla = s.sala?.modo === "tv" && !!v && pantalla === "ausente";
   const conPantalla = pantalla === "presente";
   const quedanS = useQuedan(v);
+  // Sonidos: cuenta atrás de los últimos 5 s (si hay pantalla, suena en ella) y «te toca» en el celular de quien le toca.
+  const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
+  useCuentaAtras(hayReloj ? Math.ceil(quedanS) : null, hayReloj && !conPantalla);
+  useAvisoDeTurno(v?.turnoDe, ses.uid, !compartido && !!v);
   // Anfitrión: avisa al instante si se cayó el celular de alguien a quien se espera (no hace falta que venza la espera).
   const sinConexion = soyAnfitrion && !local && v?.fase === "contestando" && !v.pausada
     ? desconectados({ candidatos: v.esperados.filter(j => !v.contestaron.includes(j)), vistos: oidos, oyendo: enSuCelular, excluir: [s.sala?.anfitrionId ?? "", ...aquiJuegan] }) : [];

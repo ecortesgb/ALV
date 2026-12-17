@@ -4,6 +4,7 @@
 // En el resumen cada parte se toca para cambiarla (y se regresa al resumen); desde ahí se inicia.
 // `ConfigurarPartida` recibe los miembros y devuelve la configuración; no habla con la base.
 // `PaginaConfigurar` (#/configurar/código) la envuelve: arranca la partida en la sala y regresa a ella.
+import { guardarUltima, leerUltima } from "../app/ultimaPartida";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../content";
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
@@ -753,6 +754,9 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const sala = s.sala;
   // Si la predeterminada no sirve con quienes están (faltan jugadores, número par…), se abre en el paso 1 con ella marcada.
   const predSirve = !!pred && !motivoConfig(pred, s.miembros);
+  // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
+  const [ultima] = useState(() => leerUltima(codigo));
+  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && (!modoFisico || JUEGOS_FISICO.includes(ultima.juego));
   const guardarPred = async (c: PartidaConfigurada | null) => {
     setGuardandoPred(true);
     const err = await guardarPartidaPredeterminada(c);
@@ -767,6 +771,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     setIniciando(false);
     if (!ok) { aviso("No se pudo iniciar. Intenta otra vez."); return; }
     sonar("exito");
+    guardarUltima(c, codigo);
     marcarArranque(codigo);
     ir("sala", codigo);
   };
@@ -789,7 +794,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
           cabExtra={!salaLocal ? <>
             <button type="button" className="cfg-cambiar-modo" onClick={() => ir("modos", codigo)} title="Cambiar de modo sin salir del lobby">Cambiar modo</button>
             <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />
-          </> : undefined} inicial={pred && (!modoFisico || JUEGOS_FISICO.includes(pred.juego)) ? pred : undefined} abrirEnResumen={predSirve}
+          </> : undefined} inicial={ultimaSirve ? ultima : pred && (!modoFisico || JUEGOS_FISICO.includes(pred.juego)) ? pred : undefined} abrirEnResumen={ultimaSirve || predSirve}
           modoFisico={modoFisico}
           predeterminada={esAdmin ? { actual: pred ?? null, guardando: guardandoPred, alGuardar: c => void guardarPred(c), alQuitar: () => void guardarPred(null) } : undefined} iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alEntregarCopas={() => void copas()} alFondo={setFondoEsc} />
         : <Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «Iniciar», empieza la partida."><Boton color="amarillo" texto="Volver a la sala" icono="back" onClick={() => ir("sala", codigo)} /></Vacio>}

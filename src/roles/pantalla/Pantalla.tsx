@@ -1,5 +1,6 @@
 // La Pantalla (#/tv/código): la laptop o TV que todos ven. No juega: corre el motor y dibuja lo público.
 // Sin QR (Elías, 18 nov): quien abre ALV entra al lobby único con «¡Jugar!». Tiene controles de respaldo para quien tiene el control.
+import { useCuentaAtras } from "../../app/sonidosPartida";
 import { EsperandoA } from "../../juegos/general/espera";
 import { useEffect, useState } from "react";
 import { cancionesDe, useFondoTema } from "../../app/temas";
@@ -52,6 +53,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   const v = s.partida && !s.partida.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   const final = s.partida?.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   const quedanS = useQuedan(v);
+  const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
+  useCuentaAtras(hayReloj ? Math.ceil(quedanS) : null, hayReloj);
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
   // Si esta pantalla es del anfitrión, también anuncia el lobby.
   useEffect(() => { if (!s.sala || !tengoControl) return; return enlace.anunciarLobby(s.sala); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.sala?.id, tengoControl]);
