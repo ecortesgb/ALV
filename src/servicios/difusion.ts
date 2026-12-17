@@ -40,12 +40,13 @@ export function abrirDifusion(nombre: string, alMensaje?: (evento: string, datos
  * Presencia de la Pantalla sin nube (demostración, Local en el mismo aparato): la misma lógica del latido de P-02,
  * pero por BroadcastChannel. Con nube se usa `vigilarPantalla` de tiempoReal.
  */
-export function vigilarPantallaSinNube(salaId: string, soyPantalla: boolean, alEstado: (p: PresenciaPantalla) => void): () => void {
+export function vigilarPantallaSinNube(salaId: string, soyPantalla: boolean, alEstado: (p: PresenciaPantalla) => void, relevo = false): () => void {
   if (typeof BroadcastChannel === "undefined" && !esFiesta) return () => { /* nada */ };
   const det = crearDetectorPantalla(alEstado);
-  const d = abrirDifusion(`pantalla-${salaId}`, e => { if (e === "tv" && !soyPantalla) det.latido(); });
-  const reloj = soyPantalla ? setInterval(() => d.enviar("tv"), LATIDO_PANTALLA_MS) : setInterval(() => det.revisar(), REVISION_PANTALLA_MS);
-  if (soyPantalla) d.enviar("tv"); else det.perdido();
+  const emite = soyPantalla || relevo, aviso = relevo ? "relevo" : "tv";
+  const d = abrirDifusion(`pantalla-${salaId}`, e => { if (emite) return; if (e === "tv") det.latido(); else if (e === "relevo") det.relevo(); });
+  const reloj = emite ? setInterval(() => d.enviar(aviso), LATIDO_PANTALLA_MS) : setInterval(() => det.revisar(), REVISION_PANTALLA_MS);
+  if (emite) d.enviar(aviso); else det.perdido();
   return () => { clearInterval(reloj); d.cerrar(); };
 }
 

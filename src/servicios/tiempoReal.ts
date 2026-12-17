@@ -44,18 +44,24 @@ export function escucharSala(salaId: string, alCambiar: () => void, alEstado?: (
 // (`pantalla-<sala>`, no se guarda) y los celulares avisan si pasan unos segundos sin oírlo.
 // Se probó antes la presencia de Realtime y se descartó: si el canal está vacío cuando un celular entra, supabase-js 2.10 deja
 // encolados los avisos de entrada y salida y el celular nunca se entera.
-export type PresenciaPantalla = "desconocida" | "presente" | "ausente";
+/** «relevo»: no hay Pantalla, pero el anfitrión eligió seguir sin ella y su celular lleva la partida (todos pueden jugar). */
+export type PresenciaPantalla = "desconocida" | "presente" | "ausente" | "relevo";
 export const LATIDO_PANTALLA_MS = 1500, SILENCIO_PANTALLA_MS = 4000, REVISION_PANTALLA_MS = 500;
 
 /** Lleva la cuenta del último latido: «ausente» solo si pasa el silencio sin oír la Pantalla (también al arrancar sin oírla). */
 export function crearDetectorPantalla(alEstado: (p: PresenciaPantalla) => void, silencioMs = SILENCIO_PANTALLA_MS) {
-  let actual: PresenciaPantalla = "desconocida", desde = Date.now(), ultimo = 0;
+  let actual: PresenciaPantalla = "desconocida", desde = Date.now(), ultimo = 0, ultimoRelevo = 0;
   const poner = (p: PresenciaPantalla) => { if (p !== actual) { actual = p; alEstado(p); } };
   return {
     /** Se oyó a la Pantalla. */
     latido() { ultimo = Date.now(); poner("presente"); },
-    /** Llamar cada rato: da la Pantalla por ida si pasó el silencio. */
-    revisar() { if (actual !== "ausente" && Date.now() - Math.max(ultimo, desde) > silencioMs) poner("ausente"); },
+    /** Se oyó al anfitrión avisar que sigue sin Pantalla. Si la Pantalla está presente, ella manda. */
+    relevo() { ultimoRelevo = Date.now(); if (actual !== "presente") poner("relevo"); },
+    /** Llamar cada rato: da la Pantalla por ida si pasó el silencio («relevo» si el anfitrión sigue avisando, si no «ausente»). */
+    revisar() {
+      if (actual === "ausente" || Date.now() - Math.max(ultimo, desde) <= silencioMs) return;
+      poner(ultimoRelevo > 0 && Date.now() - ultimoRelevo <= silencioMs ? "relevo" : "ausente");
+    },
     /** Sin canal (error o cerrado): no se sabe, así que no se avisa. */
     perdido() { desde = Date.now(); ultimo = 0; poner("desconocida"); },
     estado: () => actual,
@@ -66,18 +72,22 @@ export function crearDetectorPantalla(alEstado: (p: PresenciaPantalla) => void, 
  * Vigila la Pantalla de una sala. Si `soyPantalla`, este aparato manda el latido mientras esté abierto.
  * Sin servidor (respaldo local) no hay canal: queda «desconocida» y no se avisa nada.
  */
-export function vigilarPantalla(salaId: string, soyPantalla: boolean, alEstado: (p: PresenciaPantalla) => void): () => void {
+export function vigilarPantalla(salaId: string, soyPantalla: boolean, alEstado: (p: PresenciaPantalla) => void, relevo = false): () => void {
   if (!cliente) return () => { /* nada */ };
   const det = crearDetectorPantalla(alEstado);
   let cerrado = false, reloj: ReturnType<typeof setInterval> | undefined;
   const canal = cliente.channel(`pantalla-${salaId}`);
-  if (!soyPantalla) canal.on("broadcast", { event: "tv" }, () => { if (!cerrado) det.latido(); });
-  const latir = () => { void canal.send({ type: "broadcast", event: "tv", payload: {} }); };
+  if (!soyPantalla && !relevo) {
+    canal.on("broadcast", { event: "tv" }, () => { if (!cerrado) det.latido(); });
+    canal.on("broadcast", { event: "relevo" }, () => { if (!cerrado) det.relevo(); });
+  }
+  // La Pantalla late «tv»; el anfitrión que sigue sin ella late «relevo» (los demás celulares dejan de esperar la TV).
+  const latir = () => { void canal.send({ type: "broadcast", event: relevo ? "relevo" : "tv", payload: {} }); };
   canal.subscribe(s => {
     if (cerrado) return;
     clearInterval(reloj);
     if (s === "SUBSCRIBED") {
-      if (soyPantalla) { latir(); reloj = setInterval(latir, LATIDO_PANTALLA_MS); }
+      if (soyPantalla || relevo) { latir(); reloj = setInterval(latir, LATIDO_PANTALLA_MS); }
       else { det.perdido(); reloj = setInterval(() => det.revisar(), REVISION_PANTALLA_MS); }
     } else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT" || s === "CLOSED") det.perdido();
   });

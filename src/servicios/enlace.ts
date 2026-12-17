@@ -61,7 +61,8 @@ export interface Enlace {
   activarCapsula(n: number): Promise<void>;
   escuchar(sala: SalaV, alCambiar: () => void, alEstado?: (e: EstadoRed) => void): () => void;
   /** Dice si la Pantalla de la sala está conectada. Si `soyPantalla`, este aparato se anota como la Pantalla. */
-  vigilarPantalla(sala: SalaV, soyPantalla: boolean, alEstado: (p: PresenciaPantalla) => void): () => void;
+  /** `relevo`: el anfitrión sigue sin Pantalla y avisa a los demás celulares (estado «relevo»). */
+  vigilarPantalla(sala: SalaV, soyPantalla: boolean, alEstado: (p: PresenciaPantalla) => void, relevo?: boolean): () => void;
   /** El anfitrión anuncia su lobby abierto para que los demás entren sin código. */
   anunciarLobby(sala: SalaV): () => void;
   /** Código del lobby abierto que se está anunciando (null si no hay). */
@@ -227,7 +228,7 @@ const nube: Enlace = {
     try { const r = await cliente!.rpc("activar_capsula", { p_capsula: n }); if (r.error) log("activarCapsula", r.error); } catch (e) { log("activarCapsula", e); }
   },
   escuchar: (sala, alCambiar, alEstado) => escucharSala(sala.id, alCambiar, alEstado),
-  vigilarPantalla: (sala, soyPantalla, alEstado) => vigilarPantalla(sala.id, soyPantalla, alEstado),
+  vigilarPantalla: (sala, soyPantalla, alEstado, relevo) => vigilarPantalla(sala.id, soyPantalla, alEstado, relevo),
   anunciarLobby: sala => anunciarLobby(sala.codigo),
   buscarLobby,
   async lobbyAbierto() {
@@ -355,7 +356,7 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
       return () => { oyentes.delete(alCambiar); };
     },
     /** Sin servidor: latido entre pestañas del mismo navegador (demostración y Local en el mismo aparato). */
-    vigilarPantalla: (sala, soyPantalla, alEstado) => vigilarPantallaSinNube(sala.id, soyPantalla, alEstado),
+    vigilarPantalla: (sala, soyPantalla, alEstado, relevo) => vigilarPantallaSinNube(sala.id, soyPantalla, alEstado, relevo),
     /** Sin servidor el anuncio es la misma lista del navegador: el lobby abierto más reciente. */
     anunciarLobby: () => () => { /* nada */ },
     buscarLobby(alCodigo) {
@@ -543,7 +544,7 @@ export const enlace: Enlace = {
   devolverComodin: accion => base.devolverComodin(accion),
   activarCapsula: n => base.activarCapsula(n),
   escuchar: (sala, f, e) => porSala(sala).escuchar(sala, f, e),
-  vigilarPantalla: (sala, yo, f) => porSala(sala).vigilarPantalla(sala, yo, f),
+  vigilarPantalla: (sala, yo, f, relevo) => porSala(sala).vigilarPantalla(sala, yo, f, relevo),
   anunciarLobby: sala => porSala(sala).anunciarLobby(sala),
   buscarLobby: f => base.buscarLobby(f),
   lobbyAbierto: () => base.lobbyAbierto(),

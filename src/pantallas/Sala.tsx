@@ -57,13 +57,13 @@ export function useDespierta(activo: boolean) {
 }
 
 /** ¿Está conectada la Pantalla de la sala? `soyPantalla`: este aparato es la Pantalla y se anota. Sin `activo` o sin servidor: «desconocida». */
-export function usePantalla(sala: SalaV | null, soyPantalla: boolean, activo: boolean): PresenciaPantalla {
+export function usePantalla(sala: SalaV | null, soyPantalla: boolean, activo: boolean, relevo = false): PresenciaPantalla {
   const [p, setP] = useState<PresenciaPantalla>("desconocida");
   useEffect(() => {
     setP("desconocida");
     if (!activo || !sala) return;
-    return enlace.vigilarPantalla(sala, soyPantalla, setP);
-  }, [sala?.id, soyPantalla, activo]); // eslint-disable-line react-hooks/exhaustive-deps
+    return enlace.vigilarPantalla(sala, soyPantalla, setP, relevo);
+  }, [sala?.id, soyPantalla, activo, relevo]); // eslint-disable-line react-hooks/exhaustive-deps
   return p;
 }
 
@@ -166,12 +166,14 @@ export function Sala({ codigo }: { codigo: string }) {
   // Relevo: con pantalla, el motor corre en la TV. Si el anfitrión termina la partida, su celular también la procesa,
   // así la partida se cierra aunque la TV se haya apagado o desconectado (antes se quedaba trabada).
   const [relevo, setRelevo] = useState(false);
-  const corroMotor = soyAnfitrion && (s.sala?.modo === "mesa" || relevo);
+  // «Seguir sin pantalla»: el anfitrión decide seguir con los celulares; su celular lleva la partida y avisa a los demás (estado «relevo»).
+  const [sinTv, setSinTv] = useState(false);
+  const corroMotor = soyAnfitrion && (s.sala?.modo === "mesa" || relevo || sinTv);
   useMotor(s.sala, s.partida, corroMotor, s.tic, () => void refrescarSesion());
   useDespierta(corroMotor && !!v);
   // Con pantalla (modo tv) la partida solo avanza si la Pantalla está. Sin ella, el celular no deja contestar ni avanzar.
   // ¿Hay una Pantalla conectada? Con ella se juega «en pantalla externa» (Elías, 24 nov); se vigila siempre (no en Local).
-  const pantalla = usePantalla(s.sala, false, !!s.sala && !local);
+  const pantalla = usePantalla(s.sala, false, !!s.sala && !local, sinTv);
   const sinPantalla = s.sala?.modo === "tv" && !!v && pantalla === "ausente";
   const conPantalla = pantalla === "presente";
   const quedanS = useQuedan(v);
@@ -376,7 +378,7 @@ export function Sala({ codigo }: { codigo: string }) {
             </FichaJugador>;
           })()}
           {!soyAnfitrion && !sinPantalla && <EsperandoA v={v} vencida={esperaVencida} />}
-          {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez para seguir." : "Lo que ya enviaste se conserva."}</p></div>}
+          {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez o sigue con los celulares." : "Lo que ya enviaste se conserva. El anfitrión puede seguir sin pantalla."}</p>{soyAnfitrion && <div className="pt-fila"><button type="button" className="lb-listo" onClick={() => setSinTv(true)}>Seguir sin pantalla</button></div>}</div>}
           {soyAnfitrion && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
             <div className="pt-aviso" role="alert">
               <b>{sinConexion.length > 0 ? `Se desconectó: ${sinConexion.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}` : `Falta contestar: ${v.esperados.filter(j => !v.contestaron.includes(j)).map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}`}</b>

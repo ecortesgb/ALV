@@ -59,6 +59,22 @@ describe("P-02: detección de la Pantalla", () => {
     expect(d.estado()).toBe("desconocida");
     vi.useRealTimers();
   });
+  it("«relevo»: si el anfitrión sigue sin pantalla se oye su aviso; si calla, vuelve a «ausente»; si la Pantalla regresa, gana ella", () => {
+    vi.useFakeTimers();
+    const d = crearDetectorPantalla(() => undefined, 4000);
+    d.relevo();
+    expect(d.estado()).toBe("relevo");
+    vi.advanceTimersByTime(3900); d.revisar();
+    expect(d.estado()).toBe("relevo");
+    d.relevo(); // sigue avisando
+    vi.advanceTimersByTime(3900); d.revisar();
+    expect(d.estado()).toBe("relevo");
+    vi.advanceTimersByTime(200); d.revisar();
+    expect(d.estado()).toBe("ausente");
+    d.relevo(); d.latido(); // la Pantalla vuelve
+    expect(d.estado()).toBe("presente");
+    vi.useRealTimers();
+  });
   it("el aviso sale en menos de 6 s", () => {
     expect(SILENCIO_PANTALLA_MS + REVISION_PANTALLA_MS).toBeLessThan(6000);
     expect(LATIDO_PANTALLA_MS * 2).toBeLessThan(SILENCIO_PANTALLA_MS);
