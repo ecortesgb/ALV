@@ -1,6 +1,7 @@
 // Enlace con la sala: lo único que usan las pantallas de sala y partida para hablar con el servidor.
 // Con Supabase configurado usa la nube; sin él (desarrollo o demostración) usa un respaldo local que
 // comparte la sala entre pestañas del mismo navegador, para probar TV + celulares sin cuentas.
+import { nombreLibre } from "../app/nombreLibre";
 import type { FiguraV2 } from "../content/personaje";
 import { desdeBase } from "../personajes/integracion";
 import { cliente, hayNube, uidActual } from "./cliente";
@@ -444,7 +445,7 @@ export const modoLocal = {
     if (nombre.length < 2) return null;
     const id = PREFIJO_LOCAL + "j-" + azarCodigo().toLowerCase();
     let ok = false;
-    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8) return; s.miembros.push({ id, nombre, listo: true, figura: p.figura, genero: p.genero }); ok = true; });
+    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8) return; s.miembros.push({ id, nombre: nombreLibre(s.miembros.map(m => m.nombre), nombre), listo: true, figura: p.figura, genero: p.genero }); ok = true; });
     return ok ? id : null;
   },
   /** Agrega un jugador de prueba que contesta solo (máximo 8 en la sala). Devuelve su id o null. */
@@ -473,7 +474,7 @@ export const modoLocal = {
   /** 053: agrega una cuenta real (registrada o personaje rápido) que ya entró a la sala espejo. */
   agregarCuenta(sala: SalaV, c: { id: string; nombre: string; figura: FiguraV2 | null; cuenta: "registrada" | "rapida"; genero?: MiembroLocal["genero"] }): boolean {
     let ok = false;
-    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8 || s.miembros.some(m => m.id === c.id)) return; s.miembros.push({ id: c.id, nombre: c.nombre.slice(0, 20), listo: true, figura: c.figura, cuenta: c.cuenta, ...(c.genero ? { genero: c.genero } : {}) }); ok = true; });
+    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8 || s.miembros.some(m => m.id === c.id)) return; s.miembros.push({ id: c.id, nombre: nombreLibre(s.miembros.map(m => m.nombre), c.nombre), listo: true, figura: c.figura, cuenta: c.cuenta, ...(c.genero ? { genero: c.genero } : {}) }); ok = true; });
     return ok;
   },
   /** 053: la sala espejo de la nube de este lobby local (o null si no hay). */

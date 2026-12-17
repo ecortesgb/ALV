@@ -87,7 +87,7 @@
 @media (max-width: 520px) {
   .D .pt-host-fila { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
   .D .pt-hb { min-height: 56px; padding: 5px 2px; }
-  .D .pt-hb small { font-size: 11px; white-space: nowrap; }
+  .D .pt-hb small { font-size: 12px; white-space: nowrap; }
   .D .pt-hb img, .D .pt-hb-txt { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .D .pt-hb { transition: none; } }

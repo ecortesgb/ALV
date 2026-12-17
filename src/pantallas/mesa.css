@@ -55,10 +55,10 @@
 @media (max-width: 600px) {
   .D .ms { gap: 6px; }
   .D .ms-lado ul { gap: 6px; }
-  .D .ms-nom { font-size: 10px; }
+  .D .ms-nom { font-size: 12px; }
   .D .ms-pts { font-size: 12px; padding: 0 5px; }
   .D .ms-grupo.titulado { padding: 6px 3px; }
-  .D .ms-grupo-cab b { font-size: 11px; max-width: 5.5em; }
+  .D .ms-grupo-cab b { font-size: 12px; max-width: 5.5em; }
   .D .ms-insignia { width: 20px; height: 20px; font-size: 11px; right: -6px; }
 }
 /* Celular angosto (Elías, 28 nov: «la carta es la protagonista»): las fichas van en una franja arriba, cada lado en su

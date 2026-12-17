@@ -1,5 +1,7 @@
 // La herramienta del jugador en su celular: una a la vez, según la mecánica de la ronda.
 // Su secreto solo se ve mientras mantiene el dedo (Escáner). Cada toque se confirma: «Enviado» y luego «La TV ya lo recibió».
+import { vibrar } from "../../app/preferencias";
+import { sonar } from "../../app/sonido";
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CARTAS_PODER } from "../../content/catalogo";
@@ -84,7 +86,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
   useEffect(() => { setTexto(""); setPista(""); setCuenta(0); setEleccion(null); setMarcas([]); setEmpate(null); setDecididas([]); setEnviado(null); }, [clave]);
   const yaEnvie = enviado === clave || recibido;
   // Un toque, un envío: mientras se manda, nada más se puede tocar; si falla, se puede volver a intentar.
-  const contestar = async (valor: unknown) => { if (yaEnvie) return; setEnviado(clave); if (!(await mandar("contestar", { valor }))) setEnviado(null); };
+  const contestar = async (valor: unknown) => { if (yaEnvie) return; sonar("tic"); vibrar(25); setEnviado(clave); if (!(await mandar("contestar", { valor }))) setEnviado(null); };
   const soyTurno = v.turnoDe === yo;
   const mano = mi.miMano;
   const carta = v.carta;
