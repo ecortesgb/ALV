@@ -128,7 +128,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <div className={"az-letrero" + (amb.foquitos ? " encendido" : "") + (esc.letrero ? " con-arte" : " libre")}>
             {!esc.letrero ? <LogoALV tamano="medio" unaVez className="az-logo" /> : esc.letrero ? (
               <span className="az-soporte">
-                <img src={`${import.meta.env.BASE_URL}arte/${amb.foquitos ? esc.letrero.encendido : esc.letrero.apagado}`} alt="" draggable={false} />
+                <img decoding="async" src={`${import.meta.env.BASE_URL}arte/${amb.foquitos ? esc.letrero.encendido : esc.letrero.apagado}`} alt="" draggable={false} />
                 <LogoALV tamano="medio" unaVez className="az-logo" />
               </span>
             ) : null}
@@ -233,7 +233,7 @@ function Boleto({ compacto }: { compacto: boolean }) {
   if (compacto && !abierto) return (
     <button type="button" className="az-reto plegado" aria-expanded={false} onClick={() => setAbierto(true)}
       aria-label={`${retos.length === 1 ? "Reto del día" : `${retos.length} retos de hoy`}. Ver`}>
-      <span className="az-reto-regalo"><img className="az-ico az-ico-arte" src={regalo(0)} alt="" draggable={false} /></span>
+      <span className="az-reto-regalo"><img decoding="async" className="az-ico az-ico-arte" src={regalo(0)} alt="" draggable={false} /></span>
       {retos.length > 1 && <span className="az-reto-cuantos">{retos.length}</span>}
       <span className="az-reto-pie"><span className="az-reloj"><Icono id="clock" />{falta}</span></span>
     </button>
@@ -246,13 +246,13 @@ function Boleto({ compacto }: { compacto: boolean }) {
         return (
           <button key={reto.id} type="button" className={"az-reto" + (diario ? " diario" : " extra")} style={{ "--k": k } as CSSProperties} onClick={() => ir("personalizar")}
             aria-label={`${diario ? "Reto del día" : "Reto"}: ${reto.nombre}. ${reto.texto} Abrir el personalizador`}>
-            <span className="az-reto-regalo"><img className="az-ico az-ico-arte" src={regalo(k)} alt="" draggable={false} /></span>
+            <span className="az-reto-regalo"><img decoding="async" className="az-ico az-ico-arte" src={regalo(k)} alt="" draggable={false} /></span>
             <span className="az-reto-txt">
               <small>{diario ? "¡Reto del día!" : "Reto extra"}{diario && nuevo && <em className="az-nuevo">Nuevo</em>}</small>
               <b>{reto.nombre}</b>
               <span>{reto.texto}</span>
             </span>
-            <span className="az-reto-premio" title="Premio"><img src={mini} alt="" onError={e => { const c = e.currentTarget.parentElement; if (c) c.style.display = "none"; }} /></span>
+            <span className="az-reto-premio" title="Premio"><img decoding="async" src={mini} alt="" onError={e => { const c = e.currentTarget.parentElement; if (c) c.style.display = "none"; }} /></span>
             {diario && <span className="az-reto-pie">
               <span className="az-reto-barra" aria-hidden="true"><i style={{ transform: `scaleX(${(1 - avance).toFixed(3)})` }} /></span>
               <span className="az-reloj"><Icono id="clock" />{falta}</span>

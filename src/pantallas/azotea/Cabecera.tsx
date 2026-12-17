@@ -25,10 +25,10 @@ export function CabeceraJugador({ id, nombre, figura, nivel, xp, costo, compacta
         <span className="azc-fondo" />
         {/* La figura va dos veces: recortada en el círculo (debajo del marco) y solo su parte de arriba encima del marco,
             así la cabeza tapa el aro y parece que sale del círculo. */}
-        {foto ? <span className="azc-dentro"><img className="azc-foto" src={foto} alt="" draggable={false} /></span> : <span className="azc-cargando" />}
-        <img className="azc-marco" src={arteHub("marco-avatar")} alt="" draggable={false} />
-        {foto && <span className="azc-asoma"><img className="azc-foto" src={foto} alt="" draggable={false} /></span>}
-        <span className="azc-nivel"><img src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{nivel}</b></span>
+        {foto ? <span className="azc-dentro"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span> : <span className="azc-cargando" />}
+        <img decoding="async" className="azc-marco" src={arteHub("marco-avatar")} alt="" draggable={false} />
+        {foto && <span className="azc-asoma"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span>}
+        <span className="azc-nivel"><img decoding="async" src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{nivel}</b></span>
         <i className="azc-punto" />
       </span>
       <span className="azc-placa">
@@ -53,10 +53,10 @@ export function MedallonJugador({ id, figura, estrella, tamano = 120, className 
   return (
     <span className={"azc-medallon azm " + className} aria-hidden="true" style={{ "--m": typeof tamano === "number" ? `${tamano}px` : tamano, ...style } as CSSProperties}>
       <span className="azc-fondo" />
-      {foto ? <span className="azc-dentro"><img className="azc-foto" src={foto} alt="" draggable={false} /></span> : <span className="azc-cargando" />}
-      <img className="azc-marco" src={arteHub("marco-avatar")} alt="" draggable={false} />
-      {foto && <span className="azc-asoma"><img className="azc-foto" src={foto} alt="" draggable={false} /></span>}
-      {estrella != null && <span className="azc-nivel"><img src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{estrella}</b></span>}
+      {foto ? <span className="azc-dentro"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span> : <span className="azc-cargando" />}
+      <img decoding="async" className="azc-marco" src={arteHub("marco-avatar")} alt="" draggable={false} />
+      {foto && <span className="azc-asoma"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span>}
+      {estrella != null && <span className="azc-nivel"><img decoding="async" src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{estrella}</b></span>}
       <i className="azc-punto" />
     </span>
   );
@@ -70,14 +70,14 @@ export function BarraXPAzotea({ xp, costo, nivel }: { xp: number; costo: number;
   useEffect(() => { const t = setTimeout(() => setVisto(pct), primera.current ? 450 : 0); primera.current = false; return () => clearTimeout(t); }, [pct]);
   return (
     <span className="azc-xp">
-      <img className="azc-xp-ico" src={arteHub("xp")} alt="" draggable={false} />
+      <img decoding="async" className="azc-xp-ico" src={arteHub("xp")} alt="" draggable={false} />
       <span className="azc-xp-cuerpo">
         <span className="azc-xp-datos"><small>Nivel {nivel}</small><span><b>{num(xp)}</b> / {num(costo)} XP</span></span>
         <span className="azc-tubo" role="progressbar" aria-label={`XP del nivel ${nivel}`} aria-valuemin={0} aria-valuemax={costo} aria-valuenow={xp}>
           <span className="azc-relleno" style={{ "--p": visto } as CSSProperties} />
         </span>
       </span>
-      <span className="azc-sig" title={`Siguiente: nivel ${nivel + 1}`}><img src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{nivel + 1}</b></span>
+      <span className="azc-sig" title={`Siguiente: nivel ${nivel + 1}`}><img decoding="async" src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{nivel + 1}</b></span>
     </span>
   );
 }
@@ -102,10 +102,10 @@ export function RecursosAzotea({ monedas, puntos, enTienda = false }: { monedas:
         <button type="button" className="azr-mas" onClick={() => ir("tienda")} aria-label="Conseguir monedas en la tienda"><span aria-hidden="true">+</span></button></>}
       </span>
       <button type="button" className="azr-pildora azr-puntos azr-cuerpo" onClick={() => ir("ranking")} aria-label={`${num(puntos)} puntos. Ver el ranking`}>
-        <img className="azr-ico" src={arteHub("puntos")} alt="" draggable={false} />
+        <img decoding="async" className="azr-ico" src={arteHub("puntos")} alt="" draggable={false} />
         <b>{num(puntos)}</b><small>PTS</small>
       </button>
-      {!enTienda && <button type="button" className="azr-ajustes" onClick={() => ir("ajustes")} aria-label="Ajustes"><img src={arteHub("ajustes")} alt="" draggable={false} /></button>}
+      {!enTienda && <button type="button" className="azr-ajustes" onClick={() => ir("ajustes")} aria-label="Ajustes"><img decoding="async" src={arteHub("ajustes")} alt="" draggable={false} /></button>}
     </div>
   );
 }

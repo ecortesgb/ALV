@@ -57,13 +57,13 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
   return <span className="t-carta t-carta-personaje" data-tema={tema} data-rareza={nivel} data-accesorio={accesorio}
     data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
     <span className="t-personaje-cab">
-      {LOGOS[tema] ? <img className="t-personaje-logo" src={logo(archivo)} alt={LOGOS[tema]} draggable={false} />
+      {LOGOS[tema] ? <img decoding="async" className="t-personaje-logo" src={logo(archivo)} alt={LOGOS[tema]} draggable={false} />
         : <span className="t-personaje-marca">ALV</span>}
-      {(emblema || tarjeta.saga === "marvel") && <img className="t-personaje-emblema" src={logo(emblema ?? "lego")} alt="" draggable={false} />}
+      {(emblema || tarjeta.saga === "marvel") && <img decoding="async" className="t-personaje-emblema" src={logo(emblema ?? "lego")} alt="" draggable={false} />}
     </span>
     <span className="t-personaje-escena">
       <span className="t-personaje-rareza">{accesorio ? "Accesorio · " + NOMBRE_RAREZA[nivel] : etiquetaRareza(tarjeta, nivel)}</span>
-      {foto ? <img className="t-personaje-foto" src={foto} alt="" loading={revelada ? "eager" : "lazy"} draggable={false} /> : <Icono id="lock" />}
+      {foto ? <img decoding="async" className="t-personaje-foto" src={foto} alt="" loading={revelada ? "eager" : "lazy"} draggable={false} /> : <Icono id="lock" />}
     </span>
     <span className="t-personaje-pie">
       <span className="t-personaje-nombre" title={tarjeta.nombre}>{accesorio ? NOMBRE_PARTE[accesorio] : tarjeta.nombre}</span>

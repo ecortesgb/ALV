@@ -33,7 +33,7 @@ function RetoDelDia() {
     <button type="button" className="hb-reto" onClick={() => ir("personalizar")} aria-label={`Reto del día: ${reto.nombre}. ${reto.texto} Abrir el personalizador`}>
       <span className="hb-reto-regalo" aria-hidden="true">
         <svg viewBox="0 0 64 64"><path d="M8 26h48v10H8z" fill="#ff4fa3" stroke="#0b1a4a" strokeWidth="3" strokeLinejoin="round" /><path d="M12 36h40v22H12z" fill="#e8358a" stroke="#0b1a4a" strokeWidth="3" strokeLinejoin="round" /><path d="M28 26h8v32h-8z" fill="#ffd23f" stroke="#0b1a4a" strokeWidth="3" strokeLinejoin="round" /><path d="M32 26c-6-12-18-12-16-4 1 4 10 4 16 4zm0 0c6-12 18-12 16-4-1 4-10 4-16 4z" fill="#ffd23f" stroke="#0b1a4a" strokeWidth="3" strokeLinejoin="round" /></svg>
-        <img src={mini} alt="" onError={e => { e.currentTarget.hidden = true; }} />
+        <img decoding="async" src={mini} alt="" onError={e => { e.currentTarget.hidden = true; }} />
       </span>
       <span className="hb-reto-txt">
         <small className="dsp">¡Reto del día!</small>

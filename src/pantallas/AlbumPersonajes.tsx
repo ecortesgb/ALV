@@ -16,7 +16,7 @@ const GRUPOS_MARVEL = new Map([
 
 export function LogoSeccion({ id, nombre }: { id: string; nombre: string }) {
   const archivo = id === "guardianes" ? "guardianes-plata" : id === "villanos-marvel" ? "villanos" : id;
-  return LOGOS[id] ? <img src={logo(archivo)} alt={nombre} draggable={false} /> : <>{nombre}</>;
+  return LOGOS[id] ? <img decoding="async" src={logo(archivo)} alt={nombre} draggable={false} /> : <>{nombre}</>;
 }
 
 export function AlbumPersonajes({ mercado }: { mercado: readonly PersonajeEnVenta[] | null }) {

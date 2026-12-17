@@ -202,7 +202,7 @@ const repartir = (ids: string[], cuantos: number) => Object.fromEntries(ids.map(
 /** Ilustración de un juego (o la placa de vidrio si todavía no tiene). */
 function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
   const arte = ARTE_JUEGOS[id];
-  return arte ? <img className={className} src={srcArte(arte)} alt="" draggable={false} />
+  return arte ? <img decoding="async" className={className} src={srcArte(arte)} alt="" draggable={false} />
     : <SinArte className={className} />;
 }
 
@@ -686,7 +686,7 @@ function Casilla({ titulo, valor, detalle, img, arte, ico, grande, alTocar }: { 
   return (
     <button type="button" className={"cfg-casilla" + (grande ? " rz-juego" : "")} onClick={alTocar} aria-label={`${titulo}: ${valor}. Cambiar`}>
       <span className="cfg-casilla-t dsp">{titulo}</span>
-      <span className="cfg-casilla-img">{img ? <img src={img} alt="" draggable={false} /> : arte ?? <span className="cfg-casilla-ico" aria-hidden="true">{ico}</span>}</span>
+      <span className="cfg-casilla-img">{img ? <img decoding="async" src={img} alt="" draggable={false} /> : arte ?? <span className="cfg-casilla-ico" aria-hidden="true">{ico}</span>}</span>
       <b className="dsp ol">{valor}</b>
       {detalle && <small>{detalle}</small>}
       <span className="cfg-cambiar">Cambiar</span>

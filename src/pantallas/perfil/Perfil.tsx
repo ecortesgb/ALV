@@ -30,7 +30,7 @@ function Arte({ nombre, alterno, className = "" }: { nombre: string; alterno?: s
   const [falta, setFalta] = useState(() => faltan.has(nombre));
   if (falta && !alterno) return null;
   const src = falta ? alterno! : `${BASE}arte/ui/perfil/${nombre}.webp`;
-  return <img className={className} src={src} alt="" draggable={false} onError={() => { if (!falta) { faltan.add(nombre); setFalta(true); } }} />;
+  return <img decoding="async" className={className} src={src} alt="" draggable={false} onError={() => { if (!falta) { faltan.add(nombre); setFalta(true); } }} />;
 }
 
 export function Perfil() {
@@ -67,7 +67,7 @@ export function Perfil() {
             <span className="pf-pista" aria-hidden="true">↺ Arrastra para girar</span>
           </div>
           <div className="pf-placa">
-            <span className="pf-nivel" aria-label={`Nivel ${r.nivel}`}><img src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{r.nivel}</b></span>
+            <span className="pf-nivel" aria-label={`Nivel ${r.nivel}`}><img decoding="async" src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{r.nivel}</b></span>
             <span className="pf-nombres">
               <b className="pf-apodo">{apodo ?? s.nombre}</b>
               <small className="pf-cuenta">ID <span>@{s.nombre}</span></small>
@@ -121,7 +121,7 @@ export function Perfil() {
                   {[0, 1, 2].map(i => {
                     const l = ganados[i];
                     return <span key={i} className={"pf-logro" + (l ? "" : " vacio")} title={l?.descripcion}>
-                      {l ? <img src={arteHub("icono-logros")} alt="" draggable={false} /> : <span className="pf-candado" aria-hidden="true"><svg viewBox="0 0 30 36"><path d="M8 15v-5a7 7 0 0 1 14 0v5" /><rect x="4" y="15" width="22" height="18" rx="4" /><path d="M15 22v5" /></svg></span>}
+                      {l ? <img decoding="async" src={arteHub("icono-logros")} alt="" draggable={false} /> : <span className="pf-candado" aria-hidden="true"><svg viewBox="0 0 30 36"><path d="M8 15v-5a7 7 0 0 1 14 0v5" /><rect x="4" y="15" width="22" height="18" rx="4" /><path d="M15 22v5" /></svg></span>}
                       <small>{l ? l.nombre : "Por ganar"}</small>
                     </span>;
                   })}
@@ -176,7 +176,7 @@ function Favorito({ i, c, uid, activa }: { i: number; c: Capsula | null; uid: st
   return (
     <button type="button" className={"pf-fav" + (activa ? " activa" : "") + (c ? "" : " vacio")} onClick={usar} aria-pressed={c ? activa : undefined}
       aria-label={c ? (activa ? `${nombre}, la figura con la que juegas` : `Jugar con ${nombre}`) : `Espacio ${i + 1} vacío. Crear figura`}>
-      <span className="pf-fav-foto">{c ? (foto ? <img src={foto} alt="" draggable={false} /> : <span className="pf-cargando" />) : <span className="pf-mas">+</span>}</span>
+      <span className="pf-fav-foto">{c ? (foto ? <img decoding="async" src={foto} alt="" draggable={false} /> : <span className="pf-cargando" />) : <span className="pf-mas">+</span>}</span>
       <small>{c ? nombre : "Crear"}</small>
       {activa && <em className="pf-sello">En juego</em>}
     </button>
@@ -189,7 +189,7 @@ function TarjetaVista({ foto, id, nombre, nivel, titulo }: { foto: ReturnType<ty
   return (
     <div className="pf-tarjeta">
       <span className="pf-carta" aria-hidden="true">
-        <span className="pf-carta-foto">{url && <img src={url} alt="" draggable={false} />}</span>
+        <span className="pf-carta-foto">{url && <img decoding="async" src={url} alt="" draggable={false} />}</span>
         <span className="pf-carta-pie"><b>{nombre}</b><small>Niv. {nivel} · {titulo}</small></span>
       </span>
       <span className="pf-tarjeta-txt">

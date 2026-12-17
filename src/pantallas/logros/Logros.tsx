@@ -32,7 +32,7 @@ const faltan = new Set<string>();
 function Arte({ nombre, alterno, className = "" }: { nombre: string; alterno?: string; className?: string }) {
   const [falta, setFalta] = useState(() => faltan.has(nombre));
   if (falta && !alterno) return null;
-  return <img className={className} src={falta ? alterno : `${BASE}arte/ui/logros/${nombre}.webp`} alt="" draggable={false}
+  return <img decoding="async" className={className} src={falta ? alterno : `${BASE}arte/ui/logros/${nombre}.webp`} alt="" draggable={false}
     onError={() => { if (!falta) { faltan.add(nombre); setFalta(true); } }} />;
 }
 

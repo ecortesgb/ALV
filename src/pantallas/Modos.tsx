@@ -30,11 +30,11 @@ function CartaModo({ m, nombre, texto, color, minis, elegida, indice, onClick }:
   return (
     <button type="button" {...inc} className={"tc tc-tipo p-carta-modo" + (elegida ? " on" : "")} style={{ "--i": indice, "--tc": color } as CSSProperties}
       aria-pressed={elegida} aria-label={`${nombre}: ${texto}`} onClick={onClick}>
-      {!sinArte && <img className="p-modo-arte" src={srcArte(`personalizador/${m}.webp`)} alt="" draggable={false} onError={() => setSinArte(true)} />}
+      {!sinArte && <img decoding="async" className="p-modo-arte" src={srcArte(`personalizador/${m}.webp`)} alt="" draggable={false} onError={() => setSinArte(true)} />}
       {sinArte && (
         <span className="p-modo-dibujo" aria-hidden="true">
           <Rayos color={color} />
-          <span className="p-modo-figuras">{minis.map(x => <img key={x} src={miniatura(x)} alt="" draggable={false} />)}</span>
+          <span className="p-modo-figuras">{minis.map(x => <img decoding="async" key={x} src={miniatura(x)} alt="" draggable={false} />)}</span>
         </span>
       )}
       <span className="p-modo-pie"><span className="dsp p-modo-nombre">{nombre}</span><span className="p-modo-texto">{texto}</span></span>

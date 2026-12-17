@@ -33,7 +33,7 @@ const ico = (n: "xp" | "moneda" | "puntos") => `${import.meta.env.BASE_URL}arte/
 export function BarraXP({ xp, costo, nivel, compacta, alTocar }: { xp: number; costo: number; nivel?: number; compacta?: boolean; alTocar?: () => void }) {
   const pct = costo > 0 ? Math.max(0, Math.min(1, xp / costo)) : 0;
   const cuerpo = (<>
-    <img className="rc-ico rc-ico-xp" src={ico("xp")} alt="" draggable={false} />
+    <img decoding="async" className="rc-ico rc-ico-xp" src={ico("xp")} alt="" draggable={false} />
     <span className="rc-riel" role="progressbar" aria-label={nivel ? `Nivel ${nivel}: XP` : "XP"} aria-valuemin={0} aria-valuemax={costo} aria-valuenow={xp}>
       <i className="rc-lleno" style={{ width: `${pct * 100}%` }} />
       <span className="rc-xp-txt"><b>XP</b><span className="rc-xp-num">{num(xp)}<em>/</em>{num(costo)}</span></span>
@@ -49,7 +49,7 @@ export function PildoraMonedas({ monedas, conMas = true }: { monedas: number; co
   return (
     <span className="rc-pildora rc-monedas">
       <button type="button" className="rc-pil-btn" onClick={() => ir("tienda")} aria-label={`${num(monedas)} monedas. Abrir la tienda`}>
-        <img className="rc-ico rc-ico-moneda" src={ico("moneda")} alt="" draggable={false} />
+        <img decoding="async" className="rc-ico rc-ico-moneda" src={ico("moneda")} alt="" draggable={false} />
         <span className="rc-num">{num(monedas)}</span>
       </button>
       {conMas && <button type="button" className="rc-mas" onClick={() => ir("tienda")} aria-label="Conseguir monedas en la tienda"><span aria-hidden="true">+</span></button>}
@@ -61,7 +61,7 @@ export function PildoraPuntos({ puntos }: { puntos: number }) {
   return (
     <span className="rc-pildora rc-pts">
       <button type="button" className="rc-pil-btn" onClick={() => ir("ranking")} aria-label={`${num(puntos)} puntos. Ver el ranking`}>
-        <img className="rc-ico rc-ico-pts" src={ico("puntos")} alt="" draggable={false} />
+        <img decoding="async" className="rc-ico rc-ico-pts" src={ico("puntos")} alt="" draggable={false} />
         <span className="rc-num">{num(puntos)}<small>PTS</small></span>
       </button>
     </span>

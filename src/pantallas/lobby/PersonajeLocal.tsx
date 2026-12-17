@@ -131,7 +131,7 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
             <div className="pl-trajes" aria-label="Elige su figura">
               {trajes ? trajes.map(t => (
                 <button key={t.id} type="button" className={"pl-traje" + (elegido === t.id ? " si" : "")} onClick={() => { setFigura(t.figura); setElegido(t.id); }} aria-pressed={elegido === t.id} title={t.nombre}>
-                  <img src={`${BASE}arte/piezas/${t.mini}.webp`} alt={t.nombre} loading="lazy" draggable={false} />
+                  <img decoding="async" src={`${BASE}arte/piezas/${t.mini}.webp`} alt={t.nombre} loading="lazy" draggable={false} />
                 </button>
               )) : <p className="pl-espera">Cargando figuras…</p>}
             </div>

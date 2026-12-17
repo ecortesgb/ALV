@@ -62,7 +62,7 @@ function Instrumento({ eje, nivel }: { eje: Eje; nivel: NivelEje }) {
   if (!sinImagen) {
     return (
       <span className="in-img">
-        {NIVELES.map(n => <img key={n} className={n === nivel ? "on" : ""} src={`${import.meta.env.BASE_URL}arte/ui/configurar/${base}-${n}.webp`} alt="" draggable={false}
+        {NIVELES.map(n => <img decoding="async" key={n} className={n === nivel ? "on" : ""} src={`${import.meta.env.BASE_URL}arte/ui/configurar/${base}-${n}.webp`} alt="" draggable={false}
           onError={() => setSinImagen(true)} />)}
       </span>
     );
@@ -100,7 +100,7 @@ export function Interruptor({ titulo, texto, icono, encendido, alCambiar }: { ti
   const [sinIcono, setSinIcono] = useState(false);
   return (
     <button type="button" role="switch" aria-checked={encendido} className={"in-switch" + (encendido ? " on" : "")} onClick={() => alCambiar(!encendido)}>
-      {!sinIcono && <img className="in-switch-ico" src={`${import.meta.env.BASE_URL}arte/ui/configurar/${icono}.webp`} alt="" draggable={false} onError={() => setSinIcono(true)} />}
+      {!sinIcono && <img decoding="async" className="in-switch-ico" src={`${import.meta.env.BASE_URL}arte/ui/configurar/${icono}.webp`} alt="" draggable={false} onError={() => setSinIcono(true)} />}
       <span className="in-switch-txt"><b className="dsp">{titulo}</b><small>{texto}</small></span>
       <span className="in-switch-pista" aria-hidden="true"><span /></span>
     </button>

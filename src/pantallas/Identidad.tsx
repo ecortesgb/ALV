@@ -16,7 +16,7 @@ export interface DatoTarjeta { icono: ReactNode; valor: ReactNode; titulo?: stri
 
 function Busto({ id, figura }: { id: string; figura?: FiguraV2 | null }) {
   const url = useFoto(figura ?? null, figura ? undefined : semillaDe(id), "busto");
-  return url ? <img src={url} alt="" draggable={false} /> : <span className="ide-cargando" aria-hidden="true" />;
+  return url ? <img decoding="async" src={url} alt="" draggable={false} /> : <span className="ide-cargando" aria-hidden="true" />;
 }
 
 /** Tarjeta de esquina. `tamano` = diámetro del círculo en px (o en em si se pasa como texto, p. ej. "3.4em"). */

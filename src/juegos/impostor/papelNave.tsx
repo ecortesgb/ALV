@@ -32,7 +32,7 @@ export function ArteCategoria({ id }: { id: string | null }) {
   const a = ARTE_CATEGORIA[id ?? "azar"] ?? ARTE_CATEGORIA.azar!;
   const [falla, setFalla] = useState(false);
   return falla ? <span className="ns-cat-emoji" aria-hidden="true">{a.emoji}</span>
-    : <img className="ns-cat-img" src={srcArte(`impostor/${a.arte}.webp`)} alt="" draggable={false} onError={() => setFalla(true)} />;
+    : <img decoding="async" className="ns-cat-img" src={srcArte(`impostor/${a.arte}.webp`)} alt="" draggable={false} onError={() => setFalla(true)} />;
 }
 
 const persona = (v: Publico, miembros: Miembro[], id: string) => ({

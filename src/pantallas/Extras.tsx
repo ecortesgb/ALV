@@ -58,7 +58,7 @@ function Objetos({ f, poner }: { f: Figura; poner: (g: Figura) => void }) {
           return (
             <button key={p.mini} type="button" className={"p-pieza r-" + r + (on ? " on" : "") + (bloq ? " bloq" : "")} aria-pressed={on} title={p.nombre}
               onClick={() => { if (bloq) { pedirDesbloqueo(p.id!); return; } sonar("encaje"); poner(ponerObjeto(f, mano, p.id ? { id: p.id, color: (p as { color?: string }).color ?? "#a0a5a9" } : null)); }}>
-              <img src={miniatura(p.mini)} alt="" loading="lazy" draggable={false} />
+              <img decoding="async" src={miniatura(p.mini)} alt="" loading="lazy" draggable={false} />
               <MarcaRareza r={r} bloqueada={bloq} />
               <span>{p.nombre}</span>
             </button>
@@ -235,7 +235,7 @@ function TarjetaReto({ r, f, capsula, hecho }: { r: Reto; f: Figura; capsula: nu
   };
   return (
     <div className={"p-reto" + (hecho ? " hecho" : ok ? " listo" : "")}>
-      <div className={"p-reto-premio r-" + rar}>{premio.mini ? <img src={miniatura(premio.mini)} alt="" /> : <span className="p-sfx">¡POW!</span>}</div>
+      <div className={"p-reto-premio r-" + rar}>{premio.mini ? <img decoding="async" src={miniatura(premio.mini)} alt="" /> : <span className="p-sfx">¡POW!</span>}</div>
       <div className="p-reto-texto">
         <strong className="p-sfx">{r.nombre}</strong>
         <span>{r.texto}</span>

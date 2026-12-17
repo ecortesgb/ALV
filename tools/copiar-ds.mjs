@@ -41,7 +41,7 @@ grupo("Tiempos", t.tiempo.tokens);
 writeFileSync(join(destino, "tokens.css"), `/* ${AVISO} */\n/* ${t.name} · versión ${t.version} */\n.D {\n${lineas.join("\n")}\n}\n`);
 
 /* ---------- componentes.css ---------- */
-writeFileSync(join(destino, "componentes.css"), readFileSync(fCss, "utf8").replace(/^(@import[^\n]*\n)?/, m => `${m}/* ${AVISO} */\n`));
+writeFileSync(join(destino, "componentes.css"), readFileSync(fCss, "utf8").replace(/^(@import[^\n]*\n)?/, () => `/* ${AVISO} */\n/* Las fuentes se alojan en src/fuentes.css: se quita el @import de Google Fonts de la fuente del DS. */\n`));
 
 /* ---------- iconos.ts ---------- */
 const html = readFileSync(fIconos, "utf8");

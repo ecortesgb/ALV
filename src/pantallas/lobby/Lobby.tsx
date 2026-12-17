@@ -113,14 +113,14 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   // Botones redondos del administrador sobre la cápsula de cada jugador (como X / Y de la referencia).
   const botonesAdmin = (m: Miembro) => soyAnfitrion && m.id !== yo ? (
     local ? <span className="lb-redondos">
-      <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img src={ico("ico-cambiar-figura")} alt="" /></button>
-      <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Quitar a ${m.nombre}`} title="Quitar"><img src={ico("ico-sacar")} alt="" /></button>
+      <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img decoding="async" src={ico("ico-cambiar-figura")} alt="" /></button>
+      <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Quitar a ${m.nombre}`} title="Quitar"><img decoding="async" src={ico("ico-sacar")} alt="" /></button>
     </span> :
     <span className="lb-redondos">
       {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
-      {sostenidos.de(sala.id).includes(m.id) && <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img src={ico("ico-cambiar-figura")} alt="" /></button>}
-      <button type="button" className={"lb-redondo" + (m.listo ? " activo" : "")} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><img src={ico("ico-dar-listo")} alt="" /></button>
-      <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><img src={ico("ico-sacar")} alt="" /></button>
+      {sostenidos.de(sala.id).includes(m.id) && <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img decoding="async" src={ico("ico-cambiar-figura")} alt="" /></button>}
+      <button type="button" className={"lb-redondo" + (m.listo ? " activo" : "")} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><img decoding="async" src={ico("ico-dar-listo")} alt="" /></button>
+      <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><img decoding="async" src={ico("ico-sacar")} alt="" /></button>
     </span>
   ) : null;
   // Tu selector dentro de tu cápsula: figura y «¡Listo!». Al administrador, además, opciones a un lado y «Continuar»
@@ -137,7 +137,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
         {local ? <button type="button" className="lb-mini" onClick={() => setEditar({ tipo: "figura", m })}>Cambiar figura</button>
           : <button type="button" className="lb-mini" onClick={() => setVerFiguras(true)}>Cambiar figura</button>}
         <button type="button" className={"lb-listo" + (m.listo ? " quitar" : "")} onClick={() => listo(m)}>
-          {!m.listo && <img src={ico("ico-listo")} alt="" />}{m.listo ? "Ya no estoy listo" : "¡Listo!"}
+          {!m.listo && <img decoding="async" src={ico("ico-listo")} alt="" />}{m.listo ? "Ya no estoy listo" : "¡Listo!"}
         </button>
       </>)}
       {soyAnfitrion && <OpcionesAdmin copando={copando} alCopas={alCopas} alCerrar={alSalir} />}
@@ -318,7 +318,7 @@ function Miniatura({ figura, activa, nombre, onClick, bloqueado }: { figura: Par
   const foto = useFoto(figura, undefined, "busto");
   return (
     <button type="button" className={"lb-mini-fig" + (activa ? " activa" : "")} onClick={onClick} disabled={bloqueado && !activa} aria-pressed={activa} aria-label={activa ? `${nombre}, con la que juegas` : `Jugar con ${nombre}`}>
-      {foto ? <img src={foto} alt="" draggable={false} /> : <span className="lb-cargando" />}
+      {foto ? <img decoding="async" src={foto} alt="" draggable={false} /> : <span className="lb-cargando" />}
     </button>
   );
 }

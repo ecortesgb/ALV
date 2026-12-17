@@ -36,7 +36,7 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
   return (<>{mesero}
     <div className="cm-tv" role="status" aria-live="polite">
       <div className="cm-tv-carta">
-        {c?.arte ? <img src={`${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true">{c?.icono ?? "⚡"}</span>}
+        {c?.arte ? <img decoding="async" src={`${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true">{c?.icono ?? "⚡"}</span>}
       </div>
       <p className="cm-tv-texto dsp ol"><b>{nombreDe(v, activo.jugador)}</b> usó {c?.nombre ?? (activo.carta === "secreto" ? "un comodín secreto" : "un comodín")}{activo.a ? <> {ayuda ? "con" : "contra"} <b>{nombreDe(v, activo.a)}</b></> : null}</p>
       {v.efectos?.bloqueo && v.efectos.bloqueo.de === activo.jugador && <p className="cm-tv-suerte dsp">¡El candado de {nombreDe(v, v.efectos.bloqueo.a)} lo paró!</p>}

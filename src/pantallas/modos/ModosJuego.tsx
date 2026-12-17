@@ -144,7 +144,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
               <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "")}
                 onClick={() => (ancho || actual === i ? entrar(m) : irA(i))} aria-label={`${m.nombre}. ${m.lema}.`}>
                 <span className="mj-brillo" aria-hidden="true" />
-                <img src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
+                <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
               </button>
               <p className="mj-lema">{m.lema}</p>
             </div>

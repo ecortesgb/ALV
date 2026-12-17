@@ -93,7 +93,7 @@ export function SelectorComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; 
             return (
               <li key={id} className="cm-carta">
                 <span className="cm-carta-img">
-                  {c?.arte ? <img src={arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true">{c?.icono}</span>}
+                  {c?.arte ? <img decoding="async" src={arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true">{c?.icono}</span>}
                   <button type="button" className="cm-info" aria-expanded={info} aria-label={`Qué hace ${c?.nombre ?? id}`}
                     onClick={() => setExplicando(info ? null : id)}>?</button>
                   <span className="cm-copias">{quedan > 0 ? `×${quedan}` : "0"}</span>

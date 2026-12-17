@@ -41,7 +41,7 @@ export function Piezas({ titulo, items }: { titulo?: string; items: Item[] }) {
           return (
             <button key={p.clave} type="button" className={"p-pieza r-" + r + (p.on ? " on" : "") + (bloq ? " bloq" : "")} aria-pressed={p.on}
               title={bloq ? `${p.nombre} (bloqueada)` : p.nombre} onClick={() => { if (bloq) { pedirDesbloqueo(p.id!); return; } sonar("encaje"); p.elegir(); }}>
-              <img src={miniatura(p.mini)} alt="" loading="lazy" draggable={false} />
+              <img decoding="async" src={miniatura(p.mini)} alt="" loading="lazy" draggable={false} />
               <MarcaRareza r={r} bloqueada={bloq} />
               <span>{p.nombre}</span>
             </button>
@@ -101,7 +101,7 @@ function Lados({ lado, setLado, ambos, img, igualar }: { lado: Lado; setLado: (l
     <div className="p-lados" role="radiogroup" aria-label="Qué lado">
       {ops.map(([l, n]) => (
         <button key={l} type="button" role="radio" aria-checked={lado === l} className={"p-lado " + l + (lado === l ? " on" : "")} onClick={() => { sonar("clic"); setLado(l); }}>
-          <span className="p-lado-arte" aria-hidden="true"><img src={miniatura(img)} alt="" draggable={false} /></span>
+          <span className="p-lado-arte" aria-hidden="true"><img decoding="async" src={miniatura(img)} alt="" draggable={false} /></span>
           <span className="p-lado-cap">{n}</span>
         </button>
       ))}
@@ -126,7 +126,7 @@ function CombinaLook({ f, excluir, poner }: { f: Figura; excluir: SeccionLook[];
       <div className="p-look-fila">
         {lista.map(x => (
           <button key={x.seccion + x.item.mini} type="button" className="p-pieza p-look-pieza" title={x.item.nombre} onClick={() => { sonar("encaje"); poner(aplicar(f, x)); }}>
-            <img src={miniatura(x.item.mini)} alt="" loading="lazy" draggable={false} />
+            <img decoding="async" src={miniatura(x.item.mini)} alt="" loading="lazy" draggable={false} />
             <span><b>{x.etiqueta}</b> {x.item.nombre}</span>
           </button>
         ))}

@@ -30,7 +30,7 @@ const PESTANAS: { id: Pestana; nombre: string }[] = [
   { id: "sobres", nombre: "Sobres" }, { id: "coleccion", nombre: "Colección" },
 ];
 export const srcArte = (n: string) => `${import.meta.env.BASE_URL}arte/${n}`;
-const MONEDA = <img className="t-moneda" src={arteHub("moneda")} alt="" />;
+const MONEDA = <img decoding="async" className="t-moneda" src={arteHub("moneda")} alt="" />;
 
 export function Tienda() {
   const { puntos } = useRecursos();
@@ -208,12 +208,12 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
             <span key={v.arte} className="t-portada">
               <span ref={caras} className="t-sobre-caras t-giro-exhibidor" style={{ "--giro-sobre": giro + "deg" } as CSSProperties}>
                 <span className="t-sobre-cara">
-                  <img className="t-sobre-img" src={srcArte("tienda/" + v.arte)} alt="" draggable={false} />
+                  <img decoding="async" className="t-sobre-img" src={srcArte("tienda/" + v.arte)} alt="" draggable={false} />
                   {v.logo && <span className="t-sobre-identidad">
-                    <img src={srcArte(`tienda/sagas/${v.logo}.webp`)} alt="" draggable={false} />
+                    <img decoding="async" src={srcArte(`tienda/sagas/${v.logo}.webp`)} alt="" draggable={false} />
                   </span>}
                 </span>
-                <img className="t-sobre-img t-sobre-cara t-sobre-dorso" src={srcArte("tienda/" + DORSO_SOBRE)} alt="" draggable={false} />
+                <img decoding="async" className="t-sobre-img t-sobre-cara t-sobre-dorso" src={srcArte("tienda/" + DORSO_SOBRE)} alt="" draggable={false} />
               </span>
             </span>
           </button>
@@ -358,7 +358,7 @@ function AlbumCartas() {
                 const info = infoPieza(x.id), mia = p.tengo.has(x.id);
                 return (
                   <div key={x.id} className={"t-mini r-" + x.rareza + (mia ? "" : " t-falta")} title={mia ? info.nombre : `${info.nombre}: sale en sobres`}>
-                    {info.mini ? <img src={miniatura(info.mini)} alt="" loading="lazy" /> : <Momento />}
+                    {info.mini ? <img decoding="async" src={miniatura(info.mini)} alt="" loading="lazy" /> : <Momento />}
                     {!mia && <span className="t-candado" aria-label="Te falta">🔒</span>}
                     {t.nuevas.has(x.id) && <i className="t-punto" aria-label="nuevo" />}
                   </div>

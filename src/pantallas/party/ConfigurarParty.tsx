@@ -44,7 +44,7 @@ function guardarUltima(c: ConfigParty) { try { localStorage.setItem(CLAVE, JSON.
 
 /** Portada de un minijuego (arte de Elías). */
 function Portada({ m }: { m: Minijuego }) {
-  return <img className="vt-img pt-img" src={srcArte(m.portada)} alt="" draggable={false} loading="lazy" />;
+  return <img decoding="async" className="vt-img pt-img" src={srcArte(m.portada)} alt="" draggable={false} loading="lazy" />;
 }
 
 /** Categorías, más «Todos» para ir directo al selector con todos. */
@@ -180,7 +180,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
       <div className="pt-ops" role="radiogroup" aria-label="Escenario">
         {AMBIENTES_PARTY.map(a => <Opcion key={a.id} nombre={a.nombre} texto={a.texto} color={a.color} elegida={ambiente === a.id}
           alTocar={() => { setAmbiente(a.id); sonar("clic"); setTimeout(() => comenzar(a.id), 220); }}>
-          <img className="pt-cielo" src={srcArte(a.arte)} alt="" draggable={false} loading="lazy" /></Opcion>)}
+          <img decoding="async" className="pt-cielo" src={srcArte(a.arte)} alt="" draggable={false} loading="lazy" /></Opcion>)}
       </div>
     );
   }

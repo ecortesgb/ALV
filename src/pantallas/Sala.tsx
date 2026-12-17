@@ -347,9 +347,9 @@ export function Sala({ codigo }: { codigo: string }) {
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}><b className="pt-hb-txt">👎</b><small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
             </>)}
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
-            <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
-            <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>
-            {!local && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
+            <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
+            <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img decoding="async" src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>
+            {!local && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
             {/* Terminar y salir solo en el celular del anfitrión (Elías, 24 nov): ya no van abajo del juego para todos. */}
             <button type="button" className="pt-hb" onClick={() => void terminarPartida()}><b className="pt-hb-txt">⏹</b><small>Terminar</small></button>
             <button type="button" className="pt-hb peligro" onClick={() => void salir()}><b className="pt-hb-txt">✕</b><small>{local ? "Cerrar" : "Cerrar sala"}</small></button>
@@ -463,7 +463,7 @@ function HerramientasAnfitrion({ pausada, children }: { pausada: boolean; childr
     <div ref={caja} className={"pt-herr" + (abierto ? " abierto" : "")}>
       {abierto && <div className="pt-host-fila" onClick={e => { if ((e.target as HTMLElement).closest("button")) setAbierto(false); }}>{children}</div>}
       <button type="button" className="pt-herr-btn" aria-expanded={abierto} aria-label={abierto ? "Cerrar herramientas del anfitrión" : "Herramientas del anfitrión"} onClick={() => setAbierto(a => !a)}>
-        {abierto ? <b className="pt-hb-txt">✕</b> : <img src={`${import.meta.env.BASE_URL}arte/ui/configurar/sec-herramienta.webp`} alt="" />}<small>{abierto ? "Ocultar" : pausada ? "En pausa" : "Herramientas"}</small>
+        {abierto ? <b className="pt-hb-txt">✕</b> : <img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/configurar/sec-herramienta.webp`} alt="" />}<small>{abierto ? "Ocultar" : pausada ? "En pausa" : "Herramientas"}</small>
       </button>
     </div>
   );

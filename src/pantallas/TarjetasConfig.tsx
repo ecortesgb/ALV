@@ -12,15 +12,15 @@ export function ArteCfg({ nombre, alterno, className = "" }: { nombre: string; a
   const [falta, setFalta] = useState(() => faltanCfg.has(nombre));
   if (falta && !alterno) return null;
   const src = falta ? alterno! : `${import.meta.env.BASE_URL}arte/ui/configurar/${nombre}.webp`;
-  return <img className={className} src={src} alt="" draggable={false} onError={() => { if (!falta) { faltanCfg.add(nombre); setFalta(true); } }} />;
+  return <img decoding="async" className={className} src={src} alt="" draggable={false} onError={() => { if (!falta) { faltanCfg.add(nombre); setFalta(true); } }} />;
 }
 
 /** Juego o escenario sin ilustración: placa de vidrio tintada con el icono de jugar del HUB (sin dibujos en CSS). */
 export function SinArte({ className = "" }: { className?: string }) {
-  return <span className={"cfg-sinarte " + className} aria-hidden="true"><img src={`${import.meta.env.BASE_URL}arte/ui/hub/icono-jugar.webp`} alt="" draggable={false} /></span>;
+  return <span className={"cfg-sinarte " + className} aria-hidden="true"><img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/hub/icono-jugar.webp`} alt="" draggable={false} /></span>;
 }
 
-/** Dirección de una imagen de `public/arte/` para `<img src>`. */
+/** Dirección de una imagen de `public/arte/` para `<img decoding="async" src>`. */
 export const srcArte = (nombre: string) => new URL(`${import.meta.env.BASE_URL}arte/${nombre}`, document.baseURI).href;
 
 /** Inclina la tarjeta hacia donde está el dedo (variables --rx y --ry). Sin efecto con movimiento reducido (lo apaga el CSS). */
@@ -64,7 +64,7 @@ export function CartaJuego({ id, nombre, sigla, color, jugadores, duracion, eleg
     <button type="button" {...inc} className={"tc tc-juego" + (elegida ? " on" : "") + (bloqueada ? " bloq" : "")} style={{ "--tc": color, "--i": indice } as CSSProperties}
       aria-pressed={!!elegida} aria-label={`${nombre}${bloqueada ? ` (${bloqueada})` : ""}`} onClick={onClick}>
       <span className="tc-arte">
-        {arte ? <img src={srcArte(arte)} alt="" loading="lazy" draggable={false} /> : <SinArte />}
+        {arte ? <img decoding="async" src={srcArte(arte)} alt="" loading="lazy" draggable={false} /> : <SinArte />}
         <span className="tc-sigla dsp">{sigla}</span>
         {bloqueada && <span className="tc-candado"><Icono id="lock" />{bloqueada}</span>}
       </span>
@@ -83,9 +83,9 @@ export function CartaTipo({ id, nombre, texto, elegida, bloqueada, indice = 0, o
   return (
     <button type="button" {...inc} className={"tc tc-tipo" + (elegida ? " on" : "") + (bloqueada ? " bloq" : "")} style={{ "--i": indice } as CSSProperties}
       aria-pressed={!!elegida} aria-label={`${nombre}: ${bloqueada ?? texto}`} disabled={!!bloqueada} onClick={onClick}>
-      <img src={srcArte(ARTE_TIPOS[id])} alt="" draggable={false} />
+      <img decoding="async" src={srcArte(ARTE_TIPOS[id])} alt="" draggable={false} />
       {bloqueada && <span className="tc-tipo-candado"><Icono id="lock" /> {bloqueada}</span>}
-      {elegida && <span className="tc-check" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}arte/lobby/ico-listo.webp`} alt="" draggable={false} /></span>}
+      {elegida && <span className="tc-check" aria-hidden="true"><img decoding="async" src={`${import.meta.env.BASE_URL}arte/lobby/ico-listo.webp`} alt="" draggable={false} /></span>}
       <span className="tc-brillo" aria-hidden="true" />
     </button>
   );
@@ -98,7 +98,7 @@ export function CartaEscenario({ id, nombre, texto, color, elegida, bloqueada, o
   return (
     <button type="button" {...inc} className={"tc tc-esc" + (elegida ? " on" : "") + (bloqueada ? " bloq" : "")} style={{ "--tc": color } as CSSProperties} aria-pressed={!!elegida} disabled={!!bloqueada} onClick={onClick}>
       <span className="tc-arte">
-        {arte ? <img src={srcArte(arte)} alt="" loading="lazy" draggable={false} /> : <SinArte />}
+        {arte ? <img decoding="async" src={srcArte(arte)} alt="" loading="lazy" draggable={false} /> : <SinArte />}
       </span>
       <span className="tc-pie"><span className="dsp ol tc-nombre">{nombre}</span><span className="tc-texto">{bloqueada ?? texto}</span></span>
       <span className="tc-brillo" aria-hidden="true" />

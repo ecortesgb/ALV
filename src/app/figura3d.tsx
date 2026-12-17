@@ -230,7 +230,7 @@ export function FotoFigura({ figura, semilla, size, nombre, redondo = false, enc
   const caja = redondo ? { width: size, height: size } : { width: size, height: Math.round(size * 1.5) };
   return (
     <span className={"av av-3d" + (redondo ? " av-redondo" : "") + (encuadre === "busto" ? " av-busto" : "")} style={caja} role="img" aria-label={`Figura de ${nombre ?? "jugador"}`}>
-      {url ? <img src={url} alt="" draggable={false} /> : <span className="av-3d-cargando" aria-hidden="true" />}
+      {url ? <img decoding="async" src={url} alt="" draggable={false} /> : <span className="av-3d-cargando" aria-hidden="true" />}
     </span>
   );
 }

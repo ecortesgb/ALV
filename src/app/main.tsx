@@ -4,6 +4,7 @@ import { App } from "./App";
 import { instalarMusica } from "./musica";
 import { instalarPreferencias } from "./preferencias";
 import { instalarMovimiento } from "./movimiento";
+import "../fuentes.css";
 import "../pantallas/alv.css";
 import "./preferencias.css";
 

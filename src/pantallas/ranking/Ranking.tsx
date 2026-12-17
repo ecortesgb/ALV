@@ -42,7 +42,7 @@ const FONDOS_RANKING: OpcionFondo[] = [
 export function Arte({ nombre, alterno, className = "" }: { nombre: string; alterno?: string; className?: string }) {
   const [falta, setFalta] = useState(() => faltan.has(nombre));
   if (falta && !alterno) return null;
-  return <img className={className} src={falta ? alterno : `${BASE}arte/ui/ranking/${nombre}.webp`} alt="" draggable={false}
+  return <img decoding="async" className={className} src={falta ? alterno : `${BASE}arte/ui/ranking/${nombre}.webp`} alt="" draggable={false}
     onError={() => { if (!falta) { faltan.add(nombre); setFalta(true); } }} />;
 }
 export const MEDALLA = ["medalla-oro", "medalla-plata", "medalla-bronce"] as const;
@@ -199,7 +199,7 @@ function Jugadores({ filas, cat, conCategorias, alCat, yo, vista, etiqueta, anch
 
 function Retrato({ f, grande }: { f: Pick<FilaJugador, "id" | "figura">; grande?: boolean }) {
   const url = useFoto(f.figura, f.figura ? undefined : semillaDe(f.id), grande ? "cuerpo" : "busto");
-  return <span className={grande ? "rk-cuerpo" : "rk-retrato"}>{url ? <img src={url} alt="" draggable={false} /> : <span className="rk-sin-foto" />}</span>;
+  return <span className={grande ? "rk-cuerpo" : "rk-retrato"}>{url ? <img decoding="async" src={url} alt="" draggable={false} /> : <span className="rk-sin-foto" />}</span>;
 }
 
 export function Podio({ filas, unidad, yo }: { filas: (FilaJugador & { lugar: number; valor: number })[]; unidad: string; yo: string }) {

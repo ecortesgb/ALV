@@ -111,11 +111,11 @@ export function Pedestales({ miembros, yo, className = "", fiesta, vida }: { mie
       <div className="a-sala-cols" aria-hidden="true">
         {cols.map(({ i, m, c }) => fiesta?.escenarios
           ? <div key={i} className={"a-sala-col lb-cab" + (m ? "" : " vacia") + (m?.listo ? " listo" : "")} style={{ ...varsColor(c), "--pj-arte": urlArte(`${carpetaLobby}/cabina-${m || LOBBY_NUEVO ? claveArchivo(c) : "vacia"}.webp`), ...piezasCabina(m || LOBBY_NUEVO ? claveArchivo(c) : null), ...(m ? pared(i) : {}) } as CSSProperties}>
-              {m && <img key={"p" + m.id} className="lb-ped" src={LOBBY_NUEVO ? arteLobby(`plataforma/ped-${claveArchivo(c)}`) : arteLobby(`pedestal-${claveArchivo(c)}`)} alt="" draggable={false} />}
+              {m && <img decoding="async" key={"p" + m.id} className="lb-ped" src={LOBBY_NUEVO ? arteLobby(`plataforma/ped-${claveArchivo(c)}`) : arteLobby(`pedestal-${claveArchivo(c)}`)} alt="" draggable={false} />}
               {!m && LOBBY_NUEVO && <>
                 <span className="lb-haz" aria-hidden="true" />
                 <span className="lb-haz-abajo" aria-hidden="true" />
-                <img className="lb-ped lb-tapa" src={arteLobby(`plataforma/tapa-${claveArchivo(c)}`)} alt="" draggable={false} />
+                <img decoding="async" className="lb-ped lb-tapa" src={arteLobby(`plataforma/tapa-${claveArchivo(c)}`)} alt="" draggable={false} />
                 <span className="lb-cruz" aria-hidden="true" style={{ "--cruz": urlArte("lobby/cruz.webp") } as CSSProperties} />
               </>}
               {m && LOBBY_NUEVO && <span className="lb-jn" aria-hidden="true"><i />{c.etiqueta.replace("P", "J")}</span>}
@@ -129,12 +129,12 @@ export function Pedestales({ miembros, yo, className = "", fiesta, vida }: { mie
         {cols.map(({ i, m, c }) => (
           fiesta ? (
           <li key={i} className={"a-sala-rot lb-rot" + (m ? "" : " vacia") + (m?.listo ? " listo" : "") + (m && m.id === yo ? " yo" : "")} style={varsColor(m || LOBBY_NUEVO ? c : null)}>
-            <span className="lb-etq"><b>{c.etiqueta}</b>{m?.anfitrion && <img src={arteLobby("ico-corona")} alt="Administrador" className="lb-corona" />}<span className="lb-etq-nom">{m ? <NombreJugador nombre={m.nombre} figura={m.figura} /> : "Libre"}</span></span>
-            {m && LOBBY_NUEVO && <span className="lb-barra">{m.anfitrion && <img src={arteLobby("ico-corona")} alt="Administrador" />}<i /><b>{c.etiqueta.replace("P", "J")}</b><span className="lb-barra-sep">·</span><span className="lb-barra-nom"><NombreJugador nombre={m.nombre} figura={m.figura} /></span></span>}
+            <span className="lb-etq"><b>{c.etiqueta}</b>{m?.anfitrion && <img decoding="async" src={arteLobby("ico-corona")} alt="Administrador" className="lb-corona" />}<span className="lb-etq-nom">{m ? <NombreJugador nombre={m.nombre} figura={m.figura} /> : "Libre"}</span></span>
+            {m && LOBBY_NUEVO && <span className="lb-barra">{m.anfitrion && <img decoding="async" src={arteLobby("ico-corona")} alt="Administrador" />}<i /><b>{c.etiqueta.replace("P", "J")}</b><span className="lb-barra-sep">·</span><span className="lb-barra-nom"><NombreJugador nombre={m.nombre} figura={m.figura} /></span></span>}
             {m && fiesta.tocar && m.id === yo && <button type="button" className="lb-toca" aria-label="Gestos de tu figura" onClick={e => fiesta.tocar!(m, e.clientX, e.clientY)} />}
             {m && fiesta.arriba && <span className="lb-arriba">{fiesta.arriba(m)}</span>}
-            {m?.listo && <span className="lb-sello"><img src={arteLobby("ico-listo")} alt="" /><span>{LOBBY_NUEVO ? "¡Todo listo!" : "¡Listo!"}</span></span>}
-            {!m && !fiesta.escenarios && <img className="lb-libre" src={arteLobby("lugar-libre")} alt="" />}
+            {m?.listo && <span className="lb-sello"><img decoding="async" src={arteLobby("ico-listo")} alt="" /><span>{LOBBY_NUEVO ? "¡Todo listo!" : "¡Listo!"}</span></span>}
+            {!m && !fiesta.escenarios && <img decoding="async" className="lb-libre" src={arteLobby("lugar-libre")} alt="" />}
             {m && !m.listo && <span className="lb-aun">Aún no</span>}
             {m && fiesta.abajo && <span className="lb-abajo">{fiesta.abajo(m)}</span>}
             {!m && fiesta.libre && <span className="lb-abajo lb-libre-acc">{fiesta.libre(i)}</span>}

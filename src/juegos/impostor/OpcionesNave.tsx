@@ -75,7 +75,7 @@ function CarruselImpostores({ jugadores, max, k, alCambiar }: { jugadores: numbe
         <div className="on-pista" style={{ transform: `translateX(${-(k - 1) * 100}%)` }}>
           {[1, 2, 3].map(x => (
             <figure key={x} className={"on-cuadro" + (x > max ? " cerrado" : "")} aria-hidden={x !== k}>
-              <img src={srcArte(`impostor/impostores-${x}.webp`)} alt={`${x} ${x === 1 ? "impostor" : "impostores"}`} draggable={false} />
+              <img decoding="async" src={srcArte(`impostor/impostores-${x}.webp`)} alt={`${x} ${x === 1 ? "impostor" : "impostores"}`} draggable={false} />
             </figure>
           ))}
         </div>

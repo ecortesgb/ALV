@@ -11,9 +11,9 @@ const faltan = new Set<IconoHub>();
 
 export function IconoIlustrado({ cual }: { cual: IconoHub }) {
   const [falta, setFalta] = useState(() => faltan.has(cual));
-  if (!falta) return <img className="az-ico az-ico-arte" src={`${import.meta.env.BASE_URL}arte/ui/hub/icono-${cual}.webp`} alt="" draggable={false}
+  if (!falta) return <img decoding="async" className="az-ico az-ico-arte" src={`${import.meta.env.BASE_URL}arte/ui/hub/icono-${cual}.webp`} alt="" draggable={false}
     onError={() => { faltan.add(cual); setFalta(true); }} />;
-  if (cual === "tienda") return <img className="az-ico" src={`${import.meta.env.BASE_URL}arte/tienda/sobre-basico.webp`} alt="" draggable={false} />;
+  if (cual === "tienda") return <img decoding="async" className="az-ico" src={`${import.meta.env.BASE_URL}arte/tienda/sobre-basico.webp`} alt="" draggable={false} />;
   return <svg className="az-ico" viewBox="0 0 96 96" aria-hidden="true">{DIBUJO[cual]}</svg>;
 }
 

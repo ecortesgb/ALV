@@ -16,7 +16,7 @@ type Tono = "oro" | "plata" | "bronce" | "parejas" | "equipos" | "alversus";
 export function Copa({ tono, texto, size = 90 }: { tono: Tono; texto?: string; size?: number }) {
   return (
     <span className={`cp-copa cp-${tono}`} style={{ "--cp-t": `${size}px` } as CSSProperties} role="img" aria-label={`Copa ${texto ?? tono}`}>
-      <img src={`${import.meta.env.BASE_URL}arte/ui/configurar/copas.webp`} alt="" draggable={false} />
+      <img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/configurar/copas.webp`} alt="" draggable={false} />
       {texto && <b className="cp-copa-t">{texto}</b>}
     </span>
   );
@@ -95,7 +95,7 @@ export function PodioJuego({ v, miembros, modo }: { v: Publico; miembros: Miembr
               const c = colorDe(id, ids), l = lugarDe(id);
               return (
                 <div key={id} className={"pj-col" + (l === 1 ? " gana" : "")} style={{ ...varsColor(c), "--alto": `${alto(id)}%`, "--i": i } as CSSProperties}>
-                  {l === 1 && <img className="pj-corona" src={`${import.meta.env.BASE_URL}arte/lobby/ico-corona.webp`} alt="" aria-hidden="true" />}
+                  {l === 1 && <img decoding="async" className="pj-corona" src={`${import.meta.env.BASE_URL}arte/lobby/ico-corona.webp`} alt="" aria-hidden="true" />}
                   <FichaJugador id={id} figura={figura(id)} nombre={nombreDe(v, id)} color={c} tamano={l === 1 ? 104 : 84} soloCara />
                   <span className="pj-bloque"><b className="dsp ol">{ORDINAL(l)}</b></span>
                   <span className="pj-pn dsp">{c?.etiqueta}</span>

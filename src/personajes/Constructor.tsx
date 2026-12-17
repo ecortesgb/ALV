@@ -71,7 +71,7 @@ const SECCIONES_ALBUM = new Set(["cuatro-fantasticos", "batman", "liga-justicia"
 const conLogo = (id: Id) => !!LOGOS[id];
 function NombreSeccion({ id, nombre }: { id: Id; nombre: string }) {
   const archivo = id === "guardianes" ? "guardianes-plata" : id === "villanos-marvel" ? "villanos" : id;
-  return LOGOS[id] ? <img src={logo(archivo)} alt={nombre} draggable={false} /> : <>{nombre}</>;
+  return LOGOS[id] ? <img decoding="async" src={logo(archivo)} alt={nombre} draggable={false} /> : <>{nombre}</>;
 }
 /** Ordena los ids según una lista conocida (los desconocidos al final, por nombre). */
 function ordenar(ids: Iterable<Id>, conocidos: { id: Id; nombre: string }[]): { id: Id; nombre: string }[] {
@@ -93,7 +93,7 @@ const faltan = new Set<string>();
 function IconoLosa({ id }: { id: string }) {
   const [falta, setFalta] = useState(() => faltan.has(id));
   if (falta) return <span className="az-ico pz-ico-vacio" aria-hidden="true" />;
-  return <img className="az-ico" src={`${ARTE}ui/personalizar/${id}.webp`} alt="" draggable={false} onError={() => { faltan.add(id); setFalta(true); }} />;
+  return <img decoding="async" className="az-ico" src={`${ARTE}ui/personalizar/${id}.webp`} alt="" draggable={false} onError={() => { faltan.add(id); setFalta(true); }} />;
 }
 
 
@@ -561,17 +561,17 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
                 {(() => {
                   if (it.tipo === "volver") return <span className="pz-sin pz-volver" aria-hidden="true">‹</span>;
                   if (it.tipo === "traje" && cartas.has(it.id)) return <CartaPersonaje tarjeta={{ ...cartas.get(it.id)!, nombre: it.nombre }} conseguida={!porConseguir(it)} />;
-                  if (it.tipo === "traje") return it.foto ? <img src={it.foto} alt="" draggable={false} loading="lazy" /> : <span className="pz-sin" aria-hidden="true">—</span>;
+                  if (it.tipo === "traje") return it.foto ? <img decoding="async" src={it.foto} alt="" draggable={false} loading="lazy" /> : <span className="pz-sin" aria-hidden="true">—</span>;
                   if (it.tipo === "mov") {
-                    if (it.op?.foto) return <img src={it.op.foto} alt="" draggable={false} loading="lazy" />;
+                    if (it.op?.foto) return <img decoding="async" src={it.op.foto} alt="" draggable={false} loading="lazy" />;
                     return <svg className="pz-mov-ico" viewBox="0 0 24 24" aria-hidden="true"><TrazosGesto cual={gesto ? RUEDA_DE[gesto] : "especial"} /></svg>;
                   }
                   if (it.tipo === "color") return <span className={"pz-color-muestra" + (it.c ? "" : " original")} style={{ "--c": it.c?.hex } as CSSProperties} aria-hidden="true" />;
                   const pz = it.pz;
                   if (!pz.glb) return <span className="pz-sin" aria-hidden="true">—</span>;
-                  if (pz.origen === "generica") return fotoValida(pz.foto) ? <img src={pz.foto!} alt="" draggable={false} loading="lazy" /> : <span className="pz-sin" aria-hidden="true">—</span>;
+                  if (pz.origen === "generica") return fotoValida(pz.foto) ? <img decoding="async" src={pz.foto!} alt="" draggable={false} loading="lazy" /> : <span className="pz-sin" aria-hidden="true">—</span>;
                   const m = mini.foto(pz);
-                  if (m) return <img src={m} alt="" draggable={false} />;
+                  if (m) return <img decoding="async" src={m} alt="" draggable={false} />;
                   // Solo la pieza, nunca la foto del personaje completo (Elías, 2026-11-27).
                   if (m === undefined) return <span className="pz-espera" aria-hidden="true" />;
                   return <span className="pz-sin" aria-hidden="true">—</span>;

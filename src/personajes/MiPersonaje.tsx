@@ -140,7 +140,7 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
                   <button type="button" className="mp-nicho-toca" aria-pressed={en || aqui}
                     onClick={() => abrir(i)} disabled={!catalogo}
                     aria-label={vacio ? `Espacio ${i + 1}: vacío. Tócalo para crear tu personaje aquí` : `Espacio ${i + 1}: ${titulo}${en ? ", en juego" : ""}. Tócalo para editarlo`}>
-                    {foto ? <img className={tarjetaLdraw(e.figura) ? "mp-foto-tarjeta" : undefined} src={foto} alt="" draggable={false}
+                    {foto ? <img decoding="async" className={tarjetaLdraw(e.figura) ? "mp-foto-tarjeta" : undefined} src={foto} alt="" draggable={false}
                       style={escalaNicho(i) > 1 ? { height: `${104 * escalaNicho(i)}%`, maxWidth: "none", zIndex: 2 } : undefined} /> : !vacio ? <span className="dsp mp-mas" aria-hidden="true">?</span> : null}
                   </button>
                   {!vacio && <span className="mp-placa">{titulo}</span>}

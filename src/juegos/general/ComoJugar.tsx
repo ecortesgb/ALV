@@ -101,14 +101,14 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, m
           else if (Date.now() - t.t < 400) { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); tocar(e.clientX - r.left, r.width); }
         }}>
         <figure className="cg-ilus" key={`i${i}`}>
-          {src ? <img src={src} alt="" draggable={false} onError={() => setSinImagen(s => ({ ...s, [i]: true }))} /> : <SinArte />}
+          {src ? <img decoding="async" src={src} alt="" draggable={false} onError={() => setSinImagen(s => ({ ...s, [i]: true }))} /> : <SinArte />}
         </figure>
         <div className="cg-texto" key={`t${i}`}>
           <span className="cg-etq">{ETIQUETA[l.grupo]}</span>
           <h2 className="cg-titulo">{l.titulo}</h2>
           <p>{l.texto}</p>
           {l.consejo && <p className="cg-consejo"><span aria-hidden="true">★</span>{l.consejo}</p>}
-          {"botones" in l && l.botones?.length ? <span className="cg-botones">{l.botones.map(b => <img key={b.src} src={b.src} alt={b.nombre} draggable={false} />)}</span> : null}
+          {"botones" in l && l.botones?.length ? <span className="cg-botones">{l.botones.map(b => <img decoding="async" key={b.src} src={b.src} alt={b.nombre} draggable={false} />)}</span> : null}
         </div>
       </div>
 

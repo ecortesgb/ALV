@@ -79,7 +79,7 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
         <div className="t-ap-centro">
           <div className="t-ap-escenario" data-cortado={!!corte}>
           {fase === "extraer" && n > 0 && <div className="t-ap-salida" aria-hidden="true">
-            {sobreDeEspaldas || !carta ? <img src={REVERSO} alt="" /> : <CartaFrente c={carta} personaje={personaje} />}
+            {sobreDeEspaldas || !carta ? <img decoding="async" src={REVERSO} alt="" /> : <CartaFrente c={carta} personaje={personaje} />}
           </div>}
           <button type="button" className={"t-ap-sobre" + (corte ? " t-rasgado" : "")}
             disabled={!!corte}
@@ -96,8 +96,8 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
             <span className={"t-sobre-caras" + (sobreDeEspaldas ? " de-espaldas" : "")}>
               {[frenteSobre, srcArte("tienda/" + DORSO_SOBRE)].map((arte, i) => (
                 <span className={"t-sobre-cara" + (i ? " t-sobre-dorso" : "")} key={arte}>
-                  <img className="t-ap-cuerpo" src={arte} alt="" draggable={false} />
-                  <img className="t-ap-tira" src={arte} alt="" draggable={false} />
+                  <img decoding="async" className="t-ap-cuerpo" src={arte} alt="" draggable={false} />
+                  <img decoding="async" className="t-ap-tira" src={arte} alt="" draggable={false} />
                 </span>
               ))}
             </span>
@@ -130,7 +130,7 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
             }}
             onClick={e => { if (e.detail === 0 || !deslizoCarta.current) siguiente(); deslizoCarta.current = false; }}>
             <span key={vistas} className={"t-mazo-carta" + (revelada ? " t-volteada" : "")}>
-              <span className="t-cara t-reverso" aria-hidden="true"><img src={REVERSO} alt="" /></span>
+              <span className="t-cara t-reverso" aria-hidden="true"><img decoding="async" src={REVERSO} alt="" /></span>
               <span className="t-cara t-frente" aria-hidden={!revelada} data-revelado={revelada ? destelloDe(carta, personaje) : undefined}><CartaFrente c={carta} personaje={personaje} /></span>
             </span>
           </button>
@@ -164,7 +164,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     return (
       <span className={"t-carta r-" + c.rareza}>
         <span className="t-carta-banda">{NOMBRE_RAREZA[c.rareza]}</span>
-        <span className="t-carta-arte">{info.mini ? <img src={miniatura(info.mini)} alt="" /> : <Momento />}</span>
+        <span className="t-carta-arte">{info.mini ? <img decoding="async" src={miniatura(info.mini)} alt="" /> : <Momento />}</span>
         <span className="t-carta-nombre">{info.nombre}</span>
         <span className="t-carta-efecto">Pieza para personalizar tu figura.</span>
         <span className="t-nuevo t-sfx">¡Nuevo!</span>
@@ -180,7 +180,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
           <span className="t-carta-nombre">{x.nombre}</span>
           <span className="t-comodin-glifo"><ComodinIcono id={c.id} alterno={x.icono} /></span>
         </span>
-        <span className="t-carta-arte"><img src={srcArte("tienda/" + x.arte)} alt="" loading="lazy" draggable={false} /></span>
+        <span className="t-carta-arte"><img decoding="async" src={srcArte("tienda/" + x.arte)} alt="" loading="lazy" draggable={false} /></span>
         <span className="t-carta-efecto">{x.efecto}</span>
       </span>
     );
@@ -196,7 +196,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
   return (
     <span className="t-carta t-carta-monedas">
       <span className="t-carta-banda">Ya tienes 9</span>
-      <span className="t-carta-arte"><img className="t-moneda t-moneda-xl" src={arteHub("moneda")} alt="" /></span>
+      <span className="t-carta-arte"><img decoding="async" className="t-moneda t-moneda-xl" src={arteHub("moneda")} alt="" /></span>
       <span className="t-carta-nombre">+{c.cantidad} monedas</span>
       <span className="t-carta-efecto">Se agregaron a tu saldo.</span>
     </span>

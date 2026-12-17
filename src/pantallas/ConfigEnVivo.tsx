@@ -69,8 +69,8 @@ export function ConfigEnVivo({ e, grande }: { e: EstadoConfig; grande?: boolean 
     <section className={"cv" + (grande ? " grande" : "")} aria-live="polite" aria-label="El anfitrión está armando la partida">
       <header className="cv-cab"><span className="cv-punto" aria-hidden="true" /><b>{e.quien || "El anfitrión"} está armando la partida</b><span className="cv-paso" key={e.paso}>{e.paso}</span></header>
       <div className="cv-fila">
-        <figure className="cv-item"><span className="cv-img">{arteE ? <img src={srcArte(arteE)} alt="" /> : null}</span><figcaption><small>Dónde</small>{e.escenarioNombre}</figcaption></figure>
-        <figure className="cv-item"><span className="cv-img">{arteJ ? <img src={srcArte(arteJ)} alt="" /> : <span className="cv-emoji">{EMOJI_JUEGO[e.juego] ?? "🎲"}</span>}</span><figcaption><small>Juego</small>{e.juegoNombre}</figcaption></figure>
+        <figure className="cv-item"><span className="cv-img">{arteE ? <img decoding="async" src={srcArte(arteE)} alt="" /> : null}</span><figcaption><small>Dónde</small>{e.escenarioNombre}</figcaption></figure>
+        <figure className="cv-item"><span className="cv-img">{arteJ ? <img decoding="async" src={srcArte(arteJ)} alt="" /> : <span className="cv-emoji">{EMOJI_JUEGO[e.juego] ?? "🎲"}</span>}</span><figcaption><small>Juego</small>{e.juegoNombre}</figcaption></figure>
       </div>
       <dl className="cv-datos">
         {e.modo && <div><dt>Modo</dt><dd>{e.modo}</dd></div>}

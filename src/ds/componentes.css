@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Bangers&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@0,700;0,800;1,800&display=swap");
+/* Las fuentes se alojan en src/fuentes.css: se quita el @import de Google Fonts de la fuente del DS. */
 /* Generado por tools/copiar-ds.mjs desde la fuente aprobada del Design System. No editar a mano. */
 /* ALV Cine Cómic Nocturno — estilos de componentes. Los colores salen de tokens.css; el valor después de la coma es solo respaldo. */
 .D{--ink:var(--tinta,#0a1030);--navy:var(--noche,#0d1a45);--p1:var(--panel,#2453c4);--p2:var(--panel-oscuro,#14307e);--edge:var(--borde-luz,#5fb4ff);--yel:var(--amarillo,#ffd23f);--red:var(--rojo-fbi,#ff3d4a);--gold:var(--oro-xp,#ffc83d);--cyan:var(--cian-escaner,#41d6ff);--mut:var(--texto-suave,#b4c3ee)}

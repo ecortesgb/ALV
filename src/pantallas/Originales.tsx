@@ -63,7 +63,7 @@ function Portada({ titulo, color, minis, sub, onClick, pronto }: { titulo: strin
     <button type="button" className={"p-portada" + (pronto ? " pronto" : "")} style={{ "--tc": color } as CSSProperties} onClick={onClick} disabled={!onClick} aria-label={titulo + (pronto ? ", próximamente" : "")}>
       <span className="p-portada-arte" aria-hidden="true">
         <Rayos color={color} />
-        {ms.length ? <span className="p-portada-figuras">{ms.map(m => <img key={m} src={miniatura(m)} alt="" loading="lazy" draggable={false} />)}</span>
+        {ms.length ? <span className="p-portada-figuras">{ms.map(m => <img decoding="async" key={m} src={miniatura(m)} alt="" loading="lazy" draggable={false} />)}</span>
           : <span className="p-portada-silueta">?</span>}
       </span>
       <span className="p-portada-num dsp" aria-hidden="true">#1</span>
@@ -160,7 +160,7 @@ function FichaPersonaje({ pj, color, t, donde, figura, cambiar }: { pj: Personaj
             return (
               <button key={x.id} type="button" role="radio" aria-checked={on} disabled={!ok} className={"p-variante" + (on ? " on" : "") + (ok ? "" : " pronto")}
                 style={{ "--tc": color, "--i": i - (pj.versiones.length - 1) / 2 } as CSSProperties} onClick={() => { sonar("clic"); setVid(x.id); }}>
-                <span className="p-variante-arte">{m ? <img src={miniatura(m)} alt="" draggable={false} /> : <span className="p-portada-silueta">?</span>}</span>
+                <span className="p-variante-arte">{m ? <img decoding="async" src={miniatura(m)} alt="" draggable={false} /> : <span className="p-portada-silueta">?</span>}</span>
                 <span className="p-variante-nombre dsp">{x.nombre}</span>
                 {!ok && <small>Próximamente</small>}
               </button>
@@ -170,7 +170,7 @@ function FichaPersonaje({ pj, color, t, donde, figura, cambiar }: { pj: Personaj
       </section>
     )}
     {traje && <>
-      {pj.versiones.length === 1 && <div className="p-ficha-arte" style={{ "--tc": color } as CSSProperties}><Rayos color={color} /><img src={miniatura(traje.mini)} alt="" draggable={false} /></div>}
+      {pj.versiones.length === 1 && <div className="p-ficha-arte" style={{ "--tc": color } as CSSProperties}><Rayos color={color} /><img decoding="async" src={miniatura(traje.mini)} alt="" draggable={false} /></div>}
       <div className="p-vestir" role="group" aria-label={`Ponerte ${pj.nombre}`}>
         <button type="button" className="p-opcion on" disabled={ocupado} onClick={() => void poner(vestirCompleto(f, traje.figura))}>
           Ponerme todo<small>con su cara y su pelo{candado(vestirCompleto(f, traje.figura))}</small>

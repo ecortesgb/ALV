@@ -56,7 +56,7 @@ export function Vineta({ titulo, img, dibujo, ancha, alta, onClick }: { titulo: 
   return (
     <button type="button" className={"p-vineta" + (ancha ? " ancha" : "") + (alta ? " alta" : "")} onClick={onClick}>
       <span className={"p-vineta-arte" + (Array.isArray(img) ? " tira" : "")} aria-hidden="true">
-        {img ? [img].flat().map(m => <img key={m} src={miniatura(m)} alt="" draggable={false} />) : dibujo}
+        {img ? [img].flat().map(m => <img decoding="async" key={m} src={miniatura(m)} alt="" draggable={false} />) : dibujo}
       </span>
       <span className="p-vineta-cap dsp">{titulo}</span>
     </button>

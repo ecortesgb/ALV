@@ -97,7 +97,7 @@ const faltan = new Set<string>();
 function Arte({ nombre, alterno }: { nombre: string; alterno?: string }) {
   const [falta, setFalta] = useState(() => faltan.has(nombre));
   if (falta && !alterno) return null;
-  return <img src={falta ? alterno : `${BASE}arte/ui/config/${nombre}.webp`} alt="" draggable={false}
+  return <img decoding="async" src={falta ? alterno : `${BASE}arte/ui/config/${nombre}.webp`} alt="" draggable={false}
     onError={() => { if (!falta) { faltan.add(nombre); setFalta(true); } }} />;
 }
 
@@ -105,7 +105,7 @@ function RetratoCuenta() {
   const s = useSesion();
   const f = figuraActiva(useCapsulas(s.uid));
   const foto = useFoto(f, f ? undefined : semillaDe(s.uid), "busto");
-  return foto ? <img className="cf-retrato" src={foto} alt="" draggable={false} /> : <span className="cf-retrato vacio" />;
+  return foto ? <img decoding="async" className="cf-retrato" src={foto} alt="" draggable={false} /> : <span className="cf-retrato vacio" />;
 }
 
 function Bloque({ titulo, children, nota }: { titulo: string; children: ReactNode; nota?: ReactNode }) {

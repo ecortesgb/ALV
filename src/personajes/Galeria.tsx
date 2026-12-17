@@ -137,7 +137,7 @@ export function Galeria({ catalogo, pruebas, jugador, escenaUrl, actual, onUsar,
             <div key={x.id} className={"gal-tarj" + (x.id === elegido ? " on" : "") + (x.id === actual ? " usado" : "")}>
               <button type="button" className="gal-tarj-boton" onClick={e => elegir(x.id, e.currentTarget)} aria-pressed={x.id === elegido}>
                 <span className="gal-foto">
-                  {x.foto ? <img src={x.foto} alt="" draggable={false} loading="lazy" /> : <span className="gal-ini dsp">{iniciales(x.nombre)}</span>}
+                  {x.foto ? <img decoding="async" src={x.foto} alt="" draggable={false} loading="lazy" /> : <span className="gal-ini dsp">{iniciales(x.nombre)}</span>}
                 </span>
                 <span className="gal-nombre dsp">{x.nombre}</span>
                 {x.prueba && <span className="gal-prueba">prueba</span>}

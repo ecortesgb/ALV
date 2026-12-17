@@ -47,7 +47,7 @@ export function PanelDesbloqueo({ alIrARetos }: { alIrARetos: () => void }) {
     <div className="p-desbloqueo-fondo" role="dialog" aria-modal="true" aria-label={`Desbloquear ${info.nombre}`} onClick={e => { if (e.target === e.currentTarget) cerrar(); }}>
       <div className={"p-desbloqueo r-" + r}>
         <span className="p-desbloqueo-rareza p-sfx">{NOMBRE_RAREZA[r]}</span>
-        <div className="p-desbloqueo-arte">{info.mini ? <img src={miniatura(info.mini)} alt="" /> : <span className="p-sfx">¡POW!</span>}</div>
+        <div className="p-desbloqueo-arte">{info.mini ? <img decoding="async" src={miniatura(info.mini)} alt="" /> : <span className="p-sfx">¡POW!</span>}</div>
         <strong className="p-desbloqueo-nombre">{info.nombre}</strong>
         <p className="p-desbloqueo-saldo">Tienes <b>{p.xp.toLocaleString("es-MX")} XP</b>{p.demo ? " (de demostración)" : ""}</p>
         <button type="button" className="p-sorpresa" disabled={!alcanza || ocupado} onClick={() => void comprar()}>

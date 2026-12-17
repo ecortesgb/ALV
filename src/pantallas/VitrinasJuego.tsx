@@ -16,7 +16,7 @@ const defJuego = (id: string) => JUEGOS.find(j => j.id === id);
 /** Portada de un juego: su ilustración completa o, si no tiene, su emoji sobre un resplandor. */
 function Portada({ id, className = "" }: { id: string; className?: string }) {
   const arte = ARTE_JUEGOS[id];
-  return arte ? <img className={"vt-img " + className} src={srcArte(arte)} alt="" draggable={false} loading="lazy" />
+  return arte ? <img decoding="async" className={"vt-img " + className} src={srcArte(arte)} alt="" draggable={false} loading="lazy" />
     : <span className={"vt-sinarte " + className} aria-hidden="true">{EMOJI_JUEGO[id] ?? "🎲"}</span>;
 }
 
