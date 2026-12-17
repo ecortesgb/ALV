@@ -15,6 +15,7 @@ import { FichaJugador } from "./lobby/Ficha";
 import { AvisoCuarto, FondoCuarto } from "./lobby/Cuarto";
 import { FondoEscenario } from "./Fondos";
 import { ComoJugar, tocaExplicar } from "../juegos/general/ComoJugar";
+import { desconectados } from "../app/presencia";
 import { celularesEnSala, type PresenciaPantalla } from "../servicios/tiempoReal";
 import { sostenidos } from "../servicios/aparato";
 import { hayNube } from "../servicios/cliente";
@@ -126,6 +127,10 @@ export function Sala({ codigo }: { codigo: string }) {
   // su propio celular (su celular late por un canal; el del anfitrión lo oye). Los demás de la sala juegan cada quien en el suyo.
   const [enSuCelular, setEnSuCelular] = useState<string[]>([]);
   const salaId = s.sala?.id;
+  // Quién se ha oído alguna vez en esta sala: quien ya se oyó y calla se cayó (aviso al anfitrión).
+  const [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => { setOidos(new Set()); }, [salaId]);
+  useEffect(() => { if (enSuCelular.some(id => !oidos.has(id))) setOidos(new Set([...oidos, ...enSuCelular])); }, [enSuCelular]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!salaId || local || !ses.uid) return;
     return celularesEnSala(salaId, ses.uid, !soyAnfitrionId(s.sala, ses.uid), soyAnfitrionId(s.sala, ses.uid) ? ids => setEnSuCelular(prev => (prev.join() === ids.join() ? prev : ids)) : undefined);
@@ -165,6 +170,9 @@ export function Sala({ codigo }: { codigo: string }) {
   const sinPantalla = s.sala?.modo === "tv" && !!v && pantalla === "ausente";
   const conPantalla = pantalla === "presente";
   const quedanS = useQuedan(v);
+  // Anfitrión: avisa al instante si se cayó el celular de alguien a quien se espera (no hace falta que venza la espera).
+  const sinConexion = soyAnfitrion && !local && v?.fase === "contestando" && !v.pausada
+    ? desconectados({ candidatos: v.esperados.filter(j => !v.contestaron.includes(j)), vistos: oidos, oyendo: enSuCelular, excluir: [s.sala?.anfitrionId ?? "", ...aquiJuegan] }) : [];
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
   const atrapadoId = v ? ultimaOportunidad(v)?.jugador ?? "" : "";
   const [adivinaEnMano, setAdivinaEnMano] = useState("");
@@ -359,9 +367,10 @@ export function Sala({ codigo }: { codigo: string }) {
             </FichaJugador>;
           })()}
           {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez para seguir." : "Lo que ya enviaste se conserva."}</p></div>}
-          {soyAnfitrion && !sinPantalla && esperaVencida && v.fase === "contestando" && (
+          {soyAnfitrion && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
             <div className="pt-aviso" role="alert">
-              <b>Falta contestar: {v.esperados.filter(j => !v.contestaron.includes(j)).map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}</b>
+              <b>{sinConexion.length > 0 ? `Se desconectó: ${sinConexion.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}` : `Falta contestar: ${v.esperados.filter(j => !v.contestaron.includes(j)).map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}`}</b>
+              {sinConexion.length > 0 && <p>Su celular dejó de responder. Espera a que vuelva o sigue sin quien falta.</p>}
               <div className="pt-fila">
                 <button type="button" className="lb-sec" onClick={() => void control(pid, "esperar")}>Esperar al jugador</button>
                 <button type="button" className="lb-listo" onClick={() => void control(pid, "seguir-sin")}>Seguir sin él</button>
