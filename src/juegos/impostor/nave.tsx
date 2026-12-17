@@ -14,10 +14,15 @@ import "./nave.css";
 
 export interface RevNave {
   votos?: Record<string, number>; saltos?: number; eliminado?: string | null; eraImpostor?: boolean; secreto?: boolean; empate?: boolean;
-  quedan?: number; fin?: "civiles" | "impostores" | null; palabra?: string; impostores?: string[]; adivina?: { jugador: string; opciones: string[]; acierto?: boolean }; castigos?: Record<string, { texto: string; trago: boolean; doble?: boolean; anulado?: boolean; de?: string }>;
+  quedan?: number; fin?: "civiles" | "impostores" | "bufon" | null; palabra?: string; impostores?: string[]; bufon?: string; adivina?: { jugador: string; opciones: string[]; acierto?: boolean }; castigos?: Record<string, { texto: string; trago: boolean; doble?: boolean; anulado?: boolean; de?: string }>;
 }
 export const revNave = (v: Publico) => (v.revelado ?? {}) as RevNave;
 export const esNave = (v: Publico) => !!v.impostor?.nave;
+/** ¿Quien tiene este papel ganó? El Bufón va solo: gana si lo sacan y pierde con cualquiera de los dos bandos. */
+export const gano = (r: RevNave, rol: "impostor" | "bufon" | "civil") =>
+  r.fin === "bufon" ? rol === "bufon" : !!r.fin && rol !== "bufon" && (r.fin === "impostores") === (rol === "impostor");
+const rolAlFinal = (r: RevNave, id: string): "bufon" | "impostor" | "civil" => r.bufon === id ? "bufon" : (r.impostores ?? []).includes(id) ? "impostor" : "civil";
+export const ganadores = (v: Publico, r: RevNave) => v.jugadores.map(j => j.id).filter(id => gano(r, rolAlFinal(r, id)));
 /** Cuánto dura la expulsión en pantalla (ms). Después queda el resultado o el final. */
 export const DURA_EXPULSION = 8200;
 
@@ -167,7 +172,7 @@ function CapaExpulsion({ v, miembros, modo }: { v: Publico; miembros: Miembro[];
   const r = revNave(v);
   const d = desenlaceImpostor(v);
   const p = r.eliminado ? persona(v, miembros, r.eliminado) : null;
-  const marca = !r.eliminado ? null : r.secreto ? "¿?" : r.eraImpostor ? "Impostor" : "Civil";
+  const marca = !r.eliminado ? null : r.fin === "bufon" ? "Bufón" : r.secreto ? "¿?" : r.eraImpostor ? "Impostor" : "Civil";
   return (
     <div className={`nv-exp ${modo}` + (p ? "" : " cerrada")} role="status" aria-live="polite">
       <div className="nv-espacio" style={{ "--arte": arteNave("nave-espacio") } as CSSProperties} aria-hidden="true"><i /><i /><i /></div>
@@ -188,13 +193,13 @@ function CapaExpulsion({ v, miembros, modo }: { v: Publico; miembros: Miembro[];
 /** Final de la nave: ganadores al frente, la palabra, quiénes eran y el castigo de cada perdedor. */
 export function FinNave({ v, miembros, modo, yo, sinCastigos }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular"; yo?: string; /** El celular con papeles los muestra en su propia página. */ sinCastigos?: boolean }) {
   const r = revNave(v);
-  const imps = r.impostores ?? [];
-  const ganan = v.jugadores.map(j => j.id).filter(id => imps.includes(id) === (r.fin === "impostores"));
+  const ganan = ganadores(v, r);
   const d = desenlaceImpostor(v);
   const tam = modo === "tv" ? (ganan.length > 5 ? "6em" : "7.5em") : "3.6em";
   return (
-    <section className={`nv-fin ${modo} ` + (r.fin === "impostores" ? "rojo" : "salva")} aria-label="Final de la partida">
-      <span className="nv-fin-arte" style={{ "--arte": arteNave(r.fin === "impostores" ? "nave-ganan-impostores" : "nave-ganan-civiles") } as CSSProperties} aria-hidden="true" />
+    <section className={`nv-fin ${modo} ` + (r.fin === "bufon" ? "bufon" : r.fin === "impostores" ? "rojo" : "salva")} aria-label="Final de la partida">
+      {r.fin === "bufon" ? <span className="nv-fin-arte bufon" aria-hidden="true"><i>🃏</i></span>
+        : <span className="nv-fin-arte" style={{ "--arte": arteNave(r.fin === "impostores" ? "nave-ganan-impostores" : "nave-ganan-civiles") } as CSSProperties} aria-hidden="true" />}
       <span className="nv-fin-t dsp ol">{d.titular}</span>
       <ul className="nv-fin-ganan" aria-label="Ganadores">
         {ganan.map(id => <li key={id}><Burbuja p={persona(v, miembros, id)} tamano={tam} conNombre seleccionada={id === yo} /></li>)}
@@ -213,7 +218,7 @@ export function CastigosNave({ v, miembros, modo, yo }: { v: Publico; miembros: 
   if (!castigos.length) return null;
   return (
         <div className="nv-castigos">
-          <span className="nv-castigos-t dsp">Castigo para {r.fin === "impostores" ? "los civiles" : imps.length > 1 ? "los impostores" : "el impostor"}</span>
+          <span className="nv-castigos-t dsp">Castigo para {r.bufon ? (r.fin === "bufon" ? "todos menos el Bufón" : "los que perdieron") : r.fin === "impostores" ? "los civiles" : imps.length > 1 ? "los impostores" : "el impostor"}</span>
           <ul>
             {castigos.map(([id, { texto, trago, doble, anulado, de }]) => {
               const p = persona(v, miembros, id);
@@ -249,10 +254,11 @@ function ExpulsionEspacio({ v, miembros, modo }: { v: Publico; miembros: Miembro
   const varios = (v.impostor?.total ?? 1) > 1;
   // Partes de la frase: la palabra «impostor» va en rojo cuando sí lo era.
   const partes: { t: string; rojo?: boolean }[] = !p ? [{ t: "Nadie salió de la nave." }]
+    : r.fin === "bufon" ? [{ t: `${p.nombre} era el ` }, { t: "Bufón", rojo: true }, { t: "." }]
     : r.secreto ? [{ t: `${p.nombre} salió de la nave.` }]
     : [{ t: `${p.nombre} ${r.eraImpostor ? "era" : "no era"} ${varios ? "un" : "el"} ` }, { t: "impostor", rojo: !!r.eraImpostor }, { t: "." }];
   const frase = partes.map(x => x.t).join("");
-  const quedan = !p || r.secreto || r.quedan == null ? null : r.quedan === 1 ? "Queda 1 impostor." : `Quedan ${r.quedan} impostores.`;
+  const quedan = !p || r.secreto || r.fin === "bufon" || r.quedan == null ? null : r.quedan === 1 ? "Queda 1 impostor." : `Quedan ${r.quedan} impostores.`;
   const caja = useRef<HTMLDivElement>(null);
   const linea1 = useRef<HTMLSpanElement>(null), linea2 = useRef<HTMLSpanElement>(null);
   // Avance real de la figura (lo manda la escena 3D en cada cuadro). Si no llega en 2.6 s, las letras van por tiempo.
@@ -305,11 +311,11 @@ function ExpulsionEspacio({ v, miembros, modo }: { v: Publico; miembros: Miembro
 export function VictoriaNave({ v, miembros, modo, alSaltar }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular"; alSaltar?: () => void }) {
   const r = revNave(v);
   const imps = r.impostores ?? [];
-  const ganan = v.jugadores.map(j => j.id).filter(id => imps.includes(id) === (r.fin === "impostores"));
+  const ganan = ganadores(v, r);
   const rojo = r.fin === "impostores";
-  const quien = rojo ? (imps.length > 1 ? "de los impostores" : "del impostor") : "de los civiles";
+  const quien = r.fin === "bufon" ? "del Bufón" : rojo ? (imps.length > 1 ? "de los impostores" : "del impostor") : "de los civiles";
   const capa = (
-    <div className={`nv-vic ${modo}` + (rojo ? " rojo" : "")} role="status" aria-live="assertive" aria-label={`Victoria ${quien}`} onClick={alSaltar}>
+    <div className={`nv-vic ${modo}` + (r.fin === "bufon" ? " bufon" : rojo ? " rojo" : "")} role="status" aria-live="assertive" aria-label={`Victoria ${quien}`} onClick={alSaltar}>
       <div className="nv-xe-cielo" aria-hidden="true"><b /><b /></div>
       <div className="nv-vic-t">
         <b className="dsp">Victoria</b>

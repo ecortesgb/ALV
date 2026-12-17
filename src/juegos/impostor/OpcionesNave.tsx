@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as P
 import { srcArte } from "../../pantallas/TarjetasConfig";
 import { ArteCategoria, categoriasNave } from "./papelNave";
 import { arteNave } from "./nave";
+import { MIN_BUFON } from "../../engine/partida";
 import "./opcionesNave.css";
 
 /** Color propio de cada categoría (fondo de su tarjeta y brillo de la del centro). */
@@ -26,6 +27,7 @@ export interface OpcionesNaveProps {
   pista: boolean; alPista: (v: boolean) => void;
   castigo: boolean; alCastigo: (v: boolean) => void;
   adivina: boolean; alAdivina: (v: boolean) => void;
+  bufon: boolean; alBufon: (v: boolean) => void;
 }
 
 export function OpcionesNave(p: OpcionesNaveProps) {
@@ -47,6 +49,8 @@ export function OpcionesNave(p: OpcionesNaveProps) {
           detalle={p.pista ? "Ve una palabra que ayuda poquito" : "Solo ve la categoría"} />
         <Interruptor icono="🎯" titulo="Última oportunidad" valor={p.adivina} alCambiar={p.alAdivina}
           detalle={p.adivina ? "El atrapado gana si adivina la palabra" : "Atraparlo lo termina"} />
+        <Interruptor icono="🃏" titulo="El Bufón" valor={p.bufon && p.jugadores >= MIN_BUFON} alCambiar={p.alBufon} apagado={p.jugadores < MIN_BUFON}
+          detalle={p.jugadores < MIN_BUFON ? `Desde ${MIN_BUFON} jugadores` : p.bufon ? "Alguien gana si lo votan" : "Sin Bufón"} />
         <Interruptor icono={p.drunk ? "🍹" : "😬"} titulo="Castigo al que pierde" valor={p.castigo} alCambiar={p.alCastigo}
           detalle={p.castigo ? (p.drunk ? "Un trago de lo que tengas (el agua cuenta)" : "Un castigo leve del mazo") : "Solo puntos"} />
       </section>
@@ -154,9 +158,9 @@ function RuedaCategorias({ adulto, tema, alTema }: { adulto: boolean; tema: stri
 }
 
 /** Una regla: icono, título, qué significa lo elegido y un interruptor. */
-function Interruptor({ icono, titulo, valor, alCambiar, detalle }: { icono: string; titulo: string; valor: boolean; alCambiar: (v: boolean) => void; detalle: string }) {
+function Interruptor({ icono, titulo, valor, alCambiar, detalle, apagado }: { icono: string; titulo: string; valor: boolean; alCambiar: (v: boolean) => void; detalle: string; apagado?: boolean }) {
   return (
-    <button type="button" role="switch" aria-checked={valor} className={"on-regla" + (valor ? " si" : "")} onClick={() => alCambiar(!valor)}>
+    <button type="button" role="switch" aria-checked={valor} className={"on-regla" + (valor ? " si" : "")} disabled={apagado} onClick={() => alCambiar(!valor)}>
       <span className="on-regla-ico" aria-hidden="true">{icono}</span>
       <span className="on-regla-txt"><b className="dsp">{titulo}</b><small>{detalle}</small></span>
       <span className="on-sw" aria-hidden="true"><i /></span>

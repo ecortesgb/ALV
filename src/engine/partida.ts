@@ -404,6 +404,12 @@ export type EtapaImpostor = "papeles" | "pistas" | "votar";
 export const etapaImpostor = (e: EstadoPartida): EtapaImpostor => e.naveEtapa === "papeles" ? "papeles" : (ordenVuelta(e).some(j => !(j in (e.pistas ?? {}))) ? "pistas" : "votar");
 const siguienteEnHablar = (e: EstadoPartida, pistas: Record<string, string>) => ordenVuelta(e).find(j => !(j in pistas));
 const esImpostor = (e: EstadoPartida, j: string) => (e.privado[j] as { rol?: string } | undefined)?.rol === "impostor";
+const esBufon = (e: EstadoPartida, j: string) => (e.privado[j] as { rol?: string } | undefined)?.rol === "bufon";
+/** Con menos jugadores no hay sitio para el Bufón. */
+export const MIN_BUFON = 4;
+type Fin = "civiles" | "impostores" | "bufon";
+/** ¿`j` es del bando que ganó? El Bufón va solo: ni es civil ni impostor a la hora de cobrar. */
+const gana = (e: EstadoPartida, j: string, fin: Fin) => fin === "bufon" ? esBufon(e, j) : !esBufon(e, j) && (fin === "impostores") === esImpostor(e, j);
 
 /** Palabras que pueden salir de un tema: las de siempre y, con más Temperatura, las de ese nivel y los de abajo. */
 export function palabrasDeTema(t: TemaImpostor, temperatura: number): string[] {
@@ -434,13 +440,15 @@ const impostorEliminacion: Mecanica = {
       const tema = temaElegido(e, c, azar);
       const palabra = azar.elegir(palabrasDeTema(tema, e.cfg.ejes?.temperatura ?? 1));
       const cuantos = Math.min(Math.max(1, Math.floor(e.cfg.impostor?.cantidad ?? 1)), maxImpostores(ids(e).length));
-      const impostores = azar.mezclar(ids(e)).slice(0, cuantos);
+      const revueltos = azar.mezclar(ids(e)), impostores = revueltos.slice(0, cuantos);
+      // El Bufón sale del mismo sorteo: es el siguiente de la fila, así que con o sin él los impostores son los mismos.
+      const bufon = e.cfg.impostor?.bufon && revueltos.length >= MIN_BUFON ? revueltos[cuantos] : undefined;
       privado = {};
       for (const j of ids(e)) {
         const pista = e.cfg.impostor?.pista ? tema.pistas?.[palabra] : undefined;
         privado[j] = impostores.includes(j)
           ? { rol: "impostor", tema: tema.nombre, companeros: impostores.filter(x => x !== j), ...(pista ? { pista } : {}) }
-          : { rol: "civil", tema: tema.nombre, palabra };
+          : { rol: j === bufon ? "bufon" : "civil", tema: tema.nombre, palabra };
       }
       carta = { id: `tema-${tema.id}`, texto: tema.nombre };
     }
@@ -469,7 +477,8 @@ const impostorEliminacion: Mecanica = {
     const siguen = ids(e).filter(j => !eliminados.includes(j));
     const impostoresVivos = siguen.filter(j => esImpostor(e, j)).length;
     const civilesVivos = siguen.length - impostoresVivos;
-    const fin = impostoresVivos === 0 ? "civiles" : impostoresVivos >= civilesVivos || e.ronda >= e.totalRondas ? "impostores" : null;
+    // Sacar al Bufón acaba la partida ahí mismo: gana él, pase lo que pase con los demás.
+    const fin: Fin | null = eliminado && esBufon(e, eliminado) ? "bufon" : impostoresVivos === 0 ? "civiles" : impostoresVivos >= civilesVivos || e.ronda >= e.totalRondas ? "impostores" : null;
     const puntos: Record<string, number> = {};
     for (const j of quedan) {
       const voto = e.respuestas[j] as string | undefined;
@@ -485,9 +494,9 @@ const impostorEliminacion: Mecanica = {
       if (opciones) return { puntos, eliminados, revelado: { votos, saltos, eliminado, empate: false, fin: null, eraImpostor: true, quedan: 0, adivina: { jugador: eliminado, opciones } } };
     }
     const premio = premioFinal(fin, nave);
-    if (fin) for (const j of ids(e)) if ((fin === "impostores") === esImpostor(e, j)) puntos[j] = (puntos[j] ?? 0) + premio;
-    const civil = ids(e).find(j => !esImpostor(e, j));
-    const final = fin ? { palabra: (e.privado[civil ?? ""] as { palabra?: string } | undefined)?.palabra ?? "", impostores: ids(e).filter(j => esImpostor(e, j)) } : {};
+    if (fin) for (const j of ids(e)) if (gana(e, j, fin)) puntos[j] = (puntos[j] ?? 0) + premio;
+    const bufon = ids(e).find(j => esBufon(e, j));
+    const final = fin ? { palabra: palabraSecreta(e), impostores: ids(e).filter(j => esImpostor(e, j)), ...(bufon ? { bufon } : {}) } : {};
     if (!nave) {
       return {
         puntos, eliminados,
@@ -508,7 +517,7 @@ const impostorEliminacion: Mecanica = {
   },
 };
 
-const premioFinal = (fin: "civiles" | "impostores" | null, nave: boolean) => (fin === "impostores" ? (nave ? 5 : 3) : (nave ? 3 : 2));
+const premioFinal = (fin: Fin | null, nave: boolean) => (fin === "civiles" || fin === null ? (nave ? 3 : 2) : (nave ? 5 : 3));
 const palabraSecreta = (e: EstadoPartida) => (e.privado[ids(e).find(j => !esImpostor(e, j)) ?? ""] as { palabra?: string } | undefined)?.palabra ?? "";
 
 /** La palabra y hasta 5 más de su categoría, revueltas con la semilla de la partida. null si la categoría no da para elegir. */
@@ -532,10 +541,11 @@ function resolverAdivina(e: EstadoPartida, c: Contenido, eleccion: string | null
   const pendiente = adivinaPendiente(e)!, palabra = palabraSecreta(e), acierto = eleccion === palabra;
   const fin = acierto ? "impostores" as const : "civiles" as const;
   const puntos = { ...e.puntos }, premio = premioFinal(fin, enNave(e));
-  for (const j of ids(e)) if (acierto === esImpostor(e, j) && !e.ausentes?.includes(j)) puntos[j] = (puntos[j] ?? 0) + premio;
+  for (const j of ids(e)) if (gana(e, j, fin) && !e.ausentes?.includes(j)) puntos[j] = (puntos[j] ?? 0) + premio;
   const castigos = e.cfg.impostor?.castigo ? castigosNave(e, c, fin) : undefined;
   const cerrado = {
     ...(e.revelado as object), fin, palabra, impostores: ids(e).filter(j => esImpostor(e, j)),
+    ...(ids(e).some(j => esBufon(e, j)) ? { bufon: ids(e).find(j => esBufon(e, j)) } : {}),
     adivina: { ...pendiente, ...(eleccion ? { eleccion } : {}), acierto }, ...(castigos ? { castigos } : {}),
   };
   const { revelado, duraderos } = dobleEnNave(e, cerrado);
@@ -554,10 +564,10 @@ const EN_PAPELES = new Set(["visto", "discutir", "comenzar", "terminar", "pausar
 /** Aldeanos, discusión del día: nadie vota; solo el anfitrión (o el tiempo) la cierra. */
 const EN_DISCUSION = new Set(["discutir", "saltar", "tiempo", "comenzar", "terminar", "pausar", "reanudar", "xp-reto", "pasar-control"]);
 
-/** Castigo de la nave: a cada civil si ganan los impostores, o a cada impostor si pierden. Con Drunk, cartas de trago
+/** Castigo de la nave: a todos los que no ganaron (el Bufón pierde con cualquiera de los dos bandos). Con Drunk, cartas de trago
  * (siempre «de lo que tengas»); sin Drunk, castigos leves. Sale con la semilla de la partida: se reconstruye igual. */
-function castigosNave(e: EstadoPartida, c: Contenido, fin: "civiles" | "impostores"): Record<string, CastigoNave> {
-  return castigosPara(e, c, ids(e).filter(j => esImpostor(e, j) === (fin === "civiles")));
+function castigosNave(e: EstadoPartida, c: Contenido, fin: Fin): Record<string, CastigoNave> {
+  return castigosPara(e, c, ids(e).filter(j => !gana(e, j, fin)));
 }
 
 /** Castigos para la lista de perdedores (La nave y Aldeanos): mismas cartas, mismo reparto con la semilla de la partida. */

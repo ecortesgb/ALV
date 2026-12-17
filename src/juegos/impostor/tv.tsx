@@ -10,7 +10,7 @@ import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { desenlaceImpostor, nombreDe, nombreJuego, ultimaOportunidad, type Publico } from "../general/texto";
 import { RelojTurno } from "../general/RelojTurno";
-import { ExpulsionNave, FinNave, TableroVotos, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion, UltimaOportunidad } from "./nave";
+import { ExpulsionNave, FinNave, TableroVotos, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion, UltimaOportunidad, ganadores } from "./nave";
 import { AnuncioDiscusion, useAnuncioDiscusion } from "./papelNave";
 import { MesaPalabras, PizarraVotos } from "./mesaNave";
 import "./impostor.css";
@@ -47,7 +47,7 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   }, [revelada, v.ronda]); // eslint-disable-line react-hooks/exhaustive-deps
   const figuras: EnEscena[] = enMesa.map(id => ({ ...enEscena(id, figura(id)), color: colorDe(id, ids)?.base, columna: ids.indexOf(id), foco: id === habla }));
   const momentos: { id: string; cual: Momento; n: number }[] = revelada
-    ? (r.fin ? enMesa.map(id => ({ id, n: v.ronda, cual: ((r.impostores ?? []).includes(id) === (r.fin === "impostores") ? "victoria" : "derrota") as Momento })) : [])
+    ? (r.fin ? enMesa.map(id => ({ id, n: v.ronda, cual: (ganadores(v, r).includes(id) ? "victoria" : "derrota") as Momento })) : [])
     : im.etapa === "votar" ? v.contestaron.map(id => ({ id, n: v.ronda, cual: "saludar" as Momento })) : [];
   const tema = v.carta?.texto ?? "";
   const faltan = im.etapa === "votar" ? v.esperados.filter(j => !v.contestaron.includes(j)).length : 0;

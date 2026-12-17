@@ -95,6 +95,13 @@ export function PapelNave({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alD
             {mio.pista && <span className="ns-l-det">Categoría: {mio.tema}</span>}
             <span className="ns-l-det chico">{comp.length ? `Con ${comp.map(id => nombreDe(v, id)).join(" y ")}` : "Eres el único. Que no te descubran."}</span>
           </>
+        ) : mio.rol === "bufon" ? (
+          <>
+            <span className="ns-l-kick">Eres el Bufón</span>
+            <b className="ns-l-pal" style={{ "--n": Math.max(5, ...(mio.palabra ?? "").split(/\s+/).map(x => x.length)) } as CSSProperties}>{mio.palabra}</b>
+            <span className="ns-l-det">Que te voten</span>
+            <span className="ns-l-det chico">Actúa raro sin que se note que es a propósito.</span>
+          </>
         ) : (
           <>
             <span className="ns-l-kick">Tu palabra</span>

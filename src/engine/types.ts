@@ -72,6 +72,8 @@ export interface OpcionesImpostor {
   /** El impostor en la nave (Elías, 24 nov): se puede saltar el voto, al final +5 a impostores o +3 a civiles y las opciones de abajo.
    * Sin esto, las reglas de v1.44 tal cual (partidas guardadas iguales). */
   nave?: boolean;
+  /** Solo con `nave` y 4 o más jugadores: el Bufón gana solo si lo votan; ocupa el lugar de un civil. */
+  bufon?: boolean;
   /** Solo con `nave`. «visibles»: se ve en vivo quién vota a quién; «secretos»: solo cuántos votos tuvo cada quien. */
   votos?: "visibles" | "secretos";
   /** Solo con `nave`. false: al expulsar no se dice si era impostor hasta que acaba la partida. */

@@ -148,6 +148,9 @@ export function desenlaceImpostor(v: Publico): { titular: string; detalle?: stri
   const palabra = r.palabra ? `La palabra era «${r.palabra}». ` : "";
   const quienes = lista((r.impostores ?? []).map(j => nombreDe(v, j)));
   const varios = (r.impostores ?? []).length > 1;
+  // El Bufón: lo sacaron y gana él solo.
+  const bufon = (r as { fin?: string; bufon?: string });
+  if (bufon.fin === "bufon" && bufon.bufon) return { titular: "¡Era el Bufón!", detalle: `${nombreDe(v, bufon.bufon)} los engañó a todos y gana. ${palabra}${varios ? "Los impostores eran" : "El impostor era"} ${quienes}.` };
   const atrapado = ultimaOportunidad(v);
   if (atrapado) return { titular: `¡Atraparon a ${nombreDe(v, atrapado.jugador)}!`, detalle: "Última oportunidad: si adivina la palabra, gana." };
   if ((r as { adivina?: { acierto?: boolean } }).adivina?.acierto) return { titular: "¡El impostor adivinó la palabra!", detalle: `${palabra}${varios ? "Los impostores eran" : "El impostor era"} ${quienes}.` };

@@ -12,7 +12,7 @@ import type { Miembro } from "../../servicios/enlace";
 import type { MiVista } from "../general/celular";
 import { desenlaceImpostor, nombreDe, ultimaOportunidad, type Publico } from "../general/texto";
 import { RelojTurno } from "../general/RelojTurno";
-import { CastigosNave, ExpulsionNave, FinNave, TableroVotos, UltimaOportunidad, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion } from "./nave";
+import { CastigosNave, ExpulsionNave, FinNave, TableroVotos, UltimaOportunidad, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion, gano } from "./nave";
 import { Posiciones } from "../general/Copas";
 import { AnuncioDiscusion, LectorHuella, useAnuncioDiscusion } from "./papelNave";
 import { HistorialPalabras, MesaPalabras, PizarraVotos } from "./mesaNave";
@@ -30,6 +30,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
   const sala = !!im.palabras;
   const anuncio = useAnuncioDiscusion(v);
   const soyImpostor = m.rol === "impostor";
+  const soyBufon = m.rol === "bufon";
   const fuera = im.eliminados.includes(yo);
   const vivos = ids.filter(id => !im.eliminados.includes(id));
   const clave = `${v.ronda}-${im.etapa}`;
@@ -63,9 +64,9 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
       : paso === "victoria" ? <VictoriaNave v={v} miembros={miembros} modo="celular" alSaltar={saltarVictoria} /> : null;
     const puntos = v.puntos[yo] ?? 0;
     if (rv.fin) {
-      const gano = (rv.fin === "impostores") === soyImpostor;
+      const gane = gano(rv, soyBufon ? "bufon" : soyImpostor ? "impostor" : "civil");
       const paginas: { id: string; titulo: string; cuerpo: JSX.Element }[] = [
-        { id: "res", titulo: "Resultado", cuerpo: <><FinNave v={v} miembros={miembros} modo="celular" yo={yo} sinCastigos /><p className={"nv-gane dsp" + (gano ? " si" : "")}>{gano ? "¡Ganaste!" : "Perdiste esta"} <small>· {puntos} {puntos === 1 ? "punto" : "puntos"}</small></p></> },
+        { id: "res", titulo: "Resultado", cuerpo: <><FinNave v={v} miembros={miembros} modo="celular" yo={yo} sinCastigos /><p className={"nv-gane dsp" + (gane ? " si" : "")}>{gane ? "¡Ganaste!" : "Perdiste esta"} <small>· {puntos} {puntos === 1 ? "punto" : "puntos"}</small></p></> },
       ];
       if (Object.keys(rv.castigos ?? {}).length) paginas.push({ id: "cas", titulo: "Castigo", cuerpo: <CastigosNave v={v} miembros={miembros} modo="celular" yo={yo} /> });
       paginas.push({ id: "pos", titulo: "Posiciones", cuerpo: <Posiciones v={v} miembros={miembros} /> });
@@ -149,7 +150,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
           <RelojTurno v={v} size="2.4em" />
           {hayVueltas && <button type="button" className="nm-ver-vueltas" onClick={() => setVerVueltas(true)}>📜 Vueltas</button>}
         </div>
-        {!votando && <HuellaPalabra imp={soyImpostor} palabra={m.palabra} tema={m.tema ?? v.carta?.texto ?? ""} pista={m.pista} comp={(m.companeros ?? []).map(c => nombreDe(v, c))} />}
+        {!votando && <HuellaPalabra imp={soyImpostor} bufon={soyBufon} palabra={m.palabra} tema={m.tema ?? v.carta?.texto ?? ""} pista={m.pista} comp={(m.companeros ?? []).map(c => nombreDe(v, c))} />}
         {votando ? <PizarraVotos v={v} miembros={miembros} yo={yo} sel={sel} alElegir={setSel} puedo={enVoto} miVoto={voto}
             alVotar={() => { if (sel) void votar(sel); }} />
           : <div className="nv-accion" style={varsColor(color(meToca ? yo : quien))}>{accion}</div>}
@@ -160,8 +161,8 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
   }
 
   // La figura festeja o se lamenta al revelar; sale de escena si la eliminaron.
-  const r = (v.revelado ?? {}) as { eliminado?: string | null; fin?: string | null; impostores?: string[] };
-  const gane = !!r.fin && (r.fin === "impostores") === soyImpostor;
+  const r = revNave(v);
+  const gane = gano(r, soyBufon ? "bufon" : soyImpostor ? "impostor" : "civil");
   const momento: Momento | null = v.fase !== "revelada" ? null : r.fin ? (gane ? "victoria" : "derrota") : r.eliminado === yo ? "derrota" : null;
   const cuadro = (
     <div className="im-yo" style={varsColor(color(yo))}>
@@ -277,7 +278,7 @@ function PaginasFin({ paginas }: { paginas: { id: string; titulo: string; cuerpo
 
 /** Tu palabra con el lector de huella, a la derecha de la mesa (Elías, 28 nov): mantén el dedo para verla y al soltar se
  *  tapa. Por fuera se ve igual para todos; el impostor ve su papel, la pista o la categoría. */
-function HuellaPalabra({ imp, palabra, tema, pista, comp }: { imp: boolean; palabra?: string; tema: string; pista?: string; comp: string[] }) {
+function HuellaPalabra({ imp, bufon, palabra, tema, pista, comp }: { imp: boolean; bufon?: boolean; palabra?: string; tema: string; pista?: string; comp: string[] }) {
   return (
     <div className="nm-huella">
       <LectorHuella etiqueta="Mantén el dedo para ver tu palabra" pide={["Tu palabra", "Suelta"]}>
@@ -291,6 +292,7 @@ function HuellaPalabra({ imp, palabra, tema, pista, comp }: { imp: boolean; pala
           <>
             <b className="ns-l-pal" style={{ "--n": Math.max(5, ...(palabra ?? "").split(/\s+/).map(x => x.length)) } as React.CSSProperties}>{palabra ?? "…"}</b>
             <span className="ns-l-det">Categoría: <b>{tema}</b></span>
+            {bufon && <span className="ns-l-det chico">Eres el Bufón: que te voten</span>}
           </>
         )}
       </LectorHuella>

@@ -64,6 +64,7 @@
 .D .on-regla { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 0; margin: 0; padding: 7px 10px 7px 8px;
   border: 0; border-radius: 14px; cursor: pointer; text-align: left; color: #fff; background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09);
   transition: background .2s, box-shadow .2s; }
+.D .on-regla:disabled { opacity: .55; cursor: default; }
 .D .on-regla.si { background: rgba(255, 194, 26, .08); box-shadow: inset 0 0 0 1px rgba(255, 194, 26, .3); }
 .D .on-regla-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 1.15em; background: rgba(46, 230, 214, .14); box-shadow: inset 0 0 0 1px rgba(46, 230, 214, .35); }
 .D .on-regla-txt { display: grid; gap: 1px; min-width: 0; }
@@ -76,7 +77,7 @@
 
 /* Pantalla ancha: las reglas ocupan toda la mitad derecha, con más aire. */
 .D.wide .on-izq { gap: 14px; }
-.D.wide .on-reglas-b { align-content: stretch; grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 8px; padding: 14px; }
+.D.wide .on-reglas-b { align-content: stretch; grid-template-rows: auto repeat(6, minmax(0, 1fr)); gap: 8px; padding: 14px; }
 .D.wide .on-regla { padding: 10px 14px 10px 12px; gap: 14px; grid-template-columns: 46px minmax(0, 1fr) auto; }
 .D.wide .on-regla-ico { width: 46px; height: 46px; font-size: 1.45em; border-radius: 13px; }
 .D.wide .on-regla-txt b { font-size: 1.15em; } .D.wide .on-regla-txt small { font-size: .78em; white-space: normal; }
