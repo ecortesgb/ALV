@@ -1,6 +1,9 @@
-/** ¿Se cayó el celular del anfitrión? Ahí corre la partida: si calla, todo se detiene hasta que vuelva (Elías, 17 dic). */
-export const anfitrionCaido = (anfitrion: string | undefined, vistos: ReadonlySet<string>, oyendo: readonly string[]) =>
-  !!anfitrion && vistos.has(anfitrion) && !oyendo.includes(anfitrion);
+/**
+ * ¿Se cayó el celular del anfitrión? Ahí corre la partida (Elías, 17 dic). `control`: quién la lleva según lo publicado; si ya es
+ * un relevo, quien acaba de recargar también lo sabe aunque nunca haya oído al anfitrión.
+ */
+export const anfitrionCaido = (anfitrion: string | undefined, vistos: ReadonlySet<string>, oyendo: readonly string[], control?: string) =>
+  !!anfitrion && !oyendo.includes(anfitrion) && (vistos.has(anfitrion) || (!!control && control !== anfitrion));
 
 /**
  * Celulares caídos en una sala en línea (Elías, 16 dic): cada celular late por el canal de la sala y el del anfitrión los oye

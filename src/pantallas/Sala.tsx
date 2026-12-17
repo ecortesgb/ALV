@@ -18,6 +18,7 @@ import { AvisoCuarto, FondoCuarto } from "./lobby/Cuarto";
 import { FondoEscenario } from "./Fondos";
 import { ComoJugar, tocaExplicar } from "../juegos/general/ComoJugar";
 import { anfitrionCaido, desconectados } from "../app/presencia";
+import { elegirRelevo } from "../app/relevo";
 import { conCartaTapada, manoRisa } from "../juegos/fisico/manoRisa";
 import { latidosEnSala } from "../servicios/difusion";
 import type { PresenciaPantalla } from "../servicios/tiempoReal";
@@ -170,7 +171,14 @@ export function Sala({ codigo }: { codigo: string }) {
   const [relevo, setRelevo] = useState(false);
   // «Seguir sin pantalla»: el anfitrión decide seguir con los celulares; su celular lleva la partida y avisa a los demás (estado «relevo»).
   const [sinTv, setSinTv] = useState(false);
-  const corroMotor = soyAnfitrion && (s.sala?.modo === "mesa" || relevo || sinTv);
+  // Los demás celulares: si calla el del anfitrión, ahí se detuvo la partida. Si este es el relevo que él nombró, la lleva.
+  const sinAnfitrion = !soyAnfitrion && !local && s.sala?.modo === "mesa" && !!v && anfitrionCaido(s.sala.anfitrionId, oidos, enSuCelular, v.control ?? undefined);
+  const suplente = s.miembros.find(m => m.relevo)?.id ?? null;
+  const llevo = sinAnfitrion && suplente === ses.uid && v.juegoId !== "copas";
+  const otroLleva = sinAnfitrion && !llevo && suplente && enSuCelular.includes(suplente) ? s.miembros.find(m => m.id === suplente)?.nombre : undefined;
+  /** Quien maneja la partida en este momento: el anfitrión o su relevo. */
+  const mando = soyAnfitrion || llevo;
+  const corroMotor = llevo || soyAnfitrion && (s.sala?.modo === "mesa" || relevo || sinTv);
   useMotor(s.sala, s.partida, corroMotor, s.tic, () => void refrescarSesion());
   useDespierta(corroMotor && !!v);
   // Con pantalla (modo tv) la partida solo avanza si la Pantalla está. Sin ella, el celular no deja contestar ni avanzar.
@@ -184,10 +192,22 @@ export function Sala({ codigo }: { codigo: string }) {
   useCuentaAtras(hayReloj ? Math.ceil(quedanS) : null, hayReloj && !conPantalla);
   useAvisoDeTurno(v?.turnoDe, ses.uid, !compartido && !!v);
   // Anfitrión: avisa al instante si se cayó el celular de alguien a quien se espera (no hace falta que venza la espera).
-  const sinConexion = soyAnfitrion && !local && v?.fase === "contestando" && !v.pausada
-    ? desconectados({ candidatos: v.esperados.filter(j => !v.contestaron.includes(j)), vistos: oidos, oyendo: enSuCelular, excluir: [s.sala?.anfitrionId ?? "", ...aquiJuegan] }) : [];
-  // Los demás celulares: si calla el del anfitrión, ahí se detuvo la partida.
-  const sinAnfitrion = !soyAnfitrion && !local && s.sala?.modo === "mesa" && !!v && anfitrionCaido(s.sala.anfitrionId, oidos, enSuCelular);
+  const sinConexion = mando && !local && v?.fase === "contestando" && !v.pausada
+    ? desconectados({ candidatos: v.esperados.filter(j => !v.contestaron.includes(j)), vistos: oidos, oyendo: enSuCelular, excluir: [ses.uid, ...aquiJuegan] }) : [];
+  // Relevo del anfitrión (Elías, 17 dic): mientras juega, su celular nombra a alguien conectado para que lleve la partida si se cae.
+  const pidRelevo = v && v.juegoId !== "copas" ? s.partida?.id ?? "" : "";
+  const nombrar = soyAnfitrion && !local && s.sala?.modo === "mesa" && v && pidRelevo
+    ? elegirRelevo({ jugadores: v.jugadores.map(j => j.id), anfitrion: ses.uid, oyendo: enSuCelular, excluir: aquiJuegan, actual: suplente }) : null;
+  useEffect(() => {
+    if (!nombrar || !s.sala) return;
+    void enlace.nombrarRelevo(s.sala, nombrar).then(ok => { if (ok) void control(pidRelevo, "relevo", { jugador: nombrar }); });
+  }, [nombrar, pidRelevo]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Al notar la caída se vuelve a leer la sala, por si se perdió el aviso de quién es el relevo.
+  useEffect(() => { if (sinAnfitrion) s.refrescar(); }, [sinAnfitrion]); // eslint-disable-line react-hooks/exhaustive-deps
+  // El relevo toma el control al caerse el anfitrión; el anfitrión lo recupera al volver.
+  useEffect(() => { if (llevo && pidRelevo) void control(pidRelevo, "pasar-control", { jugador: ses.uid }); }, [llevo, pidRelevo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const loTieneOtro = soyAnfitrion && !local && !!v?.control && v.control !== ses.uid;
+  useEffect(() => { if (loTieneOtro && pidRelevo) void control(pidRelevo, "pasar-control", { jugador: ses.uid }); }, [loTieneOtro, pidRelevo]); // eslint-disable-line react-hooks/exhaustive-deps
   // Juegos de risa en un solo teléfono: rondas en las que quien tenía la carta tapada ya lo regresó.
   const [turnoRisaListo, setTurnoRisaListo] = useState("");
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
@@ -252,8 +272,8 @@ export function Sala({ codigo }: { codigo: string }) {
     const naveSala = !!v.impostor?.palabras;
     // Menú de la partida en las pantallas sin barra del anfitrión (pasar el teléfono, papeles) y para quien no es
     // anfitrión: así nadie se queda atorado sin poder pausar o salir (Elías, 27 nov).
-    const menu = v.juegoId === "copas" ? undefined : soyAnfitrion
-      ? <MenuPartida pausada={!!v.pausada} alPausar={() => void control(pid, v.pausada ? "reanudar" : "pausar")} alTerminar={() => void terminarPartida()} alSalir={() => void salir()} salirTxt={local ? "Terminar sesión" : "Cerrar sala"} />
+    const menu = v.juegoId === "copas" ? undefined : mando
+      ? <MenuPartida pausada={!!v.pausada} alPausar={() => void control(pid, v.pausada ? "reanudar" : "pausar")} alTerminar={() => void terminarPartida()} alSalir={() => void salir()} salirTxt={local ? "Terminar sesión" : soyAnfitrion ? "Cerrar sala" : "Salir de la sala"} />
       : <MenuPartida alSalir={() => void salir()} salirTxt="Salir de la sala" />;
     // Local: «¡A discutir!» se ve antes de pasar el teléfono al primer turno.
     if (compartido && naveSala && anuncioNave) return <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}><AnuncioDiscusion modo="celular" /></Marco>;
@@ -273,8 +293,8 @@ export function Sala({ codigo }: { codigo: string }) {
     const risaEn = compartido ? manoRisa(v, { enAparato, anfitrion: anf, turnoListo: turnoRisaListo === claveRisa }) : undefined;
     const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
-    if ((compartido || (naveSala && !(conPantalla && !soyAnfitrion))) && tocaExplicar(v) && cargaVista !== idPartida) {
-      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (soyAnfitrion) void control(idPartida, "comenzar"); }} /></Marco>;
+    if ((compartido || (naveSala && !(conPantalla && !mando))) && tocaExplicar(v) && cargaVista !== idPartida) {
+      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
     }
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);
@@ -291,7 +311,7 @@ export function Sala({ codigo }: { codigo: string }) {
           <div className="pt-caja">
             <PapelNave v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
-              soyAnfitrion={soyAnfitrion && (!compartido || quien === anf)} alDiscutir={() => void control(idPartida, "discutir")} />
+              soyAnfitrion={mando && (!compartido || quien === anf)} alDiscutir={() => void control(idPartida, "discutir")} />
           </div>
         </Marco>
       );
@@ -306,7 +326,7 @@ export function Sala({ codigo }: { codigo: string }) {
           <div className="pt-caja">
             <PapelAldeano v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
-              soyAnfitrion={soyAnfitrion && (!compartido || quien === anf)} alNoche={() => void control(idPartida, "discutir")} />
+              soyAnfitrion={mando && (!compartido || quien === anf)} alNoche={() => void control(idPartida, "discutir")} />
           </div>
         </Marco>
       );
@@ -349,7 +369,7 @@ export function Sala({ codigo }: { codigo: string }) {
     const figDe = (id: string) => s.miembros.find(x => x.id === id)?.figura ?? null;
     const ico = (n: string) => `${import.meta.env.BASE_URL}arte/ui/${n}.webp`;
     return (
-      <Marco clase={"az pt" + (!copas && v.escenario ? " pt-esc" : "")} fondo={!copas && v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />} fijo={soyAnfitrion && !copas ? (
+      <Marco clase={"az pt" + (!copas && v.escenario ? " pt-esc" : "")} fondo={!copas && v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />} fijo={mando && !copas ? (
         // Herramientas del anfitrión (Elías, 28 nov): ya no son una barra fija que tapa el juego; un botón abajo a la
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
@@ -365,14 +385,14 @@ export function Sala({ codigo }: { codigo: string }) {
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
             <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
             <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img decoding="async" src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>
-            {!local && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
+            {soyAnfitrion && !local && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
             {/* Terminar y salir solo en el celular del anfitrión (Elías, 24 nov): ya no van abajo del juego para todos. */}
             <button type="button" className="pt-hb" onClick={() => void terminarPartida()}><b className="pt-hb-txt">⏹</b><small>Terminar</small></button>
-            <button type="button" className="pt-hb peligro" onClick={() => void salir()}><b className="pt-hb-txt">✕</b><small>{local ? "Cerrar" : "Cerrar sala"}</small></button>
+            <button type="button" className="pt-hb peligro" onClick={() => void salir()}><b className="pt-hb-txt">✕</b><small>{local ? "Cerrar" : soyAnfitrion ? "Cerrar sala" : "Salir"}</small></button>
           </HerramientasAnfitrion>
         </nav>
       ) : menu}>
-        <div className={"pt-caja" + (soyAnfitrion && !copas ? " con-barra" : "")}>
+        <div className={"pt-caja" + (mando && !copas ? " con-barra" : "")}>
           <AccionesALaVista clave={`${v.ronda}-${v.fase}-${v.carta?.id ?? ""}`} />
           <header className="pt-top">
             <div className="lb-banner pt-banner">
@@ -390,10 +410,10 @@ export function Sala({ codigo }: { codigo: string }) {
               <span className="fj-datos"><span>🏆 <b>{v.puntos[yo] ?? 0}</b></span>{m && <span>🏅 <b>{m.lugar}.º</b></span>}{cartas > 0 && <span>⚡ <b>{cartas}</b></span>}</span>
             </FichaJugador>;
           })()}
-          {sinAnfitrion && !copas && <AnfitrionCaido nombre={s.miembros.find(m => m.id === sala.anfitrionId)?.nombre ?? "el anfitrión"} />}
-          {!soyAnfitrion && !sinPantalla && !sinAnfitrion && <EsperandoA v={v} vencida={esperaVencida} yo={yo} />}
+          {sinAnfitrion && !copas && <AnfitrionCaido nombre={s.miembros.find(m => m.id === sala.anfitrionId)?.nombre ?? "el anfitrión"} relevo={otroLleva} soyYo={llevo} />}
+          {!mando && !sinPantalla && (!sinAnfitrion || otroLleva) && <EsperandoA v={v} vencida={esperaVencida} yo={yo} />}
           {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez o sigue con los celulares." : "Lo que ya enviaste se conserva. El anfitrión puede seguir sin pantalla."}</p>{soyAnfitrion && <div className="pt-fila"><button type="button" className="lb-listo" onClick={() => setSinTv(true)}>Seguir sin pantalla</button></div>}</div>}
-          {soyAnfitrion && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
+          {mando && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
             <div className="pt-aviso" role="alert">
               <b>{sinConexion.length > 0 ? `Se desconectó: ${sinConexion.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}` : `Falta contestar: ${v.esperados.filter(j => !v.contestaron.includes(j)).map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}`}</b>
               {sinConexion.length > 0 && <p>Su celular dejó de responder. Espera a que vuelva o sigue sin quien falta.</p>}
@@ -406,7 +426,7 @@ export function Sala({ codigo }: { codigo: string }) {
           {v.fase === "revelada" && v.ausentes?.includes(yo) && <div className="pt-aviso" role="status"><b>La ronda se cerró sin tu respuesta</b><p>No sumaste puntos en esta ronda. Sigues en la partida y juegas la siguiente.</p></div>}
           {/* Mesa (Elías, 24 nov): en celulares, todos a los lados con sus puntos y reacciones; tu herramienta al centro. */}
           {(() => {
-            const juego = estoy ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}><HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !soyAnfitrion)} alComenzar={soyAnfitrion ? () => void control(pid, "comenzar") : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} /></div>
+            const juego = estoy ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}><HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} /></div>
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
             return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;

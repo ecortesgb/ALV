@@ -40,7 +40,7 @@ const devueltos = new Set<string>();
  * `alTerminar` avisa una vez por partida (para refrescar la XP).
  */
 export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo: boolean, tic: number, alTerminar?: () => void) {
-  const ref = useRef<{ id: string; publicada: number; reloj: { clave: string; fin: number } | null; espera: { clave: string; fin: number } | null; turno?: { clave: string; fin: number; extra?: number; total?: number } | null; pausaDesde?: number; cerrada: boolean; suspenso?: ReturnType<typeof setTimeout>; tiempo?: ReturnType<typeof setTimeout>; bot?: ReturnType<typeof setTimeout> }>({ id: "", publicada: 0, reloj: null, espera: null, cerrada: false });
+  const ref = useRef<{ id: string; publicada: number; reloj: { clave: string; fin: number } | null; espera: { clave: string; fin: number } | null; turno?: { clave: string; fin: number; extra?: number; total?: number } | null; pausaDesde?: number; cerrada: boolean; suspenso?: ReturnType<typeof setTimeout>; tiempo?: ReturnType<typeof setTimeout>; bot?: ReturnType<typeof setTimeout>; control?: string | null }>({ id: "", publicada: 0, reloj: null, espera: null, cerrada: false });
   const ocupado = useRef(false), repetir = useRef(false);
   useEffect(() => {
     if (!activo || !sala || !partida || partida.terminada) return;
@@ -57,6 +57,9 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         // Comodín de la colección que el motor no aceptó (llegó tarde, ya no era su turno…): el servidor lo devuelve una vez.
         for (const f of filas) if (f.tipo === "comodin" && !e.accionesVistas.includes(f.id) && !devueltos.has(f.id)) { devueltos.add(f.id); void enlace.devolverComodin(f.id); }
         const { claveReloj, conReloj, listos, hayEspera, claveEspera, claveTurno } = relojLogico(e);
+        // Relevo del anfitrión: al cambiar quién lleva la partida, sus relojes empiezan de nuevo (los de este aparato pueden ser viejos).
+        if (yo.control !== undefined && yo.control !== (e.control ?? null)) { yo.reloj = null; yo.turno = null; yo.espera = null; yo.pausaDesde = undefined; }
+        yo.control = e.control ?? null;
         // Pausa: los relojes se congelan. Al reanudar, su fin se recorre lo que duró la pausa (antes el turno empezaba de cero
         // y el reloj de la ronda seguía corriendo; auditoría 27 nov).
         if (e.pausada) yo.pausaDesde ??= Date.now();

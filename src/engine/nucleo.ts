@@ -210,6 +210,13 @@ export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
   return null;
 }
 
+/**
+ * Relevo del anfitrión (Elías, 17 dic): el celular del anfitrión nombra por adelantado a quien lleva la partida si el suyo se
+ * cae. Viaja como fila `control` y solo cuenta si la mandó el anfitrión; no cambia la partida ni su versión.
+ */
+export const relevoNombrado = (f: FilaAccion, anfitrion: string): string | null =>
+  f.tipo === "control" && f.jugador === anfitrion && f.datos.que === "relevo" && typeof f.datos.jugador === "string" ? f.datos.jugador : null;
+
 /** Reconstruye la partida con su arranque y sus acciones en orden. Sin arranque válido devuelve null. */
 export function reconstruir(filas: FilaAccion[], anfitrion: string): EstadoPartida | null {
   const a = filas.find(f => f.tipo === "control" && f.jugador === anfitrion && f.datos.que === "arranque");
@@ -218,9 +225,11 @@ export function reconstruir(filas: FilaAccion[], anfitrion: string): EstadoParti
   const def = JUEGOS.find(j => j.id === d.juego);
   if (!def?.motor || typeof d.semilla !== "number" || !Array.isArray(d.cfg?.jugadores)) return null;
   let e: EstadoPartida = { ...crearPartida(def, d.cfg, d.semilla, CONTENIDO, d.rondas), control: anfitrion };
+  let relevo = anfitrion;
   for (const f of filas) {
     if (f === a) continue;
-    const acc = aAccion(f, [anfitrion, e.control ?? anfitrion]);
+    relevo = relevoNombrado(f, anfitrion) ?? relevo;
+    const acc = aAccion(f, [anfitrion, relevo, e.control ?? anfitrion]);
     if (acc) e = aplicar(e, acc, CONTENIDO);
   }
   return e;

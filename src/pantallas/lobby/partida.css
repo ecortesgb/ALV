@@ -150,5 +150,7 @@
 .D .es-espera b { color: var(--yel, #ffe14a); }
 .D .es-espera.caido { background: rgba(120, 18, 36, .92); border-color: #ff8a9a; }
 .D .es-espera.tv { position: fixed; left: 50%; width: max-content; bottom: 4vh; transform: translateX(-50%); z-index: 5; max-width: 80vw; font-size: clamp(20px, 3.4vh, 36px); padding: 1vh 2.4vh; }
+/* TV con los controles de respaldo abajo a la derecha: el aviso se corre para no encimarse. */
+.D .es-espera.tv:has(~ .a-tv-respaldo) { left: 34%; max-width: 60vw; }
 /* Un solo teléfono, juegos de risa: quien tenía la carta tapada regresa el teléfono. */
 .D .pt-turno-listo { display: block; width: min(100%, 360px); margin: 0 auto; }

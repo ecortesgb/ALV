@@ -16,6 +16,8 @@ export interface SalaV { id: string; codigo: string; modo: ModoSala; anfitrionId
 export type Gesto = "saludar" | "bailar";
 export const GESTOS: readonly Gesto[] = ["saludar", "bailar"];
 export interface Miembro { id: string; nombre: string; figura: FiguraV2 | null; anfitrion: boolean; listo: boolean;
+  /** A quien el anfitrión nombró para llevar la partida si se cae su celular (067). */
+  relevo?: boolean;
   /** Último gesto y su contador: cuando sube el contador, la figura lo hace. */
   gesto?: string | null; gestoN?: number;
   /** Jugador de prueba (Local): contesta solo, sin cuenta. */
@@ -73,6 +75,8 @@ export interface Enlace {
   expulsar(sala: SalaV, jugador: string): Promise<boolean>;
   /** El anfitrión marca «listo» a otro jugador (038). */
   listoDe(sala: SalaV, jugador: string, listo: boolean): Promise<boolean>;
+  /** El anfitrión nombra a quien lleva la partida si se cae su celular (067). false si no se pudo (o falta la función). */
+  nombrarRelevo(sala: SalaV, jugador: string): Promise<boolean>;
 }
 
 const CODIGO = /^[A-Z0-9]{6}$/;
@@ -116,7 +120,7 @@ const nube: Enlace = {
   },
   async miembros(sala) {
     try {
-      const ev = await cliente!.from("eventos").select("anfitrion, cerrado").eq("id", sala.id).maybeSingle();
+      const ev = await cliente!.from("eventos").select("anfitrion, coanfitrion, cerrado").eq("id", sala.id).maybeSingle();
       if (ev.error) return [];
       if (!ev.data || ev.data.cerrado) return null;
       const m = await cliente!.from("miembros_evento").select("jugador, unido, listo, gesto, gesto_n").eq("evento", sala.id).order("unido");
@@ -131,6 +135,7 @@ const nube: Enlace = {
       return (m.data ?? []).map(x => ({
         id: x.jugador as string, nombre: nombre.get(x.jugador as string) ?? "Jugador", figura: figura.get(x.jugador as string) ?? null,
         anfitrion: x.jugador === ev.data!.anfitrion, listo: !!x.listo,
+        ...(x.jugador === ev.data!.coanfitrion ? { relevo: true } : {}),
         gesto: (x.gesto as string | null) ?? null, gestoN: Number(x.gesto_n ?? 0),
       }));
     } catch (e) { log("miembros", e); return []; }
@@ -245,6 +250,13 @@ const nube: Enlace = {
   async listoDe(sala, jugador, listo) {
     try { const r = await cliente!.rpc("marcar_listo_de", { p_evento: sala.id, p_jugador: jugador, p_listo: listo }); if (r.error) log("listoDe", r.error); return !r.error; } catch (e) { log("listoDe", e); return false; }
   },
+  async nombrarRelevo(sala, jugador) {
+    try {
+      const { error } = await cliente!.rpc("nombrar_relevo", { p_evento: sala.id, p_jugador: jugador });
+      if (error && !esFalta(error)) log("nombrarRelevo", error);
+      return !error;
+    } catch (e) { log("nombrarRelevo", e); return false; }
+  },
 };
 
 // ---------- Respaldo local (sin servidor): la sala vive en este navegador ----------
@@ -257,7 +269,7 @@ export interface MiembroLocal { id: string; nombre: string; listo: boolean; gest
   /** Jugador de prueba: contesta solo (lo maneja el motor de la sala, `engine/bot.ts`). */
   bot?: boolean }
 /** `nube`: la sala espejo de la nube (053) donde están las cuentas, para que el servidor les dé sus puntos. */
-interface SalaLocal { sala: SalaV; cerrada: boolean; miembros: MiembroLocal[]; partidas: PartidaLocal[]; nube?: Espejo | null }
+interface SalaLocal { sala: SalaV; cerrada: boolean; miembros: MiembroLocal[]; partidas: PartidaLocal[]; nube?: Espejo | null; relevo?: string }
 /** Quién soy en el respaldo local: lo fija la sesión de demostración. */
 export const yoLocal = { id: "", nombre: "" };
 const azarCodigo = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -315,7 +327,7 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
     async miembros(sala) {
       const s = leer()[sala.codigo];
       if (!s || s.cerrada) return null;
-      return s.miembros.map(m => ({ id: m.id, nombre: m.nombre, listo: m.listo, gesto: m.gesto, gestoN: m.gestoN, figura: m.figura ?? null, anfitrion: m.id === s.sala.anfitrionId, ...(m.bot ? { bot: true } : {}) }));
+      return s.miembros.map(m => ({ id: m.id, nombre: m.nombre, listo: m.listo, gesto: m.gesto, gestoN: m.gestoN, figura: m.figura ?? null, anfitrion: m.id === s.sala.anfitrionId, ...(m.bot ? { bot: true } : {}), ...(m.id === s.relevo ? { relevo: true } : {}) }));
     },
     async marcarListo(sala, listo) { const yo = quien(); cambiar(t => { const m = t[sala.codigo]?.miembros.find(x => x.id === yo.id); if (m) m.listo = listo; }); },
     async gesto(sala, g) { const yo = quien(); cambiar(t => { const m = t[sala.codigo]?.miembros.find(x => x.id === yo.id); if (m && GESTOS.includes(g)) { m.gesto = g; m.gestoN = (m.gestoN ?? 0) + 1; } }); },
@@ -336,7 +348,7 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
       let ok = false;
       cambiar(t => {
         const x = porPartida(t, partida); if (!x || x.p.terminada) return; ok = true;
-        const jugador = tipo === "control" ? x.s.sala.anfitrionId : quien().id;
+        const jugador = tipo === "control" && quien().id !== x.s.relevo ? x.s.sala.anfitrionId : quien().id;
         if (!x.p.acciones.some(a => a.id === id)) x.p.acciones.push({ id, jugador, tipo, datos, creada: new Date().toISOString() });
       });
       return ok;
@@ -378,6 +390,12 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
       let ok = false;
       const yo = quien();
       cambiar(t => { const s = t[sala.codigo]; const m = s?.miembros.find(x => x.id === jugador); if (s && m && s.sala.anfitrionId === yo.id) { m.listo = listo; ok = true; } });
+      return ok;
+    },
+    async nombrarRelevo(sala, jugador) {
+      let ok = false;
+      const yo = quien();
+      cambiar(t => { const s = t[sala.codigo]; if (s && s.sala.anfitrionId === yo.id && jugador !== yo.id && s.miembros.some(m => m.id === jugador)) { s.relevo = jugador; ok = true; } });
       return ok;
     },
   };
@@ -557,6 +575,7 @@ export const enlace: Enlace = {
     return ok;
   },
   listoDe: (sala, j, l) => porSala(sala).listoDe(sala, j, l),
+  nombrarRelevo: (sala, j) => porSala(sala).nombrarRelevo(sala, j),
 };
 /** Dirección que el QR abre: deja a la persona dentro de la sala. */
 export const enlaceSala = (codigo: string) => `${location.origin}${location.pathname}#/s/${codigo}`;

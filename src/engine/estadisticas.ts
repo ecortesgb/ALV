@@ -4,7 +4,7 @@
 // acciones guardadas paso a paso (`datosDeRepeticion`), sin cambiar el motor ni su prueba de equivalencia.
 import { CONTENIDO } from "../content";
 import { JUEGOS } from "../content/catalogo";
-import { aAccion, type Arranque, type FilaAccion } from "./nucleo";
+import { aAccion, type Arranque, type FilaAccion, relevoNombrado } from "./nucleo";
 import { aplicar, conEliminacion, crearPartida, resultados, type EstadoPartida } from "./partida";
 
 export interface DatosJugador {
@@ -74,9 +74,11 @@ export function datosDeRepeticion(filas: FilaAccion[], anfitrion: string): Recor
   let e: EstadoPartida = { ...crearPartida(def, d.cfg, d.semilla, CONTENIDO, d.rondas), control: anfitrion };
   const out: Record<string, DatosJugador> = {};
   const de = (j: string) => (out[j] ??= {});
+  let relevo = anfitrion;
   for (const f of filas) {
     if (f === a) continue;
-    const acc = aAccion(f, [anfitrion, e.control ?? anfitrion]);
+    relevo = relevoNombrado(f, anfitrion) ?? relevo;
+    const acc = aAccion(f, [anfitrion, relevo, e.control ?? anfitrion]);
     if (!acc) continue;
     const antes = e;
     e = aplicar(e, acc, CONTENIDO);

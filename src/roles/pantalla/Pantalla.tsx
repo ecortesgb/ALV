@@ -68,7 +68,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       setOidos(a => (ids.every(id => a.has(id)) ? a : new Set([...a, ...ids])));
     });
   }, [salaId]);
-  const sinAnfitrion = s.sala?.modo === "mesa" && !!v && anfitrionCaido(s.sala.anfitrionId, oidos, oyendo);
+  const sinAnfitrion = s.sala?.modo === "mesa" && !!v && anfitrionCaido(s.sala.anfitrionId, oidos, oyendo, v.control ?? undefined);
+  const relevo = sinAnfitrion ? s.miembros.find(m => m.relevo && oyendo.includes(m.id))?.nombre : undefined;
   // Si esta pantalla es del anfitrión, también anuncia el lobby.
   useEffect(() => { if (!s.sala || !tengoControl) return; return enlace.anunciarLobby(s.sala); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.sala?.id, tengoControl]);
   const [ruleta, setRuleta] = useState<{ quien: string; texto: string } | null>(null);
@@ -137,7 +138,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       </header>
       <main className="a-tv-main">{conMesa ? <MesaJuego v={v} miembros={s.miembros} modo="tv"><EscenaTv v={v} miembros={s.miembros} /></MesaJuego> : <EscenaTv v={v} miembros={s.miembros} />}{v.fase === "revelada" && v.ausentes?.length > 0 && <p className="a-tv-sub">Sin respuesta en esta ronda: {v.ausentes.map(j => nombreDe(v, j)).join(", ")}</p>}</main>
       <EmotesVolando v={v} />
-      {!copas && (sinAnfitrion ? <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} tv /> : <EsperandoA v={v} vencida={esperaVencida} tv />)}
+      {!copas && sinAnfitrion && <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} relevo={relevo} tv />}
+      {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
       {!copas && !conMesa && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">

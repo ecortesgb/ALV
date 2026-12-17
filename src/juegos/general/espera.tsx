@@ -15,7 +15,12 @@ export function EsperandoA({ v, vencida, tv = false, yo }: { v: Publico; vencida
   return <p className={"es-espera" + (tv ? " tv" : "")} role="status">⏳ Esperando a <b>{nombres.join(", ")}</b></p>;
 }
 
-/** Se cayó el celular del anfitrión, que lleva la partida: se dice claro en vez de culpar a quien ya contestó. */
-export function AnfitrionCaido({ nombre, tv = false }: { nombre: string; tv?: boolean }) {
+/**
+ * Se cayó el celular del anfitrión, que lleva la partida: se dice claro en vez de culpar a quien ya contestó.
+ * `relevo`: quien la lleva mientras tanto; `soyYo`: es este celular.
+ */
+export function AnfitrionCaido({ nombre, tv = false, relevo, soyYo = false }: { nombre: string; tv?: boolean; relevo?: string; soyYo?: boolean }) {
+  if (soyYo) return <p className="es-espera tu" role="status">🎮 <b>Ahora tú llevas la partida</b>: se desconectó {nombre}. Cuando vuelva, la retoma.</p>;
+  if (relevo) return <p className={"es-espera" + (tv ? " tv" : "")} role="status">🎮 Se desconectó {nombre}. <b>{relevo} lleva la partida</b></p>;
   return <p className={"es-espera caido" + (tv ? " tv" : "")} role="alert">📵 <b>Se desconectó {nombre}</b>, que lleva la partida. Sigue en cuanto vuelva a abrir ALV.</p>;
 }
