@@ -1,0 +1,36 @@
+/* La verdadera: el dato, las opciones (hasta 9) y el resultado; celular en una columna y TV en dos. */
+.D .vd-arriba { display: flex; justify-content: center; }
+.D .vd-dato { margin: 0; padding: 14px 16px; border-radius: 16px; border: 3px solid var(--tinta); background: #fff; color: var(--tinta); font: 900 19px/1.25 var(--f-texto); text-align: center; text-wrap: balance; box-shadow: 0 4px 0 var(--tinta); }
+.D .vd-opciones { display: grid; gap: 8px; }
+.D .vd-op { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border-radius: 14px; border: 3px solid var(--tinta); color: var(--tinta); background: #eef2fb; font: 800 16px/1.2 var(--f-texto); text-align: left; box-shadow: 0 3px 0 var(--tinta); flex-wrap: wrap; }
+.D button.vd-op { cursor: pointer; }
+.D button.vd-op:active:not(:disabled) { transform: scale(.98); }
+.D button.vd-op:disabled { cursor: default; }
+.D .vd-op i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; border: 3px solid var(--tinta); font: 900 15px/1 var(--f-texto); font-style: normal; background: #c3a6ff; }
+.D .vd-op span { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.D .vd-op em { flex: 1 0 100%; padding-left: 40px; font: 700 13px/1.2 var(--f-texto); font-style: normal; opacity: .75; }
+.D .vd-op.mia { background: var(--amarillo); }
+.D .vd-op.apagada { opacity: .5; }
+.D .vd-op.bien { background: #7be38f; }
+.D .vd-op.bien i { background: #fff; }
+.D .vd-op.falsa { background: #ffd6e6; }
+.D .vd-op.falsa i { background: #ff9ecb; }
+/* Con más de 5 opciones (partidas de 6 a 8) cada fila se achica y el nombre queda a su lado para que todo quepa sin bajar. */
+.D .vd-opciones.compacta { gap: 5px; }
+.D .vd-opciones.compacta .vd-op { flex-wrap: nowrap; min-height: 36px; padding: 3px 9px; gap: 8px; font-size: 14px; border-width: 2px; box-shadow: 0 2px 0 var(--tinta); }
+.D .vd-opciones.compacta .vd-op i { width: 24px; height: 24px; font-size: 12px; border-width: 2px; border-radius: 7px; }
+.D .vd-opciones.compacta .vd-op em { flex: 0 1 42%; padding-left: 0; font-size: 11px; text-align: right; }
+.D .vd-puntos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; font: 800 15px/1.3 var(--f-texto); }
+.D .vd-puntos li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 3px solid var(--tinta); background: #fff; color: var(--tinta); }
+.D .vd-puntos i { font-style: normal; font-weight: 900; }
+.D .vd-celular { display: flex; flex-direction: column; gap: 10px; }
+.D .vd-aviso { margin: 0; text-align: center; font-size: clamp(18px, 3vh, 34px); }
+
+.D .vd-tv { gap: 2vh; justify-content: center; }
+.D .vd-tv .vd-arriba { font-size: clamp(18px, 3vh, 34px); }
+.D .vd-tv .vd-dato { align-self: center; max-width: min(1100px, 92%); padding: 2.4vh 3vw; font-size: clamp(24px, 4.4vh, 52px); }
+.D .vd-tv .vd-opciones { grid-template-columns: 1fr 1fr; gap: 1.6vh 2vw; align-self: center; width: min(1100px, 92%); }
+.D .vd-tv .vd-op { min-height: 7.5vh; font-size: clamp(18px, 3vh, 36px); }
+.D .vd-tv .vd-op i { width: 1.8em; height: 1.8em; font-size: .85em; }
+.D .vd-tv .vd-op em { font-size: clamp(13px, 2vh, 22px); padding-left: 2.4em; }
+.D .vd-tv .vd-puntos { font-size: clamp(16px, 2.6vh, 28px); }

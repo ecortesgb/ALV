@@ -20,6 +20,9 @@ function primeraValida(e: EstadoPartida, j: string, candidatos: unknown[], az: A
   return null;
 }
 
+/** Lo que escriben los falsos en «La verdadera» (cualquier cosa sirve para ver correr el juego). */
+const FALSAS_DE_PRUEBA = ["Un misterio", "Nadie lo sabe", "Cuarenta y dos", "Pura suerte", "El color azul", "Un dragón", "Mil", "Depende"];
+
 export interface OpcionesBot {
   /** «Empate de prueba»: en la primera votación del día los falsos se reparten entre los dos últimos para que empaten (y se vea la segunda vuelta). */
   empate?: boolean;
@@ -86,6 +89,11 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: Opcione
       return { tipo: "contestar", jugador: j, valor: js.length === 2 ? { eleccion: az.elegir(["a", "b"]), prediccion: az.elegir(["a", "b"]) } : az.elegir(["a", "b"]) };
     case "senalar": return { tipo: "contestar", jugador: j, valor: az.elegir(js) };
     case "trivia": return { tipo: "contestar", jugador: j, valor: az.entero(4) };
+    // La verdadera: escriben una falsa de la lista y, en la votación, eligen una opción que no sea la suya.
+    case "verdadera": {
+      if (!e.falsas) return { tipo: "contestar", jugador: j, valor: FALSAS_DE_PRUEBA[az.entero(FALSAS_DE_PRUEBA.length)] };
+      return primeraValida(e, j, e.falsas.autores.map((_, i) => i), az);
+    }
     case "confesion": return { tipo: "contestar", jugador: j, valor: az.elegir(["si", "no"]) };
     case "dados": return { tipo: "contestar", jugador: j, valor: az.elegir(e.cfg.drunk ? ["cumplio", "paso", "tomo"] : ["cumplio", "paso"]) };
     case "competencia": {

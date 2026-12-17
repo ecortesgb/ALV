@@ -176,6 +176,8 @@ export type Motor =
   | "fisico"
   /** Trivia ALV: pregunta con cuatro opciones; más puntos al más rápido. */
   | "trivia"
+  /** La verdadera: un dato con un hueco; todos inventan una respuesta falsa y se vota cuál es la verdadera. */
+  | "verdadera"
   /** Aldeanos (Hombre lobo / Mafia con asesinos): noche, día y disparo del pistolero; motor propio en `aldeanos.ts`. */
   | "aldeanos";
 

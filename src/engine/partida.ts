@@ -89,6 +89,9 @@ export interface EstadoPartida {
   vistos?: string[];
   /** Papeles: las palabras que dijo cada quien en las vueltas ya cerradas, en orden. */
   palabrasVueltas?: Record<string, string[]>;
+  /** La verdadera, ya en la votación: quién escribió cada opción (`autores[i]`, vacío en la verdadera) y cuál es la verdadera.
+   *  Nunca sale en la vista pública ni en la de un jugador: solo se publica al revelar. */
+  falsas?: { autores: string[][]; real: number };
   accionesVistas: string[];
   bitacora: EventoMotor[];
 }
@@ -218,7 +221,7 @@ function sacarCarta(e: EstadoPartida, c: Contenido, mazos: string[]): Carta | un
   let pool = cartasPermitidas(e.cfg, c.cartas, mazos);
   if (pool.length === 0) return undefined;
   // Temperatura + Voltaje: sin repetir carta en la partida. Si ya salieron todas, se vuelve a usar el mazo completo.
-  if ((e.cfg.ejes || e.motor === "trivia") && e.usadas?.length) {
+  if ((e.cfg.ejes || e.motor === "trivia" || e.motor === "verdadera") && e.usadas?.length) {
     const nuevas = pool.filter(x => !e.usadas!.includes(x.id));
     if (nuevas.length) pool = nuevas;
   }
@@ -233,7 +236,7 @@ function sacarCarta(e: EstadoPartida, c: Contenido, mazos: string[]): Carta | un
 /** Temperatura + Voltaje: anota la carta nueva que quedó en la mesa. Las partidas sin ejes no cambian. */
 function anotarCarta(antes: EstadoPartida | undefined, n: EstadoPartida): EstadoPartida {
   const id = n.carta?.id;
-  if (!(n.cfg.ejes || n.motor === "trivia") || !id || id === antes?.carta?.id || (n.usadas ?? []).includes(id)) return n;
+  if (!(n.cfg.ejes || n.motor === "trivia" || n.motor === "verdadera") || !id || id === antes?.carta?.id || (n.usadas ?? []).includes(id)) return n;
   return { ...n, usadas: [...(n.usadas ?? []), id] };
 }
 
@@ -1103,9 +1106,63 @@ const trivia: Mecanica = {
   },
 };
 
+// ---------- La verdadera ----------
+
+/** Escribir la respuesta falsa o votar cuál es la verdadera (en cuanto se arma la votación, `falsas` existe). */
+export const etapaVerdadera = (e: Pick<EstadoPartida, "falsas">): "escribir" | "votar" => (e.falsas ? "votar" : "escribir");
+
+/** Pasa a votar: la verdadera y las falsas revueltas. Las falsas iguales entre sí son una sola opción (todas sus autoras cobran)
+ *  y una igual a la verdadera se descarta: su autor vota como los demás. Quién escribió qué queda solo en `falsas`. */
+function aVotar(e: EstadoPartida, c: Contenido): EstadoPartida {
+  const real = c.cartas.find(x => x.id === e.carta?.id)?.opciones?.[0] ?? "";
+  const grupos: { texto: string; autores: string[] }[] = [{ texto: real, autores: [] }];
+  for (const [j, t] of Object.entries(e.respuestas)) {
+    if (typeof t !== "string") continue;
+    const limpio = t.replace(/\s+/g, " ").trim();
+    const g = grupos.find(x => normalizar(x.texto) === normalizar(limpio));
+    if (!g) grupos.push({ texto: limpio, autores: [j] });
+    else if (g !== grupos[0]) g.autores.push(j);
+  }
+  const orden = crearAzar(e.semilla * 977 + e.ronda + e.cambios * 7919).mezclar(grupos);
+  const privado = { ...e.privado };
+  orden.forEach((g, i) => g.autores.forEach(j => { privado[j] = { propia: i }; }));
+  return {
+    ...e, privado, respuestas: {}, seleccion: { ...(e.seleccion ?? {}), opciones: orden.map(g => g.texto) },
+    falsas: { autores: orden.map(g => [...g.autores]), real: orden.indexOf(grupos[0]!) }, bitacora: registrar(e, "votar"),
+  };
+}
+
+const verdadera: Mecanica = {
+  preparar(e, c) {
+    const carta = sacarCarta(e, c, (e.mazo ?? "").split("+"));
+    if (!carta?.opciones?.length) return { privado: {}, carta: undefined };
+    return { privado: {}, carta: { id: carta.id, texto: carta.texto, tipo: carta.mazo } };
+  },
+  quienes: ids,
+  valida(e, j, v) {
+    if (etapaVerdadera(e) === "escribir") return typeof v === "string" && v.trim().length > 0 && v.length <= MAX_PISTA;
+    const f = e.falsas!;
+    return typeof v === "number" && Number.isInteger(v) && v >= 0 && v < f.autores.length && !f.autores[v]!.includes(j);
+  },
+  puntuar(e) {
+    const f = e.falsas, opciones = (e.seleccion?.opciones ?? []) as string[];
+    const puntos = Object.fromEntries(ids(e).map(j => [j, 0]));
+    if (!f) return { puntos, revelado: { texto: "", correcta: -1, opciones: [], aciertos: [] } };
+    const votos = opciones.map(() => [] as string[]);
+    for (const [j, v] of Object.entries(e.respuestas)) if (typeof v === "number") votos[v]?.push(j);
+    const aciertos = votos[f.real] ?? [];
+    for (const j of aciertos) puntos[j]! += 2;
+    f.autores.forEach((autores, i) => { if (i !== f.real) for (const a of autores) puntos[a]! += votos[i]!.length; });
+    return {
+      puntos,
+      revelado: { texto: opciones[f.real] ?? "", correcta: f.real, aciertos, opciones: opciones.map((texto, i) => ({ texto, autores: [...f.autores[i]!], votos: votos[i]! })) },
+    };
+  },
+};
+
 const MECANICAS: Record<Exclude<Motor, "aldeanos">, Mecanica> = {
   "turnos-cartas": turnosCartas, votacion, "rol-secreto": rolSecretoClasico, pareja,
-  botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico, trivia,
+  botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico, trivia, verdadera,
 };
 /** La mecánica que corre esta partida (El impostor tiene dos: clásico y con eliminación). */
 const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
@@ -1119,7 +1176,7 @@ function prepararRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
   const p = mecanica(e).preparar(e, c);
   // Aldeanos: el día empieza con su discusión y las demás rondas sin etapa. Los demás juegos no tocan `naveEtapa`.
   const etapa = e.motor === "aldeanos" ? { naveEtapa: p.naveEtapa } : {};
-  return conContrarreloj({ ...e, ...etapa, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined });
+  return conContrarreloj({ ...e, ...etapa, fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined });
 }
 
 /** Da una carta de poder si hay lugar en la mano. */
@@ -1219,10 +1276,13 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       const n = { ...e, respuestas: { ...e.respuestas, [a.jugador]: a.valor }, bitacora: registrar(e, "contesto", a.jugador) };
       // Ya escribieron todos: pasan a marcar si coinciden.
       if (e.motor === "pareja" && etapaPareja(e) === "escribir" && m.quienes(n).every(j => j in n.respuestas)) return sube(aCalificar(n));
+      // La verdadera: ya escribieron todos, se arma la votación.
+      if (e.motor === "verdadera" && etapaVerdadera(e) === "escribir" && m.quienes(n).every(j => j in n.respuestas)) return sube(aVotar(n, contenido));
       return sube(n);
     }
     case "revelar": {
       if (e.fase !== "contestando" || !m.quienes(e).every(j => j in e.respuestas) || parejasPorDecidir(e).length) return e;
+      if (e.motor === "verdadera" && etapaVerdadera(e) === "escribir") return e;
       return sube(revelarRonda(e, [], contenido));
     }
     case "seguir-sin": {
@@ -1231,6 +1291,8 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       if (e.fase !== "contestando" || faltan.length === 0 || faltan.length === quienes.length) return e;
       // Pareja: si falta alguien al escribir, se pasa a calificar con las parejas completas.
       if (e.motor === "pareja" && etapaPareja(e) === "escribir") return sube(aCalificar(e));
+      // La verdadera: si falta alguien al escribir, se vota con las falsas que ya hay.
+      if (e.motor === "verdadera" && etapaVerdadera(e) === "escribir") return sube(aVotar(e, contenido));
       return sube(revelarRonda(e, faltan, contenido));
     }
     case "esperar": {

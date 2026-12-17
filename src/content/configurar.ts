@@ -52,6 +52,7 @@ export const INSTRUMENTOS: Record<string, Instrumento[]> = {
 const TODAS: Modalidad[] = ["individual", "parejas", "equipos", "sexos"];
 export const MODALIDADES_JUEGO: Record<string, Modalidad[]> = {
   trivia: TODAS,
+  verdadera: TODAS,
   impostor: ["individual"],
   aldeanos: ["individual"],
   "verdad-reto": ["individual"],

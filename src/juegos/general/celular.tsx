@@ -15,6 +15,7 @@ import { CelularAldeanos } from "../aldeanos/celular";
 import { CelularVerdadReto } from "../verdadReto/celular";
 import { CelularFisico } from "../fisico/celular";
 import { CelularTrivia } from "../trivia/celular";
+import { CelularVerdadera } from "../verdadera/celular";
 import { ComoJugar, tocaExplicar } from "./ComoJugar";
 import { CeremoniaCopas, PodioJuego, esFinalDeJuego } from "./Copas";
 import { BloqueComodines, EfectosComodines, SelectorComodines, SelectorComodinesMano } from "./SelectorComodines";
@@ -59,6 +60,7 @@ export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miemb
   if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{emotes}{podio}</>;
   if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{emotes}{podio}</>;
   if (p.v.motor === "trivia") return <>{reglas}<CelularTrivia {...p} />{emotes}{podio}</>;
+  if (p.v.motor === "verdadera") return <>{reglas}<CelularVerdadera {...p} />{emotes}{podio}</>;
   return <>{reglas}<HerramientaGeneral {...p} />{emotes}{podio}</>;
 }
 
@@ -293,6 +295,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
     }
     case "fisico": // tiene su propia pantalla (CelularFisico)
     case "trivia": // igual (CelularTrivia)
+    case "verdadera": // igual (CelularVerdadera)
     case "aldeanos": // todavía sin pantalla propia
       cuerpo = <></>;
       break;

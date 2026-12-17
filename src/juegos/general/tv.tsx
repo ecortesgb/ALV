@@ -12,6 +12,7 @@ import { TvAldeanos } from "../aldeanos/tv";
 import { TvVerdadReto } from "../verdadReto/tv";
 import { TvFisico } from "../fisico/tv";
 import { TvTrivia } from "../trivia/tv";
+import { TvVerdadera } from "../verdadera/tv";
 import { ComoJugar, tocaExplicar } from "./ComoJugar";
 import { CartaTurno, claveCarta, escalaTexto, selloDe } from "./CartaTurno";
 import { GraficaVotos } from "./GraficaVotos";
@@ -47,6 +48,7 @@ function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   if (v.motor === "turnos-cartas" && v.verdadReto) return <TvVerdadReto v={v} miembros={miembros} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;
   if (v.motor === "trivia") return <TvTrivia v={v} espera={<Esperando v={v} miembros={miembros} />} />;
+  if (v.motor === "verdadera") return <TvVerdadera v={v} espera={<Esperando v={v} miembros={miembros} />} />;
   if (v.motor === "rol-secreto") {
     const personas = v.jugadores.map(j => ({
       id: j.id, nombre: j.nombre, figura: <Burbuja p={{ id: j.id, nombre: j.nombre, figura: figuraDe(miembros, j.id), color: colorDe(j.id, v.jugadores.map(x => x.id)) }} tamano={96} />,

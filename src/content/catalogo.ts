@@ -95,6 +95,16 @@ export const MECANICAS: Record<MecanicaId, { nombre: string; min: number }> = {
   azar: { nombre: "Azar", min: 2 },
 };
 
+/** La verdadera (16 dic): los temas de sus datos. El id es el nombre del mazo. */
+export const TEMAS_VERDADERA: { id: string; nombre: string; emoji: string }[] = [
+  { id: "verdadera-animales", nombre: "Animales", emoji: "🦘" },
+  { id: "verdadera-comida", nombre: "Comida", emoji: "🍔" },
+  { id: "verdadera-cuerpo", nombre: "Cuerpo humano", emoji: "🧬" },
+  { id: "verdadera-historia", nombre: "Historia", emoji: "🏛️" },
+  { id: "verdadera-mundo", nombre: "Mundo", emoji: "🌎" },
+  { id: "verdadera-inventos", nombre: "Inventos y ciencia", emoji: "💡" },
+];
+
 /** Trivia ALV: los temas del Maestro (6A.6 C). El id es el nombre del mazo. */
 export const TEMAS_TRIVIA: { id: string; nombre: string; emoji: string }[] = [
   { id: "trivia-cultura", nombre: "Cultura general", emoji: "🧠" },
@@ -120,6 +130,8 @@ export const JUEGOS: DefinicionJuego[] = [
     mecanicas: ["temporizador", "cartas"], motor: "conteo", segundos: 60, minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 2, mazo: "palabra" },
   { id: "trivia", seccion: "qpm", nombre: "Trivia ALV", descripcion: "Pregunta con cuatro opciones. Acertar da 2; el primero, 1 más.",
     mecanicas: ["votacion"], motor: "trivia", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: TEMAS_TRIVIA.map(t => t.id).join("+") },
+  { id: "verdadera", seccion: "qpm", nombre: "La verdadera", descripcion: "Inventa la respuesta falsa de un dato real. Luego voten cuál es la verdadera.",
+    mecanicas: ["votacion"], motor: "verdadera", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: TEMAS_VERDADERA.map(t => t.id).join("+") },
   { id: "impostor", seccion: "ntp", nombre: "El impostor", sigla: "FBI", descripcion: "Todos saben la palabra menos uno. Voten quién es.",
     mecanicas: ["rol-secreto", "votacion"], motor: "rol-secreto", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "aldeanos", seccion: "ntp", nombre: "Aldeanos", descripcion: "De noche alguien mata. De día el pueblo vota para atrapar al asesino.",
