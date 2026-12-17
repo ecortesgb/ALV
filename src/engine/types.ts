@@ -18,6 +18,13 @@ export type MecanicaId =
   | "botella" | "ruleta" | "dados" | "cartas" | "turnos" | "votacion"
   | "rol-secreto" | "duelo" | "temporizador" | "tablero" | "azar";
 
+export interface OpcionesTrivia {
+  /** Ids de mazo (`TEMAS_TRIVIA`). Sin lista, salen todos. */
+  temas?: string[];
+  castigo?: boolean;
+  sinRapidez?: boolean;
+}
+
 export interface Carta {
   id: string;
   mazo: string;
@@ -42,6 +49,8 @@ export interface Carta {
   opcionB?: string;
   prohibidas?: string[];
   descripcion?: string;
+  /** Trivia ALV: cuatro respuestas; la primera es la correcta (el motor las revuelve). */
+  opciones?: string[];
   formato?: "ind" | "par";
 }
 
@@ -121,6 +130,8 @@ export interface OpcionesPartida {
   yaSalieron?: YaSalieron;
   /** «Revisar mazo» (Elías, 16 dic): cartas que el anfitrión quitó en su aparato; misma máscara que `yaSalieron`. */
   quitadas?: YaSalieron;
+  /** Trivia ALV: temas elegidos, castigo al último y, en un solo teléfono, sin punto por rapidez. */
+  trivia?: OpcionesTrivia;
   /** ¿Quién es más probable?: votos secretos (nadie sabe por quién votó cada quien). */
   votoSecreto?: boolean;
   /** ¿Qué prefieres? (Elías, 27 nov, 1B): la minoría bebe algo. Apagado de inicio; nunca exige alcohol ni da puntos. */
@@ -163,6 +174,8 @@ export type Motor =
   | "botella" | "ruleta" | "dados" | "conteo" | "confesion" | "senalar" | "competencia"
   /** Juego físico (modos de juego, D5 y D6): retos en persona; el administrador da y quita puntos y usa herramientas. */
   | "fisico"
+  /** Trivia ALV: pregunta con cuatro opciones; más puntos al más rápido. */
+  | "trivia"
   /** Aldeanos (Hombre lobo / Mafia con asesinos): noche, día y disparo del pistolero; motor propio en `aldeanos.ts`. */
   | "aldeanos";
 
@@ -229,6 +242,8 @@ export interface Configuracion {
   yaSalieron?: YaSalieron;
   /** «Revisar mazo»: cartas que no deben salir en esta partida. */
   quitadas?: YaSalieron;
+  /** Trivia ALV. */
+  trivia?: OpcionesTrivia;
   /** ¿Quién es más probable? con voto secreto (Elías, 27 nov): al revelar solo sale cuántos votos tuvo cada quien. */
   votoSecreto?: boolean;
   /** ¿Qué prefieres?: la minoría bebe algo (opción apagada de inicio). */

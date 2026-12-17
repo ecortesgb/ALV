@@ -377,3 +377,15 @@
 .D.az.cfg-pagina:not(.wide) .rz-burbujas li { gap: 12px; }
 .D.az.cfg-pagina:not(.wide) .rz-juego .cfg-casilla-img { min-height: 0; height: 100%; overflow: hidden; }
 .D.az.cfg-pagina:not(.wide) .rz-col.con-mazo .rz-juego { min-height: 0; overflow: hidden; gap: 4px 12px; padding: 8px 12px; }
+
+/* Trivia (16 dic): ocho temas en dos columnas; en celular sin la ilustración para que todo quepa sin bajar. */
+.D.az.cfg-pagina .cfg-temas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.D.az.cfg-pagina .cfg-temas .cfg-tiempo { height: 42px; padding: 0 6px; font-size: 13px; line-height: 1.1; }
+.D.az.cfg-pagina .cfg-temas .cfg-tiempo:not(.on) { opacity: .55; }
+@media (max-width: 700px) {
+  .D.az.cfg-pagina .cfg-trivia .cfg-opciones-arte { display: none; }
+  .D.az.cfg-pagina .cfg-trivia .cfg-opciones-lado { gap: 9px; padding: 12px; }
+  .D.az.cfg-pagina .cfg-trivia .cfg-opciones-lado section { gap: 6px; }
+  .D.az.cfg-pagina .cfg-trivia .cfg-tiempo, .D.az.cfg-pagina .cfg-trivia .cp-num { height: 42px; }
+  .D.az.cfg-pagina .cfg-trivia .a-nota { font-size: 12px; margin: 0; }
+}

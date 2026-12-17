@@ -54,7 +54,8 @@ describe("Temperatura + Voltaje", () => {
     expect(pool.some(c => c.soloEjes)).toBe(false);
     // Los castigos de la nave (mazo propio, Elías 24 nov) no los ve ningún juego de antes.
     // Los juegos de risa (mazos «risa-», 27 nov) tampoco: solo los sacan sus propios juegos.
-    expect(cartas.filter(c => !c.soloEjes && c.mazo !== "castigo-nave" && !c.mazo.startsWith("risa-"))).toHaveLength(283);
+    // Igual las preguntas de Trivia (mazos «trivia-», 16 dic).
+    expect(cartas.filter(c => !c.soloEjes && c.mazo !== "castigo-nave" && !c.mazo.startsWith("risa-") && !c.mazo.startsWith("trivia-"))).toHaveLength(283);
   });
 
   it("ids únicos", () => {

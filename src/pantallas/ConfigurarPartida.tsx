@@ -6,7 +6,7 @@
 // `PaginaConfigurar` (#/configurar/código) la envuelve: arranca la partida en la sala y regresa a ella.
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../content";
-import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE } from "../content/catalogo";
+import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
 import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS } from "../content/arteJuegos";
 import { INSTRUMENTOS, JUEGOS_FISICO, MODALIDADES, MODALIDADES_JUEGO, admite } from "../content/configurar";
 import { RISA, esRisa } from "../content/risa";
@@ -136,7 +136,7 @@ export function ordenPasos(juego: string, conGrupos: boolean): Seccion[] {
   const conHerramientas = !imp || JUEGOS_CON_TEMPORIZADOR.includes(juego);
   const conNivel = ejesDeJuego(juego).length > 0;
   return ["juego", ...(conModo ? ["tipo" as const] : []), ...(conGrupos ? ["grupos" as const] : []), ...(conHerramientas ? ["opciones" as const] : []),
-    ...(conNivel ? ["intensidad" as const] : []), ...(imp ? [] : ["escenario" as const]), "resumen"];
+    ...(conNivel ? ["intensidad" as const] : []), ...(imp || defJuego(juego)?.motor === "trivia" ? [] : ["escenario" as const]), "resumen"];
 }
 
 /** Revisa la configuración completa. Devuelve la razón por la que no se puede iniciar, o null. */
@@ -210,7 +210,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
 export function mismaPartida(a: PartidaConfigurada, b: PartidaConfigurada | null | undefined): boolean {
   if (!b) return false;
   const o = (c: PartidaConfigurada) => JSON.stringify([c.juego, c.rondas, c.ejes.temperatura, c.ejes.voltaje, c.ejes.drunk, c.opciones.modalidad ?? "individual",
-    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, c.opciones.aldeanos ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
+    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, c.opciones.aldeanos ?? null, c.opciones.trivia ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
   return o(a) === o(b);
 }
 
@@ -285,6 +285,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Comodines de la colección (Elías, 27 nov, Maestro v1.72): el anfitrión decide si se usan. Encendidos de inicio.
   const [comodines, setComodines] = useState(inicial?.opciones.comodines !== false);
   const [soloNuevas, setSoloNuevas] = useState(leerSoloNuevas);
+  // Trivia ALV: temas elegidos (al menos uno) y castigo al último lugar.
+  const [temas, setTemas] = useState<string[]>(inicial?.opciones.trivia?.temas ?? TEMAS_TRIVIA.map(t => t.id));
+  const [castigoTrivia, setCastigoTrivia] = useState(inicial?.opciones.trivia?.castigo === true);
   const [deCero, setDeCero] = useState(0);
   // «Revisar mazo» (Elías, 16 dic): cartas que este anfitrión quitó en su aparato.
   const [quitadas, setQuitadas] = useState(leerQuitadas);
@@ -335,6 +338,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     ...(inst?.herramienta ? { herramienta: inst.herramienta } : {}),
     ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave, adivina: adivinaNave, bufon: bufonNave } } : {}),
     ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
+    ...(j?.motor === "trivia" ? { trivia: { temas, castigo: castigoTrivia } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
     ...(votoSecreto && j?.motor === "senalar" ? { votoSecreto: true } : {}),
@@ -409,6 +413,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     const ald = o.aldeanos;
     setRevelarAld(ald?.revelar !== false); setVotosAld(ald?.votos === "secretos" ? "secretos" : "visibles");
     setCastigoAld(ald?.castigo !== false); setEspecialesAld(ald?.especiales !== false);
+    setTemas(o.trivia?.temas ?? TEMAS_TRIVIA.map(t => t.id)); setCastigoTrivia(o.trivia?.castigo === true);
   };
   const editar = (s: Seccion) => { juegoAlEditar.current = juego; if (s === "juego") setFiltro(catDe(juego)); setDesdeResumen(true); setSec(s); };
   // Elegir y seguir (Elías, 24 nov): en pasos de una sola elección, tocar la tarjeta avanza sola tras una pausa corta.
@@ -458,10 +463,10 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           alElegir={id => { if (id !== juego) { setJuego(id); setInstrumento(undefined); } setAvanzar(x => x + 1); }} />
       : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} />;
   } else if (sec === "intensidad") {
-    contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!(esAldeanos(j) ? castigoAld : castigoNave)} />;
+    contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!(j?.motor === "trivia" ? castigoTrivia : esAldeanos(j) ? castigoAld : castigoNave)} />;
   } else if (sec === "opciones") {
     contenido = (
-      <div className="cfg-opciones">
+      <div className={"cfg-opciones" + (j?.motor === "trivia" ? " cfg-trivia" : "")}>
         <div className="cfg-opciones-arte" style={{ "--tc": colorDe(juego) } as CSSProperties}>
           <ArteJuego id={juego} className="cfg-opciones-img" />
           <span className="cfg-cinta dsp ol">{j?.nombre}</span>
@@ -506,6 +511,19 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               ))}</div>
               <p className="a-nota">{temporizador ? `Cada turno dura ${temporizador} s; si se acaba, el turno pasa al siguiente.` : "Sin tiempo por turno: si alguien tarda, el anfitrión decide esperar o seguir."}</p>
             </section>}
+            {j?.motor === "trivia" && <section className="a-pila"><span className="cfg-sub dsp ol">Temas · {temas.length === TEMAS_TRIVIA.length ? "todos" : `${temas.length} de ${TEMAS_TRIVIA.length}`}</span>
+              <div className="a-fila a-envuelve cfg-temas">{TEMAS_TRIVIA.map(t => {
+                const on = temas.includes(t.id);
+                return <button key={t.id} type="button" className={"cfg-tiempo" + (on ? " on" : "")} aria-pressed={on}
+                  onClick={() => setTemas(xs => (xs.includes(t.id) ? (xs.length > 1 ? xs.filter(x => x !== t.id) : xs) : [...xs, t.id]))}>{t.emoji} {t.nombre}</button>;
+              })}</div>
+            </section>}
+            {j?.motor === "trivia" && <section className="a-pila"><span className="cfg-sub dsp ol">Último lugar</span>
+              <div className="a-fila a-envuelve">{([[false, "Sin castigo"], [true, "Con castigo"]] as const).map(([x, t]) => (
+                <button key={t} type="button" className={"cfg-tiempo" + (castigoTrivia === x ? " on" : "")} aria-pressed={castigoTrivia === x} onClick={() => setCastigoTrivia(x)}>{t}</button>
+              ))}</div>
+              <p className="a-nota">{castigoTrivia ? "Cumple un castigo según el Voltaje." : "15 s por pregunta; en un solo teléfono, sin reloj."}</p>
+            </section>}
             {j?.motor === "senalar" && <section className="a-pila"><span className="cfg-sub dsp ol">Votos</span>
               <div className="a-fila a-envuelve">{([[false, "A la vista"], [true, "Secretos"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (votoSecreto === x ? " on" : "")} aria-pressed={votoSecreto === x} onClick={() => setVotoSecreto(x)}>{t}</button>
@@ -534,7 +552,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
                 olvidarMazos(nuevas!.mazos); setDeCero(x => x + 1);
               })()}>Empezar el mazo de cero</button>}
             </section>}
-            <section className="a-pila"><span className="cfg-sub dsp ol">Rondas</span><div className="a-fila a-envuelve">{[5, 8, 12].map(x => (
+            <section className="a-pila"><span className="cfg-sub dsp ol">{j?.motor === "trivia" ? "Preguntas" : "Rondas"}</span><div className="a-fila a-envuelve">{[5, 8, 12].map(x => (
               <button key={x} type="button" className={"cp-num dsp ol" + (rondas === x ? " on" : "")} aria-pressed={rondas === x} onClick={() => setRondas(x)}>{x}</button>
             ))}</div></section>
           </>}
@@ -557,7 +575,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     // (y modo y escenario en los juegos que los usan) y abajo los jugadores con «Editar jugadores».
     const m = MODALIDADES.find(x => x.id === tipo)!;
     const esc = ESCENARIOS.find(e => e.id === escenario);
-    const sinCastigoJuego = (esImpostor(j) && !castigoNave) || (esAldeanos(j) && !castigoAld);
+    const sinCastigoJuego = (esImpostor(j) && !castigoNave) || (esAldeanos(j) && !castigoAld) || (j?.motor === "trivia" && !castigoTrivia);
     const usa = ejesDeJuego(juego).filter(e => !(sinCastigoJuego && e === "voltaje"));
     const pap = resumenPapeles(n, especialesAld);
     const chicas = [
@@ -567,7 +585,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           ? <span className="rz-doble"><ArteCfg nombre={`termometro-${ejes.temperatura}`} alterno={arteHub("xp")} /><ArteCfg nombre={`voltimetro-${ejes.voltaje}`} alterno={arteHub("xp")} /></span>
           : <ArteCfg nombre={usa[0] === "voltaje" ? `voltimetro-${ejes.voltaje}` : `termometro-${ejes.temperatura}`} alterno={arteHub("xp")} />}
         alTocar={() => editar("intensidad")} />,
-      <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "—"}
+      j?.motor === "trivia" ? <Casilla key="opc" titulo="Temas" valor={temas.length === TEMAS_TRIVIA.length ? "Todos" : `${temas.length} ${temas.length === 1 ? "tema" : "temas"}`}
+        detalle={castigoTrivia ? "Con castigo" : `${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
+      : <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "—"}
         detalle={esAldeanos(j) ? `${pap.papeles.length ? pap.papeles.join(", ") : "Solo asesinos y aldeanos"} · votos ${votosAld === "visibles" ? "a la vista" : "secretos"}${revelarAld ? "" : " · sin revelar"}${castigoAld ? " · con castigo" : ""}` : esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · ⏱ ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin comodines" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
         ico={<ArteCfg nombre={conOpcionesPropias(j) ? "sec-herramienta" : `herr-${inst?.id ?? "cartas"}`} alterno={arteHub("ajustes")} />} alTocar={() => editar(conOpcionesPropias(j) ? "tipo" : "opciones")} />,
       // Herramientas de El impostor (Elías, 25 nov): se ve aunque no se use el temporizador.
@@ -578,16 +598,16 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       ] : []),
       ...(conOpcionesPropias(j) ? [] : [
         <Casilla key="modo" titulo="Modo" valor={m.nombre} detalle={conGrupos ? (gruposOk ? "Equipos listos" : "Falta armar equipos") : m.gana} img={srcArte(ARTE_TIPOS[tipo])} alTocar={() => editar("tipo")} />,
-        <Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />,
+        ...(j?.motor === "trivia" ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
       ]),
     ];
     contenido = (
       <div className="rz">
         <h2 className="rz-titulo dsp"><span>¡Todo listo!</span><small> – Configuración del juego</small></h2>
         <div className="rz-panel">
-          <div className={"rz-col" + (conMazo ? " con-mazo" : "")}>
+          <div className={"rz-col" + (conMazo && j?.motor !== "trivia" ? " con-mazo" : "")}>
             <Casilla titulo="Juego" valor={j?.nombre ?? "—"} detalle={j ? `${gente(j)} jugadores` : undefined} arte={<ArteJuego id={juego} />} alTocar={() => editar("juego")} grande />
-            {conMazo && <button type="button" className="rz-editar rz-mazo dsp" onClick={() => setRevisando(true)}>Revisar mazo · {nuevas!.total} cartas</button>}
+            {conMazo && j?.motor !== "trivia" && <button type="button" className="rz-editar rz-mazo dsp" onClick={() => setRevisando(true)}>Revisar mazo · {nuevas!.total} cartas</button>}
           </div>
           <div className="rz-lado">
             <div className={"rz-chicas n" + chicas.length}>{chicas}</div>

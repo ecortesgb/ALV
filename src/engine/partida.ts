@@ -4,12 +4,12 @@ import { crearAzar } from "./azar";
 import { cartasPermitidas } from "./filtros";
 import { yaSalio } from "./yaSalieron";
 import { xpDePartida } from "./economia";
-import { CARTAS_PODER, DADOS } from "../content/catalogo";
+import { CARTAS_PODER, DADOS, TEMAS_TRIVIA } from "../content/catalogo";
 import { RISA, type JuegoRisa } from "../content/risa";
 import { CON_OBJETIVO, CONTRA_OTRO, MOTORES_CON_COMODINES, MOTORES_DE_TURNO, PRORROGA_S, SUERTES, esComodinPartida, type IdComodinPartida, type Suerte } from "../content/comodinesPartida";
 import { CONTENIDO } from "../content";
 import { aldeanos } from "./aldeanos";
-import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, TemaImpostor } from "./types";
+import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, OpcionesTrivia, TemaImpostor } from "./types";
 
 export type Fase = "contestando" | "revelada" | "terminada";
 
@@ -210,7 +210,7 @@ function sacarCarta(e: EstadoPartida, c: Contenido, mazos: string[]): Carta | un
   let pool = cartasPermitidas(e.cfg, c.cartas, mazos);
   if (pool.length === 0) return undefined;
   // Temperatura + Voltaje: sin repetir carta en la partida. Si ya salieron todas, se vuelve a usar el mazo completo.
-  if (e.cfg.ejes && e.usadas?.length) {
+  if ((e.cfg.ejes || e.motor === "trivia") && e.usadas?.length) {
     const nuevas = pool.filter(x => !e.usadas!.includes(x.id));
     if (nuevas.length) pool = nuevas;
   }
@@ -225,7 +225,7 @@ function sacarCarta(e: EstadoPartida, c: Contenido, mazos: string[]): Carta | un
 /** Temperatura + Voltaje: anota la carta nueva que quedó en la mesa. Las partidas sin ejes no cambian. */
 function anotarCarta(antes: EstadoPartida | undefined, n: EstadoPartida): EstadoPartida {
   const id = n.carta?.id;
-  if (!n.cfg.ejes || !id || id === antes?.carta?.id || (n.usadas ?? []).includes(id)) return n;
+  if (!(n.cfg.ejes || n.motor === "trivia") || !id || id === antes?.carta?.id || (n.usadas ?? []).includes(id)) return n;
   return { ...n, usadas: [...(n.usadas ?? []), id] };
 }
 
@@ -571,8 +571,8 @@ function castigosNave(e: EstadoPartida, c: Contenido, fin: Fin): Record<string, 
 }
 
 /** Castigos para la lista de perdedores (La nave y Aldeanos): mismas cartas, mismo reparto con la semilla de la partida. */
-export function castigosPara(e: EstadoPartida, c: Contenido, perdedores: string[]): Record<string, CastigoNave> {
-  const permitidas = cartasPermitidas(e.cfg, c.cartas, ["castigo-nave"]);
+export function castigosPara(e: EstadoPartida, c: Contenido, perdedores: string[], mazos = ["castigo-nave"]): Record<string, CastigoNave> {
+  const permitidas = cartasPermitidas(e.cfg, c.cartas, mazos);
   // Voltaje (Elías, 25 nov): cada nivel saca sus castigos; si no hay de ese nivel, los del nivel de abajo.
   const voltaje = e.cfg.ejes?.voltaje ?? 1;
   const nivelDe = (x: { nivel?: number }) => x.nivel ?? 1;
@@ -1021,9 +1021,56 @@ function jugadaFisico(e: EstadoPartida, jugador: string, valor: unknown, c: Cont
   return e;
 }
 
+// ---------- Trivia ALV (Maestro 6A.6 C; reglas de Elías, 16 dic) ----------
+
+export const SEGUNDOS_TRIVIA = 15;
+/** Trivia junta los castigos de fiesta con los de la nave y quita los que solo tienen sentido en otro juego. */
+const DE_OTRO_JUEGO = /nave|espacial|gravedad|astronaut|tripula|alien|planeta|robot|aterriz|piloto|expuls|impostor|sospech|descubrieron|turno|ronda|te retó|la pregunta|parrill|fogata|leña/i;
+
+/** Lo que manda el configurador (no confiable): temas que existen y dos interruptores. */
+export function limpiarTrivia(v: OpcionesTrivia | undefined): OpcionesTrivia {
+  const temas = Array.isArray(v?.temas) ? TEMAS_TRIVIA.map(t => t.id).filter(id => v.temas!.includes(id)) : [];
+  return {
+    ...(temas.length && temas.length < TEMAS_TRIVIA.length ? { temas } : {}),
+    ...(v?.castigo === true ? { castigo: true } : {}),
+    ...(v?.sinRapidez === true ? { sinRapidez: true } : {}),
+  };
+}
+
+/** En la última pregunta: castigo a quienes quedan al último (nadie, si todos van iguales). */
+function castigosTrivia(e: EstadoPartida, c: Contenido, ronda: Record<string, number>): Record<string, CastigoNave> | undefined {
+  if (!e.cfg.trivia?.castigo || e.ronda < e.totalRondas) return undefined;
+  const total = (j: string) => (e.puntos[j] ?? 0) + (ronda[j] ?? 0);
+  const menor = Math.min(...ids(e).map(total));
+  const ultimos = ids(e).filter(j => total(j) === menor);
+  if (ultimos.length === ids(e).length) return undefined;
+  return castigosPara(e, { ...c, cartas: c.cartas.filter(x => !DE_OTRO_JUEGO.test(x.texto)) }, ultimos, ["castigo", "castigo-nave"]);
+}
+
+const trivia: Mecanica = {
+  preparar(e, c) {
+    const carta = sacarCarta(e, c, e.cfg.trivia?.temas ?? (e.mazo ?? "").split("+"));
+    if (!carta?.opciones) return { privado: {}, carta: undefined };
+    const opciones = crearAzar(e.semilla * 977 + e.ronda + e.cambios * 7919).mezclar(carta.opciones);
+    return { privado: {}, carta: { id: carta.id, texto: carta.texto, tipo: carta.mazo }, seleccion: { opciones } };
+  },
+  quienes: ids,
+  valida: (_e, _j, v) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 3,
+  puntuar(e, c) {
+    const texto = c?.cartas.find(x => x.id === e.carta?.id)?.opciones?.[0] ?? "";
+    const correcta = ((e.seleccion?.opciones ?? []) as string[]).indexOf(texto);
+    // Las respuestas quedan en el orden en que llegaron (la partida se reconstruye acción por acción).
+    const aciertos = Object.keys(e.respuestas).filter(j => e.respuestas[j] === correcta);
+    const primero = e.cfg.trivia?.sinRapidez ? undefined : aciertos[0];
+    const puntos = Object.fromEntries(ids(e).map(j => [j, aciertos.includes(j) ? (j === primero ? 3 : 2) : 0]));
+    const castigos = c ? castigosTrivia(e, c, puntos) : undefined;
+    return { puntos, revelado: { correcta, texto, aciertos, ...(primero ? { primero } : {}), ...(castigos ? { castigos } : {}) } };
+  },
+};
+
 const MECANICAS: Record<Exclude<Motor, "aldeanos">, Mecanica> = {
   "turnos-cartas": turnosCartas, votacion, "rol-secreto": rolSecretoClasico, pareja,
-  botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico,
+  botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico, trivia,
 };
 /** La mecánica que corre esta partida (El impostor tiene dos: clásico y con eliminación). */
 const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
@@ -1224,6 +1271,8 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       // si nadie decidió la fuente sale la carta de ALV, y si quien responde no eligió o no cumplió, pierde el turno (0).
       if (!e.cfg.temporizador || e.fase !== "contestando" || e.pausada || enCarga(e)) return e;
       // Aldeanos: el temporizador es el de la discusión del día; al acabarse se abre la votación.
+      // Trivia: se acabaron los 15 s; se revela con lo que haya (quien no contestó no suma).
+      if (e.motor === "trivia") return sube(revelarRonda(e, m.quienes(e).filter(j => !(j in e.respuestas)), contenido));
       if (e.motor === "aldeanos") return e.naveEtapa === "discusion" ? sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "tiempo") }) : e;
       if (conEliminacion(e) && etapaImpostor(e) === "pistas" && e.turnoDe) {
         const pistas = { ...(e.pistas ?? {}), [e.turnoDe]: "…" };

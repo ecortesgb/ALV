@@ -7,7 +7,7 @@ import { ir } from "../app/rutas";
 import { Cabecera, Marco } from "./comun";
 
 export const FILAS: { id: string; nombre: string; color: string; juegos: string[] }[] = [
-  { id: "empezar", nombre: "Para empezar", color: "var(--fila-empezar)", juegos: ["bienvenida", "lista", "que-prefieres"] },
+  { id: "empezar", nombre: "Para empezar", color: "var(--fila-empezar)", juegos: ["bienvenida", "lista", "que-prefieres", "trivia"] },
   { id: "miente", nombre: "¿Quién miente?", color: "var(--fila-miente)", juegos: ["impostor", "aldeanos", "mas-probable"] },
   { id: "secretos", nombre: "Para soltar secretos", color: "var(--fila-secretos)", juegos: ["verdad-reto", "yo-nunca"] },
   { id: "reir", nombre: "Para reír", color: "var(--fila-reir)", juegos: ["mimica", "prohibida"] },

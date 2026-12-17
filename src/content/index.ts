@@ -3,10 +3,12 @@
 import base from "./packs/base.json" with { type: "json" };
 // Juegos de risa de ALV FÍSICO (content/risa.ts): palabras, temas, categorías y frases de cada uno.
 import risa from "./packs/risa.json" with { type: "json" };
+// Trivia ALV: 30 preguntas por tema (16 dic).
+import trivia from "./packs/trivia.json" with { type: "json" };
 import type { Carta, TemaImpostor } from "../engine/types";
 import type { Contenido } from "../engine/partida";
 
 export const CONTENIDO: Contenido = {
-  cartas: [...(base.cartas as Carta[]), ...(risa.cartas as Carta[])],
+  cartas: [...(base.cartas as Carta[]), ...(risa.cartas as Carta[]), ...(trivia.cartas as Carta[])],
   temas: base.impostor as TemaImpostor[],
 };

@@ -95,6 +95,18 @@ export const MECANICAS: Record<MecanicaId, { nombre: string; min: number }> = {
   azar: { nombre: "Azar", min: 2 },
 };
 
+/** Trivia ALV: los temas del Maestro (6A.6 C). El id es el nombre del mazo. */
+export const TEMAS_TRIVIA: { id: string; nombre: string; emoji: string }[] = [
+  { id: "trivia-cultura", nombre: "Cultura general", emoji: "🧠" },
+  { id: "trivia-peliculas", nombre: "Películas", emoji: "🎬" },
+  { id: "trivia-series", nombre: "Series", emoji: "📺" },
+  { id: "trivia-celebridades", nombre: "Celebridades", emoji: "🌟" },
+  { id: "trivia-musica", nombre: "Música", emoji: "🎵" },
+  { id: "trivia-deportes", nombre: "Deportes", emoji: "⚽" },
+  { id: "trivia-videojuegos", nombre: "Videojuegos", emoji: "🎮" },
+  { id: "trivia-historia", nombre: "Historia y geografía", emoji: "🗺️" },
+];
+
 export const JUEGOS: DefinicionJuego[] = [
   { id: "bienvenida", seccion: "mix", nombre: "Ronda de bienvenida", descripcion: "30 segundos para decir todo lo que puedas de una lista.",
     mecanicas: ["temporizador", "turnos"], motor: "conteo", segundos: 30, minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "lista" },
@@ -106,6 +118,8 @@ export const JUEGOS: DefinicionJuego[] = [
     mecanicas: ["temporizador", "duelo"], motor: "conteo", segundos: 60, minJugadores: 2, maxJugadores: 8, lugares: ["interior", "terraza", "fogata", "campo"], intensidadMin: 1, intensidadMax: 2, mazo: "palabra" },
   { id: "prohibida", seccion: "qpm", nombre: "Descríbelo sin decirlo", descripcion: "Descríbela sin decir las 3 palabras tachadas.",
     mecanicas: ["temporizador", "cartas"], motor: "conteo", segundos: 60, minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 2, mazo: "palabra" },
+  { id: "trivia", seccion: "qpm", nombre: "Trivia ALV", descripcion: "Pregunta con cuatro opciones. Acertar da 2; el primero, 1 más.",
+    mecanicas: ["votacion"], motor: "trivia", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: TEMAS_TRIVIA.map(t => t.id).join("+") },
   { id: "impostor", seccion: "ntp", nombre: "El impostor", sigla: "FBI", descripcion: "Todos saben la palabra menos uno. Voten quién es.",
     mecanicas: ["rol-secreto", "votacion"], motor: "rol-secreto", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "aldeanos", seccion: "ntp", nombre: "Aldeanos", descripcion: "De noche alguien mata. De día el pueblo vota para atrapar al asesino.",

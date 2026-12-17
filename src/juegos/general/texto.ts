@@ -41,6 +41,7 @@ export function instruccion(v: Publico): string {
     case "conteo": return `Turno de ${turno}`;
     case "confesion": return "Yo nunca… ¿o sí? Contesten en su celular";
     case "senalar": return "Señalen a alguien en su celular";
+    case "trivia": return "Contesten en su celular";
     case "competencia": return "Compitan. El anfitrión marca quién ganó";
     // Aldeanos todavía no tiene pantallas propias: texto neutro.
     case "aldeanos": return "Aldeanos: sigan las instrucciones de su celular";
@@ -109,6 +110,10 @@ export function desenlace(v: Publico): { titular: string; detalle?: string } {
     case "confesion": {
       const c = ((r.confesaron ?? []) as string[]).map(j => nombreDe(v, j));
       return c.length ? { titular: "Confesaron", detalle: `${lista(c)}: ${c.length === 1 ? "bebe" : "beben"} algo (lo que quieran)` } : { titular: "Nadie lo ha hecho", detalle: "Nadie bebe esta vez." };
+    }
+    case "trivia": {
+      const a = (r.aciertos ?? []) as string[];
+      return { titular: `Era: ${String(r.texto ?? "")}`, detalle: a.length ? `Acertaron: ${lista(a.map(j => nombreDe(v, j)))}` : "Nadie acertó" };
     }
     case "senalar": return { titular: lista(((r.elegidos ?? []) as string[]).map(j => nombreDe(v, j))), detalle: "La mesa los señaló" };
     case "competencia":

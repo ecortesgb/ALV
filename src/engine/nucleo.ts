@@ -5,7 +5,7 @@
 // acciones, reconstruye la partida, arma lo que se publica y calcula las señales del reloj lógico.
 import { CONTENIDO } from "../content";
 import { ESCENARIOS, JUEGOS } from "../content/catalogo";
-import { aplicar, conEliminacion, conVerdadReto, crearPartida, enCarga, etapaImpostor, etapaVR, HERRAMIENTAS_VR, maxImpostores, parejasPorDecidir, type Accion, type EstadoPartida, type HerramientaVR } from "./partida";
+import { aplicar, conEliminacion, conVerdadReto, crearPartida, enCarga, etapaImpostor, etapaVR, HERRAMIENTAS_VR, maxImpostores, parejasPorDecidir, limpiarTrivia, SEGUNDOS_TRIVIA, type Accion, type EstadoPartida, type HerramientaVR } from "./partida";
 import { adultoPorEjes } from "./filtros";
 import { limpiarSalieron } from "./yaSalieron";
 import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
@@ -114,6 +114,7 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
   const viejo = ejes ? intensidadVieja(ejes) : intensidad;
   const salieron = limpiarSalieron(op.yaSalieron);
   const quitadas = limpiarSalieron(op.quitadas);
+  const trivia = def.motor === "trivia" ? limpiarTrivia(op.trivia) : undefined;
   const cfg: Configuracion = {
     jugadores: grupos.jugadores, lugar: escenario?.lugar ?? "cualquiera", intensidad: Math.max(def.intensidadMin, Math.min(def.intensidadMax, viejo)) as 1 | 2 | 3 | 4,
     dificultad: 2, adulto: ejes ? adultoPorEjes(ejes) || !!def.adulto : intensidad >= 3 || !!def.adulto, drunk: ejes ? ejes.drunk : intensidad >= 2, turno: op.turno === "ruleta" ? "ruleta" : "orden",
@@ -126,6 +127,9 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     // Sin repetir entre noches y voto secreto (Elías, 27 nov): solo si el configurador los manda; sin ellos, todo igual.
     ...(salieron ? { yaSalieron: salieron } : {}),
     ...(quitadas ? { quitadas } : {}),
+    ...(trivia && Object.keys(trivia).length ? { trivia } : {}),
+    // Trivia: 15 s por pregunta. En un solo teléfono no hay reloj: cada quien contesta a su turno.
+    ...(def.motor === "trivia" && !trivia?.sinRapidez ? { temporizador: SEGUNDOS_TRIVIA } : {}),
     ...(op.votoSecreto === true && def.motor === "senalar" ? { votoSecreto: true } : {}),
     ...(op.minoriaBebe === true && def.motor === "votacion" ? { minoriaBebe: true } : {}),
     // Comodines de la colección (Maestro v1.72): solo en los juegos donde ya sirven y si el anfitrión no los apagó.
@@ -258,6 +262,7 @@ export function relojLogico(e: EstadoPartida) {
 /** Clave del turno que corre con temporizador (quién habla en El impostor, o la etapa en Verdad o reto). null: no corre tiempo. */
 export function claveTurno(e: EstadoPartida): string | null {
   if (!e.cfg.temporizador || e.fase !== "contestando" || e.pausada || enCarga(e)) return null;
+  if (e.motor === "trivia") return `${e.ronda}-tr-${e.cambios}`;
   // Aldeanos: el temporizador es el de la discusión del día.
   if (e.motor === "aldeanos") return e.naveEtapa === "discusion" ? `${e.ronda}-al-disc-${e.esperas ?? 0}` : null;
   if (e.naveEtapa) return null;

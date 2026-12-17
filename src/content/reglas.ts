@@ -50,6 +50,11 @@ export const REGLAS: Record<Motor, Reglas> = {
     puntos: ["No da puntos: es para platicar", "Al terminar, cada quien gana la XP y las monedas de la partida según las rondas jugadas"],
     gana: "Nadie: no hay podio.",
   },
+  trivia: {
+    objetivo: "Sale una pregunta con cuatro respuestas. Contesta antes de que se acaben los 15 segundos.",
+    puntos: ["Acertar: +2 puntos", "El primero en acertar: +1 más", "En un solo teléfono no hay punto por rapidez"],
+    gana: "Quien junte más puntos al terminar las preguntas.",
+  },
   senalar: {
     objetivo: "«¿Quién es más probable que…?». Todos señalan en secreto y se revela al mismo tiempo.",
     puntos: ["Coincidir con la mayoría: +1 punto", "Si empatan los más votados, todos ellos cuentan como mayoría", "Puedes votar por ti"],

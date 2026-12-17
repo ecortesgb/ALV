@@ -36,6 +36,7 @@ function respuesta(e: EstadoPartida, j: string): unknown {
     case "senalar": return "j2";
     case "competencia": return "j1";
     case "fisico": return "listo"; // solo cuenta la del administrador (j0)
+    case "trivia": return 0;
   }
 }
 
@@ -62,9 +63,9 @@ function jugar(juego: DefinicionJuego, semilla: number) {
   return { inicial, final: e, acciones, estados };
 }
 
-describe("Los 15 juegos completos", () => {
-  it("hay 15 juegos que corren en el motor, más los 18 de risa de ALV FÍSICO", () => {
-    expect(JUGABLES).toHaveLength(33);
+describe("Los 16 juegos completos", () => {
+  it("hay 16 juegos que corren en el motor, más los 18 de risa de ALV FÍSICO", () => {
+    expect(JUGABLES).toHaveLength(34);
   });
   for (const juego of JUGABLES) {
     it(`${juego.nombre}: de crear a terminar, con puntos y XP`, () => {

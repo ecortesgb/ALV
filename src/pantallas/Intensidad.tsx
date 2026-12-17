@@ -41,7 +41,7 @@ export function ejesDeJuego(juego: string): Eje[] {
   const def = JUEGOS.find(j => j.id === juego);
   if (!def) return [];
   if (def.motor === "rol-secreto") return ["temperatura", "voltaje"];
-  if (def.motor === "dados" || def.motor === "aldeanos") return ["voltaje"];
+  if (def.motor === "dados" || def.motor === "aldeanos" || def.motor === "trivia") return ["voltaje"];
   const ejes = new Set((def.mazo ?? "").split("+").map(m => EJE_DE_MAZO[m]).filter((x): x is Eje => !!x));
   return (["temperatura", "voltaje"] as const).filter(e => ejes.has(e));
 }
@@ -117,19 +117,22 @@ export function SeccionIntensidad({ juego, valor, alCambiar, cuenta, sinCastigo 
   const motor = JUEGOS.find(j => j.id === juego)?.motor;
   // Aldeanos: el Voltaje es el de los castigos, como en El impostor.
   const impostor = motor === "rol-secreto" || motor === "aldeanos";
-  const usa = ejesDeJuego(juego).filter(e => !(impostor && sinCastigo && e === "voltaje"));
+  // Trivia: solo el Voltaje, y es el del castigo al último lugar.
+  const trivia = motor === "trivia";
+  const usa = ejesDeJuego(juego).filter(e => !((impostor || trivia) && sinCastigo && e === "voltaje"));
   const fijar = (eje: Eje) => (n: NivelEje) => alCambiar({ ...valor, [eje]: n });
   return (
     <div className="in-seccion">
       <p className="in-lead">El nivel es para toda la partida. Nadie está obligado: quien no quiera, usa un comodín o, con Drunk, toma algo.</p>
       <div className="in-medidores">
-        <Medidor eje="temperatura" nivel={valor.temperatura} alCambiar={fijar("temperatura")} apagado={!usa.includes("temperatura")} minimo={nivelMinimo(juego, "temperatura")} impostor={impostor} />
-        <Medidor eje="voltaje" nivel={valor.voltaje} alCambiar={fijar("voltaje")} apagado={!usa.includes("voltaje")} minimo={nivelMinimo(juego, "voltaje")} impostor={impostor}
-          sinUso={impostor ? "Sin «Castigo al que pierde»: el voltaje no se usa. Enciéndelo en Opciones del juego." : undefined} />
+        <Medidor eje="temperatura" nivel={valor.temperatura} alCambiar={fijar("temperatura")} apagado={!usa.includes("temperatura")} minimo={nivelMinimo(juego, "temperatura")} impostor={impostor}
+          sinUso={trivia ? "Las preguntas son las mismas en cualquier nivel." : undefined} />
+        <Medidor eje="voltaje" nivel={valor.voltaje} alCambiar={fijar("voltaje")} apagado={!usa.includes("voltaje")} minimo={nivelMinimo(juego, "voltaje")} impostor={impostor || trivia}
+          sinUso={impostor ? "Sin «Castigo al que pierde»: el voltaje no se usa. Enciéndelo en Opciones del juego." : trivia ? "Sin castigo: el voltaje no se usa. Enciéndelo en el paso anterior." : undefined} />
       </div>
       <Interruptor titulo="Modo Drunk" icono="drunk" encendido={valor.drunk} alCambiar={drunk => alCambiar({ ...valor, drunk })}
         texto={valor.drunk ? "Hay cartas con trago y quien no quiera hacer algo puede tomar. Agua o refresco cuentan." : "Sin cartas de trago. Quien no quiera hacer algo usa un comodín."} />
-      {cuenta && usa.length > 0 && !impostor && (
+      {cuenta && usa.length > 0 && !impostor && !trivia && (
         <p className="in-cuenta" aria-live="polite">
           Hay {usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : ""}{usa.length === 2 ? " y " : ""}{usa.includes("voltaje") ? `${cuenta.retos} retos` : ""} para esta partida.
         </p>

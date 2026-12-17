@@ -8,7 +8,8 @@ import { useEffect, useRef } from "react";
 import { juegoParaGuardar, resultados, segundosTurno } from "../../engine/partida";
 import { datosDeRepeticion, datosPorJugador } from "../../engine/estadisticas";
 import { armarArranque, ESPERA_MS, idAutoRevelar, idTiempo, paraPublicar, reconstruir, relojLogico, SUSPENSO_MS } from "../../engine/nucleo";
-import { enlace, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
+import { enlace, esLocal, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
+import { sostenidos } from "../../servicios/aparato";
 import type { OpcionesPartida } from "../../engine/types";
 import { calcularCopas, esResultado } from "../../engine/copas";
 
@@ -20,6 +21,8 @@ const nuevoId = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
  * `op`: lo que eligió en el configurador (tipo de partida, escenario, instrumento y opciones del juego).
  */
 export async function iniciarPartida(sala: SalaV, miembros: Miembro[], juego: string, rondas: number, intensidad: 1 | 2 | 3 | 4, op: OpcionesPartida = {}): Promise<boolean> {
+  // Trivia: si un teléfono juega por varios (Local o personajes que sostiene el anfitrión), no hay reloj ni punto por rapidez.
+  if (op.trivia && (esLocal(sala.id) || sostenidos.de(sala.id).some(id => miembros.some(m => m.id === id)))) op = { ...op, trivia: { ...op.trivia, sinRapidez: true } };
   const arranque = armarArranque(miembros, juego, rondas, intensidad, 1 + Math.floor(Math.random() * 2000000000), op);
   if (!arranque) return false;
   const id = await enlace.crearPartida(sala, juego);

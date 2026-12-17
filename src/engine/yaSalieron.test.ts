@@ -25,7 +25,8 @@ describe("Sin repetir entre noches: la máscara", () => {
     const s = codificarSalieron(CONTENIDO.cartas.map(c => c.id))!;
     // Con los 747 textos de los juegos de risa (27 nov) sube a ~800; el arranque admite 4000 bytes.
     // Con 132 palabras más de Mímica y Descríbelo (28 nov) pasa de 1000; sigue muy lejos del tope.
-    expect(JSON.stringify(s).length).toBeLessThan(1200);
+    // Con los 8 mazos de Trivia (16 dic) pasa de 1200.
+    expect(JSON.stringify(s).length).toBeLessThan(1500);
     expect(CONTENIDO.cartas.every(c => yaSalio(s, c.id))).toBe(true);
   });
   it("ignora lo que no es id de carta y lo que llega mal del navegador", () => {
