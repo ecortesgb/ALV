@@ -38,6 +38,7 @@ import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
 import { MesaJuego } from "./MesaJuego";
 import { useGestosSala } from "../servicios/gestosSala";
+import { calificar, esCalificable, leerCalificadas } from "../app/cartasCalificadas";
 import { anotarCarta } from "../app/cartasSalieron";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
 
@@ -152,6 +153,9 @@ export function Sala({ codigo }: { codigo: string }) {
   // Sin repetir entre noches: el aparato del anfitrión (donde se configura) anota cada carta que sale en la mesa.
   const cartaMesa = soyAnfitrion ? v?.carta?.id : undefined;
   useEffect(() => { anotarCarta(cartaMesa); }, [cartaMesa]);
+  // Calificar cartas (Elías, 16 dic): 👍/👎 del anfitrión a la carta de la mesa; se recuerda en este aparato y se ve en «Revisar mazo».
+  const [calificadas, setCalificadas] = useState(leerCalificadas);
+  const votoCarta = esCalificable(cartaMesa) ? calificadas.get(cartaMesa) : undefined;
   const final = s.partida?.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   // El impostor en la nave, papeles en la mesa (Elías, 24 nov): «Ya lo vi» se marca al instante y «¡A discutir!» se anuncia.
   const [vistoYo, setVistoYo] = useState("");
@@ -338,6 +342,10 @@ export function Sala({ codigo }: { codigo: string }) {
             ? <button type="button" className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</button>
             : <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>)}
           <HerramientasAnfitrion pausada={!!v.pausada}>
+            {esCalificable(cartaMesa) && (<>
+              <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}><b className="pt-hb-txt">👍</b><small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
+              <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}><b className="pt-hb-txt">👎</b><small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
+            </>)}
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
             <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
             <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>
