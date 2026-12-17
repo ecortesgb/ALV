@@ -1,4 +1,4 @@
--- 068 — Equipos de distinto tamaño en los resultados de la nube (Elías, 17 dic 2026). SIN APLICAR: espera su «aplícala».
+-- 068 — Equipos de distinto tamaño en los resultados de la nube (Elías, 17 dic 2026). APLICADA el 2026-12-17 con su permiso.
 -- La pantalla cuenta el promedio de cada equipo en los juegos donde todos contestan cada ronda (Maestro 6A, regla 6), pero la
 -- nube sumaba: con equipos desiguales el ranking podía guardar a otro ganador. Misma función de la 061; cambia solo cómo se
 -- calcula el valor del grupo. `puntos_grupo` sigue siendo la suma. Sin tablas ni permisos nuevos; no toca filas guardadas.
