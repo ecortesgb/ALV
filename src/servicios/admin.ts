@@ -5,7 +5,11 @@ import { cliente, cuentaActiva } from "./cliente";
 /** ¿La cuenta abierta es administradora? */
 export async function soyAdmin(): Promise<boolean> {
   if (!cliente || !cuentaActiva()) return false;
-  try { const { data, error } = await cliente.rpc("soy_admin"); return !error && data === true; } catch { return false; }
+  try {
+    const { data, error } = await cliente.rpc("soy_admin");
+    if (error) console.error("soyAdmin", error.message); // una falla de red no es lo mismo que «no soy admin»: queda en el registro
+    return !error && data === true;
+  } catch (e) { console.error("soyAdmin", e); return false; }
 }
 
 export interface CuentaAdmin { id: string; nombre: string; acumulada: number; disponible: number; delEvento: number }

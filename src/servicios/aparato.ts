@@ -129,7 +129,7 @@ export async function crearPersonajeRapido(apodo: string, figura: FiguraV2 | nul
       if (typeof dentro === "string") { if (sostener) try { await c.auth.signOut({ scope: "local" }); } catch { /* nada */ } return dentro; }
       if (sostener) {
         sostenidos.registrar(espejo.id, data.user.id, claveSesion, c);
-        try { await c.rpc("marcar_en_sala", { p_evento: espejo.id, p_listo: true, p_gesto: null, p_a: null }); } catch { /* el anfitrión le da listo */ }
+        try { const r = await c.rpc("marcar_en_sala", { p_evento: espejo.id, p_listo: true, p_gesto: null, p_a: null }); if (r.error) log("marcar_en_sala", r.error); } catch (e) { log("marcar_en_sala", e); /* el anfitrión le da listo */ }
       }
       return { ...dentro, figura: dentro.figura ?? figura, usuario: `Usuario${n}`, clave, codigo: r.data };
     } catch (e) { log("crearPersonajeRapido", e); return "No se pudo crear el personaje. Intenta otra vez."; }
@@ -166,7 +166,7 @@ export async function traerGrupoFiesta(sala: Espejo, yaDentro: string[]): Promis
       const u = await c.rpc("unirse_evento", { p_codigo: sala.codigo });
       if (u.error) { log("grupo unirse", u.error); try { await c.auth.signOut({ scope: "local" }); } catch { /* nada */ } if (/llena/.test(u.error.message)) break; continue; }
       sostenidos.registrar(sala.id, g.id, claveSesion, c);
-      try { await c.rpc("marcar_en_sala", { p_evento: sala.id, p_listo: true, p_gesto: null, p_a: null }); } catch { /* el anfitrión le da listo */ }
+      try { const r = await c.rpc("marcar_en_sala", { p_evento: sala.id, p_listo: true, p_gesto: null, p_a: null }); if (r.error) log("marcar_en_sala", r.error); } catch (e) { log("marcar_en_sala", e); /* el anfitrión le da listo */ }
       n++;
     } catch (e) { log("grupo fiesta", e); }
   }

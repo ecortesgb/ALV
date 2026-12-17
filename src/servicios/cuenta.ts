@@ -17,7 +17,7 @@ export async function sesionActual(): Promise<Session | null> {
     const { data } = await cliente.auth.getSession();
     fijarUsuario(data.session?.user.email?.split("@")[0] ?? null);
     return data.session;
-  } catch { return null; }
+  } catch (e) { console.error("sesionActual", e); return null; }
 }
 
 /** Crea la cuenta y deja su nombre visible como lo escribió. Devuelve null si salió bien, o un mensaje. */
@@ -93,7 +93,7 @@ export async function miRegistro(): Promise<Registro | null> {
     const { data, error } = await cliente.from("datos_cuenta").select("nacimiento, genero").maybeSingle();
     if (error || !data) return null;
     return { nacimiento: String(data.nacimiento), genero: data.genero as Genero };
-  } catch { return null; }
+  } catch (e) { console.error("miRegistro", e); return null; }
 }
 
 export async function entrar(nick: string, pass: string): Promise<string | null> {
