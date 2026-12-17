@@ -3,6 +3,7 @@
 // falso. Lo usan el motor de la sala (Local) y la prueba de partidas completas.
 import { CONTENIDO } from "../content";
 import type { Azar } from "./azar";
+import { etapaAldeanos } from "./aldeanos";
 import {
   aplicar, conEliminacion, conVerdadReto, etapaImpostor, etapaPareja, etapaVR, quienesContestan, seleccionVR, vivos,
   SALTAR_VOTO, type AccionSinId, type EstadoPartida,
@@ -19,8 +20,32 @@ function primeraValida(e: EstadoPartida, j: string, candidatos: unknown[], az: A
   return null;
 }
 
+export interface OpcionesBot {
+  /** «Empate de prueba»: en la primera votación del día los falsos se reparten entre los dos últimos para que empaten (y se vea la segunda vuelta). */
+  empate?: boolean;
+  /** Quiénes son los falsos (lo llena `accionesBot`). */
+  bots?: string[];
+}
+
+/**
+ * Con «empate de prueba», a quién vota el falso `j` en la primera votación: los dos últimos vivos (A y B) se votan entre sí,
+ * los demás falsos se reparten mitad y mitad, y si sobra uno vota a un tercero. Así A y B empatan si la persona vota por otro.
+ */
+function votoDeEmpate(e: EstadoPartida, j: string, bots: string[] = []): string | null {
+  const v = vivos(e);
+  if (e.desempate || v.length < 4 || !v.includes(j)) return null;
+  const [a, b] = v.slice(-2) as [string, string];
+  if (j === a) return b;
+  if (j === b) return a;
+  const otros = v.filter(x => bots.includes(x) && x !== a && x !== b);
+  const i = otros.indexOf(j);
+  if (i < 0) return null;
+  if (otros.length % 2 === 1 && i === otros.length - 1) return v.find(x => x !== j && x !== a && x !== b) ?? null;
+  return i % 2 === 0 ? a : b;
+}
+
 /** Lo que contesta el falso `j`, según el juego y la etapa (o nada, si no le toca). */
-export function respuestaBot(e: EstadoPartida, j: string, az: Azar): AccionSinId | null {
+export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: OpcionesBot = {}): AccionSinId | null {
   const js = e.cfg.jugadores.map(x => x.id), otros = js.filter(x => x !== j);
   if (conVerdadReto(e)) {
     const s = seleccionVR(e), et = etapaVR(e);
@@ -32,12 +57,16 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar): AccionSinId
   if (conEliminacion(e)) {
     if (etapaImpostor(e) === "pistas") return j === e.turnoDe ? { tipo: "pista", jugador: j, texto: `pista ${j}` } : null;
     const candidatos = (e.desempate?.candidatos ?? vivos(e)).filter(x => x !== j);
+    const empate = opc.empate ? votoDeEmpate(e, j, opc.bots) : null;
+    if (empate) return { tipo: "contestar", jugador: j, valor: empate };
     return { tipo: "contestar", jugador: j, valor: az.siguiente() < 0.1 && e.cfg.impostor?.nave ? SALTAR_VOTO : az.elegir(candidatos) };
   }
   switch (e.motor) {
     case "aldeanos": {
       // De día se vota (o se salta); de noche cada papel manda lo suyo. Se prueba hasta dar con una que el motor acepte.
       const quedan = vivos(e);
+      const empate = opc.empate && etapaAldeanos(e) === "votar" ? votoDeEmpate(e, j, opc.bots) : null;
+      if (empate) return { tipo: "contestar", jugador: j, valor: empate };
       return primeraValida(e, j, [
         ...(e.desempate?.candidatos ?? quedan).filter(x => x !== j), SALTAR_VOTO,
         ...quedan.map(x => ({ objetivo: x })), { reanimar: false }, { reanimar: true },
@@ -71,13 +100,13 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar): AccionSinId
  * Lo que los falsos `bots` pueden mandar ahora: ver su papel (El impostor y Aldeanos) o contestar lo que se pide.
  * Solo habla por ellos: las personas de verdad siguen contestando desde su pantalla.
  */
-export function accionesBot(e: EstadoPartida, bots: string[], az: Azar): AccionSinId[] {
+export function accionesBot(e: EstadoPartida, bots: string[], az: Azar, opc: OpcionesBot = {}): AccionSinId[] {
   if (!bots.length || e.pausada || e.fase === "terminada") return [];
   if (e.naveEtapa === "papeles") return bots.filter(j => !(e.vistos ?? []).includes(j)).map(j => ({ tipo: "visto", jugador: j }) as AccionSinId);
   if (e.fase !== "contestando") return [];
   const pendientes = quienesContestan(e).filter(j => bots.includes(j) && !(j in e.respuestas));
   const salida: AccionSinId[] = [];
-  for (const j of pendientes) { const r = respuestaBot(e, j, az); if (r) salida.push(r); }
+  for (const j of pendientes) { const r = respuestaBot(e, j, az, { ...opc, bots }); if (r) salida.push(r); }
   return salida;
 }
 
@@ -85,8 +114,8 @@ export function accionesBot(e: EstadoPartida, bots: string[], az: Azar): AccionS
 export interface FilaBot { jugador: string; tipo: "contestar" | "carta" | "pista"; datos: Record<string, unknown> }
 
 /** `accionesBot` en filas: lo que se escribe en la partida, para que el motor las lea igual que las de una persona. */
-export function filasBot(e: EstadoPartida, bots: string[], az: Azar): FilaBot[] {
-  return accionesBot(e, bots, az).flatMap((a): FilaBot[] => {
+export function filasBot(e: EstadoPartida, bots: string[], az: Azar, opc: OpcionesBot = {}): FilaBot[] {
+  return accionesBot(e, bots, az, opc).flatMap((a): FilaBot[] => {
     if (a.tipo === "contestar") return [{ jugador: a.jugador, tipo: "contestar", datos: { valor: a.valor } }];
     if (a.tipo === "pista") return [{ jugador: a.jugador, tipo: "pista", datos: { texto: a.texto } }];
     // Papeles: «Ya lo vi» viaja como fila `carta`.

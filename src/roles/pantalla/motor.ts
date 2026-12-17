@@ -91,7 +91,9 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         clearTimeout(yo.bot);
         if (esLocal(sala.id) && e.fase !== "terminada") {
           const bots = modoLocal.bots(sala);
-          const [fila] = bots.length ? filasBot(e, bots, crearAzar(Math.floor(Math.random() * 2000000000))) : [];
+          // Marca de prueba: con `localStorage["alv-bots-empate"] = "1"` los falsos fuerzan un empate en la votación del día (para ver la segunda vuelta).
+          const empate = (() => { try { return localStorage.getItem("alv-bots-empate") === "1"; } catch { return false; } })();
+          const [fila] = bots.length ? filasBot(e, bots, crearAzar(Math.floor(Math.random() * 2000000000)), { empate }) : [];
           if (fila) yo.bot = setTimeout(() => modoLocal.enviarComo(partida.id, fila.jugador, `bot-${e.version}-${fila.jugador}`.slice(0, 60), fila.tipo, fila.datos), 500 + Math.random() * 600);
         }
         if (e.fase === "terminada") {

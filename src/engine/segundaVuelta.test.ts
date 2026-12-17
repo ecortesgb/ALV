@@ -4,8 +4,10 @@
 import { describe, expect, it } from "vitest";
 import { CONTENIDO } from "../content";
 import { JUEGOS } from "../content/catalogo";
+import { accionesBot } from "./bot";
+import { crearAzar } from "./azar";
 import { aplicar, crearPartida, quienesContestan, SALTAR_VOTO, vivos, type Accion, type AccionSinId, type EstadoPartida } from "./partida";
-import { armarArranque } from "./nucleo";
+import { armarArranque, idAutoRevelar } from "./nucleo";
 import { vistaPublica } from "./vistas";
 
 const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, nombre: `J${i}` }));
@@ -32,6 +34,28 @@ const vota = (e: EstadoPartida, voto: (j: string) => string) => {
 const empateDe6 = (j: string) => ({ j0: "j1", j1: "j0", j2: "j0", j3: "j1", j4: "j2", j5: "j3" })[j]!;
 type Rev = { eliminado: string | null; empate: boolean; desempate?: { candidatos: string[]; primera: Record<string, number> } };
 const rev = (e: EstadoPartida) => e.revelado as Rev;
+
+describe("Revelación automática de la segunda vuelta", () => {
+  it("lleva otro id que la de la primera, o la sala la descarta como repetida y la ronda se traba", () => {
+    const primera = vota(alVoto(impostor(6)), empateDe6);
+    const segunda = juega(primera, { tipo: "revelar" });
+    expect(segunda.desempate).toBeDefined();
+    expect(idAutoRevelar("partida-1", segunda)).not.toBe(idAutoRevelar("partida-1", primera));
+  });
+});
+
+describe("Empate de prueba de los jugadores falsos", () => {
+  it("Aldeanos: los falsos dejan a los dos últimos empatados y se abre la segunda vuelta", () => {
+    let e = alDia(aldea(8, 3));
+    const v = vivos(e), persona = v[0]!, bots = v.slice(1), par = v.slice(-2);
+    for (const a of accionesBot(e, bots, crearAzar(2), { empate: true })) e = juega(e, a);
+    const suelto = v.find(x => x !== persona && !par.includes(x))!;
+    e = juega(e, { tipo: "contestar", jugador: persona, valor: suelto });
+    e = juega(e, { tipo: "revelar" });
+    expect(e.fase).toBe("contestando");
+    expect([...(e.desempate?.candidatos ?? [])].sort()).toEqual([...par].sort());
+  });
+});
 
 describe("Segunda vuelta: El impostor", () => {
   it("un empate entre personas abre otra votación en vez de revelar", () => {

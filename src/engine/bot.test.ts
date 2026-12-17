@@ -20,6 +20,32 @@ function nueva(juego: string, n: number, semilla: number): EstadoPartida {
   return { ...crearPartida(def(juego), a!.cfg, a!.semilla, CONTENIDO, a!.rondas), control: "j0" };
 }
 
+/** Los falsos votan lo mismo en la primera ronda; devuelve la partida lista para revelar. */
+function votanLosFalsos(e: EstadoPartida, bots: string[], empate: boolean) {
+  for (const f of accionesBot(e, bots, crearAzar(3), { empate })) e = juega(e, f);
+  return e;
+}
+
+describe("jugadores de prueba: empate de prueba", () => {
+  it("El impostor: con «empate de prueba» dos quedan con los mismos votos y se abre la segunda vuelta", () => {
+    const a = armarArranque(gente(5), "impostor", 8, 2, 7, { impostor: { cantidad: 1, tema: null, nave: true, adivina: false } })!;
+    let e = { ...crearPartida(def("impostor"), a.cfg, a.semilla, CONTENIDO, a.rondas), control: "j0" } as EstadoPartida;
+    e = juega(e, { tipo: "discutir" });
+    for (const j of e.cfg.jugadores) e = juega(e, { tipo: "visto", jugador: j.id });
+    // Pistas: cada quien dice la suya (por turno).
+    for (let n = 0; n < 12 && e.turnoDe; n++) e = juega(e, { tipo: "pista", jugador: e.turnoDe, texto: "x" });
+    const bots = ["j1", "j2", "j3", "j4"];
+    e = votanLosFalsos(e, bots, true);
+    // La persona (j0) vota por alguien de afuera del par, y se revela.
+    const [par1, par2] = [...bots].slice(-2);
+    const fuera = e.cfg.jugadores.map(x => x.id).find(x => x !== "j0" && x !== par1 && x !== par2)!;
+    e = juega(e, { tipo: "contestar", jugador: "j0", valor: fuera });
+    e = juega(e, { tipo: "revelar" });
+    expect(e.fase).toBe("contestando");
+    expect(e.desempate?.candidatos.sort()).toEqual([par1, par2].sort());
+  });
+});
+
 describe("jugadores de prueba", () => {
   it("no contestan por quien no es un jugador de prueba", () => {
     const e = juega(nueva("verdad-reto", 4, 11), { tipo: "comenzar" });

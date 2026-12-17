@@ -275,4 +275,6 @@ export function claveTurno(e: EstadoPartida): string | null {
 export const idTiempo = (partida: string, clave: string) => `tiempo-${partida.slice(0, 18)}-${clave}`.slice(0, 60);
 
 /** Id de la revelación automática: el mismo en cada aparato, así una repetida no cuenta dos veces. */
-export const idAutoRevelar = (partida: string, e: EstadoPartida) => `auto-rev-${partida.slice(0, 18)}-${e.ronda}-${e.cambios}`;
+// La segunda vuelta de una votación (`desempate`) es la misma ronda y los mismos `cambios`: lleva su propia marca para que la sala
+// no descarte su revelación como repetida de la primera.
+export const idAutoRevelar = (partida: string, e: EstadoPartida) => `auto-rev-${partida.slice(0, 18)}-${e.ronda}-${e.cambios}${e.desempate ? "-d" : ""}`;
