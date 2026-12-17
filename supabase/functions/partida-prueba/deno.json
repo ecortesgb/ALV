@@ -4,10 +4,14 @@
     "../../../src/content/catalogo": "../../../src/content/catalogo.ts",
     "../../../src/engine/partida": "../../../src/engine/partida.ts",
     "../../../src/engine/aldeanos": "../../../src/engine/aldeanos.ts",
+    "../../../src/engine/comodines": "../../../src/engine/comodines.ts",
     "../../../src/engine/types": "../../../src/engine/types.ts",
     "../../../src/engine/vistas": "../../../src/engine/vistas.ts",
     "../../../src/engine/azar": "../../../src/engine/azar.ts",
     "../../../src/engine/filtros": "../../../src/engine/filtros.ts",
-    "../../../src/engine/economia": "../../../src/engine/economia.ts"
+    "../../../src/engine/economia": "../../../src/engine/economia.ts",
+    "../../../src/engine/yaSalieron": "../../../src/engine/yaSalieron.ts",
+    "../../../src/content/comodinesPartida": "../../../src/content/comodinesPartida.ts",
+    "../../../src/content/risa": "../../../src/content/risa.ts"
   }
 }
