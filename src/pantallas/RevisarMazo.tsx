@@ -2,7 +2,7 @@
 // Por páginas (sin bajar): se desliza o se usan las flechas. Lo quitado lo recuerda `app/cartasQuitadas.ts`.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { leerCalificadas, quitarMalas } from "../app/cartasCalificadas";
-import { MIN_CARTAS, puedeQuitar } from "../app/cartasQuitadas";
+import { MIN_CARTAS, puedeQuitar, sinMazos } from "../app/cartasQuitadas";
 import { EJE_DE_MAZO } from "../content/catalogo";
 import type { Carta } from "../engine/types";
 import "./revisarMazo.css";
@@ -19,6 +19,8 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
   const [porPagina, setPorPagina] = useState(6);
   const [pagina, setPagina] = useState(0);
   const [nota, setNota] = useState("");
+  /** Lo quitado justo antes de «Restaurar todas» o «Quitar las 👎», para poder deshacerlo. */
+  const [anterior, setAnterior] = useState<Set<string> | null>(null);
   const calificadas = useRef(leerCalificadas()).current;
   const malas = cartas.filter(c => calificadas.get(c.id) === "menos" && !quitadas.has(c.id)).length;
 
@@ -48,6 +50,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
     else if (!puedeQuitar(cartas, quitadas, c)) { setNota(`Deja al menos ${MIN_CARTAS} cartas de este tipo.`); return; }
     else q.add(c.id);
     setNota("");
+    setAnterior(null);
     alCambiar(q);
   }
 
@@ -56,14 +59,22 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
     const q = quitarMalas(cartas, quitadas, calificadas);
     const faltan = cartas.filter(c => calificadas.get(c.id) === "menos" && !q.has(c.id)).length;
     setNota(faltan ? `Quedaron ${faltan} 👎 para no pasar de ${MIN_CARTAS} cartas mínimas.` : "");
+    setAnterior(new Set(quitadas));
     alCambiar(q);
   }
 
   function restaurar() {
     // Todo lo quitado de los mazos de este juego, también lo de otros niveles.
-    const mazos = [...new Set(cartas.map(c => c.mazo))];
     setNota("");
-    alCambiar(new Set([...quitadas].filter(id => !mazos.some(m => id.startsWith(`${m}-`) && /^\d+$/.test(id.slice(m.length + 1))))));
+    setAnterior(new Set(quitadas));
+    alCambiar(sinMazos(quitadas, [...new Set(cartas.map(c => c.mazo))]));
+  }
+
+  function deshacer() {
+    if (!anterior) return;
+    setNota("");
+    alCambiar(anterior);
+    setAnterior(null);
   }
 
   const soltar = (e: PointerEvent) => {
@@ -76,7 +87,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
     <div className="rm" role="dialog" aria-modal="true" aria-label="Revisar mazo">
       <header className="rm-cab">
         <h2 className="dsp">Revisa el mazo</h2>
-        <p aria-live="polite">{nota || `${salen} de ${cartas.length} cartas salen. Toca una para quitarla.`}</p>
+        <p aria-live="polite">{nota || `${salen} de ${cartas.length} cartas salen. Toca una para quitarla.`}{anterior && <> <button type="button" className="rm-deshacer" onClick={deshacer}>Deshacer</button></>}</p>
       </header>
       <ul className="rm-lista" ref={lista}
         onPointerDown={e => { x0.current = e.clientX; deslizo.current = false; }} onPointerUp={soltar} onPointerCancel={soltar}>

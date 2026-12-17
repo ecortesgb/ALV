@@ -22,6 +22,11 @@ export function mascaraQuitadas(mazos: string[], ids: ReadonlySet<string> = leer
   return codificarSalieron([...ids].filter(id => mazos.some(m => id.startsWith(`${m}-`) && /^\d+$/.test(id.slice(m.length + 1)))));
 }
 
+/** Lo quitado sin las cartas de estos mazos (todas sus cartas, de cualquier nivel). No toca el conjunto original. */
+export function sinMazos(quitadas: ReadonlySet<string>, mazos: string[]): Set<string> {
+  return new Set([...quitadas].filter(id => !mazos.some(m => id.startsWith(`${m}-`) && /^\d+$/.test(id.slice(m.length + 1)))));
+}
+
 /** ¿Se puede quitar sin que su mazo quede con menos del mínimo? `pool`: las que pueden salir en esta partida. */
 export function puedeQuitar(pool: { id: string; mazo: string }[], quitadas: ReadonlySet<string>, carta: { mazo: string }): boolean {
   return pool.filter(c => c.mazo === carta.mazo && !quitadas.has(c.id)).length > MIN_CARTAS;
