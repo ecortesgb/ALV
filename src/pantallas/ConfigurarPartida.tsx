@@ -723,6 +723,8 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const [modoFisico] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "fisico"; } catch { return false; } });
   // Partida predeterminada (solo administrador): se lee antes de abrir el configurador.
   const esAdmin = usePuedeAbrir(ses.uid);
+  // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
+  const [ultima] = useState(() => leerUltima(codigo));
   const [pred, setPred] = useState<PartidaConfigurada | null | undefined>(undefined);
   const [guardandoPred, setGuardandoPred] = useState(false);
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
@@ -755,7 +757,6 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // Si la predeterminada no sirve con quienes están (faltan jugadores, número par…), se abre en el paso 1 con ella marcada.
   const predSirve = !!pred && !motivoConfig(pred, s.miembros);
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
-  const [ultima] = useState(() => leerUltima(codigo));
   const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && (!modoFisico || JUEGOS_FISICO.includes(ultima.juego));
   const guardarPred = async (c: PartidaConfigurada | null) => {
     setGuardandoPred(true);
