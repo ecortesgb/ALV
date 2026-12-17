@@ -9,6 +9,9 @@
   <link rel="apple-touch-icon" href="icons/icon-180.png?v=2">
   <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/lilita-one-i7dPIFZ9Zz-WBtRtedDbYEF8RQ.woff2" crossorigin>
   <link rel="preload" as="font" type="font/woff2" href="/src/assets/fonts/nunito-XRXV3I6Li01BKofINeaB.woff2" crossorigin>
+  <!-- Primera pantalla: el fondo se pide desde ya (sin esperar a que cargue el JS y el CSS). Mismo corte de ancho que la app (900 px). -->
+  <link rel="preload" as="image" type="image/webp" href="arte/fondo-carga-movil.webp" media="(max-width: 899px)">
+  <link rel="preload" as="image" type="image/webp" href="arte/fondo-carga-1920.webp" media="(min-width: 900px)">
 </head>
 <body>
   <div id="root"></div>
