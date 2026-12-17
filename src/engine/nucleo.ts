@@ -113,6 +113,7 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
   const ejes = ejesDe(op);
   const viejo = ejes ? intensidadVieja(ejes) : intensidad;
   const salieron = limpiarSalieron(op.yaSalieron);
+  const quitadas = limpiarSalieron(op.quitadas);
   const cfg: Configuracion = {
     jugadores: grupos.jugadores, lugar: escenario?.lugar ?? "cualquiera", intensidad: Math.max(def.intensidadMin, Math.min(def.intensidadMax, viejo)) as 1 | 2 | 3 | 4,
     dificultad: 2, adulto: ejes ? adultoPorEjes(ejes) || !!def.adulto : intensidad >= 3 || !!def.adulto, drunk: ejes ? ejes.drunk : intensidad >= 2, turno: op.turno === "ruleta" ? "ruleta" : "orden",
@@ -124,6 +125,7 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     ...(op.temporizador && JUEGOS_CON_TEMPORIZADOR.includes(juego) ? { temporizador: Math.round(Math.min(180, Math.max(10, op.temporizador))) } : {}),
     // Sin repetir entre noches y voto secreto (Elías, 27 nov): solo si el configurador los manda; sin ellos, todo igual.
     ...(salieron ? { yaSalieron: salieron } : {}),
+    ...(quitadas ? { quitadas } : {}),
     ...(op.votoSecreto === true && def.motor === "senalar" ? { votoSecreto: true } : {}),
     ...(op.minoriaBebe === true && def.motor === "votacion" ? { minoriaBebe: true } : {}),
     // Comodines de la colección (Maestro v1.72): solo en los juegos donde ya sirven y si el anfitrión no los apagó.

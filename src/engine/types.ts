@@ -119,6 +119,8 @@ export interface OpcionesPartida {
   ejes?: EjesPartida & { drunk: boolean };
   /** Sin repetir entre noches: máscara de las cartas que ya salieron en este aparato (ver engine/yaSalieron.ts). */
   yaSalieron?: YaSalieron;
+  /** «Revisar mazo» (Elías, 16 dic): cartas que el anfitrión quitó en su aparato; misma máscara que `yaSalieron`. */
+  quitadas?: YaSalieron;
   /** ¿Quién es más probable?: votos secretos (nadie sabe por quién votó cada quien). */
   votoSecreto?: boolean;
   /** ¿Qué prefieres? (Elías, 27 nov, 1B): la minoría bebe algo. Apagado de inicio; nunca exige alcohol ni da puntos. */
@@ -225,6 +227,8 @@ export interface Configuracion {
   ejes?: EjesPartida;
   /** Sin repetir entre noches (Elías, 27 nov): cartas que ya salieron en este aparato. El motor saca primero las demás. */
   yaSalieron?: YaSalieron;
+  /** «Revisar mazo»: cartas que no deben salir en esta partida. */
+  quitadas?: YaSalieron;
   /** ¿Quién es más probable? con voto secreto (Elías, 27 nov): al revelar solo sale cuántos votos tuvo cada quien. */
   votoSecreto?: boolean;
   /** ¿Qué prefieres?: la minoría bebe algo (opción apagada de inicio). */

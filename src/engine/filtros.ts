@@ -2,6 +2,7 @@
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, LUGARES } from "../content/catalogo";
 import type { Carta, Configuracion, DefinicionJuego, EjesPartida, Esfuerzo } from "./types";
 import type { Azar } from "./azar";
+import { yaSalio, type YaSalieron } from "./yaSalieron";
 
 const ORDEN_ESFUERZO: Record<Esfuerzo, number> = { ninguno: 0, bajo: 1, alto: 2 };
 
@@ -23,6 +24,18 @@ export function juegosCompatibles(cfg: Configuracion, juegos: DefinicionJuego[] 
 
 /** Cartas que pasan todos los filtros: escenario, intensidad, lugar, adulto, Drunk y jugadores. */
 export function cartasPermitidas(cfg: Configuracion, cartas: Carta[], mazos: string[]): Carta[] {
+  return sinQuitadas(cfg.quitadas, permitidas(cfg, cartas, mazos));
+}
+
+/** Fuera las que el anfitrión quitó. Si de un mazo no quedara ninguna, ese mazo sale completo: el juego no se traba. */
+function sinQuitadas(q: YaSalieron | undefined, pool: Carta[]): Carta[] {
+  if (!q) return pool;
+  const quedan = pool.filter(c => !yaSalio(q, c.id));
+  const conCartas = new Set(quedan.map(c => c.mazo));
+  return pool.filter(c => !yaSalio(q, c.id) || !conCartas.has(c.mazo));
+}
+
+function permitidas(cfg: Configuracion, cartas: Carta[], mazos: string[]): Carta[] {
   if (cfg.ejes) return cartasPorEjes(cfg, cfg.ejes, cartas, mazos);
   const lugar = LUGARES.find(l => l.id === cfg.lugar);
   if (!lugar) return [];

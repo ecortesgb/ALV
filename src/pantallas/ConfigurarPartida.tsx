@@ -29,6 +29,8 @@ import { usePuedeAbrir } from "../app/lobby";
 import { esLocal, modoLocal } from "../servicios/enlace";
 import { guardarPartidaPredeterminada, leerPartidaPredeterminada } from "../servicios/partidaPredeterminada";
 import { mascaraSalieron, olvidarMazos, salieronDe } from "../app/cartasSalieron";
+import { guardarQuitadas, leerQuitadas, mascaraQuitadas } from "../app/cartasQuitadas";
+import { RevisarMazo } from "./RevisarMazo";
 import { candado, colorDe, gente } from "./Catalogo";
 import { SeccionIntensidad, ejesDeJuego, nivelMinimo, type ValorIntensidad } from "./Intensidad";
 import { Categorias, Vitrinas, categoriasDe } from "./VitrinasJuego";
@@ -88,6 +90,13 @@ export function cuentaCartas(miembros: { id: string; nombre: string }[], juego: 
   if (!a || mazos.length === 0) return undefined;
   const de = (eje: string) => cartasPermitidas(a.cfg, CONTENIDO.cartas, mazos.filter(m => EJE_DE_MAZO[m] === eje)).length;
   return { preguntas: de("temperatura"), retos: de("voltaje") };
+}
+
+/** Las cartas que puede sacar esta configuración, antes de quitar ninguna (para «Revisar mazo»). */
+export function cartasDelMazo(miembros: { id: string; nombre: string }[], juego: string, rondas: number, opciones: OpcionesPartida) {
+  const mazos = (defJuego(juego)?.mazo ?? "").split("+").filter(Boolean);
+  const a = mazos.length ? armarArranque(miembros, juego, rondas, 1, 1, opciones) : null;
+  return a ? cartasPermitidas(a.cfg, CONTENIDO.cartas, mazos) : [];
 }
 
 const defJuego = (id: string) => JUEGOS.find(j => j.id === id);
@@ -277,6 +286,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [comodines, setComodines] = useState(inicial?.opciones.comodines !== false);
   const [soloNuevas, setSoloNuevas] = useState(leerSoloNuevas);
   const [deCero, setDeCero] = useState(0);
+  // «Revisar mazo» (Elías, 16 dic): cartas que este anfitrión quitó en su aparato.
+  const [quitadas, setQuitadas] = useState(leerQuitadas);
+  const [revisando, setRevisando] = useState(false);
   // Categoría abierta en «Elige el juego» (null: las tarjetas de categoría). En Físico abre directo la de competencias.
   // ALV FÍSICO (Elías, 27 nov): en ese modo solo salen los juegos físicos (herramientas de complemento).
   // Los juegos de risa (content/risa.ts) solo salen en ALV FÍSICO; ahí se abre la lista de categorías (competir y las dos de risa).
@@ -333,9 +345,12 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const config: PartidaConfigurada = { juego, rondas, ejes, opciones };
   // Las rondas que de verdad se juegan: en juegos por turnos en orden se redondean al número de jugadores.
   const rondasReales = armarArranque(miembros, juego, rondas, 1, 1, opciones)?.rondas ?? rondas;
-  const cuenta = useMemo(() => cuentaCartas(miembros, juego, rondas, opciones), [miembros, juego, rondas, JSON.stringify(opciones)]); // eslint-disable-line react-hooks/exhaustive-deps
   const mazosJuego = (j?.mazo ?? "").split("+").filter(Boolean);
-  const nuevas = useMemo(() => cuentaNuevas(miembros, juego, rondas, opciones, salieronDe(mazosJuego)), [miembros, juego, rondas, JSON.stringify(opciones), deCero]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lo quitado no va en `opciones` (no se guarda con la partida predeterminada): se suma al contar y al comenzar.
+  const sinDejar = mascaraQuitadas(mazosJuego, quitadas);
+  const conQuitadas: OpcionesPartida = sinDejar ? { ...opciones, quitadas: sinDejar } : opciones;
+  const cuenta = useMemo(() => cuentaCartas(miembros, juego, rondas, conQuitadas), [miembros, juego, rondas, JSON.stringify(conQuitadas)]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nuevas = useMemo(() => cuentaNuevas(miembros, juego, rondas, conQuitadas, salieronDe(mazosJuego)), [miembros, juego, rondas, JSON.stringify(conQuitadas), deCero]); // eslint-disable-line react-hooks/exhaustive-deps
   const conMazo = !!nuevas && nuevas.total > 0 && !conOpcionesPropias(j);
   const motivo = motivoConfig(config, miembros);
   const gruposOk = !!armarGrupos(conParejas(miembros), opciones);
@@ -570,7 +585,10 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       <div className="rz">
         <h2 className="rz-titulo dsp"><span>¡Todo listo!</span><small> – Configuración del juego</small></h2>
         <div className="rz-panel">
-          <Casilla titulo="Juego" valor={j?.nombre ?? "—"} detalle={j ? `${gente(j)} jugadores` : undefined} arte={<ArteJuego id={juego} />} alTocar={() => editar("juego")} grande />
+          <div className={"rz-col" + (conMazo ? " con-mazo" : "")}>
+            <Casilla titulo="Juego" valor={j?.nombre ?? "—"} detalle={j ? `${gente(j)} jugadores` : undefined} arte={<ArteJuego id={juego} />} alTocar={() => editar("juego")} grande />
+            {conMazo && <button type="button" className="rz-editar rz-mazo dsp" onClick={() => setRevisando(true)}>Revisar mazo · {nuevas!.total} cartas</button>}
+          </div>
           <div className="rz-lado">
             <div className={"rz-chicas n" + chicas.length}>{chicas}</div>
             <div className="cfg-casilla rz-gente">
@@ -614,6 +632,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         </div>
       </header>
       <div className="cfg-cuerpo" ref={cuerpo} key={sec}>{contenido}</div>
+      {revisando && <RevisarMazo cartas={cartasDelMazo(miembros, juego, rondas, opciones)} quitadas={quitadas}
+        alCambiar={q => { setQuitadas(q); guardarQuitadas(q); }} alCerrar={() => setRevisando(false)} />}
       <footer className="cfg-pie">
         {sec === "tipo" && !conOpcionesPropias(j) && <p className="cfg-pie-info" aria-live="polite"><b className="dsp">{MODALIDADES.find(x => x.id === tipo)!.nombre}:</b> {MODALIDADES.find(x => x.id === tipo)!.gana}</p>}
         {sec === "resumen" && predeterminada && (
@@ -630,7 +650,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           </div>
         )}
         {sec === "resumen"
-          ? <BotonPie principal texto={iniciando ? "Iniciando…" : "¡Comenzar!"} sub={motivo ?? `${j?.nombre ?? ""} · ${n} jugadores`} desactivado={!!motivo || !!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo && soloNuevas ? { ...config, opciones: { ...opciones, ...(mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : config); }} />
+          ? <BotonPie principal texto={iniciando ? "Iniciando…" : "¡Comenzar!"} sub={motivo ?? `${j?.nombre ?? ""} · ${n} jugadores`} desactivado={!!motivo || !!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : config); }} />
           : soloTocar ? null // tocar la tarjeta ya elige y sigue
           : <BotonPie listo={desdeResumen} texto={desdeResumen ? "Listo" : "Siguiente"} sub={falta(sec) ?? undefined} desactivado={!!falta(sec)} onClick={siguiente} />}
       </footer>
