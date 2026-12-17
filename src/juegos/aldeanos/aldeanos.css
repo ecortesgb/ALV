@@ -38,6 +38,12 @@
 
 /* Tu papel: nota de «Hay N asesinos» y el reparto */
 .D .al-papel .ns-l-pal { color: #1a1a24; }
+.D .al-papel .al-figura { width: auto; height: 40cqw; max-width: 100%; object-fit: contain; margin-top: -4cqw; }
+.D .al-papel .ns-l-secreto { gap: 2cqw; max-height: 92%; }
+/* Asesino: además caben los cómplices abajo, donde el círculo es angosto. */
+.D .al-papel .ns-l-secreto:has(.ns-l-imp) { gap: 1.4cqw; }
+.D .al-papel .ns-l-secreto:has(.ns-l-imp) .al-figura { height: 33cqw; margin-top: 0; }
+.D .al-papel .ns-l-imp ~ .ns-l-det:last-child { max-width: 72%; font-size: 5cqw; line-height: 1.1; }
 .D .al-papel .ns-discutir { justify-self: center; }
 
 /* Aviso «¡Cae la noche!» */
@@ -62,9 +68,13 @@
 .D .al-papeles li > span { display: grid; min-width: 0; }
 .D .al-papeles b { font: 400 1em/1 var(--f-titulo, var(--letra-display)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .D .al-papeles small { font: 800 .75em/1.1 var(--f-texto, var(--letra-cuerpo)); color: #c9d3f2; text-transform: uppercase; letter-spacing: .06em; }
+.D .al-papeles .al-cara { width: 2.6em; height: 2.6em; margin: -.1em -.2em -.3em auto; align-self: end; object-fit: cover; }
 .D .al-papeles li.malo small { color: #ff8a94; }
 .D .al-fin.tv .al-papeles { font-size: 1.15em; }
 .D .al-fin.tv .nv-fin-ganan { display: none; } /* en la TV la lista de papeles ya muestra a todos; sin esto el castigo no cabe en 720 px */
+.D .nv-pag .al-fin.celular:not(:has(.al-papeles > li:nth-child(7))) .nv-fin-arte { width: 7em; height: 7em; }
+/* TV: con uno o dos castigos la imagen del final cabe; con más, la nave la oculta para que no se corte. */
+.D .nv-fin.al-fin.tv:not(:has(.nv-castigos li:nth-child(3))) > .nv-fin-arte { display: block; width: 8em; height: 8em; }
 .D .al-fin.celular .al-papeles { font-size: .85em; }
 
 @media (prefers-reduced-motion: reduce) { .D .al-panel, .D .al-anuncio-luna { animation: none; } }

@@ -1,10 +1,12 @@
 // Aldeanos: el final (ganadores, papeles de todos y castigo del bando que perdió). Lo usan la TV y el celular.
 import type { CSSProperties } from "react";
+import { urlArte } from "../../pantallas/comun";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { arteNave } from "../impostor/nave";
+import { caraPapel } from "./arte";
 import { NOMBRE_ROL, revAldeanos, tituloFin } from "./logica";
 import "./aldeanos.css";
 
@@ -21,7 +23,7 @@ export function FinAldeanos({ v, miembros, modo, yo, sinCastigos }: { v: Publico
   const tam = modo === "tv" ? (ganan.length > 6 ? "5em" : "7em") : "3.6em";
   return (
     <section className={`nv-fin al-fin ${modo} ` + (r.fin === "asesinos" ? "rojo" : "salva")} aria-label="Final de la partida">
-      <span className="nv-fin-arte" style={{ "--arte": arteNave(r.fin === "asesinos" ? "nave-ganan-impostores" : "nave-ganan-civiles") } as CSSProperties} aria-hidden="true" />
+      <span className="nv-fin-arte" style={{ "--arte": urlArte(`aldeanos/gana-${r.fin === "asesinos" ? "asesinos" : "pueblo"}.webp`) } as CSSProperties} aria-hidden="true" />
       <span className="nv-fin-t dsp ol">{r.fin ? tituloFin(r.fin, v.aldeanos?.asesinos ?? 1) : "Fin de la partida"}</span>
       <ul className="nv-fin-ganan" aria-label="Ganadores">
         {ganan.map(id => <li key={id}><Burbuja p={persona(v, miembros, id)} tamano={tam} conNombre seleccionada={id === yo} /></li>)}
@@ -30,6 +32,7 @@ export function FinAldeanos({ v, miembros, modo, yo, sinCastigos }: { v: Publico
         {ids.map(id => { const p = persona(v, miembros, id); const rol = papeles[id]; return (
           <li key={id} className={(rol === "asesino" ? "malo " : "") + (id === yo ? "yo" : "")} style={varsColor(p.color)}>
             <Burbuja p={p} tamano="2.2em" /><span><b className="dsp">{p.nombre}</b><small>{rol ? NOMBRE_ROL[rol] : ""}</small></span>
+            {rol && <img decoding="async" className="al-cara" src={caraPapel(rol)} alt="" draggable={false} />}
           </li>); })}
       </ul>
       {!sinCastigos && <CastigosAldeanos v={v} miembros={miembros} modo={modo} yo={yo} />}

@@ -3,6 +3,7 @@
 import type { CSSProperties } from "react";
 import { repartoPapeles, type RolAldeano } from "../../engine/aldeanos";
 import { arteNave } from "../impostor/nave";
+import { caraPapel } from "./arte";
 import "../impostor/opcionesNave.css";
 import "./opcionesAldeanos.css";
 
@@ -12,7 +13,6 @@ const MINIMO = 5;
 export const NOMBRE_PAPEL: Record<RolAldeano, string> = {
   asesino: "Asesino", aldeano: "Aldeano", detective: "Detective", suertudo: "Suertudo", doctor: "Doctor", pistolero: "Pistolero", paramedico: "Paramédico",
 };
-const ICONO_PAPEL: Record<RolAldeano, string> = { asesino: "🔪", aldeano: "🧑‍🌾", detective: "🕵️", suertudo: "🍀", doctor: "⚕️", pistolero: "🔫", paramedico: "🚑" };
 const QUE_HACE: Record<string, string> = {
   detective: "Cada noche investiga a alguien y sabe si es asesino.",
   suertudo: "Sobrevive una vez si lo atacan.",
@@ -47,12 +47,12 @@ export function OpcionesAldeanos(p: OpcionesAldeanosProps) {
           <span className="on-elegida">{r.asesinos} {r.asesinos === 1 ? "asesino" : "asesinos"}</span></header>
         {pocos && <p className="oal-aviso">Aldeanos se juega desde {MINIMO}.</p>}
         <ul className="oal-lista">
-          <li><span className="oal-ico" aria-hidden="true">{ICONO_PAPEL.asesino}</span><b className="dsp">{NOMBRE_PAPEL.asesino}</b><i>× {r.asesinos}</i></li>
+          <li><img decoding="async" className="oal-ico" src={caraPapel("asesino")} alt="" draggable={false} /><b className="dsp">{NOMBRE_PAPEL.asesino}</b><i>× {r.asesinos}</i></li>
           {r.especiales.map(x => (
-            <li key={x}><span className="oal-ico" aria-hidden="true">{ICONO_PAPEL[x]}</span><span className="oal-txt"><b className="dsp">{NOMBRE_PAPEL[x]}</b>
+            <li key={x}><img decoding="async" className="oal-ico" src={caraPapel(x)} alt="" draggable={false} /><span className="oal-txt"><b className="dsp">{NOMBRE_PAPEL[x]}</b>
               {p.especiales && <small>{QUE_HACE[x]}</small>}</span></li>
           ))}
-          <li><span className="oal-ico" aria-hidden="true">{ICONO_PAPEL.aldeano}</span><b className="dsp">{NOMBRE_PAPEL.aldeano}</b>{!pocos && <i>× {aldeanos}</i>}</li>
+          <li><img decoding="async" className="oal-ico" src={caraPapel("aldeano")} alt="" draggable={false} /><b className="dsp">{NOMBRE_PAPEL.aldeano}</b>{!pocos && <i>× {aldeanos}</i>}</li>
         </ul>
       </section>
 

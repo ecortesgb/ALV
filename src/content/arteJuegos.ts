@@ -10,6 +10,7 @@ export const ARTE_JUEGOS: Record<string, string> = {
   "mas-probable": "juegos/mas-probable.webp",
   "yo-nunca": "juegos/yo-nunca.webp",
   conoces: "juegos/conoces.webp",
+  aldeanos: "juegos/aldeanos.webp",
   // Trivia ALV todavía no está en el catálogo del motor (Maestro 16.8, 6A): la imagen queda lista para cuando se construya.
   trivia: "juegos/trivia.webp",
 };

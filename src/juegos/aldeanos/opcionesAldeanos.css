@@ -1,14 +1,21 @@
 /* Aldeanos: «Opciones del juego». Reusa el vidrio, las reglas y los interruptores de opcionesNave.css; aquí solo la lista de papeles. */
 .D .oal-lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.D .oal-lista li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border-radius: 14px;
+.D .oal-lista li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border-radius: 14px;
   background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
 .D .oal-lista li > b { grid-column: 2; font: 400 .95em/1.05 var(--f-titulo, var(--letra-display)); }
 .D .oal-lista li > i { font: 800 .8em/1 var(--f-texto, var(--letra-cuerpo)); font-style: normal; color: var(--oro, #ffc21a); }
-.D .oal-ico { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; font-size: 1.15em; background: rgba(255, 74, 90, .14); box-shadow: inset 0 0 0 1px rgba(255, 74, 90, .35); }
+.D .oal-ico { display: block; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: linear-gradient(180deg, #3d5a96, #24356b); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
 .D .oal-txt { display: grid; gap: 1px; min-width: 0; grid-column: 2 / 4; }
 .D .oal-txt b { font: 400 .95em/1.05 var(--f-titulo, var(--letra-display)); }
 .D .oal-txt small { font: 600 .7em/1.25 var(--f-texto, var(--letra-cuerpo)); color: #b9c4e8; }
 .D .oal-aviso { margin: 0; padding: 6px 10px; border-radius: 12px; font: 800 .78em/1.2 var(--f-texto, var(--letra-cuerpo)); color: #ffd1d6; background: rgba(255, 74, 90, .18); }
+/* Celular con seis renglones o más (7 u 8 jugadores): Asesino y Aldeano comparten renglón, para que todo quepa sin deslizar. */
+.D:not(.wide) .oal-lista:has(> li:nth-child(6)) { grid-template-columns: 1fr 1fr; gap: 5px 6px; }
+.D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li { grid-column: 1 / -1; padding-block: 2px; }
+.D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:first-child { grid-column: 1; order: -2; }
+.D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:last-child { grid-column: 2; order: -1; }
+.D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 7px; padding-inline: 5px 8px; font-size: .88em; }
+.D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) .oal-ico { width: 38px; height: 38px; }
 .D.wide .oal-papeles { align-content: start; }
 .D.wide .oal-lista li { padding: 8px 12px 8px 10px; }
 .D.wide .oal-txt small { font-size: .78em; }

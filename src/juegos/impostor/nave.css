@@ -139,7 +139,7 @@
   background: color-mix(in srgb, var(--pj) 20%, rgba(8, 14, 40, .9)); box-shadow: inset 4px 0 0 var(--pj); }
 .D .nv-castigos li.yo { box-shadow: inset 4px 0 0 var(--pj), 0 0 0 2px var(--oro); }
 .D .nv-castigos li > span:last-child { display: grid; gap: .1em; min-width: 0; }
-.D .nv-castigos b { font: 400 1.1em/1 var(--f-titulo, var(--letra-display)); }
+.D .nv-castigos b { margin-right: .4em; font: 400 1.1em/1 var(--f-titulo, var(--letra-display)); }
 .D .nv-castigos small { font: 600 1em/1.25 var(--f-texto, var(--letra-cuerpo)); color: #f3f6ff; }
 .D .nv-castigo-ico { flex: none; width: 2.6em; height: 2.6em; margin-left: auto; background: var(--arte) center / contain no-repeat; }
 .D .nv-castigos-nota { font: 600 .85em/1.2 var(--f-texto, var(--letra-cuerpo)); color: #9fb0d8; }

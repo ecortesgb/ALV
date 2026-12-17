@@ -8,6 +8,7 @@ import { MedallonJugador } from "../../pantallas/azotea/Cabecera";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { LectorHuella } from "../impostor/papelNave";
+import { figuraPapel, precargarPapeles } from "./arte";
 import { DESC_ROL, NOMBRE_ROL, TOQUE_ROL, cuantosAsesinos } from "./logica";
 import "./aldeanos.css";
 
@@ -22,7 +23,7 @@ export function TarjetaPapel({ v, mio, modo = "papel" }: { v: Publico; mio: Priv
   const inv = (mio.investigados ?? []).slice(-4);
   return (
     <>
-      <span className="ns-l-kick">Tu papel</span>
+      {modo === "papel" ? <img className="al-figura" src={figuraPapel(mio.rol)} alt="" draggable={false} /> : <span className="ns-l-kick">Tu papel</span>}
       <b className={mio.rol === "asesino" ? "ns-l-imp" : "ns-l-pal"} style={{ "--n": NOMBRE_ROL[mio.rol].length } as CSSProperties}>{NOMBRE_ROL[mio.rol]}</b>
       {modo === "papel" && <span className="ns-l-det chico">{DESC_ROL[mio.rol]}</span>}
       {modo === "noche" && <span className="ns-l-det chico">{TOQUE_ROL[mio.rol]}</span>}
@@ -44,6 +45,7 @@ export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, 
   v: Publico; mio: PrivadoAldeano | null; miembros: Miembro[]; yo: string; vi: boolean; alVisto: () => void;
   soyAnfitrion: boolean; alNoche: () => void; local?: boolean;
 }) {
+  useEffect(precargarPapeles, []);
   const a = v.aldeanos!;
   const ids = v.jugadores.map(j => j.id);
   const vistos = a.vistos ?? [];
