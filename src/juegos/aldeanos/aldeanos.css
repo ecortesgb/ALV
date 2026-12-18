@@ -73,7 +73,7 @@
 .D .al-fin.tv .al-papeles { font-size: 1.15em; }
 .D .al-fin.tv .nv-fin-ganan { display: none; } /* en la TV la lista de papeles ya muestra a todos; sin esto el castigo no cabe en 720 px */
 .D .nv-pag .al-fin.celular:not(:has(.al-papeles > li:nth-child(7))) .nv-fin-arte { width: 7em; height: 7em; }
-/* TV: con uno o dos castigos la imagen del final cabe; con más, la nave la oculta para que no se corte. */
+/* TV: con uno o dos castigos la imagen del final cabe grande; con más, la nave la pone chica en la esquina. */
 .D .nv-fin.al-fin.tv:not(:has(.nv-castigos li:nth-child(3))) > .nv-fin-arte { display: block; width: 8em; height: 8em; }
 .D .al-fin.celular .al-papeles { font-size: .85em; }
 

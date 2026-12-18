@@ -115,9 +115,10 @@
   background: linear-gradient(180deg, rgba(8, 18, 52, .94), rgba(6, 10, 30, .96)); border: 3px solid var(--oro); box-shadow: 0 0 0 7px rgba(16, 22, 50, .9), 0 30px 80px rgba(0, 0, 0, .6);
   animation: nvAparece .6s cubic-bezier(.2, 1.3, .4, 1) backwards; }
 .D .nv-fin.rojo { --oro: #ff5a66; }
-/* TV con castigos: sin el dibujo de arriba y dejando libre la barra de jugadores, para que quepan todos sin bajar. */
+/* TV con castigos: el dibujo se va chico a la esquina de arriba (no ocupa fila) y se deja libre la barra de jugadores,
+   para que quepan todos sin bajar. */
 .D .nv-fin.tv:has(.nv-castigos) { bottom: 15.5%; gap: .35em; padding-block: .6em; }
-.D .nv-fin.tv:has(.nv-castigos) > .nv-fin-arte { display: none; }
+.D .nv-fin.tv:has(.nv-castigos) > .nv-fin-arte { position: absolute; top: .4em; left: .9em; width: 4.6em; height: 4.6em; }
 .D .nv-fin.bufon, .D .nv-vic.bufon { --oro: #c77dff; --tono: #c77dff; }
 .D .nv-fin-arte.bufon { display: grid; place-items: center; line-height: 1; background: none; }
 .D .nv-fin-arte.bufon i { font-style: normal; font-size: 5em; }
