@@ -8,6 +8,9 @@ export const conCartaTapada = (v: Pick<Publico, "juegoId">) => RISA[v.juegoId]?.
 
 /** A quién le toca el teléfono, o undefined si es del anfitrión. `turnoListo`: quien tenía el turno ya lo regresó. */
 export function manoRisa(v: Pick<Publico, "juegoId" | "fase" | "turnoDe" | "jugadores" | "seleccion">, o: { enAparato: (id: string) => boolean; anfitrion: string; turnoListo: boolean }): string | undefined {
+  // Un castigo de contacto espera el permiso de quien lo recibe: el teléfono es suyo antes que cualquier turno.
+  const c = (v.seleccion as { castigo?: { jugador: string; estado: string } } | undefined)?.castigo;
+  if (c && c.estado === "pregunta" && o.enAparato(c.jugador)) return c.jugador;
   if (v.fase !== "contestando") return undefined;
   if (RISA[v.juegoId]?.muestra === "reloj") {
     const reloj = (v.seleccion as { reloj?: Record<string, number> } | undefined)?.reloj ?? {};

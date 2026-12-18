@@ -5,7 +5,7 @@ import { cartasPermitidas } from "./filtros";
 import { yaSalio } from "./yaSalieron";
 import { xpDePartida } from "./economia";
 import { CARTAS_PODER, DADOS, TEMAS_TRIVIA } from "../content/catalogo";
-import { RISA, type JuegoRisa } from "../content/risa";
+import { RISA, castigoRisa, contactoRisa, type JuegoRisa } from "../content/risa";
 import { CON_OBJETIVO, esComodinPartida, type Suerte } from "../content/comodinesPartida";
 import { aldeanos } from "./aldeanos";
 import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, sinTrampa, trampaContra } from "./comodines";
@@ -925,6 +925,10 @@ export interface SeleccionFisico {
   reloj?: Record<string, number>;
   /** Cuántas cartas van en la ronda (sube con «Siguiente»). */
   vuelta?: number;
+  /** Últimos puntos dados (la TV hace reaccionar a esa figura); `n` sube con cada entrega. */
+  ultimo?: { jugador: string; delta: number; n: number };
+  /** Juegos de risa: castigo de la ronda. Si es de contacto espera el permiso de quien lo recibe (`pregunta`). */
+  castigo?: { jugador: string; texto: string; contacto: boolean; estado: "pregunta" | "puesto" | "cambiado"; n: number };
 }
 /** Tope del cronómetro a ciegas de «Para el reloj». */
 export const MAX_RELOJ_MS = 120_000;
@@ -991,9 +995,27 @@ const fisico: Mecanica = {
 /** Aplica lo que manda el administrador en el juego físico. Devuelve null si no es una jugada física. */
 function jugadaFisico(e: EstadoPartida, jugador: string, valor: unknown, c: Contenido): EstadoPartida | null {
   if (!conFisico(e) || e.fase !== "contestando" || e.pausada || typeof valor !== "object" || !valor) return null;
-  let v = valor as { puntos?: { jugador?: unknown; delta?: unknown }; herramienta?: unknown; segundos?: unknown; otro?: unknown; mostrar?: unknown; reloj?: unknown };
+  let v = valor as { puntos?: { jugador?: unknown; delta?: unknown }; herramienta?: unknown; segundos?: unknown; otro?: unknown; mostrar?: unknown; reloj?: unknown; castigo?: unknown; sinContacto?: unknown; consiento?: unknown };
   const s = seleccionFisico(e);
   const r = risaDe(e);
+  const cast = (c: NonNullable<SeleccionFisico["castigo"]>, dato: string) => ({ ...e, seleccion: { ...s, castigo: c } as unknown as Record<string, unknown>, bitacora: registrar(e, "castigo", c.jugador, { estado: c.estado, dato }) });
+  // Castigo (solo juegos de risa): lo pone el anfitrión; si es de contacto, solo la persona castigada lo acepta.
+  if (r && typeof v.consiento === "boolean") {
+    const c = s.castigo;
+    if (!c || c.estado !== "pregunta" || c.jugador !== jugador) return e;
+    return cast(v.consiento ? { ...c, estado: "puesto" } : { ...c, estado: "cambiado", contacto: false, texto: r.castigo.interior }, v.consiento ? "acepto" : "rechazo");
+  }
+  if (r && typeof v.castigo === "string") {
+    if (jugador !== adminFisico(e)) return null;
+    const c = s.castigo;
+    if (v.sinContacto === true) {
+      if (!c || c.jugador !== v.castigo || c.estado !== "pregunta") return e;
+      return cast({ ...c, estado: "cambiado", contacto: false, texto: r.castigo.interior }, "sin-contacto");
+    }
+    if (!ids(e).includes(v.castigo) || c?.estado === "pregunta") return e;
+    const contacto = contactoRisa(r, e.cfg.lugar);
+    return cast({ jugador: v.castigo, texto: castigoRisa(r, e.cfg.lugar), contacto, estado: contacto ? "pregunta" : "puesto", n: (c?.n ?? 0) + 1 }, "puesto");
+  }
   // Para el reloj: cada quien (el administrador también) manda su tiempo a ciegas, una sola vez por ronda.
   if (r && v.reloj !== undefined) {
     if (r.muestra !== "reloj" || !ids(e).includes(jugador) || !Number.isInteger(v.reloj) || (v.reloj as number) < 0 || (v.reloj as number) > MAX_RELOJ_MS
@@ -1016,7 +1038,8 @@ function jugadaFisico(e: EstadoPartida, jugador: string, valor: unknown, c: Cont
     const j = v.puntos.jugador, d = v.puntos.delta;
     if (typeof j !== "string" || !ids(e).includes(j) || !Number.isInteger(d) || d === 0 || Math.abs(d as number) > MAX_DELTA_FISICO) return e;
     const deltas = { ...s.deltas, [j]: (s.deltas[j] ?? 0) + (d as number) };
-    return { ...e, puntos: { ...e.puntos, [j]: (e.puntos[j] ?? 0) + (d as number) }, seleccion: { ...s, deltas } as unknown as Record<string, unknown>,
+    const ultimo = { jugador: j, delta: d as number, n: (s.ultimo?.n ?? 0) + 1 };
+    return { ...e, puntos: { ...e.puntos, [j]: (e.puntos[j] ?? 0) + (d as number) }, seleccion: { ...s, deltas, ultimo } as unknown as Record<string, unknown>,
       bitacora: registrar(e, "puntos", j, { delta: d }) };
   }
   if (typeof v.herramienta === "string") {

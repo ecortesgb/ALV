@@ -5,6 +5,7 @@ import type { Miembro } from "../../servicios/enlace";
 import { desenlace, instruccion, nombreJuego, resumenDeltas, type Publico } from "../general/texto";
 import { ResultadoHerramienta, selFisico } from "./herramientas";
 import { TvRisa, risaDeVista } from "./risa";
+import { AvisoCastigo, EscenaFisico } from "./escenaFisico";
 import "./fisico.css";
 
 export function TvFisico({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
@@ -16,6 +17,7 @@ export function TvFisico({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   return (
     <div className="fi fi-tv">
       <Cartel titulo={nombreJuego(v.juegoId)} sub={d ? d.titular : instruccion(v)} />
+      <AvisoCastigo v={v} />
       <div className="fi-tv-centro">
         <div className="fi-reto grande" key={v.carta?.id ?? "sin"}>
           <span className="fi-kick">Reto sugerido</span>
@@ -25,6 +27,7 @@ export function TvFisico({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
         <ResultadoHerramienta v={v} miembros={miembros} grande />
       </div>
       {(d?.detalle || ronda) && <p className="fi-tv-ronda">{d ? d.detalle : ronda}</p>}
+      <EscenaFisico v={v} miembros={miembros} />
     </div>
   );
 }

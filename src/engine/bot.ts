@@ -114,6 +114,11 @@ export function accionesBot(e: EstadoPartida, bots: string[], az: Azar, opc: Opc
   if (e.fase !== "contestando") return [];
   const pendientes = quienesContestan(e).filter(j => bots.includes(j) && !(j in e.respuestas));
   const salida: AccionSinId[] = [];
+  // Físico: la persona castigada contesta el permiso de contacto; los falsos siempre aceptan.
+  if (e.motor === "fisico") {
+    const c = (e.seleccion as { castigo?: { jugador: string; estado: string } } | undefined)?.castigo;
+    if (c?.estado === "pregunta" && bots.includes(c.jugador)) salida.push({ tipo: "contestar", jugador: c.jugador, valor: { consiento: true } });
+  }
   for (const j of pendientes) { const r = respuestaBot(e, j, az, { ...opc, bots }); if (r) salida.push(r); }
   return salida;
 }

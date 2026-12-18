@@ -28,4 +28,11 @@ describe("manoRisa: a quién se le pasa el teléfono en los juegos de risa", () 
     expect(manoRisa(reloj({ a: 900 }), o)).toBe("b");
     expect(manoRisa(reloj({ a: 900, b: 900, c: 900 }), o)).toBeUndefined();
   });
+  it("castigo de contacto pendiente: el teléfono es de la persona castigada, antes que el turno", () => {
+    const c = (estado: string) => v({ seleccion: { deltas: {}, castigo: { jugador: "c", texto: "x", contacto: true, estado, n: 1 } } });
+    const o = { enAparato: todos, anfitrion: "a", turnoListo: true };
+    expect(manoRisa(c("pregunta"), o)).toBe("c");
+    expect(manoRisa(c("puesto"), o)).toBeUndefined();
+    expect(manoRisa(c("pregunta"), { ...o, enAparato: id => id !== "c" })).toBeUndefined();
+  });
 });

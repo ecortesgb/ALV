@@ -11,6 +11,7 @@ import type { MiVista } from "../general/celular";
 import { HERR_FISICO, ResultadoHerramienta, selFisico } from "./herramientas";
 import type { HerramientaFisico } from "../../engine/partida";
 import { RisaCelular, risaDeVista } from "./risa";
+import { AvisoCastigo } from "./escenaFisico";
 import "./fisico.css";
 
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
@@ -37,10 +38,33 @@ export function CelularFisico({ v, mi, miembros, mandar }: { v: Publico; mi: MiV
     </div>
   );
 
+  const cas = s.castigo;
+  // La persona castigada decide aunque no sea administradora ni tenga el turno (y aunque la ronda ya esté revelada).
+  const pregunta = cas && cas.estado === "pregunta" && cas.jugador === yo ? (
+    <div className="fi-pregunta" role="alertdialog" aria-label="Permiso para el castigo">
+      <span className="fi-kick">Castigo para ti</span>
+      <p className="fi-pregunta-t">{cas.texto}</p>
+      <p className="fi-pregunta-q">¿Aceptas?</p>
+      <div className="fi-pregunta-op">
+        <button type="button" className="fi-si" onClick={() => void enviar({ consiento: true })}>Sí, va</button>
+        <button type="button" className="fi-no" onClick={() => void enviar({ consiento: false })}>No, otro sin contacto</button>
+      </div>
+    </div>
+  ) : null;
+  const castigo = pregunta ?? <AvisoCastigo v={v} />;
+  // El anfitrión espera la respuesta y puede cambiarlo él mismo a uno sin contacto.
+  const esperando = soyAdmin && cas && cas.estado === "pregunta" && cas.jugador !== yo ? (
+    <div className="fi-pregunta" role="status">
+      <p className="fi-pregunta-q">Esperando a {nombreDe(v, cas.jugador)}</p>
+      <button type="button" className="fi-chip" onClick={() => void enviar({ castigo: cas.jugador, sinContacto: true })}>Cambiar a uno sin contacto</button>
+    </div>
+  ) : null;
+
   if (v.fase === "revelada") {
     const d = desenlace(v);
     return (
       <section className="fi fi-cel a-entra">
+        {castigo}
         <span className="fi-kick">Resultado de la ronda {v.ronda}</span>
         <b className="fi-titular">{d.titular}</b>
         {d.detalle && <p className="fi-detalle">{d.detalle}</p>}
@@ -54,6 +78,7 @@ export function CelularFisico({ v, mi, miembros, mandar }: { v: Publico; mi: MiV
     const mio = s.deltas[yo] ?? 0;
     return (
       <section className="fi fi-cel a-entra">
+        {castigo}
         <span className="fi-kick">{instruccion(v)}</span>
         {reto}
         <ResultadoHerramienta v={v} miembros={miembros} />
@@ -75,6 +100,7 @@ export function CelularFisico({ v, mi, miembros, mandar }: { v: Publico; mi: MiV
         <span className="fi-pasos">{PASOS.map(x => (
           <button key={x} type="button" className={"fi-paso" + (x < 0 ? " menos" : "")} onClick={() => void enviar({ puntos: { jugador: id, delta: x } })} aria-label={`${x > 0 ? "Dar" : "Quitar"} ${Math.abs(x)} a ${nombreDe(v, id)}`}>{x > 0 ? `+${x}` : `−${-x}`}</button>
         ))}</span>
+        {r && <button type="button" className="fi-castigar" disabled={cas?.estado === "pregunta"} onClick={() => void enviar({ castigo: id })} aria-label={`Poner castigo a ${nombreDe(v, id)}`}>Castigo</button>}
       </li>
     );
   };
@@ -85,6 +111,8 @@ export function CelularFisico({ v, mi, miembros, mandar }: { v: Publico; mi: MiV
   return (
     <section className="fi fi-cel fi-admin a-entra">
       <span className="fi-kick">Ronda {v.ronda} de {v.totalRondas} · tú das los puntos</span>
+      {castigo}
+      {esperando}
       {reto}
       <div className="fi-herrs" role="group" aria-label="Herramientas">
         {(["dados", "ruleta", "carta", "orden", "palabra", "pregunta"] as const).map(t => (

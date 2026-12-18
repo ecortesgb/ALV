@@ -9,6 +9,7 @@ import { RISA, castigoRisa, type JuegoRisa } from "../../content/risa";
 import type { Miembro } from "../../servicios/enlace";
 import { desenlace, nombreDe, nombreJuego, resumenDeltas, type Publico } from "../general/texto";
 import { ResultadoHerramienta, selFisico } from "./herramientas";
+import { AvisoCastigo, EscenaFisico } from "./escenaFisico";
 import "./fisico.css";
 
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
@@ -163,6 +164,7 @@ export function TvRisa({ v, r, miembros }: { v: Publico; r: JuegoRisa; miembros:
   return (
     <div className="fi fi-tv ri-tv">
       <Cartel titulo={nombreJuego(v.juegoId)} sub={d ? d.titular : turnoRisa(v, r)} />
+      <AvisoCastigo v={v} />
       <div className="ri-tv-cuerpo">
         <div className="ri-tv-centro">
           {gente.length > 0 && <div className="ri-tv-turno">{gente.map((id, i) => (
@@ -178,6 +180,7 @@ export function TvRisa({ v, r, miembros }: { v: Publico; r: JuegoRisa; miembros:
         <ReglasRisa v={v} r={r} />
       </div>
       {(d?.detalle || ronda) && <p className="fi-tv-ronda">{d ? d.detalle : ronda}</p>}
+      <EscenaFisico v={v} miembros={miembros} />
     </div>
   );
 }

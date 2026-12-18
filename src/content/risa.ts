@@ -25,8 +25,8 @@ export interface JuegoRisa {
   lista?: boolean;
   pasos: string[];
   puntos: string[];
-  /** Castigo de quien pierde. Exterior: alberca, bosque, campo o terraza. Lo demás (interior, fogata, asador): interior. */
-  castigo: { exterior: string; interior: string };
+  /** Castigo de quien pierde. `contacto`: aplica solo al de exterior; otra persona actúa sobre ti (globo, harina, espuma). Exterior: alberca, bosque, campo o terraza. Lo demás (interior, fogata, asador): interior. */
+  castigo: { exterior: string; interior: string; contacto?: boolean };
   material: string[];
 }
 
@@ -35,6 +35,9 @@ export const MAZO_RISA = (id: string) => `risa-${id}`;
 /** Lugares donde salen los castigos con agua, harina o slime. Junto al fuego nunca (la harina en el aire se inflama). */
 export const LUGARES_MOJADOS: LugarId[] = ["alberca", "bosque", "campo", "terraza"];
 export const castigoRisa = (j: JuegoRisa, lugar: LugarId) => (LUGARES_MOJADOS.includes(lugar) ? j.castigo.exterior : j.castigo.interior);
+
+/** Si el castigo en este lugar es de contacto (otra persona actúa sobre quien lo recibe). El de interior nunca lo es. */
+export const contactoRisa = (j: JuegoRisa, lugar: LugarId) => !!j.castigo.contacto && LUGARES_MOJADOS.includes(lugar);
 
 const BEBE = "o bebe algo (lo que quiera)";
 
@@ -47,7 +50,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Cada palabra que pase o que se le escape: se pone una pinza en la ropa (nunca en la piel).",
     ],
     puntos: ["+1 a quien describe por cada palabra adivinada", "+1 a quien la adivinó", "Gana quien acabe la noche con más puntos y menos pinzas"],
-    castigo: { exterior: `El que junte más pinzas se las quita sin usar las manos, o le revientan un globo con agua en la espalda`, interior: `El que junte más pinzas se las quita sin usar las manos ${BEBE}` },
+    castigo: { contacto: true, exterior: `El que junte más pinzas se las quita sin usar las manos, o le revientan un globo con agua en la espalda`, interior: `El que junte más pinzas se las quita sin usar las manos ${BEBE}` },
     material: ["30 pinzas de ropa de madera"],
   },
   "sin-decirla": {
@@ -69,7 +72,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "El grupo usa las preguntas de la pantalla y las que se le ocurran. El administrador marca si se le escapó.",
     ],
     puntos: ["Aguantar el tiempo: +3", "Quien lo hizo caer: +1"],
-    castigo: { exterior: "Le revientan un globo con agua sobre la cabeza", interior: `Un post-it en la cara por cada vez que lo dijo ${BEBE}` },
+    castigo: { contacto: true, exterior: "Le revientan un globo con agua sobre la cabeza", interior: `Un post-it en la cara por cada vez que lo dijo ${BEBE}` },
     material: ["Globos con agua (exterior)", "Post-its"],
   },
   "para-el-reloj": {
@@ -80,7 +83,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Cuando todos terminan, la pantalla enseña quién quedó más cerca y quién más lejos.",
     ],
     puntos: ["El más cercano: +2", "El segundo: +1"],
-    castigo: { exterior: "El más lejos recibe un chorro de espuma o slime en la palma y aplaude", interior: `El más lejos se pone un post-it en la frente ${BEBE}` },
+    castigo: { contacto: true, exterior: "El más lejos recibe un chorro de espuma o slime en la palma y aplaude", interior: `El más lejos se pone un post-it en la frente ${BEBE}` },
     material: ["Espuma de afeitar o slime (exterior)", "Post-its"],
   },
   "dame-tres": {
@@ -91,7 +94,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "No vale repetir algo que ya se dijo en la noche.",
     ],
     puntos: ["Cada categoría completa: +1"],
-    castigo: { exterior: "Un post-it en la cara por cada falla; con 3 post-its, globo con agua", interior: `Un post-it en la cara por cada falla ${BEBE}` },
+    castigo: { contacto: true, exterior: "Un post-it en la cara por cada falla; con 3 post-its, globo con agua", interior: `Un post-it en la cara por cada falla ${BEBE}` },
     material: ["Post-its", "Globos con agua (exterior)"],
   },
   "al-reves": {
@@ -102,7 +105,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "El administrador toca «Mostrar respuesta» para que todos la vean.",
     ],
     puntos: ["El primero en decirla bien: +2"],
-    castigo: { exterior: "El último en descifrarla recibe un globo con agua en la espalda", interior: `El último en descifrarla ${BEBE.slice(2)}` },
+    castigo: { contacto: true, exterior: "El último en descifrarla recibe un globo con agua en la espalda", interior: `El último en descifrarla ${BEBE.slice(2)}` },
     material: ["Globos con agua (exterior)"],
   },
   "termina-frase": {
@@ -113,7 +116,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "El administrador toca «Mostrar respuesta» para que todos la vean.",
     ],
     puntos: ["El primero en terminarla: +2", "Si nadie la sabe: 0"],
-    castigo: { exterior: "Si alguien la dice mal, le toca un globo con agua", interior: `Si alguien la dice mal, se pone un post-it ${BEBE}` },
+    castigo: { contacto: true, exterior: "Si alguien la dice mal, le toca un globo con agua", interior: `Si alguien la dice mal, se pone un post-it ${BEBE}` },
     material: ["Globos con agua (exterior)", "Post-its"],
   },
   "al-contrario": {
@@ -124,7 +127,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "El que se equivoque o tarde sale de la ronda. El administrador toca «Siguiente orden» hasta que quede uno.",
     ],
     puntos: ["El último en pie: +3", "El penúltimo: +1"],
-    castigo: { exterior: "Los que salieron primero reciben una pizca de harina en la cabeza", interior: `Los que salieron primero se ponen un post-it ${BEBE}` },
+    castigo: { contacto: true, exterior: "Los que salieron primero reciben una pizca de harina en la cabeza", interior: `Los que salieron primero se ponen un post-it ${BEBE}` },
     material: ["Harina (exterior)", "Post-its"],
   },
   chisme: {
@@ -135,7 +138,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Se toca «Mostrar respuesta» y la pantalla enseña cómo era el chisme original.",
     ],
     puntos: ["Si llega casi igual: +2 a todos", "Si llega cambiado: el grupo vota quién lo cambió (−1)"],
-    castigo: { exterior: "El que lo cambió más recibe un globo con agua", interior: `El que lo cambió más ${BEBE.slice(2)}` },
+    castigo: { contacto: true, exterior: "El que lo cambió más recibe un globo con agua", interior: `El que lo cambió más ${BEBE.slice(2)}` },
     material: ["Nada", "Globos con agua (exterior)"],
   },
   "rima-o-paga": {
@@ -146,7 +149,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "El que se tarde o repita, paga. Toca «Siguiente» para otra palabra.",
     ],
     puntos: ["Cada rima buena: +1"],
-    castigo: { exterior: "Un post-it en la cara por cada falla; con 3, globo con agua", interior: `Un post-it en la cara por cada falla ${BEBE}` },
+    castigo: { contacto: true, exterior: "Un post-it en la cara por cada falla; con 3, globo con agua", interior: `Un post-it en la cara por cada falla ${BEBE}` },
     material: ["Post-its", "Globos con agua (exterior)"],
   },
   "retrato-hablado": {
@@ -168,7 +171,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Al terminar el tiempo, el grupo adivina el personaje.",
     ],
     puntos: ["Si el grupo adivina: +2 al pasajero y +1 al chofer", "El grupo vota al chofer que mejor imitó: +1 extra"],
-    castigo: { exterior: "Si nadie adivina, el pasajero baja del taxi cantando y le revientan un globo con agua", interior: `Si nadie adivina, el pasajero ${BEBE.slice(2)}` },
+    castigo: { contacto: true, exterior: "Si nadie adivina, el pasajero baja del taxi cantando y le revientan un globo con agua", interior: `Si nadie adivina, el pasajero ${BEBE.slice(2)}` },
     material: ["2 sillas"],
   },
   sombras: {
@@ -190,7 +193,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Se cuenta lo que tiró cuando se acaba el tiempo.",
     ],
     puntos: ["+1 por cada cosa que tiró", "Tirar todo antes del tiempo: +2 extra"],
-    castigo: { exterior: "El que menos tiró de la ronda recibe un globo con agua", interior: `El que menos tiró ${BEBE.slice(2)}` },
+    castigo: { contacto: true, exterior: "El que menos tiró de la ronda recibe un globo con agua", interior: `El que menos tiró ${BEBE.slice(2)}` },
     material: ["10 vasos de plástico", "6 pelotas de ping pong", "Popotes"],
   },
   pasala: {
@@ -212,7 +215,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Si algo se cae al suelo, falló.",
     ],
     puntos: ["Sin que se caiga nada: +2", "Si quedó todo parado: +1 extra"],
-    castigo: { exterior: "Si se cayó algo, recoge todo y le revientan un globo con agua", interior: `Si se cayó algo, recoge todo ${BEBE}` },
+    castigo: { contacto: true, exterior: "Si se cayó algo, recoge todo y le revientan un globo con agua", interior: `Si se cayó algo, recoge todo ${BEBE}` },
     material: ["Mantel liso o tela sin costuras", "Vasos de plástico"],
   },
   // Elías, 29 nov: «no deben decir una palabra de una saga, por ejemplo Scooby Doo y si alguien dice Shaggy pierde».
@@ -225,7 +228,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Si nadie la dice antes de que acabe el cronómetro, se destapa y gana la mesa.",
     ],
     puntos: ["Quien la dijo: −2", "Si nadie la dijo en el tiempo: +1 a todos los que platicaron"],
-    castigo: { exterior: "Quien la dijo recibe un globo con agua en la espalda", interior: `Quien la dijo habla como el personaje de la palabra hasta la siguiente ronda ${BEBE}` },
+    castigo: { contacto: true, exterior: "Quien la dijo recibe un globo con agua en la espalda", interior: `Quien la dijo habla como el personaje de la palabra hasta la siguiente ronda ${BEBE}` },
     material: ["Globos con agua (exterior)"],
   },
   // Elías, 29 nov: «varios se sientan y el que se ría de los chistes pierde; doble sentido, sarcásticos, etc. según el nivel».
@@ -239,7 +242,7 @@ export const RISA: Record<string, JuegoRisa> = {
       "Siguiente chiste, hasta que solo quede uno sin reírse.",
     ],
     puntos: ["Quien se ríe: −1", "Quien aguanta toda la ronda sin reírse: +1"],
-    castigo: { exterior: "Quien se rió recibe un globo con agua en la espalda", interior: `Quien se rió cuenta un chiste propio; si nadie se ríe, ${BEBE.slice(2)}` },
+    castigo: { contacto: true, exterior: "Quien se rió recibe un globo con agua en la espalda", interior: `Quien se rió cuenta un chiste propio; si nadie se ríe, ${BEBE.slice(2)}` },
     material: ["Globos con agua (exterior)"],
   },
 };
