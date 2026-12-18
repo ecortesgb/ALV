@@ -31,6 +31,7 @@ export const ARTE_JUEGOS: Record<string, string> = {
   "dame-tres": "juegos/dame-tres.webp",
   "al-reves": "juegos/al-reves.webp",
   "termina-frase": "juegos/termina-frase.webp",
+  "sombras": "juegos/sombras.webp",
   "al-contrario": "juegos/al-contrario.webp",
   "chisme": "juegos/chisme.webp",
   "rima-o-paga": "juegos/rima-o-paga.webp",
