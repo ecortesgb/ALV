@@ -389,3 +389,8 @@
 .D .fi-castigar:active { transform: scale(.95); }
 .D .fi-pregunta .fi-chip { min-height: 44px; align-self: flex-start; }
 .D .fi-fila .fi-castigar { grid-column: 2 / -1; justify-self: start; }
+/* TV con la fila de personajes: la herramienta va al lado del reto y más chica, para que todo quepa en una pantalla. */
+.D .fi-tv:has(.fi-esc) .fi-tv-centro { flex-wrap: nowrap; gap: 1.2em; }
+.D .fi-tv:has(.fi-esc) .fi-tv-centro > .fi-reto { flex: 1 1 0; min-width: 0; max-width: 34em; }
+.D .fi-tv:has(.fi-esc) .fi-res.grande { zoom: .6; flex: none; }
+.D .ri-tv:has(.fi-esc) .ri-tv-centro:has(.fi-res) { flex-direction: row; align-items: center; }
