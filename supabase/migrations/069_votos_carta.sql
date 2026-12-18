@@ -1,4 +1,4 @@
--- 069 — Calificar cartas desde cada celular (Elías, 18 dic 2026: «Sí, así»). SIN APLICAR: espera su «aplícala».
+-- 069 — Calificar cartas desde cada celular (Elías, 18 dic 2026: «Sí, así»). APLICADA el 18 dic 2026 («Sí, aplícala»).
 -- Cada cuenta da 👍 (+1) o 👎 (-1) a una carta del contenido; un voto por persona y carta, que puede cambiar o quitar (0).
 -- Nadie toca la tabla directo: se vota con `votar_carta` y se leen los totales (más el voto propio) con `votos_cartas`.
 -- Los totales no dicen quién votó qué. No da XP ni monedas.
