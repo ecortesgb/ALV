@@ -43,7 +43,9 @@ import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
 import { MesaJuego } from "./MesaJuego";
 import { useGestosSala } from "../servicios/gestosSala";
-import { calificar, esCalificable, leerCalificadas } from "../app/cartasCalificadas";
+import { calificar, esCalificable, leerCalificadas, marcarSubidas, pendientesDeSubir } from "../app/cartasCalificadas";
+import { votarCarta } from "../servicios/votosCarta";
+import { VotoCarta } from "../juegos/general/VotoCarta";
 import { anotarCarta } from "../app/cartasSalieron";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
 
@@ -160,6 +162,16 @@ export function Sala({ codigo }: { codigo: string }) {
   // Calificar cartas (Elías, 16 dic): 👍/👎 del anfitrión a la carta de la mesa; se recuerda en este aparato y se ve en «Revisar mazo».
   const [calificadas, setCalificadas] = useState(leerCalificadas);
   const votoCarta = esCalificable(cartaMesa) ? calificadas.get(cartaMesa) : undefined;
+  // En línea, con sesión: lo que este aparato ya había calificado se sube una sola vez a la nube, sin bloquear nada.
+  useEffect(() => {
+    if (!salaId || local || !ses.uid) return;
+    const pendientes = pendientesDeSubir(leerCalificadas());
+    if (!pendientes.length) return;
+    void (async () => {
+      for (const p of pendientes) if (!(await votarCarta(p.carta, p.voto))) return;
+      marcarSubidas();
+    })();
+  }, [salaId, local, ses.uid]);
   const final = s.partida?.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   // El impostor en la nave, papeles en la mesa (Elías, 24 nov): «Ya lo vi» se marca al instante y «¡A discutir!» se anuncia.
   const [vistoYo, setVistoYo] = useState("");
@@ -378,7 +390,7 @@ export function Sala({ codigo }: { codigo: string }) {
             ? <button type="button" className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</button>
             : <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>)}
           <HerramientasAnfitrion pausada={!!v.pausada}>
-            {esCalificable(cartaMesa) && (<>
+            {local && esCalificable(cartaMesa) && (<>
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}><b className="pt-hb-txt">👍</b><small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}><b className="pt-hb-txt">👎</b><small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
             </>)}
@@ -431,6 +443,8 @@ export function Sala({ codigo }: { codigo: string }) {
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
             return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
           })()}
+          {/* Calificar la carta (18 dic): en línea, cada jugador desde su celular. */}
+          {!local && !copas && estoy && esCalificable(v.carta?.id) && <VotoCarta key={v.carta!.id} carta={v.carta!.id} />}
           {risaEn === yo && conCartaTapada(v) && <button type="button" className="lb-listo pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</button>}
           {/* Sin TV, las reacciones de los demás vuelan en cada celular. */}
           {!conPantalla && !copas && <EmotesVolando v={v} />}

@@ -1,7 +1,8 @@
 // «Revisar mazo» (Elías, 16 dic): el anfitrión ve las cartas que pueden salir y quita las que no quiere para su grupo.
 // Por páginas (sin bajar): se desliza o se usan las flechas. Lo quitado lo recuerda `app/cartasQuitadas.ts`.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { leerCalificadas, quitarMalas } from "../app/cartasCalificadas";
+import { leerCalificadas, malasDeTotales, malasLocales, quitarMalas } from "../app/cartasCalificadas";
+import { leerVotosCartas, type TotalCarta } from "../servicios/votosCarta";
 import { MIN_CARTAS, puedeQuitar, sinMazos } from "../app/cartasQuitadas";
 import { EJE_DE_MAZO } from "../content/catalogo";
 import type { Carta } from "../engine/types";
@@ -22,7 +23,14 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
   /** Lo quitado justo antes de «Restaurar todas» o «Quitar las 👎», para poder deshacerlo. */
   const [anterior, setAnterior] = useState<Set<string> | null>(null);
   const calificadas = useRef(leerCalificadas()).current;
-  const malas = cartas.filter(c => calificadas.get(c.id) === "menos" && !quitadas.has(c.id)).length;
+  // Con nube: totales de todas las cuentas (👍 3 · 👎 5). Sin nube (o sin sesión) queda la marca de este aparato.
+  const [totales, setTotales] = useState<Map<string, TotalCarta> | null>(null);
+  const [peoresPrimero, setPeoresPrimero] = useState(false);
+  useEffect(() => { let vivo = true; void leerVotosCartas().then(t => { if (vivo) setTotales(t); }); return () => { vivo = false; }; }, []);
+  const idsMalos = totales ? malasDeTotales(totales) : malasLocales(calificadas);
+  const malas = cartas.filter(c => idsMalos.has(c.id) && !quitadas.has(c.id)).length;
+  const puntaje = (id: string) => { const t = totales?.get(id); return t ? t.menos - t.mas : -Infinity; };
+  const orden = totales && peoresPrimero ? [...cartas].sort((a, b) => puntaje(b.id) - puntaje(a.id)) : cartas;
 
   useEffect(() => {
     const el = lista.current;
@@ -37,7 +45,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
     return () => o.disconnect();
   }, []);
 
-  const paginas = Math.max(1, Math.ceil(cartas.length / porPagina));
+  const paginas = Math.max(1, Math.ceil(orden.length / porPagina));
   const k = Math.min(pagina, paginas - 1);
   const salen = cartas.filter(c => !quitadas.has(c.id)).length;
   const conTipos = new Set(cartas.map(c => c.mazo)).size > 1;
@@ -56,8 +64,8 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
 
   // Calificar cartas: las 👎 de la mesa se quitan de una vez (el mínimo por mazo se respeta).
   function quitarLasMalas() {
-    const q = quitarMalas(cartas, quitadas, calificadas);
-    const faltan = cartas.filter(c => calificadas.get(c.id) === "menos" && !q.has(c.id)).length;
+    const q = quitarMalas(cartas, quitadas, idsMalos);
+    const faltan = cartas.filter(c => idsMalos.has(c.id) && !q.has(c.id)).length;
     setNota(faltan ? `Quedaron ${faltan} 👎 para no pasar de ${MIN_CARTAS} cartas mínimas.` : "");
     setAnterior(new Set(quitadas));
     alCambiar(q);
@@ -91,12 +99,13 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
       </header>
       <ul className="rm-lista" ref={lista}
         onPointerDown={e => { x0.current = e.clientX; deslizo.current = false; }} onPointerUp={soltar} onPointerCancel={soltar}>
-        {cartas.slice(k * porPagina, (k + 1) * porPagina).map(c => {
-          const fuera = quitadas.has(c.id), eje = EJE_DE_MAZO[c.mazo];
+        {orden.slice(k * porPagina, (k + 1) * porPagina).map(c => {
+          const fuera = quitadas.has(c.id), eje = EJE_DE_MAZO[c.mazo], tot = totales?.get(c.id);
           return (
             <li key={c.id}>
               <button type="button" className={"rm-carta" + (fuera ? " fuera" : "")} aria-pressed={fuera} onClick={() => tocar(c)}>
-                <span className="rm-texto">{calificadas.has(c.id) && <i aria-label={calificadas.get(c.id) === "menos" ? "Mala carta" : "Buena carta"}>{calificadas.get(c.id) === "menos" ? "👎" : "👍"}</i>}{conTipos && eje && <em>{ETIQUETA[eje]}</em>}{legible(c.opcionB ? `${c.texto} · ${c.opcionB}` : c.texto)}</span>
+                <span className="rm-texto">{tot ? <i className="rm-votos" aria-label={`${tot.mas} a favor, ${tot.menos} en contra`}>👍 {tot.mas} · 👎 {tot.menos}</i>
+                  : !totales && calificadas.has(c.id) && <i aria-label={calificadas.get(c.id) === "menos" ? "Mala carta" : "Buena carta"}>{calificadas.get(c.id) === "menos" ? "👎" : "👍"}</i>}{conTipos && eje && <em>{ETIQUETA[eje]}</em>}{legible(c.opcionB ? `${c.texto} · ${c.opcionB}` : c.texto)}</span>
                 <b aria-hidden="true">{fuera ? "✕" : "✓"}</b>
               </button>
             </li>
@@ -109,6 +118,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
           <span>{k + 1} / {paginas}</span>
           <button type="button" onClick={() => mover(1)} disabled={k >= paginas - 1} aria-label="Página siguiente">›</button>
         </div>
+        {totales && <button type="button" className="rm-restaurar" aria-pressed={peoresPrimero} onClick={() => { setPeoresPrimero(!peoresPrimero); setPagina(0); }}>Peor calificadas primero</button>}
         {malas > 0 && <button type="button" className="rm-restaurar" onClick={quitarLasMalas}>Quitar las 👎 ({malas})</button>}
         <button type="button" className="rm-restaurar" onClick={restaurar} disabled={salen === cartas.length && quitadas.size === 0}>Restaurar todas</button>
         <button type="button" className="rm-listo dsp" onClick={alCerrar}>Listo</button>
