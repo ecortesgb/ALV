@@ -113,9 +113,8 @@
   // baja (además densidad de píxeles 1). Empieza en alta (1024 en pantallas táctiles) y baja sola si no alcanza 45 cuadros.
   const MODO = new URLSearchParams(location.search).get("modo") || "";
   const CINE = !!window.ESTILO_CINE, Q = new URLSearchParams(location.search), BRILLO = CINE && Q.get("acabado") === "brillo";
-  // Velocidad (28 nov): en cine las piezas biseladas (345 KB) empiezan a bajar desde el arranque, en paralelo con la
-  // geometría LDraw; cargarBiseles() después solo las toma de la caché.
-  if (CINE && Q.get("bisel") !== "no") { const l = document.createElement("link"); l.rel = "preload"; l.as = "script"; l.href = "piezas-biseladas.js"; document.head.appendChild(l); }
+  // Velocidad (18 dic): las piezas biseladas (345 KB) ya no se adelantan al arrancar: solo las usan las figuras viejas
+  // (LDraw) y bajan junto con su geometría, cuando una las pide (cargarLD).
   const TACTIL = matchMedia("(pointer: coarse)").matches;
   const calidad = { nivel: /^(alta|media|baja)$/.test(Q.get("calidad") || "") ? Q.get("calidad") : "alta", fija: !!Q.get("calidad"), muestras: [], desde: 0 };
   if (CINE) {
@@ -1711,7 +1710,7 @@
    *  cargó la geometría LDraw. */
   function respaldoV3(e) {
     if (!e.sinRespaldo) return;
-    ldraw.then(() => {
+    cargarLD().then(() => {
       if (figuras.get(e.id) !== e || e.v3 || !e.sinRespaldo) return;
       let a; try { a = armar(e.fx); } catch (err) { console.error("escena: no se pudo armar el respaldo", e.id, err); return; }
       a.obj.position.copy(e.obj.position); a.obj.rotation.copy(e.obj.rotation); a.obj.scale.copy(e.obj.scale); a.obj.visible = e.obj.visible;
@@ -2070,19 +2069,35 @@
   // Velocidad (28 nov): si las figuras llegan mientras la biblioteca vieja (LDraw) todavía carga, sus GLB del sistema
   // nuevo se bajan y se leen desde ya, con la misma carga que usará crear(); al armar, el motor los toma de su caché.
   // Geometría LDraw: promesa de carga y mensajes que la esperan (en orden: detrás de uno que espera, esperan todos).
-  let ldraw = new Promise(() => {}), ldListo = false, colaLD = null;
-  /** ¿Este mensaje arma alguna figura vieja (sin plano nuevo usable)? */
+  // Velocidad (18 dic): la geometría (1.5 MB, ~800 KB comprimida) ya no baja al arrancar: con figuras del sistema nuevo
+  // no hace falta. Baja la primera vez que un mensaje arma una figura vieja (pideLD) o falla una nueva (respaldoV3).
+  let ldraw = null, ldListo = false, colaLD = null;
+  function cargarLD() {
+    if (ldraw) return ldraw;
+    ldraw = (async () => {
+      await new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "biblioteca/geometria/ldraw_piezas.js"; s.onload = ok; s.onerror = () => mal(new Error("geometría")); document.head.appendChild(s); });
+      if (window.LDRAW_COLORES) Object.assign(LDCOL, window.LDRAW_COLORES);
+      integrarPiezas();
+      if (CINE && Q.get("bisel") !== "no") await cargarBiseles();
+      ldListo = true;
+    })();
+    ldraw.catch(e => { console.error("escena: no cargó la geometría", e); enviar({ tipo: "error" }); });
+    return ldraw;
+  }
+  /** ¿Este mensaje arma o mueve alguna figura vieja (sin plano nuevo usable)? */
   function pideLD(d) {
     if (!d || typeof d !== "object") return false;
     if (d.tipo === "figuras" && Array.isArray(d.lista)) return EDITOR || PRUEBA || d.lista.slice(0, 12).some(x => { const p = x && x.plano3 && typeof x.plano3 === "object" ? planoV3({ ...x.plano3 }) : null; return !p || (NAVE && !p.sentado); });
     if (d.tipo === "foto") return !(d.plano3 && typeof d.plano3 === "object" && planoV3({ ...d.plano3 }));
-    return d.tipo === "miniatura" || d.tipo === "soltar" || d.tipo === "azar" || d.tipo === "probar" || d.tipo === "gesto";
+    // Gestos y pruebas solo esperan si en la escena hay alguna figura vieja (las nuevas no usan la geometría).
+    if (d.tipo === "probar" || d.tipo === "gesto") return [...figuras.values()].some(x => !x.v3 && !x.sinRespaldo);
+    return d.tipo === "miniatura" || d.tipo === "soltar" || d.tipo === "azar";
   }
   function atenderLD(d) {
     if (colaLD) { colaLD.push(d); return; }
     if (ldListo || !pideLD(d)) { atender(d); return; }
     colaLD = [d];
-    ldraw.then(() => { const c = colaLD; colaLD = null; c.forEach(atenderLD); }, () => { colaLD = null; });
+    cargarLD().then(() => { const c = colaLD; colaLD = null; c.forEach(atenderLD); }, () => { colaLD = null; });
   }
   function adelantarV3(d) {
     if (!d || d.tipo !== "figuras" || !Array.isArray(d.lista)) return;
@@ -2102,16 +2117,8 @@
   (async function arrancar() {
     try { await cargarBiblioteca("biblioteca/"); }
     catch (e) { console.error("escena: no cargó la biblioteca", e); enviar({ tipo: "error" }); return; }
-    // Velocidad (28 nov): la geometría LDraw (1.5 MB) y los biseles se cargan aparte. La escena dice «listo» sin
+    // La geometría LDraw y los biseles se cargan aparte y solo si hacen falta (cargarLD). La escena dice «listo» sin
     // esperarlos; solo esperan (en orden) los mensajes que arman figuras viejas (atenderLD).
-    ldraw = (async () => {
-      await new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "biblioteca/geometria/ldraw_piezas.js"; s.onload = ok; s.onerror = () => mal(new Error("geometría")); document.head.appendChild(s); });
-      if (window.LDRAW_COLORES) Object.assign(LDCOL, window.LDRAW_COLORES);
-      integrarPiezas();
-      if (CINE && Q.get("bisel") !== "no") await cargarBiseles();
-      ldListo = true;
-    })();
-    ldraw.catch(e => { console.error("escena: no cargó la geometría", e); enviar({ tipo: "error" }); });
     listo = true; aplicarCalidad(); acomodar(); pendientes.splice(0).forEach(atenderLD); enviar({ tipo: "listo" }); cuadro();
   })();
 })();
