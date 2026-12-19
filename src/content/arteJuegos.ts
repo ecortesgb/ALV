@@ -32,6 +32,8 @@ export const ARTE_JUEGOS: Record<string, string> = {
   "al-reves": "juegos/al-reves.webp",
   "termina-frase": "juegos/termina-frase.webp",
   "sombras": "juegos/sombras.webp",
+  // ALV Tablero (18 dic): la ciudad de noche con el camino de casillas.
+  tablero: "juegos/tablero.webp",
   "al-contrario": "juegos/al-contrario.webp",
   "chisme": "juegos/chisme.webp",
   "rima-o-paga": "juegos/rima-o-paga.webp",

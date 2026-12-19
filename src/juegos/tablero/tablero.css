@@ -68,3 +68,7 @@
 /* La nave reparte su bloque de reglas en 6 filas iguales (tiene 6 reglas); el tablero tiene menos: arriba y a su medida. */
 .D.wide .otb .on-reglas-b { grid-template-rows: none; align-content: start; }
 .D .otb .on-bloque { align-content: start; }
+
+/* Íconos de Gemini (18 dic) junto al texto: del alto de la letra; «grande» en botones de la tienda y el título de la casilla. */
+.tb-ico { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.3em; object-fit: contain; }
+.tb-ico.grande { width: 2em; height: 2em; vertical-align: -.55em; margin-right: .2em; }

@@ -66,3 +66,20 @@ describe("posiciones de siempre (lobby y TV) con el tablero", () => {
     expect(marcador(v).map(j => [j.id, j.lugar, j.puntos])).toEqual([["b", 1, 2], ["a", 2, 2], ["c", 3, 0]]);
   });
 });
+
+describe("Arte del tablero", () => {
+  it("cada ícono que pide la pantalla existe, y la portada y la tarjeta de Modos también", async () => {
+    const { existsSync } = await import("node:fs");
+    const { ICONOS_TABLERO, archivoIcono } = await import("./logica");
+    const { ARTE_JUEGOS } = await import("../../content/arteJuegos");
+    expect(ICONOS_TABLERO.length).toBe(12);
+    for (const n of ICONOS_TABLERO) expect(existsSync(`public/arte/${archivoIcono(n)}`), n).toBe(true);
+    expect(ARTE_JUEGOS.tablero).toBe("juegos/tablero.webp");
+    expect(existsSync("public/arte/juegos/tablero.webp")).toBe(true);
+    expect(existsSync("public/arte/modos/modo-tablero.webp")).toBe(true);
+  });
+  it("hay un ícono para cada tipo de casilla del mapa", async () => {
+    const { ICONOS_TABLERO, CASILLAS_ESCENA } = await import("./logica");
+    for (const c of CASILLAS_ESCENA) expect(ICONOS_TABLERO, c.tipo).toContain(c.tipo);
+  });
+});

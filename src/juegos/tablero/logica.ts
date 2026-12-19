@@ -1,11 +1,17 @@
 // ALV Tablero en las pantallas: textos y cálculos puros que comparten la TV y el celular. Solo leen la vista pública.
 import { MINIJUEGOS } from "../../content/party";
 import { EVENTOS } from "../../engine/tablero/eventos";
-import { MAPA_CIUDAD } from "../../engine/tablero/mapa";
-import { PRECIOS, PRECIO_CORONA, enTurno, ordenFinal, type EstadoTablero } from "../../engine/tablero/tablero";
+import { MAPA_CIUDAD, type TipoCasilla } from "../../engine/tablero/mapa";
+import { PRECIOS, PRECIO_CORONA, enTurno, ordenFinal, type EstadoTablero, type Objeto } from "../../engine/tablero/tablero";
 import type { CasillaEscena } from "../../app/figura3d";
 
 type Nombre = (id?: string) => string;
+
+/** Íconos del tablero (Gemini, 18 dic): uno por tipo de casilla, uno por objeto, la moneda y la corona. */
+export type IconoTablero = TipoCasilla | Objeto | "moneda" | "corona";
+export const ICONOS_TABLERO: IconoTablero[] = ["azul", "roja", "social", "duelo", "evento", "tienda", "desvio", "dado-doble", "intercambio", "comodin", "moneda", "corona"];
+/** Archivo dentro de `public/arte/`. */
+export const archivoIcono = (n: IconoTablero) => `tablero/tb-${n}.webp`;
 
 /** El mapa como lo dibuja la escena 3D (modo «ciudad»). */
 export const CASILLAS_ESCENA: CasillaEscena[] = MAPA_CIUDAD.map(c => ({ id: c.id, tipo: c.tipo, pos: c.pos, sig: c.siguiente }));

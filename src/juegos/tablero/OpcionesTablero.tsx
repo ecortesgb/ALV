@@ -7,6 +7,7 @@ import { arteNave } from "../impostor/nave";
 import { nombreMini } from "./logica";
 import "../impostor/opcionesNave.css";
 import "./tablero.css";
+import { IcoTb } from "./Icono";
 
 export const NOMBRE_LARGO: Record<Opciones["largo"], string> = { corta: "Corta", normal: "Normal", larga: "Larga" };
 
@@ -44,7 +45,7 @@ export function OpcionesTablero(p: OpcionesTableroProps) {
       <section className="on-bloque on-reglas-b" aria-labelledby="otb-reglas">
         <header className="on-cab"><span id="otb-reglas" className="on-bt dsp">Reglas</span></header>
         <button type="button" role="switch" aria-checked={!p.social} className={"on-regla" + (!p.social ? " si" : "")} onClick={() => p.alSocial(!p.social)}>
-          <span className="on-regla-ico" aria-hidden="true">{p.social ? "🔥" : "🪙"}</span>
+          <span className="on-regla-ico" aria-hidden="true"><IcoTb n={p.social ? "social" : "moneda"} /></span>
           <span className="on-regla-txt"><b className="dsp">Sin lo social</b>
             <small>{p.social ? "Hay casillas de verdad o reto con la Temperatura y el Voltaje que elijas" : "Las casillas sociales dan monedas; sin verdades ni retos"}</small></span>
           <span className="on-sw" aria-hidden="true"><i /></span>

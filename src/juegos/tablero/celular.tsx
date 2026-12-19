@@ -11,6 +11,7 @@ import { nombreDe, type Publico } from "../general/texto";
 import { EscenaCiudad } from "./escena";
 import { nombreMini, textoEtapa } from "./logica";
 import { FinTablero } from "./tv";
+import { IcoTb } from "./Icono";
 import "./tablero.css";
 
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
@@ -46,9 +47,9 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
       <div className="tb-personas">{otros.map(o => persona(o, () => jugar({ que: "tirar", objeto: "intercambio", a: o })))}</div>
       <button type="button" className="tb-btn sec" onClick={() => setElegir(null)}>Mejor no</button>
     </> : <>
-      <button type="button" className="tb-btn grande" disabled={enviando} onClick={() => jugar({ que: "tirar" })}>🎲 ¡Tira el dado!</button>
-      {x.objetos.includes("dado-doble") && <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "tirar", objeto: "dado-doble" })}>🎲🎲 Tirar con Dado doble</button>}
-      {x.objetos.includes("intercambio") && otros.length > 0 && <button type="button" className="tb-btn" disabled={enviando} onClick={() => setElegir("intercambio")}>🔁 Usar Intercambio</button>}
+      <button type="button" className="tb-btn grande" disabled={enviando} onClick={() => jugar({ que: "tirar" })}><IcoTb n="dado-doble" /> ¡Tira el dado!</button>
+      {x.objetos.includes("dado-doble") && <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "tirar", objeto: "dado-doble" })}><IcoTb n="dado-doble" /> Tirar con Dado doble</button>}
+      {x.objetos.includes("intercambio") && otros.length > 0 && <button type="button" className="tb-btn" disabled={enviando} onClick={() => setElegir("intercambio")}><IcoTb n="intercambio" /> Usar Intercambio</button>}
     </>;
   } else if (et.e === "moviendo" && mio) {
     if (et.pregunta === "desvio") cuerpo = <div className="tb-dos">
@@ -56,12 +57,12 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
       <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 1 })}>🛍️ Camino largo<small>con tienda</small></button>
     </div>;
     else if (et.pregunta === "corona") cuerpo = <div className="tb-dos">
-      <button type="button" className="tb-btn oro" disabled={enviando} onClick={() => jugar({ que: "corona", si: true })}>👑 Comprar ({PRECIO_CORONA})</button>
+      <button type="button" className="tb-btn oro" disabled={enviando} onClick={() => jugar({ que: "corona", si: true })}><IcoTb n="corona" /> Comprar ({PRECIO_CORONA})</button>
       <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "corona", si: false })}>Ahora no</button>
     </div>;
     else cuerpo = <>
       <div className="tb-tienda">{(Object.keys(PRECIOS) as Objeto[]).map(o => (
-        <button key={o} type="button" className="tb-btn" disabled={enviando || x.monedas < PRECIOS[o] || x.objetos.length >= 3} onClick={() => jugar({ que: "tienda", objeto: o })}>{NOMBRE_OBJ[o]}<small>🪙 {PRECIOS[o]}</small></button>
+        <button key={o} type="button" className="tb-btn" disabled={enviando || x.monedas < PRECIOS[o] || x.objetos.length >= 3} onClick={() => jugar({ que: "tienda", objeto: o })}><IcoTb n={o} grande />{NOMBRE_OBJ[o]}<small><IcoTb n="moneda" /> {PRECIOS[o]}</small></button>
       ))}</div>
       <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "tienda" })}>Nada, gracias</button>
     </>;
@@ -78,7 +79,7 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
     cuerpo = <>
       {v.carta && <p className="tb-carta-cel">{v.carta.texto}</p>}
       <p className="tb-nota">Cúmplela y el anfitrión toca «Lo cumplió» (+5). Si bebes, lo que tú elijas.</p>
-      {x.objetos.includes("comodin") && <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "comodin" })}>🃏 Pasar con Comodín ALV</button>}
+      {x.objetos.includes("comodin") && <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "comodin" })}><IcoTb n="comodin" /> Pasar con Comodín ALV</button>}
     </>;
   } else if (et.e === "casilla" && et.tipo === "duelo" && mio && !et.rival) {
     cuerpo = <><p className="tb-nota">¿A quién retas? Cada uno apuesta 5 monedas.</p><div className="tb-personas">{otros.map(o => persona(o, () => jugar({ que: "rival", a: o })))}</div></>;
@@ -97,11 +98,11 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
     <div className="tb-cel">
       <EscenaCiudad v={v} miembros={miembros} className="tb-3d tb-3d-cel" />
       <div className="tb-panel d-pnl">
-        <span className="nv-kick">Ronda {Math.min(t.ronda, t.totalRondas)} de {t.totalRondas}{t.dado ? ` · 🎲 ${t.dado.join(" + ")}` : ""}</span>
+        <span className="nv-kick">Ronda {Math.min(t.ronda, t.totalRondas)} de {t.totalRondas}{t.dado && <> · <IcoTb n="dado-doble" /> {t.dado.join(" + ")}</>}</span>
         <b className="tb-tit dsp">{titulo}</b>
         {/* En mi turno los botones ya dicen precios y caminos: el subtítulo de la TV sobra. */}
         {sub && !(mio && et.e === "moviendo") && <span className="tb-sub">{sub}</span>}
-        {x && <div className="tb-yo"><span>👑 <b>{x.coronas}</b></span><span>🪙 <b>{x.monedas}</b></span>{x.objetos.map((o, i) => <span key={i} className="tb-obj">{NOMBRE_OBJ[o]}</span>)}</div>}
+        {x && <div className="tb-yo"><span><IcoTb n="corona" /> <b>{x.coronas}</b></span><span><IcoTb n="moneda" /> <b>{x.monedas}</b></span>{x.objetos.map((o, i) => <span key={i} className="tb-obj">{NOMBRE_OBJ[o]}</span>)}</div>}
         {cuerpo}
       </div>
     </div>
