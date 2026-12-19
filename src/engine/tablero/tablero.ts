@@ -4,6 +4,7 @@
 // Diseño: docs/superpowers/specs/2026-12-18-alv-tablero-design.md · Plan: docs/superpowers/plans/2026-12-18-alv-tablero.md
 
 import type { Azar } from "../azar";
+import { EVENTOS } from "./eventos";
 import { CASILLA_SALIDA, MAPA_CIUDAD, casillasPosiblesCorona, paso, type TipoCasilla } from "./mapa";
 
 export type IdMiniTablero = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma";
@@ -22,7 +23,7 @@ export interface JugadorTablero { casilla: number; monedas: number; coronas: num
 export type EtapaTablero =
   | { e: "tirar" }
   | { e: "moviendo"; quedan: number; pregunta: "desvio" | "corona" | "tienda" }
-  | { e: "casilla"; tipo: TipoCasilla; carta?: string; rival?: string; evento?: string; consentimiento?: "pendiente" | "si" | "no"; ya?: number; tiempos?: Record<string, number> }
+  | { e: "casilla"; tipo: TipoCasilla; carta?: string; rival?: string; consentimiento?: "pendiente" | "si" | "no"; receptor?: string; tiempos?: Record<string, number> }
   | { e: "minijuego"; mini: IdMiniTablero | "reloj"; tiempos?: Record<string, number> }
   | { e: "final" };
 
@@ -47,6 +48,8 @@ export interface EstadoTablero {
   /** Rondas cuyo minijuego ya se pagó (un podio repetido no paga dos veces). */
   pagadas: number[];
   premios?: { masMj: string[]; masSociales: string[] };
+  /** Lo último que pasó, para que la TV lo enseñe (evento o resultado del duelo). Se borra al tirar. */
+  aviso?: { tipo: "evento"; id: string; quien: string } | { tipo: "duelo"; quien: string; contra: string; gana: string | null };
 }
 
 export type JugadaTablero =
@@ -106,25 +109,145 @@ export function validaJugada(t: EstadoTablero, jugador: string, v: unknown): v i
   }
 }
 
-/** Jugadas de las casillas (social, duelo) y del cierre de ronda: se completan en las tareas 4 y 5. */
-let validaJugadaCasilla = (_t: EstadoTablero, _j: string, _x: Record<string, unknown>): boolean => false;
-let aplicarJugadaCasilla = (t: EstadoTablero, _j: string, _x: JugadaTablero, _azar: Azar): EstadoTablero => t;
-/** Resolver la casilla donde cayó (social, duelo, evento): se completan en la tarea 4. */
-let resolverEspecial = (t: EstadoTablero, _j: string, _tipo: TipoCasilla, _azar: Azar): EstadoTablero => terminarTurno(t, _azar);
-/** Qué pasa cuando todos tiraron: se completa en la tarea 5. */
-let cerrarRonda = (t: EstadoTablero, _azar: Azar): EstadoTablero => ({ ...t, etapa: { e: "minijuego", mini: "reloj" } });
+export const SOCIAL_CUMPLIDA = 5;
+export const APUESTA_DUELO = 5;
+/** «Tirar por él»: el anfitrión puede jugar el turno de quien lleva este tiempo sin hacer nada (ms del reloj lógico). */
+export const ESPERA_TIRAR_POR = 60_000;
+/** Un toque del duelo antes de esto es adelantarse: cuenta como el más lento. */
+const ADELANTADO_MS = 80, LENTO_MS = 10_000;
 
-/** Para las tareas 4 y 5: conectan sus casillas y el cierre de ronda. */
-export function conectarTablero(p: {
-  valida?: typeof validaJugadaCasilla; aplica?: typeof aplicarJugadaCasilla; resolver?: typeof resolverEspecial; cerrar?: typeof cerrarRonda;
-}) {
-  if (p.valida) validaJugadaCasilla = p.valida;
-  if (p.aplica) aplicarJugadaCasilla = p.aplica;
-  if (p.resolver) resolverEspecial = p.resolver;
-  if (p.cerrar) cerrarRonda = p.cerrar;
+/** Carta social ya filtrada por lugar, Temperatura, Voltaje y Drunk (la arma el motor de ALV con `cartasPermitidas`). */
+export interface CartaSocial { id: string; contacto?: boolean }
+/** Lo que el motor de ALV pasa en cada jugada: la hora lógica y el montón social permitido. */
+export interface ContextoTablero { ahora?: number; sociales?: CartaSocial[] }
+
+function validaJugadaCasilla(t: EstadoTablero, jugador: string, x: Record<string, unknown>): boolean {
+  const e = t.etapa, mio = enTurno(t) === jugador, yo = t.jugadores[jugador]!;
+  if (e.e !== "casilla") return validaJugadaCierre(t, jugador, x);
+  switch (x.que) {
+    case "comodin": return mio && e.tipo === "social" && e.consentimiento !== "pendiente" && yo.objetos.includes("comodin");
+    case "consiente": return e.tipo === "social" && e.consentimiento === "pendiente" && e.receptor === jugador && typeof x.si === "boolean";
+    case "rival": return mio && e.tipo === "duelo" && !e.rival && typeof x.a === "string" && x.a !== jugador && !!t.jugadores[x.a] && !t.jugadores[x.a]!.fuera;
+    case "duelo": return e.tipo === "duelo" && !!e.rival && (jugador === enTurno(t) || jugador === e.rival) && !(e.tiempos && jugador in e.tiempos)
+      && typeof x.ms === "number" && Number.isFinite(x.ms) && x.ms >= 0 && x.ms <= LENTO_MS;
+    default: return false;
+  }
 }
 
-export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, azar: Azar, _ahora = 0): EstadoTablero {
+function aplicarJugadaCasilla(t: EstadoTablero, jugador: string, v: JugadaTablero, azar: Azar, ctx: ContextoTablero): EstadoTablero {
+  const e = t.etapa;
+  if (e.e !== "casilla") return aplicarJugadaCierre(t, jugador, v, azar);
+  switch (v.que) {
+    case "comodin":
+      return terminarTurno(conJugador(t, jugador, x => ({ objetos: quitarUno(x.objetos, "comodin") })), azar);
+    case "consiente": {
+      if (v.si) return { ...t, etapa: { ...e, consentimiento: "si" } };
+      const sin = (ctx.sociales ?? []).filter(c => !c.contacto && !t.cartasUsadas.includes(c.id));
+      if (sin.length === 0) return terminarTurno(t, azar); // no hay otra: se salta sin monedas
+      const carta = azar.elegir(sin).id;
+      return { ...t, cartasUsadas: [...t.cartasUsadas, carta], etapa: { e: "casilla", tipo: "social", carta, consentimiento: "no" } };
+    }
+    case "rival":
+      return { ...t, etapa: { ...e, rival: v.a, tiempos: {} } };
+    case "duelo": {
+      const tiempos = { ...(e.tiempos ?? {}), [jugador]: v.ms < ADELANTADO_MS ? LENTO_MS : v.ms };
+      const s = { ...t, etapa: { ...e, tiempos } };
+      return Object.keys(tiempos).length === 2 ? cerrarDuelo(s, azar) : s;
+    }
+    default: return t;
+  }
+}
+
+/** Reparte el bote del duelo: cada uno apuesta hasta 5; el más rápido se lo lleva; empate, cada quien recupera lo suyo. */
+function cerrarDuelo(t: EstadoTablero, azar: Azar): EstadoTablero {
+  const e = t.etapa;
+  if (e.e !== "casilla" || !e.rival) return terminarTurno(t, azar);
+  const a = enTurno(t), b = e.rival, ta = e.tiempos?.[a] ?? LENTO_MS, tb = e.tiempos?.[b] ?? LENTO_MS;
+  if (ta === tb) return terminarTurno({ ...t, aviso: { tipo: "duelo", quien: a, contra: b, gana: null } }, azar);
+  const [gana, pierde] = ta < tb ? [a, b] : [b, a];
+  const pa = Math.min(APUESTA_DUELO, t.jugadores[pierde]!.monedas);
+  const s = sumar(conJugador(t, pierde, x => ({ monedas: x.monedas - pa })), gana, pa);
+  return terminarTurno({ ...s, aviso: { tipo: "duelo", quien: a, contra: b, gana } }, azar);
+}
+
+/** Cae en social, duelo o evento. */
+function resolverEspecial(t: EstadoTablero, j: string, tipo: TipoCasilla, azar: Azar, ctx: ContextoTablero): EstadoTablero {
+  if (tipo === "duelo") return { ...t, etapa: { e: "casilla", tipo: "duelo" } };
+  if (tipo === "evento") {
+    const ev = elegirEvento(azar);
+    return terminarTurno({ ...ev.aplicar(t, j, azar), aviso: { tipo: "evento", id: ev.id, quien: j } }, azar);
+  }
+  let monton = (ctx.sociales ?? []).filter(c => !t.cartasUsadas.includes(c.id));
+  let usadas = t.cartasUsadas;
+  if (monton.length === 0 && (ctx.sociales ?? []).length > 0) { monton = ctx.sociales!; usadas = []; } // se acabó: se vuelve a barajar
+  if (monton.length === 0) return terminarTurno(sumar(t, j, AZUL), azar); // sin cartas posibles: paga como azul
+  const c = azar.elegir(monton);
+  const otros = t.orden.filter(x => x !== j && !t.jugadores[x]!.fuera);
+  if (c.contacto && otros.length > 0) {
+    const receptor = azar.elegir(otros);
+    return { ...t, cartasUsadas: [...usadas, c.id], etapa: { e: "casilla", tipo: "social", carta: c.id, consentimiento: "pendiente", receptor } };
+  }
+  return { ...t, cartasUsadas: [...usadas, c.id], etapa: { e: "casilla", tipo: "social", carta: c.id } };
+}
+
+function elegirEvento(azar: Azar) {
+  const total = EVENTOS.reduce((a, e) => a + e.peso, 0);
+  let r = azar.siguiente() * total;
+  for (const e of EVENTOS) { r -= e.peso; if (r < 0) return e; }
+  return EVENTOS[EVENTOS.length - 1]!;
+}
+
+/** Acciones del anfitrión (o de quien lleva la partida). */
+export type ControlTablero = "cumplio" | "tirar-por" | "salio" | "mj-podio" | "mj-saltar" | "mj-manual";
+
+export function controlTablero(t: EstadoTablero, que: ControlTablero, datos: Record<string, unknown>, azar: Azar, ctx: ContextoTablero = {}): EstadoTablero {
+  const e = t.etapa;
+  switch (que) {
+    case "cumplio": {
+      if (e.e !== "casilla" || e.tipo !== "social" || e.consentimiento === "pendiente") return t;
+      const j = enTurno(t);
+      return terminarTurno(conJugador(sumar(t, j, SOCIAL_CUMPLIDA), j, x => ({ sociales: x.sociales + 1 })), azar);
+    }
+    case "tirar-por": {
+      if ((ctx.ahora ?? 0) - t.desdeTurno < ESPERA_TIRAR_POR || e.e === "minijuego" || e.e === "final") return t;
+      return porOmision(t, azar, ctx);
+    }
+    case "salio": {
+      const j = typeof datos.jugador === "string" ? datos.jugador : "";
+      if (!t.jugadores[j] || t.jugadores[j]!.fuera) return t;
+      let s = conJugador(t, j, () => ({ fuera: true }));
+      if (e.e === "casilla" && e.tipo === "duelo" && e.rival === j) return cerrarDuelo({ ...s, etapa: { ...e, tiempos: { ...e.tiempos, [j]: LENTO_MS } } }, azar);
+      if (e.e === "casilla" && e.receptor === j && e.consentimiento === "pendiente") return terminarTurno(s, azar);
+      if (enTurno(s) === j && e.e !== "minijuego" && e.e !== "final") return terminarTurno({ ...s, tiraron: s.tiraron.filter(x => x !== j) }, azar);
+      if (s.orden.every(x => s.jugadores[x]!.fuera)) s = { ...s, etapa: { e: "final" } };
+      return s;
+    }
+    default:
+      return controlCierre(t, que, datos, azar);
+  }
+}
+
+/** Juega el turno de quien no responde con las opciones por omisión: desvío 0, sin compras, social y duelo sin monedas. */
+function porOmision(t: EstadoTablero, azar: Azar, ctx: ContextoTablero): EstadoTablero {
+  const j = enTurno(t);
+  let s = t;
+  for (let n = 0; n < 12 && enTurno(s) === j && s.etapa.e !== "minijuego" && s.etapa.e !== "final"; n++) {
+    const e = s.etapa;
+    if (e.e === "tirar") s = aplicarJugada(s, j, { que: "tirar" }, azar, ctx);
+    else if (e.e === "moviendo") s = aplicarJugada(s, j, e.pregunta === "desvio" ? { que: "desvio", i: 0 } : e.pregunta === "corona" ? { que: "corona", si: false } : { que: "tienda" }, azar, ctx);
+    else if (e.e === "casilla" && e.tipo === "duelo" && e.rival) s = cerrarDuelo({ ...s, etapa: { ...e, tiempos: { [j]: LENTO_MS, [e.rival]: e.tiempos?.[e.rival] ?? LENTO_MS, ...e.tiempos } } }, azar);
+    else s = terminarTurno(s, azar);
+  }
+  return s;
+}
+
+/** Jugadas, validación y controles del cierre de ronda (minijuego y «Para el reloj»): tarea 5. */
+function validaJugadaCierre(_t: EstadoTablero, _j: string, _x: Record<string, unknown>): boolean { return false; }
+function aplicarJugadaCierre(t: EstadoTablero, _j: string, _v: JugadaTablero, _azar: Azar): EstadoTablero { return t; }
+function controlCierre(t: EstadoTablero, _que: ControlTablero, _d: Record<string, unknown>, _azar: Azar): EstadoTablero { return t; }
+function cerrarRonda(t: EstadoTablero, _azar: Azar): EstadoTablero { return { ...t, etapa: { e: "minijuego", mini: "reloj" } }; }
+
+export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, azar: Azar, ctx: ContextoTablero = {}): EstadoTablero {
   if (!validaJugada(t, jugador, v)) return t;
   const e = t.etapa;
   switch (v.que) {
@@ -136,10 +259,10 @@ export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, aza
       }
       if (v.objeto) s = conJugador(s, jugador, x => ({ objetos: quitarUno(x.objetos, v.objeto!) }));
       const dado = v.objeto === "dado-doble" ? [azar.entero(6) + 1, azar.entero(6) + 1] : [azar.entero(6) + 1];
-      return avanzar({ ...s, dado }, jugador, dado.reduce((a, b) => a + b, 0), undefined, azar);
+      return avanzar({ ...s, dado, aviso: undefined }, jugador, dado.reduce((a, b) => a + b, 0), undefined, azar, ctx);
     }
     case "desvio":
-      return e.e === "moviendo" ? avanzar(t, jugador, e.quedan, v.i, azar) : t;
+      return e.e === "moviendo" ? avanzar(t, jugador, e.quedan, v.i, azar, ctx) : t;
     case "corona": {
       if (e.e !== "moviendo") return t;
       let s = t;
@@ -148,31 +271,30 @@ export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, aza
         const ocupadas = Object.values(s.jugadores).map(x => x.casilla);
         s = { ...s, corona: azar.elegir(casillasPosiblesCorona(MAPA_CIUDAD, [...ocupadas, s.corona])) };
       }
-      return seguir(s, jugador, e.quedan, azar);
+      return seguir(s, jugador, e.quedan, azar, ctx);
     }
     case "tienda": {
       if (e.e !== "moviendo") return t;
       const s = v.objeto ? conJugador(t, jugador, x => ({ monedas: x.monedas - PRECIOS[v.objeto!], objetos: [...x.objetos, v.objeto!] })) : t;
-      return seguir(s, jugador, e.quedan, azar);
+      return seguir(s, jugador, e.quedan, azar, ctx);
     }
     default:
-      return aplicarJugadaCasilla(t, jugador, v, azar);
+      return aplicarJugadaCasilla(t, jugador, v, azar, ctx);
   }
 }
 
 function quitarUno<T>(l: T[], x: T): T[] { const i = l.indexOf(x); return i < 0 ? l : [...l.slice(0, i), ...l.slice(i + 1)]; }
 
 /** Después de contestar una pregunta a mitad del camino: si quedan pasos se sigue; si no, se resuelve la casilla. */
-function seguir(t: EstadoTablero, j: string, quedan: number, azar: Azar): EstadoTablero {
-  return quedan > 0 ? avanzar(t, j, quedan, undefined, azar, true) : resolver(t, j, azar);
+function seguir(t: EstadoTablero, j: string, quedan: number, azar: Azar, ctx: ContextoTablero): EstadoTablero {
+  return quedan > 0 ? avanzar(t, j, quedan, undefined, azar, ctx) : resolver(t, j, azar, ctx);
 }
 
 /**
  * Mueve `quedan` pasos. Se detiene a preguntar en un desvío (si quedan pasos), al pasar o caer en el puesto de corona
  * (con monedas para comprarla) y al pasar o caer en una tienda (con monedas y lugar en la mano).
- * `yaPregunto`: se acaba de contestar la pregunta de esta casilla; no se vuelve a hacer.
  */
-function avanzar(t: EstadoTablero, j: string, quedan: number, eleccion: 0 | 1 | undefined, azar: Azar, yaPregunto = false): EstadoTablero {
+function avanzar(t: EstadoTablero, j: string, quedan: number, eleccion: 0 | 1 | undefined, azar: Azar, ctx: ContextoTablero): EstadoTablero {
   let s = t, n = quedan, elige = eleccion;
   while (n > 0) {
     const aqui = s.jugadores[j]!.casilla;
@@ -184,8 +306,7 @@ function avanzar(t: EstadoTablero, j: string, quedan: number, eleccion: 0 | 1 | 
     const preg = pregunta(s, j);
     if (preg) return { ...s, etapa: { e: "moviendo", quedan: n, pregunta: preg } };
   }
-  void yaPregunto;
-  return resolver(s, j, azar);
+  return resolver(s, j, azar, ctx);
 }
 
 function pregunta(t: EstadoTablero, j: string): "corona" | "tienda" | null {
@@ -196,11 +317,11 @@ function pregunta(t: EstadoTablero, j: string): "corona" | "tienda" | null {
 }
 
 /** Resuelve la casilla donde terminó de mover. */
-function resolver(t: EstadoTablero, j: string, azar: Azar): EstadoTablero {
+function resolver(t: EstadoTablero, j: string, azar: Azar, ctx: ContextoTablero): EstadoTablero {
   const tipo = tipoDe(t.jugadores[j]!.casilla);
   if (tipo === "azul" || (tipo === "social" && !t.op.social)) return terminarTurno(sumar(t, j, AZUL), azar);
   if (tipo === "roja") return terminarTurno(sumar(t, j, -ROJA), azar);
-  if (tipo === "social" || tipo === "duelo" || tipo === "evento") return resolverEspecial(t, j, tipo, azar);
+  if (tipo === "social" || tipo === "duelo" || tipo === "evento") return resolverEspecial(t, j, tipo, azar, ctx);
   return terminarTurno(t, azar);
 }
 
