@@ -795,3 +795,15 @@
 .D .a-dialogo.lbn-dlg .lb-mini-fig.activa { border-color: var(--pj, #f2b632); }
 .D .a-dialogo.lbn-dlg .lb-flecha { color: #1a1a24; }
 .D .a-dialogo.lbn-dlg > .lb-mini { min-height: 52px; border: 0; border-radius: 4px; background: #c3c6c9; color: #1a1a24; font-weight: 800; }
+
+/* ---- Salas de 9 a 16 jugadores: las cabinas van en páginas de 8 (cambian solas en la TV; se deslizan o se tocan en el celular ancho) ---- */
+.D .lb-paginas { position: fixed; left: 0; right: 0; bottom: 6px; z-index: 6; display: flex; justify-content: center; align-items: center; gap: 8px; pointer-events: none; }
+.D .lb-paginas button { pointer-events: auto; }
+.D .lb-pag-punto { display: block; width: 10px; height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .5); padding: 0; border: 0; }
+.D .lb-paginas button.lb-pag-punto { width: 28px; height: 28px; background: none; display: grid; place-items: center; }
+.D .lb-paginas button.lb-pag-punto i { display: block; width: 10px; height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .5); }
+.D .lb-pag-punto.si { width: 26px; background: #ffc21a; }
+.D .lb-paginas button.lb-pag-punto.si { width: 28px; background: none; }
+.D .lb-paginas button.lb-pag-punto.si i { width: 26px; background: #ffc21a; }
+.D .lb-pag-flecha { width: 36px; height: 36px; border-radius: 99px; border: 2px solid rgba(255, 255, 255, .7); background: rgba(10, 16, 48, .6); color: #fff; font: 700 22px/1 var(--font-display, inherit); cursor: pointer; }
+.D .lb-pag-flecha:disabled { opacity: .3; cursor: default; }

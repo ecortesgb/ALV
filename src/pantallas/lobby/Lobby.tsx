@@ -19,7 +19,8 @@ import type { Publico } from "../../juegos/general/texto";
 import { nombreJuego } from "../../juegos/general/texto";
 import { PodioJuego } from "../../juegos/general/Copas";
 import { Marco, aviso, confirmar, useAncho } from "../comun";
-import { CUPO_LOBBY, Pedestales, lugaresSala, preparados } from "../SalaEspera";
+import { CUPO_LOBBY, Pedestales, PuntosPagina, lugaresSala as lugaresTotal, lugaresVisibles, paginasLobby, preparados } from "../SalaEspera";
+import { paginaDeLugar } from "../../app/cupo";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./lobby.css";
@@ -68,6 +69,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   useVidaPropia({ activo: true, jugador: yo, figura: miembros.find(m => m.id === yo)?.figura ?? null, contexto: "lobby" });
   // Tocar tu figura abre la rueda de gestos (reemplaza al botón «Gestos»; Elías, 26 nov).
   const rueda = useRef<MandoRueda>(null);
+  const toqueX = useRef<number | null>(null);
   const tocarFigura = (_m: Miembro, x: number, y: number) => rueda.current?.abrir(x, y);
   const hayAdmin = miembros.some(m => m.anfitrion);
   // Sin nube (demostración, Modo Fiesta en la laptop): tu figura activa se copia a tu lugar en la sala para que los demás la vean.
@@ -96,6 +98,10 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   // En celulares (sin pantalla), los demás ven en vivo lo que el anfitrión va armando.
   const vivo = useConfigEnVivo(!soyAnfitrion && !local ? sala.id : undefined, pantalla !== "presente");
   const [vivoMin, setVivoMin] = useState(false);
+  // De 9 a 16 jugadores (pantalla ancha) las cabinas se reparten en páginas de 8; arranca en la de quien mira.
+  const [pag, setPag] = useState(() => paginaDeLugar(Math.max(0, miembros.findIndex(m => m.id === yo))));
+  const nMiembros = miembros.length;
+  useEffect(() => { if (soyAnfitrion) setPag(paginaDeLugar(Math.min(nMiembros, CUPO_LOBBY - 1))); }, [nMiembros, soyAnfitrion]);
 
 
   const listo = (m: Miembro) => {
@@ -144,14 +150,14 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     </div>
   );
 
-  // «Agregar jugador» en el primer lugar libre (hasta 8). En Local: con cuenta, cuenta existente o sin cuenta.
+  // «Agregar jugador» en el primer lugar libre (hasta 16). En Local: con cuenta, cuenta existente o sin cuenta.
   // En línea (Elías, 27 nov): crea un personaje rápido que entra a esta sala. Si entra con su UsuarioN en su celular juega ahí;
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
     ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube || local ? { tipo: "elegir" } : { tipo: "nuevo" })}><b><span>＋</span>Agregar jugador</b></button> : null) : undefined;
   const guardarPersonaje = (d: DatosPersonaje) => {
-    if (editar?.tipo === "nuevo") { if (!modoLocal.agregar(sala, d)) aviso("No se pudo agregar (máximo 8)."); }
+    if (editar?.tipo === "nuevo") { if (!modoLocal.agregar(sala, d)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); }
     else if (editar?.tipo === "figura") {
       const m = editar.m;
       if (local) modoLocal.figura(sala, m.id, d.figura);
@@ -176,7 +182,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     } catch { r = "No se pudo crear el personaje. Intenta otra vez."; }
     setCreando(false);
     if (typeof r === "string") { setErrorRapido(r); return; }
-    if (local && !modoLocal.agregarCuenta(sala, { id: r.id, nombre: d.nombre, figura: r.figura, cuenta: "rapida", genero: d.genero })) aviso("No se pudo agregar (máximo 8).");
+    if (local && !modoLocal.agregarCuenta(sala, { id: r.id, nombre: d.nombre, figura: r.figura, cuenta: "rapida", genero: d.genero })) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`);
     setEditar(null); setAcceso(r); refrescar();
   };
   const entrarConCuenta = async (usuario: string, clave: string): Promise<string | null> => {
@@ -190,7 +196,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     if (!local) {
       const c = sostenidos.cliente(r.id);
       if (c) try { await c.rpc("marcar_en_sala", { p_evento: sala.id, p_listo: true, p_gesto: null, p_a: null }); } catch { /* el anfitrión le da listo */ }
-    } else if (!modoLocal.agregarCuenta(sala, { ...r, cuenta: "registrada" })) return "El lobby está lleno (8).";
+    } else if (!modoLocal.agregarCuenta(sala, { ...r, cuenta: "registrada" })) return `El lobby está lleno (${CUPO_LOBBY}).`;
     setEditar(null); refrescar(); aviso(`${r.nombre} entró con su cuenta.`);
     return null;
   };
@@ -222,12 +228,15 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
         )}
 
         {ancho ? (
-          <section className="lb-escenario" style={{ "--lugares": lugaresSala(miembros.length, local || agregaEnLinea) } as CSSProperties}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" />
+          <section className="lb-escenario" style={{ "--lugares": lugaresVisibles(miembros.length, local || agregaEnLinea, pag) } as CSSProperties}
+            onTouchStart={e => { toqueX.current = e.touches[0]?.clientX ?? null; }}
+            onTouchEnd={e => { const x0 = toqueX.current, x1 = e.changedTouches[0]?.clientX; toqueX.current = null; if (x0 === null || x1 === undefined || Math.abs(x1 - x0) < 70) return; setPag(Math.min(paginasLobby(miembros.length, local || agregaEnLinea) - 1, Math.max(0, pag + (x1 < x0 ? 1 : -1)))); }}>
+            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={pag} />
+            <PuntosPagina paginas={paginasLobby(miembros.length, local || agregaEnLinea)} pagina={pag} alCambiar={setPag} />
           </section>
         ) : (
-          <Carrusel lugares={lugaresSala(miembros.length, local || agregaEnLinea)} ids={miembros.map(m => m.id)} yo={yo}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" />
+          <Carrusel lugares={lugaresTotal(miembros.length, local || agregaEnLinea)} ids={miembros.map(m => m.id)} yo={yo}>
+            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={null} />
           </Carrusel>
         )}
       </div>
@@ -245,7 +254,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
           </div>
         </div>
       )}
-      {editar?.tipo === "elegir" && <ElegirComoAgregar conNube={hayNube && modoLocal.esCuenta(sala.anfitrionId)} conBot={local} alCerrar={() => setEditar(null)} alElegir={t => { setErrorRapido(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso("No se pudo agregar (máximo 8)."); setEditar(null); refrescar(); return; } setEditar(t === "sin-cuenta" ? { tipo: "nuevo" } : t === "rapido" ? { tipo: "rapido" } : { tipo: "cuenta" }); }} />}
+      {editar?.tipo === "elegir" && <ElegirComoAgregar conNube={hayNube && modoLocal.esCuenta(sala.anfitrionId)} conBot={local} alCerrar={() => setEditar(null)} alElegir={t => { setErrorRapido(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); setEditar(null); refrescar(); return; } setEditar(t === "sin-cuenta" ? { tipo: "nuevo" } : t === "rapido" ? { tipo: "rapido" } : { tipo: "cuenta" }); }} />}
       {editar?.tipo === "cuenta" && <EntrarCuenta alEntrar={entrarConCuenta} alCerrar={() => setEditar(null)} />}
       {editar?.tipo === "rapido" && <PersonajeLocal titulo="Personaje nuevo" rapido ocupado={creando} error={errorRapido} alListo={d => void crearRapido(d)} alCerrar={() => { if (!creando) setEditar(null); }} />}
       {acceso && <DatosAcceso p={acceso} enLinea={!local} alListo={() => setAcceso(null)} />}

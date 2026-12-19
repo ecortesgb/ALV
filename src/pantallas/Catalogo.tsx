@@ -29,6 +29,7 @@ export const duracion = (j: DefinicionJuego) => (j.segundos ? "10 min" : j.motor
 export function candado(j: DefinicionJuego, jugadores: number, nivel: number): string | null {
   if (!j.motor) return "Pronto";
   if (jugadores < j.minJugadores) return `Faltan ${j.minJugadores - jugadores}`;
+  if (jugadores > j.maxJugadores) return `Máximo ${j.maxJugadores}`;
   if (j.soloParejas && jugadores % 2 !== 0) return "Número par";
   if (nivel < j.intensidadMin) return `Nivel ${NIVELES[j.intensidadMin]}`;
   return null;

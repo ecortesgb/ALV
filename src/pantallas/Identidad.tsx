@@ -87,15 +87,17 @@ export function AnilloBurbujas({ gente, centro, seleccionada, alElegir, ancho = 
 }) {
   const n = Math.max(1, gente.length);
   // Burbuja en % del anillo: más chica con más gente, para que no se encimen.
-  const b = n <= 3 ? 27 : n <= 5 ? 24 : n <= 6 ? 22 : 19;
-  const r = 50 - b / 2 - (conNombre ? 6 : 2);
+  // De 9 a 16 (salas grandes de Aldeanos) todavía más chicas, y desde 11 sin nombre (al elegir sale en el centro).
+  const b = n <= 3 ? 27 : n <= 5 ? 24 : n <= 6 ? 22 : n <= 8 ? 19 : 15;
+  const conNom = conNombre && n <= 10;
+  const r = 50 - b / 2 - (conNom ? 6 : 2);
   return (
     <div className={"ide-anillo " + className} style={{ "--ancho": `${ancho}px` } as CSSProperties} role={alElegir ? "group" : undefined} aria-label={etiqueta}>
       <span className="ide-anillo-guia" aria-hidden="true" style={{ inset: `${50 - r}%` }} />
       {centro != null && <div className="ide-anillo-centro" style={{ inset: `${50 - r + b / 2 + 2}%` }}>{centro}</div>}
       {gente.map((p, i) => {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
-        return <Burbuja key={p.id} p={p} tamano={`${b}%`} seleccionada={p.id === seleccionada} conNombre={conNombre} className="ide-en-anillo"
+        return <Burbuja key={p.id} p={p} tamano={`${b}%`} seleccionada={p.id === seleccionada} conNombre={conNom} className="ide-en-anillo"
           style={{ left: `${50 + Math.cos(a) * r}%`, top: `${50 + Math.sin(a) * r}%` }}
           onClick={alElegir ? () => alElegir(p.id) : undefined} desactivada={p.apagada} />;
       })}

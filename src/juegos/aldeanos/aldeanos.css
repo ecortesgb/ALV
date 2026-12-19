@@ -76,5 +76,12 @@
 /* TV: con uno o dos castigos la imagen del final cabe grande; con más, la nave la pone chica en la esquina. */
 .D .nv-fin.al-fin.tv:not(:has(.nv-castigos li:nth-child(3))) > .nv-fin-arte { display: block; width: 8em; height: 8em; }
 .D .al-fin.celular .al-papeles { font-size: .85em; }
+/* Salas de 9 a 16: la lista del final y los medallones de la TV se achican para caber sin bajar (1280×720 y 375×812). */
+.D .al-fin.celular .al-papeles:has(> li:nth-child(9)) { font-size: .68em; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3em; }
+.D .al-fin.tv .al-papeles:has(> li:nth-child(9)) { font-size: .95em; width: min(100%, 64em); gap: .3em; }
+.D .al-fin.tv .al-papeles:has(> li:nth-child(13)) { font-size: .82em; }
+/* TV con 9 a 16: la lista de la fogata en dos filas de 8 (sin la barra de puntos, que Pantalla.tsx quita en ese caso). */
+.D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; font-size: .7em; gap: .3em .5em; }
+.D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) > li { min-width: 0; max-width: 100%; overflow: hidden; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { .D .al-panel, .D .al-anuncio-luna { animation: none; } }

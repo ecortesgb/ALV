@@ -2,6 +2,7 @@
 // Con Supabase configurado usa la nube; sin él (desarrollo o demostración) usa un respaldo local que
 // comparte la sala entre pestañas del mismo navegador, para probar TV + celulares sin cuentas.
 import { nombreLibre } from "../app/nombreLibre";
+import { CUPO_LOBBY } from "../app/cupo";
 import type { FiguraV2 } from "../content/personaje";
 import { desdeBase } from "../personajes/integracion";
 import { cliente, hayNube, uidActual } from "./cliente";
@@ -103,7 +104,7 @@ const nube: Enlace = {
       const { data, error } = await cliente!.rpc("unirse_evento", { p_codigo: c });
       if (error) {
         log("unirse", error);
-        return error.message.includes("llena") ? "La sala está llena (8)." : error.message.includes("mayores") ? "ALV es solo para mayores de 18." : "No encontramos esa sala o ya se cerró.";
+        return error.message.includes("llena") ? `La sala está llena (${CUPO_LOBBY}).` : error.message.includes("mayores") ? "ALV es solo para mayores de 18." : "No encontramos esa sala o ya se cerró.";
       }
       const ev = await cliente!.from("eventos").select("id, codigo, nombre, anfitrion, cerrado").eq("id", data as string).maybeSingle();
       if (ev.error || !ev.data || ev.data.cerrado) return "No se pudo entrar a la sala.";
@@ -318,7 +319,7 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
       const s = leer()[c];
       if (!CODIGO.test(c) || !s || s.cerrada) return "No encontramos esa sala o ya se cerró.";
       if (!s.miembros.some(m => m.id === yo.id)) {
-        if (s.miembros.length >= 8) return "La sala está llena (8).";
+        if (s.miembros.length >= CUPO_LOBBY) return `La sala está llena (${CUPO_LOBBY}).`;
         cambiar(t => { t[c]!.miembros.push({ id: yo.id, nombre: yo.nombre, listo: false }); });
       }
       return s.sala;
@@ -458,21 +459,21 @@ export const modoLocal = {
     localApp.cambiar(t => { t[sala.codigo] = { sala, cerrada: false, miembros: [{ id: anfitrion.id, nombre: anfitrion.nombre, listo: false, figura: anfitrion.figura }], partidas: [] }; });
     return sala;
   },
-  /** Agrega un personaje sin cuenta (máximo 8 en la sala). */
+  /** Agrega un personaje sin cuenta (máximo 16 en la sala). */
   agregar(sala: SalaV, p: { nombre: string; figura: FiguraV2 | null; genero?: MiembroLocal["genero"] }): string | null {
     const nombre = p.nombre.replace(/\s+/g, " ").trim().slice(0, 20);
     if (nombre.length < 2) return null;
     const id = PREFIJO_LOCAL + "j-" + azarCodigo().toLowerCase();
     let ok = false;
-    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8) return; s.miembros.push({ id, nombre: nombreLibre(s.miembros.map(m => m.nombre), nombre), listo: true, figura: p.figura, genero: p.genero }); ok = true; });
+    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= CUPO_LOBBY) return; s.miembros.push({ id, nombre: nombreLibre(s.miembros.map(m => m.nombre), nombre), listo: true, figura: p.figura, genero: p.genero }); ok = true; });
     return ok ? id : null;
   },
-  /** Agrega un jugador de prueba que contesta solo (máximo 8 en la sala). Devuelve su id o null. */
+  /** Agrega un jugador de prueba que contesta solo (máximo 16 en la sala). Devuelve su id o null. */
   agregarBot(sala: SalaV): string | null {
     const id = PREFIJO_LOCAL + "bot-" + azarCodigo().toLowerCase();
     let ok = false;
     localApp.cambiar(t => {
-      const s = t[sala.codigo]; if (!s || s.miembros.length >= 8) return;
+      const s = t[sala.codigo]; if (!s || s.miembros.length >= CUPO_LOBBY) return;
       const n = s.miembros.filter(m => m.bot).length + 1;
       s.miembros.push({ id, nombre: `Prueba ${n}`.slice(0, 20), listo: true, figura: null, bot: true }); ok = true;
     });
@@ -493,7 +494,7 @@ export const modoLocal = {
   /** 053: agrega una cuenta real (registrada o personaje rápido) que ya entró a la sala espejo. */
   agregarCuenta(sala: SalaV, c: { id: string; nombre: string; figura: FiguraV2 | null; cuenta: "registrada" | "rapida"; genero?: MiembroLocal["genero"] }): boolean {
     let ok = false;
-    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= 8 || s.miembros.some(m => m.id === c.id)) return; s.miembros.push({ id: c.id, nombre: nombreLibre(s.miembros.map(m => m.nombre), c.nombre), listo: true, figura: c.figura, cuenta: c.cuenta, ...(c.genero ? { genero: c.genero } : {}) }); ok = true; });
+    localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= CUPO_LOBBY || s.miembros.some(m => m.id === c.id)) return; s.miembros.push({ id: c.id, nombre: nombreLibre(s.miembros.map(m => m.nombre), c.nombre), listo: true, figura: c.figura, cuenta: c.cuenta, ...(c.genero ? { genero: c.genero } : {}) }); ok = true; });
     return ok;
   },
   /** 053: la sala espejo de la nube de este lobby local (o null si no hay). */

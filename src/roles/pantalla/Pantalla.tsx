@@ -25,7 +25,7 @@ import { ConfigEnVivo, useConfigEnVivo } from "../../pantallas/ConfigEnVivo";
 import { MesaJuego } from "../../pantallas/MesaJuego";
 import "../../pantallas/lobby/cast.css";
 import { colorDe, varsColor } from "../../app/colorJugador";
-import { CUPO_LOBBY, Pedestales, TodosListos, lugaresSala, preparados } from "../../pantallas/SalaEspera";
+import { CUPO_LOBBY, Pedestales, PuntosPagina, TodosListos, lugaresVisibles, paginasLobby, preparados, usePaginaAuto } from "../../pantallas/SalaEspera";
 import { claseLobby, LOBBY_NUEVO } from "../../pantallas/lobby/version";
 import { Confeti, NumeroLetrero, useCelebracion } from "../../pantallas/LetreroVivo";
 import "../../pantallas/azotea/azotea.css";
@@ -43,6 +43,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
   const ordenados = useColoresSala(s.sala, s.miembros);
+  // 9 a 16 jugadores: el lobby de la TV cambia solo de página (8 cabinas a la vez, cada ~6 s).
+  const paginas = paginasLobby(ordenados.length), pagTv = usePaginaAuto(paginas);
   // La TV solo escucha los gestos de los jugadores (no tiene figura propia).
   useGestosSala(s.sala?.id, "", s.miembros);
   const tengoControl = !!s.sala && s.sala.anfitrionId === ses.uid;
@@ -141,7 +143,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       {!copas && sinAnfitrion && <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} relevo={relevo} tv />}
       {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
-      {!copas && !conMesa && <footer className="a-tv-pie">
+      {/* Aldeanos con 9 a 16: sin la barra de puntos (durante la partida todos van en 0 y la lista de la fogata ya los muestra). */}
+      {!copas && !conMesa && !(v.aldeanos && v.jugadores.length > 8) && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">
           {/* Fichas con la cabina de cada jugador (pantallas/lobby/Ficha.tsx) y sus puntos. */}
           {marcador(v).map(j => <li key={j.id} className="tv-ficha" style={varsColor(colorDe(j.id, v.jugadores.map(x => x.id)))}>
@@ -184,8 +187,9 @@ export function PantallaTv({ codigo }: { codigo: string }) {
             {fiesta && <Confeti />}
             <span className="lb-red"><Conexion red={s.red} /></span>
           </header>
-          <section className="lb-escenario" style={{ "--lugares": lugaresSala(ordenados.length) } as React.CSSProperties}>
-            <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" />
+          <section className="lb-escenario" style={{ "--lugares": lugaresVisibles(ordenados.length, false, pagTv) } as React.CSSProperties}>
+            <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" pagina={pagTv} />
+            <PuntosPagina paginas={paginas} pagina={pagTv} />
           </section>
         </div></div>
         {vivoTv && <div className="cv-tv"><ConfigEnVivo e={vivoTv} grande /></div>}
@@ -208,7 +212,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     <main className="a-tv-main a-tv-lobby">
       {final ? <Posiciones v={final} miembros={s.miembros} grande /> : (
         <div className="a-tv-elenco">
-          <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" />
+          <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" pagina={pagTv} />
+          <PuntosPagina paginas={paginas} pagina={pagTv} />
           {!s.miembros.length && <span className="dsp ol a-tv-t2">Abre ALV y toca «¡Jugar!» para entrar</span>}
         </div>
       )}
