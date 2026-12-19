@@ -649,7 +649,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           </div>
           <div className="rz-lado">
             <div className={"rz-chicas n" + chicas.length}>{chicas}</div>
-            <div className="cfg-casilla rz-gente">
+            <div className={"cfg-casilla rz-gente" + (miembros.length > 8 ? " muchos" : "")}>
               <span className="cfg-casilla-t dsp">Jugadores<span className="rz-act"> activos</span></span>
               <ul className="rz-burbujas" aria-label={`${n} jugadores`}>{miembros.map(x => <li key={x.id} style={varsColor(color(x.id))}><MedallonJugador id={x.id} figura={x.figura} estrella={ids.indexOf(x.id) + 1} tamano="var(--rz-b)" /><span className="rz-nom">{x.nombre}</span></li>)}</ul>
               {alCancelar && <button type="button" className="rz-editar dsp" onClick={alCancelar}>Editar jugadores</button>}

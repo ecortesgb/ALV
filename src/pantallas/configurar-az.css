@@ -378,6 +378,20 @@
 .D.az.cfg-pagina:not(.wide) .rz-juego .cfg-casilla-img { min-height: 0; height: 100%; overflow: hidden; }
 .D.az.cfg-pagina:not(.wide) .rz-col.con-mazo .rz-juego { min-height: 0; overflow: hidden; gap: 4px 12px; padding: 8px 12px; }
 
+/* De 9 a 16 jugadores (19 dic): burbujas chicas en dos filas de 8 y «Editar jugadores» en la esquina,
+   para que la lista no se encime en las casillas de arriba ni se salga del panel. */
+.D.az.cfg-pagina .rz-gente.muchos { --rz-b: clamp(32px, 5.2vh, 44px); position: relative; grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
+.D.az.cfg-pagina .rz-gente.muchos .rz-burbujas { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px 6px; padding: 0; }
+.D.az.cfg-pagina .rz-gente.muchos .rz-burbujas li { gap: 4px; min-width: 0; }
+.D.az.cfg-pagina .rz-gente.muchos .rz-nom { max-width: 100%; font-size: clamp(10px, 1.5vh, 12px); }
+.D.az.cfg-pagina .rz-gente.muchos .rz-editar { position: absolute; top: 8px; right: 10px; min-height: 30px; padding: 0 10px; border-radius: 10px; font-size: 12px; }
+.D.az.cfg-pagina:not(.wide) .rz-gente.muchos { --rz-b: min(34px, 8vw); }
+.D.az.cfg-pagina:not(.wide) .rz-gente.muchos .rz-burbujas { gap: 4px 2px; }
+.D.az.cfg-pagina:not(.wide) .rz-gente.muchos .rz-nom { font-size: 9px; }
+/* La estrella del número va proporcional a la burbuja (en celular la del HUB mide 44 px fijos y tapaba la cara). */
+.D.az.cfg-pagina .rz-gente.muchos .azc-nivel { width: 40%; bottom: -12%; }
+.D.az.cfg-pagina .rz-gente.muchos .azc-nivel b { font-size: calc(var(--rz-b) * .2); }
+
 /* Trivia (16 dic): ocho temas en dos columnas; en celular sin la ilustración para que todo quepa sin bajar. */
 .D.az.cfg-pagina .cfg-temas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .D.az.cfg-pagina .cfg-temas .cfg-tiempo { height: 42px; padding: 0 6px; font-size: 13px; line-height: 1.1; }
