@@ -2,7 +2,7 @@
 import { MINIJUEGOS } from "../../content/party";
 import { EVENTOS } from "../../engine/tablero/eventos";
 import { MAPA_CIUDAD, type TipoCasilla } from "../../engine/tablero/mapa";
-import { PRECIOS, PRECIO_CORONA, enTurno, ordenFinal, type EstadoTablero, type Objeto } from "../../engine/tablero/tablero";
+import { LENTO_MS, PRECIOS, PRECIO_CORONA, RELOJ_MAX_MS, enTurno, ordenFinal, type EstadoTablero, type Objeto } from "../../engine/tablero/tablero";
 import type { CasillaEscena } from "../../app/figura3d";
 
 type Nombre = (id?: string) => string;
@@ -66,3 +66,8 @@ export function tramoNuevo(visto: { tirada: number; pasos: number; envios: numbe
   if (camino.casillas.length <= ya) return { mover: null, visto: { tirada: camino.n, pasos: ya, envios } };
   return { mover: { id: camino.jugador, camino: camino.casillas.slice(ya), n: envios + 1 }, visto: { tirada: camino.n, pasos: camino.casillas.length, envios: envios + 1 } };
 }
+
+/** Lo que manda el celular en el duelo: 0 si tocó antes del «¡YA!»; si tocó tardísimo, el tope (el motor rechaza más y el duelo se trababa). */
+export const msDuelo = (ya: boolean, transcurrido: number) => (ya ? Math.min(LENTO_MS, Math.round(transcurrido)) : 0);
+/** Lo mismo para «Para el reloj»: detenerlo muy tarde cuenta como el tope, nunca se rechaza. */
+export const msReloj = (transcurrido: number) => Math.min(RELOJ_MAX_MS, Math.round(transcurrido));

@@ -9,7 +9,7 @@ import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { EscenaCiudad } from "./escena";
-import { nombreMini, textoEtapa } from "./logica";
+import { msDuelo, msReloj, nombreMini, textoEtapa } from "./logica";
 import { FinTablero } from "./tv";
 import { IcoTb } from "./Icono";
 import "./tablero.css";
@@ -118,7 +118,7 @@ function Reaccion({ clave, alTocar }: { clave: string; alTocar: (ms: number) => 
     const k = setTimeout(() => { desde.current = performance.now(); setYa(true); }, 1500 + Math.random() * 2500);
     return () => clearTimeout(k);
   }, [clave]);
-  const tocar = () => { if (listo.current) return; listo.current = true; alTocar(ya ? Math.round(performance.now() - desde.current) : 0); };
+  const tocar = () => { if (listo.current) return; listo.current = true; alTocar(msDuelo(ya, performance.now() - desde.current)); };
   return <button type="button" className={"tb-btn grande tb-reaccion" + (ya ? " ya" : "")} onPointerDown={tocar}>{ya ? "¡YA!" : "Espera…"}</button>;
 }
 
@@ -130,5 +130,5 @@ function ParaElReloj({ clave, alParar }: { clave: string; alParar: (ms: number) 
   useEffect(() => { if (desde === null) return; const k = setInterval(() => setAhora(performance.now()), 50); return () => clearInterval(k); }, [desde]);
   const visto = desde !== null ? (ahora - desde) / 1000 : 0;
   if (desde === null) return <><p className="tb-nota">Detén el cronómetro lo más cerca de 5 segundos. Al segundo se esconde.</p><button type="button" className="tb-btn grande" onClick={() => { const n = performance.now(); setDesde(n); setAhora(n); }}>⏱️ Empezar</button></>;
-  return <><p className="tb-reloj dsp">{visto < 1 ? visto.toFixed(1) : "?.?"} s</p><button type="button" className="tb-btn grande oro" onClick={() => alParar(Math.round(performance.now() - desde))}>¡Alto!</button></>;
+  return <><p className="tb-reloj dsp">{visto < 1 ? visto.toFixed(1) : "?.?"} s</p><button type="button" className="tb-btn grande oro" onClick={() => alParar(msReloj(performance.now() - desde))}>¡Alto!</button></>;
 }

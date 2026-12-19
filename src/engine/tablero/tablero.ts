@@ -124,7 +124,9 @@ export const APUESTA_DUELO = 5;
 /** «Tirar por él»: el anfitrión puede jugar el turno de quien lleva este tiempo sin hacer nada (ms del reloj lógico). */
 export const ESPERA_TIRAR_POR = 60_000;
 /** Un toque del duelo antes de esto es adelantarse: cuenta como el más lento. */
-const ADELANTADO_MS = 80, LENTO_MS = 10_000;
+const ADELANTADO_MS = 80;
+/** Tope del duelo: tocar después cuenta como el más lento. */
+export const LENTO_MS = 10_000;
 
 /** Carta social ya filtrada por lugar, Temperatura, Voltaje y Drunk (la arma el motor de ALV con `cartasPermitidas`). */
 export interface CartaSocial { id: string; contacto?: boolean }
@@ -258,7 +260,7 @@ export const PAGO_MJ = [10, 6, 4] as const;
 export const PAGO_RESTO = 2, PAGO_SALTAR = 2;
 /** «Para el reloj»: parar el cronómetro lo más cerca posible de 5 s. */
 export const RELOJ_META_MS = 5000;
-const RELOJ_MAX_MS = 60_000;
+export const RELOJ_MAX_MS = 60_000;
 
 const activosDe = (t: EstadoTablero) => t.orden.filter(j => !t.jugadores[j]!.fuera);
 

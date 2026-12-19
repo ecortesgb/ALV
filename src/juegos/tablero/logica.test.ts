@@ -83,3 +83,21 @@ describe("Arte del tablero", () => {
     for (const c of CASILLAS_ESCENA) expect(ICONOS_TABLERO, c.tipo).toContain(c.tipo);
   });
 });
+
+describe("Celular: tiempos que el motor acepta", () => {
+  it("un toque del duelo muy tarde se manda como el más lento, no se rechaza (antes trababa el duelo)", async () => {
+    const { msDuelo } = await import("./logica");
+    const { validaJugada } = await import("../../engine/tablero/tablero");
+    const t: EstadoTablero = { ...base(), etapa: { e: "casilla", tipo: "duelo", rival: "b", tiempos: {} } };
+    expect(validaJugada(t, "a", { que: "duelo", ms: msDuelo(true, 32275) })).toBe(true);
+    expect(msDuelo(true, 412.6)).toBe(413);
+    expect(msDuelo(false, 900)).toBe(0);
+  });
+  it("«Para el reloj» detenido muy tarde también se acepta", async () => {
+    const { msReloj } = await import("./logica");
+    const { validaJugada } = await import("../../engine/tablero/tablero");
+    const t: EstadoTablero = { ...base(), etapa: { e: "minijuego", mini: "reloj", tiempos: {} } };
+    expect(validaJugada(t, "a", { que: "reloj", ms: msReloj(95000) })).toBe(true);
+    expect(msReloj(5012.4)).toBe(5012);
+  });
+});
