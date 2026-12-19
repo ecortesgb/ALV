@@ -1,7 +1,7 @@
 // Orden del configurador (Elías, 24 nov): el escenario se elige al final, justo antes del resumen, en todos los juegos;
 // El impostor no pide escenario (juega en la nave) y en «Modo de juego» pone sus opciones y la categoría (Elías, 24 nov).
 import { describe, expect, it } from "vitest";
-import { EJES_INICIALES, candadoEscenario, mismaPartida, ordenPasos } from "./ConfigurarPartida";
+import { candadoEscenario, ordenPasos } from "./ConfigurarPartida";
 import { resumenPapeles } from "../juegos/aldeanos/OpcionesAldeanos";
 import { ejesDeJuego } from "./Intensidad";
 import { ESCENARIOS, JUEGOS } from "../content/catalogo";
@@ -33,14 +33,6 @@ describe("orden de pasos del configurador", () => {
 
   it("Aldeanos: como El impostor, sus opciones en «Modo de juego» y sin escenario", () => {
     expect(ordenPasos("aldeanos", false)).toEqual(["juego", "tipo", "opciones", "intensidad", "resumen"]);
-  });
-
-  it("Aldeanos: la partida configurada distingue sus opciones", () => {
-    const base = { juego: "aldeanos", rondas: 8, ejes: EJES_INICIALES };
-    const a = { ...base, opciones: { aldeanos: { revelar: true, votos: "visibles" as const, castigo: true, especiales: true } } };
-    const b = { ...base, opciones: { aldeanos: { revelar: true, votos: "secretos" as const, castigo: true, especiales: true } } };
-    expect(mismaPartida(a, a)).toBe(true);
-    expect(mismaPartida(a, b)).toBe(false);
   });
 
   it("Aldeanos: papeles que se muestran según los jugadores", () => {

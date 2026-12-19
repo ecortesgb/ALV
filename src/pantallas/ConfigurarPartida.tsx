@@ -26,9 +26,7 @@ import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
 import { entregarCopas, iniciarPartida } from "../roles/pantalla/motor";
 import { marcarArranque, useSala } from "../roles/sala";
-import { usePuedeAbrir } from "../app/lobby";
 import { esLocal, modoLocal } from "../servicios/enlace";
-import { guardarPartidaPredeterminada, leerPartidaPredeterminada } from "../servicios/partidaPredeterminada";
 import { mascaraSalieron, olvidarMazos, salieronDe } from "../app/cartasSalieron";
 import { guardarQuitadas, leerQuitadas, mascaraQuitadas } from "../app/cartasQuitadas";
 import { RevisarMazo } from "./RevisarMazo";
@@ -220,15 +218,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} />;
 }
 
-/** ¿Dos configuraciones son la misma partida? (para saber si lo que se ve ya es la predeterminada). */
-export function mismaPartida(a: PartidaConfigurada, b: PartidaConfigurada | null | undefined): boolean {
-  if (!b) return false;
-  const o = (c: PartidaConfigurada) => JSON.stringify([c.juego, c.rondas, c.ejes.temperatura, c.ejes.voltaje, c.ejes.drunk, c.opciones.modalidad ?? "individual",
-    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, c.opciones.aldeanos ?? null, c.opciones.trivia ?? null, c.opciones.tablero ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
-  return o(a) === o(b);
-}
-
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, predeterminada, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra }: {
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -242,8 +232,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   local?: boolean;
   /** Con `inicial`: abrir directo en el resumen (si no, en el paso 1 con lo de `inicial` ya marcado). */
   abrirEnResumen?: boolean;
-  /** Solo administrador: la partida predeterminada guardada en su cuenta y cómo guardarla o quitarla. */
-  predeterminada?: { actual: PartidaConfigurada | null; alGuardar: (c: PartidaConfigurada) => void; alQuitar: () => void; guardando?: boolean };
   miembros: MiembroConfig[];
   /** Género de cada quien (para ALVersus). undefined mientras se lee; sin nube, {}. */
   generos?: Record<string, Genero>;
@@ -375,7 +363,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Las rondas que de verdad se juegan: en juegos por turnos en orden se redondean al número de jugadores.
   const rondasReales = armarArranque(miembros, juego, rondas, 1, 1, opciones)?.rondas ?? rondas;
   const mazosJuego = (j?.mazo ?? "").split("+").filter(Boolean);
-  // Lo quitado no va en `opciones` (no se guarda con la partida predeterminada): se suma al contar y al comenzar.
+  // Lo quitado no va en `opciones`: se suma al contar y al comenzar.
   const sinDejar = mascaraQuitadas(mazosJuego, quitadas);
   const conQuitadas: OpcionesPartida = sinDejar ? { ...opciones, quitadas: sinDejar } : opciones;
   const cuenta = useMemo(() => cuentaCartas(miembros, juego, rondas, conQuitadas), [miembros, juego, rondas, JSON.stringify(conQuitadas)]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -421,27 +409,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     if (k <= 0) alCancelar?.(); else setSec(orden[k - 1]!);
   };
   const juegoAlEditar = useRef(juego);
-  // «Cargar la predeterminada» desde el resumen: pone todo como en la guardada (lo mismo que hace `inicial` al abrir).
-  const cargar = (c: PartidaConfigurada) => {
-    const o = c.opciones, imp = o.impostor;
-    setJuego(c.juego); setEjes(c.ejes ?? EJES_INICIALES); setRondas(c.rondas);
-    setTipo(o.modalidad ?? "individual"); setGrupos(o.grupos ?? {}); setNombres(o.nombres ?? {}); setEscenario(o.escenario);
-    setInstrumento((INSTRUMENTOS[c.juego] ?? []).find(x => (o.herramienta && x.herramienta === o.herramienta) || (o.turno && x.turno === o.turno))?.id);
-    setTemporizador(o.temporizador ?? null);
-    setImpostores(imp?.cantidad ?? 1);
-    setTema(typeof imp?.tema === "string" && CONTENIDO.temas.some(t => t.id === imp.tema && t.soloNave) ? imp.tema : null);
-    setVotosNave(imp?.votos === "secretos" ? "secretos" : "visibles"); setRevelarNave(imp?.revelar !== false);
-    setPistaNave(imp?.pista === true); setCastigoNave(imp?.castigo !== false);
-    setVotoSecreto(o.votoSecreto === true);
-    setMinoriaBebe(o.minoriaBebe === true);
-    setComodines(o.comodines !== false);
-    const ald = o.aldeanos;
-    setRevelarAld(ald?.revelar !== false); setVotosAld(ald?.votos === "secretos" ? "secretos" : "visibles");
-    setCastigoAld(ald?.castigo !== false); setEspecialesAld(ald?.especiales !== false);
-    setTemas(o.trivia?.temas ?? TEMAS_TRIVIA.map(t => t.id)); setCastigoTrivia(o.trivia?.castigo === true);
-    const tab = limpiarOpcionesTablero(o.tablero);
-    setLargoTab(tab.largo); setSocialTab(tab.social); setMinisTab(tab.minijuegos);
-  };
   const editar = (s: Seccion) => { juegoAlEditar.current = juego; if (s === "juego") setFiltro(catDe(juego)); setDesdeResumen(true); setSec(s); };
   // Elegir y seguir (Elías, 24 nov): en pasos de una sola elección, tocar la tarjeta avanza sola tras una pausa corta.
   const [avanzar, setAvanzar] = useState(0);
@@ -694,19 +661,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         alCambiar={q => { setQuitadas(q); guardarQuitadas(q); }} alCerrar={() => setRevisando(false)} />}
       <footer className="cfg-pie">
         {sec === "tipo" && !conOpcionesPropias(j) && <p className="cfg-pie-info" aria-live="polite"><b className="dsp">{MODALIDADES.find(x => x.id === tipo)!.nombre}:</b> {MODALIDADES.find(x => x.id === tipo)!.gana}</p>}
-        {sec === "resumen" && predeterminada && (
-          // Partida predeterminada (solo administrador): cargarla si hay otra, guardarla o quitarla.
-          <div className="cfg-pred rz-pred">
-            {mismaPartida(config, predeterminada.actual)
-              ? <><span className="cfg-pred-txt"><ArteCfg nombre="sec-resumen" alterno={LOBBY("ico-listo")} className="cfg-pred-ico" />Es tu partida predeterminada</span>
-                <button type="button" className="cfg-pred-btn" disabled={predeterminada.guardando} onClick={predeterminada.alQuitar}>Quitar</button></>
-              : <>{predeterminada.actual
-                  ? <span className="cfg-pred-txt"><span className="rz-alt">Alternativas:</span>
-                    <button type="button" className="rz-cargar" onClick={() => cargar(predeterminada.actual!)}>Cargar la predeterminada<i aria-hidden="true">▾</i></button></span>
-                  : <span className="cfg-pred-txt">Sin partida predeterminada</span>}
-                <button type="button" className="cfg-pred-btn on" disabled={predeterminada.guardando || !!motivo} onClick={() => predeterminada.alGuardar(config)}>{predeterminada.guardando ? "Guardando…" : "Guardar como predeterminada"}</button></>}
-          </div>
-        )}
         {sec === "resumen"
           ? <BotonPie principal texto={iniciando ? "Iniciando…" : "¡Comenzar!"} sub={motivo ?? `${j?.nombre ?? ""} · ${n} jugadores`} desactivado={!!motivo || !!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : config); }} />
           : soloTocar ? null // tocar la tarjeta ya elige y sigue
@@ -754,26 +708,16 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const az = escenarioActual();
   const soyAnfitrion = !!s.sala && s.sala.anfitrionId === ses.uid;
   const [generos, setGeneros] = useState<Record<string, Genero> | undefined>(undefined);
-  // Modo por el que se entró (Modos de juego lo deja en la pestaña). En Físico, la predeterminada no se usa si es de otro juego.
+  // Modo por el que se entró (Modos de juego lo deja en la pestaña).
   const [modoFisico] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "fisico"; } catch { return false; } });
   const [modoTablero] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "tablero"; } catch { return false; } });
-  // Partida predeterminada (solo administrador): se lee antes de abrir el configurador.
-  const esAdmin = usePuedeAbrir(ses.uid);
   // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
   const [ultima] = useState(() => leerUltima(codigo));
-  const [pred, setPred] = useState<PartidaConfigurada | null | undefined>(undefined);
-  const [guardandoPred, setGuardandoPred] = useState(false);
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
   const [vivo, setVivo] = useState<EstadoConfig | null>(null);
   useTransmitirConfig(soyAnfitrion && !salaLocal ? s.sala?.id : undefined, vivo);
-  useEffect(() => {
-    let vivo = true;
-    const t = setTimeout(() => { if (vivo) setPred(p => (p === undefined ? null : p)); }, 4000);
-    void leerPartidaPredeterminada().then(p => { if (vivo) setPred(p); });
-    return () => { vivo = false; clearTimeout(t); };
-  }, [ses.uid]);
   const salaId = s.sala?.id, cuantos = s.miembros.length;
   // Se vuelve a leer si entra o sale alguien (para ALVersus).
   // En Local los personajes viven en el teléfono: su género sale de ahí, no de la nube.
@@ -787,23 +731,13 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // Mientras abre, el mismo fondo de la azotea que la página (nunca la ciudad vieja del marco común).
   const fondoAz = <div className="cfg-fondo"><EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} /></div>;
   if (s.error) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><Vacio titulo="No se pudo abrir" texto={s.error}><Boton color="amarillo" texto="Volver" icono="back" onClick={() => ir("jugar")} /></Vacio></Marco>;
-  // El anfitrión espera la predeterminada y a los jugadores: con ellos se decide si abre en el resumen o en el paso 1.
-  if (!s.sala || (soyAnfitrion && (pred === undefined || s.miembros.length === 0))) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><p className="a-suave a-pulso cfg-abriendo" role="status">Preparando la partida…</p></Marco>;
+  // El anfitrión espera a los jugadores: con ellos se decide si abre en el resumen o en el paso 1.
+  if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><p className="a-suave a-pulso cfg-abriendo" role="status">Preparando la partida…</p></Marco>;
   const sala = s.sala;
-  // Si la predeterminada no sirve con quienes están (faltan jugadores, número par…), se abre en el paso 1 con ella marcada.
   // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
   const delModo = (juego: string) => (modoTablero ? juego === "tablero" : !modoFisico || JUEGOS_FISICO.includes(juego));
-  const predSirve = !!pred && !motivoConfig(pred, s.miembros) && delModo(pred.juego);
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
   const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego);
-  const guardarPred = async (c: PartidaConfigurada | null) => {
-    setGuardandoPred(true);
-    const err = await guardarPartidaPredeterminada(c);
-    setGuardandoPred(false);
-    if (err) { aviso(err); return; }
-    setPred(c); sonar("exito");
-    aviso(c ? "Partida predeterminada guardada." : "Partida predeterminada quitada.");
-  };
   const iniciar = async (c: PartidaConfigurada) => {
     setIniciando(true);
     const ok = await iniciarPartida(sala, s.miembros, c.juego, c.rondas, intensidadVieja(c.ejes), c.opciones);
@@ -833,9 +767,9 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
           cabExtra={!salaLocal ? <>
             <button type="button" className="cfg-cambiar-modo" onClick={() => ir("modos", codigo)} title="Cambiar de modo sin salir del lobby">Cambiar modo</button>
             <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />
-          </> : undefined} inicial={ultimaSirve ? ultima : pred && delModo(pred.juego) ? pred : undefined} abrirEnResumen={ultimaSirve || predSirve}
+          </> : undefined} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
           modoFisico={modoFisico} modoTablero={modoTablero} local={salaLocal}
-          predeterminada={esAdmin ? { actual: pred ?? null, guardando: guardandoPred, alGuardar: c => void guardarPred(c), alQuitar: () => void guardarPred(null) } : undefined} iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alEntregarCopas={() => void copas()} alFondo={setFondoEsc} />
+          iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alEntregarCopas={() => void copas()} alFondo={setFondoEsc} />
         : <Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «Iniciar», empieza la partida."><Boton color="amarillo" texto="Volver a la sala" icono="back" onClick={() => ir("sala", codigo)} /></Vacio>}
     </Marco>
   );
