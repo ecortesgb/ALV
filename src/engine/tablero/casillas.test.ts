@@ -5,7 +5,7 @@ import { MAPA_CIUDAD } from "./mapa";
 import { ESPERA_TIRAR_POR, SOCIAL_CUMPLIDA, aplicarJugada, retosParaXp, controlTablero, crearTablero, enTurno, type CartaSocial, type EstadoTablero, type OpcionesTablero } from "./tablero";
 
 const OP: OpcionesTablero = { largo: "normal", social: true, minijuegos: ["bala"] };
-const SOCIALES: CartaSocial[] = [{ id: "v1" }, { id: "v2" }, { id: "r1", contacto: true }, { id: "r2" }];
+const SOCIALES: CartaSocial[] = [{ id: "v1" }, { id: "v2" }, { id: "r1", contacto: true, nombra: true }, { id: "r2" }];
 const ctx = { sociales: SOCIALES, ahora: 0 };
 const SIN_CONTACTO: CartaSocial[] = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }, { id: "e" }];
 const ctxSin = { sociales: SIN_CONTACTO, ahora: 0 };
@@ -71,7 +71,7 @@ describe("casilla social", () => {
   });
 
   it("una carta de contacto espera el sí de quien lo recibe; «no» la cambia por una sin contacto", () => {
-    const solo = { sociales: [{ id: "r1", contacto: true }, { id: "v1" }], ahora: 0 };
+    const solo = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "v1" }], ahora: 0 };
     let t = aplicarJugada(en(nuevo(), 1), enTurno(nuevo()), { que: "tirar" }, { ...dadoFijo(1), elegir: <T,>(l: readonly T[]) => l[0]! }, solo);
     const e = t.etapa as { carta: string; consentimiento?: string; receptor?: string };
     expect(e).toMatchObject({ carta: "r1", consentimiento: "pendiente" });
@@ -86,6 +86,43 @@ describe("casilla social", () => {
     expect(no.etapa).toMatchObject({ carta: "v1", consentimiento: "no" });
     t = controlTablero(si, "cumplio", {}, crearAzar(1), solo);
     expect(t.etapa).toEqual({ e: "tirar" });
+  });
+
+  it("si dicen que no y la carta nueva nombra a alguien, también trae a quién nombrar", () => {
+    const cs = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "n1", nombra: true }], ahora: 0 };
+    const t = aplicarJugada(en(nuevo(), 1), enTurno(nuevo()), { que: "tirar" }, { ...dadoFijo(1), elegir: <T,>(l: readonly T[]) => l[0]! }, cs);
+    const r = (t.etapa as { receptor?: string }).receptor!;
+    const no = aplicarJugada(t, r, { que: "consiente", si: false }, crearAzar(1), cs);
+    expect(no.etapa).toMatchObject({ carta: "n1", consentimiento: "no" });
+    expect((no.etapa as { receptor?: string }).receptor).toBeDefined();
+  });
+
+  it("contacto «con el grupo» (no nombra a nadie): el sí lo da quien está en turno, que es quien lo recibe", () => {
+    const grupo = { sociales: [{ id: "g1", contacto: true }], ahora: 0 };
+    const t0 = nuevo(), j = enTurno(t0);
+    const t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), grupo);
+    expect(t.etapa).toMatchObject({ carta: "g1", consentimiento: "pendiente", receptor: j });
+    expect(aplicarJugada(t, j, { que: "consiente", si: true }, crearAzar(1), grupo).etapa).toMatchObject({ consentimiento: "si" });
+  });
+
+  it("una carta sin contacto que nombra a alguien elige a otro jugador para el nombre, sin pedir permiso", () => {
+    const nombra = { sociales: [{ id: "n1", nombra: true }], ahora: 0 };
+    const t0 = nuevo(), j = enTurno(t0);
+    const t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), nombra);
+    const e = t.etapa as { carta: string; consentimiento?: string; receptor?: string };
+    expect(e.carta).toBe("n1");
+    expect(e.consentimiento).toBeUndefined();
+    expect(e.receptor).toBeDefined();
+    expect(e.receptor).not.toBe(j);
+  });
+
+  it("una carta de contacto con alguien, sin nadie más en juego, se cambia por una sin contacto (nunca sin consentimiento)", () => {
+    const solo = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "v1" }], ahora: 0 };
+    let t0 = nuevo(2);
+    const j = enTurno(t0), otro = t0.orden.find(x => x !== j)!;
+    t0 = { ...t0, jugadores: { ...t0.jugadores, [otro]: { ...t0.jugadores[otro]!, fuera: true } } };
+    const t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, { ...dadoFijo(1), elegir: <T,>(l: readonly T[]) => l[0]! }, solo);
+    expect(t.etapa).toMatchObject({ carta: "v1" });
   });
 });
 

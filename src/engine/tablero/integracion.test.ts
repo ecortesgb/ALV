@@ -24,7 +24,7 @@ function nueva(n: number, semilla: number, op: object = OP): EstadoPartida {
 }
 
 /** Juega toda la partida: los falsos contestan y el anfitrión da por cumplidas las sociales y manda el podio del minijuego. */
-function jugarToda(e0: EstadoPartida, semilla: number) {
+function jugarToda(e0: EstadoPartida, semilla: number, alPaso?: (e: EstadoPartida) => void) {
   const az = crearAzar(semilla);
   const todos = e0.cfg.jugadores.map(j => j.id);
   let e = e0, pasos = 0;
@@ -33,6 +33,7 @@ function jugarToda(e0: EstadoPartida, semilla: number) {
     if (enCarga(e)) { e = juega(e, { tipo: "comenzar" }); continue; }
     const t = e.tablero!, et = t.etapa;
     expect(JSON.stringify(vistaPublica(e).tablero)).toBe(JSON.stringify(t));
+    alPaso?.(e);
     if (et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente") { e = juega(e, { tipo: "tablero", que: "cumplio", datos: {} }); continue; }
     if (et.e === "minijuego" && et.mini !== "reloj") {
       const orden = az.mezclar(todos);
@@ -66,6 +67,19 @@ describe("ALV Tablero en el motor de ALV", () => {
     }
     for (const y of r) expect(y.puntos).toBe(x(y.jugador).coronas);
     expect(Object.keys(e.privado)).toEqual([]);
+  });
+
+  it("las cartas que nombran a alguien dicen el nombre de un jugador, nunca «alguien» a secas", () => {
+    let vistas = 0;
+    for (const semilla of [3, 8, 21, 34]) jugarToda(nueva(8, semilla), semilla, e => {
+      const id = e.carta?.id;
+      const original = id ? CONTENIDO.cartas.find(c => c.id === id)?.texto : undefined;
+      if (!original || !/\{(alguien|pareja)\}/.test(original)) return;
+      vistas++;
+      expect(e.carta!.texto, original).toMatch(/Persona \d/);
+      expect(e.carta!.texto).not.toContain("{");
+    });
+    expect(vistas).toBeGreaterThan(0);
   });
 
   it("el final se queda en pantalla con los premios hasta que el anfitrión sigue", () => {

@@ -69,7 +69,7 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
     </>;
   } else if (et.e === "casilla" && et.tipo === "social" && et.consentimiento === "pendiente" && et.receptor === yo) {
     cuerpo = <>
-      <p className="tb-nota">La carta de {nombre(enTurno(t))} tiene contacto contigo. ¿Va?</p>
+      <p className="tb-nota">{enTurno(t) === yo ? "Tu carta tiene contacto con el grupo. ¿Va?" : `La carta de ${nombre(enTurno(t))} tiene contacto contigo. ¿Va?`}</p>
       {v.carta && <p className="tb-carta-cel">{v.carta.texto}</p>}
       <div className="tb-dos">
         <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "consiente", si: true })}>Sí, va</button>

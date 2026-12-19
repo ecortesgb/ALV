@@ -399,9 +399,10 @@ export function Sala({ codigo }: { codigo: string }) {
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}><b className="pt-hb-txt">👎</b><small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
             </>)}
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
-            <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>
-            <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img decoding="async" src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>
-            {soyAnfitrion && !local && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
+            {/* ALV Tablero tiene sus propios controles (saltar minijuego, jugar por, sacar): estos tres no le aplican. */}
+            {!v.tablero && <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>}
+            {!v.tablero && <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img decoding="async" src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>}
+            {soyAnfitrion && !local && !v.tablero && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
             {/* Terminar y salir solo en el celular del anfitrión (Elías, 24 nov): ya no van abajo del juego para todos. */}
             <button type="button" className="pt-hb" onClick={() => void terminarPartida()}><b className="pt-hb-txt">⏹</b><small>Terminar</small></button>
             <button type="button" className="pt-hb peligro" onClick={() => void salir()}><b className="pt-hb-txt">✕</b><small>{local ? "Cerrar" : soyAnfitrion ? "Cerrar sala" : "Salir"}</small></button>

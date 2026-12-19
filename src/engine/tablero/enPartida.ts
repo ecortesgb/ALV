@@ -41,7 +41,7 @@ function sociales(e: EstadoPartida, c: Contenido): ContextoTablero["sociales"] {
   const n = e.cfg.jugadores.length;
   return cartasPermitidas(e.cfg, c.cartas, ["verdad", "reto"])
     .filter(x => !x.pidePareja && x.minJugadores <= n)
-    .map(x => ({ id: x.id, ...(x.contacto ? { contacto: true } : {}), ...(x.drunk ? { trago: true } : {}) }));
+    .map(x => ({ id: x.id, ...(x.contacto ? { contacto: true } : {}), ...(x.drunk ? { trago: true } : {}), ...(/\{(alguien|pareja)\}/.test(x.texto) ? { nombra: true } : {}) }));
 }
 
 const nombre = (e: EstadoPartida, id?: string) => e.cfg.jugadores.find(j => j.id === id)?.nombre ?? "alguien";

@@ -131,7 +131,7 @@ const ADELANTADO_MS = 80;
 export const LENTO_MS = 10_000;
 
 /** Carta social ya filtrada por lugar, Temperatura, Voltaje y Drunk (la arma el motor de ALV con `cartasPermitidas`). */
-export interface CartaSocial { id: string; contacto?: boolean; /** Carta de trago (Drunk). */ trago?: boolean }
+export interface CartaSocial { id: string; contacto?: boolean; /** Carta de trago (Drunk). */ trago?: boolean; /** El texto nombra a alguien ({alguien} o {pareja}). */ nombra?: boolean }
 /** Lo que el motor de ALV pasa en cada jugada: la hora lógica y el montón social permitido. */
 export interface ContextoTablero { ahora?: number; sociales?: CartaSocial[] }
 
@@ -158,8 +158,10 @@ function aplicarJugadaCasilla(t: EstadoTablero, jugador: string, v: JugadaTabler
       if (v.si) return { ...t, etapa: { ...e, consentimiento: "si" } };
       const sin = (ctx.sociales ?? []).filter(c => !c.contacto && !t.cartasUsadas.includes(c.id));
       if (sin.length === 0) return terminarTurno(t, azar); // no hay otra: se salta sin monedas
-      const carta = azar.elegir(sin).id;
-      return { ...t, cartasUsadas: [...t.cartasUsadas, carta], etapa: { e: "casilla", tipo: "social", carta, consentimiento: "no" } };
+      const nueva = azar.elegir(sin), carta = nueva.id;
+      const otros = t.orden.filter(x => x !== enTurno(t) && !t.jugadores[x]!.fuera);
+      const nombrado = nueva.nombra && otros.length > 0 ? { receptor: azar.elegir(otros) } : {};
+      return { ...t, cartasUsadas: [...t.cartasUsadas, carta], etapa: { e: "casilla", tipo: "social", carta, consentimiento: "no", ...nombrado } };
     }
     case "rival":
       return { ...t, etapa: { ...e, rival: v.a, tiempos: {} } };
@@ -201,11 +203,20 @@ function resolverEspecial(t: EstadoTablero, j: string, tipo: TipoCasilla, azar: 
   if (monton.length === 0) return terminarTurno(sumar(t, j, AZUL), azar); // sin cartas posibles: paga como azul
   const c = azar.elegir(monton);
   const otros = t.orden.filter(x => x !== j && !t.jugadores[x]!.fuera);
-  if (c.contacto && otros.length > 0) {
-    const receptor = azar.elegir(otros);
-    return { ...t, cartasUsadas: [...usadas, c.id], etapa: { e: "casilla", tipo: "social", carta: c.id, consentimiento: "pendiente", receptor } };
+  const usar = (etapa: EtapaTablero): EstadoTablero => ({ ...t, cartasUsadas: [...usadas, c.id], etapa });
+  if (c.contacto) {
+    // Contacto «con el grupo» (no nombra a nadie): lo recibe quien está en turno, así que el sí es suyo.
+    if (!c.nombra) return usar({ e: "casilla", tipo: "social", carta: c.id, consentimiento: "pendiente", receptor: j });
+    if (otros.length > 0) return usar({ e: "casilla", tipo: "social", carta: c.id, consentimiento: "pendiente", receptor: azar.elegir(otros) });
+    // Nadie más en juego para el contacto: nunca sale sin consentimiento, se cambia por una sin contacto.
+    const sin = (ctx.sociales ?? []).filter(x => !x.contacto && !x.nombra && !usadas.includes(x.id));
+    if (sin.length === 0) return terminarTurno(sumar(t, j, AZUL), azar);
+    const otra = azar.elegir(sin).id;
+    return { ...t, cartasUsadas: [...usadas, otra], etapa: { e: "casilla", tipo: "social", carta: otra } };
   }
-  return { ...t, cartasUsadas: [...usadas, c.id], etapa: { e: "casilla", tipo: "social", carta: c.id } };
+  // Sin contacto pero nombra a alguien: se elige a otro solo para el nombre (sin pedir permiso).
+  if (c.nombra && otros.length > 0) return usar({ e: "casilla", tipo: "social", carta: c.id, receptor: azar.elegir(otros) });
+  return usar({ e: "casilla", tipo: "social", carta: c.id });
 }
 
 function elegirEvento(azar: Azar) {

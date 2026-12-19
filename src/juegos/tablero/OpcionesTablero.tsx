@@ -53,9 +53,11 @@ export function OpcionesTablero(p: OpcionesTableroProps) {
         <span className="otb-sub dsp">Minijuegos al cerrar cada ronda</span>
         {p.local
           ? <p className="otb-nota">En un solo celular se juega «Para el reloj» por turnos.</p>
-          : <div className="otb-minis">{MINIS_TABLERO.map(m => (
-            <button key={m} type="button" aria-pressed={p.minijuegos.includes(m)} className={"otb-mini" + (p.minijuegos.includes(m) ? " si" : "")} onClick={() => cambiar(m)}>{nombreMini(m)}</button>
-          ))}</div>}
+          : <><div className="otb-minis">{MINIS_TABLERO.map(m => {
+            const unico = p.minijuegos.length === 1 && p.minijuegos.includes(m);
+            return <button key={m} type="button" aria-pressed={p.minijuegos.includes(m)} aria-disabled={unico || undefined} className={"otb-mini" + (p.minijuegos.includes(m) ? " si" : "")} onClick={() => cambiar(m)}>{nombreMini(m)}</button>;
+          })}</div>
+          {p.minijuegos.length === 1 && <p className="otb-nota">Tiene que quedar al menos un minijuego.</p>}</>}
       </section>
     </div>
   );
