@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { crearAzar } from "../azar";
 import { EVENTOS } from "./eventos";
 import { MAPA_CIUDAD } from "./mapa";
-import { ESPERA_TIRAR_POR, SOCIAL_CUMPLIDA, aplicarJugada, controlTablero, crearTablero, enTurno, type CartaSocial, type EstadoTablero, type OpcionesTablero } from "./tablero";
+import { ESPERA_TIRAR_POR, SOCIAL_CUMPLIDA, aplicarJugada, retosParaXp, controlTablero, crearTablero, enTurno, type CartaSocial, type EstadoTablero, type OpcionesTablero } from "./tablero";
 
 const OP: OpcionesTablero = { largo: "normal", social: true, minijuegos: ["bala"] };
 const SOCIALES: CartaSocial[] = [{ id: "v1" }, { id: "v2" }, { id: "r1", contacto: true }, { id: "r2" }];
@@ -38,6 +38,18 @@ describe("casilla social", () => {
   it("con «Sin lo social» paga como azul", () => {
     const t = caer(nuevo(3, { ...OP, social: false }), 2);
     expect(t.etapa).toEqual({ e: "tirar" });
+  });
+
+  it("una carta de trago cumplida da sus monedas pero no cuenta como reto para la XP (tomar nunca da XP)", () => {
+    const ctxTrago = { sociales: [{ id: "t1", trago: true }], ahora: 0 };
+    const t0 = nuevo(), j = enTurno(t0);
+    let t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), ctxTrago);
+    expect(t.etapa).toMatchObject({ e: "casilla", tipo: "social", carta: "t1" });
+    t = controlTablero(t, "cumplio", {}, crearAzar(1), ctxTrago);
+    expect(t.jugadores[j]).toMatchObject({ monedas: 2 + SOCIAL_CUMPLIDA, sociales: 1 });
+    expect(retosParaXp(t.jugadores[j]!)).toBe(0);
+    const t2 = controlTablero(aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), ctxSin), "cumplio", {}, crearAzar(1), ctxSin);
+    expect(retosParaXp(t2.jugadores[j]!)).toBe(1);
   });
 
   it("«Lo cumplió» da +5 y cuenta la social; luego pasa el turno", () => {

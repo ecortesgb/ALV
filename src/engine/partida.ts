@@ -33,7 +33,7 @@ export interface EstadoPartida {
   /** Jugador en turno (turnos-cartas). */
   turnoDe?: string;
   /** Lo que ve todo el mundo de la ronda: la carta, el tema o la pregunta. */
-  carta?: { id: string; texto: string; opcionB?: string; tipo?: string };
+  carta?: { id: string; texto: string; opcionB?: string; tipo?: string; /** Carta de trago (Drunk): cumplirla nunca cuenta para la XP. */ trago?: boolean };
   /** Lo que el azar eligió en la ronda y todos pueden ver: manecillas del reloj, ruleta, dados. */
   seleccion?: Record<string, unknown>;
   /** Datos privados por jugador: palabra del impostor, de quién es la pregunta… Nunca salen en la vista pública. */
@@ -287,7 +287,7 @@ export function cartaVR(e: EstadoPartida, c: Contenido, tipo: "verdad" | "reto",
   const s = seleccionVR(e);
   const carta = sacarCarta({ ...e, cambios }, c, [tipo]);
   const para = e.cfg.jugadores.find(j => j.id === s.responde), otro = e.cfg.jugadores.find(j => j.id === s.pregunta);
-  return carta ? { id: carta.id, texto: personalizar(carta.texto, e, para, otro), tipo } : undefined;
+  return carta ? { id: carta.id, texto: personalizar(carta.texto, e, para, otro), tipo, ...(carta.drunk ? { trago: true } : {}) } : undefined;
 }
 
 const verdadRetoNuevo: Mecanica = {
@@ -335,7 +335,7 @@ const verdadRetoNuevo: Mecanica = {
     const p = resultado === "cumplio" ? (esReto ? VR_PUNTOS.reto : VR_PUNTOS.verdad) : resultado === "tomo" ? VR_PUNTOS.tomar : 0;
     return {
       puntos: { [s.responde]: p },
-      retos: { [s.responde]: resultado === "cumplio" && esReto ? 1 : 0 },
+      retos: { [s.responde]: resultado === "cumplio" && esReto && !e.carta?.trago ? 1 : 0 }, // tomar nunca da XP
       revelado: { jugador: s.responde, pregunta: s.pregunta, eleccion: e.vr?.eleccion ?? null, resultado, cumplio: resultado === "cumplio" },
     };
   },
@@ -355,7 +355,7 @@ const turnosCartas: Mecanica = {
       turnoDe: turno?.id,
       privado: {},
       ...(conRuleta ? { seleccion: { indice } } : {}),
-      carta: carta && { id: carta.id, texto: personalizar(carta.texto, e, turno, otro), tipo: carta.mazo },
+      carta: carta && { id: carta.id, texto: personalizar(carta.texto, e, turno, otro), tipo: carta.mazo, ...(carta.drunk ? { trago: true } : {}) },
     };
   },
   quienes: e => (e.turnoDe ? [e.turnoDe] : []),
@@ -366,7 +366,7 @@ const turnosCartas: Mecanica = {
     const esReto = e.carta?.tipo === "reto";
     return {
       puntos: { [j]: cumplio ? (esReto ? 2 : 1) : 0 },
-      retos: { [j]: cumplio && esReto ? 1 : 0 },
+      retos: { [j]: cumplio && esReto && !e.carta?.trago ? 1 : 0 }, // tomar nunca da XP
       revelado: { jugador: j, cumplio },
     };
   },

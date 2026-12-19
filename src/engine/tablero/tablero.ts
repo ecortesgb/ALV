@@ -18,7 +18,9 @@ export const MONEDAS_INICIALES = 10;
 export const MAX_OBJETOS = 3;
 export const AZUL = 3, ROJA = 3;
 
-export interface JugadorTablero { casilla: number; monedas: number; coronas: number; objetos: Objeto[]; sociales: number; ganadoMj: number; ganadoTotal: number; fuera?: boolean }
+export interface JugadorTablero { casilla: number; monedas: number; coronas: number; objetos: Objeto[]; sociales: number; /** De esas, cuántas eran de trago. */ tragos?: number; ganadoMj: number; ganadoTotal: number; fuera?: boolean }
+/** Sociales que cuentan como reto para la XP: las de trago no (tomar nunca da XP). */
+export const retosParaXp = (x: JugadorTablero) => Math.max(0, x.sociales - (x.tragos ?? 0));
 
 export type EtapaTablero =
   | { e: "tirar" }
@@ -129,7 +131,7 @@ const ADELANTADO_MS = 80;
 export const LENTO_MS = 10_000;
 
 /** Carta social ya filtrada por lugar, Temperatura, Voltaje y Drunk (la arma el motor de ALV con `cartasPermitidas`). */
-export interface CartaSocial { id: string; contacto?: boolean }
+export interface CartaSocial { id: string; contacto?: boolean; /** Carta de trago (Drunk). */ trago?: boolean }
 /** Lo que el motor de ALV pasa en cada jugada: la hora lógica y el montón social permitido. */
 export interface ContextoTablero { ahora?: number; sociales?: CartaSocial[] }
 
@@ -222,7 +224,8 @@ export function controlTablero(t: EstadoTablero, que: ControlTablero, datos: Rec
     case "cumplio": {
       if (e.e !== "casilla" || e.tipo !== "social" || e.consentimiento === "pendiente") return t;
       const j = enTurno(t);
-      return terminarTurno(conJugador(sumar(t, j, SOCIAL_CUMPLIDA), j, x => ({ sociales: x.sociales + 1 })), azar);
+      const trago = !!ctx.sociales?.find(c => c.id === e.carta)?.trago;
+      return terminarTurno(conJugador(sumar(t, j, SOCIAL_CUMPLIDA), j, x => ({ sociales: x.sociales + 1, ...(trago ? { tragos: (x.tragos ?? 0) + 1 } : {}) })), azar);
     }
     case "tirar-por": {
       if ((ctx.ahora ?? 0) - t.desdeTurno < ESPERA_TIRAR_POR || e.e === "minijuego" || e.e === "final") return t;

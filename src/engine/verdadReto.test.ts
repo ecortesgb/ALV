@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { CONTENIDO } from "../content";
 import { JUEGOS } from "../content/catalogo";
-import { aplicar, crearPartida, VR_PUNTOS, type Accion, type AccionSinId, type EstadoPartida, type HerramientaVR } from "./partida";
+import { aplicar, cartaVR, crearPartida, VR_PUNTOS, type Accion, type AccionSinId, type EstadoPartida, type HerramientaVR } from "./partida";
 import { armarArranque } from "./nucleo";
 import { vistaPublica } from "./vistas";
 
@@ -54,10 +54,11 @@ describe("una ronda", () => {
     expect(vr(e)).toMatchObject({ etapa: "calificar", fuente: "app" });
     expect(e.carta?.tipo).toBe("reto");
     expect(e.carta?.texto.length).toBeGreaterThan(5);
+    const deTrago = !!e.carta?.trago;
     e = juega(e, { tipo: "contestar", jugador: pregunta, valor: "cumplio" });
     e = juega(e, { tipo: "revelar" });
     expect(e.puntos[responde]).toBe(VR_PUNTOS.reto);
-    expect(e.retos[responde]).toBe(1);
+    expect(e.retos[responde]).toBe(deTrago ? 0 : 1); // las de trago no cuentan para la XP
     expect(e.revelado).toMatchObject({ jugador: responde, pregunta, eleccion: "reto", resultado: "cumplio" });
   });
   it("en voz alta no hay carta de la app", () => {
@@ -73,6 +74,26 @@ describe("una ronda", () => {
     expect(e.puntos.j0).toBe(VR_PUNTOS.tomar);
     expect(VR_PUNTOS.tomar).toBeLessThan(VR_PUNTOS.reto);
     expect(e.retos.j0).toBe(0);
+  });
+});
+
+describe("tomar nunca da XP (CLAUDE.md, Maestro v1.28)", () => {
+  it("un reto de trago cumplido da sus puntos pero no cuenta como reto para la XP", () => {
+    let e = partida("orden");
+    const { pregunta, responde } = vr(e);
+    e = juega(e, { tipo: "contestar", jugador: responde, valor: { elige: "reto" } });
+    e = juega(e, { tipo: "contestar", jugador: pregunta, valor: { fuente: "app" } });
+    e = { ...e, carta: { ...e.carta!, trago: true } };
+    e = juega(e, { tipo: "contestar", jugador: pregunta, valor: "cumplio" });
+    e = juega(e, { tipo: "revelar" });
+    expect(e.puntos[responde]).toBe(VR_PUNTOS.reto);
+    expect(e.retos[responde]).toBe(0);
+  });
+  it("la carta de trago llega marcada", () => {
+    const a = armarArranque(gente(4), "verdad-reto", 8, 2, 7, { herramienta: "orden", ejes: { temperatura: 1, voltaje: 1, drunk: true } } as never)!;
+    const e = crearPartida(def, a.cfg, a.semilla, CONTENIDO, a.rondas);
+    const solo = { ...CONTENIDO, cartas: CONTENIDO.cartas.filter(x => x.mazo !== "reto" || x.id === "reto-012") };
+    expect(cartaVR(e, solo, "reto", 0)).toMatchObject({ id: "reto-012", trago: true });
   });
 });
 

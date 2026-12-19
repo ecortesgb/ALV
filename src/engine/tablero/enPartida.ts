@@ -8,7 +8,7 @@ import { cartasPermitidas } from "../filtros";
 import type { AccionSinId, Contenido, EstadoPartida, Mecanica } from "../partida";
 import type { Configuracion } from "../types";
 import {
-  aplicarJugada, controlTablero, crearTablero, enTurno, ordenFinal, rondasTablero, validaJugada,
+  aplicarJugada, controlTablero, crearTablero, enTurno, ordenFinal, retosParaXp, rondasTablero, validaJugada,
   type ContextoTablero, type ControlTablero, type EstadoTablero, type IdMiniTablero, type OpcionesTablero,
 } from "./tablero";
 
@@ -41,7 +41,7 @@ function sociales(e: EstadoPartida, c: Contenido): ContextoTablero["sociales"] {
   const n = e.cfg.jugadores.length;
   return cartasPermitidas(e.cfg, c.cartas, ["verdad", "reto"])
     .filter(x => !x.pidePareja && x.minJugadores <= n)
-    .map(x => ({ id: x.id, ...(x.contacto ? { contacto: true } : {}) }));
+    .map(x => ({ id: x.id, ...(x.contacto ? { contacto: true } : {}), ...(x.drunk ? { trago: true } : {}) }));
 }
 
 const nombre = (e: EstadoPartida, id?: string) => e.cfg.jugadores.find(j => j.id === id)?.nombre ?? "alguien";
@@ -55,7 +55,7 @@ function alDia(e: EstadoPartida, t: EstadoTablero, c: Contenido, cerrar = false)
     if (x) carta = { id: x.id, texto: x.texto.replaceAll("{alguien}", nombre(e, et.receptor)).replaceAll("{pareja}", nombre(e, et.receptor)), tipo: x.mazo };
   }
   const puntos = Object.fromEntries(e.cfg.jugadores.map(j => [j.id, t.jugadores[j.id]?.coronas ?? 0]));
-  const retos = Object.fromEntries(e.cfg.jugadores.map(j => [j.id, t.jugadores[j.id]?.sociales ?? 0]));
+  const retos = Object.fromEntries(e.cfg.jugadores.map(j => { const x = t.jugadores[j.id]; return [j.id, x ? retosParaXp(x) : 0]; }));
   // Al llegar al final se queda en pantalla (con los premios sorpresa) hasta que el anfitrión toca «Ver resultados»;
   // «Terminar» antes de tiempo cierra de una vez.
   const fin = et.e === "final" && cerrar;
