@@ -252,7 +252,7 @@ $("empezar")?.addEventListener("click", () => { if (!partida) iniciar(); else if
 
 // ---------- Jugadores de prueba (?bots=N): pasean, a veces corren, saltan o golpean ----------
 async function ponerBots() {
-  const n = Math.min(5, Number(q.get("bots")) || 0);
+  const n = Math.min(7, Number(q.get("bots")) || 0);
   await tv.listo;
   const lista = tv.disponibles();
   for (let i = 0; i < n; i++) await tv.unir("bot" + (i + 1), { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);

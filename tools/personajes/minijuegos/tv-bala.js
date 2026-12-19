@@ -163,7 +163,7 @@ function eventos(evs) {
 // ---------- Jugadores de prueba (?bots=N): saltan con un error al azar, para probar sin celulares ----------
 const NOMBRES_BOT = ["Beto", "Caro", "Dani", "Eli", "Fer"];
 async function ponerBots() {
-  const n = Math.min(5, Number(q.get("bots")) || 0);
+  const n = Math.min(7, Number(q.get("bots")) || 0);
   await tv.listo;
   const lista = tv.disponibles();
   for (let i = 0; i < n; i++) await tv.unir("bot" + (i + 1), { nombre: NOMBRES_BOT[i], personaje: lista[(i + 1) % lista.length] }, true);

@@ -47,6 +47,11 @@ describe("ALV PARTY", () => {
     expect(new URL(raro.tv).searchParams.has("jugadores")).toBe(false);
     expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche", jugadores: 2 })?.jugadores).toBe(2);
     expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche", jugadores: 99 })?.jugadores).toBeUndefined();
+    // ALV Tablero (2026-12-18): los minijuegos son de hasta 8; 9 ya no.
+    expect(new URL(urlsParty({ juego: "bala", ambiente: "dia", jugadores: 8 }, "ABCD", "https://x.test/").tv).searchParams.get("jugadores")).toBe("8");
+    expect(new URL(urlsParty({ juego: "bala", ambiente: "dia", jugadores: 9 }, "ABCD", "https://x.test/").tv).searchParams.has("jugadores")).toBe(false);
+    expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche", jugadores: 8 })?.jugadores).toBe(8);
+    expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche", jugadores: 9 })?.jugadores).toBeUndefined();
   });
   it("el aviso que llega por la sala se valida antes de usarlo", () => {
     expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche" })).toEqual({ sala: "ABCD", juego: "bala", ambiente: "noche" });

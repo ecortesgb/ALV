@@ -154,7 +154,7 @@ function eventos(evs) {
 }
 // Bots: reaccionan cuando se emite el YA; no reciben el plan futuro.
 async function ponerBots() {
-  const n = Math.max(0, Math.min(5, Number(q.get("bots")) || 0));
+  const n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
   await tv.listo; const lista = tv.disponibles();
   for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);
 }

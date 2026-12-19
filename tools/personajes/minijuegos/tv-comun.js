@@ -26,7 +26,7 @@ export const NUBE = CANAL === "nube" && !!cliente;
 // ni la entrega privada (necesita internet y https) ni el 4193 existen ahí (28 nov: la TV se quedaba cargando).
 const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
 export const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
-export const MAX_JUGADORES = 6;
+export const MAX_JUGADORES = 8;
 /** ALV Tablero: el minijuego cierra una ronda del tablero (partida, ronda y código de la sala de ALV a la que se vuelve). */
 export const TABLERO = (() => {
   const partida = q.get("tablero") || "", ronda = Number(q.get("ronda")), codigo = q.get("codigo") || "";
@@ -57,7 +57,9 @@ export function crearEncuadreFranjas(escena) {
   const ETIQUETA = 62, v3 = new THREE.Vector3();
   function franja() { return Math.round(innerHeight * 0.13 + Math.min(260, innerHeight * 0.36)); }
   function encuadrar(ancho, alto) {
-    const c = escena.camera, H = innerHeight, fondo = H - 24;
+    // Pies a 70 px del borde: abajo a la izquierda están «Salir» y «Pausa» (658–698 px a 720); con 8 en la fila la
+    // figura de la orilla quedaba detrás de ellos (ALV Tablero, 18 dic 2026).
+    const c = escena.camera, H = innerHeight, fondo = H - 70;
     const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * c.aspect;
     const yPant = y => { v3.set(0, y, 0).project(c); return ((1 - v3.y) / 2) * H; };
     let d = Math.max(12, (ancho / 2) / tanH);

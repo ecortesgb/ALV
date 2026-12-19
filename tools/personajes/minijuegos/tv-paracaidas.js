@@ -147,10 +147,12 @@ function dibujar(t) {
   if (!Number.isFinite(limites.minY)) { limites.minY = 0; limites.maxY = 5.5; }
   if (cayendo && piso.g.visible) limites.minY = 0;
   encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja());
-  // Al separarse en vertical, ensancha la fila para conservar también las seis placas legibles.
+  // Al separarse en vertical, ensancha la fila para conservar también las placas legibles. El espacio de cada placa
+  // nunca pasa de lo que cabe a lo ancho: con 8 (ALV Tablero) 8 × 191 px no cabían en 1280, la cámara se alejaba
+  // en cada cuadro y las figuras quedaban diminutas.
   const escala = innerHeight / (2 * escena.camera.position.z * Math.tan(escena.camera.fov * Math.PI / 360));
-  const paso = Math.max(1, ...lista.map(j => (puestos.get(j.id)?.radio || 1.6) * 2 + 1),
-    (Math.min(180, innerWidth * 0.14) + 12) / escala);
+  const placaPx = Math.min(180, innerWidth * 0.14, (innerWidth - 48) / Math.max(1, lista.length) - 12);
+  const paso = Math.max(1, ...lista.map(j => (puestos.get(j.id)?.radio || 1.6) * 2 + 1), (placaPx + 12) / escala);
   lista.forEach((j, i) => {
     j.x = (i - (lista.length - 1) / 2) * paso;
     const p = puestos.get(j.id);
@@ -242,7 +244,7 @@ function eventos(evs) {
   if (evs.length) tv.difundir();
 }
 async function ponerBots() {
-  const n = Math.max(0, Math.min(5, Number(q.get("bots")) || 0));
+  const n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
   await tv.listo; const lista = tv.disponibles();
   for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);
 }

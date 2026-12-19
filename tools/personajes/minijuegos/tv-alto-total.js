@@ -134,7 +134,9 @@ function camara() {
     for (const x of [META + 2 - rx, META + 2 + rx]) for (const y of [0, cajaFigura.max.y + 0.25])
       for (const z of [-rz, rz]) esquina(x, y, z);
   }
-  const izquierda = anchoPlaca() + 16, derecha = W - 12, arriba = franja() + 12, abajo = H - 32;
+  // Abajo deja libres «Salir» y «Pausa» (658–698 px a 720): la placa del carril de enfrente (38 px, centrada en su pie)
+  // se metía detrás de ellos con 8 carriles (ALV Tablero, 18 dic 2026).
+  const izquierda = anchoPlaca() + 16, derecha = W - 12, arriba = franja() + 12, abajo = H - 82;
   function medir(d) {
     c.clearViewOffset();
     c.position.set(0, Math.sin(angulo) * d, Math.cos(angulo) * d);
@@ -278,7 +280,7 @@ escena.alCuadro(dt => {
   vigilante?.update(dt); placas();
 });
 (async () => {
-  await tv.listo; const lista = tv.disponibles(), n = Math.max(0, Math.min(6, Number(q.get("bots")) || 0));
+  await tv.listo; const lista = tv.disponibles(), n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
   for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer", "Gus"][i], personaje: lista[i % lista.length] }, true);
   await ponerVigilante();
 })();
