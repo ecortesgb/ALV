@@ -53,3 +53,18 @@
 .D .tb-reaccion { background: #e0301e; color: #fff; }
 .D .tb-reaccion.ya { background: #18b07a; }
 .D .tb-reloj { margin: 0; font-size: 2.6em; }
+
+/* Configurador: «Opciones del juego» del tablero (mismas piezas que la nave: on-bloque, on-regla). */
+.D .otb-largos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45em; }
+.D .otb-largo { display: grid; gap: .1em; justify-items: center; min-height: 44px; padding: .5em .3em; border: 2px solid rgba(255, 255, 255, .18); border-radius: .9em; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; }
+.D .otb-largo b { font-size: 1.15em; }
+.D .otb-largo small { font-size: .78em; opacity: .85; }
+.D .otb-largo.si { border-color: var(--oro, #ffc21a); background: rgba(255, 194, 26, .16); }
+.D .otb-nota { margin: .4em 0 0; font-size: .85em; opacity: .85; }
+.D .otb-sub { display: block; margin-top: .6em; font-size: .95em; }
+.D .otb-minis { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .35em; }
+.D .otb-mini { min-height: 44px; padding: .35em .8em; border: 2px solid rgba(255, 255, 255, .18); border-radius: 2em; background: rgba(255, 255, 255, .06); color: inherit; font: 700 .9em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
+.D .otb-mini.si { border-color: var(--turq, #2ee6d6); background: rgba(46, 230, 214, .18); }
+/* La nave reparte su bloque de reglas en 6 filas iguales (tiene 6 reglas); el tablero tiene menos: arriba y a su medida. */
+.D.wide .otb .on-reglas-b { grid-template-rows: none; align-content: start; }
+.D .otb .on-bloque { align-content: start; }

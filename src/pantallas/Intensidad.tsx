@@ -40,7 +40,8 @@ export const DESCRIPCION_IMPOSTOR: Record<Eje, Record<NivelEje, string>> = {
 export function ejesDeJuego(juego: string): Eje[] {
   const def = JUEGOS.find(j => j.id === juego);
   if (!def) return [];
-  if (def.motor === "rol-secreto") return ["temperatura", "voltaje"];
+  // ALV Tablero: las casillas sociales sacan verdades (Temperatura) y retos (Voltaje) de Desmadre.
+  if (def.motor === "rol-secreto" || def.motor === "tablero") return ["temperatura", "voltaje"];
   if (def.motor === "dados" || def.motor === "aldeanos" || def.motor === "trivia") return ["voltaje"];
   const ejes = new Set((def.mazo ?? "").split("+").map(m => EJE_DE_MAZO[m]).filter((x): x is Eje => !!x));
   return (["temperatura", "voltaje"] as const).filter(e => ejes.has(e));

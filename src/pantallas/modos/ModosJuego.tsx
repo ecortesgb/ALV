@@ -25,17 +25,19 @@ import "./modos.css";
 const BASE = import.meta.env.BASE_URL;
 const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export type IdModo = "fisico" | "party" | "desmadre";
-interface Modo { id: IdModo; nombre: string; lema: string; arte: string }
+export type IdModo = "fisico" | "party" | "desmadre" | "tablero";
+/** `arte` null: todavía sin ilustración (sale el sustituto con el nombre y un emoji). */
+interface Modo { id: IdModo; nombre: string; lema: string; arte: string | null; emoji?: string }
 export const MODOS: Modo[] = [
   { id: "fisico", nombre: "ALV Físico", lema: "En persona: cartas, dados, palabras y preguntas", arte: "modo-alv-fisico" },
   { id: "party", nombre: "ALV Party", lema: "Competitivo: Mini-Juegos de reflejos", arte: "modo-alv-party" },
   { id: "desmadre", nombre: "ALV Desmadre", lema: "En línea: cada quien en su celular", arte: "modo-alv-desmadre" },
+  { id: "tablero", nombre: "ALV Tablero", lema: "El plato fuerte: dado, ciudad, minijuegos y coronas", arte: null, emoji: "👑" },
 ];
 
 /** Modo elegido para esta sala (lo deja la pantalla de modos). Por omisión, En línea. */
 export function modoElegido(): IdModo {
-  try { const m = sessionStorage.getItem("alv-modo"); return m === "fisico" || m === "party" ? m : "desmadre"; } catch { return "desmadre"; }
+  try { const m = sessionStorage.getItem("alv-modo"); return m === "fisico" || m === "party" || m === "tablero" ? m : "desmadre"; } catch { return "desmadre"; }
 }
 
 export function ModosJuego({ codigo }: { codigo?: string }) {
@@ -144,7 +146,8 @@ function ElegirModo({ codigo }: { codigo: string }) {
               <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "")}
                 onClick={() => (ancho || actual === i ? entrar(m) : irA(i))} aria-label={`${m.nombre}. ${m.lema}.`}>
                 <span className="mj-brillo" aria-hidden="true" />
-                <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
+                {m.arte ? <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
+                  : <span className="mj-sustituto"><span>{m.nombre}</span><i className="mj-emoji" aria-hidden="true">{m.emoji}</i></span>}
               </button>
               <p className="mj-lema">{m.lema}</p>
             </div>

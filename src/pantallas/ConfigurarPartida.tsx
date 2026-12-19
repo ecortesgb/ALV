@@ -53,6 +53,9 @@ import "./configurar.css";
 import { nombreCategoria } from "../juegos/impostor/papelNave";
 import { OpcionesNave } from "../juegos/impostor/OpcionesNave";
 import { OpcionesAldeanos, resumenPapeles } from "../juegos/aldeanos/OpcionesAldeanos";
+import { NOMBRE_LARGO, OpcionesTablero } from "../juegos/tablero/OpcionesTablero";
+import { limpiarOpcionesTablero } from "../engine/tablero/enPartida";
+import { minutosTablero, rondasTablero, type IdMiniTablero, type OpcionesTablero as OpcTablero } from "../engine/tablero/tablero";
 import "./configurar-az.css";
 
 export interface MiembroConfig { id: string; nombre: string; figura?: FiguraV2 | null }
@@ -104,7 +107,11 @@ const defJuego = (id: string) => JUEGOS.find(j => j.id === id);
 const esImpostor = (j?: DefinicionJuego) => j?.motor === "rol-secreto";
 const esAldeanos = (j?: DefinicionJuego) => j?.motor === "aldeanos";
 /** Juegos con su propia sección «Opciones del juego», sin escenario ni mazo de cartas propio (El impostor y Aldeanos). */
-const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j);
+const esTablero = (j?: DefinicionJuego) => j?.motor === "tablero";
+/** Juegos con su propia pantalla de «Opciones del juego» (en lugar de «Modo de juego»). */
+const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esTablero(j);
+/** Juegos que se juegan en su propio lugar (la nave, la aldea): sin escenario. El tablero sí lo usa para lo social. */
+const sinEscenario = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j);
 
 /** Una pareja sola en un juego hecho para parejas: juega sin rivales y no hay grupos que armar (Elías, 17 dic). */
 const parejaSola = (tipo: Modalidad, n: number, juego?: string) => tipo === "parejas" && n === 2 && !!juego && !!defJuego(juego)?.soloParejas;
@@ -135,7 +142,9 @@ export function candadoEscenario(esc: EscenarioId | undefined, j?: DefinicionJue
  * Pasos del configurador (Elías, 24 nov): juego → modo (si hay más de uno) → equipos → herramientas → intensidad →
  * escenario → resumen. El impostor pone en «Modo de juego» sus opciones y la categoría, y no pide escenario (la nave).
  */
-export function ordenPasos(juego: string, conGrupos: boolean): Seccion[] {
+export function ordenPasos(juego: string, conGrupos: boolean, social = true): Seccion[] {
+  // ALV Tablero: sus opciones; Temperatura, Voltaje y lugar solo si hay casillas sociales.
+  if (esTablero(defJuego(juego))) return ["juego", "tipo", ...(social ? ["intensidad" as const, "escenario" as const] : []), "resumen"];
   const imp = conOpcionesPropias(defJuego(juego));
   const conModo = imp || (MODALIDADES_JUEGO[juego]?.length ?? 1) > 1;
   const conHerramientas = !imp || JUEGOS_CON_TEMPORIZADOR.includes(juego);
@@ -215,11 +224,11 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
 export function mismaPartida(a: PartidaConfigurada, b: PartidaConfigurada | null | undefined): boolean {
   if (!b) return false;
   const o = (c: PartidaConfigurada) => JSON.stringify([c.juego, c.rondas, c.ejes.temperatura, c.ejes.voltaje, c.ejes.drunk, c.opciones.modalidad ?? "individual",
-    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, c.opciones.aldeanos ?? null, c.opciones.trivia ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
+    c.opciones.escenario ?? null, c.opciones.temporizador ?? null, !!c.opciones.explicar, c.opciones.herramienta ?? null, c.opciones.impostor ?? null, c.opciones.aldeanos ?? null, c.opciones.trivia ?? null, c.opciones.tablero ?? null, !!c.opciones.votoSecreto, !!c.opciones.minoriaBebe, c.opciones.comodines !== false]);
   return o(a) === o(b);
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, predeterminada, modoFisico, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, predeterminada, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra }: {
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -227,6 +236,10 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   cabExtra?: ReactNode;
   /** Se entró por «Juego físico» en Modos de juego: arranca con ese juego y la categoría de competencias. */
   modoFisico?: boolean;
+  /** Se entró por «ALV Tablero» en Modos: arranca con ese juego. */
+  modoTablero?: boolean;
+  /** Sala Local (un solo aparato): el tablero juega «Para el reloj» en lugar de los minijuegos con mando. */
+  local?: boolean;
   /** Con `inicial`: abrir directo en el resumen (si no, en el paso 1 con lo de `inicial` ya marcado). */
   abrirEnResumen?: boolean;
   /** Solo administrador: la partida predeterminada guardada en su cuenta y cómo guardarla o quitarla. */
@@ -248,7 +261,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const r = useRecursos();
   const ids = useMemo(() => miembros.map(m => m.id), [miembros]);
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
-  const [sec, setSec] = useState<Seccion>(inicial && abrirEnResumen ? "resumen" : "juego");
+  // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
+  const [sec, setSec] = useState<Seccion>(inicial && abrirEnResumen ? "resumen" : modoTablero && !inicial ? "tipo" : "juego");
   // Si se entró a una sección desde el resumen, «Listo» regresa al resumen.
   const [desdeResumen, setDesdeResumen] = useState(false);
   const cuerpo = useRef<HTMLDivElement>(null);
@@ -258,7 +272,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [grupos, setGrupos] = useState<Record<string, string>>(inicial?.opciones.grupos ?? {});
   // Nombre que el anfitrión le pone a cada equipo, pareja o bando (vacío = el de siempre).
   const [nombres, setNombres] = useState<Record<string, string>>(inicial?.opciones.nombres ?? {});
-  const [juego, setJuego] = useState(inicial?.juego ?? (modoFisico ? JUEGOS_FISICO[0]! : "impostor"));
+  const [juego, setJuego] = useState(inicial?.juego ?? (modoTablero ? "tablero" : modoFisico ? JUEGOS_FISICO[0]! : "impostor"));
   const [ejes, setEjes] = useState<ValorIntensidad>(inicial?.ejes ?? EJES_INICIALES);
   const adulto = adultoPorEjes(ejes);
   const [rondas, setRondas] = useState(inicial?.rondas ?? 8);
@@ -293,6 +307,11 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Trivia ALV: temas elegidos (al menos uno) y castigo al último lugar.
   const [temas, setTemas] = useState<string[]>(inicial?.opciones.trivia?.temas ?? TEMAS_TRIVIA.map(t => t.id));
   const [castigoTrivia, setCastigoTrivia] = useState(inicial?.opciones.trivia?.castigo === true);
+  // ALV Tablero: largo, casillas sociales y minijuegos que pueden salir.
+  const tabInicial = limpiarOpcionesTablero(inicial?.opciones.tablero);
+  const [largoTab, setLargoTab] = useState<OpcTablero["largo"]>(tabInicial.largo);
+  const [socialTab, setSocialTab] = useState(tabInicial.social);
+  const [minisTab, setMinisTab] = useState<IdMiniTablero[]>(tabInicial.minijuegos);
   const [deCero, setDeCero] = useState(0);
   // «Revisar mazo» (Elías, 16 dic): cartas que este anfitrión quitó en su aparato.
   const [quitadas, setQuitadas] = useState(leerQuitadas);
@@ -338,12 +357,13 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     modalidad: tipo,
     ...(conGrupos ? { grupos: Object.fromEntries(ids.filter(id => grupos[id]).map(id => [id, grupos[id]!])) } : {}),
     ...(conGrupos && Object.values(nombres).some(x => x.trim()) ? { nombres: Object.fromEntries(Object.entries(nombres).filter(([, x]) => x.trim()).map(([g, x]) => [g, x.trim()])) } : {}),
-    ...(escenario && !conOpcionesPropias(j) ? { escenario } : {}),
+    ...(escenario && !sinEscenario(j) && !(esTablero(j) && !socialTab) ? { escenario } : {}),
     ...(inst?.turno ? { turno: inst.turno } : {}),
     ...(inst?.herramienta ? { herramienta: inst.herramienta } : {}),
     ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave, adivina: adivinaNave, bufon: bufonNave } } : {}),
     ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
     ...(j?.motor === "trivia" ? { trivia: { temas, castigo: castigoTrivia } } : {}),
+    ...(esTablero(j) ? { tablero: { largo: largoTab, social: socialTab, minijuegos: minisTab, ...(local ? { sinControles: true } : {}) } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
     ...(votoSecreto && j?.motor === "senalar" ? { votoSecreto: true } : {}),
@@ -366,14 +386,14 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
 
   // Pasos sin nada que elegir se saltan (modo con uno solo, herramientas sin nada, intensidad sin ejes); El impostor
   // no pide modo ni escenario.
-  const orden = ordenPasos(juego, conGrupos);
+  const orden = ordenPasos(juego, conGrupos, !esTablero(j) || socialTab);
   const k = Math.max(0, orden.indexOf(sec));
   // El fondo de la página es la azotea hasta el paso Escenario; desde ahí, el escenario elegido.
   const kEsc = orden.indexOf("escenario");
   const fondoEsc = kEsc >= 0 && k >= kEsc ? escenario ?? null : undefined;
   useEffect(() => { alFondo?.(fondoEsc); }, [fondoEsc, alFondo]);
   // Un escenario que ya no sirve con el juego (o El impostor, que juega en la nave) se quita.
-  useEffect(() => { if (escenario && (conOpcionesPropias(j) || candadoEscenario(escenario, j))) setEscenario(undefined); }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (escenario && (sinEscenario(j) || candadoEscenario(escenario, j))) setEscenario(undefined); }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
   const falta = (s: Seccion): string | null => {
     if (s === "tipo") return candadoTipo(tipo, n, juego);
     if (s === "grupos" && tipo === "equipos") {
@@ -419,6 +439,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     setRevelarAld(ald?.revelar !== false); setVotosAld(ald?.votos === "secretos" ? "secretos" : "visibles");
     setCastigoAld(ald?.castigo !== false); setEspecialesAld(ald?.especiales !== false);
     setTemas(o.trivia?.temas ?? TEMAS_TRIVIA.map(t => t.id)); setCastigoTrivia(o.trivia?.castigo === true);
+    const tab = limpiarOpcionesTablero(o.tablero);
+    setLargoTab(tab.largo); setSocialTab(tab.social); setMinisTab(tab.minijuegos);
   };
   const editar = (s: Seccion) => { juegoAlEditar.current = juego; if (s === "juego") setFiltro(catDe(juego)); setDesdeResumen(true); setSec(s); };
   // Elegir y seguir (Elías, 24 nov): en pasos de una sola elección, tocar la tarjeta avanza sola tras una pausa corta.
@@ -440,7 +462,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   };
 
   let contenido: ReactNode;
-  if (sec === "tipo" && esAldeanos(j)) {
+  if (sec === "tipo" && esTablero(j)) {
+    contenido = <OpcionesTablero jugadores={n} largo={largoTab} alLargo={setLargoTab} social={socialTab} alSocial={setSocialTab} minijuegos={minisTab} alMinijuegos={setMinisTab} local={local} />;
+  } else if (sec === "tipo" && esAldeanos(j)) {
     contenido = <OpcionesAldeanos jugadores={n} drunk={ejes.drunk} revelar={revelarAld} alRevelar={setRevelarAld} votos={votosAld} alVotos={setVotosAld}
       especiales={especialesAld} alEspeciales={setEspecialesAld} castigo={castigoAld} alCastigo={setCastigoAld} />;
   } else if (sec === "tipo" && esImpostor(j)) {
@@ -581,16 +605,21 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     const m = MODALIDADES.find(x => x.id === tipo)!;
     const esc = ESCENARIOS.find(e => e.id === escenario);
     const sinCastigoJuego = (esImpostor(j) && !castigoNave) || (esAldeanos(j) && !castigoAld) || (j?.motor === "trivia" && !castigoTrivia);
-    const usa = ejesDeJuego(juego).filter(e => !(sinCastigoJuego && e === "voltaje"));
+    const usa = esTablero(j) && !socialTab ? [] : ejesDeJuego(juego).filter(e => !(sinCastigoJuego && e === "voltaje"));
     const pap = resumenPapeles(n, especialesAld);
     const chicas = [
+      // ALV Tablero «Sin lo social»: sin nivel (no hay verdades ni retos).
+      ...(esTablero(j) && !socialTab ? [] : [
       <Casilla key="nivel" titulo="Nivel" valor={usa.map(x => NIVELES_EJE[x][ejes[x]]).join(" · ") || "Sin nivel"}
-        detalle={(ejes.drunk ? "Drunk encendido" : "Drunk apagado") + (cuenta && usa.length && !conOpcionesPropias(j) ? ` · ${[usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : "", usa.includes("voltaje") ? `${cuenta.retos} retos` : ""].filter(Boolean).join(" y ")}` : "")}
-        ico={usa.length === 2
-          ? <span className="rz-doble"><ArteCfg nombre={`termometro-${ejes.temperatura}`} alterno={arteHub("xp")} /><ArteCfg nombre={`voltimetro-${ejes.voltaje}`} alterno={arteHub("xp")} /></span>
-          : <ArteCfg nombre={usa[0] === "voltaje" ? `voltimetro-${ejes.voltaje}` : `termometro-${ejes.temperatura}`} alterno={arteHub("xp")} />}
-        alTocar={() => editar("intensidad")} />,
-      j?.motor === "trivia" ? <Casilla key="opc" titulo="Temas" valor={temas.length === TEMAS_TRIVIA.length ? "Todos" : `${temas.length} ${temas.length === 1 ? "tema" : "temas"}`}
+          detalle={(ejes.drunk ? "Drunk encendido" : "Drunk apagado") + (cuenta && usa.length && !conOpcionesPropias(j) ? ` · ${[usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : "", usa.includes("voltaje") ? `${cuenta.retos} retos` : ""].filter(Boolean).join(" y ")}` : "")}
+          ico={usa.length === 2
+            ? <span className="rz-doble"><ArteCfg nombre={`termometro-${ejes.temperatura}`} alterno={arteHub("xp")} /><ArteCfg nombre={`voltimetro-${ejes.voltaje}`} alterno={arteHub("xp")} /></span>
+            : <ArteCfg nombre={usa[0] === "voltaje" ? `voltimetro-${ejes.voltaje}` : `termometro-${ejes.temperatura}`} alterno={arteHub("xp")} />}
+          alTocar={() => editar("intensidad")} />]),
+      esTablero(j) ? <Casilla key="opc" titulo="Opciones" valor={`~${minutosTablero(n, largoTab)} min`}
+        detalle={`${NOMBRE_LARGO[largoTab]} · ${rondasTablero(n, largoTab)} rondas · ${socialTab ? "con lo social" : "sin lo social"} · ${local ? "Para el reloj" : `${minisTab.length} ${minisTab.length === 1 ? "minijuego" : "minijuegos"}`}`}
+        ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
+      : j?.motor === "trivia" ? <Casilla key="opc" titulo="Temas" valor={temas.length === TEMAS_TRIVIA.length ? "Todos" : `${temas.length} ${temas.length === 1 ? "tema" : "temas"}`}
         detalle={castigoTrivia ? "Con castigo" : `${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : j?.motor === "mejor" ? <Casilla key="opc" titulo="Preguntas" valor="Todos los temas" detalle={`${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : j?.motor === "verdadera" ? <Casilla key="opc" titulo="Datos" valor="Todos los temas" detalle={`${rondas} datos`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
@@ -603,6 +632,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           detalle={esAldeanos(j) ? (temporizador ? "Al acabarse se abre la votación" : "El anfitrión abre la votación") : temporizador ? "Si se acaba, el turno pasa al siguiente" : "Cada quien se toma su tiempo"}
           ico={<ArteCfg nombre="herr-tiempo" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />,
       ] : []),
+      // ALV Tablero: el escenario cuenta solo con lo social (filtra las verdades y los retos por lugar).
+      ...(esTablero(j) && socialTab ? [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />] : []),
       ...(conOpcionesPropias(j) ? [] : [
         <Casilla key="modo" titulo="Modo" valor={m.nombre} detalle={conGrupos ? (gruposOk ? "Equipos listos" : "Falta armar equipos") : m.gana} img={srcArte(ARTE_TIPOS[tipo])} alTocar={() => editar("tipo")} />,
         ...(j?.motor === "trivia" || j?.motor === "verdadera" || j?.motor === "mejor" ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
@@ -725,6 +756,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const [generos, setGeneros] = useState<Record<string, Genero> | undefined>(undefined);
   // Modo por el que se entró (Modos de juego lo deja en la pestaña). En Físico, la predeterminada no se usa si es de otro juego.
   const [modoFisico] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "fisico"; } catch { return false; } });
+  const [modoTablero] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "tablero"; } catch { return false; } });
   // Partida predeterminada (solo administrador): se lee antes de abrir el configurador.
   const esAdmin = usePuedeAbrir(ses.uid);
   // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
@@ -759,9 +791,11 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!s.sala || (soyAnfitrion && (pred === undefined || s.miembros.length === 0))) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><p className="a-suave a-pulso cfg-abriendo" role="status">Preparando la partida…</p></Marco>;
   const sala = s.sala;
   // Si la predeterminada no sirve con quienes están (faltan jugadores, número par…), se abre en el paso 1 con ella marcada.
-  const predSirve = !!pred && !motivoConfig(pred, s.miembros);
+  // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
+  const delModo = (juego: string) => (modoTablero ? juego === "tablero" : !modoFisico || JUEGOS_FISICO.includes(juego));
+  const predSirve = !!pred && !motivoConfig(pred, s.miembros) && delModo(pred.juego);
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
-  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && (!modoFisico || JUEGOS_FISICO.includes(ultima.juego));
+  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego);
   const guardarPred = async (c: PartidaConfigurada | null) => {
     setGuardandoPred(true);
     const err = await guardarPartidaPredeterminada(c);
@@ -799,8 +833,8 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
           cabExtra={!salaLocal ? <>
             <button type="button" className="cfg-cambiar-modo" onClick={() => ir("modos", codigo)} title="Cambiar de modo sin salir del lobby">Cambiar modo</button>
             <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />
-          </> : undefined} inicial={ultimaSirve ? ultima : pred && (!modoFisico || JUEGOS_FISICO.includes(pred.juego)) ? pred : undefined} abrirEnResumen={ultimaSirve || predSirve}
-          modoFisico={modoFisico}
+          </> : undefined} inicial={ultimaSirve ? ultima : pred && delModo(pred.juego) ? pred : undefined} abrirEnResumen={ultimaSirve || predSirve}
+          modoFisico={modoFisico} modoTablero={modoTablero} local={salaLocal}
           predeterminada={esAdmin ? { actual: pred ?? null, guardando: guardandoPred, alGuardar: c => void guardarPred(c), alQuitar: () => void guardarPred(null) } : undefined} iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alEntregarCopas={() => void copas()} alFondo={setFondoEsc} />
         : <Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «Iniciar», empieza la partida."><Boton color="amarillo" texto="Volver a la sala" icono="back" onClick={() => ir("sala", codigo)} /></Vacio>}
     </Marco>

@@ -70,6 +70,14 @@ export function rondasTablero(n: number, largo: OpcionesTablero["largo"]): numbe
   return largo === "corta" ? Math.round((normal * 2) / 3) : largo === "larga" ? Math.round(normal * 1.33) : normal;
 }
 
+/**
+ * Minutos que dura, para el configurador: por ronda, unos 45 s por turno y minuto y medio de minijuego.
+ * Con Normal da 54 min con 4, 60 con 6 y 60 con 8 (meta del diseño: 45–60).
+ */
+export function minutosTablero(n: number, largo: OpcionesTablero["largo"]): number {
+  return Math.round(rondasTablero(n, largo) * (n * 0.75 + 1.5));
+}
+
 export function crearTablero(ids: string[], op: OpcionesTablero, azar: Azar): EstadoTablero {
   const orden = azar.mezclar(ids);
   const jugadores = Object.fromEntries(orden.map(j => [j, { casilla: CASILLA_SALIDA, monedas: MONEDAS_INICIALES, coronas: 0, objetos: [], sociales: 0, ganadoMj: 0, ganadoTotal: 0 } as JugadorTablero]));

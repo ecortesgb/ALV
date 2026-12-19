@@ -47,6 +47,13 @@ PROPIAS.aldeanos = [
   { titulo: "Puntos", texto: "Votar por un asesino: +1. Asesino que no sale: +1. Al final: +3 a cada uno del pueblo si gana, o +5 a cada asesino.", icono: "⭐" },
 ];
 
+PROPIAS.tablero = [
+  { titulo: "Tira el dado", texto: "En tu turno tiras el dado en tu celular y tu figura avanza por la ciudad. En los cruces eliges camino.", icono: "🎲" },
+  { titulo: "Las casillas", texto: "Azul: +3 monedas. Roja: −3. Evento: algo pasa en la ciudad. Social: una verdad o un reto; si lo cumples, +5. Duelo: retas a alguien. Si una carta pide tomar, es lo que tú elijas, y tomar no da monedas.", icono: "🏙️" },
+  { titulo: "La corona", texto: "La corona está en un puesto de la ciudad y cuesta 20 monedas. Cuando alguien la compra, se cambia de lugar. En la tienda hay Dado doble, Intercambio y Comodín ALV.", icono: "👑" },
+  { titulo: "El minijuego", texto: "Al cerrar cada ronda se juega un minijuego: 1.º +10 monedas, 2.º +6, 3.º +4, los demás +2.", icono: "🎮" },
+];
+
 const GANA: Record<Modalidad, string> = {
   individual: "Gana la persona con más puntos.",
   parejas: "Los puntos se suman por pareja. Gana la pareja con más puntos.",
@@ -118,6 +125,11 @@ export function tarjetasCarga(o: { juegoId: string; modalidad?: Modalidad; herra
   if (PROPIAS[j.id] && j.id === "verdad-reto") {
     const propias = PROPIAS[j.id]!.map((l, i, xs) => ({ ...l, grupo: "juego" as const, imagen: ARTE_JUEGOS[j.id], ...(i === xs.length - 1 ? { consejo: mod === "individual" ? r.gana : ganaGrupo(mod, j.motor ?? "") } : {}) }));
     return [...propias, ...tarjetasInicio({ ...o, explicar: false })];
+  }
+  // ALV Tablero: dado, casillas, corona y minijuego; la última dice cómo se gana (solo individual).
+  if (j.id === "tablero") {
+    const ts = PROPIAS.tablero!.map((l, i, xs) => ({ ...l, grupo: "juego" as const, imagen: ARTE_JUEGOS[j.id], ...(i === xs.length - 1 ? { consejo: r.gana } : {}) }));
+    return [...ts, ...tarjetasInicio({ ...o, explicar: false })];
   }
   // Juegos de risa de ALV FÍSICO: sus pasos, material, puntos y castigo, no el texto genérico del motor físico (Elías, 29 nov).
   const risa = laminasRisa(j.id);

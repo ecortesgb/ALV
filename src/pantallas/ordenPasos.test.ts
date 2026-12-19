@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { EJES_INICIALES, candadoEscenario, mismaPartida, ordenPasos } from "./ConfigurarPartida";
 import { resumenPapeles } from "../juegos/aldeanos/OpcionesAldeanos";
+import { ejesDeJuego } from "./Intensidad";
 import { ESCENARIOS, JUEGOS } from "../content/catalogo";
 import { MODALIDADES_JUEGO } from "../content/configurar";
 
@@ -22,6 +23,12 @@ describe("orden de pasos del configurador", () => {
 
   it("El impostor: sus opciones en «Modo de juego» y sin escenario", () => {
     expect(ordenPasos("impostor", false)).toEqual(["juego", "tipo", "opciones", "intensidad", "resumen"]);
+  });
+
+  it("ALV Tablero: sus opciones; Temperatura, Voltaje y lugar solo con lo social", () => {
+    expect(ordenPasos("tablero", false)).toEqual(["juego", "tipo", "intensidad", "escenario", "resumen"]);
+    expect(ordenPasos("tablero", false, false)).toEqual(["juego", "tipo", "resumen"]);
+    expect(ejesDeJuego("tablero")).toEqual(["temperatura", "voltaje"]);
   });
 
   it("Aldeanos: como El impostor, sus opciones en «Modo de juego» y sin escenario", () => {

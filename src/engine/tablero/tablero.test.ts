@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crearAzar } from "../azar";
 import { MAPA_CIUDAD } from "./mapa";
-import { MONEDAS_INICIALES, PRECIOS, PRECIO_CORONA, aplicarJugada, crearTablero, rondasTablero, validaJugada, type EstadoTablero, type OpcionesTablero } from "./tablero";
+import { MONEDAS_INICIALES, PRECIOS, PRECIO_CORONA, aplicarJugada, crearTablero, minutosTablero, rondasTablero, validaJugada, type EstadoTablero, type OpcionesTablero } from "./tablero";
 
 const OP: OpcionesTablero = { largo: "normal", social: true, minijuegos: ["bala", "desenfunda"] };
 const nuevo = (n = 3, semilla = 7) => crearTablero(Array.from({ length: n }, (_, i) => `j${i + 1}`), OP, crearAzar(semilla));
@@ -192,5 +192,19 @@ describe("tablero: turnos", () => {
     t = { ...t, jugadores: { ...t.jugadores, [b]: { ...t.jugadores[b]!, fuera: true } } };
     t = aplicarJugada(t, a, { que: "tirar" }, dadoFijo(3));
     expect(enTurno(t)).toBe(c);
+  });
+});
+
+describe("tablero: tiempo estimado", () => {
+  it("Normal dura entre 45 y 60 minutos con 4, 6 y 8 jugadores", () => {
+    for (const n of [4, 6, 8]) {
+      const m = minutosTablero(n, "normal");
+      expect(m, `${n} jugadores`).toBeGreaterThanOrEqual(45);
+      expect(m, `${n} jugadores`).toBeLessThanOrEqual(60);
+    }
+  });
+  it("Corta dura menos que Normal y Larga más", () => {
+    for (const n of [2, 5, 8]) expect(minutosTablero(n, "corta")).toBeLessThan(minutosTablero(n, "normal"));
+    for (const n of [2, 5, 8]) expect(minutosTablero(n, "larga")).toBeGreaterThan(minutosTablero(n, "normal"));
   });
 });

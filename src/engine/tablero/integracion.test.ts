@@ -1,6 +1,7 @@
 // ALV Tablero conectado al motor de ALV: arranque, jugadas como «contestar», controles del anfitrión como filas
 // `control` con `que: "tablero-…"`, falsos y reconstrucción desde las filas.
 import { describe, expect, it } from "vitest";
+import { calcularCopas, esResultado, type ResultadoJuego } from "../copas";
 import { CONTENIDO } from "../../content";
 import { JUEGOS } from "../../content/catalogo";
 import { MODALIDADES_JUEGO } from "../../content/configurar";
@@ -77,6 +78,15 @@ describe("ALV Tablero en el motor de ALV", () => {
     const fin = juega(e, { tipo: "siguiente" } as never);
     expect(fin.fase).toBe("terminada");
     expect(resultados(fin)).toHaveLength(4);
+  });
+
+  it("cuenta para las copas de la noche con sus coronas", () => {
+    const { e } = jugarToda(nueva(3, 31), 3);
+    const fin = juega(e, { tipo: "siguiente" } as never);
+    const v = vistaPublica(fin);
+    expect(esResultado(v)).toBe(true);
+    const c = calcularCopas([v as unknown as ResultadoJuego]);
+    for (const j of fin.cfg.jugadores) expect(c.totales[j.id]).toBe(fin.tablero!.jugadores[j.id]!.coronas);
   });
 
   it("terminar antes deja la partida terminada sin premios sorpresa", () => {

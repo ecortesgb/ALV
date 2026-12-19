@@ -24,6 +24,17 @@ describe("pantalla de carga", () => {
     }
     expect(tarjetasCarga({ juegoId: "no-te-rias" })[1]!.texto).toMatch(/remate/);
   });
+  it("ALV Tablero tiene su pantalla de carga propia: dado, casillas, minijuego y coronas", () => {
+    const t = tarjetasCarga({ juegoId: "tablero" });
+    const texto = t.map(x => x.texto).join(" ");
+    expect(t[0]!.titulo).not.toBe("Cómo se juega");
+    expect(texto).toMatch(/dado/);
+    expect(texto).toMatch(/minijuego/);
+    expect(texto).toMatch(/corona/);
+    expect(texto).toMatch(/lo que (tú )?elijas/);
+    expect(t[t.length - 1]!.consejo).toMatch(/corona/);
+  });
+
   it("por equipos, el consejo dice cómo se suma", () => {
     expect(tarjetasCarga({ juegoId: "mas-probable", modalidad: "equipos" })[0]!.consejo).toMatch(/equipo/);
   });
