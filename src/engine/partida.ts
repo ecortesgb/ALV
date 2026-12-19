@@ -8,6 +8,8 @@ import { CARTAS_PODER, DADOS, TEMAS_TRIVIA } from "../content/catalogo";
 import { RISA, castigoRisa, contactoRisa, type JuegoRisa } from "../content/risa";
 import { CON_OBJETIVO, esComodinPartida, type Suerte } from "../content/comodinesPartida";
 import { aldeanos } from "./aldeanos";
+import { GENERICAS_TABLERO, aplicarTablero, crearTableroPartida, lugaresTablero, mecanicaTablero } from "./tablero/enPartida";
+import type { ControlTablero, EstadoTablero } from "./tablero/tablero";
 import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, sinTrampa, trampaContra } from "./comodines";
 export { objetivoComodin, admitePareja, castigoDe, segundosTurno, comodinesUsables, objetivosComodin } from "./comodines";
 import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, OpcionesTrivia, TemaImpostor } from "./types";
@@ -52,6 +54,8 @@ export interface EstadoPartida {
   efectos?: EfectosRonda;
   /** El anfitrión detuvo la partida: nadie puede contestar hasta reanudar. */
   pausada?: boolean;
+  /** ALV Tablero: el estado del tablero (todo público). Solo en partidas de motor `tablero`. */
+  tablero?: EstadoTablero;
   /** El impostor: la pista que cada quien dijo en la ronda (pública, máximo 40 letras). */
   pistas?: Record<string, string>;
   /** XP por reto en vivo que dio quien tiene el control (la acredita el servidor al dársela). */
@@ -175,6 +179,8 @@ export type Accion =
   | { id: string; tipo: "comenzar" }
   /** Papeles: un jugador ya vio su papel («Ya lo vi»). */
   | { id: string; tipo: "visto"; jugador: string }
+  /** ALV Tablero: lo que decide el anfitrión (fila `control` con `que: "tablero-…"`). */
+  | { id: string; tipo: "tablero"; que: ControlTablero; datos: Record<string, unknown> }
   /** Papeles: el anfitrión abre la discusión (empieza la vuelta de palabras). */
   | { id: string; tipo: "discutir" };
 
@@ -1238,12 +1244,12 @@ const verdadera: Mecanica = {
   },
 };
 
-const MECANICAS: Record<Exclude<Motor, "aldeanos">, Mecanica> = {
+const MECANICAS: Record<Exclude<Motor, "aldeanos" | "tablero">, Mecanica> = {
   "turnos-cartas": turnosCartas, votacion, "rol-secreto": rolSecretoClasico, pareja,
   botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico, trivia, verdadera, mejor,
 };
 /** La mecánica que corre esta partida (El impostor tiene dos: clásico y con eliminación). */
-export const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
+export const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "tablero" ? mecanicaTablero : e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
 
 /** Quién debe contestar en la ronda actual. */
 export const quienesContestan = (e: EstadoPartida): string[] => mecanica(e).quienes(e);
@@ -1281,6 +1287,8 @@ export function crearPartida(juego: DefinicionJuego, cfg: Configuracion, semilla
   if (cfg.impostor?.papeles && juego.motor === "rol-secreto") return { ...prepararRonda(base, contenido), naveEtapa: "papeles", vistos: [], palabrasVueltas: {} };
   // Aldeanos: igual, papeles repartidos; al salir de ahí empieza la primera noche.
   if (juego.motor === "aldeanos") return { ...prepararRonda(base, contenido), naveEtapa: "papeles", vistos: [], eliminados: [] };
+  // ALV Tablero: sin cartas por ronda; el tablero lleva su propio estado.
+  if (juego.motor === "tablero") { const tablero = crearTableroPartida(cfg, semilla); return { ...base, tablero, turnoDe: tablero.orden[tablero.turno], totalRondas: tablero.totalRondas }; }
   return anotarCarta(undefined, prepararRonda(base, contenido));
 }
 
@@ -1306,6 +1314,12 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
   const m = mecanica(e);
   const visto = [...e.accionesVistas, a.id];
   const sube = (n: EstadoPartida): EstadoPartida => anotarCarta(e, { ...n, version: e.version + 1, accionesVistas: visto });
+  // ALV Tablero: sus jugadas y controles van por su propio motor; de las generales solo valen terminar, pausar, comenzar y pasar el control.
+  if (e.motor === "tablero") {
+    const n = aplicarTablero(e, a as never, contenido);
+    if (n !== null) return n === e ? e : sube(n);
+    if (!GENERICAS_TABLERO.has(a.tipo)) return e;
+  }
   // Papeles: solo pasan sus propias acciones y las del anfitrión que no tocan la ronda.
   if (e.naveEtapa && !(e.naveEtapa === "discusion" ? EN_DISCUSION : EN_PAPELES).has(a.tipo)) return e;
 
@@ -1474,6 +1488,8 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       if (e.naveEtapa !== "papeles") return e;
       return sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "discusion") });
     }
+    case "tablero": // solo existe en partidas de tablero (arriba)
+      return e;
     case "comenzar":
       return !e.cfg.explicar || e.comenzada ? e : sube({ ...e, comenzada: true, bitacora: registrar(e, "comenzada") });
     case "pasar-control": {
@@ -1554,6 +1570,15 @@ export function resultados(e: EstadoPartida) {
   let lugar = 0, previo: number | null = null;
   // Yo nunca no tiene podio (Elías, 27 nov): todos quedan en el último lugar, así nadie recibe el extra de 1.º a 3.º.
   const sinPodio = e.motor === "confesion";
+  // ALV Tablero: lugar por coronas y luego monedas; rondas jugadas y sociales cumplidas para la XP.
+  if (e.motor === "tablero") {
+    const lug = new Map(lugaresTablero(e).map(x => [x.jugador, x.lugar] as const));
+    const rondas = Math.max(0, Math.min(e.totalRondas, (e.tablero?.pagadas.length ?? 0)));
+    return [...e.cfg.jugadores].sort((x, y) => (lug.get(x.id) ?? 99) - (lug.get(y.id) ?? 99)).map(j => {
+      const l = lug.get(j.id) ?? e.cfg.jugadores.length, retos = e.retos[j.id] ?? 0;
+      return { jugador: j.id, nombre: j.nombre, puntos: e.puntos[j.id] ?? 0, lugar: l, xp: xpDePartida({ rondas, retosCumplidos: retos, lugar: l }, e.cfg.jugadores.length), rondas, retos };
+    });
+  }
   return orden.map((j, i) => {
     const p = e.puntos[j.id] ?? 0;
     const v = valor(j.id);

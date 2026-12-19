@@ -10,6 +10,8 @@ import { adultoPorEjes } from "./filtros";
 import { limpiarSalieron } from "./yaSalieron";
 import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
 import type { Configuracion, EjesPartida, Jugador, NivelEje, OpcionesPartida } from "./types";
+import { CONTROLES_TABLERO, limpiarOpcionesTablero, rondasDeTablero } from "./tablero/enPartida";
+import type { ControlTablero } from "./tablero/tablero";
 import { vistaJugador, vistaPublica } from "./vistas";
 
 /** Misma forma que la fila de `servicios/enlace.ts` (se repite aquí para no depender de servicios). */
@@ -164,6 +166,11 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     // Se juega hasta atrapar a los impostores: una vuelta por jugador alcanza (cada vuelta sale uno, salvo empate).
     return { semilla, juego, rondas: Math.max(3, miembros.length), cfg };
   }
+  if (def.motor === "tablero") {
+    // ALV Tablero: individual; las rondas salen del número de jugadores y del largo elegido.
+    cfg.tablero = limpiarOpcionesTablero(op.tablero);
+    return { semilla, juego, rondas: rondasDeTablero(grupos.jugadores.length, cfg.tablero), cfg };
+  }
   if (def.motor === "aldeanos") {
     // Opciones validadas: lo que llega del navegador no es confiable. Cada ronda es una noche, un día o un disparo.
     const a = op.aldeanos && typeof op.aldeanos === "object" ? op.aldeanos : {};
@@ -207,6 +214,11 @@ export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
   if (CONTROL_SIMPLE.has(que)) return { id, tipo: que } as Accion;
   if (que === "xp-reto" && typeof d.jugador === "string" && typeof d.xp === "number") return { id, tipo: "xp-reto", jugador: d.jugador, xp: d.xp };
   if (que === "pasar-control" && typeof d.jugador === "string") return { id, tipo: "pasar-control", jugador: d.jugador };
+  // ALV Tablero: lo que decide el anfitrión (podio del minijuego, «Lo cumplió», «Tirar por él», alguien salió…).
+  if (que.startsWith("tablero-") && (CONTROLES_TABLERO as string[]).includes(que.slice(8))) {
+    const { que: _q, ...datos } = d;
+    return { id, tipo: "tablero", que: que.slice(8) as ControlTablero, datos };
+  }
   return null;
 }
 

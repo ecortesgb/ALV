@@ -47,6 +47,7 @@ export function instruccion(v: Publico): string {
     case "competencia": return "Compitan. El anfitrión marca quién ganó";
     // Aldeanos todavía no tiene pantallas propias: texto neutro.
     case "aldeanos": return "Aldeanos: sigan las instrucciones de su celular";
+    case "tablero": return `Le toca a ${turno}`;
     case "fisico": {
       const r = RISA[v.juegoId];
       if (!r) return "Hagan el reto en persona. El administrador da los puntos";
@@ -132,6 +133,7 @@ export function desenlace(v: Publico): { titular: string; detalle?: string } {
       if (Array.isArray(r.empate)) return { titular: "¡Empate!", detalle: `${lista((r.empate as string[]).map(j => nombreDe(v, j)))}: +1 a cada quien` };
       return { titular: `¡Ganó ${nombreDe(v, r.ganador as string)}!`, detalle: "+3 puntos" };
     case "aldeanos": return { titular: "Ronda terminada" };
+    case "tablero": return { titular: "Ronda terminada" };
     case "fisico": {
       const txt = resumenDeltas(v, r.deltas as Record<string, number> | undefined);
       // Juegos de risa: lo que estaba tapado (o la respuesta) sale al terminar la ronda.

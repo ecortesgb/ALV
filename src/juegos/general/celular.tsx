@@ -302,6 +302,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
     case "verdadera": // igual (CelularVerdadera)
     case "mejor": // igual (CelularMejor)
     case "aldeanos": // todavía sin pantalla propia
+    case "tablero": // pantalla propia en la tarea 9 del plan
       cuerpo = <></>;
       break;
   }

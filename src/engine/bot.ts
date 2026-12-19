@@ -4,6 +4,7 @@
 import { CONTENIDO } from "../content";
 import type { Azar } from "./azar";
 import { etapaAldeanos } from "./aldeanos";
+import { respuestaTablero } from "./tablero/enPartida";
 import {
   aplicar, conEliminacion, conVerdadReto, etapaImpostor, etapaPareja, etapaVR, quienesContestan, seleccionVR, vivos,
   SALTAR_VOTO, type AccionSinId, type EstadoPartida,
@@ -49,6 +50,7 @@ function votoDeEmpate(e: EstadoPartida, j: string, bots: string[] = []): string 
 
 /** Lo que contesta el falso `j`, según el juego y la etapa (o nada, si no le toca). */
 export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: OpcionesBot = {}): AccionSinId | null {
+  if (e.motor === "tablero") return respuestaTablero(e, j, az);
   const js = e.cfg.jugadores.map(x => x.id), otros = js.filter(x => x !== j);
   if (conVerdadReto(e)) {
     const s = seleccionVR(e), et = etapaVR(e);

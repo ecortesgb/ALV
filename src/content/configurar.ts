@@ -56,6 +56,7 @@ export const MODALIDADES_JUEGO: Record<string, Modalidad[]> = {
   "mejor-respuesta": TODAS,
   impostor: ["individual"],
   aldeanos: ["individual"],
+  tablero: ["individual"],
   "verdad-reto": ["individual"],
   conoces: ["parejas"],
   "dados-hot": ["parejas"],

@@ -85,6 +85,11 @@ export const REGLAS: Record<Motor, Reglas> = {
     puntos: ["Votar por un asesino: +1", "Asesino que no sale en la votación: +1", "Al final: +3 a cada uno del pueblo si lo atrapa, o +5 a cada asesino si gana", "El más votado sale. Con empate se vota otra vez solo entre los empatados; si vuelve a empatar, o si gana «Nadie», nadie sale"],
     gana: "El pueblo gana si no queda ningún asesino. Los asesinos ganan si igualan al resto.",
   },
+  tablero: {
+    objetivo: "Cada quien tira el dado y avanza por la ciudad. Junta monedas y compra coronas en el puesto de la corona. Al cerrar cada ronda se juega un minijuego.",
+    puntos: ["Casilla azul: +3 monedas · roja: −3", "Casilla social cumplida: +5", "Minijuego: 1.º +10, 2.º +6, 3.º +4, los demás +2", "Corona: 20 monedas"],
+    gana: "Quien tenga más coronas al final; si empatan, quien tenga más monedas. Al final hay 2 premios sorpresa de una corona.",
+  },
 };
 
 /** Reglas propias de un juego cuando no son las de su mecánica (Mímica y Descríbelo comparten mecánica con Lista relámpago). */

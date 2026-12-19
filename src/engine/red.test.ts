@@ -8,7 +8,8 @@ import { vistaPublica } from "./vistas";
 import type { Configuracion, DefinicionJuego, Intensidad } from "./types";
 
 // Aldeanos pide 5 jugadores y papeles en la mesa: tiene su propia prueba (aldeanos.test.ts).
-const JUGABLES = JUEGOS.filter(j => j.motor && j.id !== "aldeanos");
+// ALV Tablero no tiene rondas reveladas: su partida entera con falsos está en tablero/integracion.test.ts.
+const JUGABLES = JUEGOS.filter(j => j.motor && j.id !== "aldeanos" && j.id !== "tablero");
 // 5: con menos rondas la partida no da XP (economia.ts, minRondasParaContar).
 const RONDAS = 5;
 

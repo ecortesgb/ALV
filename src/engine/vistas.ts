@@ -4,6 +4,7 @@
 import { risaDe, conEliminacion, conPapeles, enNave, type EtapaImpostor, conVerdadReto, etapaImpostor, etapaVR, seleccionVR, etapaPareja, parejasCompletas, parejasPorDecidir, porGrupos, puntosPorEquipo, quienesContestan, comodinesUsables, objetivosComodin, type EstadoPartida } from "./partida";
 import { conAldeanos, vistaAldeanos, type VistaAldeanos } from "./aldeanos";
 import type { EscenarioId, LugarId, Modalidad } from "./types";
+import type { EstadoTablero } from "./tablero/tablero";
 import { CON_OBJETIVO } from "../content/comodinesPartida";
 
 export interface VistaPublica {
@@ -70,6 +71,8 @@ export interface VistaPublica {
     votosEnVivo?: Record<string, string> };
   /** Aldeanos: cuántos asesinos y qué papeles hay (no quién), la etapa y las reglas. Nunca trae las respuestas de una noche ni de un disparo. */
   aldeanos?: VistaAldeanos;
+  /** ALV Tablero: todo el tablero es público (monedas, coronas, objetos, casillas). */
+  tablero?: EstadoTablero;
   /** El anfitrión pidió explicar las reglas («Cómo jugar») antes de la primera ronda. */
   explicar?: boolean;
   /** Segundos por turno, si el anfitrión eligió temporizador. */
@@ -144,6 +147,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     } } : {}),
     ...(porGrupos(e) ? { grupos: puntosPorEquipo(e).map(g => ({ ...g, nombre: e.cfg.equipos?.find(x => x.id === g.equipo)?.nombre ?? g.equipo, id: g.equipo })).map(({ equipo: _, ...g }) => g) } : {}),
     ...(conAldeanos(e) ? { aldeanos: vistaAldeanos(e) } : {}),
+    ...(e.tablero ? { tablero: e.tablero } : {}),
     ...(conEliminacion(e) ? { impostor: {
       // Cuántos impostores hay es público (lo eligió el anfitrión, ya ajustado al número de jugadores); quiénes, no.
       total: Object.values(e.privado).filter(p => (p as { rol?: string }).rol === "impostor").length,

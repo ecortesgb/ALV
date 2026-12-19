@@ -1,0 +1,131 @@
+// ALV Tablero conectado al motor de ALV: arranque, jugadas como «contestar», controles del anfitrión como filas
+// `control` con `que: "tablero-…"`, falsos y reconstrucción desde las filas.
+import { describe, expect, it } from "vitest";
+import { CONTENIDO } from "../../content";
+import { JUEGOS } from "../../content/catalogo";
+import { MODALIDADES_JUEGO } from "../../content/configurar";
+import { crearAzar } from "../azar";
+import { accionesBot } from "../bot";
+import { aAccion, armarArranque, reconstruir, type FilaAccion } from "../nucleo";
+import { aplicar, crearPartida, enCarga, resultados, type AccionSinId, type EstadoPartida } from "../partida";
+import { vistaPublica } from "../vistas";
+
+const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, nombre: `Persona ${i}` }));
+const def = JUEGOS.find(j => j.id === "tablero")!;
+let k = 0;
+const juega = (e: EstadoPartida, a: AccionSinId) => aplicar(e, { ...a, id: `ti-${++k}` } as never, CONTENIDO);
+const OP = { ejes: { temperatura: 2 as const, voltaje: 2 as const, drunk: true }, tablero: { largo: "corta" as const, social: true, minijuegos: ["bala", "martillazo"] } };
+
+function nueva(n: number, semilla: number, op: object = OP): EstadoPartida {
+  const a = armarArranque(gente(n), "tablero", 5, 2, semilla, op as never);
+  expect(a, `tablero con ${n}: no arranca`).not.toBeNull();
+  return { ...crearPartida(def, a!.cfg, a!.semilla, CONTENIDO, a!.rondas), control: "j0" };
+}
+
+/** Juega toda la partida: los falsos contestan y el anfitrión da por cumplidas las sociales y manda el podio del minijuego. */
+function jugarToda(e0: EstadoPartida, semilla: number) {
+  const az = crearAzar(semilla);
+  const todos = e0.cfg.jugadores.map(j => j.id);
+  let e = e0, pasos = 0;
+  while (e.fase !== "terminada") {
+    if (++pasos > 2000) throw new Error(`trabada en la ronda ${e.ronda}: ${JSON.stringify(e.tablero?.etapa)}`);
+    if (enCarga(e)) { e = juega(e, { tipo: "comenzar" }); continue; }
+    const t = e.tablero!, et = t.etapa;
+    expect(JSON.stringify(vistaPublica(e).tablero)).toBe(JSON.stringify(t));
+    if (et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente") { e = juega(e, { tipo: "tablero", que: "cumplio", datos: {} }); continue; }
+    if (et.e === "minijuego" && et.mini !== "reloj") {
+      const orden = az.mezclar(todos);
+      e = juega(e, { tipo: "tablero", que: "mj-podio", datos: { ronda: t.ronda, podio: orden.map((j, i) => ({ jugador: j, lugar: i + 1 })) } });
+      continue;
+    }
+    const acciones = accionesBot(e, todos, az);
+    expect(acciones.length, `nadie puede jugar: ${JSON.stringify(et)}`).toBeGreaterThan(0);
+    for (const a of acciones) e = juega(e, a);
+  }
+  return { e, pasos };
+}
+
+describe("ALV Tablero en el motor de ALV", () => {
+  it("está en el catálogo, de 2 a 8, individual", () => {
+    expect(def).toMatchObject({ motor: "tablero", minJugadores: 2, maxJugadores: 8 });
+    expect(MODALIDADES_JUEGO.tablero).toEqual(["individual"]);
+  });
+
+  for (const n of [2, 5, 8]) it(`una partida entera con ${n} falsos llega al final`, () => {
+    const { e, pasos } = jugarToda(nueva(n, 40 + n), n);
+    expect(pasos).toBeLessThan(2000);
+    expect(e.tablero!.etapa).toEqual({ e: "final" });
+    const r = resultados(e);
+    expect(r).toHaveLength(n);
+    // El lugar va por coronas y luego monedas.
+    const x = (id: string) => e.tablero!.jugadores[id]!;
+    for (let i = 1; i < r.length; i++) {
+      const a = x(r[i - 1]!.jugador), b = x(r[i]!.jugador);
+      expect(a.coronas > b.coronas || (a.coronas === b.coronas && a.monedas >= b.monedas)).toBe(true);
+    }
+    for (const y of r) expect(y.puntos).toBe(x(y.jugador).coronas);
+    expect(Object.keys(e.privado)).toEqual([]);
+  });
+
+  it("sin controles toca «Para el reloj» y los falsos lo juegan", () => {
+    const { e } = jugarToda(nueva(3, 9, { ...OP, tablero: { ...OP.tablero, sinControles: true } }), 3);
+    expect(e.fase).toBe("terminada");
+  });
+
+  it("la casilla social trae una carta del contenido con los filtros de la sala", () => {
+    let e = nueva(6, 77);
+    const todos = e.cfg.jugadores.map(j => j.id), az = crearAzar(2);
+    for (let i = 0; i < 400 && !(e.tablero!.etapa.e === "casilla" && e.tablero!.etapa.tipo === "social"); i++) {
+      if (enCarga(e)) { e = juega(e, { tipo: "comenzar" }); continue; }
+      const et = e.tablero!.etapa;
+      if (et.e === "minijuego") { e = juega(e, { tipo: "tablero", que: "mj-saltar", datos: { ronda: e.tablero!.ronda } }); continue; }
+      for (const a of accionesBot(e, todos, az)) e = juega(e, a);
+    }
+    const et = e.tablero!.etapa as { carta: string };
+    const c = CONTENIDO.cartas.find(x => x.id === et.carta)!;
+    expect(["verdad", "reto"]).toContain(c.mazo);
+    expect(e.carta?.id).toBe(c.id);
+    expect(c.nivel).toBeLessThanOrEqual(2);
+  });
+
+  it("una fila `tablero-…` solo cuenta si viene de quien controla", () => {
+    const f: FilaAccion = { id: "f1", jugador: "j3", tipo: "control", datos: { que: "tablero-mj-podio", ronda: 1, podio: [] }, creada: "" };
+    expect(aAccion(f, ["j0"])).toBeNull();
+    expect(aAccion({ ...f, jugador: "j0" }, ["j0"])).toMatchObject({ tipo: "tablero", que: "mj-podio", datos: { ronda: 1 } });
+    expect(aAccion({ ...f, jugador: "j0", datos: { que: "tablero-borrar-todo" } }, ["j0"])).toBeNull();
+  });
+
+  it("recargar a mitad de un turno deja la partida igual, sin volver a tirar", () => {
+    const a = armarArranque(gente(4), "tablero", 5, 2, 123, OP as never)!;
+    const filas: FilaAccion[] = [{ id: "a0", jugador: "j0", tipo: "control", datos: { que: "arranque", ...a }, creada: "" }];
+    let e = reconstruir(filas, "j0")!;
+    const az = crearAzar(5), todos = e.cfg.jugadores.map(j => j.id);
+    for (let i = 0; i < 6; i++) {
+      for (const acc of accionesBot(e, todos, az)) {
+        if (acc.tipo !== "contestar") continue;
+        filas.push({ id: `c${filas.length}`, jugador: acc.jugador, tipo: "contestar", datos: { valor: acc.valor }, creada: "" });
+      }
+      e = reconstruir(filas, "j0")!;
+    }
+    const otra = reconstruir(filas, "j0")!;
+    expect(otra.tablero).toEqual(e.tablero);
+    expect(otra.tablero!.dado).toEqual(e.tablero!.dado);
+  });
+
+  it("un podio repetido o de otra ronda no paga dos veces", () => {
+    let e = nueva(3, 5);
+    const todos = e.cfg.jugadores.map(j => j.id), az = crearAzar(3);
+    for (let i = 0; i < 300 && e.tablero!.etapa.e !== "minijuego"; i++) {
+      if (enCarga(e)) { e = juega(e, { tipo: "comenzar" }); continue; }
+      const et = e.tablero!.etapa;
+      if (et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente") { e = juega(e, { tipo: "tablero", que: "cumplio", datos: {} }); continue; }
+      for (const acc of accionesBot(e, todos, az)) e = juega(e, acc);
+    }
+    const podio = { ronda: 1, podio: [{ jugador: "j1", lugar: 1 }] };
+    const una = juega(e, { tipo: "tablero", que: "mj-podio", datos: podio });
+    const m = una.tablero!.jugadores.j1!.monedas;
+    const dos = juega(una, { tipo: "tablero", que: "mj-podio", datos: podio });
+    expect(dos.tablero!.jugadores.j1!.monedas).toBe(m);
+    expect(juega(e, { tipo: "tablero", que: "mj-podio", datos: { ...podio, ronda: 2 } }).tablero).toEqual(e.tablero);
+  });
+});

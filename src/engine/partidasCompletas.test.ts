@@ -17,7 +17,8 @@ import {
 import { vistaJugador, vistaPublica } from "./vistas";
 import type { EjesPartida, OpcionesPartida } from "./types";
 
-const ACTIVOS = Object.keys(MODALIDADES_JUEGO);
+// ALV Tablero no tiene rondas reveladas: su partida entera con falsos está en tablero/integracion.test.ts.
+const ACTIVOS = Object.keys(MODALIDADES_JUEGO).filter(j => j !== "tablero");
 const def = (id: string) => JUEGOS.find(j => j.id === id)!;
 const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, nombre: `Persona ${i}` }));
 
