@@ -1,4 +1,4 @@
--- 070 — Salas de hasta 16 jugadores (Elías, 18 dic 2026: «Sí, así»; para Aldeanos con 2 y 3 asesinos). SIN APLICAR: espera su «aplícala».
+-- 070 — Salas de hasta 16 jugadores (Elías, 18 dic 2026: «Sí, así»; para Aldeanos con 2 y 3 asesinos). APLICADA el 18 dic 2026 (Elías: «Sí, aplícala»).
 -- Cambia SOLO los topes de 8 a 16; nada más de cada función. Para no copiar a mano cuerpos largos, cada función se rehace
 -- desde su cuerpo vivo con reemplazos exactos, y solo si ese cuerpo es el esperado (md5 del 18 dic 2026: 062, 066 y 068).
 -- Si alguna ya cambió, la migración se detiene sin tocar nada. `create or replace` conserva dueño, permisos y SECURITY DEFINER.
