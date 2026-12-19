@@ -78,6 +78,14 @@ describe("casilla social", () => {
 });
 
 describe("duelo", () => {
+  it("si ya no queda nadie más en juego, el duelo no se queda esperando un rival", () => {
+    let t = nuevo(2);
+    const j = enTurno(t), otro = t.orden.find(x => x !== j)!;
+    t = { ...t, jugadores: { ...t.jugadores, [otro]: { ...t.jugadores[otro]!, fuera: true } } };
+    t = caer(t, 11);
+    expect(t.etapa).not.toMatchObject({ e: "casilla", tipo: "duelo" });
+  });
+
   it("elige rival, cada uno apuesta 5 y el más rápido se lleva el bote", () => {
     expect(tipo(11)).toBe("duelo");
     let t = caer(nuevo(), 11);

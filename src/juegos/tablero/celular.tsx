@@ -9,7 +9,7 @@ import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { EscenaCiudad } from "./escena";
-import { msDuelo, msReloj, nombreMini, textoEtapa } from "./logica";
+import { claveCelular, claveReaccion, msDuelo, msReloj, nombreMini, textoEtapa } from "./logica";
 import { FinTablero } from "./tv";
 import { IcoTb } from "./Icono";
 import "./tablero.css";
@@ -25,10 +25,10 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
   const [enviando, setEnviando] = useState(false);
   const [elegir, setElegir] = useState<null | "intercambio">(null);
   const et = t.etapa, mio = enTurno(t) === yo;
-  // Al cambiar de etapa se limpia lo que estaba a medias.
-  const clave = JSON.stringify(et) + t.turno + t.ronda;
+  // Al cambiar de etapa (o al pausar y seguir: el motor ignora lo que llega en pausa) se limpia lo que estaba a medias.
+  const clave = claveCelular(t, v.pausada);
   useEffect(() => { setEnviando(false); setElegir(null); }, [clave]);
-  const jugar = (valor: Record<string, unknown>) => { setEnviando(true); void mandar("contestar", { valor }).then(ok => { if (!ok) setEnviando(false); }); };
+  const jugar = (valor: Record<string, unknown>) => { setEnviando(true); return mandar("contestar", { valor }).then(ok => { if (!ok) setEnviando(false); return ok; }); };
   const otros = t.orden.filter(j => j !== yo && !t.jugadores[j]?.fuera);
   const persona = (id: string, onClick: () => void) => (
     <button key={id} type="button" className="tb-persona" onClick={onClick} disabled={enviando}>
@@ -41,6 +41,7 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
   let cuerpo: React.ReactNode;
   const { titulo, sub } = textoEtapa(t, nombre);
   if (!x) cuerpo = <p className="tb-nota">Estás viendo la partida.</p>;
+  else if (v.pausada) cuerpo = <p className="tb-nota">La partida está en pausa. Sigue cuando el anfitrión la reanude.</p>;
   else if (et.e === "tirar" && mio) {
     cuerpo = elegir === "intercambio" ? <>
       <p className="tb-nota">¿Con quién cambias de lugar antes de tirar?</p>
@@ -84,7 +85,7 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
   } else if (et.e === "casilla" && et.tipo === "duelo" && mio && !et.rival) {
     cuerpo = <><p className="tb-nota">¿A quién retas? Cada uno apuesta 5 monedas.</p><div className="tb-personas">{otros.map(o => persona(o, () => jugar({ que: "rival", a: o })))}</div></>;
   } else if (et.e === "casilla" && et.tipo === "duelo" && et.rival && (mio || et.rival === yo) && !(et.tiempos && yo in et.tiempos)) {
-    cuerpo = <Reaccion clave={clave} alTocar={ms => jugar({ que: "duelo", ms })} />;
+    cuerpo = <Reaccion clave={claveReaccion(t) + (v.pausada ? "p" : "")} alTocar={ms => jugar({ que: "duelo", ms })} />;
   } else if (et.e === "minijuego" && et.mini === "reloj" && !(et.tiempos && yo in et.tiempos)) {
     cuerpo = <ParaElReloj clave={clave} alParar={ms => jugar({ que: "reloj", ms })} />;
   } else if (et.e === "minijuego" && et.mini !== "reloj") {
@@ -110,7 +111,7 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
 }
 
 /** Duelo: espera el ¡YA! (de 1.5 a 4 s) y mide cuánto tardas en tocar. Tocar antes cuenta como el más lento. */
-function Reaccion({ clave, alTocar }: { clave: string; alTocar: (ms: number) => void }) {
+function Reaccion({ clave, alTocar }: { clave: string; alTocar: (ms: number) => Promise<boolean> }) {
   const [ya, setYa] = useState(false);
   const desde = useRef(0), listo = useRef(false);
   useEffect(() => {
@@ -118,12 +119,13 @@ function Reaccion({ clave, alTocar }: { clave: string; alTocar: (ms: number) => 
     const k = setTimeout(() => { desde.current = performance.now(); setYa(true); }, 1500 + Math.random() * 2500);
     return () => clearTimeout(k);
   }, [clave]);
-  const tocar = () => { if (listo.current) return; listo.current = true; alTocar(msDuelo(ya, performance.now() - desde.current)); };
+  // Si no se pudo mandar, el botón vuelve a servir (si no, el duelo esperaría para siempre).
+  const tocar = () => { if (listo.current) return; listo.current = true; void alTocar(msDuelo(ya, performance.now() - desde.current)).then(ok => { if (!ok) listo.current = false; }); };
   return <button type="button" className={"tb-btn grande tb-reaccion" + (ya ? " ya" : "")} onPointerDown={tocar}>{ya ? "¡YA!" : "Espera…"}</button>;
 }
 
 /** «Para el reloj»: el cronómetro se esconde al segundo; detenlo lo más cerca de 5 s. */
-function ParaElReloj({ clave, alParar }: { clave: string; alParar: (ms: number) => void }) {
+function ParaElReloj({ clave, alParar }: { clave: string; alParar: (ms: number) => unknown }) {
   const [desde, setDesde] = useState<number | null>(null);
   const [ahora, setAhora] = useState(0);
   useEffect(() => { setDesde(null); }, [clave]);

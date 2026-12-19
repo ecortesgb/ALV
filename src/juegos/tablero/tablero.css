@@ -72,3 +72,12 @@
 /* Íconos de Gemini (18 dic) junto al texto: del alto de la letra; «grande» en botones de la tienda y el título de la casilla. */
 .tb-ico { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.3em; object-fit: contain; }
 .tb-ico.grande { width: 2em; height: 2em; vertical-align: -.55em; margin-right: .2em; }
+
+/* Anfitrión: lugares del minijuego a mano y confirmar «Sacar de la partida». */
+.D .tb-manual { display: grid; gap: .5em; width: min(420px, calc(100% - 160px)); margin: 0 auto; padding: .7em; border-radius: 14px; background: rgba(12, 16, 40, .92); color: #fff; text-align: center; }
+.D .tb-manual-fila { display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; }
+.D .tb-manual-fila .pt-momento { width: auto; flex: 1; }
+.D .tb-manual-j { min-height: 44px; padding: .3em .8em; border-radius: 999px; border: 2px solid #fff3; background: #ffffff14; color: #fff; font: inherit; font-weight: 800; }
+.D .tb-manual-j.puesto { background: #f5c542; color: #1b1440; border-color: #f5c542; }
+.D .tb-manual-j span { margin-right: .3em; }
+@media (max-width: 600px) { .D .tb-manual { width: calc(100% - 168px); } }

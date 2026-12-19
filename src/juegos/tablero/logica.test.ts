@@ -101,3 +101,36 @@ describe("Celular: tiempos que el motor acepta", () => {
     expect(msReloj(5012.4)).toBe(5012);
   });
 });
+
+describe("Celular y anfitrión: que nada se quede trabado (revisión final)", () => {
+  it("el botón del duelo no se reinicia cuando el rival ya tocó (solo cambian los tiempos)", async () => {
+    const { claveReaccion } = await import("./logica");
+    const t: EstadoTablero = { ...base(), etapa: { e: "casilla", tipo: "duelo", rival: "b", tiempos: {} } };
+    const conTiempo: EstadoTablero = { ...t, etapa: { e: "casilla", tipo: "duelo", rival: "b", tiempos: { b: 312 } } };
+    expect(claveReaccion(conTiempo)).toBe(claveReaccion(t));
+    expect(claveReaccion({ ...t, ronda: t.ronda + 1 })).not.toBe(claveReaccion(t));
+  });
+
+  it("al pausar o seguir, el celular suelta los botones que esperaban respuesta", async () => {
+    const { claveCelular } = await import("./logica");
+    expect(claveCelular(base(), true)).not.toBe(claveCelular(base(), false));
+  });
+
+  it("a quién se espera: el del turno, quien debe aceptar un contacto o quien falta tocar en el duelo", async () => {
+    const { esperadoTablero } = await import("./logica");
+    expect(esperadoTablero(base())).toBe("a");
+    expect(esperadoTablero({ ...base(), etapa: { e: "casilla", tipo: "social", carta: "r1", consentimiento: "pendiente", receptor: "c" } })).toBe("c");
+    expect(esperadoTablero({ ...base(), etapa: { e: "casilla", tipo: "duelo", rival: "b", tiempos: { a: 400 } } })).toBe("b");
+    expect(esperadoTablero({ ...base(), etapa: { e: "minijuego", mini: "bala" } as EstadoTablero["etapa"] })).toBeNull();
+  });
+
+  it("lugares a mano: el orden en que se tocan es el podio, y el motor lo acepta", async () => {
+    const { podioManual } = await import("./logica");
+    const { controlTablero, terminarTurno } = await import("../../engine/tablero/tablero");
+    expect(podioManual(["c", "a"])).toEqual([{ jugador: "c", lugar: 1 }, { jugador: "a", lugar: 2 }]);
+    let t = base();
+    for (let k = 0; k < 10 && t.etapa.e !== "minijuego"; k++) t = terminarTurno(t, crearAzar(k));
+    const s = controlTablero(t, "mj-manual", { ronda: t.ronda, podio: podioManual(["c", "a"]) }, crearAzar(1));
+    expect(s.ronda).toBe(t.ronda + 1);
+  });
+});

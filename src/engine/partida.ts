@@ -1575,7 +1575,7 @@ export function resultados(e: EstadoPartida) {
     const lug = new Map(lugaresTablero(e).map(x => [x.jugador, x.lugar] as const));
     const rondas = Math.max(0, Math.min(e.totalRondas, (e.tablero?.pagadas.length ?? 0)));
     return [...e.cfg.jugadores].sort((x, y) => (lug.get(x.id) ?? 99) - (lug.get(y.id) ?? 99)).map(j => {
-      const l = lug.get(j.id) ?? e.cfg.jugadores.length, retos = e.retos[j.id] ?? 0;
+      const l = lug.get(j.id) ?? e.cfg.jugadores.length, retos = Math.min(e.retos[j.id] ?? 0, rondas); // tope de la 071
       return { jugador: j.id, nombre: j.nombre, puntos: e.puntos[j.id] ?? 0, lugar: l, xp: xpDePartida({ rondas, retosCumplidos: retos, lugar: l }, e.cfg.jugadores.length), rondas, retos };
     });
   }

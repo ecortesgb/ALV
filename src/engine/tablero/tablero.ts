@@ -184,7 +184,11 @@ function cerrarDuelo(t: EstadoTablero, azar: Azar): EstadoTablero {
 
 /** Cae en social, duelo o evento. */
 function resolverEspecial(t: EstadoTablero, j: string, tipo: TipoCasilla, azar: Azar, ctx: ContextoTablero): EstadoTablero {
-  if (tipo === "duelo") return { ...t, etapa: { e: "casilla", tipo: "duelo" } };
+  if (tipo === "duelo") {
+    // Sin nadie más en juego no hay contra quién: paga como azul y sigue (si no, el turno se quedaría esperando un rival).
+    if (!t.orden.some(x => x !== j && !t.jugadores[x]!.fuera)) return terminarTurno(sumar(t, j, AZUL), azar);
+    return { ...t, etapa: { e: "casilla", tipo: "duelo" } };
+  }
   if (tipo === "evento") {
     const ev = elegirEvento(azar);
     return terminarTurno({ ...ev.aplicar(t, j, azar), aviso: { tipo: "evento", id: ev.id, quien: j } }, azar);
@@ -309,7 +313,7 @@ function leerPodio(t: EstadoTablero, d: Record<string, unknown>): { jugador: str
     vistos.add(x.jugador);
     podio.push({ jugador: x.jugador, lugar: x.lugar });
   }
-  return podio;
+  return podio.length > 0 ? podio : null; // sin nadie de la partida no cierra la ronda: queda para ponerlo a mano o saltar
 }
 
 function controlCierre(t: EstadoTablero, que: ControlTablero, d: Record<string, unknown>, azar: Azar): EstadoTablero {

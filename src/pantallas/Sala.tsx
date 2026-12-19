@@ -435,7 +435,8 @@ export function Sala({ codigo }: { codigo: string }) {
               {sinConexion.length > 0 && <p>Su celular dejó de responder. Espera a que vuelva o sigue sin quien falta.</p>}
               <div className="pt-fila">
                 <button type="button" className="lb-sec" onClick={() => void control(pid, "esperar")}>Esperar al jugador</button>
-                <button type="button" className="lb-listo" onClick={() => void control(pid, "seguir-sin")}>Seguir sin él</button>
+                {/* En ALV Tablero «seguir sin él» es sacarlo de la partida (el motor ignora «seguir-sin»); conserva su lugar. */}
+                {(!v.tablero || sinConexion.length > 0) && <button type="button" className="lb-listo" onClick={() => { if (v.tablero) for (const j of sinConexion) void control(pid, "tablero-salio", { jugador: j }); else void control(pid, "seguir-sin"); }}>{v.tablero ? "Sacarlo de la partida" : "Seguir sin él"}</button>}
               </div>
             </div>
           )}

@@ -94,6 +94,12 @@ describe("ALV Tablero en el motor de ALV", () => {
     expect(r.some(y => y.retos > 0)).toBe(true);
   });
 
+  it("si se termina a media ronda, los retos nunca pasan de las rondas pagadas (si no, la nube tira la fila entera)", () => {
+    const e = nueva(3, 17);
+    const r = resultados({ ...e, retos: { j0: 2, j1: 1 } });
+    for (const y of r) expect(y.retos).toBeLessThanOrEqual(y.rondas);
+  });
+
   it("cuenta para las copas de la noche con sus coronas", () => {
     const { e } = jugarToda(nueva(3, 31), 3);
     const fin = juega(e, { tipo: "siguiente" } as never);

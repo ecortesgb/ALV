@@ -56,6 +56,13 @@ describe("cierre de ronda", () => {
     expect(otra).toBe(s);
   });
 
+  it("un podio vacío o sin nadie de la partida no cierra la ronda (se puede poner a mano o saltar)", () => {
+    const t = aMinijuego(nuevo(3));
+    expect(controlTablero(t, "mj-podio", { ronda: 1, podio: [] }, crearAzar(1))).toBe(t);
+    expect(controlTablero(t, "mj-podio", { ronda: 1, podio: [{ jugador: "intruso", lugar: 1 }, { jugador: "otro", lugar: 2 }] }, crearAzar(1))).toBe(t);
+    expect(controlTablero(t, "mj-manual", { ronda: 1, podio: [] }, crearAzar(1))).toBe(t);
+  });
+
   it("saltar el minijuego da 2 a todos; poner lugares a mano paga como el podio", () => {
     const t = con(aMinijuego(nuevo(3)), () => ({ monedas: 0 }));
     const s = controlTablero(t, "mj-saltar", { ronda: 1 }, crearAzar(1));

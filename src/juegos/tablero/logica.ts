@@ -71,3 +71,25 @@ export function tramoNuevo(visto: { tirada: number; pasos: number; envios: numbe
 export const msDuelo = (ya: boolean, transcurrido: number) => (ya ? Math.min(LENTO_MS, Math.round(transcurrido)) : 0);
 /** Lo mismo para «Para el reloj»: detenerlo muy tarde cuenta como el tope, nunca se rechaza. */
 export const msReloj = (transcurrido: number) => Math.min(RELOJ_MAX_MS, Math.round(transcurrido));
+
+/** Clave del celular: cambia al cambiar de etapa, turno, ronda o pausa (así se sueltan los botones que esperaban). */
+export const claveCelular = (t: EstadoTablero, pausada: boolean) => JSON.stringify(t.etapa) + t.turno + t.ronda + (pausada ? "p" : "");
+
+/** Clave del botón del duelo: sin los tiempos, para que el toque del rival no me reinicie el «¡YA!». */
+export function claveReaccion(t: EstadoTablero): string {
+  const e = t.etapa;
+  return `${t.ronda}:${t.turno}:${e.e === "casilla" ? e.rival ?? "" : ""}:${t.camino?.n ?? 0}`;
+}
+
+/** A quién espera la partida ahora (para «Sacar de la partida»); null si no espera a nadie en particular. */
+export function esperadoTablero(t: EstadoTablero): string | null {
+  const e = t.etapa;
+  if (e.e === "minijuego" || e.e === "final") return null;
+  const j = enTurno(t);
+  if (e.e === "casilla" && e.consentimiento === "pendiente" && e.receptor) return e.receptor;
+  if (e.e === "casilla" && e.tipo === "duelo" && e.rival) return [j, e.rival].find(x => e.tiempos?.[x] === undefined) ?? null;
+  return j;
+}
+
+/** Lugares puestos a mano: el orden en que el anfitrión toca a cada quien. */
+export const podioManual = (orden: string[]) => orden.map((jugador, i) => ({ jugador, lugar: i + 1 }));
