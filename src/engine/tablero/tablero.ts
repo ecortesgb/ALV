@@ -241,11 +241,119 @@ function porOmision(t: EstadoTablero, azar: Azar, ctx: ContextoTablero): EstadoT
   return s;
 }
 
-/** Jugadas, validación y controles del cierre de ronda (minijuego y «Para el reloj»): tarea 5. */
-function validaJugadaCierre(_t: EstadoTablero, _j: string, _x: Record<string, unknown>): boolean { return false; }
-function aplicarJugadaCierre(t: EstadoTablero, _j: string, _v: JugadaTablero, _azar: Azar): EstadoTablero { return t; }
-function controlCierre(t: EstadoTablero, _que: ControlTablero, _d: Record<string, unknown>, _azar: Azar): EstadoTablero { return t; }
-function cerrarRonda(t: EstadoTablero, _azar: Azar): EstadoTablero { return { ...t, etapa: { e: "minijuego", mini: "reloj" } }; }
+// ---------- Cierre de ronda: minijuego (o «Para el reloj») y final ----------
+
+/** Monedas por lugar en el minijuego: 1.º, 2.º, 3.º; los demás, PAGO_RESTO. */
+export const PAGO_MJ = [10, 6, 4] as const;
+export const PAGO_RESTO = 2, PAGO_SALTAR = 2;
+/** «Para el reloj»: parar el cronómetro lo más cerca posible de 5 s. */
+export const RELOJ_META_MS = 5000;
+const RELOJ_MAX_MS = 60_000;
+
+const activosDe = (t: EstadoTablero) => t.orden.filter(j => !t.jugadores[j]!.fuera);
+
+/** Minijuego para cerrar la ronda: de los permitidos, sin repetir hasta agotarlos. */
+export function elegirMinijuego(t: EstadoTablero, permitidos: IdMiniTablero[], azar: Azar): IdMiniTablero {
+  const quedan = permitidos.filter(m => !t.miniUsados.includes(m));
+  return azar.elegir(quedan.length ? quedan : permitidos);
+}
+
+function cerrarRonda(t: EstadoTablero, azar: Azar): EstadoTablero {
+  if (t.op.sinControles || t.op.minijuegos.length === 0) return { ...t, etapa: { e: "minijuego", mini: "reloj", tiempos: {} } };
+  const mini = elegirMinijuego(t, t.op.minijuegos, azar);
+  const usados = t.op.minijuegos.every(m => t.miniUsados.includes(m)) ? [] : t.miniUsados;
+  return { ...t, miniUsados: [...usados, mini], etapa: { e: "minijuego", mini } };
+}
+
+function validaJugadaCierre(t: EstadoTablero, jugador: string, x: Record<string, unknown>): boolean {
+  const e = t.etapa;
+  return x.que === "reloj" && e.e === "minijuego" && e.mini === "reloj" && !(e.tiempos && jugador in e.tiempos)
+    && typeof x.ms === "number" && Number.isFinite(x.ms) && x.ms >= 0 && x.ms <= RELOJ_MAX_MS;
+}
+
+function aplicarJugadaCierre(t: EstadoTablero, jugador: string, v: JugadaTablero, azar: Azar): EstadoTablero {
+  const e = t.etapa;
+  if (v.que !== "reloj" || e.e !== "minijuego") return t;
+  const tiempos = { ...(e.tiempos ?? {}), [jugador]: v.ms };
+  const s = { ...t, etapa: { ...e, tiempos } };
+  if (!activosDe(s).every(j => j in tiempos)) return s;
+  const lejos = (j: string) => Math.abs(tiempos[j]! - RELOJ_META_MS);
+  return pagarRonda(s, lugaresPor(activosDe(s), (a, b) => lejos(a) - lejos(b)), azar);
+}
+
+/** Lugares de competencia (1, 1, 3…) según una comparación. */
+function lugaresPor(ids: string[], cmp: (a: string, b: string) => number): { jugador: string; lugar: number }[] {
+  const orden = [...ids].sort(cmp);
+  return orden.map((j, i) => ({ jugador: j, lugar: orden.findIndex(x => cmp(x, j) === 0) + 1 || i + 1 }));
+}
+
+function leerPodio(t: EstadoTablero, d: Record<string, unknown>): { jugador: string; lugar: number }[] | null {
+  if (d.ronda !== t.ronda || !Array.isArray(d.podio)) return null;
+  const activos = activosDe(t), vistos = new Set<string>(), podio: { jugador: string; lugar: number }[] = [];
+  for (const p of d.podio.slice(0, 16)) {
+    const x = p as Record<string, unknown>;
+    if (!x || typeof x.jugador !== "string" || !activos.includes(x.jugador) || vistos.has(x.jugador)) continue;
+    if (typeof x.lugar !== "number" || !Number.isInteger(x.lugar) || x.lugar < 1 || x.lugar > activos.length) continue;
+    vistos.add(x.jugador);
+    podio.push({ jugador: x.jugador, lugar: x.lugar });
+  }
+  return podio;
+}
+
+function controlCierre(t: EstadoTablero, que: ControlTablero, d: Record<string, unknown>, azar: Azar): EstadoTablero {
+  const e = t.etapa;
+  if (e.e !== "minijuego" || t.pagadas.includes(t.ronda)) return t;
+  if (que === "mj-saltar") {
+    if (d.ronda !== t.ronda) return t;
+    return siguienteRonda(activosDe(t).reduce((s, j) => conJugador(sumar(s, j, PAGO_SALTAR), j, x => ({ ganadoMj: x.ganadoMj + PAGO_SALTAR })), t), azar);
+  }
+  if (que === "mj-podio" || que === "mj-manual") {
+    const podio = leerPodio(t, d);
+    return podio ? pagarRonda(t, podio, azar) : t;
+  }
+  return t;
+}
+
+/** Paga por lugar (los que no salen en el podio cobran lo de «los demás») y pasa a la siguiente ronda. */
+function pagarRonda(t: EstadoTablero, podio: { jugador: string; lugar: number }[], azar: Azar): EstadoTablero {
+  const lugar = new Map(podio.map(p => [p.jugador, p.lugar]));
+  const s = activosDe(t).reduce((x, j) => {
+    const l = lugar.get(j), pago = l !== undefined && l <= PAGO_MJ.length ? PAGO_MJ[l - 1]! : PAGO_RESTO;
+    return conJugador(sumar(x, j, pago), j, y => ({ ganadoMj: y.ganadoMj + pago }));
+  }, t);
+  return siguienteRonda(s, azar);
+}
+
+function siguienteRonda(t: EstadoTablero, _azar: Azar): EstadoTablero {
+  const pagadas = [...t.pagadas, t.ronda];
+  if (t.ronda >= t.totalRondas) {
+    const premios = premiosFinales(t);
+    let s: EstadoTablero = { ...t, pagadas, premios };
+    for (const j of [...premios.masMj, ...premios.masSociales]) s = conJugador(s, j, x => ({ coronas: x.coronas + 1 }));
+    return { ...s, etapa: { e: "final" } };
+  }
+  const activos = activosDe(t);
+  return { ...t, pagadas, ronda: t.ronda + 1, tiraron: [], turno: Math.max(0, t.orden.indexOf(activos[0] ?? t.orden[0]!)), etapa: { e: "tirar" } };
+}
+
+/** Los dos premios sorpresa: más ganado en minijuegos y más sociales cumplidas (sin lo social: más monedas juntadas). */
+export function premiosFinales(t: EstadoTablero): { masMj: string[]; masSociales: string[] } {
+  const activos = activosDe(t);
+  const mejores = (valor: (j: string) => number) => {
+    const max = Math.max(0, ...activos.map(valor));
+    return max > 0 ? activos.filter(j => valor(j) === max) : [];
+  };
+  return {
+    masMj: mejores(j => t.jugadores[j]!.ganadoMj),
+    masSociales: mejores(j => (t.op.social ? t.jugadores[j]!.sociales : t.jugadores[j]!.ganadoTotal)),
+  };
+}
+
+/** Orden final: más coronas; a igualdad, más monedas; si siguen iguales, comparten lugar. */
+export function ordenFinal(t: EstadoTablero): { jugador: string; lugar: number }[] {
+  const x = (j: string) => t.jugadores[j]!;
+  return lugaresPor(t.orden, (a, b) => x(b).coronas - x(a).coronas || x(b).monedas - x(a).monedas);
+}
 
 export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, azar: Azar, ctx: ContextoTablero = {}): EstadoTablero {
   if (!validaJugada(t, jugador, v)) return t;
