@@ -84,6 +84,7 @@ export function claveReaccion(t: EstadoTablero): string {
 /** A quién espera la partida ahora (para «Sacar de la partida»); null si no espera a nadie en particular. */
 export function esperadoTablero(t: EstadoTablero): string | null {
   const e = t.etapa;
+  if (e.e === "minijuego" && e.mini === "reloj") return t.orden.find(x => !t.jugadores[x]?.fuera && !(e.tiempos && x in e.tiempos)) ?? null;
   if (e.e === "minijuego" || e.e === "final") return null;
   const j = enTurno(t);
   if (e.e === "casilla" && e.consentimiento === "pendiente" && e.receptor) return e.receptor;

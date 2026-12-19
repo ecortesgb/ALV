@@ -43,8 +43,6 @@ export interface EstadoTablero {
   ronda: number;
   totalRondas: number;
   miniUsados: IdMiniTablero[];
-  /** Reloj lógico (ms) cuando empezó el turno actual: para «Tirar por él». */
-  desdeTurno: number;
   /** Cartas sociales ya salidas en la partida (no se repiten). */
   cartasUsadas: string[];
   /** Rondas cuyo minijuego ya se pagó (un podio repetido no paga dos veces). */
@@ -86,7 +84,7 @@ export function crearTablero(ids: string[], op: OpcionesTablero, azar: Azar): Es
   return {
     op, jugadores, orden, turno: 0, tiraron: [], etapa: { e: "tirar" },
     corona: azar.elegir(casillasPosiblesCorona(MAPA_CIUDAD, [CASILLA_SALIDA])),
-    ronda: 1, totalRondas: rondasTablero(ids.length, op.largo), miniUsados: [], desdeTurno: 0, cartasUsadas: [], pagadas: [],
+    ronda: 1, totalRondas: rondasTablero(ids.length, op.largo), miniUsados: [], cartasUsadas: [], pagadas: [],
   };
 }
 
@@ -123,7 +121,7 @@ export function validaJugada(t: EstadoTablero, jugador: string, v: unknown): v i
 
 export const SOCIAL_CUMPLIDA = 5;
 export const APUESTA_DUELO = 5;
-/** «Tirar por él»: el anfitrión puede jugar el turno de quien lleva este tiempo sin hacer nada (ms del reloj lógico). */
+/** «Tirar por él»: el anfitrión puede jugar el turno de quien lleva este tiempo sin hacer nada. La espera la cuenta su pantalla. */
 export const ESPERA_TIRAR_POR = 60_000;
 /** Un toque del duelo antes de esto es adelantarse: cuenta como el más lento. */
 const ADELANTADO_MS = 80;
@@ -132,8 +130,8 @@ export const LENTO_MS = 10_000;
 
 /** Carta social ya filtrada por lugar, Temperatura, Voltaje y Drunk (la arma el motor de ALV con `cartasPermitidas`). */
 export interface CartaSocial { id: string; contacto?: boolean; /** Carta de trago (Drunk). */ trago?: boolean; /** El texto nombra a alguien ({alguien} o {pareja}). */ nombra?: boolean }
-/** Lo que el motor de ALV pasa en cada jugada: la hora lógica y el montón social permitido. */
-export interface ContextoTablero { ahora?: number; sociales?: CartaSocial[] }
+/** Lo que el motor de ALV pasa en cada jugada: el montón social permitido. */
+export interface ContextoTablero { sociales?: CartaSocial[] }
 
 function validaJugadaCasilla(t: EstadoTablero, jugador: string, x: Record<string, unknown>): boolean {
   const e = t.etapa, mio = enTurno(t) === jugador, yo = t.jugadores[jugador]!;
@@ -239,7 +237,8 @@ export function controlTablero(t: EstadoTablero, que: ControlTablero, datos: Rec
       return terminarTurno(conJugador(sumar(t, j, SOCIAL_CUMPLIDA), j, x => ({ sociales: x.sociales + 1, ...(trago ? { tragos: (x.tragos ?? 0) + 1 } : {}) })), azar);
     }
     case "tirar-por": {
-      if ((ctx.ahora ?? 0) - t.desdeTurno < ESPERA_TIRAR_POR || e.e === "minijuego" || e.e === "final") return t;
+      // La espera de ESPERA_TIRAR_POR la cuenta la pantalla del anfitrión: reconstruir desde las filas no puede depender de la hora.
+      if (e.e === "minijuego" || e.e === "final") return t;
       return porOmision(t, azar, ctx);
     }
     case "salio": {
@@ -249,7 +248,9 @@ export function controlTablero(t: EstadoTablero, que: ControlTablero, datos: Rec
       if (e.e === "casilla" && e.tipo === "duelo" && e.rival === j) return cerrarDuelo({ ...s, etapa: { ...e, tiempos: { ...e.tiempos, [j]: LENTO_MS } } }, azar);
       if (e.e === "casilla" && e.receptor === j && e.consentimiento === "pendiente") return terminarTurno(s, azar);
       if (enTurno(s) === j && e.e !== "minijuego" && e.e !== "final") return terminarTurno({ ...s, tiraron: s.tiraron.filter(x => x !== j) }, azar);
-      if (s.orden.every(x => s.jugadores[x]!.fuera)) s = { ...s, etapa: { e: "final" } };
+      if (s.orden.every(x => s.jugadores[x]!.fuera)) return { ...s, etapa: { e: "final" } };
+      // «Para el reloj»: si los que quedan ya pararon, se paga la ronda.
+      if (e.e === "minijuego" && e.mini === "reloj" && !s.pagadas.includes(s.ronda)) return cerrarReloj(s, azar);
       return s;
     }
     default:
@@ -304,8 +305,14 @@ function validaJugadaCierre(t: EstadoTablero, jugador: string, x: Record<string,
 function aplicarJugadaCierre(t: EstadoTablero, jugador: string, v: JugadaTablero, azar: Azar): EstadoTablero {
   const e = t.etapa;
   if (v.que !== "reloj" || e.e !== "minijuego") return t;
-  const tiempos = { ...(e.tiempos ?? {}), [jugador]: v.ms };
-  const s = { ...t, etapa: { ...e, tiempos } };
+  return cerrarReloj({ ...t, etapa: { ...e, tiempos: { ...(e.tiempos ?? {}), [jugador]: v.ms } } }, azar);
+}
+
+/** «Para el reloj»: cuando todos los que siguen en juego pararon, paga por cercanía a 5 s. Si falta alguien, no cambia. */
+function cerrarReloj(s: EstadoTablero, azar: Azar): EstadoTablero {
+  const e = s.etapa;
+  if (e.e !== "minijuego" || e.mini !== "reloj") return s;
+  const tiempos = e.tiempos ?? {};
   if (!activosDe(s).every(j => j in tiempos)) return s;
   const lejos = (j: string) => Math.abs(tiempos[j]! - RELOJ_META_MS);
   return pagarRonda(s, lugaresPor(activosDe(s), (a, b) => lejos(a) - lejos(b)), azar);
@@ -409,6 +416,8 @@ export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, aza
         const ocupadas = Object.values(s.jugadores).map(x => x.casilla);
         s = { ...s, corona: azar.elegir(casillasPosiblesCorona(MAPA_CIUDAD, [...ocupadas, s.corona])) };
       }
+      // El puesto puede estar sobre una tienda: después de la corona también se ofrece la tienda.
+      if (tipoDe(s.jugadores[jugador]!.casilla) === "tienda" && puedeComprar(s.jugadores[jugador]!)) return { ...s, etapa: { e: "moviendo", quedan: e.quedan, pregunta: "tienda" } };
       return seguir(s, jugador, e.quedan, azar, ctx);
     }
     case "tienda": {
@@ -451,9 +460,12 @@ function avanzar(t: EstadoTablero, j: string, quedan: number, eleccion: 0 | 1 | 
 function pregunta(t: EstadoTablero, j: string): "corona" | "tienda" | null {
   const x = t.jugadores[j]!;
   if (x.casilla === t.corona && x.monedas >= PRECIO_CORONA) return "corona";
-  if (tipoDe(x.casilla) === "tienda" && x.objetos.length < MAX_OBJETOS && x.monedas >= Math.min(...Object.values(PRECIOS))) return "tienda";
+  if (tipoDe(x.casilla) === "tienda" && puedeComprar(x)) return "tienda";
   return null;
 }
+
+/** Con lugar en la mano y monedas para lo más barato de la tienda. */
+const puedeComprar = (x: JugadorTablero) => x.objetos.length < MAX_OBJETOS && x.monedas >= Math.min(...Object.values(PRECIOS));
 
 /** Resuelve la casilla donde terminó de mover. */
 function resolver(t: EstadoTablero, j: string, azar: Azar, ctx: ContextoTablero): EstadoTablero {

@@ -7,7 +7,7 @@ import { JUEGOS } from "../../content/catalogo";
 import { MODALIDADES_JUEGO } from "../../content/configurar";
 import { crearAzar } from "../azar";
 import { accionesBot } from "../bot";
-import { aAccion, armarArranque, reconstruir, type FilaAccion } from "../nucleo";
+import { aAccion, armarArranque, reconstruir, relojLogico, type FilaAccion } from "../nucleo";
 import { aplicar, crearPartida, enCarga, juegoParaGuardar, resultados, type AccionSinId, type EstadoPartida } from "../partida";
 import { vistaPublica } from "../vistas";
 
@@ -172,6 +172,50 @@ describe("ALV Tablero en el motor de ALV", () => {
     const otra = reconstruir(filas, "j0")!;
     expect(otra.tablero).toEqual(e.tablero);
     expect(otra.tablero!.dado).toEqual(e.tablero!.dado);
+  });
+
+  it("en el minijuego no se pide «revelar» automático (el tablero no revela rondas)", () => {
+    let e = nueva(3, 5);
+    const todos = e.cfg.jugadores.map(j => j.id), az = crearAzar(3);
+    for (let i = 0; i < 300 && e.tablero!.etapa.e !== "minijuego"; i++) {
+      if (enCarga(e)) { e = juega(e, { tipo: "comenzar" }); continue; }
+      const et = e.tablero!.etapa;
+      if (et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente") { e = juega(e, { tipo: "tablero", que: "cumplio", datos: {} }); continue; }
+      for (const a of accionesBot(e, todos, az)) e = juega(e, a);
+    }
+    expect(e.tablero!.etapa.e).toBe("minijuego");
+    expect(relojLogico(e).listos).toBe(false);
+  });
+
+  it("recargar desde las filas da lo mismo que jugar paso a paso, también con los controles del anfitrión", () => {
+    const a = armarArranque(gente(4), "tablero", 5, 2, 123, OP as never)!;
+    const filas: FilaAccion[] = [{ id: "a0", jugador: "j0", tipo: "control", datos: { que: "arranque", ...a }, creada: "" }];
+    let e = reconstruir(filas, "j0")!;
+    const az = crearAzar(5), todos = e.cfg.jugadores.map(j => j.id);
+    let controles = 0, recargas = 0;
+    const fila = (x: Omit<FilaAccion, "id" | "creada">) => { filas.push({ ...x, id: `f${filas.length}`, creada: "" } as FilaAccion); };
+    for (let i = 0; i < 120 && e.tablero!.ronda < 3; i++) {
+      if (enCarga(e)) { fila({ jugador: "j0", tipo: "control", datos: { que: "comenzar" } }); }
+      else {
+        const t = e.tablero!, et = t.etapa;
+        if (et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente") { fila({ jugador: "j0", tipo: "control", datos: { que: "tablero-cumplio" } }); controles++; }
+        else if (et.e === "minijuego") { fila({ jugador: "j0", tipo: "control", datos: { que: "tablero-mj-podio", ronda: t.ronda, podio: todos.map((j, k) => ({ jugador: j, lugar: k + 1 })) } }); controles++; }
+        else for (const acc of accionesBot(e, todos, az)) if (acc.tipo === "contestar") fila({ jugador: acc.jugador, tipo: "contestar", datos: { valor: acc.valor } });
+      }
+      // Paso a paso: el estado anterior más la última fila, con `aplicar`…
+      const ult = filas[filas.length - 1]!, acc = aAccion(ult, ["j0"]);
+      expect(acc, JSON.stringify(ult)).not.toBeNull();
+      const paso = aplicar(e, { ...acc!, id: ult.id } as never, CONTENIDO);
+      // …contra recargar: todas las filas desde el arranque, más una repetida (mismo id) que no debe contar dos veces.
+      const recargada = reconstruir([...filas, ult], "j0")!;
+      expect(recargada.tablero).toEqual(paso.tablero);
+      expect(recargada.version).toBe(paso.version);
+      recargas++;
+      e = paso;
+    }
+    expect(e.tablero!.ronda).toBeGreaterThanOrEqual(3); // pasó por minijuegos y siguió
+    expect(controles).toBeGreaterThan(0);
+    expect(recargas).toBeGreaterThan(10);
   });
 
   it("un podio repetido o de otra ronda no paga dos veces", () => {

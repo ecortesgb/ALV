@@ -269,7 +269,8 @@ export function paraPublicar(e: EstadoPartida, relojFin: number | null, esperaFi
 export function relojLogico(e: EstadoPartida) {
   const vp = vistaPublica(e);
   // Pareja: si alguna no se puso de acuerdo, se espera la decisión del anfitrión antes de revelar.
-  const listos = e.fase === "contestando" && !e.pausada && !e.naveEtapa && vp.esperados.every(j => vp.contestaron.includes(j)) && parejasPorDecidir(e).length === 0;
+  // El tablero no revela rondas (su cierre lo manda el anfitrión): sin «revelar» automático.
+  const listos = e.fase === "contestando" && !e.pausada && !e.naveEtapa && e.motor !== "tablero" && vp.esperados.every(j => vp.contestaron.includes(j)) && parejasPorDecidir(e).length === 0;
   const hayEspera = e.fase === "contestando" && !e.pausada && !listos && vp.contestaron.length > 0;
   return {
     claveReloj: `${e.ronda}-${e.cambios}`,

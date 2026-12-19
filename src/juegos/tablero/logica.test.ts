@@ -122,6 +122,8 @@ describe("Celular y anfitrión: que nada se quede trabado (revisión final)", ()
     expect(esperadoTablero({ ...base(), etapa: { e: "casilla", tipo: "social", carta: "r1", consentimiento: "pendiente", receptor: "c" } })).toBe("c");
     expect(esperadoTablero({ ...base(), etapa: { e: "casilla", tipo: "duelo", rival: "b", tiempos: { a: 400 } } })).toBe("b");
     expect(esperadoTablero({ ...base(), etapa: { e: "minijuego", mini: "bala" } as EstadoTablero["etapa"] })).toBeNull();
+    // «Para el reloj»: el primero que no ha parado (para poder sacarlo si se fue).
+    expect(esperadoTablero({ ...base(), etapa: { e: "minijuego", mini: "reloj", tiempos: { a: 4000 } } })).toBe("b");
   });
 
   it("lugares a mano: el orden en que se tocan es el podio, y el motor lo acepta", async () => {

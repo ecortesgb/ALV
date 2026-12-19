@@ -82,6 +82,16 @@ describe("cierre de ronda", () => {
     expect([b, c, a].map(j => t.jugadores[j]!.monedas)).toEqual([PAGO_MJ[0], PAGO_MJ[1], PAGO_MJ[2]]);
     expect(t.ronda).toBe(2);
   });
+
+  it("«Para el reloj»: si sale quien faltaba y los demás ya pararon, se paga la ronda", () => {
+    let t = con(aMinijuego(nuevo(3, { ...OP, sinControles: true })), () => ({ monedas: 0 }));
+    const [a, b, c] = t.orden as [string, string, string];
+    t = aplicarJugada(t, a, { que: "reloj", ms: RELOJ_META_MS + 300 }, crearAzar(1));
+    t = aplicarJugada(t, b, { que: "reloj", ms: RELOJ_META_MS - 100 }, crearAzar(1));
+    t = controlTablero(t, "salio", { jugador: c }, crearAzar(1));
+    expect(t.ronda).toBe(2);
+    expect([b, a].map(j => t.jugadores[j]!.monedas)).toEqual([PAGO_MJ[0], PAGO_MJ[1]]);
+  });
 });
 
 describe("final", () => {

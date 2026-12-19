@@ -80,7 +80,7 @@ export function aplicarTablero(e: EstadoPartida, a: { tipo: string; jugador?: st
   const t = e.tablero;
   if (t && a.tipo === "siguiente" && t.etapa.e === "final" && e.fase === "revelada") return alDia(e, t, c, true);
   if (!t || e.pausada || e.fase === "terminada" || (e.cfg.explicar && !e.comenzada)) return e;
-  const ctx: ContextoTablero = { sociales: sociales(e, c), ahora: Number.MAX_SAFE_INTEGER };
+  const ctx: ContextoTablero = { sociales: sociales(e, c) };
   let n = t;
   if (a.tipo === "contestar" && typeof a.jugador === "string") n = aplicarJugada(t, a.jugador, a.valor, azarDe(e), ctx);
   // «Tirar por él»: la espera de 60 s la cuenta la pantalla del anfitrión; el motor confía en su fila (solo él la manda).

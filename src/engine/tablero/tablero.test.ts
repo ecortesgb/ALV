@@ -102,6 +102,18 @@ describe("tablero: corona, tienda y desvíos", () => {
     expect(t.jugadores[j]).toMatchObject({ coronas: 0, monedas: 28, casilla: 22 });
   });
 
+  it("si el puesto de corona está en una tienda, después de la corona también pregunta la tienda", () => {
+    expect(tipo(23)).toBe("tienda");
+    let t = { ...preparar(nuevo(), 22, 30), corona: 23 };
+    const j = enTurno(t);
+    t = aplicarJugada(t, j, { que: "tirar" }, dadoFijo(1));
+    expect(t.etapa).toMatchObject({ e: "moviendo", pregunta: "corona" });
+    t = aplicarJugada(t, j, { que: "corona", si: false }, crearAzar(3));
+    expect(t.etapa).toMatchObject({ e: "moviendo", pregunta: "tienda", quedan: 0 });
+    t = aplicarJugada(t, j, { que: "tienda" }, crearAzar(3));
+    expect(enTurno(t)).not.toBe(j);
+  });
+
   it("en la tienda se compra un objeto, pero no con la mano llena ni sin monedas", () => {
     let t = preparar(nuevo(), 22, 20); // +1 = 23 tienda
     const j = enTurno(t);

@@ -68,7 +68,9 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
         <button type="button" className="pt-momento" disabled={manual.length === 0} onClick={() => void control(pid, "tablero-mj-manual", { ronda: t.ronda, podio: podioManual(manual) })}>Guardar lugares</button>
       </div>
     </div>}
-    {!sacar && tarde && et.e !== "minijuego" && <button type="button" className="pt-momento sec" onClick={() => void control(pid, "tablero-tirar-por")}>Jugar por {nombreJ(enTurno(t))}</button>}
+    {/* «Para el reloj»: si alguien no para, el anfitrión puede saltarlo (como los otros minijuegos) o sacar a quien se fue. */}
+    {!sacar && tarde && et.e === "minijuego" && et.mini === "reloj" && <button type="button" className="pt-momento sec" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: t.ronda })}>Saltar (+2 a todos)</button>}
+    {!sacar && tarde && et.e !== "minijuego" &&<button type="button" className="pt-momento sec" onClick={() => void control(pid, "tablero-tirar-por")}>Jugar por {nombreJ(enTurno(t))}</button>}
     {tarde && esperado && !sacar && <button type="button" className="pt-momento sec" onClick={() => setSacar(true)}>Sacar a {nombreJ(esperado)} de la partida</button>}
     {sacar && esperado && <div className="tb-manual" role="alertdialog" aria-label="Sacar de la partida">
       <b>¿Sacar a {nombreJ(esperado)}? Ya no juega sus turnos, pero conserva su lugar.</b>

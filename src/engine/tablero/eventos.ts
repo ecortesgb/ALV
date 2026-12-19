@@ -3,7 +3,7 @@
 
 import type { Azar } from "../azar";
 import { MAPA_CIUDAD, casillasPosiblesCorona } from "./mapa";
-import { conJugador, sumar, type EstadoTablero } from "./tablero";
+import { MAX_OBJETOS, conJugador, sumar, type EstadoTablero } from "./tablero";
 
 export interface EventoTablero { id: string; titulo: string; texto: string; peso: number; aplicar(t: EstadoTablero, quien: string, azar: Azar): EstadoTablero }
 
@@ -42,7 +42,7 @@ export const EVENTOS: EventoTablero[] = [
       return libres.length ? { ...t, corona: azar.elegir(libres) } : t;
     } },
   { id: "regalo", titulo: "Regalo sorpresa", texto: "Te encuentras un Comodín ALV (si tienes lugar en la mano).", peso: 1,
-    aplicar: (t, q) => (t.jugadores[q]!.objetos.length < 3 ? conJugador(t, q, x => ({ objetos: [...x.objetos, "comodin"] })) : sumar(t, q, 3)) },
+    aplicar: (t, q) => (t.jugadores[q]!.objetos.length < MAX_OBJETOS ? conJugador(t, q, x => ({ objetos: [...x.objetos, "comodin"] })) : sumar(t, q, 3)) },
   { id: "bache", titulo: "Bache", texto: "Se te cayeron 4 monedas en un bache.", peso: 1,
     aplicar: (t, q) => sumar(t, q, -4) },
 ];

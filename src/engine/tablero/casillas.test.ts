@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { crearAzar } from "../azar";
 import { EVENTOS } from "./eventos";
 import { MAPA_CIUDAD } from "./mapa";
-import { ESPERA_TIRAR_POR, SOCIAL_CUMPLIDA, aplicarJugada, retosParaXp, controlTablero, crearTablero, enTurno, type CartaSocial, type EstadoTablero, type OpcionesTablero } from "./tablero";
+import { SOCIAL_CUMPLIDA, aplicarJugada, retosParaXp, controlTablero, crearTablero, enTurno, type CartaSocial, type EstadoTablero, type OpcionesTablero } from "./tablero";
 
 const OP: OpcionesTablero = { largo: "normal", social: true, minijuegos: ["bala"] };
 const SOCIALES: CartaSocial[] = [{ id: "v1" }, { id: "v2" }, { id: "r1", contacto: true, nombra: true }, { id: "r2" }];
-const ctx = { sociales: SOCIALES, ahora: 0 };
+const ctx = { sociales: SOCIALES };
 const SIN_CONTACTO: CartaSocial[] = [{ id: "a" }, { id: "b" }, { id: "c" }, { id: "d" }, { id: "e" }];
-const ctxSin = { sociales: SIN_CONTACTO, ahora: 0 };
+const ctxSin = { sociales: SIN_CONTACTO };
 const nuevo = (n = 3, op = OP) => crearTablero(Array.from({ length: n }, (_, i) => `j${i + 1}`), op, crearAzar(5));
 const dadoFijo = (v: number) => ({ siguiente: () => 0.5, entero: (m: number) => (m === 6 ? v - 1 : 0), elegir: <T,>(l: readonly T[]) => l[0]!, mezclar: <T,>(l: readonly T[]) => [...l] });
 const tipo = (id: number) => MAPA_CIUDAD.find(c => c.id === id)!.tipo;
@@ -41,7 +41,7 @@ describe("casilla social", () => {
   });
 
   it("una carta de trago cumplida da sus monedas pero no cuenta como reto para la XP (tomar nunca da XP)", () => {
-    const ctxTrago = { sociales: [{ id: "t1", trago: true }], ahora: 0 };
+    const ctxTrago = { sociales: [{ id: "t1", trago: true }] };
     const t0 = nuevo(), j = enTurno(t0);
     let t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), ctxTrago);
     expect(t.etapa).toMatchObject({ e: "casilla", tipo: "social", carta: "t1" });
@@ -71,7 +71,7 @@ describe("casilla social", () => {
   });
 
   it("una carta de contacto espera el sí de quien lo recibe; «no» la cambia por una sin contacto", () => {
-    const solo = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "v1" }], ahora: 0 };
+    const solo = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "v1" }] };
     let t = aplicarJugada(en(nuevo(), 1), enTurno(nuevo()), { que: "tirar" }, { ...dadoFijo(1), elegir: <T,>(l: readonly T[]) => l[0]! }, solo);
     const e = t.etapa as { carta: string; consentimiento?: string; receptor?: string };
     expect(e).toMatchObject({ carta: "r1", consentimiento: "pendiente" });
@@ -89,7 +89,7 @@ describe("casilla social", () => {
   });
 
   it("si dicen que no y la carta nueva nombra a alguien, también trae a quién nombrar", () => {
-    const cs = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "n1", nombra: true }], ahora: 0 };
+    const cs = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "n1", nombra: true }] };
     const t = aplicarJugada(en(nuevo(), 1), enTurno(nuevo()), { que: "tirar" }, { ...dadoFijo(1), elegir: <T,>(l: readonly T[]) => l[0]! }, cs);
     const r = (t.etapa as { receptor?: string }).receptor!;
     const no = aplicarJugada(t, r, { que: "consiente", si: false }, crearAzar(1), cs);
@@ -98,7 +98,7 @@ describe("casilla social", () => {
   });
 
   it("contacto «con el grupo» (no nombra a nadie): el sí lo da quien está en turno, que es quien lo recibe", () => {
-    const grupo = { sociales: [{ id: "g1", contacto: true }], ahora: 0 };
+    const grupo = { sociales: [{ id: "g1", contacto: true }] };
     const t0 = nuevo(), j = enTurno(t0);
     const t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), grupo);
     expect(t.etapa).toMatchObject({ carta: "g1", consentimiento: "pendiente", receptor: j });
@@ -106,7 +106,7 @@ describe("casilla social", () => {
   });
 
   it("una carta sin contacto que nombra a alguien elige a otro jugador para el nombre, sin pedir permiso", () => {
-    const nombra = { sociales: [{ id: "n1", nombra: true }], ahora: 0 };
+    const nombra = { sociales: [{ id: "n1", nombra: true }] };
     const t0 = nuevo(), j = enTurno(t0);
     const t = aplicarJugada(en(t0, 1), j, { que: "tirar" }, dadoFijo(1), nombra);
     const e = t.etapa as { carta: string; consentimiento?: string; receptor?: string };
@@ -117,7 +117,7 @@ describe("casilla social", () => {
   });
 
   it("una carta de contacto con alguien, sin nadie más en juego, se cambia por una sin contacto (nunca sin consentimiento)", () => {
-    const solo = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "v1" }], ahora: 0 };
+    const solo = { sociales: [{ id: "r1", contacto: true, nombra: true }, { id: "v1" }] };
     let t0 = nuevo(2);
     const j = enTurno(t0), otro = t0.orden.find(x => x !== j)!;
     t0 = { ...t0, jugadores: { ...t0.jugadores, [otro]: { ...t0.jugadores[otro]!, fuera: true } } };
@@ -186,17 +186,16 @@ describe("eventos", () => {
 });
 
 describe("cuando alguien no responde o se va", () => {
-  it("«Tirar por él» solo después de la espera; resuelve con la opción por omisión", () => {
-    const t = { ...nuevo(), desdeTurno: 1000 };
+  it("«Tirar por él» resuelve con la opción por omisión (la espera de 60 s la cuenta la pantalla del anfitrión)", () => {
+    const t = nuevo();
     const j = enTurno(t);
-    expect(controlTablero(t, "tirar-por", {}, dadoFijo(1), { ...ctx, ahora: 1000 + ESPERA_TIRAR_POR - 1 })).toBe(t);
-    const s = controlTablero(t, "tirar-por", {}, dadoFijo(1), { ...ctx, ahora: 1000 + ESPERA_TIRAR_POR });
+    const s = controlTablero(t, "tirar-por", {}, dadoFijo(1), ctx);
     expect(enTurno(s)).not.toBe(j);
     // en una social, se salta sin monedas
-    const soc = { ...caer(nuevo(), 2), desdeTurno: 0 };
+    const soc = caer(nuevo(), 2);
     const k = enTurno(soc);
     const m = soc.jugadores[k]!.monedas;
-    const sal = controlTablero(soc, "tirar-por", {}, dadoFijo(1), { ...ctx, ahora: ESPERA_TIRAR_POR });
+    const sal = controlTablero(soc, "tirar-por", {}, dadoFijo(1), ctx);
     expect(sal.jugadores[k]!.monedas).toBe(m);
     expect(enTurno(sal)).not.toBe(k);
   });
