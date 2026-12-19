@@ -1,4 +1,5 @@
--- 071 — ALV Tablero da XP, monedas y resultados al terminar (diseño aprobado por Elías el 18 dic 2026). SIN APLICAR: espera su «sí».
+-- 071 — ALV Tablero da XP, monedas y resultados al terminar (diseño aprobado por Elías el 18 dic 2026). APLICADA el 18 dic 2026 (Elías: «Sí, aplícala»).
+-- Después de aplicarla, el md5 del cuerpo vivo es 1169bc1dd63b423750314ca5ae5e2589 (para la próxima migración que la rehaga).
 -- Cambia SOLO dos cosas de terminar_partida_sala, rehecha desde su cuerpo vivo con reemplazos exactos (como la 070), y solo si
 -- ese cuerpo es el esperado: el de la 066 con los topes de 16 de la 070 (md5 leído en producción el 18 dic 2026). Si cambió,
 -- se detiene sin tocar nada. `create or replace` conserva dueño, permisos y SECURITY DEFINER.
