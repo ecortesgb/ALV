@@ -8,7 +8,7 @@ import { MODALIDADES_JUEGO } from "../../content/configurar";
 import { crearAzar } from "../azar";
 import { accionesBot } from "../bot";
 import { aAccion, armarArranque, reconstruir, type FilaAccion } from "../nucleo";
-import { aplicar, crearPartida, enCarga, resultados, type AccionSinId, type EstadoPartida } from "../partida";
+import { aplicar, crearPartida, enCarga, juegoParaGuardar, resultados, type AccionSinId, type EstadoPartida } from "../partida";
 import { vistaPublica } from "../vistas";
 
 const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, nombre: `Persona ${i}` }));
@@ -78,6 +78,20 @@ describe("ALV Tablero en el motor de ALV", () => {
     const fin = juega(e, { tipo: "siguiente" } as never);
     expect(fin.fase).toBe("terminada");
     expect(resultados(fin)).toHaveLength(4);
+  });
+
+  it("lo que va a la nube (071): id tablero, rondas jugadas, retos = sociales cumplidas y nunca más que las rondas", () => {
+    const { e } = jugarToda(nueva(6, 91), 6);
+    const fin = juega(e, { tipo: "siguiente" } as never);
+    expect(juegoParaGuardar(fin)).toBe("tablero");
+    const r = resultados(fin);
+    for (const y of r) {
+      expect(y.rondas).toBe(fin.totalRondas);
+      expect(y.retos).toBe(fin.tablero!.jugadores[y.jugador]!.sociales);
+      expect(y.retos).toBeLessThanOrEqual(y.rondas); // el tope del servidor para el tablero
+      expect(y.lugar).toBeGreaterThanOrEqual(1); expect(y.lugar).toBeLessThanOrEqual(6);
+    }
+    expect(r.some(y => y.retos > 0)).toBe(true);
   });
 
   it("cuenta para las copas de la noche con sus coronas", () => {
