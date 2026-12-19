@@ -47,10 +47,10 @@ function ramaLarga(desde: number, hasta: number, n: number): [number, number][] 
 function armar(): Casilla[] {
   const mapa: Casilla[] = PRINCIPAL.map((tipo, i) => ({ id: i, tipo, siguiente: [(i + 1) % PRINCIPAL.length], pos: posPrincipal(i).p }));
   const posA = ramaLarga(5, 9, LARGA_A.length), posB = ramaLarga(15, 18, LARGA_B.length);
-  LARGA_A.forEach((tipo, k) => mapa.push({ id: 24 + k, tipo, siguiente: [k === LARGA_A.length - 1 ? 9 : 25 + k], pos: posA[k] }));
-  LARGA_B.forEach((tipo, k) => mapa.push({ id: 29 + k, tipo, siguiente: [k === LARGA_B.length - 1 ? 18 : 30 + k], pos: posB[k] }));
-  mapa[5].siguiente = [6, 24];
-  mapa[15].siguiente = [16, 29];
+  LARGA_A.forEach((tipo, k) => mapa.push({ id: 24 + k, tipo, siguiente: [k === LARGA_A.length - 1 ? 9 : 25 + k], pos: posA[k]! }));
+  LARGA_B.forEach((tipo, k) => mapa.push({ id: 29 + k, tipo, siguiente: [k === LARGA_B.length - 1 ? 18 : 30 + k], pos: posB[k]! }));
+  mapa[5]!.siguiente = [6, 24];
+  mapa[15]!.siguiente = [16, 29];
   return mapa;
 }
 
@@ -60,8 +60,8 @@ export const MAPA_CIUDAD: Casilla[] = armar();
 export function paso(mapa: Casilla[], desde: number, eleccion?: 0 | 1): number | "elige" {
   const c = mapa.find(x => x.id === desde);
   if (!c) throw new Error(`casilla ${desde} no existe`);
-  if (c.siguiente.length > 1) return eleccion === undefined ? "elige" : c.siguiente[eleccion] ?? c.siguiente[0];
-  return c.siguiente[0];
+  if (c.siguiente.length > 1) return eleccion === undefined ? "elige" : c.siguiente[eleccion] ?? c.siguiente[0]!;
+  return c.siguiente[0]!;
 }
 
 /** Dónde puede aparecer el puesto de corona: ni en casillas ocupadas, ni en desvíos, ni en la salida. */

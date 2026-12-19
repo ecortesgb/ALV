@@ -36,12 +36,12 @@ describe("mapa de la ciudad", () => {
     for (const d of MAPA_CIUDAD.filter(c => c.siguiente.length > 1)) {
       const rama = (k: 0 | 1) => {
         const ids: number[] = [];
-        let c = d.siguiente[k];
+        let c = d.siguiente[k]!;
         while (ids.length < 20) {
           const entran = MAPA_CIUDAD.filter(x => x.siguiente.includes(c)).length;
           if (entran > 1) break; // donde se juntan las dos ramas
           ids.push(c);
-          c = de(c).siguiente[0];
+          c = de(c).siguiente[0]!;
         }
         return ids;
       };
