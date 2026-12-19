@@ -78,10 +78,37 @@
 .D .al-fin.celular .al-papeles { font-size: .85em; }
 /* Salas de 9 a 16: la lista del final y los medallones de la TV se achican para caber sin bajar (1280×720 y 375×812). */
 .D .al-fin.celular .al-papeles:has(> li:nth-child(9)) { font-size: .68em; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3em; }
-.D .al-fin.tv .al-papeles:has(> li:nth-child(9)) { font-size: .95em; width: min(100%, 64em); gap: .3em; }
-.D .al-fin.tv .al-papeles:has(> li:nth-child(13)) { font-size: .82em; }
+/* TV con 9 a 16: papeles en 4 columnas y castigos en 3, más chicos, para caber en 1280×720 con 13 castigos. */
+.D .al-fin.tv .al-papeles:has(> li:nth-child(9)) { grid-template-columns: repeat(4, minmax(0, 1fr)); font-size: .8em; width: 100%; gap: .3em; }
+.D .al-fin.tv .al-papeles:has(> li:nth-child(9)) li { padding: .2em .4em .2em .25em; }
+.D .al-fin.tv .al-papeles:has(> li:nth-child(9)) .al-cara { width: 2em; height: 2em; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-fin-t { font-size: 2.2em; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-castigos { width: 100%; padding: .4em .6em; gap: .3em; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-castigos ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .3em; font-size: .76em; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-castigos li { padding: .2em .4em .2em .25em; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-castigos small { font-size: .92em; line-height: 1.15; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-castigos .ide-burbuja { --b: 2.6em !important; }
+.D .al-fin.tv:has(.al-papeles > li:nth-child(9)) .nv-castigo-ico { display: none; }
+/* Celular con 9 castigos o más (solo salas grandes de Aldeanos): filas compactas (13 px); si no caben se baja dentro de la pestaña, con el propio primero. */
+.D .nv-pag .nv-castigos:has(li:nth-child(9)) { gap: .3em; padding: .4em; }
+.D .nv-pag .nv-castigos:has(li:nth-child(9)) ul { gap: .25em; font-size: .82em; }
+.D .nv-pag .nv-castigos:has(li:nth-child(9)) li { gap: .4em; padding: .2em .4em .2em .25em; }
+.D .nv-pag .nv-castigos:has(li:nth-child(9)) .ide-burbuja { --b: 2.2em !important; }
+.D .nv-pag .nv-castigos:has(li:nth-child(9)) .nv-castigo-ico { display: none; }
+.D .nv-pag .nv-castigos:has(li:nth-child(9)) small { line-height: 1.15; }
 /* TV con 9 a 16: la lista de la fogata en dos filas de 8 (sin la barra de puntos, que Pantalla.tsx quita en ese caso). */
 .D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; font-size: .7em; gap: .3em .5em; }
 .D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) > li { min-width: 0; max-width: 100%; overflow: hidden; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { .D .al-panel, .D .al-anuncio-luna { animation: none; } }
+
+/* Celular, final con 9 a 16: las pestañas usan el alto libre (el resultado y las posiciones caben sin bajar en 375×812). */
+.D .nv-cel-fin:has(.al-papeles > li:nth-child(9)) .nv-pags-caja { height: clamp(17em, calc(100dvh - 260px), 40em); }
+/* Celular, posiciones con 9 a 16: medallón de 32 px y sin «pts» para que el nombre se lea en dos columnas. */
+.D .nv-pag .pos:has(li:nth-child(9)) li { gap: .3em; padding: .15em .4em .15em .2em; }
+.D .nv-pag .pos:has(li:nth-child(9)) .fj { --fj-t: 32px !important; gap: 5px; }
+.D .nv-pag .pos:has(li:nth-child(9)) .azc-medallon { --m: 32px !important; }
+.D .nv-pag .pos:has(li:nth-child(9)) .fj-nom { font-size: 13px; }
+.D .nv-pag .pos:has(li:nth-child(9)) .pos-lugar { min-width: 2em; padding: .15em .25em; font-size: .95em; }
+.D .nv-pag .pos:has(li:nth-child(9)) .pos-pts { font-size: 1.15em; }
+.D .nv-pag .pos:has(li:nth-child(9)) .pos-pts small { display: none; }

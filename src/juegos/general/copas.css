@@ -27,6 +27,14 @@
   background: radial-gradient(circle at 50% 100%, color-mix(in srgb, var(--pj) 75%, #fff) 0 7px, transparent 8px) 0 0 / 25% 100% repeat-x; }
 .D .pj-bloque b { font-size: 1.8em; }
 .D .pj-pn { padding: .1em .6em; border-radius: 6px; background: #fff; color: var(--tinta); font-size: 1em; box-shadow: inset 0 -3px 0 var(--pj); }
+/* 9 a 16 jugadores: posiciones en dos columnas y bloques angostos. */
+.D .pj-tv.muchos .pj-cuerpo { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr); gap: 1em; }
+.D .pj-tv.muchos .pos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3em; font-size: .78em; }
+.D .pj-tv.muchos .pj-bloques { gap: .2em; min-height: 25em; }
+.D .pj-tv.muchos .pj-bloque { flex-shrink: 0; }
+.D .pj-tv.muchos .pj-bloque { min-height: 2.4em; }
+.D .pj-tv.muchos .pj-bloque b { font-size: 1.1em; }
+.D .pj-tv.muchos .pj-pn { font-size: .75em; padding: .1em .3em; }
 .D .pj-nota { margin: 0; font: 600 .9em/1.2 var(--letra-cuerpo); color: var(--texto-suave); }
 .D .pj-celular { justify-items: stretch; padding: .8em; border-radius: 16px; border: 3px solid var(--tinta); background: linear-gradient(180deg, #2a3aa0, #141a4f); font-size: 15px; }
 

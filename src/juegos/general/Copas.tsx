@@ -82,21 +82,23 @@ export function PodioJuego({ v, miembros, modo }: { v: Publico; miembros: Miembr
     return <section className="pj pj-celular" aria-label={`Podio de ${nombreJuego(v.juegoId)}`}><span className="pj-t dsp ol">Posiciones</span>{banda}<Posiciones v={v} miembros={miembros} /></section>;
   }
   if (!raiz) return <span ref={ancla} hidden />;
+  // 9 a 16 jugadores (Aldeanos): lista en dos columnas y figuras más chicas para que todo quepa en 720 px.
+  const muchos = ids.length > 8;
   const alto = (id: string) => { const l = lugarDe(id), n = Math.max(2, m.length); return 30 + Math.round(((n - l) / (n - 1)) * 55); };
   return ver ? createPortal(
     <div className="pj-capa" onClick={() => setVer(false)}>
-      <section className="pj pj-tv" aria-label={`Podio de ${nombreJuego(v.juegoId)}`}>
+      <section className={"pj pj-tv" + (muchos ? " muchos" : "")} aria-label={`Podio de ${nombreJuego(v.juegoId)}`}>
         <span className="pj-cartel dsp ol">{nombreJuego(v.juegoId)}</span>
         {banda}
         <div className="pj-cuerpo">
-          <Posiciones v={v} miembros={miembros} grande />
+          <Posiciones v={v} miembros={miembros} grande={!muchos} />
           <div className="pj-bloques" style={{ "--n": ids.length } as CSSProperties}>
             {ids.map((id, i) => {
               const c = colorDe(id, ids), l = lugarDe(id);
               return (
                 <div key={id} className={"pj-col" + (l === 1 ? " gana" : "")} style={{ ...varsColor(c), "--alto": `${alto(id)}%`, "--i": i } as CSSProperties}>
                   {l === 1 && <img decoding="async" className="pj-corona" src={`${import.meta.env.BASE_URL}arte/lobby/ico-corona.webp`} alt="" aria-hidden="true" />}
-                  <FichaJugador id={id} figura={figura(id)} nombre={nombreDe(v, id)} color={c} tamano={l === 1 ? 104 : 84} soloCara />
+                  <FichaJugador id={id} figura={figura(id)} nombre={nombreDe(v, id)} color={c} tamano={muchos ? (l === 1 ? 72 : 56) : l === 1 ? 104 : 84} soloCara />
                   <span className="pj-bloque"><b className="dsp ol">{ORDINAL(l)}</b></span>
                   <span className="pj-pn dsp">{c?.etiqueta}</span>
                 </div>

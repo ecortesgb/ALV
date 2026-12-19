@@ -282,12 +282,13 @@
 .D .nv-pags-caja { display: grid; grid-auto-flow: column; grid-auto-columns: 100%; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
   scrollbar-width: none; height: clamp(17em, calc(100dvh - 385px), 34em); }
 .D .nv-pags-caja::-webkit-scrollbar { display: none; }
-.D .nv-pag { display: grid; align-content: center; min-width: 0; min-height: 0; overflow: hidden; padding: .2em .3em; scroll-snap-align: start; }
+/* Si una página no cabe (Aldeanos con 9+), se baja dentro de ella; «safe» evita que el centrado corte el principio. */
+.D .nv-pag { display: grid; align-content: safe center; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: thin; padding: .2em .3em; scroll-snap-align: start; }
 .D .nv-pags-pista { justify-self: center; font: 700 .7em/1 var(--f-texto, var(--letra-cuerpo)); letter-spacing: .06em; color: #9aa6cc; }
 .D .nv-pag .nv-fin.celular { gap: .4em; padding: 0; border: 0; background: none; }
 .D .nv-pag .nv-fin.celular .nv-fin-arte { width: 3.6em; height: 3.6em; }
 .D .nv-pag .nv-fin.celular .nv-fin-t { font-size: 1.6em; }
-.D .nv-pag .nv-fin-ganan { gap: .45em; }
+.D .nv-pag .nv-fin-ganan { gap: .45em 1.1em; } /* el nombre es más ancho que la burbuja: sin el hueco se juntan */
 .D .nv-pag .nv-fin-ganan .burbuja, .D .nv-pag .nv-fin-ganan > li { font-size: .82em; }
 .D .nv-pag .nv-fin.celular .nv-fin-det { font-size: .88em; }
 .D .nv-gane { justify-self: center; margin: .3em 0 0; padding: .3em 1em; border-radius: 999px; font-size: 1.15em; color: #c9d3f2; background: rgba(255, 255, 255, .08); }

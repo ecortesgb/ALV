@@ -43,7 +43,8 @@ export function FinAldeanos({ v, miembros, modo, yo, sinCastigos }: { v: Publico
 /** Castigo de cada quien del bando que perdió (si se eligió castigo). */
 export function CastigosAldeanos({ v, miembros, modo, yo }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular"; yo?: string }) {
   const r = revAldeanos(v);
-  const castigos = Object.entries(r.castigos ?? {});
+  // En el celular, el castigo propio va primero (con 9 o más la lista no cabe entera y hay que bajar).
+  const castigos = Object.entries(r.castigos ?? {}).sort(([a], [b]) => modo === "celular" && yo ? Number(b === yo) - Number(a === yo) : 0);
   if (!castigos.length) return null;
   return (
     <div className="nv-castigos">
