@@ -1,0 +1,62 @@
+// ALV Tablero en las pantallas: textos y cálculos puros que comparten la TV y el celular. Solo leen la vista pública.
+import { MINIJUEGOS } from "../../content/party";
+import { EVENTOS } from "../../engine/tablero/eventos";
+import { MAPA_CIUDAD } from "../../engine/tablero/mapa";
+import { PRECIOS, PRECIO_CORONA, enTurno, ordenFinal, type EstadoTablero } from "../../engine/tablero/tablero";
+import type { CasillaEscena } from "../../app/figura3d";
+
+type Nombre = (id?: string) => string;
+
+/** El mapa como lo dibuja la escena 3D (modo «ciudad»). */
+export const CASILLAS_ESCENA: CasillaEscena[] = MAPA_CIUDAD.map(c => ({ id: c.id, tipo: c.tipo, pos: c.pos, sig: c.siguiente }));
+
+export interface FilaMarcador { id: string; lugar: number; coronas: number; monedas: number; objetos: number; fuera: boolean }
+/** Marcador: por coronas y luego monedas (los empates comparten lugar). */
+export function marcadorTablero(t: EstadoTablero): FilaMarcador[] {
+  return ordenFinal(t).map(({ jugador, lugar }) => {
+    const x = t.jugadores[jugador]!;
+    return { id: jugador, lugar, coronas: x.coronas, monedas: x.monedas, objetos: x.objetos.length, fuera: !!x.fuera };
+  });
+}
+
+export const nombreMini = (id: string) => MINIJUEGOS.find(m => m.id === id)?.nombre ?? "Minijuego";
+
+/** Qué pasa ahora: título grande y una línea abajo. */
+export function textoEtapa(t: EstadoTablero, nombre: Nombre): { titulo: string; sub: string } {
+  const yo = nombre(enTurno(t)), e = t.etapa;
+  switch (e.e) {
+    case "tirar": return { titulo: `Le toca a ${yo}`, sub: "Tira el dado en tu celular" };
+    case "moviendo":
+      if (e.pregunta === "desvio") return { titulo: `${yo} llegó a un desvío`, sub: "Elige el camino en su celular" };
+      if (e.pregunta === "corona") return { titulo: `¡${yo} pasa por la corona!`, sub: `¿La compra por ${PRECIO_CORONA} monedas?` };
+      return { titulo: `${yo} entra a la tienda`, sub: `Dado doble ${PRECIOS["dado-doble"]} · Intercambio ${PRECIOS.intercambio} · Comodín ALV ${PRECIOS.comodin}` };
+    case "casilla":
+      if (e.tipo === "social") return { titulo: `Carta social para ${yo}`, sub: e.consentimiento === "pendiente" ? `Esperando el «Sí, va» de ${nombre(e.receptor)}` : "Si la cumple, gana 5 monedas" };
+      if (e.tipo === "duelo") return e.rival ? { titulo: `${yo} contra ${nombre(e.rival)}`, sub: "Toquen en cuanto salga ¡YA!" } : { titulo: "¡Duelo!", sub: `${yo} elige rival` };
+      return { titulo: `Le toca a ${yo}`, sub: "" };
+    case "minijuego":
+      return e.mini === "reloj" ? { titulo: "¡Para el reloj!", sub: "Detén el cronómetro lo más cerca de 5 segundos" } : { titulo: "¡Minijuego!", sub: nombreMini(e.mini) };
+    default: return { titulo: "¡Se acabó!", sub: "" };
+  }
+}
+
+/** Lo último que pasó (evento o duelo), para un aviso que dura unos segundos. */
+export function textoAviso(a: NonNullable<EstadoTablero["aviso"]>, nombre: Nombre): { titulo: string; sub: string } {
+  if (a.tipo === "evento") {
+    const ev = EVENTOS.find(x => x.id === a.id);
+    return { titulo: ev?.titulo ?? "Evento", sub: ev?.texto ?? "" };
+  }
+  return a.gana ? { titulo: `¡${nombre(a.gana)} gana el duelo!`, sub: `${nombre(a.quien)} contra ${nombre(a.contra)}` } : { titulo: "Duelo empatado", sub: "Nadie pierde monedas" };
+}
+
+/**
+ * Pasos de la caminata que la escena aún no anima. `visto` es lo ya mandado (de qué tirada y cuántos pasos); con otra
+ * tirada se empieza de cero. `mover.n` sube con cada envío (la escena anima cada `n` una sola vez).
+ */
+export function tramoNuevo(visto: { tirada: number; pasos: number; envios: number } | null, camino: EstadoTablero["camino"]) {
+  const envios = visto?.envios ?? 0;
+  if (!camino) return { mover: null, visto };
+  const ya = visto && visto.tirada === camino.n ? visto.pasos : 0;
+  if (camino.casillas.length <= ya) return { mover: null, visto: { tirada: camino.n, pasos: ya, envios } };
+  return { mover: { id: camino.jugador, camino: camino.casillas.slice(ya), n: envios + 1 }, visto: { tirada: camino.n, pasos: camino.casillas.length, envios: envios + 1 } };
+}

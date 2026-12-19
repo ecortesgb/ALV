@@ -133,6 +133,20 @@ describe("tablero: corona, tienda y desvíos", () => {
     expect(corta.jugadores[j]!.casilla).toBe(7);
   });
 
+  it("recuerda por qué casillas pasó quien tiró (para animar la caminata), también a través de un desvío", () => {
+    let t = preparar(nuevo(), 3, 2);
+    const j = enTurno(t);
+    t = aplicarJugada(t, j, { que: "tirar" }, dadoFijo(4));
+    expect(t.camino).toEqual({ jugador: j, casillas: [4, 5], n: 1 });
+    t = aplicarJugada(t, j, { que: "desvio", i: 1 }, crearAzar(1));
+    expect(t.camino).toEqual({ jugador: j, casillas: [4, 5, 24, 25], n: 1 });
+    const otro = enTurno(t);
+    t = aplicarJugada(t, otro, { que: "tirar" }, dadoFijo(1));
+    expect(t.camino?.jugador).toBe(otro);
+    expect(t.camino?.casillas).toHaveLength(1);
+    expect(t.camino?.n).toBe(2);
+  });
+
   it("corona y desvío en la misma tirada se preguntan en orden", () => {
     let t = { ...preparar(nuevo(), 2, 30), corona: 4 }; // 2 → 3 → 4 (corona) → 5 (desvío) → …
     const j = enTurno(t);

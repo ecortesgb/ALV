@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { crearAzar } from "../../engine/azar";
+import { crearTablero, type EstadoTablero } from "../../engine/tablero/tablero";
+import { marcadorTablero, textoAviso, textoEtapa, tramoNuevo } from "./logica";
+
+const nombres: Record<string, string> = { a: "Ana", b: "Beto", c: "Carla" };
+const nombre = (id?: string) => (id ? nombres[id] ?? "alguien" : "alguien");
+const base = (): EstadoTablero => ({ ...crearTablero(["a", "b", "c"], { largo: "normal", social: true, minijuegos: ["bala"] }, crearAzar(1)), orden: ["a", "b", "c"], turno: 0 });
+const con = (t: EstadoTablero, cambios: Record<string, Partial<EstadoTablero["jugadores"][string]>>): EstadoTablero =>
+  ({ ...t, jugadores: Object.fromEntries(Object.entries(t.jugadores).map(([k, x]) => [k, { ...x, ...cambios[k] }])) });
+
+describe("TV del tablero: marcador", () => {
+  it("ordena por coronas y luego monedas, con lugares compartidos", () => {
+    const t = con(base(), { a: { coronas: 1, monedas: 3 }, b: { coronas: 2, monedas: 0 }, c: { coronas: 1, monedas: 3 } });
+    expect(marcadorTablero(t).map(x => [x.id, x.lugar])).toEqual([["b", 1], ["a", 2], ["c", 2]]);
+  });
+});
+
+describe("TV del tablero: textos de cada etapa", () => {
+  it("turno, desvío, corona y tienda nombran a quien juega", () => {
+    const t = base();
+    expect(textoEtapa(t, nombre).titulo).toBe("Le toca a Ana");
+    expect(textoEtapa({ ...t, etapa: { e: "moviendo", quedan: 2, pregunta: "desvio" } }, nombre).titulo).toBe("Ana llegó a un desvío");
+    expect(textoEtapa({ ...t, etapa: { e: "moviendo", quedan: 2, pregunta: "corona" } }, nombre).titulo).toBe("¡Ana pasa por la corona!");
+    expect(textoEtapa({ ...t, etapa: { e: "moviendo", quedan: 0, pregunta: "tienda" } }, nombre).sub).toContain("Comodín ALV");
+  });
+
+  it("social: espera el sí de quien recibe el contacto; duelo: quién contra quién", () => {
+    const t = base();
+    expect(textoEtapa({ ...t, etapa: { e: "casilla", tipo: "social", carta: "x", consentimiento: "pendiente", receptor: "c" } }, nombre).sub).toBe("Esperando el «Sí, va» de Carla");
+    expect(textoEtapa({ ...t, etapa: { e: "casilla", tipo: "duelo" } }, nombre).sub).toBe("Ana elige rival");
+    expect(textoEtapa({ ...t, etapa: { e: "casilla", tipo: "duelo", rival: "b", tiempos: {} } }, nombre).titulo).toBe("Ana contra Beto");
+  });
+
+  it("minijuego, «Para el reloj» y final", () => {
+    const t = base();
+    expect(textoEtapa({ ...t, etapa: { e: "minijuego", mini: "bala" } }, nombre)).toEqual({ titulo: "¡Minijuego!", sub: "Esquiva la bala" });
+    expect(textoEtapa({ ...t, etapa: { e: "minijuego", mini: "reloj", tiempos: {} } }, nombre).titulo).toBe("¡Para el reloj!");
+    expect(textoEtapa({ ...t, etapa: { e: "final" } }, nombre).titulo).toBe("¡Se acabó!");
+  });
+
+  it("avisos de evento y de duelo", () => {
+    expect(textoAviso({ tipo: "evento", id: "lluvia", quien: "a" }, nombre)).toEqual({ titulo: "Lluvia de monedas", sub: "Llueven monedas sobre la ciudad: todos ganan 3." });
+    expect(textoAviso({ tipo: "duelo", quien: "a", contra: "b", gana: "b" }, nombre).titulo).toBe("¡Beto gana el duelo!");
+    expect(textoAviso({ tipo: "duelo", quien: "a", contra: "b", gana: null }, nombre).titulo).toBe("Duelo empatado");
+  });
+});
+
+describe("TV del tablero: caminata", () => {
+  it("manda solo los pasos nuevos de la misma tirada", () => {
+    const uno = tramoNuevo(null, { jugador: "a", casillas: [4, 5], n: 1 });
+    expect(uno.mover).toEqual({ id: "a", camino: [4, 5], n: 1 });
+    const dos = tramoNuevo(uno.visto, { jugador: "a", casillas: [4, 5, 24, 25], n: 1 });
+    expect(dos.mover).toEqual({ id: "a", camino: [24, 25], n: 2 });
+    expect(tramoNuevo(dos.visto, { jugador: "a", casillas: [4, 5, 24, 25], n: 1 }).mover).toBeNull();
+    // Otra tirada (aunque sea del mismo jugador): desde el principio.
+    expect(tramoNuevo(dos.visto, { jugador: "a", casillas: [26], n: 2 }).mover).toEqual({ id: "a", camino: [26], n: 3 });
+  });
+});

@@ -126,7 +126,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     // Ceremonia de copas: sin ronda, marcador ni controles de partida; quien tiene el control puede cerrar la sala.
     const copas = v.juegoId === "copas";
     // Mesa con los personajes a los lados (Elías, 24 nov). El impostor ya pone a todos en su escena.
-    const conMesa = !copas && !v.impostor && !v.aldeanos;
+    // ALV Tablero: la ciudad ocupa todo y trae su propio marcador.
+    const conMesa = !copas && !v.impostor && !v.aldeanos && !v.tablero;
     const cerrar = async () => { if (s.sala && await confirmar({ titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true })) { await enlace.cerrar(s.sala); ir("inicio"); } };
     return marco(<>
       <header className="a-tv-top">
@@ -144,7 +145,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
       {/* Aldeanos con 9 a 16: sin la barra de puntos (durante la partida todos van en 0 y la lista de la fogata ya los muestra). */}
-      {!copas && !conMesa && !(v.aldeanos && v.jugadores.length > 8) && <footer className="a-tv-pie">
+      {!copas && !conMesa && !v.tablero && !(v.aldeanos && v.jugadores.length > 8) && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">
           {/* Fichas con la cabina de cada jugador (pantallas/lobby/Ficha.tsx) y sus puntos. */}
           {marcador(v).map(j => <li key={j.id} className="tv-ficha" style={varsColor(colorDe(j.id, v.jugadores.map(x => x.id)))}>
@@ -161,7 +162,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
         <div className="a-tv-respaldo" aria-label="Controles de respaldo">
           <button type="button" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
-          {v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
+          {v.tablero ? null : v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
             : ultimaOportunidad(v) ? <button type="button" onClick={() => void control(pid, "saltar")}>No contestó</button>
             : <button type="button" onClick={() => void control(pid, "siguiente")}>{ultima ? "Resultados" : "Siguiente"}</button>}
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>

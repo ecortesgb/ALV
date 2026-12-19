@@ -48,6 +48,8 @@ export interface EstadoTablero {
   /** Rondas cuyo minijuego ya se pagó (un podio repetido no paga dos veces). */
   pagadas: number[];
   premios?: { masMj: string[]; masSociales: string[] };
+  /** Casillas por las que pasó quien tiró en este turno, en orden (la escena anima la caminata). Se reinicia al tirar. */
+  camino?: { jugador: string; casillas: number[]; /** Sube con cada tirada de la partida. */ n: number };
   /** Lo último que pasó, para que la TV lo enseñe (evento o resultado del duelo). Se borra al tirar. */
   aviso?: { tipo: "evento"; id: string; quien: string } | { tipo: "duelo"; quien: string; contra: string; gana: string | null };
 }
@@ -367,7 +369,7 @@ export function aplicarJugada(t: EstadoTablero, jugador: string, v: unknown, aza
       }
       if (v.objeto) s = conJugador(s, jugador, x => ({ objetos: quitarUno(x.objetos, v.objeto!) }));
       const dado = v.objeto === "dado-doble" ? [azar.entero(6) + 1, azar.entero(6) + 1] : [azar.entero(6) + 1];
-      return avanzar({ ...s, dado, aviso: undefined }, jugador, dado.reduce((a, b) => a + b, 0), undefined, azar, ctx);
+      return avanzar({ ...s, dado, aviso: undefined, camino: { jugador, casillas: [], n: (s.camino?.n ?? 0) + 1 } }, jugador, dado.reduce((a, b) => a + b, 0), undefined, azar, ctx);
     }
     case "desvio":
       return e.e === "moviendo" ? avanzar(t, jugador, e.quedan, v.i, azar, ctx) : t;
@@ -410,6 +412,7 @@ function avanzar(t: EstadoTablero, j: string, quedan: number, eleccion: 0 | 1 | 
     if (sig === "elige") return { ...s, etapa: { e: "moviendo", quedan: n, pregunta: "desvio" } };
     elige = undefined;
     s = conJugador(s, j, () => ({ casilla: sig }));
+    if (s.camino?.jugador === j) s = { ...s, camino: { ...s.camino, casillas: [...s.camino.casillas, sig].slice(-40) } };
     n--;
     const preg = pregunta(s, j);
     if (preg) return { ...s, etapa: { e: "moviendo", quedan: n, pregunta: preg } };
