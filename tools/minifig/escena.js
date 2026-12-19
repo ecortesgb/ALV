@@ -435,7 +435,9 @@
   // Sin pedestal (marcador de la TV, listas): un piso invisible recibe la sombra.
   // Vuelo (expulsión de El impostor): una sola figura girando en el espacio, sin piso.
   const VUELO = MODO === "vuelo";
-  if (!TOON && !pedestal && !SALA && !AZOTEA && !VUELO) scene.add(pisoSombra(14));
+  // Ciudad (ALV Tablero): el piso es la ciudad misma.
+  const CIUDAD = MODO === "ciudad";
+  if (!TOON && !pedestal && !SALA && !AZOTEA && !VUELO && !CIUDAD) scene.add(pisoSombra(14));
 
   // ---------- Nave (El impostor, Elías 24 nov): mesa redonda con el botón para votar al centro y una silla por lugar ----------
   // Las figuras se sientan alrededor de la mesa mirando al centro. En «figuras» cada una trae `columna` (su asiento 0…) y
@@ -453,7 +455,7 @@
   const MESA_Y = 1.02, SILLA_Y = 0.52;
   const linN = c => new THREE.Color(c).convertSRGBToLinear();
   const matN = (c, r, m) => TOON ? new THREE.MeshToonMaterial({ color: linN(c), gradientMap: tonos }) : new THREE.MeshStandardMaterial({ color: linN(c), roughness: r == null ? 0.35 : r, metalness: m == null ? 0.2 : m });
-  const brilloN = NAVE ? (function () { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d"), r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.4)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })() : null;
+  const brilloN = NAVE || CIUDAD ? (function () { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d"), r = g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.4)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv); })() : null;
   const haloN = (tam, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(tam, tam), new THREE.MeshBasicMaterial({ map: brilloN, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color })); m.rotation.x = -Math.PI / 2; m.userData.sinSombra = true; return m; };
   function quitarN(o) { if (!o) return; scene.remove(o); o.traverse(m => { if (m.geometry) m.geometry.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; ms.forEach(x => x.dispose()); }); }
   function armarMesa(R) {
@@ -683,6 +685,159 @@
     animarVuelos(t);
   }
   // Expulsión: se levanta de la silla, gira y sale volando hacia arriba en 2.4 s; luego desaparece.
+  // ---------- Ciudad (ALV Tablero, Elías 18 dic): la ciudad de la Azotea vista desde arriba ----------
+  // Calles, casillas de colores, edificios de bloques (una sola malla con instancias) y el puesto de la corona.
+  //   {tipo:"ciudad", casillas:[{id, tipo, pos:[x,z], sig:[…]}], corona} → arma el plano (lo rehace solo si cambia el mapa)
+  //   {tipo:"mover", id, camino:[casilla…]} → la figura camina casilla por casilla, con un saltito en cada una; al llegar avisa {tipo:"llego", id}
+  //   {tipo:"sigue", id | null}            → la cámara se acerca a ese jugador o vuelve a la vista de todo el circuito
+  // En «figuras» cada una trae `casilla`; varias en la misma casilla se acomodan en círculo. La del turno (`foco`) lleva un aro.
+  const CI = { K: 1.35, esc: 0.82, plano: null, firma: "", casillas: new Map(), corona: -1, coronaObj: null, aro: null, sigue: null, caminos: new Map(), camPos: null, camMira: null, vista: null, t: 0 };
+  const PASO_CI = 0.34, SALTO_CI = 0.55, ABRIR_CI = 0.62;
+  const COLOR_CASILLA = { azul: 0x1f6fe8, roja: 0xe0301e, social: 0xd0106e, duelo: 0xff8a00, evento: 0x8a3ee0, tienda: 0x0fa86a, desvio: 0xf4f6fb };
+  const posCI = id => { const c = CI.casillas.get(id); return c ? new THREE.Vector3(c.pos[0] * CI.K, 0, c.pos[1] * CI.K) : new THREE.Vector3(); };
+  function azarCI(s) { return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function armarCiudad(lista) {
+    quitarN(CI.plano); CI.plano = null; CI.casillas.clear();
+    lista.forEach(c => { if (c && Number.isInteger(c.id) && Array.isArray(c.pos) && c.pos.length === 2 && c.pos.every(Number.isFinite)) CI.casillas.set(c.id, { tipo: COLOR_CASILLA[c.tipo] != null ? c.tipo : "azul", pos: [+c.pos[0], +c.pos[1]], sig: Array.isArray(c.sig) ? c.sig.filter(Number.isInteger) : [] }); });
+    if (!CI.casillas.size) return;
+    const g = new THREE.Group(), pts = [...CI.casillas.keys()].map(posCI);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    pts.forEach(p => { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); z0 = Math.min(z0, p.z); z1 = Math.max(z1, p.z); });
+    CI.caja = { x0, x1, z0, z1 };
+    const M = 12, piso = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0 + 2 * M, z1 - z0 + 2 * M), matN(0x141a28, 1, 0));
+    piso.rotation.x = -Math.PI / 2; piso.position.set((x0 + x1) / 2, -0.02, (z0 + z1) / 2); g.add(piso);
+    // Parque al centro del circuito.
+    const parque = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(2, (x1 - x0) * 0.5), Math.max(2, (z1 - z0) * 0.42)), matN(0x1c4f30, 1, 0));
+    parque.rotation.x = -Math.PI / 2; parque.position.set((x0 + x1) / 2, -0.01, (z0 + z1) / 2); g.add(parque);
+    // Calles: una caja estirada por tramo (instancias).
+    const tramos = [];
+    CI.casillas.forEach((c, id) => c.sig.forEach(s => { if (CI.casillas.has(s)) tramos.push([posCI(id), posCI(s)]); }));
+    const calle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.04, 1), matN(0x343d56, 0.95, 0), Math.max(1, tramos.length));
+    const mx = new THREE.Matrix4(), q = new THREE.Quaternion(), arriba = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    tramos.forEach(([a, b], i) => { v.copy(a).add(b).multiplyScalar(0.5); q.setFromAxisAngle(arriba, Math.atan2(-(b.z - a.z), b.x - a.x)); sc.set(a.distanceTo(b) + 1.4, 1, 1.4); mx.compose(v, q, sc); calle.setMatrixAt(i, mx); });
+    calle.count = tramos.length; g.add(calle);
+    // Casillas: discos del color de su tipo, con un borde claro.
+    const n = CI.casillas.size, geoC = new THREE.CylinderGeometry(0.72, 0.72, 0.14, 32);
+    // Discos sin luz: el color de cada tipo se lee igual de día o de noche y desde lejos.
+    const discos = new THREE.InstancedMesh(geoC, new THREE.MeshBasicMaterial({ color: 0xffffff }), n), bordes = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.86, 0.86, 0.08, 32), new THREE.MeshBasicMaterial({ color: linN(0xdfe4ee) }), n);
+    let i = 0; const col = new THREE.Color();
+    CI.casillas.forEach((c, id) => {
+      const p = posCI(id);
+      mx.makeTranslation(p.x, 0.09, p.z); discos.setMatrixAt(i, mx); discos.setColorAt(i, col.set(COLOR_CASILLA[c.tipo]).convertSRGBToLinear());
+      mx.makeTranslation(p.x, 0.04, p.z); bordes.setMatrixAt(i, mx); i++;
+    });
+    g.add(bordes, discos);
+    // Edificios: cuadrícula alrededor, lejos de las calles; más altos por fuera.
+    const rnd = azarCI(7), lejos = (x, z) => tramos.every(([a, b]) => { const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz || 1, k = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / L)); return Math.hypot(x - a.x - k * dx, z - a.z - k * dz) > 2.3; });
+    const lotes = [];
+    for (let x = x0 - M + 1.5; x <= x1 + M - 1.5; x += 3.1) for (let z = z0 - M + 1.5; z <= z1 + M - 1.5; z += 3.1) {
+      const dentro = x > x0 && x < x1 && z > z0 && z < z1;
+      if (!lejos(x, z) || (dentro && rnd() < 0.55)) continue;
+      // Los de enfrente (lado de la cámara) son bajos para no tapar el circuito.
+      const frente = z > z1, alto = dentro ? 0.8 + rnd() * 1.6 : frente ? 0.6 + rnd() * 1.0 : 2 + rnd() * 5.5;
+      lotes.push([x + (rnd() - 0.5) * 0.4, z + (rnd() - 0.5) * 0.4, 1.9 + rnd() * 0.7, alto]);
+    }
+    const PALETA = [0x2b3560, 0x3a3f70, 0x4a3868, 0x5a3550, 0x24506a, 0x1f4552, 0x46407a, 0x5e4a3a];
+    const edif = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), matN(0xffffff, 0.7, 0.05), Math.max(1, lotes.length));
+    lotes.forEach(([x, z, w, h], k) => { mx.compose(v.set(x, h / 2, z), q.identity(), sc.set(w, h, w)); edif.setMatrixAt(k, mx); edif.setColorAt(k, col.set(PALETA[k % PALETA.length]).convertSRGBToLinear()); });
+    edif.count = lotes.length; g.add(edif);
+    // Puesto de la corona: base dorada y una corona que flota y gira.
+    const puesto = new THREE.Group(), oro = matN(0xffc21a, 0.25, 0.7);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.18, 24), oro); base.position.y = 0.2; puesto.add(base);
+    const corona = new THREE.Group();
+    const aroC = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.22, 24, 1, true), oro); aroC.material.side = THREE.DoubleSide; corona.add(aroC);
+    for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2, p = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.26, 10), oro); p.position.set(Math.sin(a) * 0.42, 0.23, Math.cos(a) * 0.42); corona.add(p); }
+    corona.position.y = 3.1; corona.scale.setScalar(1.45); puesto.add(corona);
+    const halo = haloN(2.4, linN(0xffd23f)); halo.position.y = 0.05; puesto.add(halo);
+    puesto.userData.corona = corona; g.add(puesto); CI.coronaObj = puesto;
+    // Aro bajo la figura del turno.
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 48), new THREE.MeshBasicMaterial({ color: linN(0xffd23f) })); aro.rotation.x = Math.PI / 2; aro.position.y = 0.2; aro.visible = false; g.add(aro); CI.aro = aro;
+    scene.add(g); CI.plano = g;
+    luz.castShadow = false;
+    if (!CI.expuesta) { CI.expuesta = true; renderer.toneMappingExposure *= 0.85; }
+    ponerCorona(CI.corona);
+    vistaCiudad();
+    if (/[?&]depurar=1/.test(location.search)) window.__ciudad = { CI, camera };
+  }
+  function ponerCorona(id) {
+    CI.corona = id;
+    if (!CI.coronaObj) return;
+    CI.coronaObj.visible = CI.casillas.has(id);
+    if (CI.coronaObj.visible) { const p = posCI(id); CI.coronaObj.position.set(p.x, 0, p.z); }
+  }
+  // Vista de todo el circuito: desde el frente, inclinada, que quepa el rectángulo con sus ramas.
+  const INCL_CI = 0.95; // radianes sobre el horizonte
+  function vistaCiudad() {
+    if (!CI.caja) return;
+    tamano(); camera.fov = 34; camera.near = 1; camera.far = 200; camera.updateProjectionMatrix();
+    // Se mide el plano proyectado (las cuatro esquinas, con aire para las cabezas) y se ajustan distancia y centro hasta
+    // que quepa con un margen parejo.
+    const { x0, x1, z0, z1 } = CI.caja, esq = [];
+    [x0 - 1, x1 + 1].forEach(x => [z0 - 1, z1 + 1].forEach(z => { esq.push(new THREE.Vector3(x, 0, z), new THREE.Vector3(x, 2.2, z)); }));
+    let d = 40, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    const pos = new THREE.Vector3(), mira = new THREE.Vector3(), p = new THREE.Vector3();
+    for (let k = 0; k < 6; k++) {
+      mira.set(cx, 0, cz); pos.set(cx, d * Math.sin(INCL_CI), cz + d * Math.cos(INCL_CI));
+      camera.position.copy(pos); camera.lookAt(mira); camera.updateMatrixWorld(true);
+      let ax = 0, y0 = Infinity, y1 = -Infinity;
+      esq.forEach(v => { p.copy(v).project(camera); ax = Math.max(ax, Math.abs(p.x)); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
+      const alto = (y1 - y0) / 2, m = Math.max(ax, alto) / 0.94;
+      // Centro: corre la mirada hacia donde sobra (en el plano, de frente a la cámara).
+      cz -= ((y0 + y1) / 2) * d * 0.35;
+      d *= m;
+    }
+    CI.vista = { pos: new THREE.Vector3(cx, d * Math.sin(INCL_CI), cz + d * Math.cos(INCL_CI)), mira: new THREE.Vector3(cx, 0, cz) };
+    if (!CI.camPos) { CI.camPos = CI.vista.pos.clone(); CI.camMira = CI.vista.mira.clone(); }
+    camera.position.copy(CI.camPos); camera.lookAt(CI.camMira);
+  }
+  // Lugar de cada figura en su casilla (las que caminan, no).
+  function acomodarCiudad() {
+    vistaCiudad();
+    const por = new Map();
+    orden.forEach(id => { const e = figuras.get(id); if (!CI.caminos.has(id)) { const c = e.casilla; if (!por.has(c)) por.set(c, []); por.get(c).push(e); } });
+    por.forEach((lista, c) => {
+      const p = posCI(c), k = lista.length;
+      lista.forEach((e, i) => {
+        const a = i / k * Math.PI * 2 + Math.PI / 4, r = k > 1 ? ABRIR_CI * Math.min(1.4, 0.7 + k * 0.12) : 0;
+        e.obj.position.set(p.x + Math.sin(a) * r, 0.16, p.z + Math.cos(a) * r); e.obj.rotation.y = 0;
+      });
+    });
+  }
+  function moverCiudad(id, camino) {
+    const e = figuras.get(String(id));
+    if (!e || !Array.isArray(camino)) return;
+    const pasos = camino.filter(c => CI.casillas.has(c)).slice(0, 40);
+    if (!pasos.length) return;
+    if (QUIETO) { e.casilla = pasos[pasos.length - 1]; CI.caminos.delete(e.id); acomodarCiudad(); enviar({ tipo: "llego", id: e.id }); return; }
+    CI.caminos.set(String(id), { puntos: [e.obj.position.clone(), ...pasos.map(c => posCI(c).setY(0.16))], fin: pasos[pasos.length - 1], t0: reloj.getElapsedTime() });
+  }
+  function animarCiudad(t) {
+    const dt = Math.min(0.1, Math.max(0, t - CI.t)); CI.t = t;
+    if (!CI.plano) return;
+    CI.caminos.forEach((c, id) => {
+      const e = figuras.get(id); if (!e) { CI.caminos.delete(id); return; }
+      const tramos = c.puntos.length - 1, u = (t - c.t0) / PASO_CI;
+      if (u >= tramos) { CI.caminos.delete(id); e.casilla = c.fin; acomodarCiudad(); enviar({ tipo: "llego", id: e.id }); return; }
+      const i = Math.floor(u), f = u - i, a = c.puntos[i], b = c.puntos[i + 1];
+      e.obj.position.set(a.x + (b.x - a.x) * f, 0.16 + Math.sin(f * Math.PI) * SALTO_CI, a.z + (b.z - a.z) * f);
+      if (Math.hypot(b.x - a.x, b.z - a.z) > 0.01) e.obj.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    });
+    figuras.forEach(e => { if (!e.tele) e.obj.scale.setScalar(CI.esc * (e.foco ? 1.1 : 1)); });
+    // Aro del turno, corona que flota y gira.
+    const foco = orden.map(id => figuras.get(id)).find(e => e && e.foco);
+    CI.aro.visible = !!foco;
+    if (foco) { CI.aro.position.x = foco.obj.position.x; CI.aro.position.z = foco.obj.position.z; CI.aro.scale.setScalar(QUIETO ? 1 : 1 + 0.06 * Math.sin(t * 5)); }
+    if (CI.coronaObj) { const k = CI.coronaObj.userData.corona; k.rotation.y = QUIETO ? 0 : t * 1.2; k.position.y = 3.1 + (QUIETO ? 0 : 0.15 * Math.sin(t * 2.2)); }
+    // Cámara: hacia la vista de todo el circuito o cerca del jugador que se sigue.
+    let meta = CI.vista;
+    const s = CI.sigue && figuras.get(CI.sigue);
+    if (s) { const p = s.obj.position, d = 15; meta = { pos: new THREE.Vector3(p.x, d * Math.sin(INCL_CI), p.z + d * Math.cos(INCL_CI)), mira: new THREE.Vector3(p.x, 0.6, p.z) }; }
+    if (meta && CI.camPos) {
+      const k = QUIETO ? 1 : 1 - Math.exp(-dt * 3);
+      CI.camPos.lerp(meta.pos, k); CI.camMira.lerp(meta.mira, k);
+      camera.position.copy(CI.camPos); camera.lookAt(CI.camMira);
+    }
+  }
   function animarVuelos(t) {
     figuras.forEach(e => {
       if (e.vuela == null) return;
@@ -1010,6 +1165,7 @@
       e.auraDef = Object.prototype.hasOwnProperty.call(AURAS, x.aura) ? x.aura : null; aplicarAura(e);
       e.foco = !!x.foco; orden.push(id);
       if (SALA || NAVE) { e.columna = Number.isInteger(x.columna) && x.columna >= 0 ? x.columna : orden.length - 1; e.color = colorValido(x.color); }
+      if (CIUDAD) e.casilla = Number.isInteger(x.casilla) && x.casilla >= 0 ? x.casilla : 0;
     });
     acomodar();
   }
@@ -1020,6 +1176,7 @@
   function acomodar() {
     if (EDITOR) { tamano(); orden.forEach(id => figuras.get(id).obj.position.set(0, 0, 0)); return; }
     if (NAVE) { tamano(); acomodarNave(); encuadrarNave(); return; }
+    if (CIUDAD) { tamano(); acomodarCiudad(); return; }
     if (VUELO) { tamano(); camera.position.set(0, 1.35, DIST_VUELO); camera.lookAt(0, 1.35, 0); camera.updateProjectionMatrix(); orden.forEach(id => { const e = figuras.get(id); if (e.t0v == null) e.t0v = reloj.getElapsedTime(); }); return; }
     encuadrar();
     cajaSombra((SALA ? lugares() : Math.max(1, orden.length)) * paso);
@@ -1549,7 +1706,7 @@
       const grupo = new THREE.Group();
       grupo.add(inst.obj);
       const alto = inst.alto(), TOPE = 3.4;
-      if ((SALA || NAVE || AZOTEA) && !/[?&]bigfig=real/.test(location.search) && alto > TOPE) inst.obj.scale.multiplyScalar(TOPE / alto);
+      if ((SALA || NAVE || AZOTEA || CIUDAD) && !/[?&]bigfig=real/.test(location.search) && alto > TOPE) inst.obj.scale.multiplyScalar(TOPE / alto);
       inst.obj.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
       const sombra = new THREE.Mesh(sombraGeo, sombraMat); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.003; grupo.add(sombra);
       grupo.position.copy(viejo.position); grupo.rotation.copy(viejo.rotation); grupo.scale.copy(viejo.scale); grupo.visible = viejo.visible;
@@ -1671,7 +1828,7 @@
       // lugar de al lado ni se salgan del encuadre (?bigfig=real las deja a tamaño real; decisión de diseño pendiente).
       const alto = inst.alto(), TOPE = 3.4;
       // Decidió Codex (fase5-paso2-verif, b): tope 3.4 con escala uniforme, solo en sala, nave y azotea.
-      if ((SALA || NAVE || AZOTEA) && !/[?&]bigfig=real/.test(location.search) && alto > TOPE) inst.obj.scale.multiplyScalar(TOPE / alto);
+      if ((SALA || NAVE || AZOTEA || CIUDAD) && !/[?&]bigfig=real/.test(location.search) && alto > TOPE) inst.obj.scale.multiplyScalar(TOPE / alto);
       // La figura nueva proyecta sombra pero no la recibe: a la escala de ALV, piezas escondidas dentro del GLB (la
       // entrepierna) dejaban rayas oscuras encima del torso (Elías, 2026-11-26).
       inst.obj.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
@@ -1870,6 +2027,7 @@
     });
     if (AZOTEA) animarAzotea(t);
     if (NAVE) { if (ALDEA) animarAldea(t); else animarNave(t); cabezasNave(t); }
+    if (CIUDAD) animarCiudad(t);
     medirContorno(renderer);
     renderer.render(scene, camera);
     if (AO.activo) dibujarAO();
@@ -2006,6 +2164,14 @@
     else if (NAVE && !ALDEA && d.tipo === "nave") {
       if ("boton" in d) { const b = String(d.boton || "quieto"); NV.boton = b === "votar" || b === "golpe" ? b : "quieto"; if (b === "golpe") NV.golpe = reloj.getElapsedTime(); }
     }
+    else if (CIUDAD && d.tipo === "ciudad") {
+      const lista = Array.isArray(d.casillas) ? d.casillas.slice(0, 80) : [];
+      const firma = JSON.stringify(lista);
+      if (lista.length && firma !== CI.firma) { CI.firma = firma; armarCiudad(lista); acomodarCiudad(); }
+      if (Number.isInteger(d.corona)) ponerCorona(d.corona);
+    }
+    else if (CIUDAD && d.tipo === "mover") moverCiudad(d.id, d.camino);
+    else if (CIUDAD && d.tipo === "sigue") CI.sigue = d.id == null ? null : String(d.id);
     else if (NAVE && d.tipo === "expulsar") { const e = figuras.get(String(d.id)); if (e && e.vuela == null) e.vuela = reloj.getElapsedTime(); }
     else if (d.tipo === "momento") momento(d.id, String(d.cual), Number(d.prio), d);
     else if (d.tipo === "poder") poder(d.id, String(d.poder));

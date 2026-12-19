@@ -241,7 +241,11 @@ export type Momento = "punto" | "victoria" | "derrota" | "espera" | "saludar" | 
 /** Sin `figura`, la escena arma una al azar con `semilla` (siempre la misma). */
 export interface EnEscena { id: string; figura?: FiguraV2 | null; semilla?: number; foco?: boolean;
   /** Solo modo «sala»: color del pedestal ("#rrggbb") y lugar (columna 0…). */
-  color?: string; columna?: number }
+  color?: string; columna?: number;
+  /** Solo modo «ciudad» (ALV Tablero): casilla donde está parada. */
+  casilla?: number }
+/** Casilla del mapa de la ciudad, como la dibuja la escena (ALV Tablero). */
+export interface CasillaEscena { id: number; tipo: string; pos: [number, number]; sig: number[] }
 
 /**
  * Una sola escena 3D con todas las figuras (de izquierda a derecha en el orden dado).
@@ -269,12 +273,15 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
   if (d.tipo === "termino" || (d.tipo === "gesto" && d.ok === false)) terminarGesto(d.id, d.cual);
 }
 
-export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida }: { sinPedestal?: boolean;
+export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover }: { sinPedestal?: boolean;
   /** Contexto con vida automática (perfiles.ts): «lobby» o «tv». Sin él, la escena se mueve como siempre. */ vida?: Contexto;
   /** Modo «vuelo»: avance del vuelo de 0 a 1, cada cuadro (para escribir las letras al paso de la figura). */ alVolar?: (d: number) => void;
   /** Modo «nave»: dónde queda la cabeza de cada figura (fracción del lienzo, y desde arriba), para poner su palabra. */ alCabezas?: (pos: Record<string, [number, number]>) => void; figuras: EnEscena[]; momentos?: { id: string; cual: Momento; n: number }[]; className?: string; alto?: number | string;
   /** «vuelo»: una sola figura girando en el espacio (expulsión de El impostor), con fondo transparente. */
-  modo?: "hub" | "sala" | "nave" | "vuelo" | "aldea";
+  modo?: "hub" | "sala" | "nave" | "vuelo" | "aldea" | "ciudad";
+  /** Modo «ciudad» (ALV Tablero): el mapa, dónde está el puesto de la corona, a quién sigue la cámara (null = todo el
+   * circuito) y quién camina por qué casillas (`n` cambia con cada tirada; la escena lo anima una vez). */
+  casillas?: CasillaEscena[]; corona?: number; sigue?: string | null; mover?: { id: string; camino: number[]; n: number } | null;
   /** Modo «sala»: cuántos lugares dibujar (con pedestales vacíos). En «nave»: cuántas sillas. */
   columnas?: number;
   /** Modo «nave» (El impostor): color de cada silla, cómo está el botón de la mesa y a quién se expulsa (sale volando). */
@@ -321,7 +328,10 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
     const fueraPoder = alPedirPoder(p => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === p.jugador)) enviar({ tipo: "poder", id: p.jugador, poder: p.poder }); });
     return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); };
   }, []);
-  const firma = figuras.map(x => `${x.id}:${x.figura ? huella(x.figura) : "s" + x.semilla}:${x.foco ? 1 : 0}:${x.color ?? ""}:${x.columna ?? ""}`).join("|") + "#" + (columnas ?? "") + "#" + (asientos ?? []).join(",");
+  // Ciudad: quien camina empieza antes de recibir su casilla nueva (si no, la escena lo pondría de golpe al final).
+  const movido = useRef(-1);
+  useEffect(() => { if (listo && modo === "ciudad" && mover && mover.n !== movido.current) { movido.current = mover.n; enviar({ tipo: "mover", id: mover.id, camino: mover.camino }); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, mover?.n]);
+  const firma = figuras.map(x => `${x.id}:${x.figura ? huella(x.figura) : "s" + x.semilla}:${x.foco ? 1 : 0}:${x.color ?? ""}:${x.columna ?? ""}:${x.casilla ?? ""}`).join("|") + "#" + (columnas ?? "") + "#" + (asientos ?? []).join(",");
   // Transformaciones (formas.ts): al cambiar la forma de alguien se vuelven a mandar las figuras.
   const formas = useVersionFormas();
   useEffect(() => { if (listo) mandarFiguras(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, firma, vida, formas]);
@@ -329,6 +339,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   useEffect(() => { if (listo && (modo === "nave" || modo === "aldea") && expulsar) enviar({ tipo: "expulsar", id: expulsar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, expulsar]);
   useEffect(() => { if (listo && modo === "aldea") enviar({ tipo: "aldea", luz: luz ?? "noche", ...(fuego ? { fuego } : {}) }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, luz, fuego]);
   useEffect(() => { if (listo && modo === "aldea" && matar) enviar({ tipo: "matar", id: matar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, matar]);
+  useEffect(() => { if (listo && modo === "ciudad" && casillas?.length) enviar({ tipo: "ciudad", casillas, corona: corona ?? -1 }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, corona, casillas?.length]);
+  useEffect(() => { if (listo && modo === "ciudad") enviar({ tipo: "sigue", id: sigue ?? null }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, sigue]);
   const vistos = useRef(new Map<string, number>());
   useEffect(() => {
     if (!listo || !listoRef.current) return;
