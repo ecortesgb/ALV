@@ -85,7 +85,16 @@ export const MAX_JUGADORES_PARTY = 6;
 
 export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
 
-export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty }
+export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; tablero?: DesdeTablero }
+
+/** ALV Tablero: el minijuego cierra una ronda; al terminar, la TV y los mandos vuelven a esta sala de ALV (#/tv o #/sala). */
+export interface DesdeTablero { partida: string; ronda: number; codigo: string }
+const ok = (t: unknown): t is DesdeTablero => {
+  const x = t as Record<string, unknown> | null;
+  return !!x && typeof x.partida === "string" && /^[A-Za-z0-9-]{1,80}$/.test(x.partida) && typeof x.ronda === "number" && Number.isInteger(x.ronda)
+    && x.ronda >= 1 && x.ronda <= 99 && typeof x.codigo === "string" && /^[A-Z0-9]{6}$/.test(x.codigo);
+};
+const paramsTablero = (t?: DesdeTablero): Record<string, string> => (ok(t) ? { tablero: t.partida, ronda: String(t.ronda), codigo: t.codigo } : {});
 
 /** Revisa una configuración. Devuelve la razón por la que no se puede empezar, o null. */
 export function motivoParty(c: Partial<ConfigParty>): string | null {
@@ -111,13 +120,13 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   const m = miniDe(c.juego)!;
   const dir = new URL("tools/personajes/minijuegos/", base);
   const tv = new URL(m.tv, dir);
-  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), modo: "party",
+  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), modo: "party",
     // Cuántos mandos espera: al entrar todos (y cargar), la TV empieza sola.
     ...(c.jugadores && c.jugadores >= 1 && c.jugadores <= MAX_JUGADORES_PARTY ? { jugadores: String(c.jugadores) } : {}),
     ...(tactil ? { tactil: "1", ...(nombre ? { nombre: nombre.slice(0, 16) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) } : {}) }).toString();
   const mando = new URL("control.html", dir);
   // El mando entra solo con el personaje que el jugador ya tiene en ALV (sin elegir otra vez).
-  mando.search = new URLSearchParams({ sala, ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
+  mando.search = new URLSearchParams({ sala, ...paramsTablero(c.tablero), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
     ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}), entrar: "1" }).toString();
   return { tv: tv.href, mando: mando.href };
 }
@@ -137,5 +146,5 @@ export function leerAvisoParty(d: unknown): AvisoParty | null {
   };
   if (motivoParty(c)) return null;
   const jugadores = typeof x.jugadores === "number" && Number.isInteger(x.jugadores) && x.jugadores >= 1 && x.jugadores <= MAX_JUGADORES_PARTY ? x.jugadores : undefined;
-  return { ...(c as ConfigParty), sala: x.sala, ...(jugadores ? { jugadores } : {}) };
+  return { ...(c as ConfigParty), sala: x.sala, ...(jugadores ? { jugadores } : {}), ...(ok(x.tablero) ? { tablero: { partida: x.tablero.partida, ronda: x.tablero.ronda, codigo: x.tablero.codigo } } : {}) };
 }

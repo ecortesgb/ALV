@@ -57,6 +57,20 @@ describe("ALV PARTY", () => {
     expect(leerAvisoParty({ sala: "ABCD", juego: "plataforma", ambiente: "noche", modalidad: "equipos" })?.modalidad).toBe("equipos");
     expect(leerAvisoParty(null)).toBeNull();
   });
+  it("desde el tablero, la TV y el mando saben a qué partida y sala de ALV volver", () => {
+    const t = { partida: "8b1d6c2e-0000-4000-8000-000000000001", ronda: 3, codigo: "M97WXL" };
+    const u = urlsParty({ juego: "bala", ambiente: "dia", tablero: t }, "ABCD", "https://x.test/", "Ana");
+    for (const url of [u.tv, u.mando]) {
+      const q = new URL(url).searchParams;
+      expect([q.get("tablero"), q.get("ronda"), q.get("codigo")]).toEqual([t.partida, "3", "M97WXL"]);
+    }
+    const sin = urlsParty({ juego: "bala", ambiente: "dia" }, "ABCD", "https://x.test/", "Ana");
+    expect(new URL(sin.mando).searchParams.has("tablero")).toBe(false);
+    const malo = urlsParty({ juego: "bala", ambiente: "dia", tablero: { partida: "x y", ronda: 0, codigo: "https://mal" } }, "ABCD", "https://x.test/", "Ana");
+    expect(new URL(malo.tv).searchParams.has("tablero")).toBe(false);
+    expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche", tablero: t })?.tablero).toEqual(t);
+    expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "noche", tablero: { ...t, codigo: "../../x" } })?.tablero).toBeUndefined();
+  });
   it("código de sala de 4 letras sin I ni O", () => {
     for (let i = 0; i < 50; i++) expect(salaParty()).toMatch(/^[A-HJ-NP-Z]{4}$/);
   });

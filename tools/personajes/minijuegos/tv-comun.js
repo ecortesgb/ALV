@@ -11,6 +11,7 @@ import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
 import { SETS } from "/src/personajes/sets.ts";
 import { sonarPoder } from "/src/app/sonido.ts";
+import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
@@ -26,6 +27,11 @@ export const NUBE = CANAL === "nube" && !!cliente;
 const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
 export const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
 export const MAX_JUGADORES = 6;
+/** ALV Tablero: el minijuego cierra una ronda del tablero (partida, ronda y código de la sala de ALV a la que se vuelve). */
+export const TABLERO = (() => {
+  const partida = q.get("tablero") || "", ronda = Number(q.get("ronda")), codigo = q.get("codigo") || "";
+  return /^[A-Za-z0-9-]{1,80}$/.test(partida) && Number.isInteger(ronda) && ronda >= 1 && /^[A-Z0-9]{6}$/.test(codigo) ? { partida, ronda, codigo } : null;
+})();
 const SIN_SENAL_MS = 15000;
 // Solo para pruebas: ?fallar=hulk,thor hace que esos personajes «no carguen» en la TV (prueba de Codex O7).
 const FALLAR = new Set((q.get("fallar") || "").split(",").filter(Boolean));
@@ -312,13 +318,24 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function limpiarDesconectados() { [...jugadores.values()].filter(j => j.desconectado).forEach(borrar); }
 
   function difundir() {
-    canal.enviar("estado", Object.assign({
+    const datos = Object.assign({
       juego, fase, sala, personajes: disponibles(),
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
         poderes: j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
       anfitrionId: anfitrionId(), pausa: pausaDesde !== null,
-    }, extra()));
+    }, extra());
+    canal.enviar("estado", datos);
+    volverAlTablero(datos);
+  }
+  // ALV Tablero (18 dic 2026): al terminar, la TV vuelve sola a la sala de ALV. Si este aparato también es el mando
+  // (?tactil=1, sin Pantalla), guarda el podio como el celular y vuelve a la sala, no a la TV.
+  let volviendo = null;
+  function volverAlTablero(d) {
+    if (!TABLERO || d.fase !== "fin" || !Array.isArray(d.ranking) || volviendo) return;
+    const tactil = q.get("tactil") === "1";
+    if (tactil) guardarRegreso(localStorage, { partida: TABLERO.partida, ronda: TABLERO.ronda, ranking: d.ranking, jugadores: d.jugadores });
+    volviendo = setTimeout(() => location.assign(new URL(`#/${tactil ? "sala" : "tv"}/${TABLERO.codigo}`, new URL("../../../", location.href)).href), 10000);
   }
   setInterval(difundir, 2000);
 

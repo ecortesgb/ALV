@@ -37,7 +37,7 @@ small{color:#c9d2ff}
 const q = new URLSearchParams(location.search);
 const juego = ["desenfunda", "martillazo", "paracaidas", "alto", "cuarto", "fisico"].includes(q.get("juego")) ? q.get("juego") : "bala";
 const sala = (q.get("sala") || "M" + Math.random().toString(36).slice(2, 5)).toUpperCase();
-const red = ["lat", "jit"].filter(k => q.get(k)).map(k => `&${k}=${q.get(k)}`).join("");
+const red = ["lat", "jit", "canal", "tablero", "ronda", "codigo"].filter(k => q.get(k)).map(k => `&${k}=${q.get(k)}`).join("");
 const tvExtra = ["bots", "escenario", "palabra"].filter(k => q.get(k)).map(k => `&${k}=${q.get(k)}`).join("");
 document.getElementById("tv").src = `tv-${juego === "alto" ? "alto-total" : juego}.html?sala=${sala}${red}${tvExtra}`;
 document.getElementById("tit").textContent = { alto: "TV · Alto total", bala: "TV · Esquiva la bala", desenfunda: "TV · ¡Desenfunda!", martillazo: "TV · Martillazo", paracaidas: "TV · Paracaídas", cuarto: "TV · Modo libre (el cuarto)", fisico: "TV · Físico" }[juego];

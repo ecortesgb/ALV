@@ -5,6 +5,7 @@ import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
+import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -14,6 +15,18 @@ const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
 const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
 const PESTANAS = q.get("canal") === "pestanas";
 const CANAL = q.get("canal") || (import.meta.env.DEV ? "" : "nube");
+// ALV Tablero (18 dic 2026): el minijuego cierra una ronda del tablero. Sin XP propia (la da el tablero al final); al terminar,
+// cada celular guarda el podio en su navegador (el del anfitrión de ALV lo manda al motor) y vuelve a la sala de ALV.
+const TABLERO = (() => {
+  const partida = q.get("tablero") || "", ronda = Number(q.get("ronda")), codigo = q.get("codigo") || "";
+  return /^[A-Za-z0-9-]{1,80}$/.test(partida) && Number.isInteger(ronda) && ronda >= 1 && /^[A-Z0-9]{6}$/.test(codigo) ? { partida, ronda, codigo } : null;
+})();
+function finTablero(d) {
+  if (!TABLERO || d.fase !== "fin" || !Array.isArray(d.ranking)) { $("volver-tablero").classList.add("oculto"); return; }
+  guardarRegreso(localStorage, { partida: TABLERO.partida, ronda: TABLERO.ronda, ranking: d.ranking, jugadores: Array.isArray(d.jugadores) ? d.jugadores : [] });
+  $("otra").classList.add("oculto");
+  $("volver-tablero").classList.remove("oculto");
+}
 const sala = (q.get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 // Quién soy: con WebSocket lo dice el servidor al conectar, a partir de una llave secreta que solo guarda este
 // navegador (al recargar conserva su lugar y sus puntos; nadie más la conoce). En pestañas, un id local nuevo.
@@ -35,6 +48,7 @@ const listaCuenta = NUBE_XP() ? miCuenta(cliente).then(c => { cuenta = c; cuenta
 function NUBE_XP() { return !!cliente && (q.get("canal") || (import.meta.env.DEV ? "" : "nube")) === "nube"; }
 const reportadas = new Set();
 async function darXp(d) {
+  if (TABLERO) return; // dentro del tablero la XP la da el tablero al final (sin contar doble)
   const clave = `alv-mj-xp-${d.sala}-${d.pid}`;
   if (!d.pid || reportadas.has(clave)) return;
   reportadas.add(clave);
@@ -218,6 +232,7 @@ function estado(d) {
     if (movs.map(m => m.id).join() !== misMovs.map(m => m.id).join()) { misMovs = movs; rueda.pintar(); }
     barraPartida(d, anfitrion);
     if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
+    finTablero(d);
     return verMando();
   }
   if (d.juego === "fisico") return verFisico(d, j);
@@ -245,6 +260,7 @@ function estado(d) {
     $("salto").classList.add("oculto"); $("espera").classList.remove("oculto"); $("espera-txt").textContent = "Fin de la partida";
   } else $("estado").textContent = d.juego === "alto" ? textoAlto() : duelo ? (adelantado ? "Fuera de esta ronda. Vuelves en la siguiente." : "") : vivo ? "" : "Eliminado";
   if (d.juego === "alto" && d.fase !== "juego") soltarCarrera();
+  finTablero(d);
 }
 function pedirOtro(fallo) {
   if (fallo) fallidos.add(fallo);
@@ -622,6 +638,7 @@ $("menu-b").onclick = () => {
 };
 $("m-cerrar").onclick = () => $("menu").classList.add("oculto");
 $("m-salir").onclick = salirAAlv;
+$("volver-tablero").onclick = () => { canal.enviar("adios"); location.assign(new URL(`#/sala/${TABLERO.codigo}`, new URL("../../../", location.href)).href); };
 $("p-salir").onclick = salirAAlv;
 $("m-pausa").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: true }); $("menu").classList.add("oculto"); };
 $("p-seguir").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: false }); };
