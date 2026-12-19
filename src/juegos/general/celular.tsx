@@ -14,6 +14,7 @@ import { desenlace, instruccion, nombreDe, type Publico } from "./texto";
 import { BotonAccion, CartaTurno, claveCarta, escalaTexto, selloDe, tonoDeMazo } from "./CartaTurno";
 import { CelularImpostor } from "../impostor/celular";
 import { CelularAldeanos } from "../aldeanos/celular";
+import { CelularTablero } from "../tablero/celular";
 import { CelularVerdadReto } from "../verdadReto/celular";
 import { CelularFisico } from "../fisico/celular";
 import { CelularTrivia } from "../trivia/celular";
@@ -60,6 +61,8 @@ export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miemb
   if (p.v.motor === "rol-secreto" && p.v.impostor) return <>{reglas}<CelularImpostor {...p} />{cm}{emotes}{!p.v.impostor.palabras && podio}</>;
   // Aldeanos: su pantalla lleva el final en páginas; sin podio ni comodines aparte.
   if (p.v.motor === "aldeanos" && p.v.aldeanos) return <>{reglas}<CelularAldeanos {...p} />{emotes}</>;
+  // ALV Tablero: su pantalla lleva el final con los premios sorpresa; sin podio ni comodines aparte.
+  if (p.v.motor === "tablero" && p.v.tablero) return <>{reglas}<CelularTablero {...p} /></>;
   if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{emotes}{podio}</>;
   if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{emotes}{podio}</>;
   if (p.v.motor === "trivia") return <>{reglas}<CelularTrivia {...p} />{emotes}{podio}</>;

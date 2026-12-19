@@ -119,7 +119,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   if (s.error || s.cerrada) return marco(<div className="lb-vacio a-tv-msj"><b>{s.cerrada ? "La sala se cerró" : "No se pudo abrir la pantalla"}</b>{s.error && <p>{s.error}</p>}<button type="button" className="lb-listo" onClick={() => ir("inicio")}>Ir al inicio</button></div>);
   if (!s.sala) return marco(<div className="lb-vacio a-tv-msj"><b>Abriendo la sala…</b></div>);
   const pid = s.partida?.id ?? "";
-  if (avisoParty && !v) return marco(<CargaParty aviso={avisoParty} rol="tv" />);
+  // ALV Tablero: el minijuego de cada ronda se abre igual, con la partida en curso.
+  if (avisoParty && (!v || (v.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty aviso={avisoParty} rol="tv" />);
 
   if (v) {
     const ultima = esFinalDeJuego(v);

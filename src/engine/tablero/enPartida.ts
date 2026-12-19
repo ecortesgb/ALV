@@ -47,7 +47,7 @@ function sociales(e: EstadoPartida, c: Contenido): ContextoTablero["sociales"] {
 const nombre = (e: EstadoPartida, id?: string) => e.cfg.jugadores.find(j => j.id === id)?.nombre ?? "alguien";
 
 /** Pone al día lo que leen las pantallas de siempre. */
-function alDia(e: EstadoPartida, t: EstadoTablero, c: Contenido): EstadoPartida {
+function alDia(e: EstadoPartida, t: EstadoTablero, c: Contenido, cerrar = false): EstadoPartida {
   const et = t.etapa;
   let carta: EstadoPartida["carta"];
   if (et.e === "casilla" && et.tipo === "social" && et.carta) {
@@ -56,10 +56,13 @@ function alDia(e: EstadoPartida, t: EstadoTablero, c: Contenido): EstadoPartida 
   }
   const puntos = Object.fromEntries(e.cfg.jugadores.map(j => [j.id, t.jugadores[j.id]?.coronas ?? 0]));
   const retos = Object.fromEntries(e.cfg.jugadores.map(j => [j.id, t.jugadores[j.id]?.sociales ?? 0]));
-  const fin = et.e === "final";
+  // Al llegar al final se queda en pantalla (con los premios sorpresa) hasta que el anfitrión toca «Ver resultados»;
+  // «Terminar» antes de tiempo cierra de una vez.
+  const fin = et.e === "final" && cerrar;
+  const fase: EstadoPartida["fase"] = fin ? "terminada" : et.e === "final" ? "revelada" : "contestando";
   return {
     ...e, tablero: t, ronda: Math.min(t.ronda, e.totalRondas), puntos, retos, turnoDe: enTurno(t),
-    fase: fin ? "terminada" : "contestando", ...(carta ? { carta } : { carta: undefined }),
+    fase, ...(fase === "revelada" ? { revelado: { fin: true } } : {}), ...(carta ? { carta } : { carta: undefined }),
     ...(fin && e.fase !== "terminada" ? { bitacora: [...e.bitacora, { n: e.bitacora.length + 1, tipo: "terminada" }] } : {}),
   };
 }
@@ -72,9 +75,10 @@ export function aplicarTablero(e: EstadoPartida, a: { tipo: string; jugador?: st
   if (GENERICAS_TABLERO.has(a.tipo)) {
     if (a.tipo !== "terminar") return null;
     // Terminar antes: el lugar sale de lo que hay (coronas y monedas), sin premios sorpresa.
-    return e.tablero ? { ...alDia(e, { ...e.tablero, etapa: { e: "final" } }, c) } : null;
+    return e.tablero ? { ...alDia(e, { ...e.tablero, etapa: { e: "final" } }, c, true) } : null;
   }
   const t = e.tablero;
+  if (t && a.tipo === "siguiente" && t.etapa.e === "final" && e.fase === "revelada") return alDia(e, t, c, true);
   if (!t || e.pausada || e.fase === "terminada" || (e.cfg.explicar && !e.comenzada)) return e;
   const ctx: ContextoTablero = { sociales: sociales(e, c), ahora: Number.MAX_SAFE_INTEGER };
   let n = t;

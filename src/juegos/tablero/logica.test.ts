@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { crearAzar } from "../../engine/azar";
 import { crearTablero, type EstadoTablero } from "../../engine/tablero/tablero";
 import { marcadorTablero, textoAviso, textoEtapa, tramoNuevo } from "./logica";
+import { marcador, type Publico } from "../general/texto";
 
 const nombres: Record<string, string> = { a: "Ana", b: "Beto", c: "Carla" };
 const nombre = (id?: string) => (id ? nombres[id] ?? "alguien" : "alguien");
@@ -55,5 +56,13 @@ describe("TV del tablero: caminata", () => {
     expect(tramoNuevo(dos.visto, { jugador: "a", casillas: [4, 5, 24, 25], n: 1 }).mover).toBeNull();
     // Otra tirada (aunque sea del mismo jugador): desde el principio.
     expect(tramoNuevo(dos.visto, { jugador: "a", casillas: [26], n: 2 }).mover).toEqual({ id: "a", camino: [26], n: 3 });
+  });
+});
+
+describe("posiciones de siempre (lobby y TV) con el tablero", () => {
+  it("con las mismas coronas desempata por monedas, igual que el final del tablero", () => {
+    const t = con(base(), { a: { coronas: 2, monedas: 32 }, b: { coronas: 2, monedas: 45 }, c: { coronas: 0, monedas: 50 } });
+    const v = { jugadores: [{ id: "a", nombre: "Ana" }, { id: "b", nombre: "Beto" }, { id: "c", nombre: "Carla" }], puntos: { a: 2, b: 2, c: 0 }, tablero: t } as unknown as Publico;
+    expect(marcador(v).map(j => [j.id, j.lugar, j.puntos])).toEqual([["b", 1, 2], ["a", 2, 2], ["c", 3, 0]]);
   });
 });

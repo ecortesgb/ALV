@@ -4,6 +4,7 @@ import { JUEGOS } from "../../content/catalogo";
 import type { VistaPublica } from "../../engine/vistas";
 import type { Copas } from "../../engine/copas";
 import { VR_PUNTOS } from "../../engine/partida";
+import { ordenFinal } from "../../engine/tablero/tablero";
 
 export type Publico = VistaPublica & { /** Solo en la ceremonia de copas (juegoId «copas»). */ copas?: Copas; reloj: { fin: number; total: number } | null; /** Temporizador por turno (si se eligió). */ turnoReloj?: { fin: number; total: number }; /** P-03: cuándo vence la espera por quien no contesta (null: no hay espera). */ espera?: { fin: number } | null };
 export const esPublico = (e: Record<string, unknown> | null | undefined): e is Publico & Record<string, unknown> =>
@@ -145,6 +146,8 @@ export function desenlace(v: Publico): { titular: string; detalle?: string } {
 
 /** Marcador de mayor a menor, con el lugar (los empates comparten lugar). */
 export function marcador(v: Publico): { id: string; nombre: string; puntos: number; lugar: number }[] {
+  // ALV Tablero: el lugar va por coronas y luego monedas (el mismo orden del final del tablero).
+  if (v.tablero) return ordenFinal(v.tablero).map(({ jugador, lugar }) => ({ id: jugador, nombre: v.jugadores.find(j => j.id === jugador)?.nombre ?? "", puntos: v.puntos[jugador] ?? 0, lugar }));
   const orden = [...v.jugadores].sort((a, b) => (v.puntos[b.id] ?? 0) - (v.puntos[a.id] ?? 0));
   let lugar = 0, previo: number | null = null;
   return orden.map((j, i) => { const p = v.puntos[j.id] ?? 0; if (p !== previo) { lugar = i + 1; previo = p; } return { id: j.id, nombre: j.nombre, puntos: p, lugar }; });

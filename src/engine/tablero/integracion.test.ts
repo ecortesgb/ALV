@@ -27,7 +27,7 @@ function jugarToda(e0: EstadoPartida, semilla: number) {
   const az = crearAzar(semilla);
   const todos = e0.cfg.jugadores.map(j => j.id);
   let e = e0, pasos = 0;
-  while (e.fase !== "terminada") {
+  while (e.tablero!.etapa.e !== "final") {
     if (++pasos > 2000) throw new Error(`trabada en la ronda ${e.ronda}: ${JSON.stringify(e.tablero?.etapa)}`);
     if (enCarga(e)) { e = juega(e, { tipo: "comenzar" }); continue; }
     const t = e.tablero!, et = t.etapa;
@@ -67,9 +67,27 @@ describe("ALV Tablero en el motor de ALV", () => {
     expect(Object.keys(e.privado)).toEqual([]);
   });
 
+  it("el final se queda en pantalla con los premios hasta que el anfitrión sigue", () => {
+    const { e } = jugarToda(nueva(4, 77), 4);
+    expect(e.fase).toBe("revelada");
+    expect(vistaPublica(e).revelado).toMatchObject({ fin: true });
+    expect(e.tablero!.premios?.masMj.length).toBeGreaterThan(0);
+    const otro = juega(e, { tipo: "contestar", jugador: "j1", valor: { que: "tirar" } } as never);
+    expect(otro.fase).toBe("revelada");
+    const fin = juega(e, { tipo: "siguiente" } as never);
+    expect(fin.fase).toBe("terminada");
+    expect(resultados(fin)).toHaveLength(4);
+  });
+
+  it("terminar antes deja la partida terminada sin premios sorpresa", () => {
+    const e = juega(nueva(3, 5), { tipo: "terminar" } as never);
+    expect(e.fase).toBe("terminada");
+  });
+
   it("sin controles toca «Para el reloj» y los falsos lo juegan", () => {
     const { e } = jugarToda(nueva(3, 9, { ...OP, tablero: { ...OP.tablero, sinControles: true } }), 3);
-    expect(e.fase).toBe("terminada");
+    expect(e.tablero!.etapa).toEqual({ e: "final" });
+    expect(e.tablero!.miniUsados).toEqual([]); // sin controles nunca se abre un minijuego de ALV PARTY
   });
 
   it("la casilla social trae una carta del contenido con los filtros de la sala", () => {

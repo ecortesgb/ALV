@@ -30,7 +30,9 @@ describe("zona del sistema de personajes nuevo", () => {
   // Fase 5 (Codex, encargo 2026-11-26-fase5-r1, ajuste 8): la app solo entra por los puntos de integración acordados —
   // `personajes/integracion` (bandera, fuente, puente v2↔v3, resolución), la pantalla «Mi personaje» en carga diferida y,
   // en la escena vieja, los scripts del motor nuevo. Nada más de la zona se importa desde fuera.
-  const PUNTOS = [/personajes\/integracion(\.ts)?$/, /personajes\/MiPersonaje(\.tsx)?$/, /personajes\/(motor-personajes|logicas)\.js$/];
+  // ALV Tablero (2026-12-18): el podio que deja el minijuego al volver al tablero (`minijuegos/regresoTablero`, módulo puro).
+  const PUNTOS = [/personajes\/integracion(\.ts)?$/, /personajes\/MiPersonaje(\.tsx)?$/, /personajes\/(motor-personajes|logicas)\.js$/,
+    /personajes\/minijuegos\/regresoTablero(\.ts)?$/];
   it("fuera de la zona solo se usan los puntos de integración de la fase 5", () => {
     const malos = archivos(join(RAIZ, "src")).concat(archivos(join(RAIZ, "tools")))
       .filter(p => CODIGO.test(p) && !enZona(p))

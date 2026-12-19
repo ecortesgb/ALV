@@ -9,6 +9,7 @@ import { ir } from "../app/rutas";
 import { refrescarSesion, useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import { EscuchaParty } from "./party/CargaParty";
+import { ControlesTablero, useRegresoMinijuego } from "../juegos/tablero/anfitrion";
 import { enlace, esLocal, modoLocal, type SalaV } from "../servicios/enlace";
 import type { FiguraV2 } from "../content/personaje";
 import type { ColorJugador } from "../app/colorJugador";
@@ -193,6 +194,8 @@ export function Sala({ codigo }: { codigo: string }) {
   const corroMotor = llevo || soyAnfitrion && (s.sala?.modo === "mesa" || relevo || sinTv);
   useMotor(s.sala, s.partida, corroMotor, s.tic, () => void refrescarSesion());
   useDespierta(corroMotor && !!v);
+  // ALV Tablero: al volver del minijuego, el podio guardado en este aparato va al motor (una vez).
+  useRegresoMinijuego(v, s.partida?.id ?? "", mando, control);
   // Con pantalla (modo tv) la partida solo avanza si la Pantalla está. Sin ella, el celular no deja contestar ni avanzar.
   // ¿Hay una Pantalla conectada? Con ella se juega «en pantalla externa» (Elías, 24 nov); se vigila siempre (no en Local).
   const pantalla = usePantalla(s.sala, false, !!s.sala && !local, sinTv);
@@ -386,6 +389,7 @@ export function Sala({ codigo }: { codigo: string }) {
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && !sinPantalla && <button type="button" className="pt-momento" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
+          {v.tablero && !sinPantalla && <ControlesTablero v={v} pid={pid} salaId={sala.id} codigo={sala.codigo} conPantalla={conPantalla} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} control={control} />}
           {v.fase === "revelada" && !sinPantalla && (ultimaOportunidad(v)
             ? <button type="button" className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</button>
             : <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>)}
@@ -441,7 +445,7 @@ export function Sala({ codigo }: { codigo: string }) {
             const juego = estoy ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}><HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} /></div>
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
-            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
+            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos && !v.tablero ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
           })()}
           {/* Calificar la carta (18 dic): en línea, cada jugador desde su celular. */}
           {!local && !copas && estoy && esCalificable(v.carta?.id) && <VotoCarta key={v.carta!.id} carta={v.carta!.id} />}
@@ -455,6 +459,8 @@ export function Sala({ codigo }: { codigo: string }) {
             <button type="button" className="lb-listo" onClick={() => void salir()}>{local ? "Terminar sesión" : soyAnfitrion ? "Cerrar sala" : "Salir de la sala"}</button>
           </div>}
         </div>
+        {/* ALV Tablero: los demás celulares también abren su mando cuando el anfitrión empieza el minijuego. */}
+        {v.tablero && !local && !mando && <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
         {xpReto && <XpReto v={v} cerrar={() => setXpReto(false)} alDar={(j, x) => { void enlace.darXp(sala, j, x).then(ok => { if (ok) { void control(pid, "xp-reto", { jugador: j, xp: x }); aviso(`+${x} XP para ${v.jugadores.find(p => p.id === j)?.nombre ?? ""}`); } else aviso("No se pudo dar la XP."); }); }} />}
       </Marco>
     );

@@ -26,3 +26,30 @@
 .D .tb-podio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3em 1.2em; margin: 0; padding: 0; list-style: none; width: 100%; }
 .D .tb-podio li { display: flex; align-items: center; gap: .5em; padding: .2em .6em; border-radius: .8em; background: rgba(10, 14, 30, .5); }
 .D .tb-podio li.l1 { grid-column: 1 / -1; justify-self: center; background: rgba(255, 194, 26, .2); border: 2px solid var(--oro, #ffc21a); }
+
+/* Celular: la ciudad arriba (un poco más de la mitad) y el panel abajo, sin bajar. */
+/* El alto lo deja libre el título de arriba y el botón de herramientas de abajo (medido a 375×812: 60 px y 74 px). */
+.D .tb-cel { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .5em; height: calc(100dvh - 9rem); min-height: 26em; }
+.D .tb-cel .tb-3d-cel { position: relative; inset: auto; min-height: 12em; border-radius: 1em; overflow: hidden; }
+.D .tb-cel.fin { display: block; }
+.D .tb-cel.fin .tb-fin { position: relative; inset: auto; }
+.D .tb-panel { display: grid; gap: .45em; justify-items: center; padding: .7em .9em; text-align: center; }
+.D .tb-tit { font-size: 1.35em; line-height: 1.1; color: var(--oro, #ffc21a); text-wrap: balance; }
+.D .tb-sub, .D .tb-nota { margin: 0; font-size: .95em; opacity: .9; text-wrap: balance; }
+.D .tb-yo { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; font-size: 1em; }
+.D .tb-obj { padding: .05em .5em; border-radius: 1em; background: rgba(255, 255, 255, .12); font-size: .85em; }
+.D .tb-btn { display: grid; justify-items: center; min-height: 44px; min-width: 8em; padding: .45em 1em; border: 0; border-radius: .9em; background: var(--turq, #2ee6d6); color: #0b1020; font: 700 1em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
+.D .tb-btn small { font-weight: 500; font-size: .75em; opacity: .8; }
+.D .tb-btn.grande { min-height: 56px; width: 100%; font-size: 1.25em; }
+.D .tb-btn.oro { background: var(--oro, #ffc21a); }
+.D .tb-btn.sec { background: rgba(255, 255, 255, .16); color: inherit; }
+.D .tb-btn:disabled { opacity: .45; cursor: default; }
+.D .tb-dos { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; width: 100%; }
+.D .tb-tienda { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; width: 100%; }
+.D .tb-tienda .tb-btn { min-width: 0; padding: .4em .3em; font-size: .9em; }
+.D .tb-personas { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em; }
+.D .tb-persona { min-width: 44px; min-height: 44px; padding: .1em; border: 0; background: none; color: inherit; cursor: pointer; }
+.D .tb-carta-cel { margin: 0; padding: .5em .7em; border-radius: .8em; background: rgba(255, 255, 255, .1); font-size: 1.05em; text-wrap: balance; }
+.D .tb-reaccion { background: #e0301e; color: #fff; }
+.D .tb-reaccion.ya { background: #18b07a; }
+.D .tb-reloj { margin: 0; font-size: 2.6em; }
