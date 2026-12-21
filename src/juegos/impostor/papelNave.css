@@ -90,6 +90,7 @@
 .D .ns-discutir { --pj: #f2b632; --pj-oscuro: #8a6400; }
 @media (prefers-reduced-motion: reduce) { .D .ns-l-anillo, .D .ns-l-raya { animation: none; } }
 .D .ns-lector-pant .ns-bloque, .D .ns-papel.espera .ns-bloque { margin-top: 14px; }
+.D .ns-papel.espera .ns-bloque { justify-self: center; }
 .D .ns-bloque b { font-family: "Lilita One", "Bangers", system-ui, sans-serif; font-weight: 400; }
 /* Espera de papeles con los medallones del HUB y la letra del lobby (Elías, 25 nov) */
 .D .ns-papel.espera { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --ns-v: clamp(64px, 11dvh, 96px); height: 100%; align-content: center; gap: clamp(12px, 2.4dvh, 22px); }

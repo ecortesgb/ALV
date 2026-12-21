@@ -145,8 +145,9 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       {!copas && sinAnfitrion && <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} relevo={relevo} tv />}
       {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
-      {/* Aldeanos con 9 a 16: sin la barra de puntos (durante la partida todos van en 0 y la lista de la fogata ya los muestra). */}
-      {!copas && !conMesa && !v.tablero && !(v.aldeanos && v.jugadores.length > 8) && <footer className="a-tv-pie">
+      {/* Aldeanos con 9 a 16: sin la barra de puntos (durante la partida todos van en 0 y la lista de la fogata ya los muestra).
+          Tampoco al repartir papeles: tapaba la lista de quién ya vio el suyo. */}
+      {!copas && !conMesa && !v.tablero && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && !(v.aldeanos && v.jugadores.length > 8) && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">
           {/* Fichas con la cabina de cada jugador (pantallas/lobby/Ficha.tsx) y sus puntos. */}
           {marcador(v).map(j => <li key={j.id} className="tv-ficha" style={varsColor(colorDe(j.id, v.jugadores.map(x => x.id)))}>
