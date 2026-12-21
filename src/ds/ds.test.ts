@@ -5,8 +5,8 @@ import tokens from "./tokens.css?raw";
 import componentes from "./componentes.css?raw";
 
 describe("Design System en código", () => {
-  it("están los 13 componentes aprobados", () => {
-    expect(ds.COMPONENTES_DS).toHaveLength(13);
+  it("están los 12 componentes aprobados", () => {
+    expect(ds.COMPONENTES_DS).toHaveLength(12);
     for (const c of ds.COMPONENTES_DS) expect(typeof (ds as Record<string, unknown>)[c], c).toBe("function");
   });
   it("los tokens son los de la fuente aprobada y viven dentro de .D", () => {
@@ -28,10 +28,5 @@ describe("Design System en código", () => {
   it("los 22 iconos de la fuente", () => {
     expect(Object.keys(ICONOS)).toHaveLength(22);
     expect(ICONOS.finger).toMatch(/^M/);
-  });
-  it("la ciudad siempre es la misma con la misma semilla", () => {
-    expect(ds.ciudadGotica(21)).toEqual(ds.ciudadGotica(21));
-    expect(ds.ciudadGotica(21)).not.toEqual(ds.ciudadGotica(33));
-    expect(ds.ciudadGotica(21).length).toBeGreaterThan(100);
   });
 });

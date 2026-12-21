@@ -2,7 +2,7 @@
 // No tiene enlace en la app. Se carga aparte (lazy): sus estilos no llegan a las pantallas de hoy.
 import { useState, type ReactNode } from "react";
 import {
-  BarraAnfitrion, Boton, Cartel, Chip, Escaner, Etiqueta, FondoCiudad, Onomatopeya, Panel, Pestanas,
+  BarraAnfitrion, Boton, Cartel, Chip, Escaner, Etiqueta, Onomatopeya, Panel, Pestanas,
   RaizDS, Reloj, RuedaSospechosos, TarjetaJuego, TarjetaJugador,
 } from "../ds";
 
@@ -135,11 +135,7 @@ export default function PaginaDS() {
           <Onomatopeya texto="¡ALV!" /><Onomatopeya texto="¡SHHH!" color="var(--rosa-sfx)" giro={-6} /><Onomatopeya texto="¿QUIÉN FUE?" giro={-5} />
         </Muestra>
 
-        <Muestra titulo="12 · Fondo de ciudad" nota="Ciudad gótica de noche; siempre la misma.">
-          <div className="d-fondo" style={{ width: "100%" }}><FondoCiudad /></div>
-        </Muestra>
-
-        <Muestra titulo="13 · Rueda de sospechosos" nota="TV de El impostor. Toca el botón para pasar el turno de quien habla.">
+        <Muestra titulo="12 · Rueda de sospechosos" nota="TV de El impostor. Toca el botón para pasar el turno de quien habla.">
           <div style={{ width: "100%", display: "grid", gap: 10 }}>
             <RuedaSospechosos habla={`p${habla}`} personas={GENTE.map((n, i) => ({
               id: `p${i}`, nombre: n, figura: <Silueta color={COLORES[i]} />, evidencia: i < habla ? ["Maíz", "Caldo", "Rojo", "Fiesta"][i] : undefined,

@@ -14,11 +14,10 @@ export { BarraAnfitrion, type BarraAnfitrionProps } from "./BarraAnfitrion";
 export { Reloj } from "./Reloj";
 export { Escaner, type EscanerProps } from "./Escaner";
 export { Onomatopeya } from "./Onomatopeya";
-export { FondoCiudad, ciudadGotica } from "./FondoCiudad";
 export { RuedaSospechosos, type Sospechoso } from "./RuedaSospechosos";
 
-/** Los 13 componentes aprobados (la prueba revisa que estén todos). */
+/** Los 12 componentes aprobados (la prueba revisa que estén todos). */
 export const COMPONENTES_DS = [
   "Boton", "Etiqueta", "Pestanas", "Chip", "Panel", "TarjetaJugador", "TarjetaJuego",
-  "BarraAnfitrion", "Reloj", "Escaner", "Onomatopeya", "FondoCiudad", "RuedaSospechosos",
+  "BarraAnfitrion", "Reloj", "Escaner", "Onomatopeya", "RuedaSospechosos",
 ] as const;

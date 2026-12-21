@@ -5,6 +5,8 @@ import { calificar, leerCalificadas } from "../../app/cartasCalificadas";
 import { votarCarta } from "../../servicios/votosCarta";
 import "./votoCarta.css";
 
+const ico = (n: string) => <img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/partida/${n}.webp`} alt="" />;
+
 export function VotoCarta({ carta }: { carta: string }) {
   const [marcas, setMarcas] = useState(leerCalificadas);
   const actual = marcas.get(carta);
@@ -16,8 +18,8 @@ export function VotoCarta({ carta }: { carta: string }) {
   };
   return (
     <div className="vc" role="group" aria-label="Calificar esta carta">
-      <button type="button" className="vc-b" aria-pressed={actual === "mas"} aria-label="Me gustó esta carta" onClick={() => dar("mas")}>👍</button>
-      <button type="button" className="vc-b" aria-pressed={actual === "menos"} aria-label="No me gustó esta carta" onClick={() => dar("menos")}>👎</button>
+      <button type="button" className="vc-b" aria-pressed={actual === "mas"} aria-label="Me gustó esta carta" onClick={() => dar("mas")}>{ico("hb-buena")}</button>
+      <button type="button" className="vc-b" aria-pressed={actual === "menos"} aria-label="No me gustó esta carta" onClick={() => dar("menos")}>{ico("hb-mala")}</button>
     </div>
   );
 }

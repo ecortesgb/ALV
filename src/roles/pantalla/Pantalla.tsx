@@ -17,7 +17,7 @@ import { Conexion, useDespierta, usePantalla, useQuedan, useVencida } from "../.
 import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
-import { FondoCuarto } from "../../pantallas/lobby/Cuarto";
+import { FondoCuarto, FondoMesa } from "../../pantallas/lobby/Cuarto";
 import { FondoEscenario } from "../../pantallas/Fondos";
 import { escucharSalirPantalla, latidosEnSala } from "../../servicios/difusion";
 import { anfitrionCaido } from "../../app/presencia";
@@ -112,7 +112,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   }, [idFinal, ganador]);
   const fondoTv = escPartida ? <FondoEscenario escenario={escPartida} />
     : fondoGanador ? <div className="d-bg a-fondo-alv a-fondo-tema" aria-hidden="true"><div className="a-fa-capa" style={{ "--arte-g": fondoGanador, "--arte-c": fondoGanador } as React.CSSProperties} /><div className="a-fa-capa" style={{ background: "linear-gradient(180deg, rgba(5,6,12,.55), rgba(5,6,12,.35) 40%, rgba(5,6,12,.7))" }} /></div>
-    : <FondoCuarto oscuro />;
+    : <FondoMesa />;
   const marco = (hijos: React.ReactNode) => <RaizDS ancho className={"alv a-tv az pt" + (escPartida ? " pt-esc" : "")}>{fondoTv}{hijos}
     <button type="button" className="cs-boton on tv-dejar" onClick={dejar} aria-label="Dejar de proyectar"><span aria-hidden="true">✕</span> Dejar de proyectar</button>
     <AvisoLogro tv={s.sala?.id ?? ""} /></RaizDS>;

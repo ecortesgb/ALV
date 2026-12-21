@@ -14,6 +14,16 @@ export function FondoCuarto({ oscuro }: { oscuro?: boolean }) {
   );
 }
 
+/** La mesa de juego (Elías, 21 dic): fondo de la partida y de los resultados cuando el juego no trae escenario propio.
+ *  Horizontal para compu y TV, vertical para celular. */
+export function FondoMesa() {
+  return (
+    <div className="lb-fondo pt-mesa" aria-hidden="true">
+      <span className="pt-mesa-img" style={{ "--mesa-h": urlArte("mesa/mesa-1920.webp"), "--mesa-v": urlArte("mesa/mesa-vertical-1080.webp") } as CSSProperties} />
+    </div>
+  );
+}
+
 /** Aviso a pantalla completa con el cuarto de fondo (sala cerrada, te sacaron, no se pudo entrar…). */
 export function AvisoCuarto({ titulo, texto, children }: { titulo: string; texto?: string; children?: ReactNode }) {
   return (

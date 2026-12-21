@@ -34,7 +34,8 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; font
 .D.alv button.d-chip:active { transform: scale(.97); }
 .D.alv .d-top .d-jug { padding: 6px 16px 6px 6px; }
 .D.alv .d-ret { display: grid; place-items: end center; }
-.D.alv button { font-family: inherit; }
+/* Con :where para que la letra propia de cada botón (.pf-atras, .vt-elegir…) gane. */
+:where(.D.alv) button { font-family: inherit; }
 .D.alv :focus-visible { outline: 3px solid var(--amarillo); outline-offset: 3px; }
 
 /* ---------- Estructura ---------- */
@@ -752,42 +753,35 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 /* ---------- Lobby: posiciones del último juego en la TV ---------- */
 .D .a-tv-lobby > .pos { align-self: center; justify-self: center; align-content: center; width: min(60em, 100%); grid-template-columns: repeat(2, minmax(0, 1fr)); font-size: 1.1em; }
 
-/* ---------- Fondos pintados (2026-11-18): ciudad según la hora y escenario en partida (Fondos.tsx) ---------- */
+/* ---------- Fondos (Fondos.tsx): azotea según la hora y escenario en partida ---------- */
 .D .a-fondo-alv { overflow: hidden; background: #241a6b; }
-.D .a-fondo-alv.m-dia { background: #8fd0f5; }
-.D .a-fondo-alv.m-atardecer { background: #6e4058; }
 .D .a-fa-capa { position: absolute; inset: 0; background: var(--arte-g) center bottom / cover no-repeat; }
 .D:not(.wide) .a-fondo-alv .a-fa-capa { background-image: var(--arte-c); background-position: 42% bottom; }
-.D .a-fa-capa.nueva { animation: aFaEntra 2.2s ease both; }
-@keyframes aFaEntra { from { opacity: 0; } }
 /* Velo para leer el texto encima (arriba y abajo más oscuro). */
 .D .a-fondo-alv::after { background-image: linear-gradient(180deg, rgba(20,14,70,.15), transparent 30%, transparent 62%, rgba(10,14,48,.55)); background-size: auto; }
-.D .a-fondo-alv.m-dia::after { background-image: linear-gradient(180deg, rgba(12,40,110,.32), rgba(12,40,110,.12) 40%, transparent 58%, rgba(12,22,64,.5)); }
-.D .a-fondo-alv.m-atardecer::after { background-image: linear-gradient(180deg, rgba(40,16,60,.3), rgba(40,16,60,.1) 40%, transparent 60%, rgba(30,12,40,.55)); }
-/* Con cielo claro, el texto que va directo sobre el fondo lleva sombra para leerse. */
-.D:has(> .a-fondo-alv.m-dia) .a-scroll, .D:has(> .a-fondo-alv.m-atardecer) .a-scroll, .D:has(> .a-fondo-esc) .a-scroll, .D.a-tv:has(> .a-fondo-esc) { text-shadow: 0 1px 2px rgba(10,16,50,.8), 0 0 10px rgba(10,16,50,.55); }
-.D .a-fondo-alv .a-fh-luna, .D .a-fondo-alv .a-fh-brillo { z-index: 1; }
-.D:not(.wide) .a-fondo-alv .a-fh-luna { right: 7%; top: 15%; width: 54px; }
-/* Día: sol suave arriba a la derecha con rayos que giran lento. */
-.D .a-fa-sol { position: absolute; z-index: 1; right: 8%; top: 5%; width: clamp(60px, 8vw, 140px); aspect-ratio: 1; border-radius: 50%;
-  background: radial-gradient(circle at 42% 40%, #fffef0, #fff3b0 55%, #ffd76a);
-  box-shadow: 0 0 30px 10px rgba(255,240,170,.6), 0 0 120px 50px rgba(255,236,170,.35); }
-.D .a-fa-sol::before { content: ""; position: absolute; inset: -110%; border-radius: 50%; pointer-events: none; opacity: .35;
-  background: repeating-conic-gradient(rgba(255,246,200,.9) 0 6deg, transparent 6deg 24deg);
-  -webkit-mask: radial-gradient(closest-side, #000 35%, transparent); mask: radial-gradient(closest-side, #000 35%, transparent); animation: aFaRayos 60s linear infinite; }
-.D:not(.wide) .a-fa-sol { top: 13%; right: 8%; width: 50px; }
-@keyframes aFaRayos { to { rotate: 360deg; } }
-/* Atardecer: el sol ya viene en la imagen; solo un resplandor cálido que respira sobre el horizonte. */
-.D .a-fa-calor { position: absolute; z-index: 1; left: 15%; right: 15%; top: 38%; height: 40%; pointer-events: none; border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(255,190,100,.32), transparent); animation: aFaCalor 7s ease-in-out infinite alternate; }
-@keyframes aFaCalor { to { opacity: .55; scale: 1.08; } }
+/* El texto que va directo sobre el fondo lleva sombra para leerse. */
+.D:has(> .a-fondo-alv) .a-scroll, .D:has(> .a-fondo-esc) .a-scroll, .D.a-tv:has(> .a-fondo-esc) { text-shadow: 0 1px 2px rgba(10,16,50,.8), 0 0 10px rgba(10,16,50,.55); }
 /* Escenario en partida: la imagen centrada y un velo más fuerte para que se lean tarjetas y marcador. */
 .D .a-fondo-esc { background: #10183a; }
 .D .a-fondo-esc .a-fa-capa, .D:not(.wide) .a-fondo-esc .a-fa-capa { background-position: center 60%; }
 .D .a-fondo-esc::after { background-image: linear-gradient(180deg, rgba(8,10,40,.5), rgba(8,10,40,.18) 30%, rgba(8,10,40,.22) 65%, rgba(8,10,40,.65)); background-size: auto; }
-@media (prefers-reduced-motion: reduce) { .D .a-fa-sol::before, .D .a-fa-calor, .D .a-fa-capa.nueva { animation: none !important; } }
 /* 057: datos de acceso de «Entrar sin cuenta» (se ven una sola vez). */
 .D .a-tarjeta .a-acceso { display: flex; flex-direction: column; gap: 8px; margin: 0; }
 .D .a-tarjeta .a-acceso div { padding: 10px 14px; border-radius: 12px; background: #fff; border: 2.5px solid #8fa9df; }
 .D .a-tarjeta .a-acceso dt { font: 800 12px/1 "Barlow", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #26407f; }
 .D .a-tarjeta .a-acceso dd { margin: 6px 0 0; color: #0a1030; font: 800 22px/1.1 ui-monospace, "Cascadia Mono", Menlo, monospace; letter-spacing: .04em; user-select: all; word-break: break-all; }
+
+/* ---------- Avisos con pregunta: vidrio, Lilita y Nunito como el resto (Elías, 21 dic). Los del lobby (lbn-dlg) traen su caja ---------- */
+.D .a-dialogo:not(.lbn-dlg) { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --f-texto: "Nunito", "Barlow", system-ui, sans-serif; position: relative; max-width: 27em; padding: 22px; color: #fff;
+  border-radius: 24px; border: 1px solid rgba(170, 210, 255, .4); background: linear-gradient(160deg, #33467f, #11163c 55%, #1b2150); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 24px 60px rgba(0, 0, 0, .6); }
+.D .a-dialogo:not(.lbn-dlg) > .a-t2 { margin: 0 -22px; padding: 10px 20px; border-left: 5px solid #ff8a1f; font: 400 25px/1.1 var(--f-titulo); -webkit-text-stroke: 0; text-shadow: 0 2px 6px rgba(0, 0, 0, .45); color: #fff;
+  background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 14px), linear-gradient(90deg, rgba(255, 138, 31, .32), transparent 85%); }
+.D .a-dialogo:not(.lbn-dlg) .a-suave { margin: 0; font: 700 16px/1.4 var(--f-texto); color: #dbe6ff; }
+.D .a-dialogo:not(.lbn-dlg) .a-fila { display: flex; gap: 10px; }
+.D .a-dialogo:not(.lbn-dlg) .a-fila > button { flex: 1; min-height: 50px; padding: 6px 14px; border-radius: 14px; cursor: pointer; transform: none; clip-path: none; text-decoration: none; color: #fff; font: 400 18px/1.05 var(--f-titulo);
+  border: 1px solid rgba(220, 230, 255, .42); background: linear-gradient(180deg, #6b7391, #3a405a 55%, #2b3046); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 0 #171a2a; }
+.D .a-dialogo:not(.lbn-dlg) .a-fila > .d-btn .dsp { display: block; transform: none; font: inherit; color: inherit; -webkit-text-stroke: 0; text-shadow: none; letter-spacing: .01em; }
+.D .a-dialogo:not(.lbn-dlg) .a-fila > .k-yel { color: #3a2200; border-color: rgba(255, 240, 180, .85); background: linear-gradient(180deg, #ffe066, #f5a800); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 4px 0 #b87400; }
+.D .a-dialogo:not(.lbn-dlg) .a-fila > .k-red { border-color: rgba(255, 180, 170, .6); background: linear-gradient(180deg, #ff6b62, #c42a2f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 0 #7a1218; }
+.D .a-dialogo:not(.lbn-dlg) .a-fila > button:active { transform: translateY(2px); }
+.D .a-dialogo:not(.lbn-dlg) .a-fila > button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

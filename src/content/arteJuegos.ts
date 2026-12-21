@@ -53,13 +53,13 @@ export const ARTE_TIPOS: Record<"individual" | "parejas" | "equipos" | "sexos", 
 
 /** Escenario → archivo dentro de `public/arte/` (tarjeta del configurador). */
 export const ARTE_ESCENARIOS: Record<string, string> = {
-  ciudad: "ciudad-noche-1100.webp",
+  ciudad: "azotea-pedestal-noche-1100.webp",
   alverca: "escenario-alberca-1100.webp",
   fogata: "escenario-patio-fogata-1100.webp",
   parque: "escenario-cancha-1100.webp",
 };
 
-/** Escenario → nombre base del fondo de pantalla (`-1920.webp` y `-1100.webp`). Sin imagen = ciudad según la hora. */
+/** Escenario → nombre base del fondo de pantalla (`-1920.webp` y `-1100.webp`). Sin imagen = la azotea del HUB según la hora. */
 export const FONDO_ESCENARIO: Record<string, string> = {
   alverca: "escenario-alberca",
   fogata: "escenario-patio-fogata",

@@ -3,6 +3,8 @@
 // Solo es aviso visual: nunca decide nada del juego ni da puntos. Se manda el número del emote, nunca texto.
 
 export const EMOTES = ["😂", "😱", "👏", "🙄", "🔥", "💀"] as const;
+/** Su ilustración (public/arte/ui/partida/em-<nombre>.webp) y cómo se lee, en el mismo orden. */
+export const ARTE_EMOTES = [["em-risa", "risa"], ["em-susto", "susto"], ["em-aplauso", "aplauso"], ["em-ojos", "ojos en blanco"], ["em-fuego", "fuego"], ["em-calavera", "calavera"]] as const;
 /** Lo mínimo entre dos emotes del mismo jugador (en el celular y al recibirlos). */
 export const ENFRIAR_EMOTE_MS = 500;
 

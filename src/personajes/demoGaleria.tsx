@@ -5,7 +5,7 @@
 // ?revisar=1 → modo revisión de los personajes del catálogo (Revision.tsx).
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Boton, FondoCiudad, Panel, RaizDS } from "../ds";
+import { Boton, Panel, RaizDS } from "../ds";
 import { figuraActiva, guardarColeccion, leerColeccion, ponerEnColeccion } from "./coleccion";
 import { Constructor } from "./Constructor";
 import { figuraInicial, sePuedePersonalizar } from "./constructorDatos";
@@ -43,7 +43,7 @@ function Demo() {
 
   return (
     <RaizDS ancho={ancho} className={vista.cual === "crear" ? "az" : ""} style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
-      {vista.cual !== "crear" && <div className="d-bg"><FondoCiudad /></div>}
+      {vista.cual !== "crear" && <div className="d-bg" style={{ background: `#0d1430 center / cover url("${import.meta.env.BASE_URL}arte/azotea-pedestal-noche-1920.webp")` }} />}
       {error && <p style={{ position: "absolute", inset: "auto 16px 16px", color: "#fff" }}>No responde el servidor de personajes ({FUENTE}): {error}</p>}
       {ind && q.get("revisar") === "1" && <Revision catalogo={ind.catalogo} escenaUrl={ESCENA + "&frente=25"} />}
       {ind && q.get("revisar") !== "1" && vista.cual === "inicio" && (

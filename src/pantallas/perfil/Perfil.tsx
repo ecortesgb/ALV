@@ -194,8 +194,7 @@ function TarjetaVista({ foto, id, nombre, nivel, titulo }: { foto: ReturnType<ty
       </span>
       <span className="pf-tarjeta-txt">
         <b>Tu tarjeta de jugador</b>
-        <small>Pronto podrás elegir su fondo, descargarla y compartirla.</small>
-        <span className="pf-pronto">Próximamente</span>
+        <button type="button" className="pf-enlace" onClick={() => ir("personalizar")}>Cambiar mi personaje ›</button>
       </span>
     </div>
   );

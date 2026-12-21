@@ -26,18 +26,7 @@
 .D .az-escenario.m-atardecer { background: #ffb27a; }
 .D .az-escenario.m-noche { background: #2b3a8c; }
 .D .az-capa { position: absolute; inset: -14px; will-change: transform; transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
-.D .az-p0 { transform: translate3d(calc(var(--px, 0) * -2px), calc(var(--py, 0) * -1px), 0); background: center / cover no-repeat; }
-.D .az-p1 { transform: translate3d(calc(var(--px, 0) * -5px), calc(var(--py, 0) * -3px), 0); background: center / cover no-repeat; }
 .D .az-p2 { transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -4px), 0); background: center / cover no-repeat; }
-.D .az-p3 { transform: translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -5px), 0); }
-.D .az-ciudad { background: var(--arte-c) center 30% / cover no-repeat; }
-@media (min-width: 900px) { .D .az-ciudad { background-image: var(--arte-g); } }
-.D svg.az-azotea { position: absolute; left: -14px; right: -14px; top: auto; bottom: -14px; width: calc(100% + 28px); height: calc(100% + 28px); inset: auto -14px -14px -14px; }
-.D .az-tinte { mix-blend-mode: multiply; }
-.D .az-escenario:not(.foquitos) .az-foco-luz { opacity: 0; }
-.D .az-escenario:not(.foquitos) .az-foco { filter: saturate(.35) brightness(1.15); }
-.D .az-escenario.foquitos .az-foco-luz { animation: azTitila 3.4s ease-in-out calc(var(--i) * -.37s) infinite; }
-@keyframes azTitila { 0%, 100% { opacity: .95; } 50% { opacity: .55; } }
 /* Velo de legibilidad: detrás de la cabecera y del menú. Su fuerza la da el paquete del escenario. */
 .D .az-velo { position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(180deg, rgba(10, 16, 60, calc(var(--az-velo) * .7)) 0, transparent 17%),
@@ -235,7 +224,6 @@
 .D.az:not(.wide) .az-figura { inset: 0; }
 .D.az:not(.wide) .az-letrero { left: var(--az-pad); right: var(--az-pad); }
 /* El piso dibujado de la azotea va detrás de la plataforma también en vertical. */
-.D.az:not(.wide) svg.az-azotea { inset: 0 -14px auto -14px; height: 72%; }
 .D.az:not(.wide) .az-escenario::after { content: ""; position: absolute; left: 0; right: 0; top: 71%; bottom: 0; background: linear-gradient(#dfe6f7, #c9d3ea); }
 .D.az.m-noche:not(.wide) .az-escenario::after { background: linear-gradient(#8f97c9, #7c84bb); }
 .D.az.m-atardecer:not(.wide) .az-escenario::after { background: linear-gradient(#e9c8b8, #d9b3a3); }
@@ -286,7 +274,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .D .az-capa { transform: none !important; transition: none; }
-  .D .az-barrido, .D .az-alerta i, .D .az-escenario.foquitos .az-foco-luz, .D .az-letrero.encendido .az-focos-fila i { animation: none !important; }
+  .D .az-barrido, .D .az-alerta i, .D .az-letrero.encendido .az-focos-fila i { animation: none !important; }
   .D .az-caja.entra .az-top, .D .az-caja.entra .az-letrero, .D .az-caja.entra .az-losa { animation: azFunde .2s ease-out backwards; }
   .D .az-losa, .D .az-losa .az-ico, .D .az-yo, .D .az-boleto { transition-property: box-shadow, opacity; }
   .D .az-boleto:hover { animation: none; }
@@ -643,8 +631,9 @@
 @media (prefers-reduced-motion: reduce) { .D .az-retos .az-reto { animation: none; } }
 /* El medallón fuera de la cabecera (papel, resumen, pasar el teléfono): todo a escala de --m. */
 .D .azm { display: inline-block; }
-.D .azm .azc-nivel { width: 38%; bottom: -11%; }
-.D .azm .azc-nivel b { font-size: calc(var(--m) * .16); margin-top: 5%; }
+/* `.azc-medallon.azm`: gana a la medida fija de la cabecera en celular (si no, la estrella tapa la cara). */
+.D .azc-medallon.azm .azc-nivel { width: 38%; bottom: -11%; }
+.D .azc-medallon.azm .azc-nivel b { font-size: calc(var(--m) * .16); margin-top: 5%; }
 .D .azm .azc-punto { border-width: max(2px, calc(var(--m) * .02)); }
 .D .azm .azc-fondo { background: radial-gradient(circle at 50% 30%, #fff 0, color-mix(in srgb, var(--pj, #5a8de0) 35%, #fff) 35%, var(--pj, #5a8de0) 75%, var(--pj-oscuro, #1d3a8f) 100%); }
 

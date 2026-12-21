@@ -14,6 +14,10 @@ import { rarezaPersonaje } from "../content/personajesTienda";
 import { cargarCapsulasNube, guardarCapsulasNube } from "../servicios/cuenta";
 import { enlace } from "../servicios/enlace";
 import { aviso, confirmar } from "./comun";
+import { useRecursos } from "./Recursos";
+import { RecursosAzotea } from "./azotea/Cabecera";
+import "./azotea/azotea.css";
+import "./perfil/perfil.css";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { tarjetas, type CatalogoV3 } from "../personajes/integracion";
 import { Personalizador } from "./Personalizador";
@@ -183,6 +187,7 @@ const MiPersonaje = lazy(() => import("../personajes/MiPersonaje").then(m => ({ 
 function MiPersonajeApp() {
   const { uid } = useSesion();
   const caps = useCapsulas(uid);
+  const r = useRecursos();
   const { catalogo: cat, estado, reintentar } = useEstadoCatalogoV3();
   const { demo, catalogoPersonajes, personajes, accesorios } = useTienda();
   useEffect(() => { void cargarPersonajesTienda(); }, [uid]);
@@ -201,7 +206,8 @@ function MiPersonajeApp() {
   return (
     <Suspense fallback={null}>
       <MiPersonaje jugador={uid} catalogo={cat} estadoCatalogo={estado} onReintentar={reintentar} espacios={espacios} activa={caps.activa}
-        onGuardar={(i, f, n) => guardarFiguraNueva(uid, i, f, n)} onActivar={activar} onSalir={() => salirPersonalizador(leerCapsulas(uid).slots.some(Boolean))} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={comprar} />
+        onGuardar={(i, f, n) => guardarFiguraNueva(uid, i, f, n)} onActivar={activar} onSalir={() => salirPersonalizador(leerCapsulas(uid).slots.some(Boolean))} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={comprar}
+        barra={<RecursosAzotea monedas={r.monedas} puntos={r.puntos} />} />
     </Suspense>
   );
 }

@@ -19,13 +19,11 @@ describe("rutas", () => {
   it("un código mal escrito no entra a ninguna sala: va a Jugar", () => {
     for (const malo of ["#/sala", "#/sala/abc", "#/tv/K7PQ2M9", "#/s/%3Cscript%3E", "#/tv/<b>x</b>", "#/sala/%E0%A4%A"]) expect(leerRuta(malo)).toEqual({ ruta: "jugar" });
   });
-  it("la ficha de un juego solo acepta ids de juego", () => {
-    expect(leerRuta("#/juego/impostor")).toEqual({ ruta: "juego", arg: "impostor" });
-    expect(leerRuta("#/juego/../../x")).toEqual({ ruta: "catalogo" });
-    expect(leerRuta("#/juego")).toEqual({ ruta: "catalogo" });
+  it("el catálogo y la ficha viejos llevan al lobby", () => {
+    for (const r of ["#/catalogo", "#/juegos", "#/juego", "#/juego/impostor"]) expect(leerRuta(r)).toEqual({ ruta: "jugar" });
   });
   it("las secciones y los nombres viejos llegan a su pantalla", () => {
-    for (const r of ["jugar", "catalogo", "personalizar", "editor", "ranking", "logros", "perfil", "ajustes", "admin", "ds"] as const) expect(leerRuta(`#/${r}`)).toEqual({ ruta: r });
+    for (const r of ["jugar", "personalizar", "editor", "ranking", "logros", "perfil", "ajustes", "admin", "ds"] as const) expect(leerRuta(`#/${r}`)).toEqual({ ruta: r });
     expect(leerRuta("#/hub")).toEqual({ ruta: "inicio" });
     expect(leerRuta("#/lobby")).toEqual({ ruta: "jugar" });
     expect(leerRuta("#/proyectar")).toEqual({ ruta: "jugar" });

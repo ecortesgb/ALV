@@ -1,4 +1,4 @@
-// Piezas comunes de las pantallas de ALV 2.0: marco con ciudad, cabecera, avisos, confirmación y figuras.
+// Piezas comunes de las pantallas de ALV 2.0: marco con la azotea, cabecera, avisos, confirmación y figuras.
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { FiguraV2 } from "../content/personaje";
 import { Icono, RaizDS, type IconoId } from "../ds";
@@ -21,7 +21,7 @@ export function useAncho(min = 900): boolean {
   return a;
 }
 
-/** Marco de toda pantalla: tokens del Design System, ciudad según la hora (o el fondo que se pase) y zona que se desliza. */
+/** Marco de toda pantalla: tokens del Design System, la azotea según la hora (o el fondo que se pase) y zona que se desliza. */
 export function Marco({ children, clase = "", fijo, fondo }: { children: ReactNode; clase?: string; fijo?: ReactNode; fondo?: ReactNode }) {
   const ancho = useAncho();
   return (

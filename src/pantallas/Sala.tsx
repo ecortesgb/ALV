@@ -15,7 +15,7 @@ import type { FiguraV2 } from "../content/personaje";
 import type { ColorJugador } from "../app/colorJugador";
 import { LOBBY_NUEVO } from "./lobby/version";
 import { FichaJugador } from "./lobby/Ficha";
-import { AvisoCuarto, FondoCuarto } from "./lobby/Cuarto";
+import { AvisoCuarto, FondoCuarto, FondoMesa } from "./lobby/Cuarto";
 import { FondoEscenario } from "./Fondos";
 import { ComoJugar, tocaExplicar } from "../juegos/general/ComoJugar";
 import { anfitrionCaido, desconectados } from "../app/presencia";
@@ -309,7 +309,7 @@ export function Sala({ codigo }: { codigo: string }) {
     const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !mando))) && tocaExplicar(v) && cargaVista !== idPartida) {
-      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
+      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />}><ComoJugar v={v} modo="celular" menu={menu} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
     }
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);
@@ -353,7 +353,7 @@ export function Sala({ codigo }: { codigo: string }) {
       const imp = mio?.rol === "impostor";
       const listo = () => { const ids = [...yaVieron, mano]; guardarVistos(idPartida, ids); setVistos({ pid: idPartida, ids }); };
       return (
-        <Marco clase="az lb pt-aviso" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />} fijo={menu}>
+        <Marco clase="az lb pt-aviso" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />} fijo={menu}>
           <div className="a-pasa-caja nv-ver" style={{ "--pj": colorDe(mano, v.jugadores.map(j => j.id))?.base ?? "#ffc21a" } as React.CSSProperties}>
             <span className="nv-ver-t dsp ol">{m?.nombre ?? "Tu turno"}: tu palabra secreta</span>
             {mio ? <Escaner secreto={imp ? "Eres el impostor" : mio.palabra ?? "…"} encabezado={imp ? "TU PAPEL" : "PALABRA CLASIFICADA"} detalle={`Tema: ${mio.tema ?? v.carta?.texto ?? ""}`} />
@@ -383,8 +383,9 @@ export function Sala({ codigo }: { codigo: string }) {
     const ids = v.jugadores.map(j => j.id);
     const figDe = (id: string) => s.miembros.find(x => x.id === id)?.figura ?? null;
     const ico = (n: string) => `${import.meta.env.BASE_URL}arte/ui/${n}.webp`;
+    const icoP = (n: string) => <img decoding="async" src={ico(`partida/${n}`)} alt="" />;
     return (
-      <Marco clase={"az pt" + (!copas && v.escenario ? " pt-esc" : "")} fondo={!copas && v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoCuarto oscuro />} fijo={mando && !copas ? (
+      <Marco clase={"az pt" + (!copas && v.escenario ? " pt-esc" : "")} fondo={!copas && v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />} fijo={mando && !copas ? (
         // Herramientas del anfitrión (Elías, 28 nov): ya no son una barra fija que tapa el juego; un botón abajo a la
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
@@ -395,17 +396,17 @@ export function Sala({ codigo }: { codigo: string }) {
             : <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>)}
           <HerramientasAnfitrion pausada={!!v.pausada}>
             {local && esCalificable(cartaMesa) && (<>
-              <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}><b className="pt-hb-txt">👍</b><small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
-              <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}><b className="pt-hb-txt">👎</b><small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
+              <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}>{icoP("hb-buena")}<small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
+              <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}>{icoP("hb-mala")}<small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
             </>)}
-            <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><b className="pt-hb-txt">{v.pausada ? "▶" : "❚❚"}</b><small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
+            <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{icoP(v.pausada ? "hb-seguir" : "hb-pausa")}<small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
             {/* ALV Tablero tiene sus propios controles (saltar minijuego, jugar por, sacar): estos tres no le aplican. */}
             {!v.tablero && <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>}
             {!v.tablero && <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img decoding="async" src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>}
             {soyAnfitrion && !local && !v.tablero && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
             {/* Terminar y salir solo en el celular del anfitrión (Elías, 24 nov): ya no van abajo del juego para todos. */}
-            <button type="button" className="pt-hb" onClick={() => void terminarPartida()}><b className="pt-hb-txt">⏹</b><small>Terminar</small></button>
-            <button type="button" className="pt-hb peligro" onClick={() => void salir()}><b className="pt-hb-txt">✕</b><small>{local ? "Cerrar" : soyAnfitrion ? "Cerrar sala" : "Salir"}</small></button>
+            <button type="button" className="pt-hb" onClick={() => void terminarPartida()}>{icoP("hb-terminar")}<small>Terminar</small></button>
+            <button type="button" className="pt-hb peligro" onClick={() => void salir()}>{icoP("hb-cerrar")}<small>{local ? "Cerrar" : soyAnfitrion ? "Cerrar sala" : "Salir"}</small></button>
           </HerramientasAnfitrion>
         </nav>
       ) : menu}>
@@ -489,7 +490,7 @@ export function Sala({ codigo }: { codigo: string }) {
 /** Local: tapa la pantalla entre turnos para que nadie vea lo de otro. */
 function PasaTelefono({ nombre, id, figura, color, alListo, menu }: { nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; alListo: () => void; menu?: React.ReactNode }) {
   return (
-    <Marco clase="az lb pt-aviso" fondo={<FondoCuarto oscuro />} fijo={menu}>
+    <Marco clase="az lb pt-aviso" fondo={<FondoMesa />} fijo={menu}>
       {/* Caja de bloques del lobby del color del jugador, con el medallón del HUB (Elías, 25 nov). */}
       <div className="a-pasa-caja pasa-n" style={varsColor(color)}>
         <span className="pasa-t">Pásale el teléfono a</span>

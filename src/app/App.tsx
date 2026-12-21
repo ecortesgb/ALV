@@ -18,8 +18,6 @@ const PaginaDS = lazy(() => import("../pantallas/ds"));
 // Velocidad (28 nov): cada pantalla baja su código al abrirla. El arranque solo trae entrada, HUB y personalizador.
 const Ajustes = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.Ajustes })));
 const Admin = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.Admin })));
-const Catalogo = lazy(() => import("../pantallas/Catalogo").then(m => ({ default: m.Catalogo })));
-const FichaJuego = lazy(() => import("../pantallas/Catalogo").then(m => ({ default: m.FichaJuego })));
 const PaginaConfigurar = lazy(() => import("../pantallas/ConfigurarPartida").then(m => ({ default: m.PaginaConfigurar })));
 const PaginaParty = lazy(() => import("../pantallas/party/ConfigurarParty").then(m => ({ default: m.PaginaParty })));
 const EsperaLobby = lazy(() => import("../pantallas/lobby/EsperaLobby").then(m => ({ default: m.EsperaLobby })));
@@ -33,7 +31,7 @@ const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ 
 
 /** Pantallas del menú detrás de las cuales el HUB se queda montado (escondido y en pausa): al volver no se arma de nuevo
  *  la escena 3D (velocidad, 28 nov). Salas, Pantalla y partidas no: ahí se libera para dejar memoria al juego. */
-const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "perfil", "ajustes", "modos", "jugar", "catalogo", "juego"]);
+const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "perfil", "ajustes", "modos", "jugar"]);
 
 export function App() {
   const { ruta, arg } = useRuta();
@@ -58,8 +56,6 @@ export function App() {
     : sinFigura ? <Personalizar />
     : ruta === "modos" ? <ModosJuego key={arg ?? ""} codigo={arg} />
     : ruta === "jugar" ? <EsperaLobby />
-    : ruta === "catalogo" ? <Catalogo />
-    : ruta === "juego" && arg ? <FichaJuego id={arg} />
     : ruta === "sala" && arg ? <Sala key={arg} codigo={arg} />
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
     : ruta === "configurar" && arg ? <PaginaConfigurar key={arg} codigo={arg} />
@@ -72,7 +68,7 @@ export function App() {
     : ruta === "perfil" ? <Perfil />
     : ruta === "ajustes" ? <Ajustes />
     : ruta === "admin" ? <Admin />
-    // HUB «La Azotea» (antes Hub.tsx; de ahí solo queda Jugar).
+    // HUB «La Azotea».
     : null;
   const enHub = pantalla === null;
   // El HUB se monta la primera vez que se ve y se queda (escondido) mientras se navega por el menú.

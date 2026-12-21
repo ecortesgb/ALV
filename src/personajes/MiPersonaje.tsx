@@ -5,8 +5,9 @@
 // espacios = las 3 cápsulas de siempre, con la figura nueva dentro por el puente). Este archivo NO toca las cápsulas: la app
 // le pasa los espacios y las funciones para guardar y activar (src/pantallas/Personalizar.tsx), así la zona no depende del
 // sistema viejo (candado separacion.test.ts).
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { Boton, FondoCiudad, RaizDS } from "../ds";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { FondoALV } from "../pantallas/Fondos";
+import { Boton, RaizDS } from "../ds";
 import { Constructor } from "./Constructor";
 import { figuraInicial } from "./constructorDatos";
 import { destinoGuardado } from "./espacios";
@@ -37,6 +38,8 @@ export interface MiPersonajeProps {
   piezaComprada?: (id: string) => boolean;
   /** Comprar ahí mismo un personaje con candado. */
   alComprar?: (personaje: string, nombre: string) => void;
+  /** Monedas, puntos y ajustes: la misma barra del HUB y del Perfil (la pone la app). */
+  barra?: ReactNode;
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -53,13 +56,19 @@ const TEXTO: Record<ResultadoGuardar, (n: string) => string> = {
   error: () => "No se pudo guardar. Intenta otra vez.",
 };
 
-export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "cargando", onReintentar, espacios, activa, onGuardar, onActivar, onSalir, puedeUsar, piezaComprada, alComprar }: MiPersonajeProps) {
+export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "cargando", onReintentar, espacios, activa, onGuardar, onActivar, onSalir, puedeUsar, piezaComprada, alComprar, barra }: MiPersonajeProps) {
   const [ancho, setAncho] = useState(() => innerWidth >= 860);
   const [vista, setVista] = useState<Vista>({ cual: "inicio" });
   const [aviso, setAviso] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [elegido, setElegido] = useState<number | null>(null);
   useEffect(() => { const f = () => setAncho(innerWidth >= 860); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
+  // Celular: la vitrina es más ancha que la pantalla y se desliza; abre en el espacio en juego.
+  const pasa = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = pasa.current, n = el?.querySelectorAll<HTMLElement>(".mp-nicho")[activa ?? 0];
+    if (el && n) el.scrollLeft = n.offsetLeft - el.clientWidth / 2;
+  }, [vista.cual, ancho]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t); }, [aviso]);
   const fotos = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo, { conBorradores: true }) : []).map(t => [t.id, t])), [catalogo]);
   // El vacío elegido tiene prioridad; después se conserva la regla del espacio en juego.
@@ -114,14 +123,15 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
   const fotoNicho = (i: number, respaldo: string | null) => { const c = claves[i]; return (c && mini.fotoDe(c)) || respaldo; };
 
   return (
-    <RaizDS ancho={ancho} className={"mp" + (vista.cual === "crear" ? " az" : "")} style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
-      {vista.cual !== "crear" && <div className="d-bg"><FondoCiudad /></div>}
+    <RaizDS ancho={ancho} className="mp az" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
+      {vista.cual !== "crear" && <FondoALV />}
       {vista.cual === "inicio" && (
         <div className="mp-inicio mp-cuarto">
           <header className="mp-top">
-            <button type="button" className="mp-atras" onClick={onSalir} aria-label="Regresar">‹</button>
-            <h1 className="dsp ol mp-titulo">Mi personaje</h1>
+            <button type="button" className="pf-atras" onClick={onSalir}><span aria-hidden="true">◀</span>Atrás</button>
+            {barra}
           </header>
+          <h1 className="pf-tit mp-tit"><span>Mi personaje</span></h1>
           {!catalogo && estadoCatalogo === "cargando" && <p className="mp-cargando" role="status">Cargando personajes…</p>}
           {!catalogo && estadoCatalogo === "sin-acceso" && (
             <div className="mp-sin" role="alert">
@@ -129,7 +139,7 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
               {onReintentar && <Boton color="amarillo" texto="Reintentar" icono="wheel" onClick={onReintentar} />}
             </div>
           )}
-          <section className="mp-mueble" aria-label="Mi colección" style={{ "--mueble": `url(${new URL(BASE + "arte/mi-coleccion/mueble.webp", document.baseURI).href})` } as CSSProperties}>
+          <div className="mp-pasa" ref={pasa}><section className="mp-mueble" aria-label="Mi colección" style={{ "--mueble": `url(${new URL(BASE + "arte/mi-coleccion/mueble.webp", document.baseURI).href})` } as CSSProperties}>
             {espacios.map((e, i) => {
               const o = e.figura?.origen, t = o?.tipo === "catalogo" ? fotos.get(o.personaje) : null, en = activa === i;
               const vacio = !e.figura && !e.antes, aqui = elegido === i;
@@ -153,7 +163,7 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
                 </div>
               );
             })}
-          </section>
+          </section></div>
           <p className="mp-nota">Toca un espacio para crear o editar tu personaje. La estrella marca el que queda en juego.</p>
           {mini.marco}
         </div>

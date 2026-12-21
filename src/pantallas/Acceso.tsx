@@ -65,7 +65,7 @@ function CampoClave({ nueva, ...props }: { nueva: boolean } & InputHTMLAttribute
     autoCapitalize="none" spellCheck={false} derecha={<BotonOjo visible={ver} alCambiar={() => setVer(v => !v)} />} {...props} />;
 }
 
-const ARTE_ACCESO = { "--arte-g": urlArte("cartel-inicio-1920.webp"), "--arte-c": urlArte("cartel-inicio-1100.webp") } as CSSProperties;
+const ARTE_ACCESO = { "--arte-g": urlArte("azotea-pedestal-noche-1920.webp"), "--arte-c": urlArte("azotea-pedestal-noche-1100.webp") } as CSSProperties;
 function FondoAcceso() { return <div className="d-bg a-fondo-acceso" aria-hidden="true" style={ARTE_ACCESO} />; }
 
 /** Pantalla de acceso: botón de regresar (si hay a dónde), logo, lo que va bajo el logo y la tarjeta. */

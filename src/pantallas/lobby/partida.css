@@ -154,3 +154,25 @@
 .D .es-espera.tv:has(~ .a-tv-respaldo) { left: 34%; max-width: 60vw; }
 /* Un solo teléfono, juegos de risa: quien tenía la carta tapada regresa el teléfono. */
 .D .pt-turno-listo { display: block; width: min(100%, 360px); margin: 0 auto; }
+
+/* ---------- Mesa de juego (Elías, 21 dic): fondo de la partida ---------- */
+.D .pt-mesa { background: #0a1030; }
+.D .pt-mesa-img { position: absolute; inset: 0; background: var(--mesa-v) center bottom / cover no-repeat; }
+@media (min-aspect-ratio: 1 / 1) { .D .pt-mesa-img { background-image: var(--mesa-h); } }
+.D .pt-mesa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 8, 24, .3), rgba(5, 8, 24, .08) 45%, rgba(5, 8, 24, .35)); }
+
+/* Paneles de la partida con el vidrio de «¡Todo listo!»; el resultado lleva además la luz turquesa y naranja en el borde. */
+.D.az.pt .d-pnl { border-color: rgba(170, 210, 255, .3); border-radius: 22px;
+  background: linear-gradient(160deg, rgba(52, 72, 128, .72), rgba(12, 16, 44, .86) 52%, rgba(24, 28, 66, .82));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 40px rgba(0, 0, 0, .45); }
+.D.az.pt .pt-res { position: relative; }
+.D.az.pt .pt-res::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; opacity: .8;
+  background: linear-gradient(125deg, rgba(46, 230, 214, .95), transparent 24%, transparent 72%, rgba(255, 140, 40, .95));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.D.az.pt .pt-res > .a-kick { align-self: flex-start; margin: -4px 0 0 -4px; padding: 7px 18px 7px 12px; border-left: 4px solid #ff8a1f; color: #fff; font: 400 16px/1 var(--f-titulo);
+  background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 14px), linear-gradient(90deg, rgba(255, 138, 31, .3), transparent 90%); }
+/* En la partida el reloj va arriba a la derecha: «Dejar de proyectar» se pasa a la izquierda. */
+.D.a-tv.pt .tv-dejar { right: auto; left: 14px; }
+@media (max-width: 480px) { .D .pt-host > .pt-momento { font-size: 20px; white-space: nowrap; padding: 0 8px; } }
+/* Computadora: las siete herramientas en un renglón. */
+@media (min-width: 640px) { .D .pt-herr.abierto .pt-host-fila { width: max-content; max-width: calc(100vw - 20px); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); } }

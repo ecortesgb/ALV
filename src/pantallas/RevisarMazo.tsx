@@ -12,6 +12,9 @@ const ALTO = 82, HUECO = 8;
 const legible = (t: string) => t.replaceAll("{pareja}", "tu pareja").replaceAll("{alguien}", "alguien").replaceAll("|", " · ");
 const ETIQUETA = { temperatura: "Pregunta", voltaje: "Reto" } as const;
 
+const manita = (n: string) => <img decoding="async" className="rm-manita" src={`${import.meta.env.BASE_URL}arte/ui/partida/${n}.webp`} alt="" />;
+const VOTO = { mas: manita("hb-buena"), menos: manita("hb-mala") };
+
 export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
   cartas: Carta[]; quitadas: ReadonlySet<string>; alCambiar: (q: Set<string>) => void; alCerrar: () => void;
 }) {
@@ -94,7 +97,10 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
   return (
     <div className="rm" role="dialog" aria-modal="true" aria-label="Revisar mazo">
       <header className="rm-cab">
-        <h2 className="dsp">Revisa el mazo</h2>
+        <div className="rm-fila">
+          <button type="button" className="pf-atras" onClick={alCerrar}><span aria-hidden="true">◀</span>Atrás</button>
+          <h2 className="pf-tit"><span>Revisa el mazo</span></h2>
+        </div>
         <p aria-live="polite">{nota || `${salen} de ${cartas.length} cartas salen. Toca una para quitarla.`}{anterior && <> <button type="button" className="rm-deshacer" onClick={deshacer}>Deshacer</button></>}</p>
       </header>
       <ul className="rm-lista" ref={lista}
@@ -104,8 +110,8 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
           return (
             <li key={c.id}>
               <button type="button" className={"rm-carta" + (fuera ? " fuera" : "")} aria-pressed={fuera} onClick={() => tocar(c)}>
-                <span className="rm-texto">{tot ? <i className="rm-votos" aria-label={`${tot.mas} a favor, ${tot.menos} en contra`}>👍 {tot.mas} · 👎 {tot.menos}</i>
-                  : !totales && calificadas.has(c.id) && <i aria-label={calificadas.get(c.id) === "menos" ? "Mala carta" : "Buena carta"}>{calificadas.get(c.id) === "menos" ? "👎" : "👍"}</i>}{conTipos && eje && <em>{ETIQUETA[eje]}</em>}{legible(c.opcionB ? `${c.texto} · ${c.opcionB}` : c.texto)}</span>
+                <span className="rm-texto">{tot ? <i className="rm-votos" aria-label={`${tot.mas} a favor, ${tot.menos} en contra`}>{VOTO.mas} {tot.mas} · {VOTO.menos} {tot.menos}</i>
+                  : !totales && calificadas.has(c.id) && <i aria-label={calificadas.get(c.id) === "menos" ? "Mala carta" : "Buena carta"}>{VOTO[calificadas.get(c.id) === "menos" ? "menos" : "mas"]}</i>}{conTipos && eje && <em>{ETIQUETA[eje]}</em>}{legible(c.opcionB ? `${c.texto} · ${c.opcionB}` : c.texto)}</span>
                 <b aria-hidden="true">{fuera ? "✕" : "✓"}</b>
               </button>
             </li>
@@ -119,7 +125,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
           <button type="button" onClick={() => mover(1)} disabled={k >= paginas - 1} aria-label="Página siguiente">›</button>
         </div>
         {totales && <button type="button" className="rm-restaurar" aria-pressed={peoresPrimero} onClick={() => { setPeoresPrimero(!peoresPrimero); setPagina(0); }}>Peor calificadas primero</button>}
-        {malas > 0 && <button type="button" className="rm-restaurar" onClick={quitarLasMalas}>Quitar las 👎 ({malas})</button>}
+        {malas > 0 && <button type="button" className="rm-restaurar" onClick={quitarLasMalas}>Quitar las {VOTO.menos} ({malas})</button>}
         <button type="button" className="rm-restaurar" onClick={restaurar} disabled={salen === cartas.length && quitadas.size === 0}>Restaurar todas</button>
         <button type="button" className="rm-listo dsp" onClick={alCerrar}>Listo</button>
       </footer>

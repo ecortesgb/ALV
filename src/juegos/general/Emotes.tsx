@@ -1,19 +1,21 @@
 // Emotes al revelar (Elías, 27 nov). En el celular, una fila de reacciones mientras se ve el resultado;
 // en la TV, las que llegan suben flotando con el color de quien la mandó. Solo visual.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { EMOTES, alEmote, lanzarEmote } from "../../app/emotes";
+import { ARTE_EMOTES, alEmote, lanzarEmote } from "../../app/emotes";
 import { colorDe } from "../../app/colorJugador";
 import { nombreDe, type Publico } from "./texto";
 import "./emotes.css";
+
+const Dibujo = ({ k }: { k: number }) => <img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/partida/${ARTE_EMOTES[k]![0]}.webp`} alt="" draggable={false} />;
 
 /** Fila de emotes del celular. Cada toque brinca para que se note que salió. */
 export function BarraEmotes({ yo }: { yo: string }) {
   const [salio, setSalio] = useState<{ k: number; n: number } | null>(null);
   return (
     <div className="em-barra" role="group" aria-label="Reacciona en la TV">
-      {EMOTES.map((e, k) => (
-        <button key={`${k}-${salio?.k === k ? salio.n : 0}`} type="button" className={"em-btn" + (salio?.k === k ? " salio" : "")} aria-label={`Mandar ${e}`}
-          onClick={() => { if (lanzarEmote(yo, k)) setSalio(s => ({ k, n: (s?.n ?? 0) + 1 })); }}>{e}</button>
+      {ARTE_EMOTES.map(([, dice], k) => (
+        <button key={`${k}-${salio?.k === k ? salio.n : 0}`} type="button" className={"em-btn" + (salio?.k === k ? " salio" : "")} aria-label={`Mandar ${dice}`}
+          onClick={() => { if (lanzarEmote(yo, k)) setSalio(s => ({ k, n: (s?.n ?? 0) + 1 })); }}><Dibujo k={k} /></button>
       ))}
     </div>
   );
@@ -43,7 +45,7 @@ export function EmotesVolando({ v }: { v: Publico | null }) {
   if (!lista.length) return null;
   return (
     <div className="em-capa" aria-hidden="true">
-      {lista.map(x => <span key={x.id} className="em-vuela" style={{ left: `${x.x}%`, "--em": x.color } as CSSProperties}><b>{EMOTES[x.k]}</b><small>{x.nombre}</small></span>)}
+      {lista.map(x => <span key={x.id} className="em-vuela" style={{ left: `${x.x}%`, "--em": x.color } as CSSProperties}><b><Dibujo k={x.k} /></b><small>{x.nombre}</small></span>)}
     </div>
   );
 }

@@ -101,9 +101,14 @@
 }
 
 /* Modo libre: botón chico debajo de las tres cartas (sala de pruebas de personajes, sin puntos). */
-.D .mj-libre { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px; cursor: pointer;
-  font: 800 15px/1.1 var(--f-texto); color: #fff; background: rgba(10, 16, 48, .62); border: 1px solid rgba(255, 255, 255, .22);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.D .mj-libre:hover { background: rgba(10, 16, 48, .8); }
+.D .mj-libre { display: inline-flex; align-items: center; gap: 12px; min-height: 58px; padding: 6px 24px 6px 12px; border-radius: 16px; cursor: pointer; text-align: left; color: #fff;
+  border: 1px solid rgba(190, 220, 255, .5); background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .12) 0 5px, transparent 5px 12px) right / 26% 100% no-repeat, linear-gradient(180deg, #4b6fe0, #2a3f9c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 5px 0 #182663, 0 14px 24px rgba(4, 8, 30, .5); transition: transform .16s cubic-bezier(.2, .8, .2, 1), filter .16s; }
+.D .mj-libre img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .4)); }
+.D .mj-libre span { display: grid; gap: 3px; }
+.D .mj-libre b { font: 400 21px/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.D .mj-libre small { font: 800 13px/1.1 var(--f-texto); color: #dbe6ff; }
+.D .mj-libre:active { transform: translateY(3px); }
+@media (hover: hover) and (pointer: fine) { .D .mj-libre:hover { filter: brightness(1.1); } }
 .D .mj-libre:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 .D .mj-entrando { margin: auto; }

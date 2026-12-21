@@ -728,7 +728,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   }, [salaId, soyAnfitrion, cuantos]); // eslint-disable-line react-hooks/exhaustive-deps
   const enCurso = !!s.partida && !s.partida.terminada;
   useEffect(() => { if (enCurso && !iniciando) { marcarArranque(codigo); ir("sala", codigo); } }, [enCurso, iniciando, codigo]);
-  // Mientras abre, el mismo fondo de la azotea que la página (nunca la ciudad vieja del marco común).
+  // Mientras abre, el mismo fondo de la azotea que la página.
   const fondoAz = <div className="cfg-fondo"><EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} /></div>;
   if (s.error) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><Vacio titulo="No se pudo abrir" texto={s.error}><Boton color="amarillo" texto="Volver" icono="back" onClick={() => ir("jugar")} /></Vacio></Marco>;
   // El anfitrión espera a los jugadores: con ellos se decide si abre en el resumen o en el paso 1.

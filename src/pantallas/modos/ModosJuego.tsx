@@ -157,7 +157,8 @@ function ElegirModo({ codigo }: { codigo: string }) {
         {!ancho && <div className="mj-puntos" aria-hidden="true">{MODOS.map((m, i) => <button key={m.id} type="button" tabIndex={-1} className={i === actual ? "si" : ""} onClick={() => irA(i)} />)}</div>}
 
         <button type="button" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)}>
-          Modo libre: prueba a los personajes, sin puntos
+          <img decoding="async" src={`${BASE}arte/ui/hub/icono-personalizar.webp`} alt="" draggable={false} />
+          <span><b>Modo libre</b><small>Prueba a los personajes, sin puntos</small></span>
         </button>
       </div>
     </Marco>

@@ -807,3 +807,9 @@
 .D .lb-paginas button.lb-pag-punto.si i { width: 26px; background: #ffc21a; }
 .D .lb-pag-flecha { width: 36px; height: 36px; border-radius: 99px; border: 2px solid rgba(255, 255, 255, .7); background: rgba(10, 16, 48, .6); color: #fff; font: 700 22px/1 var(--font-display, inherit); cursor: pointer; }
 .D .lb-pag-flecha:disabled { opacity: .3; cursor: default; }
+
+/* «Cambiar figura» y «Ya no estoy listo»: placa blanca con letra oscura, fácil de leer (Elías, 21 dic). */
+.D.az.lb.lbn .lb-panel > .lb-mini { color: #1a1a24; font-style: normal; letter-spacing: .02em; -webkit-text-stroke: 0; text-shadow: none; border: 2.5px solid #1a1a24; border-radius: 12px;
+  background: linear-gradient(180deg, #fff, #dfe5f2); box-shadow: inset 0 -3px 0 rgba(26, 26, 36, .14), 0 3px 0 rgba(0, 0, 0, .3); }
+.D.az.lb.lbn .lb-panel > .lb-mini:active { transform: translateY(2px); }
+@media (hover: hover) and (pointer: fine) { .D.az.lb.lbn .lb-panel > .lb-mini:hover { background: linear-gradient(180deg, #fff, #f0f4ff); } }
