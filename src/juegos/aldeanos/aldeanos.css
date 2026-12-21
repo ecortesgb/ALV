@@ -55,6 +55,10 @@
 .D .nv-tv.nm-tv.al-tv { --oro: #ffb347; background: radial-gradient(75% 65% at 50% 55%, rgba(255, 140, 40, .15), transparent 55%), linear-gradient(180deg, #0b1230, #060a1c); }
 .D .nv-tv.nm-tv.al-tv.dia { background: radial-gradient(75% 65% at 50% 55%, rgba(255, 220, 120, .2), transparent 55%), linear-gradient(180deg, #3b6fa8, #1c3a5e); }
 .D .al-tv .nm-tv-vistos { z-index: 3; }
+/* Votos del día arriba de la barra de puntos de la TV (abajo la tapaba); con 9+ no hay barra. */
+.D.a-tv:has(.a-tv-pie) .al-tv .al-tablero { bottom: calc(15vh + .4em); }
+/* Cada voto con su ancho para que los nombres no se peguen (con 9+ manda la rejilla de abajo). */
+.D .al-tv .al-tablero:not(:has(> li:nth-child(9))) > li { display: grid; justify-items: center; min-width: 6.4em; }
 .D .al-tablero li.sale { scale: 1.12; filter: drop-shadow(0 0 14px rgba(255, 80, 90, .8)); }
 .D .al-nadie-tv { position: relative; display: grid; place-items: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4); }
 .D .al-nadie-tv .ide-b-ins { position: absolute; top: -.3em; right: -.3em; }

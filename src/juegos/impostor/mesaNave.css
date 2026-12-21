@@ -98,13 +98,16 @@
 .D .nm-tv-cab .reloj-turno, .D .nm-tv-cab > :last-child:not(span) { position: absolute; right: .8em; top: 50%; translate: 0 -50%; }
 .D .nm-tv-vistos { position: absolute; z-index: 2; left: 50%; bottom: 1.4em; translate: -50% 0; width: min(94%, 70em); padding: .8em 1em; border-radius: 22px;
   background: rgba(6, 10, 30, .74); backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); }
-.D .nm-pizarra.tv { position: absolute; z-index: 3; inset: 33vh 9% 9vh; font-size: 1.55em; }
+/* Abajo deja libre la barra de puntos de la TV (con 9vh la tapaba). */
+.D .nm-pizarra.tv { position: absolute; z-index: 3; inset: 33vh 9% 16vh; font-size: 1.25em; }
 .D .nm-pizarra.tv .nm-piz-t { font-size: 1.15em; }
 .D .nm-pizarra.tv .nm-filas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 /* Celular y PC (Elías, 28 nov): la mesa 3D solo en el hueco entre la cabecera y lo que te toca, para que la cámara encuadre
    a todos sin que nada los tape; tu palabra con el lector de huella a la derecha; cabecera y caja de abajo centradas. */
 .D .nm-cel > .nm-mesa { position: relative; inset: auto; grid-row: 2; grid-column: 1; min-height: 0; }
+/* La pizarra va encima de la mesa a todo lo ancho (sin columna fija se iba a una columna extra angosta y cortaba nombres). */
+.D .nm-cel > .nm-pizarra { grid-column: 1; }
 .D .nm-cel > .nv-cel-cab { justify-self: center; width: min(100%, 30em); }
 .D .nm-cel > .nv-accion { justify-self: center; width: min(100%, 36em); }
 .D .nm-huella { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --ns-l: clamp(92px, min(24vw, 26dvh), 190px);

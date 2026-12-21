@@ -94,7 +94,7 @@ export function AnilloBurbujas({ gente, centro, seleccionada, alElegir, ancho = 
   return (
     <div className={"ide-anillo " + className} style={{ "--ancho": `${ancho}px` } as CSSProperties} role={alElegir ? "group" : undefined} aria-label={etiqueta}>
       <span className="ide-anillo-guia" aria-hidden="true" style={{ inset: `${50 - r}%` }} />
-      {centro != null && <div className="ide-anillo-centro" style={{ inset: `${50 - r + b / 2 + 2}%` }}>{centro}</div>}
+      {centro != null && <div className="ide-anillo-centro" style={{ inset: `${50 - r + b / 2 + 2}%`, translate: n === 3 && conNom ? "0 28%" : undefined }}>{centro}</div>}
       {gente.map((p, i) => {
         const a = -Math.PI / 2 + (i * 2 * Math.PI) / n;
         return <Burbuja key={p.id} p={p} tamano={`${b}%`} seleccionada={p.id === seleccionada} conNombre={conNom} className="ide-en-anillo"
