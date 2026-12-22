@@ -1,0 +1,54 @@
+/* Medallón nuevo (diseño «Círculos de los personajes»). --A = ancho del aro; el círculo de la foto mide el 64 %. */
+.mdn { --md: calc(var(--A) * .26); --cara: calc(var(--md) * .54); position: relative; display: inline-block; flex: none;
+  width: var(--A); height: var(--A); }
+.mdn.cien { --md: calc(var(--A) * .30); }
+.mdn > * { position: absolute; }
+.mdn-circulo { inset: calc(18% - 1px); border-radius: 50%; overflow: hidden; z-index: 1;
+  background: radial-gradient(circle at 62% 38%, var(--f1) 0, var(--f2) 45%, var(--f3) 100%); }
+.mdn-circulo::before { content: ""; position: absolute; inset: 0; opacity: .22; pointer-events: none;
+  background-image: radial-gradient(rgba(120, 80, 0, .55) .55px, transparent .65px); background-size: 2.5px 2.5px; }
+.mdn-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 100%; }
+.mdn-cargando { position: absolute; inset: 30%; border-radius: 50%; border: 3px solid rgba(0, 0, 0, .15); border-top-color: rgba(0, 0, 0, .45);
+  animation: mdn-gira 1s linear infinite; }
+.mdn-nombre { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; overflow: visible; }
+.mdn-nombre text { font: 900 7px/1 Nunito, system-ui, sans-serif; letter-spacing: .05em; fill: #111; paint-order: stroke;
+  stroke: rgba(255, 255, 255, .85); stroke-width: 2.2px; stroke-linejoin: round; }
+.mdn-aro { inset: 0; width: 100%; height: 100%; z-index: 2; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4)); pointer-events: none; }
+.mdn.saga .mdn-aro { inset: -10%; width: 120%; height: 120%; }
+.mdn-aro.mdn-frente { z-index: 3; filter: none; }
+.mdn-medalla { left: 50%; top: calc(var(--A) * .135); width: var(--md); height: var(--md); transform: translate(-50%, -50%);
+  z-index: 5; display: grid; place-items: center; }
+.mdn-medalla > img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .55)); }
+.mdn-medalla > img.mdn-frente { z-index: 2; filter: none; }
+.mdn-digitos { position: relative; display: flex; align-items: center; justify-content: center; }
+.mdn.inmortal .mdn-digitos { transform: translateY(calc(var(--md) * .09)); }
+.mdn-digitos img { display: block; height: calc(var(--cara) * var(--h)); width: calc(var(--cara) * var(--w));
+  margin: 0 calc(var(--cara) * var(--mg) * -1); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
+/* Halo del color del jugador (solo en partida); late en su turno o cuando le pasa algo. */
+.mdn-halo { inset: 7%; border-radius: 50%; z-index: 0; background: var(--pj, #fff);
+  box-shadow: 0 0 0 calc(var(--A) * .02) var(--pj, #fff), 0 0 calc(var(--A) * .1) calc(var(--A) * .025) var(--pj, #fff); }
+.mdn.resalta .mdn-halo { animation: mdn-late 1.4s ease-in-out infinite; }
+/* Nivel 100: rayos, aura, destello que barre el aro, chispas y número que brilla. */
+.mdn-rayos { inset: -12%; border-radius: 50%; z-index: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255, 240, 180, .55) 0 6deg, rgba(255, 240, 180, 0) 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 68%); mask: radial-gradient(circle, #000 30%, transparent 68%);
+  animation: mdn-gira 14s linear infinite; }
+.mdn-aura { inset: 6%; border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle, rgba(255, 236, 170, 0) 45%, rgba(255, 226, 140, .75) 58%, rgba(190, 140, 255, .35) 66%, transparent 74%);
+  animation: mdn-aura 2.2s ease-in-out infinite; }
+.mdn-brillo { inset: 0; z-index: 4; pointer-events: none;
+  -webkit-mask: var(--aro) center / 100% 100% no-repeat; mask: var(--aro) center / 100% 100% no-repeat;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .95) 48%, rgba(255, 255, 255, 0) 60%) -150% 0 / 250% 100% no-repeat;
+  animation: mdn-barre 3.2s ease-in-out infinite; }
+.mdn-chispa { z-index: 6; width: calc(var(--A) * .09); height: calc(var(--A) * .09);
+  background: radial-gradient(circle, #fff 0 18%, rgba(255, 244, 190, .9) 30%, transparent 62%);
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); animation: mdn-titila 1.8s ease-in-out infinite; }
+.mdn.cien .mdn-digitos { animation: mdn-resplandor 2.2s ease-in-out infinite; }
+@keyframes mdn-gira { to { transform: rotate(360deg); } }
+@keyframes mdn-aura { 0%, 100% { opacity: .55; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.04); } }
+@keyframes mdn-barre { 0%, 40% { background-position: -150% 0; } 80%, 100% { background-position: 250% 0; } }
+@keyframes mdn-titila { 0%, 100% { opacity: 0; transform: scale(.3); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes mdn-resplandor { 0%, 100% { filter: drop-shadow(0 0 3px rgba(255, 226, 140, .7)) brightness(1); }
+  50% { filter: drop-shadow(0 0 7px rgba(255, 226, 140, 1)) brightness(1.2); } }
+@keyframes mdn-late { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .mdn, .mdn * { animation: none !important; } }
