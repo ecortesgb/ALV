@@ -92,7 +92,7 @@ function cierre(e: EstadoPartida, c: Contenido | undefined, fin: "pueblo" | "ase
   }
   const papeles = Object.fromEntries(ids(e).map(j => [j, rolAldeano(e, j) ?? "aldeano"]));
   const perdedores = ids(e).filter(j => esAsesino(e, j) === (fin === "pueblo"));
-  const castigos: Record<string, CastigoNave> | undefined = opcionesAldeanos(e).castigo && c ? castigosPara(e, c, perdedores) : undefined;
+  const castigos: Record<string, CastigoNave> | undefined = opcionesAldeanos(e).castigo && c ? castigosPara(e, c, perdedores, ["castigo-aldea"]) : undefined;
   return { papeles, ...(castigos ? { castigos } : {}) };
 }
 

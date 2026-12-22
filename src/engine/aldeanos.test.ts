@@ -466,6 +466,19 @@ describe("Aldeanos: el pistolero", () => {
   });
 });
 
+describe("Aldeanos: su mazo de castigos", () => {
+  const cartas = CONTENIDO.cartas.filter(c => c.mazo === "castigo-aldea");
+  it("48 castigos, 8 por nivel con y sin trago, sin nada de la nave", () => {
+    expect(cartas).toHaveLength(48);
+    for (const n of [1, 2, 3]) for (const t of [true, false]) expect(cartas.filter(c => c.nivel === n && c.drunk === t), `${n} ${t}`).toHaveLength(8);
+    for (const c of cartas) expect(c.texto, c.id).not.toMatch(/nave|espacial|gravedad|astronaut|piloto|robot|despeg|aterriz|impostor|expuls/i);
+  });
+  it("las de trago dejan elegir qué tomar y ninguna pide tocar a nadie", () => {
+    for (const c of cartas.filter(c => c.drunk)) expect(c.texto, c.id).toMatch(/lo que (tengas|estés tomando|haya)|con o sin alcohol/i);
+    for (const c of cartas) expect(c.contacto, c.id).toBeFalsy();
+  });
+});
+
 describe("Aldeanos: el final", () => {
   it("gana el pueblo: puntos de votar, de sobrevivir y +3 a todo el pueblo (también a los muertos); castigo a los asesinos", () => {
     let e = arranca(partida(5, 2));
@@ -501,6 +514,9 @@ describe("Aldeanos: el final", () => {
     expect(e.puntos[su]).toBe(0);
     expect(e.puntos[a1!]).toBe(0);
     expect(Object.keys(rev(e).castigos as object).sort()).toEqual([a1, a2, det, su].sort());
+    // Castigos de la aldea, no los de la nave de El impostor (Elías, 21 dic: «Imita el sonido de la nave…» en Aldeanos).
+    const deAldea = new Set(CONTENIDO.cartas.filter(c => c.mazo === "castigo-aldea").map(c => c.texto));
+    for (const x of Object.values(rev(e).castigos as Record<string, { texto: string }>)) expect(deAldea.has(x.texto), x.texto).toBe(true);
     expect(sigue(e).fase).toBe("terminada");
   });
   it("sin castigo no hay castigos", () => {

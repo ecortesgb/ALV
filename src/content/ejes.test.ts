@@ -55,7 +55,7 @@ describe("Temperatura + Voltaje", () => {
     // Los castigos de la nave (mazo propio, Elías 24 nov) no los ve ningún juego de antes.
     // Los juegos de risa (mazos «risa-», 27 nov) tampoco: solo los sacan sus propios juegos.
     // Igual las preguntas de Trivia y los datos de La verdadera (mazos «trivia-» y «verdadera-», 16 dic).
-    expect(cartas.filter(c => !c.soloEjes && c.mazo !== "castigo-nave" && !c.mazo.startsWith("risa-") && !c.mazo.startsWith("trivia-") && !c.mazo.startsWith("verdadera-") && !c.mazo.startsWith("mejor-"))).toHaveLength(283);
+    expect(cartas.filter(c => !c.soloEjes && c.mazo !== "castigo-nave" && c.mazo !== "castigo-aldea" && !c.mazo.startsWith("risa-") && !c.mazo.startsWith("trivia-") && !c.mazo.startsWith("verdadera-") && !c.mazo.startsWith("mejor-"))).toHaveLength(283);
   });
 
   it("ids únicos", () => {
