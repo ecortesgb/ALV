@@ -13,6 +13,8 @@ export type Carta =
   | { tipo: "personaje"; id: string; rareza: RarezaSobre }
   /** Carta de accesorio (tienda v2): una pieza suelta de un traje, `${personaje}--${parte}`. */
   | { tipo: "accesorio"; id: string; rareza: RarezaSobre }
+  /** Aro de saga para el medallón (072): sale como carta épica. */
+  | { tipo: "aro"; id: string; rareza: RarezaSobre }
   | { tipo: "monedas"; cantidad: number; comodin: string };
 
 /** Sobres de piezas abiertos sin sacar épica (o mejor) y sin sacar legendaria. */

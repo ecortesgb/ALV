@@ -20,6 +20,7 @@ import { arteHub } from "./azotea/Cabecera";
 import { CartaPersonaje } from "./CartaPersonaje";
 import type { Tarjeta } from "../personajes/integracion";
 import { accesorioPorId, NOMBRE_PARTE } from "../content/accesoriosTienda";
+import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
 type Fase = "rasgar" | "extraer" | "cartas" | "resumen";
 const quieto = movimientoReducido;
@@ -147,8 +148,9 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
 
 const nombreCarta = (c: Carta, t?: Tarjeta) => c.tipo === "personaje" ? t?.nombre ?? c.id
   : c.tipo === "accesorio" ? `${NOMBRE_PARTE[accesorioPorId(c.id)?.parte ?? "accesorio"]} · ${t?.nombre ?? c.id}`
-  : c.tipo === "pieza" ? infoPieza(c.id).nombre : c.tipo === "comodin" ? comodinPorId(c.id)?.nombre ?? c.id : `${c.cantidad} monedas`;
-const destelloDe = (c: Carta, t?: Tarjeta) => (c.tipo === "pieza" || c.tipo === "personaje" || c.tipo === "accesorio") && (c.rareza === "epica" || c.rareza === "legendaria")
+  : c.tipo === "pieza" ? infoPieza(c.id).nombre : c.tipo === "comodin" ? comodinPorId(c.id)?.nombre ?? c.id
+  : c.tipo === "aro" ? `Aro ${esSaga(c.id) ? NOMBRE_SAGA[c.id] : c.id}` : `${c.cantidad} monedas`;
+const destelloDe = (c: Carta, t?: Tarjeta) => (c.tipo === "pieza" || c.tipo === "personaje" || c.tipo === "accesorio" || c.tipo === "aro") && (c.rareza === "epica" || c.rareza === "legendaria")
   ? c.rareza : (c.tipo === "comodin" && c.especial) || t?.tamano === "grande" ? "epica" : undefined;
 
 export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta }) {
@@ -167,6 +169,17 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
         <span className="t-carta-arte">{info.mini ? <img decoding="async" src={miniatura(info.mini)} alt="" /> : <Momento />}</span>
         <span className="t-carta-nombre">{info.nombre}</span>
         <span className="t-carta-efecto">Pieza para personalizar tu figura.</span>
+        <span className="t-nuevo t-sfx">¡Nuevo!</span>
+      </span>
+    );
+  }
+  if (c.tipo === "aro") {
+    return (
+      <span className={"t-carta t-carta-aro r-" + c.rareza}>
+        <span className="t-carta-banda">{NOMBRE_RAREZA[c.rareza]}</span>
+        <span className="t-carta-arte">{esSaga(c.id) && <img decoding="async" src={srcArte(archivoAro(c.id))} alt="" draggable={false} />}</span>
+        <span className="t-carta-nombre">{nombreCarta(c)}</span>
+        <span className="t-carta-efecto">Aro para tu medallón. Elígelo en tu perfil.</span>
         <span className="t-nuevo t-sfx">¡Nuevo!</span>
       </span>
     );

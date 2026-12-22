@@ -22,13 +22,19 @@ import { AlbumAccesorios } from "./AlbumAccesorios";
 import { useRecursos } from "./Recursos";
 import { arteHub, RecursosAzotea } from "./azotea/Cabecera";
 import { useMomentoAzotea } from "./azotea/HubAzotea";
+import { ArosTienda } from "./medallon/Aros";
+import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
 import "./perfil/perfil.css";
 import "./tienda.css";
 
-type Pestana = "sobres" | "coleccion";
+type Pestana = "sobres" | "coleccion" | "aros";
 const PESTANAS: { id: Pestana; nombre: string }[] = [
-  { id: "sobres", nombre: "Sobres" }, { id: "coleccion", nombre: "Colección" },
+  { id: "sobres", nombre: "Sobres" }, { id: "aros", nombre: "Aros" }, { id: "coleccion", nombre: "Colección" },
 ];
+function pestanaInicial(): Pestana {
+  try { if (sessionStorage.getItem(CLAVE_PESTANA_TIENDA) === "aros") return "aros"; } catch { /* nada */ }
+  return "sobres";
+}
 export const srcArte = (n: string) => `${import.meta.env.BASE_URL}arte/${n}`;
 const MONEDA = <img decoding="async" className="t-moneda" src={arteHub("moneda")} alt="" />;
 
@@ -41,11 +47,11 @@ export function Tienda() {
   const personajes = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo) : []).map(x => [x.id, x])), [catalogo]);
   const ofertasDemo = useMemo(() => ofertasPersonajes([...personajes.values()]), [personajes]);
   const mercado = catalogo ? (t.demo ? ofertasDemo : t.catalogoPersonajes) : null;
-  const [pestana, setPestana] = useState<Pestana>("sobres");
+  const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [album, setAlbum] = useState<Album>("Cartas");
   const [abierto, setAbierto] = useState<{ sobre: SobreVisual; apertura: Apertura; deEspaldas: boolean } | null>(null);
   const contenido = useRef<HTMLDivElement>(null);
-  useEffect(() => { void cargarTienda(); }, []);
+  useEffect(() => { void cargarTienda(); try { sessionStorage.removeItem(CLAVE_PESTANA_TIENDA); } catch { /* nada */ } }, []);
   useEffect(() => {
     if (contenido.current) contenido.current.inert = !!abierto;
   }, [abierto]);
@@ -70,6 +76,7 @@ export function Tienda() {
 
         <section className="t-panel">
           {pestana === "sobres" && <Sobres mercado={mercado} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />}
+          {pestana === "aros" && <ArosTienda />}
           {pestana === "coleccion" && <Coleccion mercado={mercado} personajes={personajes} album={album} setAlbum={setAlbum} />}
         </section>
         {t.demo && <p className="t-demo">Prueba local con monedas de demostración.</p>}

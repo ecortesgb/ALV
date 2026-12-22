@@ -14,6 +14,8 @@ export interface EstadoAros { precio: number; sagas: Saga[]; mios: Saga[]; elegi
 export interface NivelJugador { nivel: number; aro: Saga | null }
 export type ResultadoCompra = { ok: true; monedas?: number } | { ok: false; motivo: "saldo" | "precio" | "red" };
 
+/** El Perfil abre la tienda directo en «Aros» («Ver aros de saga»). */
+export const CLAVE_PESTANA_TIENDA = "alv-tienda-pestana";
 const PRECIO_DEMO = 250;
 const SAGAS_DEMO: Saga[] = ["saga-magia", "saga-heroes", "saga-noche", "saga-galaxia", "saga-cuento", "saga-caricatura"];
 const deNube = (): ClienteRpc | null => (hayNube && cliente ? cliente as unknown as ClienteRpc : null);

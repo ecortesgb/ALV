@@ -1,0 +1,28 @@
+/* Aros de saga: pestaña de la tienda y «Tu aro» del Perfil. */
+.ar-tienda { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 0; padding: 4px 16px 0; }
+.ar-tienda > .t-frase { margin: 0; text-align: center; }
+.ar-rejilla { --ar-m: clamp(92px, 17vh, 140px); list-style: none; margin: 0; padding: 0; display: grid;
+  grid-template-columns: repeat(3, 1fr); gap: clamp(8px, 2vh, 18px) 12px; width: 100%; max-width: 720px; }
+.ar-carta { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px 10px; border-radius: 16px;
+  background: rgba(16, 14, 40, .62); border: 2px solid rgba(255, 255, 255, .12); }
+.ar-carta.mio { border-color: rgba(120, 230, 160, .55); }
+.ar-nombre { font: 400 18px/1 var(--f-titulo, "Lilita One"), system-ui; color: #fff; letter-spacing: .02em; }
+.ar-comprar { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 96px; padding: 0 16px;
+  border-radius: 12px; border: 0; background: linear-gradient(#ffe27a, #f2b52f); color: #4a2a00; font: 800 17px/1 var(--f-texto, Nunito), system-ui;
+  box-shadow: 0 3px 0 #b67a10; cursor: pointer; }
+.ar-comprar img { width: 22px; height: auto; }
+.ar-comprar:active { transform: translateY(2px); box-shadow: 0 1px 0 #b67a10; }
+.ar-tuyo { display: inline-flex; align-items: center; min-height: 44px; font: 800 16px/1 var(--f-texto, Nunito), system-ui; color: #8ef0b2; }
+@media (max-width: 640px) {
+  .ar-rejilla { --ar-m: clamp(84px, 13.5vh, 118px); grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .ar-carta { padding: 8px 4px; gap: 4px; }
+  .ar-nombre { font-size: 16px; }
+}
+
+.ar-elegir { --ea-m: 64px; display: flex; flex-direction: column; gap: 6px; }
+.ar-opciones { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; }
+.ar-op { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 72px; min-height: 44px; padding: 4px;
+  border-radius: 12px; border: 2px solid transparent; background: transparent; color: #fff; cursor: pointer; }
+.ar-op small { font: 700 12px/1.1 var(--f-texto, Nunito), system-ui; white-space: nowrap; }
+.ar-op.on { border-color: #ffd34d; background: rgba(255, 211, 77, .12); }
+.ar-op:disabled { opacity: .7; cursor: default; }

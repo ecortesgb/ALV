@@ -17,6 +17,8 @@ import { EscenaAzotea } from "../azotea/EscenaAzotea";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { AZOTEA, type Ambiente } from "../azotea/paquetes";
 import "../azotea/azotea.css";
+import { ElegirAro } from "../medallon/Aros";
+import { CLAVE_PESTANA_TIENDA } from "../../servicios/aros";
 import "./perfil.css";
 
 const num = (n: number) => Math.max(0, Math.round(n)).toLocaleString("es-MX");
@@ -114,6 +116,10 @@ export function Perfil() {
                 <div className="pf-favs">
                   {caps.slots.map((c, i) => <Favorito key={i} i={i} c={c} uid={s.uid} activa={caps.activa === i} />)}
                 </div>
+              </div>
+              <div className="pf-col-grupo">
+                <h3>Tu aro <small>El marco de tu medallón</small></h3>
+                <ElegirAro alTienda={() => { try { sessionStorage.setItem(CLAVE_PESTANA_TIENDA, "aros"); } catch { /* nada */ } ir("tienda"); }} />
               </div>
               <div className="pf-col-grupo">
                 <h3>Logros destacados <small>Tus primeros 3 logros</small></h3>

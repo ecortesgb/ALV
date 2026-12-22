@@ -9,6 +9,10 @@ export type Aro = Rango | Saga | "blanco";
 const RANGOS: readonly Rango[] = ["comun", "rara", "epica", "legendaria", "maestro", "gran-maestro", "diamante", "campeon", "mitico", "inmortal"];
 export const SAGAS: readonly Saga[] = ["saga-magia", "saga-heroes", "saga-noche", "saga-galaxia", "saga-cuento", "saga-caricatura"];
 /** Precio de un aro de saga en la tienda (llamada de Claude en el diseño; la base usa el mismo). */
+/** Nombre de cada saga en pantalla (sin marcas). */
+export const NOMBRE_SAGA: Record<Saga, string> = {
+  "saga-magia": "Magia", "saga-heroes": "Héroes", "saga-noche": "Noche", "saga-galaxia": "Galaxia", "saga-cuento": "Cuento", "saga-caricatura": "Caricatura",
+};
 export const PRECIO_ARO = 250;
 
 export function rangoDeNivel(n: number): Rango {
