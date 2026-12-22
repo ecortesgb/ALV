@@ -10,6 +10,8 @@ import { CON_OBJETIVO, esComodinPartida, type Suerte } from "../content/comodine
 import { aldeanos } from "./aldeanos";
 import { GENERICAS_TABLERO, aplicarTablero, crearTableroPartida, lugaresTablero, mecanicaTablero } from "./tablero/enPartida";
 import type { ControlTablero, EstadoTablero } from "./tablero/tablero";
+import { aplicarNavidad, crearNavidad, esNavidad, lugaresNavidad, mecanicaNavidad, rondasNavidad, type EstadoNavidad } from "./navidad/enPartida";
+import type { PreguntaJeopardy } from "./navidad/jeopardy";
 import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, sinTrampa, trampaContra } from "./comodines";
 export { objetivoComodin, admitePareja, castigoDe, segundosTurno, comodinesUsables, objetivosComodin } from "./comodines";
 import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, OpcionesTrivia, TemaImpostor } from "./types";
@@ -56,6 +58,8 @@ export interface EstadoPartida {
   pausada?: boolean;
   /** ALV Tablero: el estado del tablero (todo público). Solo en partidas de motor `tablero`. */
   tablero?: EstadoTablero;
+  /** Navidad en familia (Robo de regalos o Jeopardy): todo público; lo lleva el anfitrión. */
+  navidad?: EstadoNavidad;
   /** El impostor: la pista que cada quien dijo en la ronda (pública, máximo 40 letras). */
   pistas?: Record<string, string>;
   /** XP por reto en vivo que dio quien tiene el control (la acredita el servidor al dársela). */
@@ -181,6 +185,8 @@ export type Accion =
   | { id: string; tipo: "visto"; jugador: string }
   /** ALV Tablero: lo que decide el anfitrión (fila `control` con `que: "tablero-…"`). */
   | { id: string; tipo: "tablero"; que: ControlTablero; datos: Record<string, unknown> }
+  /** Navidad en familia: lo que decide el anfitrión (fila `control` con `que: "navidad-…"`). */
+  | { id: string; tipo: "navidad"; que: string; datos: Record<string, unknown> }
   /** Papeles: el anfitrión abre la discusión (empieza la vuelta de palabras). */
   | { id: string; tipo: "discutir" };
 
@@ -192,7 +198,7 @@ const IDS_PODER = CARTAS_PODER.map(c => c.id) as string[];
 /** Una acción antes de ponerle su id único. */
 export type AccionSinId = Accion extends infer A ? (A extends Accion ? Omit<A, "id"> : never) : never;
 
-export interface Contenido { cartas: Carta[]; temas: TemaImpostor[] }
+export interface Contenido { cartas: Carta[]; temas: TemaImpostor[]; /** Jeopardy navideño. */ jeopardy?: PreguntaJeopardy[] }
 
 // ---------- Mecánicas ----------
 
@@ -1244,12 +1250,12 @@ const verdadera: Mecanica = {
   },
 };
 
-const MECANICAS: Record<Exclude<Motor, "aldeanos" | "tablero">, Mecanica> = {
+const MECANICAS: Record<Exclude<Motor, "aldeanos" | "tablero" | "regalos" | "jeopardy">, Mecanica> = {
   "turnos-cartas": turnosCartas, votacion, "rol-secreto": rolSecretoClasico, pareja,
   botella, ruleta, dados, conteo, confesion, senalar, competencia, fisico, trivia, verdadera, mejor,
 };
 /** La mecánica que corre esta partida (El impostor tiene dos: clásico y con eliminación). */
-export const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "tablero" ? mecanicaTablero : e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
+export const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "tablero" ? mecanicaTablero : esNavidad(e.motor) ? mecanicaNavidad : e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
 
 /** Quién debe contestar en la ronda actual. */
 export const quienesContestan = (e: EstadoPartida): string[] => mecanica(e).quienes(e);
@@ -1288,6 +1294,8 @@ export function crearPartida(juego: DefinicionJuego, cfg: Configuracion, semilla
   // Aldeanos: igual, papeles repartidos; al salir de ahí empieza la primera noche.
   if (juego.motor === "aldeanos") return { ...prepararRonda(base, contenido), naveEtapa: "papeles", vistos: [], eliminados: [] };
   // ALV Tablero: sin cartas por ronda; el tablero lleva su propio estado.
+  // Navidad en familia: sin cartas por ronda; el anfitrión lleva su propio estado.
+  if (esNavidad(juego.motor)) { const n = crearNavidad(juego.motor, cfg, semilla, contenido); return { ...base, navidad: n.navidad, totalRondas: n.totalRondas, turnoDe: n.navidad.juego === "regalos" ? n.navidad.activo ?? undefined : undefined }; }
   if (juego.motor === "tablero") { const tablero = crearTableroPartida(cfg, semilla); return { ...base, tablero, turnoDe: tablero.orden[tablero.turno], totalRondas: tablero.totalRondas }; }
   return anotarCarta(undefined, prepararRonda(base, contenido));
 }
@@ -1319,6 +1327,12 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
     const n = aplicarTablero(e, a as never, contenido);
     if (n !== null) return n === e ? e : sube(n);
     if (!GENERICAS_TABLERO.has(a.tipo)) return e;
+  }
+  // Navidad en familia: sus controles van por su propio motor; de las generales solo valen pausar, reanudar, comenzar y pasar el control.
+  if (esNavidad(e.motor)) {
+    const n = aplicarNavidad(e, a as never, contenido);
+    if (n !== null) return n === e ? e : sube(n);
+    if (!["pausar", "reanudar", "comenzar", "pasar-control"].includes(a.tipo)) return e;
   }
   // Papeles: solo pasan sus propias acciones y las del anfitrión que no tocan la ronda.
   if (e.naveEtapa && !(e.naveEtapa === "discusion" ? EN_DISCUSION : EN_PAPELES).has(a.tipo)) return e;
@@ -1489,6 +1503,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       return sube({ ...e, naveEtapa: undefined, bitacora: registrar(e, "discusion") });
     }
     case "tablero": // solo existe en partidas de tablero (arriba)
+    case "navidad": // solo existe en partidas navideñas (arriba)
       return e;
     case "comenzar":
       return !e.cfg.explicar || e.comenzada ? e : sube({ ...e, comenzada: true, bitacora: registrar(e, "comenzada") });
@@ -1571,6 +1586,15 @@ export function resultados(e: EstadoPartida) {
   // Yo nunca no tiene podio (Elías, 27 nov): todos quedan en el último lugar, así nadie recibe el extra de 1.º a 3.º.
   const sinPodio = e.motor === "confesion";
   // ALV Tablero: lugar por coronas y luego monedas; rondas jugadas y sociales cumplidas para la XP.
+  // Navidad en familia: lugar por su propio juego (Robo de regalos: todos el 1.º).
+  if (esNavidad(e.motor)) {
+    const lug = new Map(lugaresNavidad(e).map(x => [x.jugador, x.lugar] as const));
+    const rondas = Math.max(0, Math.min(e.totalRondas, rondasNavidad(e)));
+    return [...e.cfg.jugadores].sort((x, y) => (lug.get(x.id) ?? 99) - (lug.get(y.id) ?? 99)).map(j => {
+      const l = lug.get(j.id) ?? e.cfg.jugadores.length;
+      return { jugador: j.id, nombre: j.nombre, puntos: e.puntos[j.id] ?? 0, lugar: l, xp: xpDePartida({ rondas, retosCumplidos: 0, lugar: l }, e.cfg.jugadores.length), rondas, retos: 0 };
+    });
+  }
   if (e.motor === "tablero") {
     const lug = new Map(lugaresTablero(e).map(x => [x.jugador, x.lugar] as const));
     const rondas = Math.max(0, Math.min(e.totalRondas, (e.tablero?.pagadas.length ?? 0)));

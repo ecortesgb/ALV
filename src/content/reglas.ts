@@ -90,6 +90,16 @@ export const REGLAS: Record<Motor, Reglas> = {
     puntos: ["Casilla azul: +3 monedas · roja: −3", "Casilla social cumplida: +5", "Minijuego: 1.º +10, 2.º +6, 3.º +4, los demás +2", "Corona: 20 monedas"],
     gana: "Quien tenga más coronas al final; si empatan, quien tenga más monedas. Al final hay 2 premios sorpresa de una corona.",
   },
+  regalos: {
+    objetivo: "Cada quien trae un regalo envuelto. En tu turno abres uno nuevo o le robas a alguien uno ya abierto; a quien le roban vuelve a elegir.",
+    puntos: ["Un regalo robado 3 veces se congela: ya nadie lo puede robar", "A quien le roban no puede recuperar ese mismo regalo en ese momento", "Si está la opción, al final el primero puede cambiar el suyo por cualquiera que no esté congelado"],
+    gana: "Todos ganan: cada quien se lleva el regalo que le quedó.",
+  },
+  jeopardy: {
+    objetivo: "Tablero de 5 categorías navideñas con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor; el anfitrión la lee y la familia contesta en voz alta.",
+    puntos: ["Acertar: el valor de la casilla y eliges la siguiente", "Nadie acierta: nadie suma y el turno pasa al siguiente", "No se restan puntos"],
+    gana: "Quien (o el equipo que) junte más puntos cuando se acaben las casillas.",
+  },
 };
 
 /** Reglas propias de un juego cuando no son las de su mecánica (Mímica y Descríbelo comparten mecánica con Lista relámpago). */

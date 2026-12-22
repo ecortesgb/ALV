@@ -11,6 +11,7 @@ import { limpiarSalieron } from "./yaSalieron";
 import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
 import type { Configuracion, EjesPartida, Jugador, NivelEje, OpcionesPartida } from "./types";
 import { CONTROLES_TABLERO, limpiarOpcionesTablero, rondasDeTablero } from "./tablero/enPartida";
+import { CONTROLES_NAVIDAD, esNavidad, limpiarOpcionesNavidad } from "./navidad/enPartida";
 import type { ControlTablero } from "./tablero/tablero";
 import { vistaJugador, vistaPublica } from "./vistas";
 
@@ -166,6 +167,11 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     // Se juega hasta atrapar a los impostores: una vuelta por jugador alcanza (cada vuelta sale uno, salvo empate).
     return { semilla, juego, rondas: Math.max(3, miembros.length), cfg };
   }
+  if (esNavidad(def.motor)) {
+    // Navidad en familia: sin niveles ni cartas; Robo de regalos individual, Jeopardy individual o por equipos.
+    if (def.motor === "regalos") cfg.navidad = limpiarOpcionesNavidad(op.navidad);
+    return { semilla, juego, rondas: def.motor === "regalos" ? grupos.jugadores.length : 25, cfg };
+  }
   if (def.motor === "tablero") {
     // ALV Tablero: individual; las rondas salen del número de jugadores y del largo elegido.
     cfg.tablero = limpiarOpcionesTablero(op.tablero);
@@ -215,6 +221,11 @@ export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
   if (que === "xp-reto" && typeof d.jugador === "string" && typeof d.xp === "number") return { id, tipo: "xp-reto", jugador: d.jugador, xp: d.xp };
   if (que === "pasar-control" && typeof d.jugador === "string") return { id, tipo: "pasar-control", jugador: d.jugador };
   // ALV Tablero: lo que decide el anfitrión (podio del minijuego, «Lo cumplió», «Tirar por él», alguien salió…).
+  // Navidad en familia: lo que decide el anfitrión (abrir, robar, elegir casilla, quién acertó…).
+  if (que.startsWith("navidad-") && (CONTROLES_NAVIDAD as readonly string[]).includes(que.slice(8))) {
+    const { que: _q, ...datos } = d;
+    return { id, tipo: "navidad", que: que.slice(8), datos };
+  }
   if (que.startsWith("tablero-") && (CONTROLES_TABLERO as string[]).includes(que.slice(8))) {
     const { que: _q, ...datos } = d;
     return { id, tipo: "tablero", que: que.slice(8) as ControlTablero, datos };
@@ -269,8 +280,8 @@ export function paraPublicar(e: EstadoPartida, relojFin: number | null, esperaFi
 export function relojLogico(e: EstadoPartida) {
   const vp = vistaPublica(e);
   // Pareja: si alguna no se puso de acuerdo, se espera la decisión del anfitrión antes de revelar.
-  // El tablero no revela rondas (su cierre lo manda el anfitrión): sin «revelar» automático.
-  const listos = e.fase === "contestando" && !e.pausada && !e.naveEtapa && e.motor !== "tablero" && vp.esperados.every(j => vp.contestaron.includes(j)) && parejasPorDecidir(e).length === 0;
+  // El tablero y Navidad en familia no revelan rondas (su cierre lo manda el anfitrión): sin «revelar» automático.
+  const listos = e.fase === "contestando" && !e.pausada && !e.naveEtapa && e.motor !== "tablero" && !esNavidad(e.motor) && vp.esperados.every(j => vp.contestaron.includes(j)) && parejasPorDecidir(e).length === 0;
   const hayEspera = e.fase === "contestando" && !e.pausada && !listos && vp.contestaron.length > 0;
   return {
     claveReloj: `${e.ronda}-${e.cambios}`,

@@ -5,6 +5,7 @@ import { risaDe, conEliminacion, conPapeles, enNave, type EtapaImpostor, conVerd
 import { conAldeanos, vistaAldeanos, type VistaAldeanos } from "./aldeanos";
 import type { EscenarioId, LugarId, Modalidad } from "./types";
 import type { EstadoTablero } from "./tablero/tablero";
+import type { EstadoNavidad } from "./navidad/enPartida";
 import { CON_OBJETIVO } from "../content/comodinesPartida";
 
 export interface VistaPublica {
@@ -73,6 +74,8 @@ export interface VistaPublica {
   aldeanos?: VistaAldeanos;
   /** ALV Tablero: todo el tablero es público (monedas, coronas, objetos, casillas). */
   tablero?: EstadoTablero;
+  /** Navidad en familia: todo el estado es público (la respuesta del Jeopardy va aparte, en el privado del anfitrión). */
+  navidad?: EstadoNavidad;
   /** El anfitrión pidió explicar las reglas («Cómo jugar») antes de la primera ronda. */
   explicar?: boolean;
   /** Segundos por turno, si el anfitrión eligió temporizador. */
@@ -148,6 +151,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     ...(porGrupos(e) ? { grupos: puntosPorEquipo(e).map(g => ({ ...g, nombre: e.cfg.equipos?.find(x => x.id === g.equipo)?.nombre ?? g.equipo, id: g.equipo })).map(({ equipo: _, ...g }) => g) } : {}),
     ...(conAldeanos(e) ? { aldeanos: vistaAldeanos(e) } : {}),
     ...(e.tablero ? { tablero: e.tablero } : {}),
+    ...(e.navidad ? { navidad: e.navidad } : {}),
     ...(conEliminacion(e) ? { impostor: {
       // Cuántos impostores hay es público (lo eligió el anfitrión, ya ajustado al número de jugadores); quiénes, no.
       total: Object.values(e.privado).filter(p => (p as { rol?: string }).rol === "impostor").length,

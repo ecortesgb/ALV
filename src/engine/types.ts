@@ -125,6 +125,8 @@ export interface OpcionesPartida {
   aldeanos?: Partial<OpcionesAldeanos>;
   /** ALV Tablero: largo, casillas sociales y minijuegos permitidos (se revisan en `limpiarOpcionesTablero`). */
   tablero?: Partial<OpcionesTablero>;
+  /** Navidad en familia (Robo de regalos): «El primero cambia al final» (por omisión sí). */
+  navidad?: { primeroCambia?: boolean };
   /** «Cómo jugar»: explicar las reglas antes de la primera ronda. */
   explicar?: boolean;
   /** Temperatura + Voltaje (Maestro v1.52): nivel general de la partida y el interruptor Drunk. */
@@ -186,7 +188,9 @@ export type Motor =
   /** Aldeanos (Hombre lobo / Mafia con asesinos): noche, día y disparo del pistolero; motor propio en `aldeanos.ts`. */
   | "aldeanos"
   /** ALV Tablero: dado, casillas en la ciudad, minijuegos de Party y coronas; motor propio en `tablero/`. */
-  | "tablero";
+  | "tablero"
+  /** Navidad en familia: Robo de regalos y Jeopardy navideño; los lleva el anfitrión (motor propio en `navidad/`). */
+  | "regalos" | "jeopardy";
 
 export interface DefinicionJuego {
   id: string;
@@ -241,6 +245,8 @@ export interface Configuracion {
   aldeanos?: OpcionesAldeanos;
   /** ALV Tablero (motor propio): opciones ya revisadas. */
   tablero?: OpcionesTablero;
+  /** Navidad en familia: opciones ya revisadas. */
+  navidad?: { primeroCambia: boolean };
   /** «Cómo jugar» antes de la primera ronda (Maestro v1.44). */
   explicar?: boolean;
   /** Verdad o reto con elección, una sola Verdad, tomar y herramienta (Maestro 6A.6 B). Sin esto corre el modo anterior. */

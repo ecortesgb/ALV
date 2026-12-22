@@ -148,6 +148,11 @@ export const JUEGOS: DefinicionJuego[] = [
     mecanicas: ["rol-secreto", "votacion"], motor: "aldeanos", minJugadores: 5, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "tablero", seccion: "ntp", nombre: "ALV Tablero", descripcion: "Tira el dado por la ciudad, junta monedas y compra coronas. Al cerrar cada ronda, un minijuego.",
     mecanicas: ["turnos"], motor: "tablero", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
+  // Navidad en familia (22 dic 2026): solo se ofrecen en temporada (catálogo y configurador); aptos para niños.
+  { id: "regalos", seccion: "ntp", nombre: "Robo de regalos", descripcion: "Cada quien trae un regalo envuelto: abre uno nuevo o róbale el suyo a alguien.",
+    mecanicas: ["turnos"], motor: "regalos", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1 },
+  { id: "jeopardy", seccion: "ntp", nombre: "Jeopardy navideño", descripcion: "Tablero de preguntas navideñas de 100 a 500; individual o por equipos.",
+    mecanicas: ["turnos"], motor: "jeopardy", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1 },
   { id: "reto-lugar", seccion: "gdlv", nombre: "Reto del lugar", sigla: "PVP", descripcion: "Una competencia real según dónde estén.",
     mecanicas: ["duelo", "tablero"], motor: "competencia", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 2, mazo: "competencia" },
   // Modo Físico (ALV_PLAN_MODOS_DE_JUEGO.md §5): sin cartas que contestar; el administrador da y quita puntos.

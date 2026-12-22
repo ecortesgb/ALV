@@ -9,10 +9,14 @@ import trivia from "./packs/trivia.json" with { type: "json" };
 import verdadera from "./packs/verdadera.json" with { type: "json" };
 // La mejor respuesta: 12 preguntas por tema (16 dic).
 import mejor from "./packs/mejor.json" with { type: "json" };
+// Jeopardy navideño: 5 categorías, 2 preguntas por valor (22 dic).
+import jeopardy from "./packs/jeopardy.json" with { type: "json" };
+import type { PreguntaJeopardy } from "../engine/navidad/jeopardy";
 import type { Carta, TemaImpostor } from "../engine/types";
 import type { Contenido } from "../engine/partida";
 
 export const CONTENIDO: Contenido = {
   cartas: [...(base.cartas as Carta[]), ...(risa.cartas as Carta[]), ...(trivia.cartas as Carta[]), ...(verdadera.cartas as Carta[]), ...(mejor.cartas as Carta[])],
   temas: base.impostor as TemaImpostor[],
+  jeopardy: jeopardy as PreguntaJeopardy[],
 };
