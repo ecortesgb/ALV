@@ -57,3 +57,8 @@ export function tonoDePixeles(d: Uint8ClampedArray): "amarillo" | "celeste" {
   }
   return cal > fri ? "celeste" : "amarillo";
 }
+
+/** Archivos dentro de `public/arte/` (la pantalla les pone la base con `urlArte`). */
+export const archivoAro = (a: Aro, frente = false) => `niveles/aros/aro-${a}${frente ? "-frente" : ""}.webp`;
+export const archivoMedalla = (a: Aro, frente = false) => `niveles/medallas/medalla-${a}${frente ? "-frente" : ""}.webp`;
+export const archivoDigito = (d: string) => `niveles/digitos/${d}.webp`;

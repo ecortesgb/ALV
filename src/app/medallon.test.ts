@@ -56,3 +56,18 @@ describe("tonoDePixeles", () => {
   it("figura fría (azul) va sobre amarillo", () => expect(tonoDePixeles(pix(30, 60, 220))).toBe("amarillo"));
   it("sin pixeles opacos va sobre amarillo", () => expect(tonoDePixeles(pix(220, 30, 30, 0))).toBe("amarillo"));
 });
+
+describe("arte del medallón", () => {
+  it("cada aro y cada medalla tienen su archivo, con el frente de inmortal y los 10 dígitos", async () => {
+    const { existsSync } = await import("node:fs");
+    const { archivoAro, archivoMedalla, archivoDigito, SAGAS: sagas } = await import("./medallon");
+    const aros = ["blanco", "comun", "rara", "epica", "legendaria", "maestro", "gran-maestro", "diamante", "campeon", "mitico", "inmortal", "leyenda", ...sagas] as const;
+    for (const a of aros) {
+      expect(existsSync(`public/arte/${archivoAro(a)}`), a).toBe(true);
+      expect(existsSync(`public/arte/${archivoMedalla(a)}`), a).toBe(true);
+    }
+    expect(existsSync(`public/arte/${archivoAro("inmortal", true)}`)).toBe(true);
+    expect(existsSync(`public/arte/${archivoMedalla("inmortal", true)}`)).toBe(true);
+    for (let d = 0; d <= 9; d++) expect(existsSync(`public/arte/${archivoDigito(String(d))}`), String(d)).toBe(true);
+  });
+});
