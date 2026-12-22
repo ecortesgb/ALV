@@ -363,6 +363,16 @@ export async function comprarAccesorio(a: AccesorioTienda): Promise<string | nul
   return null;
 }
 
+/** Demostración sin nube: cobra monedas del saldo de este navegador (aros de saga, `servicios/aros.ts`). false si no alcanza. */
+export function cobrarDemo(precio: number): boolean {
+  const uid = sesionAhora().uid, d = leerDemo(uid);
+  if (!(precio > 0) || d.monedas < precio) return false;
+  const nuevo = { ...d, monedas: d.monedas - precio };
+  escribirDemo(uid, nuevo);
+  fijar({ monedas: nuevo.monedas });
+  return true;
+}
+
 /** Quita el punto azul de las piezas ya vistas en la colección. */
 export function marcarVistas() {
   if (!estado.nuevas.size) return;
