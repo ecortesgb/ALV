@@ -1,0 +1,67 @@
+// Fila de personajes 3D de la TV durante los juegos de mesa (Personajes vivos, 22 dic 2026): cada quien con su color,
+// nombre y puntos; da un paso al frente en su turno, saluda al contestar y festeja o se lamenta al revelar. Todo sale de
+// la vista pública. La vida de cada figura la decide la TV para esta fila y no sale a la red.
+import { useRef, type CSSProperties } from "react";
+import { colorDe, varsColor } from "../app/colorJugador";
+import { Escena3D, enEscena, type EnEscena } from "../app/figura3d";
+import { emitirVidaEscena } from "../app/vidaPerfil";
+import { useVidaVarios } from "../app/vidaVarios";
+import type { FiguraV2 } from "../content/personaje";
+import type { Publico } from "../juegos/general/texto";
+import { NombreJugador } from "./comun";
+import { GestoFicha } from "./GestoFicha";
+import { estadoDe, momentosMesa, ordenFila, reaccionesRonda, turnoDe } from "./mesaEstado";
+
+export interface MiembroFila { id: string; figura?: FiguraV2 | null }
+
+const INSIGNIA = { festeja: "🎉", lamenta: "😅", turno: "⭐", listo: "✓", pensando: "💭", fuera: "✖", "": "" } as const;
+
+export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] }) {
+  const todos = v.jugadores.map(j => j.id);
+  const { ids, grupos } = ordenFila(v);
+  const figuraDe = (id: string) => miembros.find(m => m.id === id)?.figura ?? null;
+  const reac = reaccionesRonda(v);
+  const figuras: EnEscena[] = ids.map((id, i) => ({ ...enEscena(id, figuraDe(id)), color: colorDe(id, todos)?.base, columna: i }));
+  // Lo que ya había pasado cuando se abrió la TV (recargar a media ronda) no se vuelve a festejar ni a saludar.
+  const mom = momentosMesa(v, reac);
+  const viejos = useRef<Set<string> | null>(null);
+  if (viejos.current === null) viejos.current = new Set(mom.map(m => `${m.id}:${m.cual}:${m.n}`));
+  const momentos = mom.filter(m => !viejos.current!.has(`${m.id}:${m.cual}:${m.n}`));
+  useVidaVarios({ activo: true, contexto: "mesa", jugadores: ids.map(id => ({ id, figura: figuraDe(id) })), emitir: emitirVidaEscena });
+  return (
+    <section className={"mf" + (ids.length > 5 ? " muchos" : "") + (grupos.length ? " con-grupos" : "")} style={{ "--lugares": ids.length } as CSSProperties} aria-label="Jugadores">
+      {grupos.length > 0 && (
+        <div className="mf-grupos">
+          {grupos.map(g => (
+            <header key={g.titulo + g.desde} className="mf-grupo" style={{ gridColumn: `${g.desde + 1} / ${g.hasta + 2}` }}>
+              <b>{g.titulo}</b><span>{g.puntos}</span>
+            </header>
+          ))}
+        </div>
+      )}
+      <div className="mf-esc">
+        <div className="mf-cols" aria-hidden="true">
+          {ids.map(id => <div key={id} className="mf-col" style={varsColor(colorDe(id, todos))} />)}
+        </div>
+        <Escena3D modo="sala" figuras={figuras} columnas={ids.length} momentos={momentos} frente={turnoDe(v)} vida="mesa" className="mf-3d" />
+        <ul className="mf-rot">
+          {ids.map(id => {
+            const estado = estadoDe(v, id, reac), r = reac[id];
+            const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "";
+            return (
+              <li key={id} className={"mf-j" + (estado ? " " + estado : "")} style={varsColor(colorDe(id, todos))} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
+                <span className="mf-arriba">
+                  {INSIGNIA[estado] && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true">{INSIGNIA[estado]}</span>}
+                  {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
+                  <GestoFicha id={id} />
+                </span>
+                <span className="mf-nom"><NombreJugador nombre={nombre} figura={figuraDe(id)} /></span>
+                <b className="mf-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small title="Comodines">⚡{v.cartasEnMano[id]}</small>}</b>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}

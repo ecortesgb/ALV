@@ -7,9 +7,10 @@ import { colorDe } from "../app/colorJugador";
 import type { FiguraV2 } from "../content/personaje";
 import type { Publico } from "../juegos/general/texto";
 import { FichaJugador } from "./lobby/Ficha";
-import { useGesto, type Gesto } from "../app/animaciones";
 import { RuedaFigura, type MandoRueda } from "./gestos/RuedaFigura";
 import { estadoDe, reaccionesRonda, turnoDe } from "./mesaEstado";
+import { GestoFicha } from "./GestoFicha";
+import { FilaMesa } from "./FilaMesa";
 import "./mesa.css";
 
 export { turnoDe };
@@ -61,6 +62,14 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
       ))}
     </aside>
   );
+  // TV (Personajes vivos, 22 dic): el juego arriba y la fila de personajes 3D abajo, en lugar de las caras de los lados.
+  // Físico trae su propia fila.
+  if (modo === "tv" && v.motor !== "fisico") return (
+    <div className="ms ms-tv ms-fila">
+      <div className="ms-centro" key={`c${v.ronda}`}>{children}</div>
+      <FilaMesa v={v} miembros={miembros} />
+    </div>
+  );
   const l = lados(v);
   return (
     <div className={`ms ms-${modo}`}>
@@ -70,11 +79,4 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
       {lado(l.der, "der")}
     </div>
   );
-}
-
-const SIMBOLO: Record<Gesto, string> = { saludar: "👋", victoria: "🏆", derrota: "💀", especial: "✨" };
-/** Gesto que lanzó este jugador (rueda de gestos, aquí o en otro aparato): la ficha reacciona y sale su símbolo. */
-function GestoFicha({ id }: { id: string }) {
-  const { gesto, n } = useGesto(id);
-  return gesto ? <span key={n} className={"ms-gesto g-" + gesto} aria-hidden="true">{SIMBOLO[gesto]}</span> : null;
 }
