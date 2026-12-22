@@ -92,3 +92,11 @@
 /* Botones del mando que usa (ALV PARTY). */
 .D .cg-botones { display: flex; gap: 12px; }
 .D .cg-botones img { width: clamp(44px, 6vw, 64px); height: auto; object-fit: contain; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, .45)); }
+
+/* Celular del anfitrión mientras la TV presenta a los concursantes (ComoJugar `aviso`). */
+.D .cg-aviso { margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 14px;
+  font: 800 15px/1.2 var(--cg-texto); color: #fff; background: rgba(10, 14, 40, .7); border: 1px solid rgba(255, 213, 74, .5); }
+.D .cg-saltar { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; cursor: pointer;
+  color: #3a2200; font: 400 15px/1 var(--cg-titulo); letter-spacing: .04em; text-transform: uppercase; border: 0; background: linear-gradient(180deg, #ffe680, #ffb000); }
+.D .cg-saltar span { font-size: 11px; letter-spacing: -2px; }
+.D .cg-saltar:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

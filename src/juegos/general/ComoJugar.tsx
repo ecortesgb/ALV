@@ -10,6 +10,10 @@ import { ARTE_JUEGOS } from "../../content/arteJuegos";
 import { colorDe } from "../../pantallas/Catalogo";
 import { SinArte, srcArte } from "../../pantallas/TarjetasConfig";
 import { nombreJuego, type Publico } from "./texto";
+import { duracionPresentacion, leerPresentados, marcarPresentados, porPresentar } from "../../app/presentacion";
+import { avisarSalto } from "../../app/presentacionCanal";
+import type { Miembro } from "../../servicios/enlace";
+import { Presentacion } from "./Presentacion";
 import "./carga.css";
 
 /** ¿Toca mostrar la carga? Solo al inicio de la primera ronda, antes de que nadie haga nada. */
@@ -21,11 +25,32 @@ const SEG = 6;
 const CARGA_MS = 2600;
 const ETIQUETA: Record<GrupoTarjeta, string> = { juego: "Cómo se juega", herramienta: "Herramienta", escenario: "Escenario" };
 
-/** `menu`: el ☰ de la partida (salir o terminar), para que la pantalla de carga no deje a nadie sin salida. */
-export function ComoJugar({ v, modo, alCerrar, menu }: { v: Publico; modo: "tv" | "celular"; alCerrar?: () => void; menu?: ReactNode }) {
+/**
+ * `menu`: el ☰ de la partida (salir o terminar), para que la pantalla de carga no deje a nadie sin salida.
+ * `presentar`: antes de las tarjetas, presenta a los concursantes que todavía no se presentan en esta sala (presentacion.ts).
+ * `aviso` (anfitrión con TV): no presenta aquí; muestra «Presentando…» con «Saltar», que avisa a la TV, y «¡Iniciar!» espera.
+ */
+export function ComoJugar({ v, modo, alCerrar, menu, presentar, aviso }: { v: Publico; modo: "tv" | "celular"; alCerrar?: () => void; menu?: ReactNode;
+  presentar?: { sala: string; miembros: readonly Miembro[] }; aviso?: boolean }) {
+  const todos = v.jugadores.map(j => j.id);
+  // Se decide una vez, al abrir la carga: a quién le toca presentarse.
+  const [ids] = useState(() => (presentar ? porPresentar(todos, leerPresentados(presentar.sala)) : []));
+  const [presentada, setPresentada] = useState(ids.length === 0);
+  const fin = () => { if (presentar) marcarPresentados(presentar.sala, ids); setPresentada(true); };
+  // Anfitrión con TV: lo que tarda la presentación de la TV (sin pasarse del tope).
+  useEffect(() => {
+    if (!aviso || presentada) return;
+    const t = setTimeout(fin, duracionPresentacion(ids.length));
+    return () => clearTimeout(t);
+  }, [aviso]); // eslint-disable-line react-hooks/exhaustive-deps -- la TV puede detectarse después de abrir la carga
+  if (presentar && !aviso && !presentada) return <Presentacion ids={ids} todos={todos} miembros={presentar.miembros} sala={presentar.sala} alTerminar={fin} conSaltar={modo === "celular"} />;
+  const saltar = () => { if (presentar) avisarSalto(presentar.sala); fin(); };
+  const avisando = !!aviso && !presentada;
   const tarjetas = tarjetasCarga({ juegoId: v.juegoId, modalidad: v.modalidad, herramienta: v.verdadReto?.herramienta, temporizador: v.temporizador, escenario: v.escenario, nave: v.impostor?.nave });
   const arte = ARTE_JUEGOS[v.juegoId];
-  return <PantallaCarga nombre={nombreJuego(v.juegoId)} color={colorDe(v.juegoId)} tarjetas={tarjetas} arte={arte} modo={modo} alCerrar={alCerrar} menu={menu} />;
+  return <PantallaCarga nombre={nombreJuego(v.juegoId)} color={colorDe(v.juegoId)} tarjetas={tarjetas} arte={arte} modo={modo} menu={menu}
+    alCerrar={() => { if (avisando) saltar(); alCerrar?.(); }}
+    aviso={avisando ? <p className="cg-aviso" role="status"><span>Presentando a los concursantes…</span><button type="button" className="cg-saltar" onClick={saltar}>Saltar <span aria-hidden="true">▶▶</span></button></p> : undefined} />;
 }
 
 /** Tarjeta de carga con los botones del mando que usa (ALV PARTY). */
@@ -36,9 +61,10 @@ export type TarjetaCarga = Tarjeta & { botones?: { src: string; nombre: string }
  * `arte`: ilustración de respaldo (dentro de public/arte/). `notaTv`: el texto de abajo en la TV.
  * `alVuelta`: se llama cuando ya pasaron todas las tarjetas una vez.
  */
-export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, menu, notaTv, alVuelta }: {
+export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, menu, notaTv, alVuelta, aviso }: {
   nombre: string; color: string; tarjetas: TarjetaCarga[]; arte?: string; modo: "tv" | "celular"; alCerrar?: () => void; menu?: ReactNode;
   notaTv?: string; alVuelta?: () => void;
+  /** Celular del anfitrión mientras la TV presenta: el aviso va arriba del pie y «¡Iniciar!» espera. */ aviso?: ReactNode;
 }) {
   const total = tarjetas.length;
   const [i, setI] = useState(0);
@@ -63,7 +89,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, m
     const f = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") { e.preventDefault(); ir(i + 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); ir(i - 1); }
-      else if (e.key === "Escape" || (e.key === "Enter" && cargado)) alCerrar?.();
+      else if (e.key === "Escape" || (e.key === "Enter" && cargado && !aviso)) alCerrar?.();
     };
     addEventListener("keydown", f);
     return () => removeEventListener("keydown", f);
@@ -112,11 +138,12 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, m
         </div>
       </div>
 
+      {aviso}
       <footer className="cg-pie">
         {modo === "celular" ? <>
           <button type="button" className="cg-sig" onClick={() => ir(i + 1)} aria-label="Siguiente tarjeta">Siguiente <span aria-hidden="true">▶</span></button>
-          <button type="button" className={"cg-iniciar" + (cargado ? " listo" : "")} disabled={!cargado} onClick={alCerrar}>
-            {cargado ? <><span aria-hidden="true">▶</span> ¡Iniciar!</> : <><i className="cg-giro" aria-hidden="true" /> Cargando…</>}
+          <button type="button" className={"cg-iniciar" + (cargado && !aviso ? " listo" : "")} disabled={!cargado || !!aviso} onClick={alCerrar}>
+            {aviso ? <><i className="cg-giro" aria-hidden="true" /> Presentando…</> : cargado ? <><span aria-hidden="true">▶</span> ¡Iniciar!</> : <><i className="cg-giro" aria-hidden="true" /> Cargando…</>}
           </button>
         </> : <p className="cg-nota">{cargado ? notaTv ?? "La partida empieza en cuanto alguien juegue en su celular." : "Cargando partida…"}</p>}
       </footer>

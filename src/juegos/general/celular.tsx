@@ -45,10 +45,11 @@ function Elegir({ gente, miembros, sin, alElegir, titulo = "¿A quién eliges?",
 }
 
 export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar; /** Local: la carga ya se mostró antes de pasar el teléfono. */ sinCarga?: boolean;
-  /** Solo el anfitrión: al cerrar la carga empieza la partida para todos (acción «comenzar»). */ alComenzar?: () => void }) {
+  /** Solo el anfitrión: al cerrar la carga empieza la partida para todos (acción «comenzar»). */ alComenzar?: () => void;
+  /** Anfitrión con TV: mientras la TV presenta a los concursantes, aviso con «Saltar» (ComoJugar `aviso`). */ presentar?: { sala: string; miembros: readonly Miembro[] } }) {
   // Pantalla de carga antes de la primera ronda. Cada quien la cierra en su celular; la del anfitrión arranca la partida.
   const [visto, setVisto] = useState(false);
-  const reglas = !visto && !p.sinCarga && tocaExplicar(p.v) && <ComoJugar v={p.v} modo="celular" alCerrar={() => { setVisto(true); p.alComenzar?.(); }} />;
+  const reglas = !visto && !p.sinCarga && tocaExplicar(p.v) && <ComoJugar v={p.v} modo="celular" presentar={p.presentar} aviso={!!p.presentar} alCerrar={() => { setVisto(true); p.alComenzar?.(); }} />;
   if (p.v.juegoId === "copas") return <CeremoniaCopas v={p.v} miembros={p.miembros} modo="celular" />;
   // Al final del juego, su podio abajo del resultado.
   const podio = esFinalDeJuego(p.v) && <PodioJuego v={p.v} miembros={p.miembros} modo="celular" />;

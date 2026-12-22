@@ -92,7 +92,8 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         // Jugadores de prueba (Local): contestan solos, de uno en uno y con una pausa corta para que se vea correr el juego.
         // Cada respuesta avisa a la sala y este mismo paso vuelve a correr con la siguiente.
         clearTimeout(yo.bot);
-        if (esLocal(sala.id) && e.fase !== "terminada") {
+        // Mientras sale «cómo jugar» (y la presentación) esperan a «¡Iniciar!»: si contestaran, la pantalla se cerraría sola.
+        if (esLocal(sala.id) && e.fase !== "terminada" && !(e.cfg.explicar && !e.comenzada)) {
           const bots = modoLocal.bots(sala);
           // Marca de prueba: con `localStorage["alv-bots-empate"] = "1"` los falsos fuerzan un empate en la votación del día (para ver la segunda vuelta).
           const empate = (() => { try { return localStorage.getItem("alv-bots-empate") === "1"; } catch { return false; } })();
