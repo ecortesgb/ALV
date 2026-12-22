@@ -2,6 +2,7 @@
 // Mi cuenta · Mi experiencia · Administración (solo administradores; el servidor valida cada función) · Acerca de ALV.
 // Las preferencias se aplican al momento en este aparato (app/preferencias.ts) y, con sesión, se guardan en la cuenta
 // (migración 039, servicios/preferencias.ts). Nombre visible y borrar cuentas también son de la 039. Sin botones que no hagan nada.
+import { guardarTemporada, usePreferenciaTemporada } from "../../app/temporada";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
 import { cambiarPreferencias, hayVibracion, usePreferencias, type Calidad, type Letra } from "../../app/preferencias";
@@ -328,9 +329,14 @@ function PanelExperiencia() {
   const enCuenta = hayNube && s.fase === "dentro";
   const sistemaQuieto = useSistemaQuieto();
   const completa = usePantallaCompleta();
+  const temporada = usePreferenciaTemporada();
 
   return (
     <>
+      <Bloque titulo="Temporada">
+        <Fila titulo="Temporada navideña" ayuda="Del 1 de diciembre al 6 de enero: nieve, focos y los juegos de «Navidad en familia»."
+          control={<Interruptor valor={temporada === "auto"} alCambiar={v => guardarTemporada(v ? "auto" : "apagada")} etiqueta="Temporada navideña" />} />
+      </Bloque>
       <Bloque titulo="Sonido">
         <Fila titulo="Efectos de sonido" ayuda="Clics, cartas, tiempo y premios." control={<Interruptor valor={p.efectos} alCambiar={fijarEfectos} etiqueta="Efectos de sonido" />} />
         <Fila titulo="Volumen de efectos" control={<Deslizador valor={vol} desactivado={!p.efectos} etiqueta="Volumen de efectos"

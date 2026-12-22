@@ -1,6 +1,7 @@
 // HUB «La Azotea» (ALV_HUB_DIRECCION_CREATIVA.md): el HUB de ALV desde el 2026-11-21 (antes prototipo en #/hub-prototipo).
 // Mismos datos y acciones que el HUB productivo (Hub.tsx), que no se toca. La figura es la escena 3D de siempre
 // en su modo «azotea»; el escenario sale de un paquete (escenario.ts) para poder cambiarlo después.
+import { TemporadaNavidad } from "../navidad/Navidad";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Icono } from "../../ds";
 import { hoyMexico, retosDelDia } from "../../content/rarezas";
@@ -120,6 +121,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
 
   return (
     <Marco clase={`az m-${momento}`} fondo={<EscenarioFondo ambiente={amb} momento={momento} velo={esc.velo} tema={tema.css} />}>
+      <TemporadaNavidad />
       <div ref={raiz} className={"az-caja" + (entra ? " entra" : " vuelve")} style={{ "--az-acento": esc.acento } as CSSProperties}>
         <header className="az-top">
           <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} compacta={!ancho || bajo} aro={miAro} />

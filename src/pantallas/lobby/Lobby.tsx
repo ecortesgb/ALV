@@ -2,6 +2,7 @@
 // figura en el pedestal. El administrador (anfitrión) siempre es P1 rojo; los demás por orden de entrada y género.
 // Cada jugador solo elige con cuál de sus 3 figuras juega y da «Listo». El administrador además puede sacar a alguien,
 // dar listo por alguien y «Continuar» a la configuración de la partida. Fondo y botones del HUB «La Azotea».
+import { TemporadaNavidad } from "../navidad/Navidad";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
@@ -200,6 +201,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
 
   return (
     <Marco clase={"az lb" + claseLobby} fondo={<FondoCuarto />}>
+      <TemporadaNavidad />
       <div className="lb-caja">
         <header className="lb-top">
           <button type="button" className={"pf-atras" + (soyAnfitrion ? " lb-atras-anf" : "")} onClick={alSalir}><span aria-hidden="true">◀</span>{local ? "Terminar" : soyAnfitrion ? "Cerrar" : "Salir"}</button>

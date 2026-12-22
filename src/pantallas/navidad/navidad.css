@@ -1,0 +1,7 @@
+/* Temporada navideña: adorno encima de todo, sin recibir toques. */
+.nv-nieve { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; z-index: 40; pointer-events: none; }
+.nv-guirnalda { position: fixed; top: 0; left: 0; width: 100vw; height: clamp(26px, 5.5vh, 48px); z-index: 41; pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .35)); }
+.nv-foco ellipse { animation: nvFoco 2s ease-in-out infinite; }
+@keyframes nvFoco { 0%, 100% { opacity: 1; filter: brightness(1.15); } 50% { opacity: .55; filter: brightness(.8); } }
+@media (prefers-reduced-motion: reduce) { .nv-foco ellipse { animation: none; } }
