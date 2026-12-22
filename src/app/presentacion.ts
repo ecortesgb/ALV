@@ -30,14 +30,19 @@ const local = () => (typeof localStorage === "undefined" ? undefined : localStor
 const sesion = () => (typeof sessionStorage === "undefined" ? undefined : sessionStorage);
 const clavePresentados = (sala: string) => `alv-presentados-${sala}`;
 const claveVistos = (sala: string) => `alv-lobby-vistos-${sala}`;
+const CLAVE_ORDEN = "alv-presentados-salas", SALAS_RECORDADAS = 20;
 
 /** Quiénes ya se presentaron en esta sala (en este aparato). */
 export function leerPresentados(sala: string): string[] { return leer(local(), clavePresentados(sala)); }
 
 /** Suma `ids` a los ya presentados de esta sala. */
 export function marcarPresentados(sala: string, ids: readonly string[]): void {
-  const antes = leerPresentados(sala);
-  guardar(local(), clavePresentados(sala), [...antes, ...porPresentar(ids, antes)]);
+  const alm = local(), antes = leerPresentados(sala);
+  guardar(alm, clavePresentados(sala), [...antes, ...porPresentar(ids, antes)]);
+  // Cada noche abre una sala nueva: solo se recuerdan las últimas SALAS_RECORDADAS (la de ahora al final).
+  const orden = [...leer(alm, CLAVE_ORDEN).filter(x => x !== sala), sala];
+  orden.splice(0, Math.max(0, orden.length - SALAS_RECORDADAS)).forEach(viejo => { try { alm?.removeItem(clavePresentados(viejo)); } catch { /* nada */ } });
+  guardar(alm, CLAVE_ORDEN, orden);
 }
 
 /**
@@ -71,4 +76,16 @@ export function llegadasRecientes(sala: string, ids: readonly string[], ahora = 
   llegadasVistas.set(k, { r, t: ahora });
   if (llegadasVistas.size > 64) llegadasVistas.delete(llegadasVistas.keys().next().value!);
   return r;
+}
+
+/** A quiénes presentar, decidido una sola vez por sala (`sala: null` = todavía no se sabe la sala). */
+export type DecisionPresentacion = { sala: string | null; ids: string[] };
+/**
+ * La TV recién abierta recibe la partida antes que la sala: sin sala no se decide; en cuanto llega, se decide una vez
+ * (después ya no: al empezar se marcan como presentados y volver a decidir daría «a nadie»).
+ */
+export function decidirPresentacion(previa: DecisionPresentacion | null, sala: string | undefined, todos: readonly string[]): DecisionPresentacion {
+  if (previa && previa.sala !== null) return previa;
+  if (!sala) return previa ?? { sala: null, ids: [] };
+  return { sala, ids: porPresentar(todos, leerPresentados(sala)) };
 }

@@ -10,7 +10,7 @@ import { ARTE_JUEGOS } from "../../content/arteJuegos";
 import { colorDe } from "../../pantallas/Catalogo";
 import { SinArte, srcArte } from "../../pantallas/TarjetasConfig";
 import { nombreJuego, type Publico } from "./texto";
-import { duracionPresentacion, leerPresentados, marcarPresentados, porPresentar } from "../../app/presentacion";
+import { decidirPresentacion, duracionPresentacion, marcarPresentados } from "../../app/presentacion";
 import { avisarSalto } from "../../app/presentacionCanal";
 import type { Miembro } from "../../servicios/enlace";
 import { Presentacion } from "./Presentacion";
@@ -33,13 +33,20 @@ const ETIQUETA: Record<GrupoTarjeta, string> = { juego: "Cómo se juega", herram
 export function ComoJugar({ v, modo, alCerrar, menu, presentar, aviso }: { v: Publico; modo: "tv" | "celular"; alCerrar?: () => void; menu?: ReactNode;
   presentar?: { sala: string; miembros: readonly Miembro[] }; aviso?: boolean }) {
   const todos = v.jugadores.map(j => j.id);
-  // Se decide una vez, al abrir la carga: a quién le toca presentarse.
-  const [ids] = useState(() => (presentar ? porPresentar(todos, leerPresentados(presentar.sala)) : []));
+  // Se decide una vez por sala: a quién le toca presentarse. La TV recién abierta recibe la partida antes que la sala;
+  // entonces se decide cuando llega (decidirPresentacion).
+  const [dec, setDec] = useState(() => decidirPresentacion(null, presentar?.sala, todos));
+  const ids = dec.ids;
   const [presentada, setPresentada] = useState(ids.length === 0);
-  const fin = () => { if (presentar) marcarPresentados(presentar.sala, ids); setPresentada(true); };
+  useEffect(() => {
+    const d = decidirPresentacion(dec, presentar?.sala, todos);
+    if (d === dec) return;
+    setDec(d); setPresentada(d.ids.length === 0);
+  }, [presentar?.sala]); // eslint-disable-line react-hooks/exhaustive-deps
+  const fin = () => { if (dec.sala) marcarPresentados(dec.sala, ids); setPresentada(true); };
   // Se marca ya al empezar: si la partida arranca antes de que termine (el anfitrión tocó «¡Iniciar!» u «Omitir»), esta
   // pantalla se quita sin llegar a `fin` y en el siguiente juego se repetiría.
-  useEffect(() => { if (presentar && ids.length) marcarPresentados(presentar.sala, ids); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (dec.sala && ids.length) marcarPresentados(dec.sala, ids); }, [dec]); // eslint-disable-line react-hooks/exhaustive-deps
   // Anfitrión con TV: lo que tarda la presentación de la TV (sin pasarse del tope).
   useEffect(() => {
     if (!aviso || presentada) return;

@@ -1233,6 +1233,8 @@
           fase: Math.random() * Math.PI * 2, mira: { y: 0, v: 0, meta: 0, inc: 0, prox: t + 1 + Math.random() * 2 }, lx: 0, lz: 0, saludoK: 0 }; }
         catch (err) { console.error("escena: no se pudo armar", id, err); return; }
         scene.add(e.obj); figuras.set(id, e);
+        // Ya tiene cuerpo (la vieja): ALV lo usa para esperar a la figura (presentación de concursantes). La nueva avisa «v3».
+        if (!sinRespaldo) enviar({ tipo: "figura", id });
         // Nave: la figura nueva solo si trae clip «sentado» (Codex, ajuste 5); sin él se queda la v2 de respaldo, sentada.
         if (p3 && !(NAVE && !p3.sentado)) iniciarV3(e, p3);
         // Sala: la figura llega «teletransportada»: crece desde los pies sobre su pedestal. O se arma pieza por pieza.

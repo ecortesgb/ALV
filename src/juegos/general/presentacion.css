@@ -9,6 +9,10 @@
 
 /* Reflector: cono de luz desde arriba, teñido del color del concursante. */
 .D .pr-reflector { position: absolute; inset: 0; pointer-events: none;
+  /* Respaldo para navegadores de TV sin color-mix(): el mismo cono en dorado fijo. */
+  background:
+    radial-gradient(28% 14% at 50% 86%, rgba(255, 213, 74, .45), transparent 70%),
+    conic-gradient(from 180deg at 50% -8%, transparent 0 166deg, rgba(255, 243, 196, .3) 172deg 188deg, transparent 194deg 360deg);
   background:
     radial-gradient(28% 14% at 50% 86%, color-mix(in srgb, var(--pr-c, #ffd54a) 45%, transparent), transparent 70%),
     conic-gradient(from 180deg at 50% -8%, transparent 0 166deg, color-mix(in srgb, var(--pr-claro, #fff3c4) 30%, transparent) 172deg 188deg, transparent 194deg 360deg); }
@@ -16,6 +20,8 @@
 @keyframes prLuz { from { opacity: 0; } }
 
 .D .pr-cab { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+/* TV: el letrero no se mete bajo «Dejar de proyectar» (arriba a la izquierda, hasta ~181 px). */
+.D:has(> .tv-dejar) .pr-cab { padding-left: 184px; }
 .D .pr-etq { font: 400 clamp(18px, 2.4vw, 30px)/1 var(--pr-titulo); letter-spacing: .04em; text-transform: uppercase; color: #ffd54a;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .6); margin-right: auto; }
 .D .pr-cuenta { font: 800 clamp(13px, 1.4vw, 18px)/1 var(--pr-texto); letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }

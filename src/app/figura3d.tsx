@@ -276,7 +276,7 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
 }
 
 export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover, alAviso }: { sinPedestal?: boolean;
-  /** Avisos de la escena: «listo» (ya dibuja) y «v3» (la figura nueva de `id` ya cargó o falló). Presentación de concursantes. */ alAviso?: (d: { tipo: "listo" | "v3"; id?: string }) => void;
+  /** Avisos de la escena: «listo» (ya dibuja), «figura» (la de `id` ya tiene cuerpo) y «v3» (la nueva de `id` cargó o falló). Presentación de concursantes. */ alAviso?: (d: { tipo: "listo" | "figura" | "v3"; id?: string }) => void;
   /** Contexto con vida automática (perfiles.ts): «lobby» o «tv». Sin él, la escena se mueve como siempre. */ vida?: Contexto;
   /** Modo «vuelo»: avance del vuelo de 0 a 1, cada cuadro (para escribir las letras al paso de la figura). */ alVolar?: (d: number) => void;
   /** Modo «nave»: dónde queda la cabeza de cada figura (fracción del lienzo, y desde arriba), para poner su palabra. */ alCabezas?: (pos: Record<string, [number, number]>) => void; figuras: EnEscena[]; momentos?: { id: string; cual: Momento; n: number }[]; className?: string; alto?: number | string;
@@ -315,7 +315,7 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
       if (e.data.tipo === "vuelo" && typeof e.data.d === "number") ultimas.current.alVolar?.(e.data.d);
       if (e.data.tipo === "cabezas" && e.data.pos && typeof e.data.pos === "object") ultimas.current.alCabezas?.(e.data.pos);
       if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarFiguras(); ultimas.current.alAviso?.({ tipo: "listo" }); }
-      if (e.data.tipo === "v3" && typeof e.data.id === "string") ultimas.current.alAviso?.({ tipo: "v3", id: e.data.id });
+      if ((e.data.tipo === "v3" || e.data.tipo === "figura") && typeof e.data.id === "string") ultimas.current.alAviso?.({ tipo: e.data.tipo, id: e.data.id });
       if (e.data.tipo === "sonido") sonarPoder(e.data.cual); // poderes: suena cuando sale el efecto
       if (e.data.tipo === "biblioteca" && Array.isArray(e.data.registradas)) { bib.current = new Set(e.data.registradas.filter((x: unknown) => typeof x === "string")); if (listoRef.current && ultimas.current.vida) mandarFiguras(); }
       avisoDelMotor(e.data);

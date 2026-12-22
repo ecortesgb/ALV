@@ -15,8 +15,6 @@ import "./presentacion.css";
 const POR_FOTO = 8;
 /** Lo más que se espera a que la figura de cada quien aparezca antes de presentarla sin ella. */
 const ESPERA_FIGURA_MS = 4000;
-/** Figura del sistema nuevo (va dentro de la v2 como `extensiones.alv.v3`): la escena avisa «v3» cuando ya cargó. */
-const esNueva = (f: unknown) => !!(f && typeof f === "object" && (f as { extensiones?: { alv?: { v3?: unknown } } }).extensiones?.alv?.v3);
 
 /**
  * `ids`: a quiénes presentar, en orden. `todos`: los de la partida (para el color de cada quien). Llama `alTerminar`
@@ -34,13 +32,12 @@ export function Presentacion({ ids, todos, miembros, sala, alTerminar, conSaltar
   const [paso, setPaso] = useState(0);
   const listo = useRef(false);
   const terminar = () => { if (!listo.current) { listo.current = true; alTerminar(); } };
-  // El reloj de cada quien corre cuando su figura ya está en escena (la escena avisó «listo» y, si es del sistema nuevo,
-  // ya cargó); si tarda más de ESPERA_FIGURA_MS, sigue sin ella.
-  const [escenaLista, setEscenaLista] = useState(false);
+  // El reloj de cada quien corre cuando su figura ya está en escena (la escena avisó «figura» o, si es del sistema nuevo,
+  // «v3»); si tarda más de ESPERA_FIGURA_MS, sigue sin ella.
   const [cargadas, setCargadas] = useState<ReadonlySet<string>>(() => new Set());
   const [sinEsperar, setSinEsperar] = useState<ReadonlySet<string>>(() => new Set());
   const uno = paso < n ? ids[paso]! : null;
-  const lista = !uno || sinEsperar.has(uno) || (escenaLista && (!esNueva(miembros.find(m => m.id === uno)?.figura) || cargadas.has(uno)));
+  const lista = !uno || sinEsperar.has(uno) || cargadas.has(uno);
   useEffect(() => {
     if (paso >= n + fotos) { terminar(); return; }
     // Con nube, la TV recargada recibe la partida antes que los miembros: espera (el tope la saca si nunca llegan).
@@ -54,8 +51,7 @@ export function Presentacion({ ids, todos, miembros, sala, alTerminar, conSaltar
   useEffect(() => { const t = setTimeout(terminar, duracionPresentacion(n) + ESPERA_FIGURA_MS * Math.min(n, 4) + 500); return () => clearTimeout(t); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => alSaltar(sala, terminar), [sala]); // eslint-disable-line react-hooks/exhaustive-deps
   const alAviso = (d: { tipo: string; id?: string }) => {
-    if (d.tipo === "listo") setEscenaLista(true);
-    else if (d.tipo === "v3" && d.id) { const id = d.id; setCargadas(x => (x.has(id) ? x : new Set(x).add(id))); }
+    if ((d.tipo === "v3" || d.tipo === "figura") && d.id) { const id = d.id; setCargadas(x => (x.has(id) ? x : new Set(x).add(id))); }
   };
 
   // Se dibuja en la raíz de la pantalla (.D), encima de todo, como la pantalla de carga.
