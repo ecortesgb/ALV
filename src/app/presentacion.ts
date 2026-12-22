@@ -1,0 +1,55 @@
+// Presentación de concursantes y armado de figuras en el lobby (diseño 2026-12-21, «Lobby que se arma y presentación»).
+// Solo lógica pura y lo que cada aparato recuerda: quién ya se presentó en esta sala (localStorage, para toda la noche) y
+// quién ya estaba en el lobby (sessionStorage, para que recargar o pasar de página no vuelva a armar a nadie).
+
+/** Por jugador: 1.5 s; con 9 o más, 0.8 s. Foto final: 2 s por cada página de 8. Tope: 20 s. */
+const MS_JUGADOR = 1500, MS_JUGADOR_MUCHOS = 800, MS_FOTO = 2000, TOPE_MS = 20000;
+
+/** Los de la partida que todavía no se presentan en esta sala, en el orden de la partida. */
+export function porPresentar(jugadores: readonly string[], ya: readonly string[]): string[] {
+  const vistos = new Set(ya);
+  return jugadores.filter(id => !vistos.has(id));
+}
+
+/** Cuánto dura la presentación de `n` personas, en milisegundos (0 si no hay nadie). */
+export function duracionPresentacion(n: number): number {
+  if (n <= 0) return 0;
+  return Math.min(TOPE_MS, n * (n >= 9 ? MS_JUGADOR_MUCHOS : MS_JUGADOR) + MS_FOTO * Math.ceil(n / 8));
+}
+
+function leer(alm: Storage | undefined, clave: string): string[] {
+  try {
+    const v = JSON.parse(alm?.getItem(clave) ?? "[]") as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch { return []; }
+}
+function guardar(alm: Storage | undefined, clave: string, ids: readonly string[]): void {
+  try { alm?.setItem(clave, JSON.stringify(ids)); } catch { /* sin almacenamiento: no se recuerda */ }
+}
+const local = () => (typeof localStorage === "undefined" ? undefined : localStorage);
+const sesion = () => (typeof sessionStorage === "undefined" ? undefined : sessionStorage);
+const clavePresentados = (sala: string) => `alv-presentados-${sala}`;
+const claveVistos = (sala: string) => `alv-lobby-vistos-${sala}`;
+
+/** Quiénes ya se presentaron en esta sala (en este aparato). */
+export function leerPresentados(sala: string): string[] { return leer(local(), clavePresentados(sala)); }
+
+/** Suma `ids` a los ya presentados de esta sala. */
+export function marcarPresentados(sala: string, ids: readonly string[]): void {
+  const antes = leerPresentados(sala);
+  guardar(local(), clavePresentados(sala), [...antes, ...porPresentar(ids, antes)]);
+}
+
+/**
+ * Quiénes acaban de llegar al lobby (se arman desde cero en su cabina). La primera vez que este aparato ve la sala no hay
+ * llegadas: los que ya estaban aparecen como siempre. Después, cada id nuevo cuenta una sola vez.
+ */
+export function llegadasNuevas(sala: string, ids: readonly string[]): Set<string> {
+  const alm = sesion(), clave = claveVistos(sala);
+  let primera = true;
+  try { primera = alm?.getItem(clave) == null; } catch { /* sin almacenamiento */ }
+  const antes = leer(alm, clave);
+  const nuevos = primera ? [] : porPresentar(ids, antes);
+  guardar(alm, clave, [...antes, ...porPresentar(ids, antes)]);
+  return new Set(nuevos);
+}
