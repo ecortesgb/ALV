@@ -30,3 +30,16 @@ describe("cápsulas de figuras 3D", () => {
     expect(huella(fig("A"))).toBe(huella(fig("A")));
   });
 });
+
+describe("foto «retrato» del medallón", () => {
+  it("una figura nueva pide el retrato de frente a 320×320", async () => {
+    const { mensajeFoto, prefijoV3 } = await import("./figura3d");
+    expect(prefijoV3("retrato")).toBe("V3R:");
+    const m = mensajeFoto("V3R:abc", { encuadre: "retrato", plano3: { glb: "x" } });
+    expect(m).toMatchObject({ tipo: "foto", pid: "V3R:abc", zona: "retrato", ancho: 320, alto: 320, plano3: { glb: "x" } });
+  });
+  it("una figura vieja (sin plano nuevo) pide el busto de siempre", async () => {
+    const { mensajeFoto } = await import("./figura3d");
+    expect(mensajeFoto("B:abc", { encuadre: "retrato", figura: null })).toMatchObject({ zona: "busto", ancho: 320, alto: 320 });
+  });
+});

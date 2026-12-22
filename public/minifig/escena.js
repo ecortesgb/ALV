@@ -2204,6 +2204,28 @@
     return { x: vH.x, y: abajo + altoZ / 2, z: vH.z, d };
   }
   const BUSTO_PECHO = 0.75;
+  // Retrato del medallón (diseño «Círculos de los personajes», Elías 22 dic): de frente y derecho en la pose de unión
+  // (el reposo los ladea); alto del cuadro 1.85 × tronco y ojos (cabeza + 0.25 × tronco) en la línea del centro. Si lo más
+  // alto (un casco) no cabe, se aleja lo justo y los ojos bajan 6 % del cuadro.
+  function retratoV3(inst, r, s, cam) {
+    const o = inst.obj; o.rotation.y = 0; s.add(o);
+    o.traverse(m => { if (m.isSkinnedMesh) m.skeleton.pose(); }); o.updateMatrixWorld(true);
+    const cab = inst.hueso("cabeza"); if (!cab) throw new Error("sin hueso de cabeza");
+    const pH = cab.getWorldPosition(new THREE.Vector3());
+    let cad = inst.hueso("cadera");
+    if (!cad) o.traverse(x => { if (!cad && x.isBone && CADERA.test(x.name)) cad = x; });
+    const tronco = Math.max(cad ? pH.y - cad.getWorldPosition(new THREE.Vector3()).y : 0, pH.y * 0.35, 1e-3);
+    const techo = new THREE.Box3().setFromObject(o).max.y;
+    let altoC = tronco * 1.85, ojos = pH.y + tronco * 0.25;
+    const cabe = (techo - ojos) / (0.46 + 0.06);
+    if (cabe > altoC) { altoC = cabe; ojos += altoC * 0.06; }
+    const dist = (altoC / 2) / Math.tan(cam.fov * Math.PI / 360);
+    cam.position.set(pH.x, ojos, pH.z + dist); cam.lookAt(pH.x, ojos, pH.z); cam.updateProjectionMatrix();
+    medirContorno(r); r.render(s, cam);
+    let url = r.domElement.toDataURL("image/webp", 0.85);
+    if (!url.startsWith("data:image/webp")) url = r.domElement.toDataURL("image/png");
+    return url;
+  }
   function fotoV3(p3, ancho, alto, zona) {
     ancho = Math.min(512, Math.max(64, ancho | 0 || 256)); alto = Math.min(640, Math.max(64, alto | 0 || 320));
     // Si vence el plazo y la figura llega después, se libera al llegar (Codex, paso3-r1).
@@ -2215,6 +2237,7 @@
       try {
         const { r, s, cam } = fotografoDe();
         r.setSize(ancho, alto, false); cam.aspect = ancho / alto; cam.updateProjectionMatrix();
+        if (zona === "retrato") return retratoV3(inst, r, s, cam);
         inst.tocar("reposo", { mezcla: 0 }); inst.update(0);
         const o = inst.obj; o.rotation.y = zona === "busto" ? ZONAS.busto.giro : -0.35; s.add(o); o.updateMatrixWorld(true);
         // Encuadre por la caja real de la figura posada: que quepa de alto y de ancho (un Big Fig es más ancho que alto).
@@ -2285,8 +2308,8 @@
       let url = null;
       // `vista` {y, alto, giro, x}: encuadre a la medida (herramientas de revisión, p. ej. tools/miniaturas/agarre.html).
       const v = d.vista && typeof d.vista === "object" ? { y: +d.vista.y || 1.3, alto: +d.vista.alto || 3.3, giro: +d.vista.giro || 0, x: +d.vista.x || 0, mano: d.vista.mano === "izq" ? "izq" : d.vista.mano === "der" ? "der" : null } : null;
-      // En «foto» solo se acepta el encuadre «busto» (retratos); «miniatura» acepta cualquier zona o `vista`.
-      const zf = d.tipo === "miniatura" ? (v || String(d.zona || "")) : d.zona === "busto" ? "busto" : "";
+      // En «foto» solo se aceptan «busto» y «retrato» (medallón; solo figuras nuevas); «miniatura» acepta cualquier zona o `vista`.
+      const zf = d.tipo === "miniatura" ? (v || String(d.zona || "")) : d.zona === "busto" || d.zona === "retrato" ? d.zona : "";
       // Fase 5: con `plano3` la foto es de la figura nueva (asíncrona). Si falla, llega url null y `v3: false`: ALV no la
       // guarda y pide la de respaldo.
       const p3 = d.tipo === "foto" ? planoV3(d.plano3) : null;
@@ -2295,7 +2318,7 @@
           err => { console.warn("escena: foto nueva", err); enviar({ tipo: d.tipo, pid: d.pid, url: null, zona: zf || undefined, v3: false }); });
         return;
       }
-      try { const fx = figuraDe(d); if (fx) url = foto(fx, d.ancho, d.alto, zf, d.pose && typeof d.pose === "object" ? d.pose : null); } catch (e) { console.error("escena: foto", e); }
+      try { const fx = figuraDe(d); if (fx) url = foto(fx, d.ancho, d.alto, zf === "retrato" ? "busto" : zf, d.pose && typeof d.pose === "object" ? d.pose : null); } catch (e) { console.error("escena: foto", e); }
       enviar({ tipo: d.tipo, pid: d.pid, url, zona: zf || undefined });
     }
     else if (d.tipo === "soltar" || d.tipo === "azar") {

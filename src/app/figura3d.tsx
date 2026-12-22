@@ -104,9 +104,12 @@ const fotosV3 = new Map<string, string>();
 const fallidasV3 = new Set<string>();
 /** Catálogo con el que se pidieron las fotos nuevas: si llega otro (Reintentar recuperó el acceso), las fallidas se olvidan. */
 let catalogoFotos: CatalogoV3 | null = null;
-const esV3 = (pid: string) => pid.startsWith("V3:") || pid.startsWith("V3B:");
-/** «cuerpo»: figura completa (240×300). «busto»: pecho, hombros y cabeza (320×320) para TarjetaEsquina y Burbuja. */
-export type Encuadre = "cuerpo" | "busto";
+const esV3 = (pid: string) => pid.startsWith("V3:") || pid.startsWith("V3B:") || pid.startsWith("V3R:");
+/** «cuerpo»: figura completa (240×300). «busto»: pecho, hombros y cabeza (320×320) para TarjetaEsquina y Burbuja.
+ *  «retrato»: el del medallón nuevo (figura nueva de frente, ojos al centro; una vieja usa su busto). */
+export type Encuadre = "cuerpo" | "busto" | "retrato";
+/** Prefijo de la clave de una foto de figura nueva según el encuadre. */
+export const prefijoV3 = (e: Encuadre) => (e === "retrato" ? "V3R:" : e === "busto" ? "V3B:" : "V3:");
 const colaFotos: { pid: string; m: Modelo }[] = [];
 /** Pedidos ya mandados al fotógrafo que aún no responden (si se vuelve a crear, regresan a la cola). */
 const enviadasFoto = new Map<string, Modelo>();
@@ -173,11 +176,16 @@ function pedirAlFotografo(pid: string, m: Modelo) {
   if (!fotografo) crearFotografo();
   if (fotografoListo && !repararFotografo()) vaciarColaFotos();
 }
-const enviarFoto = (pid: string, m: Modelo) => { enviadasFoto.set(pid, m); fotografo?.contentWindow?.postMessage({
-  ...(m.encuadre === "busto"
-    ? { origen: "alv", tipo: "foto", pid, figura: m.figura ?? null, semilla: m.semilla, ancho: 320, alto: 320, zona: "busto" }
-    : { origen: "alv", tipo: "foto", pid, figura: m.figura ?? null, semilla: m.semilla, ancho: 240, alto: 300 }),
-  ...(m.plano3 ? { plano3: m.plano3 } : {}) }, location.origin); };
+/** Pedido al fotógrafo. El retrato solo existe para figuras nuevas: sin plano nuevo se pide el busto de siempre. */
+export function mensajeFoto(pid: string, m: Modelo) {
+  const zona = m.encuadre === "retrato" ? (m.plano3 ? "retrato" : "busto") : m.encuadre === "busto" ? "busto" : null;
+  return {
+    ...(zona
+      ? { origen: "alv", tipo: "foto", pid, figura: m.figura ?? null, semilla: m.semilla, ancho: 320, alto: 320, zona }
+      : { origen: "alv", tipo: "foto", pid, figura: m.figura ?? null, semilla: m.semilla, ancho: 240, alto: 300 }),
+    ...(m.plano3 ? { plano3: m.plano3 } : {}) };
+}
+const enviarFoto = (pid: string, m: Modelo) => { enviadasFoto.set(pid, m); fotografo?.contentWindow?.postMessage(mensajeFoto(pid, m), location.origin); };
 
 /** Clave y plano de la foto de una figura nueva (con la bandera y el catálogo), o null: entonces la foto es la de siempre.
  *  La clave lleva el plano resuelto (personaje, piezas, tintes, GLB), la revisión del personaje y el encuadre. */
@@ -187,7 +195,7 @@ function fotoNueva(figura: FiguraV2 | null | undefined, encuadre: Encuadre, cat:
   const x = paraEscena({ id: "foto", figura }, cat);
   if (!x.plano3) return null;
   const rev = (figura as { extensiones?: { alv?: { v3?: { origen?: { revision?: unknown } } } } }).extensiones?.alv?.v3?.origen?.revision ?? 0;
-  const pid = (encuadre === "busto" ? "V3B:" : "V3:") + huella({ p: x.plano3, rev });
+  const pid = prefijoV3(encuadre) + huella({ p: x.plano3, rev });
   return fallidasV3.has(pid) ? null : { pid, plano3: x.plano3 };
 }
 
@@ -205,7 +213,7 @@ export function useFoto(figura: FiguraV2 | null | undefined, semilla?: number, e
   const h = useMemo(() => {
     if (nueva) return nueva.pid;
     if (esperaV3) return null;
-    const b = figura ? huella(figura) : semilla != null ? "s" + semilla : null; return b && encuadre === "busto" ? "B:" + b : b;
+    const b = figura ? huella(figura) : semilla != null ? "s" + semilla : null; return b && encuadre !== "cuerpo" ? "B:" + b : b; // una figura vieja usa su busto también en el retrato
   }, [nueva, esperaV3, figura, semilla, encuadre]);
   const deMemoria = (k: string) => (esV3(k) ? fotosV3.get(k) : fotos.get(k)) ?? null;
   const [url, setUrl] = useState<string | null>(() => (h ? deMemoria(h) : null));
