@@ -2133,11 +2133,25 @@
     if (AZOTEA) animarAzotea(t);
     if (NAVE) { if (ALDEA) animarAldea(t); else animarNave(t); cabezasNave(t); }
     if (CIUDAD) animarCiudad(t);
-    if (SALA) animarArmado(t, dt);
+    if (SALA) { animarArmado(t, dt); moverFrente(dt); }
     medirContorno(renderer);
     renderer.render(scene, camera);
     if (AO.activo) dibujarAO();
     medirCalidad(t, bruto);
+  }
+
+  // Paso al frente (Personajes vivos, 22 dic): en la sala, las figuras de `FRENTE` (el turno en la mesa de la TV) crecen a
+  // 1.15 y avanzan hacia la cámara en ~0.35 s; al salir de la lista regresan. Con «reducir movimiento» no se usa.
+  const FRENTE = new Set();
+  function moverFrente(dt) {
+    const k = Math.min(1, dt / 0.09);
+    figuras.forEach(e => {
+      const meta = FRENTE.has(e.id) ? 1 : 0, fr = e.fr || 0;
+      if (!meta && !fr) return;
+      e.fr = Math.abs(meta - fr) < 0.002 ? meta : fr + (meta - fr) * k;
+      e.obj.position.z = 0.6 * e.fr;
+      if (e.tele == null) e.obj.scale.setScalar(1 + 0.15 * e.fr);
+    });
   }
 
   // Fotos: un dibujante aparte, con fondo transparente, sin tocar la escena viva.
@@ -2290,6 +2304,10 @@
       if ("fuego" in d) AL.fuegoMeta = d.fuego === "vivo" ? 1.45 : d.fuego === "bajo" ? 0.55 : 1;
     }
     else if (ALDEA && d.tipo === "matar") { const e = figuras.get(String(d.id)); if (e && e.cae == null && e.vuela == null) e.cae = reloj.getElapsedTime(); }
+    else if (SALA && d.tipo === "frente") {
+      FRENTE.clear();
+      if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 12).forEach(id => FRENTE.add(String(id)));
+    }
     else if (NAVE && !ALDEA && d.tipo === "nave") {
       if ("boton" in d) { const b = String(d.boton || "quieto"); NV.boton = b === "votar" || b === "golpe" ? b : "quieto"; if (b === "golpe") NV.golpe = reloj.getElapsedTime(); }
     }

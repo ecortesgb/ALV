@@ -723,6 +723,10 @@
 /* Lobby lleno: con la cámara casi sin perspectiva las figuras de las orillas ya no se estiran, así que vuelven a
    1.8 W como con pocos jugadores (Elías: «parece que se encogen»). */
 .D.az.lb.lb3a .lb-escenario:has(.lb-cab) .a-sala-escenario.muchos .a-sala-3d { height: calc(var(--lb-w) * 1.85); top: calc(var(--pb) - var(--lb-w) * (.263 + .783 * 1.85)); }
+/* Personajes vivos (22 dic): con 5 a 8 en pantalla ancha (celular ancho y TV) la figura crece 1.4 veces (2.6 W) usando el
+   aire sobre las cabinas. La escena llena el alto del lienzo; los pies siguen en .783 de su alto (sobre la plataforma) y
+   el ancho de la figura (~.36 × 2.6 W) cabe en su cabina. El carrusel del celular angosto no cambia. */
+.D.az.lb.lb3a.wide .lb-escenario:not(.lb-carrusel):has(.lb-cab) .a-sala-escenario.muchos .a-sala-3d { height: calc(var(--lb-w) * 2.6); top: calc(var(--pb) - var(--lb-w) * (.263 + .783 * 2.6)); }
 .D .a-dialogo.lbn-dlg { width: min(92vw, 480px); max-width: none; }
 .D .a-dialogo.lbn-dlg .a-fila > .d-btn { white-space: normal; }
 .D .a-dialogo.lbn-dlg .d-btn .dsp { font-size: clamp(17px, 1.6vw, 24px); }

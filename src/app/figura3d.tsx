@@ -283,7 +283,8 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
   if (d.tipo === "termino" || (d.tipo === "gesto" && d.ok === false)) terminarGesto(d.id, d.cual);
 }
 
-export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover, alAviso }: { sinPedestal?: boolean;
+export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover, alAviso, frente }: { sinPedestal?: boolean;
+  /** Modo «sala»: quiénes dan un paso al frente (el turno en la mesa de la TV). */ frente?: string[];
   /** Avisos de la escena: «listo» (ya dibuja), «figura» (la de `id` ya tiene cuerpo) y «v3» (la nueva de `id` cargó o falló). Presentación de concursantes. */ alAviso?: (d: { tipo: "listo" | "figura" | "v3"; id?: string }) => void;
   /** Contexto con vida automática (perfiles.ts): «lobby» o «tv». Sin él, la escena se mueve como siempre. */ vida?: Contexto;
   /** Modo «vuelo»: avance del vuelo de 0 a 1, cada cuadro (para escribir las letras al paso de la figura). */ alVolar?: (d: number) => void;
@@ -353,6 +354,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   useEffect(() => { if (listo && modo === "aldea" && matar) enviar({ tipo: "matar", id: matar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, matar]);
   useEffect(() => { if (listo && modo === "ciudad" && casillas?.length) enviar({ tipo: "ciudad", casillas, corona: corona ?? -1 }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, corona, casillas?.length]);
   useEffect(() => { if (listo && modo === "ciudad") enviar({ tipo: "sigue", id: sigue ?? null }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, sigue]);
+  const frenteFirma = (frente ?? []).join(",");
+  useEffect(() => { if (listo && modo === "sala") enviar({ tipo: "frente", ids: frenteFirma ? frenteFirma.split(",") : [] }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, frenteFirma]);
   const vistos = useRef(new Map<string, number>());
   useEffect(() => {
     if (!listo || !listoRef.current) return;
