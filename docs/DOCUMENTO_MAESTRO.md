@@ -1,7 +1,7 @@
 # ALV — Amigos Legendarios Verdaderos
 ## Documento Maestro del Producto
-**Versión:** 1.75  
-**Última actualización:** 28 de noviembre de 2026  
+**Versión:** 1.76  
+**Última actualización:** 22 de diciembre de 2026  
 **Estado:** Documento vivo de producto; decisiones y propuestas identificadas por separado.
 
 ---
@@ -986,6 +986,8 @@ El jugador se posiciona en el podio de esa sesión según esos 30, no por sus 1,
 - Gastar XP disponible no hace bajar el nivel.
 - Los niveles desbloquean cosméticos y contenido, no ventajas competitivas.
 
+**DECISIÓN (v1.76, Elías, 22 de diciembre) — nivel máximo y rangos del medallón:** el nivel máximo es **100** (106 920 XP); la XP se sigue sumando pero el nivel no pasa de ahí, también en el servidor (`nivel_por_xp`, migración 072). Cada 10 niveles cambia el **rango** y con él el aro y la medalla del medallón del personaje: común 1–9, rara 10, épica 20, legendaria 30, maestro 40, gran maestro 50, diamante 60, campeón 70, mítico 80, inmortal 90 y **Leyenda ALV 100** (con efectos propios). Sin nivel conocido, aro blanco. El número J1–J8 ya no sale en ningún círculo. Diseño en `docs/superpowers/specs/2026-12-22-circulos-personajes-design.md`.
+
 ## 12.3 Fuentes de XP propuestas
 
 - Participación.
@@ -1023,6 +1025,8 @@ Ningún sobre da ventaja dentro de una partida. Las rarezas (común, épica, leg
 **PENDIENTE:** precios, contenido de cada sobre, duplicados, si los sobres de contenido llevan etiqueta de intensidad, adulto y familiar, y qué pasa con el contenido base (que siempre debe alcanzar para jugar sin comprar nada).
 
 ## 13.1 Tienda e inventario
+
+**DECISIÓN (v1.76, Elías, 22 de diciembre) — aros de saga:** seis aros de saga sin marcas (Magia, Héroes, Noche, Galaxia, Cuento, Caricatura) se compran sueltos en la pestaña «Aros» a **250 monedas**, sin nivel mínimo, y también salen en los sobres como carta **épica**. Cada quien elige en su Perfil si usa el aro de su rango o una saga suya. Compra y elección las guarda el servidor (migración 072).
 
 **DECISIÓN (v1.48, Elías, 18 de noviembre) — tienda nueva, enfoque A:** se levanta D-001 y se construye la tienda con monedas que guarda y cobra el servidor, sobres que se tiran en el servidor y dan piezas bloqueadas de la 033 (lo común ya es libre), personajes (trajes), compra directa, colección con contador, ofertas diarias y comodines con inventario por cuenta. Los tres archivos congelados (`Tienda.tsx`, `servicios/tienda.ts`, `engine/inventario.ts`, tienda 2D que cobraba XP) se reemplazan. Se construye en 5 etapas; la 1 es solo visual en la demostración sin nube. Sin dinero real. Plan completo: `ALV_PLAN_TIENDA.md` (fuera del repo).
 **DECISIÓN (v1.67, Elías, 27 de noviembre) — tienda completa:** (1) los **18 comodines** se venden y salen en el sobre de comodines, todos con la misma probabilidad; reponer una carta que ya descubriste y gastaste cuesta de 65 a 130 monedas según la carta (Pasa turno 65, Cambio 75; migraciones 050 y 052). Sustituye lo de v1.49 «solo Pasa turno y Cambio de pregunta». Comprados aún no entran a la mano de la partida: sigue **PENDIENTE** (C3). **Resuelto en v1.72** (6A.4): se usan desde la colección. (2) **Personajes en venta:** 18 iniciales libres; los demás se consiguen en sobres por saga (Marvel, DC, Star Wars, Harry Potter) a 80 monedas por carta, hasta 3 por sobre y sin repetidas, o comprados directo desde su carta: rara 260, épica 360, legendaria 520, +40 si es Bigfig (migración 051). En el personalizador los no conseguidos salen con candado. Quien ya tenía guardada una figura con un personaje en venta lo conserva. (3) **Premios por nivel:** cada nivel desde el 2 regala un personaje al azar que no tengas; 7 de cada 10 salen del grupo que más usas (X-Men, Avengers, Guardianes, Villanos, DC, Star Wars…), con lo raro menos probable (migración 052). Sustituye la PROPUESTA de piezas por nivel de 6A.11 C1 (035, que ya no se aplica). **PROPUESTA:** desbloquear personajes de una saga al cumplir retos relacionados con ella (por ejemplo, «usa este traje»).
@@ -1865,6 +1869,9 @@ Decisiones del usuario del 12 de noviembre de 2026:
 
 ## v1.6
 - Primeros logros (14.2), con ámbito de sesión o histórico (ver DECISIÓN v1.6 en 14.2).
+
+## v1.76
+- 22 dic 2026. Círculos de los personajes: nivel máximo 100 y rangos cada 10 niveles con su aro y medalla (12.2); aros de saga a 250 monedas y en sobres como carta épica (13.1). Migración 072 (escrita; se aplica con el permiso de Elías). Decisiones de Elías; precio y carta épica propuestos por Claude en el diseño que Elías aprobó.
 
 ## v1.75
 - 28 nov 2026. Modo Fiesta: varios aparatos conectados a una laptop sin internet. La laptop sirve la app, Three.js, fuentes, personajes, canciones y voces, y puede llevar una copia local de Supabase (cuentas, XP y tienda) que no se sincroniza con producción. Decisión de Elías para una fiesta sin señal.
