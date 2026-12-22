@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PrivadoAldeano } from "../../engine/aldeanos";
 import type { Publico } from "../general/texto";
-import { desenlaceAldeanos, fuegoDe, ganoYo, letreroAldea, luzDe, objetivos, puedeReanimar, salidoDe, valorNoche } from "./logica";
+import { desenlaceAldeanos, fuegoDe, ganoYo, letreroAldea, luzDe, objetivos, salidoDe } from "./logica";
 
 const vivos = ["a", "b", "c", "d", "e"];
 const rol = (p: PrivadoAldeano) => p;
@@ -20,18 +20,6 @@ describe("objetivos de Aldeanos", () => {
     expect(objetivos({ etapa: "disparo", yo: "a", vivos })).toEqual(["b", "c", "d", "e"]);
     expect(objetivos({ etapa: "discusion", yo: "a", vivos })).toEqual([]);
     expect(objetivos({ etapa: "papeles", yo: "a", vivos })).toEqual([]);
-  });
-});
-
-describe("valor de la noche", () => {
-  it("el paramédico manda si usa su salvada y solo si no la gastó", () => {
-    expect(valorNoche(rol({ rol: "paramedico", usado: false }), "b", true)).toEqual({ objetivo: "b", reanimar: true });
-    expect(valorNoche(rol({ rol: "paramedico", usado: false }), "b", false)).toEqual({ objetivo: "b", reanimar: false });
-    expect(valorNoche(rol({ rol: "paramedico", usado: true }), "b", true)).toEqual({ objetivo: "b", reanimar: false });
-    expect(puedeReanimar(rol({ rol: "paramedico", usado: true }))).toBe(false);
-  });
-  it("los demás mandan solo el objetivo", () => {
-    expect(valorNoche(rol({ rol: "detective" }), "b", true)).toEqual({ objetivo: "b" });
   });
 });
 

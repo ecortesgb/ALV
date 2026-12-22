@@ -20,7 +20,7 @@ export function FinAldeanos({ v, miembros, modo, yo, sinCastigos }: { v: Publico
   const ids = v.jugadores.map(j => j.id);
   const papeles = r.papeles ?? {};
   const ganan = ids.filter(id => (papeles[id] === "asesino") === (r.fin === "asesinos"));
-  const tam = modo === "tv" ? (ganan.length > 10 ? "3.6em" : ganan.length > 6 ? "5em" : "7em") : ganan.length > 8 ? "2.8em" : "3.6em";
+  const tam = modo === "tv" ? (ganan.length > 6 ? "5em" : "7em") : "3.6em";
   return (
     <section className={`nv-fin al-fin ${modo} ` + (r.fin === "asesinos" ? "rojo" : "salva")} aria-label="Final de la partida">
       <span className="nv-fin-arte" style={{ "--arte": urlArte(`aldeanos/gana-${r.fin === "asesinos" ? "asesinos" : "pueblo"}.webp`) } as CSSProperties} aria-hidden="true" />
@@ -43,7 +43,7 @@ export function FinAldeanos({ v, miembros, modo, yo, sinCastigos }: { v: Publico
 /** Castigo de cada quien del bando que perdió (si se eligió castigo). */
 export function CastigosAldeanos({ v, miembros, modo, yo }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular"; yo?: string }) {
   const r = revAldeanos(v);
-  // En el celular, el castigo propio va primero (con 9 o más la lista no cabe entera y hay que bajar).
+  // En el celular, el castigo propio va primero (si la lista no cabe entera, se baja).
   const castigos = Object.entries(r.castigos ?? {}).sort(([a], [b]) => modo === "celular" && yo ? Number(b === yo) - Number(a === yo) : 0);
   if (!castigos.length) return null;
   return (

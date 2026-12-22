@@ -32,7 +32,7 @@ export function TarjetaPapel({ v, mio, modo = "papel" }: { v: Publico; mio: Priv
         <span className="ns-l-det chico">{inv.map(x => `${nombreDe(v, x.id)}: ${x.asesino ? "ASESINO" : "no"}`).join(" · ")}</span>
       )}
       {mio.rol === "doctor" && mio.ultimo && <span className="ns-l-det chico">Anoche protegiste a {nombreDe(v, mio.ultimo)}.</span>}
-      {(mio.rol === "suertudo" || mio.rol === "paramedico") && mio.usado && <span className="ns-l-det chico">Ya usaste tu salvada.</span>}
+      {mio.rol === "suertudo" && mio.usado && <span className="ns-l-det chico">Ya usaste tu salvada.</span>}
     </>
   );
 }

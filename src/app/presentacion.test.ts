@@ -11,12 +11,10 @@ describe("presentación", () => {
     expect(porPresentar(["a", "b", "c", "d"], ["a", "b", "c"])).toEqual(["d"]);
     expect(porPresentar(["a", "b"], ["a", "b"])).toEqual([]);
   });
-  it("duración con 0, 3, 8, 9 y 16", () => {
+  it("duración con 0, 3 y 8", () => {
     expect(duracionPresentacion(0)).toBe(0);
     expect(duracionPresentacion(3)).toBe(6500);
     expect(duracionPresentacion(8)).toBe(14000);
-    expect(duracionPresentacion(9)).toBe(11200);
-    expect(duracionPresentacion(16)).toBe(16800);
     expect(duracionPresentacion(40)).toBe(20000);
   });
   it("marca y lee por sala", () => { marcarPresentados("S1", ["a"]); expect(leerPresentados("S1")).toEqual(["a"]); expect(leerPresentados("S2")).toEqual([]); });

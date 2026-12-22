@@ -37,7 +37,6 @@ function porOmision(e: EstadoPartida, j: string): unknown {
   const p = e.privado[j] as { rol: RolAldeano; ultimo?: string };
   if (t === "disparo") return { objetivo: quedan[0] };
   if (p.rol === "asesino") return { objetivo: quedan.find(x => rol(e, x) !== "asesino") };
-  if (p.rol === "paramedico") return { reanimar: false };
   if (p.rol === "doctor") return { objetivo: quedan.find(x => x !== p.ultimo) };
   return { objetivo: quedan.find(x => x !== j) };
 }
@@ -62,11 +61,12 @@ function dia(e: EstadoPartida, voto: (j: string) => string = () => SALTAR_VOTO) 
 
 describe("Aldeanos: reparto de papeles", () => {
   it("la tabla por número de jugadores", () => {
+    // Máximo 8 jugadores (Elías, 2026-12-22): el pistolero entra con 8 y ya no hay paramédico.
     expect(repartoPapeles(5)).toEqual({ asesinos: 1, especiales: ["detective", "suertudo"] });
-    expect(repartoPapeles(9)).toEqual({ asesinos: 2, especiales: ["detective", "suertudo", "doctor"] });
-    expect(repartoPapeles(12).especiales).toContain("pistolero");
-    expect(repartoPapeles(13)).toEqual({ asesinos: 3, especiales: ["detective", "suertudo", "doctor", "pistolero", "paramedico"] });
-    expect(repartoPapeles(13, false)).toEqual({ asesinos: 3, especiales: [] });
+    expect(repartoPapeles(6)).toEqual({ asesinos: 1, especiales: ["detective", "suertudo"] });
+    expect(repartoPapeles(7)).toEqual({ asesinos: 2, especiales: ["detective", "suertudo", "doctor"] });
+    expect(repartoPapeles(8)).toEqual({ asesinos: 2, especiales: ["detective", "suertudo", "doctor", "pistolero"] });
+    expect(repartoPapeles(8, false)).toEqual({ asesinos: 2, especiales: [] });
   });
   it("con 5 jugadores: 1 asesino, detective y suertudo", () => {
     expect(conteo(partida(5))).toEqual({ asesino: 1, detective: 1, suertudo: 1, aldeano: 2 });
@@ -74,15 +74,15 @@ describe("Aldeanos: reparto de papeles", () => {
   it("con 7 jugadores: 2 asesinos y doctor", () => {
     expect(conteo(partida(7))).toEqual({ asesino: 2, detective: 1, suertudo: 1, doctor: 1, aldeano: 2 });
   });
-  it("con 10 jugadores: se suma el pistolero", () => {
-    expect(conteo(partida(10))).toEqual({ asesino: 2, detective: 1, suertudo: 1, doctor: 1, pistolero: 1, aldeano: 4 });
+  it("con 8 jugadores: se suma el pistolero", () => {
+    expect(conteo(partida(8))).toEqual({ asesino: 2, detective: 1, suertudo: 1, doctor: 1, pistolero: 1, aldeano: 2 });
   });
-  it("con 13 jugadores: 3 asesinos y paramédico", () => {
-    expect(conteo(partida(13))).toEqual({ asesino: 3, detective: 1, suertudo: 1, doctor: 1, pistolero: 1, paramedico: 1, aldeano: 5 });
+  it("Aldeanos es de 5 a 8 en el catálogo", () => {
+    expect([def.minJugadores, def.maxJugadores]).toEqual([5, 8]);
   });
   it("con especiales apagados solo hay asesinos y aldeanos", () => {
     expect(conteo(partida(7, 3, { especiales: false }))).toEqual({ asesino: 2, aldeano: 5 });
-    expect(conteo(partida(13, 3, { especiales: false }))).toEqual({ asesino: 3, aldeano: 10 });
+    expect(conteo(partida(8, 3, { especiales: false }))).toEqual({ asesino: 2, aldeano: 6 });
   });
   it("los asesinos se conocen y los demás no ven compañeros", () => {
     const e = partida(7, 9);
@@ -132,9 +132,9 @@ describe("Aldeanos: arranque", () => {
 
 describe("Aldeanos: la noche", () => {
   it("cada papel valida lo suyo", () => {
-    const e = arranca(partida(13, 4));
+    const e = arranca(partida(8, 4));
     const as = primero(e, "asesino"), otroAs = de(e, "asesino")[1]!;
-    const al = primero(e, "aldeano"), doc = primero(e, "doctor"), par = primero(e, "paramedico"), det = primero(e, "detective");
+    const al = primero(e, "aldeano"), doc = primero(e, "doctor"), det = primero(e, "detective");
     const sin = (j: string, valor: unknown) => juega(e, { tipo: "contestar", jugador: j, valor }) === e;
     // Asesino: no puede matar a un asesino ni a sí mismo.
     expect(sin(as, { objetivo: otroAs })).toBe(true);
@@ -146,10 +146,6 @@ describe("Aldeanos: la noche", () => {
     expect(sin(al, { objetivo: al })).toBe(true);
     // Doctor: a quien sea, también a él.
     expect(sin(doc, { objetivo: doc })).toBe(false);
-    // Paramédico: solo sí o no.
-    expect(sin(par, { objetivo: al })).toBe(true);
-    expect(sin(par, { reanimar: "si" })).toBe(true);
-    expect(sin(par, { reanimar: true })).toBe(false);
     // Un objetivo que no existe o un valor raro nunca pasa.
     expect(sin(al, { objetivo: "nadie" })).toBe(true);
     expect(sin(al, "j1")).toBe(true);
@@ -207,27 +203,6 @@ describe("Aldeanos: la noche", () => {
     expect(rev(e)).toMatchObject({ muerto: su, papel: "suertudo" });
     expect(vivos(e)).not.toContain(su);
   });
-  it("el paramédico salva una vez, la gasta al elegirla y no se puede repetir", () => {
-    let e = arranca(partida(13, 8));
-    const as = de(e, "asesino"), par = primero(e, "paramedico"), doc = primero(e, "doctor"), al = primero(e, "aldeano");
-    const mata = Object.fromEntries(as.map(a => [a, { objetivo: al }]));
-    e = noche(e, { ...mata, [par]: { reanimar: true }, [doc]: { objetivo: doc } });
-    expect(rev(e).muerto).toBeNull();
-    expect((e.privado[par] as { usado: boolean }).usado).toBe(true);
-    e = sigue(e);
-    e = sigue(dia(e));
-    // Ya no puede pedir reanimar; sí puede mandar «no».
-    expect(juega(e, { tipo: "contestar", jugador: par, valor: { reanimar: true } })).toBe(e);
-    e = noche(e, { ...mata, [par]: { reanimar: false }, [doc]: { objetivo: par } });
-    expect(rev(e).muerto).toBe(al);
-  });
-  it("el paramédico gasta su salvada aunque no haya víctima", () => {
-    let e = arranca(partida(13, 8));
-    const par = primero(e, "paramedico");
-    e = noche(e, Object.fromEntries([...de(e, "asesino").map(a => [a, undefined]), [par, { reanimar: true }]]));
-    expect(rev(e).muerto).toBeNull();
-    expect((e.privado[par] as { usado: boolean }).usado).toBe(true);
-  });
   it("el empate entre asesinos lo decide la semilla: siempre sale lo mismo", () => {
     const juegaNoche = (semilla: number) => {
       const e = arranca(partida(7, semilla));
@@ -283,14 +258,14 @@ describe("Aldeanos: la vista pública no filtra secretos", () => {
     expect(vistaJugador(e, as).mio).toMatchObject({ rol: "asesino" });
   });
   it("el bloque público dice cuántos asesinos y qué papeles hay, no quién", () => {
-    const e = arranca(partida(10, 3));
+    const e = arranca(partida(8, 3));
     const a = vistaPublica(e).aldeanos!;
     expect(a).toMatchObject({ asesinos: 2, etapa: "noche", tipo: "noche", noche: 1, eliminados: [], opciones: { revelar: true, votos: "visibles", castigo: true } });
     expect(a.papeles).toEqual(["asesino", "aldeano", "detective", "suertudo", "doctor", "pistolero"]);
     expect(JSON.stringify(a)).not.toContain("companeros");
   });
   it("el disparo tampoco publica a quién apuntó antes de revelar", () => {
-    let e = arranca(partida(10, 3));
+    let e = arranca(partida(8, 3));
     const p = primero(e, "pistolero"), as = de(e, "asesino"), doc = primero(e, "doctor");
     e = noche(e, { ...Object.fromEntries(as.map(a => [a, { objetivo: p }])), [doc]: { objetivo: doc } });
     e = sigue(e);
@@ -415,7 +390,7 @@ describe("Aldeanos: el día", () => {
 
 describe("Aldeanos: el pistolero", () => {
   it("si muere de noche, dispara; luego sigue el día", () => {
-    let e = arranca(partida(10, 3));
+    let e = arranca(partida(8, 3));
     const p = primero(e, "pistolero"), as = de(e, "asesino"), doc = primero(e, "doctor");
     e = noche(e, { ...Object.fromEntries(as.map(a => [a, { objetivo: p }])), [doc]: { objetivo: doc } });
     expect(rev(e)).toMatchObject({ tipo: "noche", muerto: p, pistolero: true, fin: null });
@@ -439,7 +414,7 @@ describe("Aldeanos: el pistolero", () => {
     expect(e.naveEtapa).toBe("discusion");
   });
   it("si sale por voto, dispara; luego sigue la noche siguiente", () => {
-    let e = arranca(partida(10, 3));
+    let e = arranca(partida(8, 3));
     const p = primero(e, "pistolero"), as = de(e, "asesino"), doc = primero(e, "doctor"), al = primero(e, "aldeano");
     e = sigue(noche(e, { ...Object.fromEntries(as.map(a => [a, { objetivo: al }])), [doc]: { objetivo: doc } }));
     const otro = vivos(e).find(j => j !== p)!;
@@ -454,7 +429,7 @@ describe("Aldeanos: el pistolero", () => {
     expect(e.naveEtapa).toBeUndefined();
   });
   it("el anfitrión puede saltar el disparo: nadie muere", () => {
-    let e = arranca(partida(10, 3));
+    let e = arranca(partida(8, 3));
     const p = primero(e, "pistolero"), as = de(e, "asesino"), doc = primero(e, "doctor");
     e = sigue(noche(e, { ...Object.fromEntries(as.map(a => [a, { objetivo: p }])), [doc]: { objetivo: doc } }));
     const antes = vivos(e).length;

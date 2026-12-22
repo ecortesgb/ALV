@@ -74,7 +74,7 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: Opcione
       if (empate) return { tipo: "contestar", jugador: j, valor: empate };
       return primeraValida(e, j, [
         ...(e.desempate?.candidatos ?? quedan).filter(x => x !== j), SALTAR_VOTO,
-        ...quedan.map(x => ({ objetivo: x })), { reanimar: false }, { reanimar: true },
+        ...quedan.map(x => ({ objetivo: x })),
       ], az);
     }
     case "pareja":

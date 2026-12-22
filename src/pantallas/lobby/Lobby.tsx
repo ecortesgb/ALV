@@ -19,8 +19,7 @@ import type { Publico } from "../../juegos/general/texto";
 import { nombreJuego } from "../../juegos/general/texto";
 import { PodioJuego } from "../../juegos/general/Copas";
 import { Marco, aviso, confirmar, useAncho } from "../comun";
-import { CUPO_LOBBY, Pedestales, PuntosPagina, lugaresSala as lugaresTotal, lugaresVisibles, paginasLobby, preparados } from "../SalaEspera";
-import { paginaDeLugar } from "../../app/cupo";
+import { CUPO_LOBBY, Pedestales, lugaresSala as lugaresTotal, preparados } from "../SalaEspera";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./lobby.css";
@@ -69,7 +68,6 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   useVidaPropia({ activo: true, jugador: yo, figura: miembros.find(m => m.id === yo)?.figura ?? null, contexto: "lobby" });
   // Tocar tu figura abre la rueda de gestos (reemplaza al botón «Gestos»; Elías, 26 nov).
   const rueda = useRef<MandoRueda>(null);
-  const toqueX = useRef<number | null>(null);
   const tocarFigura = (_m: Miembro, x: number, y: number) => rueda.current?.abrir(x, y);
   const hayAdmin = miembros.some(m => m.anfitrion);
   // Sin nube (demostración, Modo Fiesta en la laptop): tu figura activa se copia a tu lugar en la sala para que los demás la vean.
@@ -98,10 +96,6 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   // En celulares (sin pantalla), los demás ven en vivo lo que el anfitrión va armando.
   const vivo = useConfigEnVivo(!soyAnfitrion && !local ? sala.id : undefined, pantalla !== "presente");
   const [vivoMin, setVivoMin] = useState(false);
-  // De 9 a 16 jugadores (pantalla ancha) las cabinas se reparten en páginas de 8; arranca en la de quien mira.
-  const [pag, setPag] = useState(() => paginaDeLugar(Math.max(0, miembros.findIndex(m => m.id === yo))));
-  const nMiembros = miembros.length;
-  useEffect(() => { if (soyAnfitrion) setPag(paginaDeLugar(Math.min(nMiembros, CUPO_LOBBY - 1))); }, [nMiembros, soyAnfitrion]);
 
 
   const listo = (m: Miembro) => {
@@ -150,7 +144,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     </div>
   );
 
-  // «Agregar jugador» en el primer lugar libre (hasta 16). En Local: con cuenta, cuenta existente o sin cuenta.
+  // «Agregar jugador» en el primer lugar libre (hasta 8). En Local: con cuenta, cuenta existente o sin cuenta.
   // En línea (Elías, 27 nov): crea un personaje rápido que entra a esta sala. Si entra con su UsuarioN en su celular juega ahí;
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;
@@ -228,15 +222,12 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
         )}
 
         {ancho ? (
-          <section className="lb-escenario" style={{ "--lugares": lugaresVisibles(miembros.length, local || agregaEnLinea, pag) } as CSSProperties}
-            onTouchStart={e => { toqueX.current = e.touches[0]?.clientX ?? null; }}
-            onTouchEnd={e => { const x0 = toqueX.current, x1 = e.changedTouches[0]?.clientX; toqueX.current = null; if (x0 === null || x1 === undefined || Math.abs(x1 - x0) < 70) return; setPag(Math.min(paginasLobby(miembros.length, local || agregaEnLinea) - 1, Math.max(0, pag + (x1 < x0 ? 1 : -1)))); }}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={pag} sala={sala.id} />
-            <PuntosPagina paginas={paginasLobby(miembros.length, local || agregaEnLinea)} pagina={pag} alCambiar={setPag} />
+          <section className="lb-escenario" style={{ "--lugares": lugaresTotal(miembros.length, local || agregaEnLinea) } as CSSProperties}>
+            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" sala={sala.id} />
           </section>
         ) : (
           <Carrusel lugares={lugaresTotal(miembros.length, local || agregaEnLinea)} ids={miembros.map(m => m.id)} yo={yo}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={null} sala={sala.id} />
+            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" sala={sala.id} />
           </Carrusel>
         )}
       </div>

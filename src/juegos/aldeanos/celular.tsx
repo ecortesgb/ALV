@@ -14,7 +14,7 @@ import { nombreDe, type Publico } from "../general/texto";
 import { LectorHuella } from "../impostor/papelNave";
 import { EscenaAldea } from "./escena";
 import { CastigosAldeanos, FinAldeanos } from "./fin";
-import { desenlaceAldeanos, ganoYo, kickAldea, luzDe, objetivos, puedeReanimar, revAldeanos, valorNoche, vivosDe } from "./logica";
+import { desenlaceAldeanos, ganoYo, kickAldea, luzDe, objetivos, revAldeanos, vivosDe } from "./logica";
 import { AnuncioNoche, TarjetaPapel, useAnuncioNoche, useTrasRevelar } from "./papel";
 import "./aldeanos.css";
 
@@ -35,8 +35,8 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
   const candidatos = v.desempate?.candidatos;
   const soyCandidato = !!candidatos?.includes(yo);
   const clave = `${v.ronda}-${a.etapa}${candidatos ? "-2" : ""}-${yo}`;
-  const [enviado, setEnviado] = useState<string | null>(null), [reanimar, setReanimar] = useState(false), [voto, setVoto] = useState<string | null>(null);
-  useEffect(() => { setEnviado(null); setReanimar(false); setVoto(null); }, [clave]);
+  const [enviado, setEnviado] = useState<string | null>(null), [voto, setVoto] = useState<string | null>(null);
+  useEffect(() => { setEnviado(null); setVoto(null); }, [clave]);
   const yaEnvie = v.contestaron.includes(yo) || enviado === clave;
   const meToca = !revelada && !v.pausada && v.fase === "contestando" && v.esperados.includes(yo) && !fuera;
   const elige = meToca && !yaEnvie && (a.etapa === "noche" || a.etapa === "votar" || a.etapa === "disparo");
@@ -93,7 +93,7 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
         <span className="nv-cel-k">{kickAldea(a)}</span>
         <RelojTurno v={v} size="2.4em" />
       </div>
-      {elige ? <PanelElegir v={v} yo={yo} mio={mio} vivos={a.etapa === "votar" && candidatos ? candidatos : vivos} figura={figura} clave={clave} reanimar={reanimar} setReanimar={setReanimar} enviar={enviar} />
+      {elige ? <PanelElegir v={v} yo={yo} mio={mio} vivos={a.etapa === "votar" && candidatos ? candidatos : vivos} figura={figura} clave={clave} enviar={enviar} />
         : <>
           <div className="nm-huella"><LectorHuella etiqueta="Mantén el dedo para ver tu papel" pide={["Tu papel", "Suelta"]}><TarjetaPapel v={v} mio={mio} modo="dia" /></LectorHuella></div>
           <div className="nv-accion">{accion}</div>
@@ -104,9 +104,9 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
 }
 
 /** Elegir a alguien: sobre la aldea, con tu papel en la huella y las burbujas en anillo (un toque marca y el botón confirma). */
-function PanelElegir({ v, yo, mio, vivos, figura, clave, reanimar, setReanimar, enviar }: {
+function PanelElegir({ v, yo, mio, vivos, figura, clave, enviar }: {
   v: Publico; yo: string; mio: PrivadoAldeano | null; vivos: string[]; figura: (id: string) => Miembro["figura"] | undefined; clave: string;
-  reanimar: boolean; setReanimar: (x: boolean) => void; enviar: (valor: unknown, quien: string | null) => void;
+  enviar: (valor: unknown, quien: string | null) => void;
 }) {
   const a = v.aldeanos!;
   const ids = v.jugadores.map(j => j.id);
@@ -117,7 +117,7 @@ function PanelElegir({ v, yo, mio, vivos, figura, clave, reanimar, setReanimar, 
   const confirmar = noche ? "Elegir" : dia ? "Votar" : "Disparar";
   const gente = lista.map(id => ({ id, nombre: nombreDe(v, id), figura: figura(id), color: colorDe(id, ids),
     ...(dia && votos.filter(x => x === id).length > 0 ? { insignia: votos.filter(x => x === id).length } : {}) }));
-  const alElegir = (id: string) => enviar(noche ? valorNoche(mio, id, reanimar) : dia ? id : { objetivo: id }, id);
+  const alElegir = (id: string) => enviar(dia ? id : { objetivo: id }, id);
   return (
     <section className="al-panel" aria-label={titulo}>
       <div className="al-panel-cab">
@@ -127,14 +127,10 @@ function PanelElegir({ v, yo, mio, vivos, figura, clave, reanimar, setReanimar, 
         <div className="al-panel-t">
           <span className="a-kick">{kickAldea(a)}</span>
           <b className="dsp ol">{titulo}</b>
-          {noche && puedeReanimar(mio) && (
-            <label className="al-casilla"><input type="checkbox" checked={reanimar} onChange={e => setReanimar(e.target.checked)} /> Usar mi salvada esta noche</label>
-          )}
         </div>
       </div>
       <ElegirEnAnillo clave={clave} titulo={noche ? "Toca a alguien" : dia ? "¿Quién?" : "¿A quién?"} confirmar={confirmar} alElegir={alElegir} ancho={300} gente={gente} />
       {dia && <button type="button" className="nv-saltar al-nadie" onClick={() => enviar(SALTAR_VOTO, SALTAR_VOTO)}>No votar a nadie</button>}
-      {mio?.rol === "paramedico" && noche && !puedeReanimar(mio) && <small className="al-nota">Ya usaste tu salvada: tu toque solo despista.</small>}
     </section>
   );
 }

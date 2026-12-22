@@ -87,9 +87,8 @@ export function AnilloBurbujas({ gente, centro, seleccionada, alElegir, ancho = 
 }) {
   const n = Math.max(1, gente.length);
   // Burbuja en % del anillo: más chica con más gente, para que no se encimen.
-  // De 9 a 16 (salas grandes de Aldeanos) todavía más chicas, y desde 11 sin nombre (al elegir sale en el centro).
-  const b = n <= 3 ? 27 : n <= 5 ? 24 : n <= 6 ? 22 : n <= 8 ? 19 : 15;
-  const conNom = conNombre && n <= 10;
+  const b = n <= 3 ? 27 : n <= 5 ? 24 : n <= 6 ? 22 : 19;
+  const conNom = conNombre;
   const r = 50 - b / 2 - (conNom ? 6 : 2);
   return (
     <div className={"ide-anillo " + className} style={{ "--ancho": `${ancho}px` } as CSSProperties} role={alElegir ? "group" : undefined} aria-label={etiqueta}>

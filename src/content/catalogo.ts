@@ -145,7 +145,7 @@ export const JUEGOS: DefinicionJuego[] = [
   { id: "impostor", seccion: "ntp", nombre: "El impostor", sigla: "FBI", descripcion: "Todos saben la palabra menos uno. Voten quién es.",
     mecanicas: ["rol-secreto", "votacion"], motor: "rol-secreto", minJugadores: 3, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "aldeanos", seccion: "ntp", nombre: "Aldeanos", descripcion: "De noche alguien mata. De día el pueblo vota para atrapar al asesino.",
-    mecanicas: ["rol-secreto", "votacion"], motor: "aldeanos", minJugadores: 5, maxJugadores: 16, lugares: [], intensidadMin: 1, intensidadMax: 3 },
+    mecanicas: ["rol-secreto", "votacion"], motor: "aldeanos", minJugadores: 5, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "tablero", seccion: "ntp", nombre: "ALV Tablero", descripcion: "Tira el dado por la ciudad, junta monedas y compra coronas. Al cerrar cada ronda, un minijuego.",
     mecanicas: ["turnos"], motor: "tablero", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   { id: "reto-lugar", seccion: "gdlv", nombre: "Reto del lugar", sigla: "PVP", descripcion: "Una competencia real según dónde estén.",

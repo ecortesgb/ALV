@@ -11,8 +11,6 @@ import { alSaltar } from "../../app/presentacionCanal";
 import type { Miembro } from "../../servicios/enlace";
 import "./presentacion.css";
 
-/** Por página de la foto final. */
-const POR_FOTO = 8;
 /** Lo más que se espera a que la figura de cada quien aparezca antes de presentarla sin ella. */
 const ESPERA_FIGURA_MS = 4000;
 
@@ -26,9 +24,8 @@ export function Presentacion({ ids, todos, miembros, sala, alTerminar, conSaltar
   // Se avanza por `ids` (fijo); quien ya no está en la sala se salta en su turno, sin recorrer a los demás.
   const esta = (id: string) => miembros.some(m => m.id === id);
   const gente = ids.filter(esta);
-  const n = ids.length, muchos = gente.length >= 9;
-  const msUno = muchos ? 800 : 1500, fotos = Math.max(1, Math.ceil(gente.length / POR_FOTO));
-  // Paso: 0…n-1 = uno por uno; n…n+fotos-1 = páginas de la foto final.
+  const n = ids.length, msUno = 1500, fotos = 1;
+  // Paso: 0…n-1 = uno por uno; n = la foto final (hasta 8 personas).
   const [paso, setPaso] = useState(0);
   const listo = useRef(false);
   const terminar = () => { if (!listo.current) { listo.current = true; alTerminar(); } };
@@ -63,9 +60,9 @@ export function Presentacion({ ids, todos, miembros, sala, alTerminar, conSaltar
 
   const color = (id: string) => colorDe(id, todos) ?? colorJugador(0);
   const miembro = (id: string) => miembros.find(m => m.id === id);
-  const pagina = uno ? [] : gente.slice((paso - n) * POR_FOTO, (paso - n + 1) * POR_FOTO);
+  const pagina = uno ? [] : gente;
   const figuras: EnEscena[] = uno
-    ? [{ ...enEscena(uno, miembro(uno)?.figura), color: color(uno).base, columna: 0, ...(muchos ? {} : { arma: true }) }]
+    ? [{ ...enEscena(uno, miembro(uno)?.figura), color: color(uno).base, columna: 0, arma: true }]
     : pagina.map((id, j) => ({ ...enEscena(id, miembro(id)?.figura), color: color(id).base, columna: j }));
   const c = uno ? color(uno) : null;
 

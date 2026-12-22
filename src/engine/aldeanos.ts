@@ -9,7 +9,7 @@ import { crearAzar } from "./azar";
 import { SALTAR_VOTO, azarDeRonda, castigosPara, empateDeVotos, ids, votantesDe, vivos, type CastigoNave, type Contenido, type EstadoPartida, type Mecanica, type Preparacion, type Puntuacion } from "./partida";
 import type { OpcionesAldeanos } from "./types";
 
-export type RolAldeano = "asesino" | "aldeano" | "detective" | "suertudo" | "doctor" | "pistolero" | "paramedico";
+export type RolAldeano = "asesino" | "aldeano" | "detective" | "suertudo" | "doctor" | "pistolero";
 export type TipoRondaAldeanos = "noche" | "dia" | "disparo";
 export type EtapaAldeanos = "papeles" | "noche" | "discusion" | "votar" | "disparo";
 
@@ -25,7 +25,7 @@ export interface PrivadoAldeano {
   investigados?: { id: string; asesino: boolean }[];
   /** Doctor: a quién protegió la noche anterior (esta noche no puede repetir). */
   ultimo?: string;
-  /** Suertudo y paramédico: ya gastaron su única salvada. */
+  /** Suertudo: ya gastó su única salvada. */
   usado?: boolean;
 }
 
@@ -34,7 +34,7 @@ export const opcionesAldeanos = (e: Pick<EstadoPartida, "cfg">): OpcionesAldeano
 export const conAldeanos = (e: Pick<EstadoPartida, "motor">) => e.motor === "aldeanos";
 
 /** Orden en que se muestran los papeles en juego. */
-const ORDEN_ROLES: RolAldeano[] = ["asesino", "aldeano", "detective", "suertudo", "doctor", "pistolero", "paramedico"];
+const ORDEN_ROLES: RolAldeano[] = ["asesino", "aldeano", "detective", "suertudo", "doctor", "pistolero"];
 
 const privadoDe = (e: EstadoPartida, j: string) => e.privado[j] as PrivadoAldeano | undefined;
 export const rolAldeano = (e: EstadoPartida, j: string): RolAldeano | undefined => privadoDe(e, j)?.rol;
@@ -44,12 +44,12 @@ const objetivoDe = (e: EstadoPartida, j: string) => (e.respuestas[j] as { objeti
 
 /** Cuántos asesinos y qué papeles especiales hay con `n` jugadores (con `especiales: false`, solo asesinos y aldeanos). */
 export function repartoPapeles(n: number, especiales = true): { asesinos: number; especiales: RolAldeano[] } {
-  const asesinos = n <= 6 ? 1 : n <= 12 ? 2 : 3;
+  // De 5 a 8 jugadores (Elías, 2026-12-22): 1 asesino con 5–6 y 2 con 7–8; el doctor entra con 7 y el pistolero con 8.
+  const asesinos = n <= 6 ? 1 : 2;
   if (!especiales) return { asesinos, especiales: [] };
   const lista: RolAldeano[] = ["detective", "suertudo"];
   if (n >= 7) lista.push("doctor");
-  if (n >= 10) lista.push("pistolero");
-  if (n >= 13) lista.push("paramedico");
+  if (n >= 8) lista.push("pistolero");
   return { asesinos, especiales: lista };
 }
 
@@ -114,7 +114,7 @@ export const aldeanos: Mecanica = {
           rol,
           ...(rol === "asesino" ? { companeros: malos.filter(x => x !== j) } : {}),
           ...(rol === "detective" ? { investigados: [] } : {}),
-          ...(rol === "suertudo" || rol === "paramedico" ? { usado: false } : {}),
+          ...(rol === "suertudo" ? { usado: false } : {}),
         } satisfies PrivadoAldeano;
       }
     }
@@ -132,14 +132,13 @@ export const aldeanos: Mecanica = {
     const s = seleccionDe(e), quedan = vivos(e);
     if (s.tipo === "dia") return typeof v === "string" && (v === SALTAR_VOTO || (v !== j && (e.desempate ? e.desempate.candidatos : quedan).includes(v)));
     if (!v || typeof v !== "object") return false;
-    const x = v as { objetivo?: unknown; reanimar?: unknown };
+    const x = v as { objetivo?: unknown };
     const vivoOtro = typeof x.objetivo === "string" && x.objetivo !== j && quedan.includes(x.objetivo);
     if (s.tipo === "disparo") return vivoOtro;
     const p = privadoDe(e, j);
     switch (p?.rol) {
       case "asesino": return vivoOtro && !esAsesino(e, x.objetivo as string);
       case "doctor": return typeof x.objetivo === "string" && quedan.includes(x.objetivo) && x.objetivo !== p.ultimo;
-      case "paramedico": return typeof x.reanimar === "boolean" && (!p.usado || x.reanimar === false);
       case "detective": case "aldeano": case "suertudo": case "pistolero": return vivoOtro;
       default: return false;
     }
@@ -212,12 +211,6 @@ export const aldeanos: Mecanica = {
       const o = objetivoDe(e, doctor);
       if (typeof o === "string") { mio(doctor).ultimo = o; if (o === victima) salvada = true; }
       else delete mio(doctor).ultimo;
-    }
-    // Paramédico: su única salvada se gasta en cuanto la elige, salve o no.
-    const para = quien("paramedico");
-    if (para && !mio(para).usado && (e.respuestas[para] as { reanimar?: unknown } | undefined)?.reanimar === true) {
-      mio(para).usado = true;
-      if (victima) salvada = true;
     }
     // Suertudo: sobrevive una vez (solo se gasta si nadie más lo salvó).
     if (victima && !salvada && rolAldeano(e, victima) === "suertudo" && !mio(victima).usado) { mio(victima).usado = true; salvada = true; }

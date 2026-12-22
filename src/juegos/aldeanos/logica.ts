@@ -3,7 +3,7 @@ import type { EtapaAldeanos, PrivadoAldeano, RolAldeano, VistaAldeanos } from ".
 import { nombreDe, type Publico } from "../general/texto";
 
 export const NOMBRE_ROL: Record<RolAldeano, string> = {
-  asesino: "Asesino", aldeano: "Aldeano", detective: "Detective", suertudo: "Suertudo", doctor: "Doctor", pistolero: "Pistolero", paramedico: "Paramédico",
+  asesino: "Asesino", aldeano: "Aldeano", detective: "Detective", suertudo: "Suertudo", doctor: "Doctor", pistolero: "Pistolero",
 };
 
 /** Qué hace cada papel (lo que se lee en tu tarjeta, detrás de la huella). */
@@ -14,7 +14,6 @@ export const DESC_ROL: Record<RolAldeano, string> = {
   suertudo: "Si te atacan, sobrevives una vez.",
   doctor: "Cada noche proteges a alguien (también a ti). No puedes repetir dos noches seguidas.",
   pistolero: "Si mueres o te sacan, te llevas a alguien contigo.",
-  paramedico: "Una sola noche, la que tú elijas, salvas a quien ataquen.",
 };
 
 /** Qué significa tu toque de noche. Todos tocan a alguien para que nadie sepa quién tiene poder. */
@@ -25,7 +24,6 @@ export const TOQUE_ROL: Record<RolAldeano, string> = {
   suertudo: "Tu toque no hace nada. Solo despista.",
   doctor: "Tu toque: a quién proteges.",
   pistolero: "Tu toque no hace nada. Solo despista.",
-  paramedico: "Solo cuenta si marcas la casilla. Si no, despista.",
 };
 
 export interface RevAldeanos {
@@ -51,13 +49,6 @@ export function objetivos(c: { etapa: EtapaAldeanos; yo: string; vivos: string[]
   }
 }
 
-/** ¿Puede marcar «Usar mi salvada» esta noche? */
-export const puedeReanimar = (mio?: PrivadoAldeano | null) => mio?.rol === "paramedico" && !mio.usado;
-
-/** Lo que se manda de noche: el paramédico lleva además si usa su salvada. */
-export function valorNoche(mio: PrivadoAldeano | null | undefined, objetivo: string, reanimar: boolean): { objetivo: string; reanimar?: boolean } {
-  return mio?.rol === "paramedico" ? { objetivo, reanimar: puedeReanimar(mio) && reanimar } : { objetivo };
-}
 
 /** Quién sale de escena al revelar, y cómo: cae de noche o en un disparo; sale volando si lo votan. */
 export function salidoDe(v: Pick<Publico, "fase" | "revelado">): { id: string; como: "matar" | "expulsar" } | null {

@@ -38,7 +38,7 @@ describe("orden de pasos del configurador", () => {
   it("Aldeanos: papeles que se muestran según los jugadores", () => {
     expect(resumenPapeles(5, true)).toEqual({ asesinos: 1, papeles: ["Detective", "Suertudo"] });
     expect(resumenPapeles(8, true).papeles).toContain("Doctor");
-    expect(resumenPapeles(13, false)).toEqual({ asesinos: 3, papeles: [] });
+    expect(resumenPapeles(8, false)).toEqual({ asesinos: 2, papeles: [] });
   });
 
   it("el escenario se bloquea si no admite el juego elegido", () => {

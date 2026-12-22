@@ -2,8 +2,8 @@
 // Solo lógica pura y lo que cada aparato recuerda: quién ya se presentó en esta sala (localStorage, para toda la noche) y
 // quién ya estaba en el lobby (sessionStorage, para que recargar o pasar de página no vuelva a armar a nadie).
 
-/** Por jugador: 1.5 s; con 9 o más, 0.8 s. Foto final: 2 s por cada página de 8. Tope: 20 s. */
-const MS_JUGADOR = 1500, MS_JUGADOR_MUCHOS = 800, MS_FOTO = 2000, TOPE_MS = 20000;
+/** Por jugador: 1.5 s. Foto final (hasta 8 personas): 2 s. Tope: 20 s. */
+const MS_JUGADOR = 1500, MS_FOTO = 2000, TOPE_MS = 20000;
 
 /** Los de la partida que todavía no se presentan en esta sala, en el orden de la partida. */
 export function porPresentar(jugadores: readonly string[], ya: readonly string[]): string[] {
@@ -14,7 +14,7 @@ export function porPresentar(jugadores: readonly string[], ya: readonly string[]
 /** Cuánto dura la presentación de `n` personas, en milisegundos (0 si no hay nadie). */
 export function duracionPresentacion(n: number): number {
   if (n <= 0) return 0;
-  return Math.min(TOPE_MS, n * (n >= 9 ? MS_JUGADOR_MUCHOS : MS_JUGADOR) + MS_FOTO * Math.ceil(n / 8));
+  return Math.min(TOPE_MS, n * MS_JUGADOR + MS_FOTO);
 }
 
 function leer(alm: Storage | undefined, clave: string): string[] {

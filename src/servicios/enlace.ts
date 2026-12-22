@@ -459,7 +459,7 @@ export const modoLocal = {
     localApp.cambiar(t => { t[sala.codigo] = { sala, cerrada: false, miembros: [{ id: anfitrion.id, nombre: anfitrion.nombre, listo: false, figura: anfitrion.figura }], partidas: [] }; });
     return sala;
   },
-  /** Agrega un personaje sin cuenta (máximo 16 en la sala). */
+  /** Agrega un personaje sin cuenta (máximo 8 en la sala). */
   agregar(sala: SalaV, p: { nombre: string; figura: FiguraV2 | null; genero?: MiembroLocal["genero"] }): string | null {
     const nombre = p.nombre.replace(/\s+/g, " ").trim().slice(0, 20);
     if (nombre.length < 2) return null;
@@ -468,7 +468,7 @@ export const modoLocal = {
     localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= CUPO_LOBBY) return; s.miembros.push({ id, nombre: nombreLibre(s.miembros.map(m => m.nombre), nombre), listo: true, figura: p.figura, genero: p.genero }); ok = true; });
     return ok ? id : null;
   },
-  /** Agrega un jugador de prueba que contesta solo (máximo 16 en la sala). Devuelve su id o null. */
+  /** Agrega un jugador de prueba que contesta solo (máximo 8 en la sala). Devuelve su id o null. */
   agregarBot(sala: SalaV): string | null {
     const id = PREFIJO_LOCAL + "bot-" + azarCodigo().toLowerCase();
     let ok = false;

@@ -16,12 +16,6 @@
 .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:last-child { grid-column: 2; order: -1; }
 .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) { grid-template-columns: 38px minmax(0, 1fr) auto; gap: 7px; padding-inline: 5px 8px; font-size: .88em; }
 .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) .oal-ico { width: 38px; height: 38px; }
-/* Celular con nueve renglones o más (salas de 9 a 16 jugadores): tres columnas y avatares chicos, para que quepa sin bajar. */
-.D:not(.wide) .oal-lista:has(> li:nth-child(9)) { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.D:not(.wide) .oal-lista:has(> li:nth-child(9)) > li:is(:first-child, :last-child, :nth-child(n)) { grid-column: auto; order: 0; grid-template-columns: 30px minmax(0, 1fr); gap: 4px; padding: 2px 4px; font-size: .76em; }
-.D:not(.wide) .oal-lista:has(> li:nth-child(9)) > li:is(:first-child, :last-child, :nth-child(n)) .oal-ico { width: 30px; height: 30px; border-radius: 9px; }
-.D:not(.wide) .oal-lista:has(> li:nth-child(9)) > li > i { grid-column: 2; }
-.D.wide .oal-lista:has(> li:nth-child(9)) li { padding: 4px 8px 4px 6px; }
 .D.wide .oal-papeles { align-content: start; }
 .D.wide .oal-lista li { padding: 8px 12px 8px 10px; }
 .D.wide .oal-txt small { font-size: .78em; }

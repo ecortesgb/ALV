@@ -11,14 +11,13 @@ import "./opcionesAldeanos.css";
 const MINIMO = 5;
 
 export const NOMBRE_PAPEL: Record<RolAldeano, string> = {
-  asesino: "Asesino", aldeano: "Aldeano", detective: "Detective", suertudo: "Suertudo", doctor: "Doctor", pistolero: "Pistolero", paramedico: "Paramédico",
+  asesino: "Asesino", aldeano: "Aldeano", detective: "Detective", suertudo: "Suertudo", doctor: "Doctor", pistolero: "Pistolero",
 };
 const QUE_HACE: Record<string, string> = {
   detective: "Cada noche investiga a alguien y sabe si es asesino.",
   suertudo: "Sobrevive una vez si lo atacan.",
   doctor: "Cada noche protege a alguien (puede ser él); no repite dos noches seguidas.",
   pistolero: "Si muere o lo sacan, se lleva a alguien.",
-  paramedico: "Una sola noche, la que elija, salva a quien ataquen.",
 };
 
 /** Cuántos asesinos y qué papeles habrá con `n` jugadores (para el resumen del configurador). */

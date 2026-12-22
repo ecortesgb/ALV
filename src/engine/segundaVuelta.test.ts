@@ -140,7 +140,7 @@ function alDia(e: EstadoPartida) {
   for (const j of quienesContestan(e)) {
     const p = e.privado[j] as { rol: string; ultimo?: string };
     const quedan = vivos(e);
-    const valor = p.rol === "paramedico" ? { reanimar: false } : p.rol === "doctor" ? { objetivo: quedan.find(x => x !== p.ultimo) } : { objetivo: quedan.find(x => x !== j && (p.rol !== "asesino" || (e.privado[x] as { rol: string }).rol !== "asesino")) };
+    const valor = p.rol === "doctor" ? { objetivo: quedan.find(x => x !== p.ultimo) } : { objetivo: quedan.find(x => x !== j && (p.rol !== "asesino" || (e.privado[x] as { rol: string }).rol !== "asesino")) };
     e = juega(e, { tipo: "contestar", jugador: j, valor });
   }
   e = juega(e, { tipo: "revelar" });

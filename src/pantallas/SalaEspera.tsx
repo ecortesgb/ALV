@@ -10,10 +10,10 @@ import { Boton } from "../ds";
 import { NombreJugador, urlArte } from "./comun";
 import { carpetaLobby, LOBBY_NUEVO, VARIANTE_LOBBY } from "./lobby/version";
 import type { Contexto } from "../app/perfiles";
-import { CUPO_LOBBY, paginaLobby } from "../app/cupo";
+import { CUPO_LOBBY } from "../app/cupo";
 import { llegadasRecientes } from "../app/presentacion";
 
-/** Cupo del lobby: 16 (también lo valida el servidor en `unirse_evento`). Vive en `app/cupo.ts`. */
+/** Cupo del lobby: 8 (también lo valida el servidor en `unirse_evento`). Vive en `app/cupo.ts`. */
 export { CUPO_LOBBY };
 /** Lugares que se dibujan: 4 como mínimo (los vacíos con «+»); con más, uno por cada quien. */
 /** Lugares a dibujar: mínimo 4. Con `conLibre` (Local, donde se agrega desde un lugar vacío) siempre queda uno libre hasta llenar el cupo. */
@@ -55,37 +55,7 @@ export function ContadorListos({ miembros, className = "" }: { miembros: readonl
   );
 }
 
-/** Lugares que se ven a la vez en la página `pagina` (hasta 8; con más jugadores el lobby se reparte en páginas). */
-export const lugaresVisibles = (n: number, conLibre = false, pagina = 0) => paginaLobby(lugaresSala(n, conLibre), pagina).lugares;
-/** Cuántas páginas tiene el lobby con `n` jugadores (1 hasta 8). */
-export const paginasLobby = (n: number, conLibre = false) => paginaLobby(lugaresSala(n, conLibre)).paginas;
-
-/** TV: con 9 a 16 jugadores el lobby cambia solo de página cada `ms` (las 16 cabinas no caben a 1280×720). */
-export function usePaginaAuto(paginas: number, ms = 6000): number {
-  const [p, setP] = useState(0);
-  useEffect(() => {
-    if (paginas < 2) { setP(0); return; }
-    const t = setInterval(() => setP(x => (x + 1) % paginas), ms);
-    return () => clearInterval(t);
-  }, [paginas, ms]);
-  return Math.min(p, Math.max(0, paginas - 1));
-}
-
-/** Puntos de página del lobby (9 a 16 jugadores): tocar uno cambia de página. */
-export function PuntosPagina({ paginas, pagina, alCambiar, className = "" }: { paginas: number; pagina: number; alCambiar?: (p: number) => void; className?: string }) {
-  if (paginas < 2) return null;
-  return (
-    <div className={"lb-paginas" + (className ? " " + className : "")} role="group" aria-label="Páginas del lobby">
-      {alCambiar && <button type="button" className="lb-pag-flecha" aria-label="Página anterior" disabled={pagina <= 0} onClick={() => alCambiar(pagina - 1)}>‹</button>}
-      {Array.from({ length: paginas }, (_, p) => alCambiar
-        ? <button key={p} type="button" className={"lb-pag-punto" + (p === pagina ? " si" : "")} aria-label={`Página ${p + 1} de ${paginas}`} aria-current={p === pagina} onClick={() => alCambiar(p)}><i /></button>
-        : <i key={p} className={"lb-pag-punto" + (p === pagina ? " si" : "")} aria-hidden="true" />)}
-      {alCambiar && <button type="button" className="lb-pag-flecha" aria-label="Página siguiente" disabled={pagina >= paginas - 1} onClick={() => alCambiar(pagina + 1)}>›</button>}
-    </div>
-  );
-}
-
-/** «5/16 en el lobby». */
+/** «5/8 en el lobby». */
 export function Cupo({ miembros }: { miembros: readonly Miembro[] }) {
   return <span className="a-sala-cupo"><b>{miembros.length}/{CUPO_LOBBY}</b> en el lobby</span>;
 }
@@ -126,12 +96,11 @@ const arteLobby = (n: string) => `${import.meta.env.BASE_URL}arte/lobby/${n}.web
 
 const NADIE: ReadonlySet<string> = new Set();
 
-export function Pedestales({ miembros, yo, className = "", fiesta, vida, pagina = 0, sala }: { miembros: readonly Miembro[]; yo?: string; className?: string; fiesta?: Fiesta;
+export function Pedestales({ miembros, yo, className = "", fiesta, vida, sala }: { miembros: readonly Miembro[]; yo?: string; className?: string; fiesta?: Fiesta;
   /** Id de la sala: quien llega mientras el lobby está abierto se arma pieza por pieza (al recargar o cambiar de página, no). */ sala?: string;
-  /** Página del lobby (de 9 a 16 jugadores se ven 8 a la vez); con 8 o menos no cambia nada; `null` = todos los lugares (carrusel del celular). */ pagina?: number | null;
   /** Vida automática (perfiles.ts): «lobby» en los celulares, «tv» en la pantalla (solo reproduce). */ vida?: Contexto }) {
   const total = lugaresSala(miembros.length, !!fiesta?.libre);
-  const { desde, lugares } = pagina === null ? { desde: 0, lugares: total } : paginaLobby(total, pagina);
+  const lugares = total;
   const momentos = useMomentos(miembros);
   const ids = miembros.map(m => m.id);
   const clave = ids.join("|");
@@ -141,13 +110,13 @@ export function Pedestales({ miembros, yo, className = "", fiesta, vida, pagina 
   useEffect(() => { if (!reciente.size) return; const t = setTimeout(() => setVencida(reciente), 3000); return () => clearTimeout(t); }, [reciente]);
   const llegan = vencida === reciente ? NADIE : reciente;
   const colorEn = (i: number) => (miembros[i] ? colorDe(miembros[i]!.id, ids) : null) ?? colorJugador(i);
-  const figuras: EnEscena[] = miembros.map((m, i) => ({ m, i })).filter(x => x.i >= desde && x.i < desde + lugares).map(({ m, i }) => ({ ...enEscena(m.id, m.figura), color: colorEn(i).base, columna: i - desde, ...(llegan.has(m.id) ? { arma: true } : {}) }));
+  const figuras: EnEscena[] = miembros.map((m, i) => ({ m, i })).map(({ m, i }) => ({ ...enEscena(m.id, m.figura), color: colorEn(i).base, columna: i, ...(llegan.has(m.id) ? { arma: true } : {}) }));
   // Pared de cada cabina con el fondo del tema de su personaje (temas.ts); sin tema, la pared de color de siempre.
   const temas = useFondosTema(miembros.map(m => m.figura), "c");
   const pared = (i: number): Record<string, string> => { const css = temas[i]?.css; return css ? { "--pj-pared": css, "--pj-forma": "none" } : {}; };
   // Lobby nuevo: cada lugar libre ya sale con el color que tomaría el siguiente en entrar.
   const libres = LOBBY_NUEVO ? coloresLibres(miembros.map((_, i) => colorEn(i)), miembros.length) : [];
-  const cols = Array.from({ length: lugares }, (_, j) => desde + j).map(i => ({ i, m: miembros[i], c: (i >= miembros.length ? libres[i - miembros.length] : undefined) ?? colorEn(i) }));
+  const cols = Array.from({ length: lugares }, (_, i) => i).map(i => ({ i, m: miembros[i], c: (i >= miembros.length ? libres[i - miembros.length] : undefined) ?? colorEn(i) }));
   const estilo = { "--lugares": lugares } as CSSProperties;
   return (
     <div className={"a-sala-escenario" + (lugares > 4 ? " muchos" : "") + (fiesta ? " fiesta" : "") + (className ? " " + className : "")} style={estilo}>

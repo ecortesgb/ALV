@@ -17,12 +17,12 @@ function limpiar(d: unknown): RegresoTablero | null {
   const x = d as Record<string, unknown>;
   if (!texto(x.partida, 80) || !entero(x.ronda) || x.ronda < 1 || !Array.isArray(x.ranking) || !Array.isArray(x.jugadores)) return null;
   const ranking: EntradaPodio[] = [];
-  for (const r of x.ranking.slice(0, 16)) {
+  for (const r of x.ranking.slice(0, 8)) {
     const e = r as Record<string, unknown>;
     if (e && texto(e.id, 60) && entero(e.lugar)) ranking.push({ id: e.id, lugar: e.lugar });
   }
   const jugadores: MandoPodio[] = [];
-  for (const j of x.jugadores.slice(0, 16)) {
+  for (const j of x.jugadores.slice(0, 8)) {
     const e = j as Record<string, unknown>;
     if (!e || !texto(e.id, 60)) continue;
     jugadores.push({ id: e.id, ...(texto(e.cuenta, 60) ? { cuenta: e.cuenta } : {}), ...(texto(e.nombre, 40) ? { nombre: e.nombre } : {}) });
