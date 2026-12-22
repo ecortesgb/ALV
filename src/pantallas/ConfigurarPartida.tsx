@@ -41,7 +41,9 @@ import { ArteCfg, CartaEscenario, CartaTipo, SinArte, srcArte } from "./Tarjetas
 import { Marco, Vacio, aviso, confirmar } from "./comun";
 import { FondoEscenario } from "./Fondos";
 import { useRecursos } from "./Recursos";
-import { MedallonJugador, RecursosAzotea, arteHub } from "./azotea/Cabecera";
+import { RecursosAzotea, arteHub } from "./azotea/Cabecera";
+import { MedallonNivel } from "./medallon/MedallonNivel";
+import { nivelYAro, useMiAro, useNivelesSala } from "../servicios/aros";
 import { EscenarioFondo } from "./azotea/Escenario";
 import { useMomentoAzotea } from "./azotea/HubAzotea";
 import { escenarioActual } from "./azotea/paquetes";
@@ -218,7 +220,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -243,10 +245,14 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   alCancelar?: () => void;
   iniciando?: boolean;
   /** Para «Otra partida»: arranca con lo de la vez pasada (y abre directo en el resumen). */
+  /** Sala en línea: para el nivel y el aro de cada quien en los medallones (072). */ salaId?: string | null;
   inicial?: PartidaConfigurada;
 }) {
   const n = miembros.length;
   const r = useRecursos();
+  const ses = useSesion();
+  const niveles = useNivelesSala(salaId ?? null, miembros.map(m => m.id));
+  const miAro = useMiAro();
   const ids = useMemo(() => miembros.map(m => m.id), [miembros]);
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
   // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
@@ -618,7 +624,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
             <div className={"rz-chicas n" + chicas.length}>{chicas}</div>
             <div className="cfg-casilla rz-gente">
               <span className="cfg-casilla-t dsp">Jugadores<span className="rz-act"> activos</span></span>
-              <ul className="rz-burbujas" aria-label={`${n} jugadores`}>{miembros.map(x => <li key={x.id} style={varsColor(color(x.id))}><MedallonJugador id={x.id} figura={x.figura} estrella={ids.indexOf(x.id) + 1} tamano="var(--rz-b)" /><span className="rz-nom">{x.nombre}</span></li>)}</ul>
+              <ul className="rz-burbujas" aria-label={`${n} jugadores`}>{miembros.map(x => <li key={x.id} style={varsColor(color(x.id))}><MedallonNivel id={x.id} figura={x.figura} nombre={x.nombre} {...nivelYAro(niveles, x.id, ses.uid, ses.nivel, miAro)} color={color(x.id)} tamano="calc(var(--rz-b) * 1.2)" /><span className="rz-nom">{x.nombre}</span></li>)}</ul>
               {alCancelar && <button type="button" className="rz-editar dsp" onClick={alCancelar}>Editar jugadores</button>}
             </div>
           </div>
@@ -763,7 +769,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
       ? <FondoEscenario escenario={fondoEsc} />
       : <EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} />}</div>}>
       {soyAnfitrion
-        ? <ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre}
+        ? <ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
           cabExtra={!salaLocal ? <>
             <button type="button" className="cfg-cambiar-modo" onClick={() => ir("modos", codigo)} title="Cambiar de modo sin salir del lobby">Cambiar modo</button>
             <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />

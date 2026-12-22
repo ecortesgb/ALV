@@ -1,7 +1,7 @@
 // Aros de saga y nivel de cada jugador de la sala (diseño «Círculos de los personajes», migración 072).
 // Sin la 072 aplicada todo falla en silencio: los demás salen sin medalla y sin aro de saga; nada se rompe.
 // Sin nube (demostración) la compra y la elección viven en este navegador.
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { esSaga, type Saga } from "../app/medallon";
 import { sesionAhora } from "../app/sesion";
 import { cliente, hayNube } from "./cliente";
@@ -114,4 +114,29 @@ export function useNivelesSala(evento: string | null, ids: readonly string[]): M
     return () => { vivo = false; };
   }, [evento, clave]);
   return mapa;
+}
+
+/** Nivel y aro con que se pinta a un jugador: el de la sala; si no está y es quien usa el aparato, el suyo; si no, nada. */
+export function nivelYAro(sala: ReadonlyMap<string, NivelJugador>, id: string, yo: string, miNivel: number, miAro: Saga | null): { nivel: number | null; aro: Saga | null } {
+  const n = sala.get(id);
+  if (n) return { nivel: n.nivel, aro: n.aro };
+  return id === yo ? { nivel: miNivel, aro: miAro } : { nivel: null, aro: null };
+}
+
+// ---------- Mi aro elegido (una sola carga por cuenta) ----------
+let miAro: Saga | null = null;
+let cargadoPara: string | null = null;
+const oyentes = new Set<() => void>();
+const avisar = () => oyentes.forEach(f => f());
+/** Cambia mi aro en pantalla (tras elegirlo o comprarlo). */
+export function fijarMiAro(a: Saga | null) { miAro = a; avisar(); }
+/** El aro que elegí (null = el de mi rango). Se carga una vez por cuenta. */
+export function useMiAro(): Saga | null {
+  const uid = sesionAhora().uid;
+  useEffect(() => {
+    if (cargadoPara === uid) return;
+    cargadoPara = uid; miAro = null; avisar();
+    void estadoAros().then(e => { if (cargadoPara === uid) fijarMiAro(e?.elegido ?? null); });
+  }, [uid]);
+  return useSyncExternalStore(f => { oyentes.add(f); return () => oyentes.delete(f); }, () => miAro);
 }

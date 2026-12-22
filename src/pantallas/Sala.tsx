@@ -38,7 +38,7 @@ import { esFinalDeJuego } from "../juegos/general/Copas";
 import { arrancando, quitarArranque, useSala } from "../roles/sala";
 import { Marco, aviso, confirmar } from "./comun";
 import { colorDe, varsColor } from "../app/colorJugador";
-import { MedallonJugador } from "./azotea/Cabecera";
+import { apodoDe } from "../app/figura3d";
 import { Lobby } from "./lobby/Lobby";
 import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
@@ -49,6 +49,8 @@ import { votarCarta } from "../servicios/votosCarta";
 import { VotoCarta } from "../juegos/general/VotoCarta";
 import { anotarCarta } from "../app/cartasSalieron";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
+import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
+import { MedallonNivel } from "./medallon/MedallonNivel";
 
 /** Mantiene la pantalla encendida mientras `activo` (la Pantalla y el celular que hace de Pantalla). */
 export function useDespierta(activo: boolean) {
@@ -134,6 +136,10 @@ export function Sala({ codigo }: { codigo: string }) {
   // su propio celular (su celular late por un canal; el del anfitrión lo oye). Los demás de la sala juegan cada quien en el suyo.
   const [enSuCelular, setEnSuCelular] = useState<string[]>([]);
   const salaId = s.sala?.id;
+  // Nivel y aro de cada quien (072; sin ella, solo el mío) para los medallones nuevos.
+  const niveles = useNivelesSala(local ? null : salaId ?? null, s.miembros.map(m => m.id));
+  const miAro = useMiAro();
+  const nivelDe = (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro);
   // Quién se ha oído alguna vez en esta sala: quien ya se oyó y calla se cayó (aviso al anfitrión).
   const [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => { setOidos(new Set()); }, [salaId]);
@@ -313,7 +319,7 @@ export function Sala({ codigo }: { codigo: string }) {
     }
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);
-      return <PasaTelefono menu={menu} nombre={m?.nombre ?? "el siguiente"} id={sigue} figura={m?.figura ?? null} color={colorDe(sigue, v.jugadores.map(j => j.id))}
+      return <PasaTelefono menu={menu} nombre={m?.nombre ?? "el siguiente"} id={sigue} figura={m?.figura ?? null} color={colorDe(sigue, v.jugadores.map(j => j.id))} nivel={nivelDe(sigue)}
         alListo={() => { pasarA(sigue === anf ? "" : sigue); setEnMano(sigue === anf ? "" : sigue); s.refrescar(); }} />;
     }
     // Papeles de la nave: cada quien ve el suyo (en Local, por turnos); luego el anfitrión abre la discusión.
@@ -324,7 +330,7 @@ export function Sala({ codigo }: { codigo: string }) {
       return (
         <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}>
           <div className="pt-caja">
-            <PapelNave v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido}
+            <PapelNave v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido} nivelDe={nivelDe}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
               soyAnfitrion={mando && (!compartido || quien === anf)} alDiscutir={() => void control(idPartida, "discutir")} />
           </div>
@@ -339,7 +345,7 @@ export function Sala({ codigo }: { codigo: string }) {
       return (
         <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}>
           <div className="pt-caja">
-            <PapelAldeano v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido}
+            <PapelAldeano v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido} nivelDe={nivelDe}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
               soyAnfitrion={mando && (!compartido || quien === anf)} alNoche={() => void control(idPartida, "discutir")} />
           </div>
@@ -424,7 +430,7 @@ export function Sala({ codigo }: { codigo: string }) {
           {/* Tu ficha: tu cabina, tus puntos, tu lugar y tus comodines. */}
           {estoy && !copas && conPantalla && (() => {
             const m = marcador(v).find(j => j.id === yo), cartas = v.cartasEnMano[yo] ?? 0;
-            return <FichaJugador className="pt-mia" id={yo} figura={figDe(yo)} nombre={yoNombre} color={colorDe(yo, ids)} tamano={72} yo>
+            return <FichaJugador className="pt-mia" id={yo} figura={figDe(yo)} nombre={yoNombre} color={colorDe(yo, ids)} tamano={72} yo nuevo={nivelDe(yo)}>
               <span className="fj-datos"><span>🏆 <b>{v.puntos[yo] ?? 0}</b></span>{m && <span>🏅 <b>{m.lugar}.º</b></span>}{cartas > 0 && <span>⚡ <b>{cartas}</b></span>}</span>
             </FichaJugador>;
           })()}
@@ -488,13 +494,13 @@ export function Sala({ codigo }: { codigo: string }) {
 }
 
 /** Local: tapa la pantalla entre turnos para que nadie vea lo de otro. */
-function PasaTelefono({ nombre, id, figura, color, alListo, menu }: { nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; alListo: () => void; menu?: React.ReactNode }) {
+function PasaTelefono({ nombre, id, figura, color, nivel, alListo, menu }: { nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; nivel: { nivel: number | null; aro: NivelJugador["aro"] }; alListo: () => void; menu?: React.ReactNode }) {
   return (
     <Marco clase="az lb pt-aviso" fondo={<FondoMesa />} fijo={menu}>
       {/* Caja de bloques del lobby del color del jugador, con el medallón del HUB (Elías, 25 nov). */}
       <div className="a-pasa-caja pasa-n" style={varsColor(color)}>
         <span className="pasa-t">Pásale el teléfono a</span>
-        <MedallonJugador id={id} figura={figura} estrella={color?.etiqueta?.replace(/\D/g, "") || undefined} tamano="clamp(120px, 24dvh, 180px)" />
+        <MedallonNivel id={id} figura={figura} nombre={apodoDe(figura) ?? nombre} nivel={nivel.nivel} aro={nivel.aro} color={color} resaltar tamano="clamp(140px, 28dvh, 210px)" />
         <b className="pasa-nom">{nombre}</b>
         <p className="pasa-nota">Que nadie más vea la pantalla.</p>
         <button type="button" className="pasa-btn" onClick={alListo}>Soy {nombre}</button>

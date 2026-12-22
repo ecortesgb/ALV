@@ -25,6 +25,7 @@ import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { IconoIlustrado, type IconoHub } from "./Iconos";
 import { escenarioActual, type MomentoAzotea } from "./paquetes";
 import "./azotea.css";
+import { useMiAro } from "../../servicios/aros";
 
 const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const CON_CURSOR = typeof matchMedia !== "undefined" && matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -62,6 +63,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   const ancho = useAncho();
   const bajo = useBajo();
   const r = useRecursos();
+  const miAro = useMiAro();
   const f = figuraActiva(useCapsulas(s.uid));
   // Vida automática de tu figura según su personalidad (etapa 3): la decide este aparato.
   useVidaPropia({ activo: !oculto, jugador: s.uid, figura: f, contexto: "hub" });
@@ -120,7 +122,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     <Marco clase={`az m-${momento}`} fondo={<EscenarioFondo ambiente={amb} momento={momento} velo={esc.velo} tema={tema.css} />}>
       <div ref={raiz} className={"az-caja" + (entra ? " entra" : " vuelve")} style={{ "--az-acento": esc.acento } as CSSProperties}>
         <header className="az-top">
-          <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} compacta={!ancho || bajo} />
+          <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} compacta={!ancho || bajo} aro={miAro} />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
 

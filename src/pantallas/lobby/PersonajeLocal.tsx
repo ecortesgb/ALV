@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import type { FiguraV2 } from "../../content/personaje";
 import { PALETA_SALA, varsColor, type ColorJugador } from "../../app/colorJugador";
-import { MedallonJugador } from "../azotea/Cabecera";
+import { MedallonNivel } from "../medallon/MedallonNivel";
 import { banderaV3, trajeAlAzar, useEstadoCatalogoV3 } from "../../personajes/integracion";
 import { ElegirTraje, usePuedeUsar } from "./ElegirTraje";
 
@@ -64,7 +64,7 @@ function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar
         <header className="pl-top"><h2 className="pl-tit"><span>{titulo}</span></h2><button type="button" className="pl-cerrar" onClick={alCerrar} aria-label="Cerrar">✕</button></header>
         <div className="pl-cuerpo">
           <div className="pl-vista">
-            <MedallonJugador id={limpio || "nuevo"} figura={figura} tamano="var(--pl-m)" className="pl-medallon" />
+            <MedallonNivel id={limpio || "nuevo"} figura={figura} tamano="calc(var(--pl-m) * 1.2)" className="pl-medallon" />
             <b className="pl-nombre">{limpio || "Nuevo jugador"}</b>
             <button type="button" className="pl-azar" onClick={() => setTaller(true)}>Elegir personaje</button>
             <button type="button" className="pl-azar" onClick={azar} disabled={!cat}>🎲 Al azar</button>
@@ -109,7 +109,7 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
         <header className="pl-top"><h2 className="pl-tit"><span>{titulo}</span></h2><button type="button" className="pl-cerrar" onClick={alCerrar} aria-label="Cerrar">✕</button></header>
         <div className="pl-cuerpo">
           <div className="pl-vista">
-            <MedallonJugador id={elegido ?? (limpio || "nuevo")} figura={figura} tamano="var(--pl-m)" className="pl-medallon" />
+            <MedallonNivel id={elegido ?? (limpio || "nuevo")} figura={figura} tamano="calc(var(--pl-m) * 1.2)" className="pl-medallon" />
             <b className="pl-nombre">{soloFigura ? inicial?.nombre ?? "" : limpio || "Nuevo jugador"}</b>
             <button type="button" className="pl-azar" onClick={azar} disabled={!trajes?.length}>🎲 Al azar</button>
           </div>

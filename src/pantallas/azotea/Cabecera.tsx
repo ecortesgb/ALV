@@ -7,29 +7,25 @@ import { apodoDe, semillaDe, useFoto } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
 import type { FiguraV2 } from "../../content/personaje";
 import { tituloPorNivel } from "../../engine/economia";
+import type { Saga } from "../../app/medallon";
+import { MedallonNivel } from "../medallon/MedallonNivel";
 
 const num = (n: number) => Math.max(0, Math.round(n)).toLocaleString("es-MX");
 // Ojo: dentro de una variable CSS la url relativa se resolvería desde assets/ en el sitio (base "./"); ahí va absoluta.
 export const arteHub = (n: string) => `${import.meta.env.BASE_URL}arte/ui/hub/${n}.webp`;
 
-export function CabeceraJugador({ id, nombre, figura, nivel, xp, costo, compacta }: {
+export function CabeceraJugador({ id, nombre, figura, nivel, xp, costo, compacta, aro }: {
   id: string; nombre: string; figura: FiguraV2 | null; nivel: number; xp: number; costo: number; compacta?: boolean;
+  /** Aro de saga elegido (si no, el de su rango). */ aro?: Saga | null;
 }) {
-  const foto = useFoto(figura, figura ? undefined : semillaDe(id), "busto");
   const apodo = apodoDe(figura);
   const titulo = tituloPorNivel(nivel);
   return (
     <button type="button" className={"azc" + (compacta ? " compacta" : "")} onClick={() => ir("perfil")}
       aria-label={`${apodo ? apodo + ", " : ""}${nombre}, nivel ${nivel}, ${titulo}. XP ${num(xp)} de ${num(costo)}. Ver mi perfil`}>
-      <span className="azc-medallon" aria-hidden="true">
-        <span className="azc-fondo" />
-        {/* La figura va dos veces: recortada en el círculo (debajo del marco) y solo su parte de arriba encima del marco,
-            así la cabeza tapa el aro y parece que sale del círculo. */}
-        {foto ? <span className="azc-dentro"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span> : <span className="azc-cargando" />}
-        <img decoding="async" className="azc-marco" src={arteHub("marco-avatar")} alt="" draggable={false} />
-        {foto && <span className="azc-asoma"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span>}
-        <span className="azc-nivel"><img decoding="async" src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{nivel}</b></span>
-        <i className="azc-punto" />
+      {/* Medallón nuevo (Elías, 22 dic 2026): aro de su rango o saga y medalla con su nivel. Sin halo fuera de partida. */}
+      <span className="azc-medallon azn" aria-hidden="true">
+        <MedallonNivel id={id} figura={figura} nombre={apodo ?? nombre} nivel={nivel} aro={aro} tamano="calc(var(--m) * 1.25)" />
       </span>
       <span className="azc-placa">
         <span className="azc-nombres">
@@ -43,11 +39,11 @@ export function CabeceraJugador({ id, nombre, figura, nivel, xp, costo, compacta
 }
 
 /**
- * El medallón del HUB para cualquier jugador (Elías, 25 nov): marco, busto de su figura que asoma sobre el aro, la
- * estrella (con su número de jugador o su nivel) y el punto verde. `--pj` tiñe el fondo del círculo.
+ * El medallón viejo del HUB (Elías, 25 nov): marco, busto de su figura que asoma sobre el aro y el punto verde. `--pj` tiñe
+ * el fondo del círculo. Desde el 22 dic 2026 solo en caritas y fichas de mesa, copas, tablero y TV, y sin número (J1–J8 se quitó).
  */
-export function MedallonJugador({ id, figura, estrella, tamano = 120, className = "", style }: {
-  id: string; figura: FiguraV2 | null | undefined; estrella?: number | string; tamano?: number | string; className?: string; style?: CSSProperties;
+export function MedallonJugador({ id, figura, tamano = 120, className = "", style }: {
+  id: string; figura: FiguraV2 | null | undefined; tamano?: number | string; className?: string; style?: CSSProperties;
 }) {
   const foto = useFoto(figura ?? null, figura ? undefined : semillaDe(id), "busto");
   return (
@@ -56,7 +52,6 @@ export function MedallonJugador({ id, figura, estrella, tamano = 120, className 
       {foto ? <span className="azc-dentro"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span> : <span className="azc-cargando" />}
       <img decoding="async" className="azc-marco" src={arteHub("marco-avatar")} alt="" draggable={false} />
       {foto && <span className="azc-asoma"><img decoding="async" className="azc-foto" src={foto} alt="" draggable={false} /></span>}
-      {estrella != null && <span className="azc-nivel"><img decoding="async" src={arteHub("insignia-nivel")} alt="" draggable={false} /><b>{estrella}</b></span>}
       <i className="azc-punto" />
     </span>
   );

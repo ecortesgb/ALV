@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { sonar } from "../../app/sonido";
 import type { PrivadoAldeano } from "../../engine/aldeanos";
-import { MedallonJugador } from "../../pantallas/azotea/Cabecera";
+import type { Saga } from "../../app/medallon";
+import { MedallonNivel } from "../../pantallas/medallon/MedallonNivel";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { LectorHuella } from "../impostor/papelNave";
@@ -41,9 +42,10 @@ export function TarjetaPapel({ v, mio, modo = "papel" }: { v: Publico; mio: Priv
  * Tu papel: tu medallón arriba y el lector de huella (el papel solo dentro del círculo mientras mantienes el dedo).
  * Por fuera todos se ven igual. Después de «Ya lo vi», quién falta; el administrador abre la primera noche.
  */
-export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alNoche, local }: {
+export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alNoche, local, nivelDe }: {
   v: Publico; mio: PrivadoAldeano | null; miembros: Miembro[]; yo: string; vi: boolean; alVisto: () => void;
   soyAnfitrion: boolean; alNoche: () => void; local?: boolean;
+  /** Nivel y aro de cada quien para el medallón nuevo (sin esto, sin medalla). */ nivelDe?: (id: string) => { nivel: number | null; aro: Saga | null };
 }) {
   useEffect(precargarPapeles, []);
   const a = v.aldeanos!;
@@ -56,9 +58,9 @@ export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, 
         <span className="ns-kick">Papeles repartidos</span>
         <span className="ns-t2">{faltan.length ? "Esperando a que todos vean su papel" : "Todos vieron su papel"}</span>
         <ul className="ns-vistos" aria-label="Quién ya vio su papel">
-          {ids.map((id, i) => { const p = persona(v, miembros, id); return (
+          {ids.map(id => { const p = persona(v, miembros, id); return (
             <li key={id} className={vistos.includes(id) ? "si" : ""} style={varsColor(p.color)}>
-              <MedallonJugador id={id} figura={p.figura} estrella={i + 1} tamano="var(--ns-v)" />
+              <MedallonNivel id={id} figura={p.figura} nombre={p.nombre} {...(nivelDe?.(id) ?? {})} color={p.color} tamano="calc(var(--ns-v) * 1.2)" />
               <span className="ns-v-nom">{p.nombre}</span>{vistos.includes(id) && <span className="ns-v-ok" aria-label="Ya lo vio">✓</span>}
             </li>); })}
         </ul>
@@ -75,7 +77,7 @@ export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, 
   return (
     <section className="ns-papel ns-lector-pant al-papel" aria-label="Tu papel" style={varsColor(yoP.color)}>
       <div className="ns-yo">
-        <MedallonJugador id={yo} figura={yoP.figura} estrella={ids.indexOf(yo) + 1} tamano="var(--ns-b)" />
+        <MedallonNivel id={yo} figura={yoP.figura} nombre={yoP.nombre} {...(nivelDe?.(yo) ?? {})} color={yoP.color} resaltar tamano="calc(var(--ns-b) * 1.25)" />
         <b className="ns-yo-nom">{yoP.nombre}</b>
       </div>
       <LectorHuella><TarjetaPapel v={v} mio={mio} /></LectorHuella>

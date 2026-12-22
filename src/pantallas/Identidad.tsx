@@ -35,7 +35,6 @@ export function TarjetaEsquina({ id, figura, nombre, color, lado = "izq", tamano
       <span className="ide-disco" />
       <span className="ide-busto"><Busto id={id} figura={figura} /></span>
       <span className="ide-arco" />
-      {color && <span className="ide-pn dsp">{color.etiqueta}</span>}
     </span>
     <span className="ide-placa">
       {apodo && <small className="ide-apodo">{apodo}</small>}
@@ -67,7 +66,6 @@ export function Burbuja({ p, tamano = 64, seleccionada, conNombre, onClick, desa
   const apodo = apodoDe(p.figura);
   const cuerpo = (<>
     <span className="ide-b-circ" aria-hidden="true"><span className="ide-b-img"><Busto id={p.id} figura={p.figura} /></span></span>
-    {p.color && <span className="ide-b-pn dsp" aria-hidden="true">{p.color.etiqueta}</span>}
     {p.insignia != null && <span className="ide-b-ins dsp">{p.insignia}</span>}
     {conNombre && <span className="ide-b-nom">{apodo && <small>{apodo}</small>}<span className="dsp">{p.nombre}</span>{p.nota && <em>«{p.nota}»</em>}</span>}
   </>);

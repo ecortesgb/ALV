@@ -6,20 +6,26 @@ import { apodoDe } from "../../app/figura3d";
 import type { FiguraV2 } from "../../content/personaje";
 import { urlArte } from "../comun";
 import { MedallonJugador } from "../azotea/Cabecera";
+import type { Saga } from "../../app/medallon";
+import { MedallonNivel } from "../medallon/MedallonNivel";
 import "../azotea/azotea.css";
 import { carpetaLobby } from "./version";
 
 /** Fondo de la ficha: la cabina del color (sin color, la vacía). */
 export const cabinaDe = (c: ColorJugador | null) => urlArte(`${carpetaLobby}/cabina-${c ? claveArchivo(c) : "vacia"}.webp`);
 
-export function FichaJugador({ id, figura, nombre, color, tamano = 64, className = "", yo, soloCara, children }: {
+export function FichaJugador({ id, figura, nombre, color, tamano = 64, className = "", yo, soloCara, nuevo, children }: {
   id: string; figura: FiguraV2 | null | undefined; nombre: string; color: ColorJugador | null; tamano?: number; className?: string; yo?: boolean;
-  /** Solo la cabina con el busto (sin nombre), para podios. */ soloCara?: boolean; children?: ReactNode;
+  /** Solo la cabina con el busto (sin nombre), para podios. */ soloCara?: boolean;
+  /** Medallón nuevo con aro y nivel (ficha propia de la partida); sin esto, el viejo. */ nuevo?: { nivel: number | null; aro: Saga | null; resaltar?: boolean };
+  children?: ReactNode;
 }) {
   const apodo = apodoDe(figura ?? null);
   return (
     <span className={"fj" + (yo ? " yo" : "") + (className ? " " + className : "")} style={{ ...varsColor(color), "--fj-t": `${tamano}px`, "--fj-cab": cabinaDe(color) } as CSSProperties}>
-      <span className="fj-cab" aria-hidden="true"><MedallonJugador id={id} figura={figura} tamano={tamano} estrella={color?.etiqueta?.replace(/\D/g, "") || undefined} /></span>
+      <span className={"fj-cab" + (nuevo ? " fj-nuevo" : "")} aria-hidden="true">{nuevo
+        ? <MedallonNivel id={id} figura={figura} nombre={apodo ?? nombre} nivel={nuevo.nivel} aro={nuevo.aro} color={color} resaltar={nuevo.resaltar} tamano={Math.round(tamano * 1.25)} />
+        : <MedallonJugador id={id} figura={figura} tamano={tamano} />}</span>
       {soloCara ? <span className="a-oculto">{apodo ?? nombre}</span> : <span className="fj-txt"><span className="fj-nom">{apodo ?? nombre}</span>{children}</span>}
     </span>
   );

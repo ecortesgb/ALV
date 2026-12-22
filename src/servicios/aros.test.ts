@@ -48,3 +48,13 @@ describe("aros: estado y compra", () => {
     expect(c.llamadas).toEqual(["comprar_aro", "comprar_aro"]);
   });
 });
+
+describe("aros: nivel y aro de cada quien", () => {
+  it("usa el de la sala; si no está y soy yo, el mío; a los demás nada", async () => {
+    const { nivelYAro } = await import("./aros");
+    const m = new Map([["b", { nivel: 40, aro: null }]]);
+    expect(nivelYAro(m, "b", "a", 7, "saga-cuento")).toEqual({ nivel: 40, aro: null });
+    expect(nivelYAro(m, "a", "a", 7, "saga-cuento")).toEqual({ nivel: 7, aro: "saga-cuento" });
+    expect(nivelYAro(m, "c", "a", 7, null)).toEqual({ nivel: null, aro: null });
+  });
+});
