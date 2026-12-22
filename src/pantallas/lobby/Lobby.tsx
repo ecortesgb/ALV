@@ -26,7 +26,7 @@ import "./lobby.css";
 import { FondoCuarto } from "./Cuarto";
 import { claseLobby, LOBBY_NUEVO } from "./version";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
-import { useVidaPropia } from "../../app/vidaPerfil";
+import { useVidaVarios } from "../../app/vidaVarios";
 import { Confeti, NumeroLetrero, useCelebracion } from "../LetreroVivo";
 
 /** 053: la sala espejo de la nube de un lobby local (una sola vez aunque se pida dos veces). Null si no se pudo. */
@@ -65,7 +65,10 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
   const p = preparados(miembros);
   const fiesta = useCelebracion(miembros.length ? p.todos : null);
   // Vida automática de TU figura (etapa 3): solo este aparato la decide y la manda a la sala; las demás llegan por la red.
-  useVidaPropia({ activo: true, jugador: yo, figura: miembros.find(m => m.id === yo)?.figura ?? null, contexto: "lobby" });
+  // Vida de los jugadores que sostiene este aparato: en Local, todos los de la sala; en línea, el suyo y los que agregó
+  // aquí («Ya tengo cuenta», grupo fijo). Cada uno con su personalidad y a su ritmo (Personajes vivos).
+  const sostengo = esLocal(sala.id) ? miembros : miembros.filter(m => m.id === yo || sostenidos.de(sala.id).includes(m.id));
+  useVidaVarios({ activo: true, contexto: "lobby", jugadores: sostengo.map(m => ({ id: m.id, figura: m.figura ?? null })) });
   // Tocar tu figura abre la rueda de gestos (reemplaza al botón «Gestos»; Elías, 26 nov).
   const rueda = useRef<MandoRueda>(null);
   const tocarFigura = (_m: Miembro, x: number, y: number) => rueda.current?.abrir(x, y);

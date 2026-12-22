@@ -49,6 +49,16 @@ export function emitirVidaPropia(jugador: string, a: Accion, ahora = Date.now())
   return e;
 }
 
+/** Vida solo para las escenas de este aparato (la fila de la mesa en la TV): no sale a la red. */
+export function emitirVidaEscena(jugador: string, a: Accion, ahora = Date.now()): EventoVida | null {
+  if (estadoGesto(jugador).hasta > ahora) return null;
+  const n = Math.max((ultimoVida.get(jugador) ?? 0) + 1, Math.floor(ahora / 100));
+  ultimoVida.set(jugador, n);
+  const e: EventoVida = { jugador, n, a: a.lib ?? a.cual, r: a.respaldo, vel: a.vel, int: a.int, ...(a.dur ? { dur: a.dur } : {}) };
+  alEscenasVida.forEach(f => f(e));
+  return e;
+}
+
 /** El director de la figura de ESTE aparato (dueño). Solo en contextos con vida; nunca para figuras ajenas. */
 export function useVidaPropia({ activo, jugador, figura, contexto }: { activo: boolean; jugador: string; figura: FiguraV2 | null | undefined; contexto: Contexto }) {
   const perfil = perfilEfectivo(figura);

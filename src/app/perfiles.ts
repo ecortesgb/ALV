@@ -90,11 +90,12 @@ export function animPerfil(f: FiguraV2 | Figura | null | undefined, hay: (n: str
 // ---------- Director de conducta ----------
 
 /** Contextos con vida automática. En partida nunca (no distraer); los resultados tienen prioridad absoluta. */
-export type Contexto = "editor" | "hub" | "perfil" | "lobby" | "tv" | "partida" | "resultado";
-export const CON_VIDA: readonly Contexto[] = ["editor", "hub", "perfil", "lobby", "tv"];
+export type Contexto = "editor" | "hub" | "perfil" | "lobby" | "tv" | "mesa" | "partida" | "resultado";
+/** «mesa»: solo la fila de personajes de la TV durante los juegos (la decide la TV para sí, muy espaciada). */
+export const CON_VIDA: readonly Contexto[] = ["editor", "hub", "perfil", "lobby", "tv", "mesa"];
 export const vidaPermitida = (c: Contexto) => CON_VIDA.includes(c);
 /** Cuánto se espacian las oportunidades según dónde está la figura (el perfil conserva sus diferencias). */
-export const ESPACIADO: Record<Contexto, number> = { editor: 1, hub: 1, perfil: 1.2, lobby: 1.6, tv: 1, partida: 1, resultado: 1 };
+export const ESPACIADO: Record<Contexto, number> = { editor: 1, hub: 1, perfil: 1.2, lobby: 1.6, tv: 1, mesa: 2.2, partida: 1, resultado: 1 };
 /** Prioridad de la vida automática: la corta cualquier gesto del jugador (1) o resultado. */
 export const PRIORIDAD_VIDA = 0.5;
 

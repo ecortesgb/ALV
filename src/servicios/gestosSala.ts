@@ -42,6 +42,13 @@ export function revisarVida(d: Record<string, unknown>, miembros: ReadonlySet<st
   return { jugador: j, n, a, r, vel, int, ...(dur ? { dur } : {}) };
 }
 
+/** Mensaje de vida que este aparato manda por la sala: la de cualquier miembro que él decidió (el suyo y, en Local o
+ *  con jugadores sostenidos, los demás que lleva). Mismo formato de siempre. null si no es de la sala. */
+export function vidaQueSale(e: EventoVida, miembros: ReadonlySet<string>): Record<string, unknown> | null {
+  if (!miembros.has(e.jugador)) return null;
+  return { j: e.jugador, n: e.n, a: e.a, r: e.r, vel: e.vel, int: e.int, ...(e.dur ? { dur: e.dur } : {}) };
+}
+
 export interface MensajeForma { j: string; k: number; n: number; e: boolean; d: string }
 /** Revisa un aviso de forma (transformaciones): de un miembro (no de este aparato), paso 0 a 9 y orden válido. El orden y los
  *  repetidos los descarta aplicarFormaRemota. */
@@ -89,8 +96,8 @@ export function useGestosSala(salaId: string | null | undefined, yo: string, mie
       if (m) aplicarGestoRemoto(m.j, m.g, m.n, m.p);
     });
     const fuera = yo ? alGestoPropio(e => { if (e.jugador === yo && ids.current.has(yo)) canal.enviar("g", { g: e.gesto, j: e.jugador, p: e.personaje, n: e.n }); }) : () => {};
-    // Vida automática que decidió ESTE aparato para su jugador (la TV no decide: yo vacío).
-    const fueraVida = yo ? alVidaPropia(e => { if (e.jugador === yo && ids.current.has(yo)) canal.enviar("v", { j: e.jugador, n: e.n, a: e.a, r: e.r, vel: e.vel, int: e.int, ...(e.dur ? { dur: e.dur } : {}) }); }) : () => {};
+    // Vida automática que decidió ESTE aparato para los jugadores que lleva (la TV no decide: yo vacío).
+    const fueraVida = yo ? alVidaPropia(e => { const m = vidaQueSale(e, ids.current); if (m) canal.enviar("v", m); }) : () => {};
     // Forma propia (transformaciones): al cambiarla, y otra vez cuando entra alguien a la sala (no la vio cambiar).
     const mandarForma = () => { const f = estadoForma(yo); if (yo && f.n && ids.current.has(yo)) canal.enviar("f", { j: yo, k: f.paso, n: f.n, e: false, d: f.de }); };
     const fueraForma = yo ? alFormaPropia(e => { if (e.jugador === yo && ids.current.has(yo)) canal.enviar("f", { j: yo, k: e.paso, n: e.n, e: e.conEspecial, d: e.de }); }) : () => {};
