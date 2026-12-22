@@ -1093,10 +1093,100 @@
   }
   function quitar(id) {
     const x = figuras.get(id); if (!x) return;
+    figuras.delete(id); liberar(x);
+  }
+  function liberar(x) {
     if (x.aura) { x.aura.fx.fin(); x.aura = null; }
-    if (x.v3) { scene.remove(x.obj); x.v3.quitar(); figuras.delete(id); return; } // libera solo lo suyo (no el dispose viejo)
+    if (x.v3) { scene.remove(x.obj); x.v3.quitar(); return; } // libera solo lo suyo (no el dispose viejo)
     if (x.cara) { x.cara.malla.material.map = x.cara.base; [x.cara.parpadeo, x.cara.sonrisa, x.cara.especial].forEach(t => t && t.dispose()); }
-    scene.remove(x.obj); dispose(x.obj); figuras.delete(id);
+    scene.remove(x.obj); dispose(x.obj);
+  }
+
+  // Lobby que se arma (diseño 2026-12-21): en la sala, al cambiar de personaje la figura de antes se desarma (sus piezas
+  // saltan y caen fuera de cuadro) y la nueva cae pieza por pieza: piernas, torso, brazos y cabeza, con un rebote, y al
+  // final saluda. También se arma quien llega de verdad a la sala (ALV manda `arma`). Las piezas se reparten por su
+  // altura dentro de la figura (las nuevas, por su ranura), así sirve igual para las viejas (LDraw) y las nuevas (GLB).
+  // Las nuevas son mallas con esqueleto: mover su `position` no las mueve, así que mientras dura se dejan con la inversa
+  // de su lugar de siempre y un modo que three no recalcula (la pieza se corre sin deformarse). Con «reducir movimiento», nada de esto: aparecen como siempre.
+  const ARMA = { orden: ["piernas", "torso", "brazos", "cabeza"], paso: 0.22, baja: 0.3, rebote: 0.12, alto: 1.1, desarma: 0.45, espera: 0.3 };
+  const RANURA_ARMADO = { legs: "piernas", hips: "piernas", torso: "torso", arms: "brazos", hands: "brazos", head: "cabeza", face: "cabeza", headgear: "cabeza", hair: "cabeza" };
+  const desarmando = [];
+  const _base = new THREE.Vector3();
+  function piezasArmado(obj) {
+    obj.updateMatrixWorld(true);
+    const mallas = [], caja = new THREE.Box3(), cm = new THREE.Box3();
+    obj.traverse(o => { if (o.isMesh && o.visible && o.geometry !== sombraGeo && !o.userData.alvFuera) mallas.push(o); });
+    mallas.forEach(m => { cm.setFromObject(m); if (!cm.isEmpty()) caja.union(cm); });
+    const h = caja.max.y - caja.min.y; if (!mallas.length || !(h > 1e-3)) return null;
+    const cx = (caja.min.x + caja.max.x) / 2, grupos = new Set();
+    const piezas = mallas.map(m => {
+      cm.setFromObject(m); const c = cm.getCenter(new THREE.Vector3()), rel = (c.y - caja.min.y) / h;
+      // Figura nueva: su ranura (extras.slot) dice la parte; si no trae, por su altura y qué tan a un lado está.
+      const grupo = RANURA_ARMADO[m.userData.slot] || (rel < 0.34 ? "piernas" : rel > 0.7 ? "cabeza" : Math.abs(c.x - cx) > 0.12 * h ? "brazos" : "torso");
+      grupos.add(grupo);
+      return { m, grupo, k: ARMA.orden.indexOf(grupo), p0: m.position.clone(), r0: m.rotation.clone(), vis: m.visible, piel: !!m.isSkinnedMesh, bm: m.bindMode, fc: m.frustumCulled, off: new THREE.Vector3(), giro: new THREE.Vector3(), vel: null, vgiro: null };
+    });
+    return grupos.size >= 3 ? { piezas, h } : null;
+  }
+  // Corre la pieza `off` (mundo) y la gira `giro` desde su lugar de siempre. La figura ya tiene su matriz al día.
+  function moverPiezaArmado(p) {
+    const m = p.m, padre = m.parent; if (!padre) return;
+    m.position.copy(p.p0); m.rotation.copy(p.r0);
+    // Modo propio («alv»): three no toca la inversa (en «attached» la recalcula con la pieza ya corrida y la anula; en
+    // «detached» la pisa con la de la unión).
+    if (p.piel) { m.bindMode = "attached"; m.frustumCulled = false; m.updateMatrixWorld(true); m.bindMode = "alv"; }
+    if (p.off.lengthSq() > 0) { _base.copy(p.p0); padre.localToWorld(_base).add(p.off); padre.worldToLocal(_base); m.position.copy(_base); }
+    if (!p.piel) m.rotation.set(p.r0.x + p.giro.x, p.r0.y + p.giro.y, p.r0.z + p.giro.z);
+  }
+  function soltarPiezaArmado(p) {
+    const m = p.m; m.position.copy(p.p0); m.rotation.copy(p.r0); m.visible = p.vis;
+    if (p.piel) { m.bindMode = p.bm || "attached"; m.frustumCulled = p.fc; }
+  }
+  /** Empieza a armar la figura en `t0`. Si la nueva aún no carga (hueco vacío), espera a que llegue. */
+  function iniciarArmado(e, t0) {
+    if (e.arma) e.arma.piezas.forEach(soltarPiezaArmado);
+    e.arma = null; e.armaPend = null;
+    if (e.sinRespaldo && !e.v3) { e.armaPend = t0; return; }
+    const pz = piezasArmado(e.obj);
+    // Sin piezas que se distingan (una sola malla): llega como siempre, con el teletransporte.
+    if (!pz) { e.tele = reloj.getElapsedTime(); e.obj.visible = false; return; }
+    e.tele = null; e.obj.visible = true;
+    pz.piezas.forEach(p => { if (p.vis) p.m.visible = false; });
+    e.arma = { t0, ...pz };
+  }
+  /** La figura `x` (ya fuera de `figuras`) se desarma y luego se libera. */
+  function desarmar(x, t) {
+    if (x.arma) { x.arma.piezas.forEach(soltarPiezaArmado); x.arma = null; }
+    const pz = (x.sinRespaldo && !x.v3) || !x.obj.visible ? null : piezasArmado(x.obj);
+    if (!pz) { liberar(x); return; }
+    const r = () => Math.random() * 2 - 1;
+    pz.piezas.forEach(p => {
+      p.vel = new THREE.Vector3(r() * 1.6 * pz.h, (2.4 + Math.random() * 1.0) * pz.h, (0.4 + Math.random() * 0.8) * pz.h);
+      if (!p.piel) p.vgiro = new THREE.Vector3(r() * 9, r() * 9, r() * 9);
+    });
+    desarmando.push({ x, t0: t, ...pz });
+  }
+  function animarArmado(t, dt) {
+    for (let i = desarmando.length - 1; i >= 0; i--) {
+      const d = desarmando[i];
+      if (t - d.t0 >= ARMA.desarma) { d.piezas.forEach(soltarPiezaArmado); liberar(d.x); desarmando.splice(i, 1); continue; }
+      d.x.obj.updateMatrixWorld(true);
+      d.piezas.forEach(p => { p.vel.y -= 9 * d.h * dt; p.off.addScaledVector(p.vel, dt); if (p.vgiro) p.giro.addScaledVector(p.vgiro, dt); moverPiezaArmado(p); });
+    }
+    figuras.forEach(e => {
+      const a = e.arma; if (!a) return;
+      const fin = a.t0 + (ARMA.orden.length - 1) * ARMA.paso + ARMA.baja + ARMA.rebote;
+      if (t >= fin) { a.piezas.forEach(soltarPiezaArmado); e.arma = null; momento(e.id, "saludar"); return; }
+      e.obj.updateMatrixWorld(true);
+      a.piezas.forEach(p => {
+        const s = t - (a.t0 + p.k * ARMA.paso);
+        if (s < 0) { if (p.vis) p.m.visible = false; return; }
+        if (p.vis) p.m.visible = true;
+        const u = Math.min(1, s / ARMA.baja);
+        p.off.set(0, s < ARMA.baja ? ARMA.alto * a.h * (1 - u * u) : 0.06 * a.h * Math.sin(Math.PI * Math.min(1, (s - ARMA.baja) / ARMA.rebote)), 0);
+        moverPiezaArmado(p);
+      });
+    });
   }
   function dispose(o) { o.traverse(m => { if (m.geometry && !m.userData.compartida && m.geometry !== sombraGeo) m.geometry.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; ms.forEach(x => { if (x === sombraMat || x === contorno) return; ["map", "emissiveMap"].forEach(k => x[k] && x[k].dispose()); x.dispose(); }); }); }
 
@@ -1123,20 +1213,23 @@
       else if (e && e.huella !== h && tr != null && tr !== e.transforma && e.v3 && p3 && !NAVE && transformarV3(e, p3, h, !!x.conEspecial)) { e.transforma = tr; h = e.huella; }
       if (e && tr != null) e.transforma = tr;
       if (!e || e.huella !== h) {
-        if (e) quitar(id);
         const t = reloj.getElapsedTime(), habia = !!e;
+        // Sala: se arma si cambió la figura (no basta con que llegue su plano nuevo) o si ALV dice que acaba de llegar.
+        const fxH = huellaDe(fx), arma = SALA && !QUIETO && !PRUEBA && (habia ? e.fxH !== fxH : !!x.arma);
+        if (e) { if (arma && habia) { figuras.delete(id); desarmar(e, t); } else quitar(id); }
         // Velocidad (28 nov): una figura del sistema nuevo ya no arma antes la vieja (LDraw) de respaldo; queda un hueco
         // vacío hasta que llega la nueva. Si la nueva falla, ahí se arma la vieja (respaldoV3).
         const sinRespaldo = !!p3 && !EDITOR && !(NAVE && !p3.sentado);
-        try { const a = sinRespaldo ? { obj: new THREE.Group(), momentos: {}, plano: null } : armar(fx); e = { id, obj: a.obj, sinRespaldo, fx, momentos: a.momentos, plano: a.plano, huella: h, mom: a.momentos.espera || "respirar", t0: t - Math.random() * 3,
+        try { const a = sinRespaldo ? { obj: new THREE.Group(), momentos: {}, plano: null } : armar(fx); e = { id, obj: a.obj, sinRespaldo, fx, fxH, momentos: a.momentos, plano: a.plano, huella: h, mom: a.momentos.espera || "respirar", t0: t - Math.random() * 3,
           pop: EDITOR && habia ? t : -9, parpadeo: t + 2 + Math.random() * 2, sonrisa: t + 7 + Math.random() * 4,
           fase: Math.random() * Math.PI * 2, mira: { y: 0, v: 0, meta: 0, inc: 0, prox: t + 1 + Math.random() * 2 }, lx: 0, lz: 0, saludoK: 0 }; }
         catch (err) { console.error("escena: no se pudo armar", id, err); return; }
         scene.add(e.obj); figuras.set(id, e);
         // Nave: la figura nueva solo si trae clip «sentado» (Codex, ajuste 5); sin él se queda la v2 de respaldo, sentada.
         if (p3 && !(NAVE && !p3.sentado)) iniciarV3(e, p3);
-        // Sala: la figura llega «teletransportada»: crece desde los pies sobre su pedestal.
-        if (SALA) { e.tele = t; e.obj.visible = false; }
+        // Sala: la figura llega «teletransportada»: crece desde los pies sobre su pedestal. O se arma pieza por pieza.
+        if (SALA && arma) iniciarArmado(e, t + (habia ? ARMA.espera : 0));
+        else if (SALA) { e.tele = t; e.obj.visible = false; }
         // Azotea con figura nueva: el respaldo no se enseña; espera escondida (columna de luz encendida) a que cargue la
         // nueva y entonces llega. Si tarda más de ESPERA_V3 o falla, llega el respaldo (Elías, 2026-11-26: «sale un random»).
         const llega = AZ.pendiente ? "completa" : habia ? "escaneo" : null;
@@ -1840,6 +1933,7 @@
       scene.add(grupo);
       inst.tocar("reposo", { mezcla: 0 });
       aplicarCareta(e); aplicarAura(e);
+      if (e.armaPend != null || e.arma) iniciarArmado(e, Math.max(reloj.getElapsedTime(), e.armaPend != null ? e.armaPend : 0));
       // Nave: hasta dónde llegan los pies sentados a la altura del tablero (todo el bucle); acomodarNave() aleja la silla y la
       // figura lo justo para que no toquen la mesa (decidió Codex, sentado-r2: Big Fig, opción 2).
       // Además, el punto más bajo del cuerpo sobre la huella del asiento (cojín si queda en el aire) y el más alto (encuadre).
@@ -1874,6 +1968,7 @@
       scene.remove(e.obj); e.obj = a.obj; e.momentos = a.momentos; e.plano = a.plano; e.sinRespaldo = false;
       if (!e.prio) { e.mom = esperaDe(e); e.t0 = reloj.getElapsedTime(); }
       scene.add(e.obj); acomodar();
+      if (e.armaPend != null) iniciarArmado(e, Math.max(reloj.getElapsedTime(), e.armaPend));
     }).catch(() => {});
   }
   // Poderes que se quedan puestos (Elías, 28 nov: los 4 Fantásticos se transforman en su poder). Al ponerse toca el clip
@@ -2028,6 +2123,7 @@
     if (AZOTEA) animarAzotea(t);
     if (NAVE) { if (ALDEA) animarAldea(t); else animarNave(t); cabezasNave(t); }
     if (CIUDAD) animarCiudad(t);
+    if (SALA) animarArmado(t, dt);
     medirContorno(renderer);
     renderer.render(scene, camera);
     if (AO.activo) dibujarAO();
