@@ -53,3 +53,22 @@ export function llegadasNuevas(sala: string, ids: readonly string[]): Set<string
   guardar(alm, clave, [...antes, ...porPresentar(ids, antes)]);
   return new Set(nuevos);
 }
+
+/** Cuánto dura la marca de «acaba de llegar» (lo que tarda la escena en recibirla, también con el doble cálculo de React). */
+const VIGENCIA_LLEGADA_MS = 3000;
+const llegadasVistas = new Map<string, { r: Set<string>; t: number }>();
+/**
+ * `llegadasNuevas` una sola vez por sala y lista, y solo vigente unos segundos: el lobby ancho y el carrusel leen lo mismo,
+ * y pasar de página, volver de un juego o girar el celular (misma lista, más tarde) ya no arma a nadie. Con la lista
+ * vacía (la TV aún carga a los miembros) no cuenta como la primera vez.
+ */
+export function llegadasRecientes(sala: string, ids: readonly string[], ahora = Date.now()): Set<string> {
+  if (!ids.length) return new Set();
+  const k = sala + "#" + ids.join("|");
+  const v = llegadasVistas.get(k);
+  if (v) return ahora - v.t <= VIGENCIA_LLEGADA_MS ? v.r : new Set();
+  const r = llegadasNuevas(sala, ids);
+  llegadasVistas.set(k, { r, t: ahora });
+  if (llegadasVistas.size > 64) llegadasVistas.delete(llegadasVistas.keys().next().value!);
+  return r;
+}

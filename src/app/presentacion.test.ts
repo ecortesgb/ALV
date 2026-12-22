@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { duracionPresentacion, leerPresentados, llegadasNuevas, marcarPresentados, porPresentar } from "./presentacion";
+import { duracionPresentacion, leerPresentados, llegadasNuevas, marcarPresentados, porPresentar, llegadasRecientes } from "./presentacion";
 
 const almacen = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, String(v)), removeItem: (k: string) => void m.delete(k), clear: () => m.clear() }; };
 
@@ -26,5 +26,19 @@ describe("presentación", () => {
     expect([...llegadasNuevas("L1", ["a", "b"])]).toEqual([]);
     expect([...llegadasNuevas("L1", ["a", "b", "c"])]).toEqual(["c"]);
     expect([...llegadasNuevas("L1", ["a", "b", "c"])]).toEqual([]);
+  });
+});
+
+describe("llegadasRecientes (la marca de «acaba de llegar» caduca)", () => {
+  it("dentro de 3 s da lo mismo; después, nadie (volver de un juego o pasar de página no arma)", () => {
+    expect([...llegadasRecientes("R1", ["a"], 1000)]).toEqual([]);
+    expect([...llegadasRecientes("R1", ["a", "b"], 2000)]).toEqual(["b"]);
+    expect([...llegadasRecientes("R1", ["a", "b"], 4500)]).toEqual(["b"]);
+    expect([...llegadasRecientes("R1", ["a", "b"], 5100)]).toEqual([]);
+  });
+  it("con la lista vacía (la TV aún carga) no gasta la primera vez", () => {
+    expect([...llegadasRecientes("R2", [], 0)]).toEqual([]);
+    expect([...llegadasRecientes("R2", ["a", "b"], 10)]).toEqual([]);
+    expect([...llegadasRecientes("R2", ["a", "b", "c"], 20)]).toEqual(["c"]);
   });
 });

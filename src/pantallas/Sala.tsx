@@ -309,7 +309,7 @@ export function Sala({ codigo }: { codigo: string }) {
     const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !mando))) && tocaExplicar(v) && cargaVista !== idPartida) {
-      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />}><ComoJugar v={v} modo="celular" menu={menu} presentar={{ sala: sala.id, miembros: s.miembros }} aviso={conPantalla} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
+      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />}><ComoJugar v={v} modo="celular" menu={menu} presentar={(compartido && !conPantalla) || (mando && conPantalla) ? { sala: sala.id, miembros: s.miembros } : undefined} aviso={conPantalla} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
     }
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);

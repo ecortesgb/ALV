@@ -1075,6 +1075,8 @@
     });
   }
 
+  /** La figura sin la parte del sistema nuevo (como `sinV3` de ALV). */
+  const sinV3 = f => { const alv = f && f.extensiones && f.extensiones.alv; if (!alv || !("v3" in alv)) return f; const { v3, ...resto } = alv; return { ...f, extensiones: { ...f.extensiones, alv: resto } }; };
   const huellaDe = f => { const s = JSON.stringify(f); let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193) >>> 0; return h.toString(16); };
   const valida = f => !!f && typeof f === "object" && f.version === 2;
   const deSemilla = n => (Number.isFinite(n) ? MinifigCore.aleatorio(BIB, { semilla: Math.abs(Math.floor(n)) % 2147483647 }) : null);
@@ -1109,8 +1111,9 @@
   // Las nuevas son mallas con esqueleto: mover su `position` no las mueve, así que mientras dura se dejan con la inversa
   // de su lugar de siempre y un modo que three no recalcula (la pieza se corre sin deformarse). Con «reducir movimiento», nada de esto: aparecen como siempre.
   const ARMA = { orden: ["piernas", "torso", "brazos", "cabeza"], paso: 0.22, baja: 0.3, rebote: 0.12, alto: 1.1, desarma: 0.45, espera: 0.3 };
-  const RANURA_ARMADO = { legs: "piernas", hips: "piernas", torso: "torso", arms: "brazos", hands: "brazos", head: "cabeza", face: "cabeza", headgear: "cabeza", hair: "cabeza" };
+  const RANURA_ARMADO = { legs: "piernas", hips: "piernas", torso: "torso", arms: "brazos", hands: "brazos", head: "cabeza", face: "cabeza", headgear: "cabeza", hair: "cabeza", neck: "torso", accessory: "torso" };
   const desarmando = [];
+  const SIN_INVERSA = function (f) { THREE.Mesh.prototype.updateMatrixWorld.call(this, f); };
   const _base = new THREE.Vector3();
   function piezasArmado(obj) {
     obj.updateMatrixWorld(true);
@@ -1132,15 +1135,15 @@
   function moverPiezaArmado(p) {
     const m = p.m, padre = m.parent; if (!padre) return;
     m.position.copy(p.p0); m.rotation.copy(p.r0);
-    // Modo propio («alv»): three no toca la inversa (en «attached» la recalcula con la pieza ya corrida y la anula; en
-    // «detached» la pisa con la de la unión).
-    if (p.piel) { m.bindMode = "attached"; m.frustumCulled = false; m.updateMatrixWorld(true); m.bindMode = "alv"; }
+    // Con esqueleto, three («attached») recalcula la inversa con la pieza ya corrida y la anula: se calcula una vez con la
+    // pieza en su lugar y, mientras vuela, la malla usa la versión sin ese paso (sin modos inventados ni avisos en consola).
+    if (p.piel) { delete m.updateMatrixWorld; m.frustumCulled = false; m.updateMatrixWorld(true); m.updateMatrixWorld = SIN_INVERSA; }
     if (p.off.lengthSq() > 0) { _base.copy(p.p0); padre.localToWorld(_base).add(p.off); padre.worldToLocal(_base); m.position.copy(_base); }
     if (!p.piel) m.rotation.set(p.r0.x + p.giro.x, p.r0.y + p.giro.y, p.r0.z + p.giro.z);
   }
   function soltarPiezaArmado(p) {
     const m = p.m; m.position.copy(p.p0); m.rotation.copy(p.r0); m.visible = p.vis;
-    if (p.piel) { m.bindMode = p.bm || "attached"; m.frustumCulled = p.fc; }
+    if (p.piel) { delete m.updateMatrixWorld; m.frustumCulled = p.fc; }
   }
   /** Empieza a armar la figura en `t0`. Si la nueva aún no carga (hueco vacío), espera a que llegue. */
   function iniciarArmado(e, t0) {
@@ -1156,6 +1159,8 @@
   }
   /** La figura `x` (ya fuera de `figuras`) se desarma y luego se libera. */
   function desarmar(x, t) {
+    // Todavía no se veía (cambio antes de que empezara a armarse): se quita sin estallar.
+    if ((x.arma && t < x.arma.t0) || x.armaPend != null) { if (x.arma) x.arma.piezas.forEach(soltarPiezaArmado); x.arma = null; liberar(x); return; }
     if (x.arma) { x.arma.piezas.forEach(soltarPiezaArmado); x.arma = null; }
     const pz = (x.sinRespaldo && !x.v3) || !x.obj.visible ? null : piezasArmado(x.obj);
     if (!pz) { liberar(x); return; }
@@ -1215,12 +1220,15 @@
       if (!e || e.huella !== h) {
         const t = reloj.getElapsedTime(), habia = !!e;
         // Sala: se arma si cambió la figura (no basta con que llegue su plano nuevo) o si ALV dice que acaba de llegar.
-        const fxH = huellaDe(fx), arma = SALA && !QUIETO && !PRUEBA && (habia ? e.fxH !== fxH : !!x.arma);
+        // La huella va sin `extensiones.alv.v3` (ALV la quita o no según el catálogo) y aparte la del plano: con personajes
+        // nuevos la v2 es igual para todos y lo que cambia es el plano. Si antes no había plano (solo llegó), no se arma.
+        const fxH = huellaDe(sinV3(fx)), p3H = p3 ? huellaDe(p3) : "";
+        const arma = SALA && !QUIETO && !PRUEBA && (habia ? e.fxH !== fxH || (!!e.p3H && !!p3H && e.p3H !== p3H) : !!x.arma);
         if (e) { if (arma && habia) { figuras.delete(id); desarmar(e, t); } else quitar(id); }
         // Velocidad (28 nov): una figura del sistema nuevo ya no arma antes la vieja (LDraw) de respaldo; queda un hueco
         // vacío hasta que llega la nueva. Si la nueva falla, ahí se arma la vieja (respaldoV3).
         const sinRespaldo = !!p3 && !EDITOR && !(NAVE && !p3.sentado);
-        try { const a = sinRespaldo ? { obj: new THREE.Group(), momentos: {}, plano: null } : armar(fx); e = { id, obj: a.obj, sinRespaldo, fx, fxH, momentos: a.momentos, plano: a.plano, huella: h, mom: a.momentos.espera || "respirar", t0: t - Math.random() * 3,
+        try { const a = sinRespaldo ? { obj: new THREE.Group(), momentos: {}, plano: null } : armar(fx); e = { id, obj: a.obj, sinRespaldo, fx, fxH, p3H, momentos: a.momentos, plano: a.plano, huella: h, mom: a.momentos.espera || "respirar", t0: t - Math.random() * 3,
           pop: EDITOR && habia ? t : -9, parpadeo: t + 2 + Math.random() * 2, sonrisa: t + 7 + Math.random() * 4,
           fase: Math.random() * Math.PI * 2, mira: { y: 0, v: 0, meta: 0, inc: 0, prox: t + 1 + Math.random() * 2 }, lx: 0, lz: 0, saludoK: 0 }; }
         catch (err) { console.error("escena: no se pudo armar", id, err); return; }
@@ -1804,7 +1812,7 @@
       const sombra = new THREE.Mesh(sombraGeo, sombraMat); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.003; grupo.add(sombra);
       grupo.position.copy(viejo.position); grupo.rotation.copy(viejo.rotation); grupo.scale.copy(viejo.scale); grupo.visible = viejo.visible;
       scene.remove(viejo); e.v3.quitar();
-      e.obj = grupo; e.v3 = inst; e.huella = h; e.trHuella = null;
+      e.obj = grupo; e.v3 = inst; e.huella = h; e.trHuella = null; e.arma = null; e.armaPend = null; e.p3H = huellaDe(p3);
       scene.add(grupo);
       inst.tocar("reposo", { mezcla: 0 });
       // La nueva sale de la nube creciendo con un rebote chico.

@@ -275,7 +275,8 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
   if (d.tipo === "termino" || (d.tipo === "gesto" && d.ok === false)) terminarGesto(d.id, d.cual);
 }
 
-export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover }: { sinPedestal?: boolean;
+export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover, alAviso }: { sinPedestal?: boolean;
+  /** Avisos de la escena: «listo» (ya dibuja) y «v3» (la figura nueva de `id` ya cargó o falló). Presentación de concursantes. */ alAviso?: (d: { tipo: "listo" | "v3"; id?: string }) => void;
   /** Contexto con vida automática (perfiles.ts): «lobby» o «tv». Sin él, la escena se mueve como siempre. */ vida?: Contexto;
   /** Modo «vuelo»: avance del vuelo de 0 a 1, cada cuadro (para escribir las letras al paso de la figura). */ alVolar?: (d: number) => void;
   /** Modo «nave»: dónde queda la cabeza de cada figura (fracción del lienzo, y desde arriba), para poner su palabra. */ alCabezas?: (pos: Record<string, [number, number]>) => void; figuras: EnEscena[]; momentos?: { id: string; cual: Momento; n: number }[]; className?: string; alto?: number | string;
@@ -299,8 +300,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   // Iframe nuevo: hasta que avise «listo» no se le manda nada, y los momentos vigentes se le vuelven a mandar (Codex
   // fuente-privada-verif, 3).
   useEffect(() => { listoRef.current = false; setListo(false); vistos.current = new Map(); }, [clave]);
-  const ultimas = useRef({ figuras, columnas, asientos, alVolar, alCabezas, vida, v3 });
-  ultimas.current = { figuras, columnas, asientos, alVolar, alCabezas, vida, v3 };
+  const ultimas = useRef({ figuras, columnas, asientos, alVolar, alCabezas, vida, v3, alAviso });
+  ultimas.current = { figuras, columnas, asientos, alVolar, alCabezas, vida, v3, alAviso };
   const listoRef = useRef(false);
   // Animaciones de la biblioteca que tiene ESTA escena (las avisa biblioteca-anim.js).
   const bib = useRef(new Set<string>());
@@ -313,7 +314,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
       // También llega si la escena se recarga: se le vuelven a mandar las figuras.
       if (e.data.tipo === "vuelo" && typeof e.data.d === "number") ultimas.current.alVolar?.(e.data.d);
       if (e.data.tipo === "cabezas" && e.data.pos && typeof e.data.pos === "object") ultimas.current.alCabezas?.(e.data.pos);
-      if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarFiguras(); }
+      if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarFiguras(); ultimas.current.alAviso?.({ tipo: "listo" }); }
+      if (e.data.tipo === "v3" && typeof e.data.id === "string") ultimas.current.alAviso?.({ tipo: "v3", id: e.data.id });
       if (e.data.tipo === "sonido") sonarPoder(e.data.cual); // poderes: suena cuando sale el efecto
       if (e.data.tipo === "biblioteca" && Array.isArray(e.data.registradas)) { bib.current = new Set(e.data.registradas.filter((x: unknown) => typeof x === "string")); if (listoRef.current && ultimas.current.vida) mandarFiguras(); }
       avisoDelMotor(e.data);

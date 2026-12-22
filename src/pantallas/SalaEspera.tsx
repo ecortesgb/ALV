@@ -11,7 +11,7 @@ import { NombreJugador, urlArte } from "./comun";
 import { carpetaLobby, LOBBY_NUEVO, VARIANTE_LOBBY } from "./lobby/version";
 import type { Contexto } from "../app/perfiles";
 import { CUPO_LOBBY, paginaLobby } from "../app/cupo";
-import { llegadasNuevas } from "../app/presentacion";
+import { llegadasRecientes } from "../app/presentacion";
 
 /** Cupo del lobby: 16 (también lo valida el servidor en `unirse_evento`). Vive en `app/cupo.ts`. */
 export { CUPO_LOBBY };
@@ -124,15 +124,7 @@ const piezasCabina = (k: string | null) => VARIANTE_LOBBY === "2" || VARIANTE_LO
 } : {};
 const arteLobby = (n: string) => `${import.meta.env.BASE_URL}arte/lobby/${n}.webp`;
 
-// Una cuenta por lista de jugadores (el lobby ancho y el carrusel, y el doble cálculo de React en desarrollo, leen lo mismo).
-const llegadasVistas = new Map<string, Set<string>>();
-function llegadasDe(sala: string | undefined, ids: readonly string[], clave: string): Set<string> {
-  if (!sala) return new Set();
-  const k = sala + "#" + clave;
-  let r = llegadasVistas.get(k);
-  if (!r) { r = llegadasNuevas(sala, ids); llegadasVistas.set(k, r); if (llegadasVistas.size > 64) llegadasVistas.delete(llegadasVistas.keys().next().value!); }
-  return r;
-}
+const NADIE: ReadonlySet<string> = new Set();
 
 export function Pedestales({ miembros, yo, className = "", fiesta, vida, pagina = 0, sala }: { miembros: readonly Miembro[]; yo?: string; className?: string; fiesta?: Fiesta;
   /** Id de la sala: quien llega mientras el lobby está abierto se arma pieza por pieza (al recargar o cambiar de página, no). */ sala?: string;
@@ -143,7 +135,11 @@ export function Pedestales({ miembros, yo, className = "", fiesta, vida, pagina 
   const momentos = useMomentos(miembros);
   const ids = miembros.map(m => m.id);
   const clave = ids.join("|");
-  const llegan = useMemo(() => llegadasDe(sala, ids, clave), [sala, clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  const reciente = useMemo<ReadonlySet<string>>(() => (sala ? llegadasRecientes(sala, ids) : NADIE), [sala, clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  // La marca se quita a los pocos segundos: si esa persona vuelve a dibujarse (página de la TV, carrusel), ya no se arma.
+  const [vencida, setVencida] = useState<ReadonlySet<string> | null>(null);
+  useEffect(() => { if (!reciente.size) return; const t = setTimeout(() => setVencida(reciente), 3000); return () => clearTimeout(t); }, [reciente]);
+  const llegan = vencida === reciente ? NADIE : reciente;
   const colorEn = (i: number) => (miembros[i] ? colorDe(miembros[i]!.id, ids) : null) ?? colorJugador(i);
   const figuras: EnEscena[] = miembros.map((m, i) => ({ m, i })).filter(x => x.i >= desde && x.i < desde + lugares).map(({ m, i }) => ({ ...enEscena(m.id, m.figura), color: colorEn(i).base, columna: i - desde, ...(llegan.has(m.id) ? { arma: true } : {}) }));
   // Pared de cada cabina con el fondo del tema de su personaje (temas.ts); sin tema, la pared de color de siempre.
