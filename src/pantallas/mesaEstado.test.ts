@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoDe, momentosMesa, ordenFila, reaccionesRonda } from "./mesaEstado";
+import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda } from "./mesaEstado";
 import type { Publico } from "../juegos/general/texto";
 
 let juego = 0;
@@ -65,4 +65,11 @@ describe("orden de la fila", () => {
       grupos: [{ titulo: "Uno", puntos: 3, desde: 0, hasta: 2 }, { titulo: "Dos", puntos: 5, desde: 3, hasta: 3 }],
     });
   });
+});
+
+describe("escalaAjuste", () => {
+  it("no encoge lo que cabe", () => { expect(escalaAjuste(335, 300)).toBe(1); expect(escalaAjuste(335, 335)).toBe(1); });
+  it("encoge justo lo que sobra", () => { expect(escalaAjuste(300, 400)).toBeCloseTo(0.75); });
+  it("nunca baja de 0.6 (que se siga leyendo)", () => { expect(escalaAjuste(100, 1000)).toBe(0.6); });
+  it("sin medidas no toca nada", () => { expect(escalaAjuste(0, 0)).toBe(1); expect(escalaAjuste(300, 0)).toBe(1); });
 });

@@ -102,7 +102,8 @@
 .D .a-tv-main:has(> .ms-fila) { place-items: stretch; padding-bottom: .3em; }
 .D .ms.ms-fila { display: flex; flex-direction: column; gap: 1.2vh; height: 100%; min-height: 0; }
 .D .ms-fila > .ms-centro { flex: 1 1 0; min-height: 0; justify-content: center; align-items: center; }
-.D .ms-fila > .ms-centro > * { max-width: 100%; }
+.D .ms-fila > .ms-centro > .ms-ajuste { flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; transform-origin: 50% 50%; }
+.D .ms-fila .ms-ajuste > * { max-width: 100%; }
 .D .mf { flex: none; display: flex; flex-direction: column; gap: .4vh; width: 100%; }
 .D .mf-grupos { display: grid; grid-template-columns: repeat(var(--lugares, 4), minmax(0, 1fr)); gap: .5em; }
 .D .mf-grupo { display: flex; align-items: center; justify-content: center; gap: .5em; min-width: 0; padding: .15em .6em; border-radius: 999px;
@@ -144,3 +145,7 @@
 .D .ms-fila .tr-tv .tr-op { min-height: 6.4vh; font-size: clamp(17px, 2.8vh, 32px); }
 .D .ms-fila .tr-tv .tr-aciertos { font-size: clamp(14px, 2.2vh, 24px); }
 .D .ms-fila .tr-tv .tr-castigos p { font-size: clamp(13px, 2vh, 22px); }
+/* «Sin respuesta en esta ronda» con la fila: flota arriba de los nombres en vez de empujar la fila fuera de la pantalla. */
+.D .a-tv-main:has(> .ms-fila) { position: relative; }
+.D .a-tv-main:has(> .ms-fila) > .a-tv-sub { position: absolute; z-index: 3; left: 50%; bottom: calc(34vh + 2.4em); translate: -50% 0; max-width: 70vw; margin: 0; padding: .25em .9em; border-radius: 999px;
+  text-align: center; font-size: clamp(14px, 2vh, 22px); color: #fff; background: rgba(10, 14, 40, .78); }

@@ -67,3 +67,9 @@ export function ordenFila(v: Publico): { ids: string[]; grupos: { titulo: string
   });
   return { ids, grupos };
 }
+
+/** Cuánto encoger lo del centro de la TV para que quepa sobre la fila (1 = tal cual). Nunca baja de `minimo`. */
+export function escalaAjuste(disponible: number, natural: number, minimo = 0.6): number {
+  if (!(disponible > 0) || !(natural > 0) || natural <= disponible) return 1;
+  return Math.max(minimo, disponible / natural);
+}

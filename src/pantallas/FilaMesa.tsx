@@ -1,7 +1,7 @@
 // Fila de personajes 3D de la TV durante los juegos de mesa (Personajes vivos, 22 dic 2026): cada quien con su color,
 // nombre y puntos; da un paso al frente en su turno, saluda al contestar y festeja o se lamenta al revelar. Todo sale de
 // la vista pública. La vida de cada figura la decide la TV para esta fila y no sale a la red.
-import { useRef, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { colorDe, varsColor } from "../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena } from "../app/figura3d";
 import { emitirVidaEscena } from "../app/vidaPerfil";
@@ -10,7 +10,7 @@ import type { FiguraV2 } from "../content/personaje";
 import type { Publico } from "../juegos/general/texto";
 import { NombreJugador } from "./comun";
 import { GestoFicha } from "./GestoFicha";
-import { estadoDe, momentosMesa, ordenFila, reaccionesRonda, turnoDe } from "./mesaEstado";
+import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, turnoDe } from "./mesaEstado";
 
 export interface MiembroFila { id: string; figura?: FiguraV2 | null }
 
@@ -63,5 +63,26 @@ export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] 
         </ul>
       </div>
     </section>
+  );
+}
+
+/** Lo del juego, arriba de la fila: si no cabe (mucho texto, 8 opciones), se encoge lo justo en vez de bajar sobre los
+ *  nombres. Se mide con lo que ocupa sin encoger, así que encoger no vuelve a disparar la medida. */
+export function CentroAjustado({ children }: { children: ReactNode }) {
+  const caja = useRef<HTMLDivElement>(null), dentro = useRef<HTMLDivElement>(null);
+  const [esc, setEsc] = useState(1);
+  useLayoutEffect(() => {
+    const c = caja.current, d = dentro.current;
+    if (!c || !d || typeof ResizeObserver === "undefined") return;
+    const medir = () => setEsc(escalaAjuste(c.clientHeight, d.scrollHeight));
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(c); ro.observe(d);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div className="ms-centro" ref={caja}>
+      <div className="ms-ajuste" ref={dentro} style={esc < 1 ? { transform: `scale(${esc.toFixed(3)})` } : undefined}>{children}</div>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ import { FichaJugador } from "./lobby/Ficha";
 import { RuedaFigura, type MandoRueda } from "./gestos/RuedaFigura";
 import { estadoDe, reaccionesRonda, turnoDe } from "./mesaEstado";
 import { GestoFicha } from "./GestoFicha";
-import { FilaMesa } from "./FilaMesa";
+import { CentroAjustado, FilaMesa } from "./FilaMesa";
 import "./mesa.css";
 
 export { turnoDe };
@@ -66,7 +66,7 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
   // Físico trae su propia fila.
   if (modo === "tv" && v.motor !== "fisico") return (
     <div className="ms ms-tv ms-fila">
-      <div className="ms-centro" key={`c${v.ronda}`}>{children}</div>
+      <CentroAjustado key={`c${v.ronda}`}>{children}</CentroAjustado>
       <FilaMesa v={v} miembros={miembros} />
     </div>
   );
