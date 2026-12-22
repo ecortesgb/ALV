@@ -55,6 +55,9 @@
 .D .nv-tv.nm-tv.al-tv { --oro: #ffb347; background: radial-gradient(75% 65% at 50% 55%, rgba(255, 140, 40, .15), transparent 55%), linear-gradient(180deg, #0b1230, #060a1c); }
 .D .nv-tv.nm-tv.al-tv.dia { background: radial-gradient(75% 65% at 50% 55%, rgba(255, 220, 120, .2), transparent 55%), linear-gradient(180deg, #3b6fa8, #1c3a5e); }
 .D .al-tv .nm-tv-vistos { z-index: 3; }
+/* La fogata solo entre el letrero de arriba y la barra de puntos (a pantalla completa el letrero tapaba a los del fondo); con 9+ no hay barra. */
+.D .al-tv .nm-mesa.al-escena.tv { inset: 35vh 0 3vh; }
+.D.a-tv:has(.a-tv-pie) .al-tv .nm-mesa.al-escena.tv { bottom: 14vh; }
 /* Votos del día arriba de la barra de puntos de la TV (abajo la tapaba); con 9+ no hay barra. */
 .D.a-tv:has(.a-tv-pie) .al-tv .al-tablero { bottom: calc(15vh + .4em); }
 /* Cada voto con su ancho para que los nombres no se peguen (con 9+ manda la rejilla de abajo). */
