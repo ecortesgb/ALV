@@ -66,7 +66,7 @@ export function ArosTienda() {
   );
 }
 
-/** «Tu aro» del Perfil: el de tu rango o una saga tuya. Sin sagas compradas, un enlace a la tienda. */
+/** «Tu aro» del Perfil (grupo completo con su título): el de tu rango o una saga tuya. Sin la 072 o mientras carga, nada. */
 export function ElegirAro({ alTienda }: { alTienda: () => void }) {
   const s = useSesion();
   const r = useRecursos();
@@ -87,7 +87,8 @@ export function ElegirAro({ alTienda }: { alTienda: () => void }) {
     setE({ ...e, elegido: a });
   };
   return (
-    <div className="ar-elegir" style={{ "--ea-n": opciones.length } as CSSProperties}>
+    <div className="pf-col-grupo ar-elegir" style={{ "--ea-n": opciones.length } as CSSProperties}>
+      <h3>Tu aro <small>El marco de tu medallón</small></h3>
       <div className="ar-opciones" role="radiogroup" aria-label="Tu aro">
         {opciones.map(a => (
           <button key={a ?? "rango"} type="button" role="radio" aria-checked={a === elegido} disabled={ocupado} aria-label={a ? `Aro ${NOMBRE_SAGA[a]}` : "Aro según tu nivel"}

@@ -9,6 +9,15 @@
 --     accesorio, si la rareza que tocó es épica, la mitad de las veces sale un aro de saga que no tengas. Si el cuerpo vivo
 --     cambió, la migración se detiene sin tocar nada.
 
+-- 0) Antes de crear nada: las dos funciones que se rehacen deben ser las esperadas (se repite al rehacerlas, en 4).
+do $guarda$
+begin
+  if md5(pg_get_functiondef('public.nivel_por_xp(integer)'::regprocedure)) <> '8c2987639548ee10d39a08343a5d73ad' then
+    raise exception '072: nivel_por_xp no es la 001'; end if;
+  if md5(pg_get_functiondef('public.abrir_sobre_alv(text,integer,uuid)'::regprocedure)) <> 'c0531a36ee6810c342c3d146bc095d4f' then
+    raise exception '072: abrir_sobre_alv no es la 058'; end if;
+end $guarda$;
+
 -- 1) Catálogo y compras
 create table privado.aros_tienda (
   id     text primary key check (id ~ '^saga-[a-z]+$'),

@@ -336,7 +336,8 @@
 
 /* Celular (16 dic): con 5 o más jugadores las tarjetas se encimaban. Jugadores en una sola fila y casillas más bajas,
    para que la tarjeta del juego (y «Revisar mazo») conserve su lugar. */
-.D.az.cfg-pagina:not(.wide) .rz-gente { --rz-b: min(46px, 9.6vw); padding: 8px 10px; row-gap: 6px; }
+.D.az.cfg-pagina:not(.wide) .rz-gente { --rz-b: min(46px, 9.6vw); --rz-x: 1; padding: 8px 10px; row-gap: 6px; }
+.D.az.cfg-pagina:not(.wide) .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: min(40px, 8.4vw); }
 .D.az.cfg-pagina:not(.wide) .rz-burbujas { flex-wrap: nowrap; justify-content: space-evenly; gap: 3px; min-width: 0; }
 .D.az.cfg-pagina:not(.wide) .rz-nom { max-width: var(--rz-b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; }
 .D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla { padding: 6px 8px; row-gap: 2px; }

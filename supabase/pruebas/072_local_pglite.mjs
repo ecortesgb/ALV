@@ -73,10 +73,10 @@ insert into public.movimientos_monedas (jugador, cantidad, motivo) values ('${A}
 
 if (!SIN) {
   let mig = readFileSync(join(MIG, "072_aros_nivel.sql"), "utf8");
-  const md5s = [...mig.matchAll(/md5\(d\) <> '([0-9a-f]{32})'/g)].map(m => m[1]);
-  cierto(md5s.length === 2, "la 072 no trae las dos guardas de md5");
+  const md5s = [...new Set([...mig.matchAll(/<> '([0-9a-f]{32})'/g)].map(m => m[1]))];
+  cierto(md5s.length === 2, "la 072 no trae las guardas de md5 de las dos funciones");
   const vivo = async f => (await uno(`select md5(pg_get_functiondef('${f}'::regprocedure)) m`)).m;
-  mig = mig.replace(md5s[0], await vivo("public.nivel_por_xp(integer)")).replace(md5s[1], await vivo("public.abrir_sobre_alv(text,integer,uuid)"));
+  mig = mig.split(md5s[0]).join(await vivo("public.nivel_por_xp(integer)")).split(md5s[1]).join(await vivo("public.abrir_sobre_alv(text,integer,uuid)"));
   await db.exec(mig);
 }
 
@@ -147,6 +147,15 @@ await prueba("los sobres dan aros como carta épica sin repetir hasta tener los 
   igual(vistos.length, 6, "aros");
   const r = (await uno(`select public.abrir_sobre_alv('prueba', 1, '${pedido(999)}') r`)).r;
   cierto(!r.cartas.some(c => c.tipo === "aro"), "salió un aro con los 6 ya tuyos");
+});
+await prueba("con otra versión de la función, se detiene antes de crear nada", async () => {
+  const db2 = new PGlite();
+  await db2.exec(`create role anon; create role authenticated; create schema auth; create schema privado;
+    create table public.perfiles (id uuid primary key);
+    create function public.nivel_por_xp(p_xp int) returns int language sql as $$ select 1 $$;
+    create function public.abrir_sobre_alv(p_sobre text, p_precio int, p_pedido uuid) returns jsonb language sql as $$ select '{}'::jsonb $$;`);
+  await falla(() => db2.exec(readFileSync(join(MIG, "072_aros_nivel.sql"), "utf8")), "072: nivel_por_xp no es la 001");
+  igual((await db2.query(`select to_regclass('privado.aros_tienda') t`)).rows[0].t, null);
 });
 console.log(`${ok} bien, ${mal} mal`);
 process.exit(mal ? 1 : 0);

@@ -117,10 +117,7 @@ export function Perfil() {
                   {caps.slots.map((c, i) => <Favorito key={i} i={i} c={c} uid={s.uid} activa={caps.activa === i} />)}
                 </div>
               </div>
-              <div className="pf-col-grupo">
-                <h3>Tu aro <small>El marco de tu medallón</small></h3>
-                <ElegirAro alTienda={() => { try { sessionStorage.setItem(CLAVE_PESTANA_TIENDA, "aros"); } catch { /* nada */ } ir("tienda"); }} />
-              </div>
+              <ElegirAro alTienda={() => { try { sessionStorage.setItem(CLAVE_PESTANA_TIENDA, "aros"); } catch { /* nada */ } ir("tienda"); }} />
               <div className="pf-col-grupo">
                 <h3>Logros destacados <small>Tus primeros 3 logros</small></h3>
                 <div className="pf-logros">

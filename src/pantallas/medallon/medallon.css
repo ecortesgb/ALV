@@ -52,3 +52,8 @@
   50% { filter: drop-shadow(0 0 7px rgba(255, 226, 140, 1)) brightness(1.2); } }
 @keyframes mdn-late { 0%, 100% { opacity: .75; transform: scale(1); } 50% { opacity: 1; transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .mdn, .mdn * { animation: none !important; } }
+
+/* Cajas que ya tenían el medallón viejo: el nuevo (más grande por el aro) va centrado y sobresale parejo. */
+.D .azc-medallon.azn, .D .fj-cab.fj-nuevo { overflow: visible; }
+.D .azc-medallon.azn > .mdn, .D .fj-cab.fj-nuevo > .mdn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.D .fj.yo .fj-cab.fj-nuevo { box-shadow: none; }
