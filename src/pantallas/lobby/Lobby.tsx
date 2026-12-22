@@ -231,12 +231,12 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
           <section className="lb-escenario" style={{ "--lugares": lugaresVisibles(miembros.length, local || agregaEnLinea, pag) } as CSSProperties}
             onTouchStart={e => { toqueX.current = e.touches[0]?.clientX ?? null; }}
             onTouchEnd={e => { const x0 = toqueX.current, x1 = e.changedTouches[0]?.clientX; toqueX.current = null; if (x0 === null || x1 === undefined || Math.abs(x1 - x0) < 70) return; setPag(Math.min(paginasLobby(miembros.length, local || agregaEnLinea) - 1, Math.max(0, pag + (x1 < x0 ? 1 : -1)))); }}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={pag} />
+            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={pag} sala={sala.id} />
             <PuntosPagina paginas={paginasLobby(miembros.length, local || agregaEnLinea)} pagina={pag} alCambiar={setPag} />
           </section>
         ) : (
           <Carrusel lugares={lugaresTotal(miembros.length, local || agregaEnLinea)} ids={miembros.map(m => m.id)} yo={yo}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={null} />
+            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" pagina={null} sala={sala.id} />
           </Carrusel>
         )}
       </div>

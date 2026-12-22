@@ -1,7 +1,7 @@
 // Lobby con pedestales (referencia: LEGO Party, ALV_REFERENCIA_LEGO_PARTY.md §1 y §2).
 // La usan el celular (Sala.tsx) y la Pantalla (roles/pantalla/Pantalla.tsx). Solo lee lo público de la sala:
 // nombre, figura, anfitrión, «listo» y el último gesto de cada miembro. El color de cada quien sale del orden de entrada.
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useFondosTema } from "../app/temas";
 import { GESTOS, type Gesto, type Miembro } from "../servicios/enlace";
 import { claveArchivo, colorDe, colorJugador, coloresLibres, varsColor } from "../app/colorJugador";
@@ -11,6 +11,7 @@ import { NombreJugador, urlArte } from "./comun";
 import { carpetaLobby, LOBBY_NUEVO, VARIANTE_LOBBY } from "./lobby/version";
 import type { Contexto } from "../app/perfiles";
 import { CUPO_LOBBY, paginaLobby } from "../app/cupo";
+import { llegadasNuevas } from "../app/presentacion";
 
 /** Cupo del lobby: 16 (también lo valida el servidor en `unirse_evento`). Vive en `app/cupo.ts`. */
 export { CUPO_LOBBY };
@@ -123,15 +124,28 @@ const piezasCabina = (k: string | null) => VARIANTE_LOBBY === "2" || VARIANTE_LO
 } : {};
 const arteLobby = (n: string) => `${import.meta.env.BASE_URL}arte/lobby/${n}.webp`;
 
-export function Pedestales({ miembros, yo, className = "", fiesta, vida, pagina = 0 }: { miembros: readonly Miembro[]; yo?: string; className?: string; fiesta?: Fiesta;
+// Una cuenta por lista de jugadores (el lobby ancho y el carrusel, y el doble cálculo de React en desarrollo, leen lo mismo).
+const llegadasVistas = new Map<string, Set<string>>();
+function llegadasDe(sala: string | undefined, ids: readonly string[], clave: string): Set<string> {
+  if (!sala) return new Set();
+  const k = sala + "#" + clave;
+  let r = llegadasVistas.get(k);
+  if (!r) { r = llegadasNuevas(sala, ids); llegadasVistas.set(k, r); if (llegadasVistas.size > 64) llegadasVistas.delete(llegadasVistas.keys().next().value!); }
+  return r;
+}
+
+export function Pedestales({ miembros, yo, className = "", fiesta, vida, pagina = 0, sala }: { miembros: readonly Miembro[]; yo?: string; className?: string; fiesta?: Fiesta;
+  /** Id de la sala: quien llega mientras el lobby está abierto se arma pieza por pieza (al recargar o cambiar de página, no). */ sala?: string;
   /** Página del lobby (de 9 a 16 jugadores se ven 8 a la vez); con 8 o menos no cambia nada; `null` = todos los lugares (carrusel del celular). */ pagina?: number | null;
   /** Vida automática (perfiles.ts): «lobby» en los celulares, «tv» en la pantalla (solo reproduce). */ vida?: Contexto }) {
   const total = lugaresSala(miembros.length, !!fiesta?.libre);
   const { desde, lugares } = pagina === null ? { desde: 0, lugares: total } : paginaLobby(total, pagina);
   const momentos = useMomentos(miembros);
   const ids = miembros.map(m => m.id);
+  const clave = ids.join("|");
+  const llegan = useMemo(() => llegadasDe(sala, ids, clave), [sala, clave]); // eslint-disable-line react-hooks/exhaustive-deps
   const colorEn = (i: number) => (miembros[i] ? colorDe(miembros[i]!.id, ids) : null) ?? colorJugador(i);
-  const figuras: EnEscena[] = miembros.map((m, i) => ({ m, i })).filter(x => x.i >= desde && x.i < desde + lugares).map(({ m, i }) => ({ ...enEscena(m.id, m.figura), color: colorEn(i).base, columna: i - desde }));
+  const figuras: EnEscena[] = miembros.map((m, i) => ({ m, i })).filter(x => x.i >= desde && x.i < desde + lugares).map(({ m, i }) => ({ ...enEscena(m.id, m.figura), color: colorEn(i).base, columna: i - desde, ...(llegan.has(m.id) ? { arma: true } : {}) }));
   // Pared de cada cabina con el fondo del tema de su personaje (temas.ts); sin tema, la pared de color de siempre.
   const temas = useFondosTema(miembros.map(m => m.figura), "c");
   const pared = (i: number): Record<string, string> => { const css = temas[i]?.css; return css ? { "--pj-pared": css, "--pj-forma": "none" } : {}; };

@@ -243,7 +243,9 @@ export interface EnEscena { id: string; figura?: FiguraV2 | null; semilla?: numb
   /** Solo modo «sala»: color del pedestal ("#rrggbb") y lugar (columna 0…). */
   color?: string; columna?: number;
   /** Solo modo «ciudad» (ALV Tablero): casilla donde está parada. */
-  casilla?: number }
+  casilla?: number;
+  /** Solo modo «sala»: acaba de llegar; la escena la arma pieza por pieza al crearla (presentacion.ts, llegadasNuevas). */
+  arma?: boolean }
 /** Casilla del mapa de la ciudad, como la dibuja la escena (ALV Tablero). */
 export interface CasillaEscena { id: number; tipo: string; pos: [number, number]; sig: number[] }
 

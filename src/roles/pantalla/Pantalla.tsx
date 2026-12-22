@@ -191,7 +191,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
             <span className="lb-red"><Conexion red={s.red} /></span>
           </header>
           <section className="lb-escenario" style={{ "--lugares": lugaresVisibles(ordenados.length, false, pagTv) } as React.CSSProperties}>
-            <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" pagina={pagTv} />
+            <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" pagina={pagTv} sala={s.sala?.id} />
             <PuntosPagina paginas={paginas} pagina={pagTv} />
           </section>
         </div></div>
@@ -215,7 +215,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     <main className="a-tv-main a-tv-lobby">
       {final ? <Posiciones v={final} miembros={s.miembros} grande /> : (
         <div className="a-tv-elenco">
-          <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" pagina={pagTv} />
+          <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" pagina={pagTv} sala={s.sala?.id} />
           <PuntosPagina paginas={paginas} pagina={pagTv} />
           {!s.miembros.length && <span className="dsp ol a-tv-t2">Abre ALV y toca «¡Jugar!» para entrar</span>}
         </div>
