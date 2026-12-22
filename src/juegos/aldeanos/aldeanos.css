@@ -59,7 +59,7 @@
 .D .al-tv .nm-mesa.al-escena.tv { inset: 35vh 0 3vh; }
 .D.a-tv:has(.a-tv-pie) .al-tv .nm-mesa.al-escena.tv { bottom: 14vh; }
 /* Con la fila de votos (o la de «ya vio su papel») abajo, la fogata se sube y termina arriba de ella: antes la fila tapaba a los de enfrente. */
-.D .al-tv:has(> .nm-tv-vistos) .nm-mesa.al-escena.tv { bottom: 8.8em; }
+.D .al-tv:has(> .nm-tv-vistos) .nm-mesa.al-escena.tv { bottom: 9.8em; }
 .D.a-tv:has(.a-tv-pie) .al-tv:has(> .nm-tv-vistos) .nm-mesa.al-escena.tv { bottom: calc(15vh + 7.3em); }
 /* Votos del día arriba de la barra de puntos de la TV (abajo la tapaba); con 9+ no hay barra. */
 .D.a-tv:has(.a-tv-pie) .al-tv .al-tablero { bottom: calc(15vh + .4em); }
@@ -108,7 +108,10 @@
 .D .nv-pag .nv-castigos:has(li:nth-child(9)) small { line-height: 1.15; }
 /* TV con 9 a 16: la lista de la fogata en dos filas de 8 (sin la barra de puntos, que Pantalla.tsx quita en ese caso). */
 .D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); justify-items: center; font-size: .7em; gap: .3em .5em; }
-.D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) > li { min-width: 0; max-width: 100%; overflow: hidden; text-align: center; }
+.D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) > li { justify-self: stretch; display: grid; justify-items: center; min-width: 0; max-width: 100%; overflow: hidden; text-align: center; }
+/* Cada voto ocupa su columna (antes medía lo que la bolita y cortaba el nombre: «PRUEBA :»); el nombre llega al ancho de la columna. */
+.D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) .ide-b-nom { max-width: calc(100cqw - .2em); }
+.D .al-tv .nv-vistos-tv:has(> li:nth-child(9)) > li { container-type: inline-size; }
 
 @media (prefers-reduced-motion: reduce) { .D .al-panel, .D .al-anuncio-luna { animation: none; } }
 
