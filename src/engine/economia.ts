@@ -27,9 +27,12 @@ export const MAX_CARTAS_EN_MANO = 3;
 /** XP que cuesta subir del nivel n al siguiente. */
 export const costoNivel = (n: number) => 100 + 20 * (n - 1);
 
+/** Nivel máximo por ahora (Elías, 22 dic 2026: «hasta nivel 100 que sería el máximo de momento»). La XP se sigue sumando. */
+export const NIVEL_MAX = 100;
+
 export function nivelPorXp(xpAcumulada: number): number {
   let nivel = 1, resto = xpAcumulada;
-  while (resto >= costoNivel(nivel)) { resto -= costoNivel(nivel); nivel++; }
+  while (nivel < NIVEL_MAX && resto >= costoNivel(nivel)) { resto -= costoNivel(nivel); nivel++; }
   return nivel;
 }
 

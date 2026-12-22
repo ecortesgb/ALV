@@ -328,3 +328,13 @@ describe("Mecánicas del paso 3", () => {
   });
 });
 
+
+describe("nivel máximo 100 (círculos de los personajes)", () => {
+  it("el nivel no pasa de 100 aunque siga sumando XP", async () => {
+    const { nivelPorXp, NIVEL_MAX } = await import("./economia");
+    expect(NIVEL_MAX).toBe(100);
+    expect(nivelPorXp(106_919)).toBe(99);
+    expect(nivelPorXp(106_920)).toBe(100);
+    expect(nivelPorXp(10_000_000)).toBe(100);
+  });
+});
