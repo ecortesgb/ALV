@@ -245,6 +245,61 @@ export const RISA: Record<string, JuegoRisa> = {
     castigo: { contacto: true, exterior: "Quien se rió recibe un globo con agua en la espalda", interior: `Quien se rió cuenta un chiste propio; si nadie se ríe, ${BEBE.slice(2)}` },
     material: ["Globos con agua (exterior)"],
   },
+  // Navidad en familia (22 dic 2026): aptos para niños. Sin trago ni contacto en el castigo; solo salen en temporada.
+  "mimica-navidad": {
+    etiqueta: "Actúa", muestra: "tapada", turno: { rol: "Actúa" }, segundos: 60,
+    pasos: [
+      "Al que le toca ve en su celular lo que tiene que actuar: una película, un personaje o una tradición de Navidad.",
+      "Lo actúa sin hablar y sin hacer sonidos. Los demás gritan qué es.",
+      "Si lo adivinan antes de que acabe el tiempo, ganan los dos.",
+    ],
+    puntos: ["+1 a quien actúa si lo adivinan", "+1 a quien lo adivinó"],
+    castigo: { exterior: "Si nadie lo adivinó, canta un pedazo de villancico", interior: "Si nadie lo adivinó, canta un pedazo de villancico" },
+    material: [],
+  },
+  tararea: {
+    etiqueta: "Villancico", muestra: "tapada", turno: { rol: "Tararea" }, segundos: 45,
+    pasos: [
+      "Al que le toca ve en su celular el nombre de una canción de Navidad.",
+      "La tararea («na na na», «mmm») sin decir ni una palabra de la letra. Los demás adivinan cuál es.",
+    ],
+    puntos: ["+1 a quien tararea si la adivinan", "+1 a quien la adivinó"],
+    castigo: { exterior: "Si nadie la adivinó, baila como reno 10 segundos", interior: "Si nadie la adivinó, baila como reno 10 segundos" },
+    material: [],
+  },
+  congelados: {
+    etiqueta: "Pose", muestra: "publica", segundos: 30,
+    pasos: [
+      "Pon música navideña. Todos bailan mientras suena.",
+      "El anfitrión para la música: todos se congelan en la pose que sale en la pantalla.",
+      "Quien se mueva o se ría sale de esa ronda. Vuelve la música y sale otra pose.",
+    ],
+    puntos: ["+1 a quien aguanta toda la ronda congelado", "+1 extra a la mejor pose (la elige el anfitrión)"],
+    castigo: { exterior: "El primero en moverse dice «jo, jo, jo» con voz de Santa", interior: "El primero en moverse dice «jo, jo, jo» con voz de Santa" },
+    material: ["Música navideña"],
+  },
+  "momia-navidena": {
+    etiqueta: "Reto", muestra: "publica", segundos: 90,
+    pasos: [
+      "Hagan equipos. Cada equipo elige a alguien que SE OFREZCA a ser la momia (nadie va a la fuerza).",
+      "Al empezar el tiempo, su equipo lo envuelve en papel de baño como dice la pantalla: sobre la ropa y nunca en la cara.",
+      "Al acabarse el tiempo, todos sueltan el papel. Los demás votan cuál quedó mejor.",
+    ],
+    puntos: ["+2 al equipo con la momia más votada", "+1 al equipo que no rompió el papel"],
+    castigo: { exterior: "El equipo que perdió recoge todo el papel", interior: "El equipo que perdió recoge todo el papel" },
+    material: ["Un rollo de papel de baño por equipo"],
+  },
+  "galleta-frente": {
+    etiqueta: "Reto", muestra: "publica", segundos: 60,
+    pasos: [
+      "Cada quien se pone una galleta (o un malvavisco) en la frente, con la cabeza hacia atrás.",
+      "Sin usar las manos, solo moviendo la cara, la tiene que llevar hasta la boca, como dice la pantalla.",
+      "Si se cae, la vuelve a poner en la frente y sigue.",
+    ],
+    puntos: ["+2 al primero que se la come", "+1 a todos los que lo logran antes de que acabe el tiempo"],
+    castigo: { exterior: "El último hace una cara chistosa para la foto", interior: "El último hace una cara chistosa para la foto" },
+    material: ["Galletas o malvaviscos (uno por persona y unos de repuesto)"],
+  },
 };
 
 export const IDS_RISA = Object.keys(RISA);
