@@ -1,6 +1,9 @@
 // ALV 2.0: una sola app. La entrada decide por la sesión; después manda la ruta.
 // El papel del aparato lo da la ruta: #/tv/código es la Pantalla, #/sala/código un celular.
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { figuraActiva, useCapsulas } from "./figura3d";
+import { cuentaActiva } from "../servicios/cliente";
+import { esNickPerfil, recordarPerfil } from "../servicios/perfiles";
 import { Acceso, Carga, CompletarRegistro, Inicio, SoloMayores } from "../pantallas/Acceso";
 import { Recompensas } from "../pantallas/Recompensas";
 import { AvisoLogro } from "../pantallas/AvisoLogro";
@@ -35,7 +38,14 @@ const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "ti
 
 export function App() {
   const { ruta, arg } = useRuta();
-  const { fase, invitado, uid } = useSesion();
+  const { fase, invitado, uid, nombre } = useSesion();
+  // Perfil rápido (074): el aparato recuerda su nombre y su personaje al día para el «¿Quién va a jugar?».
+  const caps = useCapsulas(uid || "nadie");
+  const miFigura = figuraActiva(caps);
+  useEffect(() => {
+    const nick = cuentaActiva();
+    if (fase === "dentro" && esNickPerfil(nick) && nombre) recordarPerfil({ slug: nick!.slice(7), nombre, figura: miFigura });
+  }, [fase, nombre, miFigura]);
   // Con sesión, la figura del HUB empieza a bajar desde la pantalla de inicio (no en la TV: ahí no hay HUB).
   useEffect(() => { if (fase === "dentro" && ruta !== "tv") precargarHub(uid); }, [fase, uid, ruta]);
   useEffect(() => { void refrescarSesion(); }, []);

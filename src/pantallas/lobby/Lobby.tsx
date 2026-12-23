@@ -14,6 +14,7 @@ import { esFiesta } from "../../servicios/fiesta";
 import { hayNube } from "../../servicios/cliente";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { BotonCast } from "./Cast";
+import { BotonInvitar } from "./QrUnirse";
 import { ConfigEnVivo, useConfigEnVivo } from "../ConfigEnVivo";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
 import type { Publico } from "../../juegos/general/texto";
@@ -215,6 +216,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
           {fiesta && <Confeti />}
           <span className="lb-red">{red === "vivo" ? "" : red === "respaldo" ? "Reconectando…" : "Conectando…"}</span>
           {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
+          {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
           {!local && <button type="button" className="lb-aparato" title="Todos juegan en este aparato y cada cuenta gana sus puntos"
             onClick={() => { const m = miembros.find(x => x.id === yo); jugarEnEsteAparato({ id: yo, nombre: m?.nombre ?? "Jugador", figura: m?.figura ?? null }); }}>Jugar en este aparato</button>}
         </header>

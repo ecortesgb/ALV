@@ -14,7 +14,7 @@ import "./cast.css";
 export const enlacePantalla = (codigo: string) => `${location.origin}${import.meta.env.BASE_URL}#/tv/${codigo}`;
 
 /** Código QR dibujado con elementos SVG (sin insertar HTML). */
-export function Qr({ texto }: { texto: string }) {
+export function Qr({ texto, etiqueta = "Código QR para abrir la pantalla" }: { texto: string; etiqueta?: string }) {
   const celdas = useMemo(() => {
     const q = qrcode(0, "M"); q.addData(texto); q.make();
     const n = q.getModuleCount(), r: [number, number][] = [];
@@ -22,7 +22,7 @@ export function Qr({ texto }: { texto: string }) {
     return { n, r };
   }, [texto]);
   return (
-    <svg className="cs-qr" viewBox={`-2 -2 ${celdas.n + 4} ${celdas.n + 4}`} role="img" aria-label="Código QR para abrir la pantalla">
+    <svg className="cs-qr" viewBox={`-2 -2 ${celdas.n + 4} ${celdas.n + 4}`} role="img" aria-label={etiqueta}>
       <rect x="-2" y="-2" width={celdas.n + 4} height={celdas.n + 4} fill="#fff" />
       {celdas.r.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill="#0a1030" />)}
     </svg>

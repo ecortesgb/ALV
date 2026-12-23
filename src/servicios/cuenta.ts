@@ -37,7 +37,7 @@ export async function registrar(nick: string, pass: string): Promise<string | nu
  * Nombres reservados: «inv_…» (invitados de prueba) y «usuario» + número (cuentas que crea ALV, 053 y 057).
  * No se pueden registrar ni poner a mano.
  */
-export const esNickInvitado = (n: string) => /^(inv_|usuario[0-9]+$)/.test(n.trim().toLowerCase());
+export const esNickInvitado = (n: string) => /^(inv_|perfil_|usuario[0-9]+$)/.test(n.trim().toLowerCase()); // reservados: invitados, perfiles rápidos (074) y UsuarioN
 const azar = (n: number) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 
 /**
@@ -231,7 +231,7 @@ export async function cambiarClaveConActual(actual: string, nueva: string): Prom
 export async function cambiarUsuario(nuevo: string, clave: string): Promise<string | null> {
   if (!cliente) return GENERICO;
   const nick = nuevo.trim().toLowerCase();
-  if (!nickValido(nick) || esNickInvitado(nick)) return "Usa de 3 a 20 letras, números o _. No puede empezar con inv_ ni ser usuario y un número.";
+  if (!nickValido(nick) || esNickInvitado(nick)) return "Usa de 3 a 20 letras, números o _. No puede empezar con inv_ ni perfil_ ni ser usuario y un número.";
   if (nick === cuentaActiva()) return "Ese ya es tu usuario.";
   if (!clave) return "Escribe tu contraseña actual.";
   try {

@@ -785,3 +785,20 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 .D .a-dialogo:not(.lbn-dlg) .a-fila > .k-red { border-color: rgba(255, 180, 170, .6); background: linear-gradient(180deg, #ff6b62, #c42a2f); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), 0 4px 0 #7a1218; }
 .D .a-dialogo:not(.lbn-dlg) .a-fila > button:active { transform: translateY(2px); }
 .D .a-dialogo:not(.lbn-dlg) .a-fila > button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* ¿Quién va a jugar? (perfiles rápidos, 22 dic): cuadrícula como Netflix sobre el fondo de acceso. */
+.D .qj { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(560px, 100%); margin: 0 auto; }
+.D .qj-titulo { margin: 0; color: #fff; font-size: clamp(26px, 6.5vw, 40px); text-align: center; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+.D .qj-perfiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(96px, 27vw, 132px), 1fr)); gap: 14px 10px; width: 100%; justify-items: center; }
+.D .qj-perfiles > li { position: relative; display: flex; justify-content: center; }
+.D .qj-perfil { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 6px; background: none; border: 0; border-radius: 18px; color: #fff; cursor: pointer; transition: transform .15s; }
+.D .qj-perfil:not(:disabled):hover, .D .qj-perfil:focus-visible { transform: scale(1.06); }
+.D .qj-perfil:disabled { opacity: .5; cursor: default; }
+.D .qj-nombre { font-size: 15px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.D .qj-mas .qj-cruz { display: grid; place-items: center; width: clamp(84px, 24vw, 120px); aspect-ratio: 1; border-radius: 50%; border: 3px dashed rgba(255, 255, 255, .7); font-size: 48px; line-height: 1; color: #fff; background: rgba(255, 255, 255, .08); }
+.D .qj-quitar { position: absolute; top: 0; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; background: #d6304b; color: #fff; font-size: 18px; cursor: pointer; }
+.D .qj-pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.D .qj-pie .a-plano { color: rgba(255, 255, 255, .85); }
+.D .qj .a-error { margin: 0; }
+.D .qj-tu { align-items: center; text-align: center; }
+.D .qj-nombre-grande { margin: 0; font-size: clamp(24px, 6vw, 32px); color: #26407f; text-align: center; overflow-wrap: anywhere; }

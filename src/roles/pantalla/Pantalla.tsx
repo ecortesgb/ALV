@@ -20,6 +20,7 @@ import { Conexion, useDespierta, usePantalla, useQuedan, useVencida } from "../.
 import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
+import { QrUnirse } from "../../pantallas/lobby/QrUnirse";
 import { FondoCuarto, FondoMesa } from "../../pantallas/lobby/Cuarto";
 import { FondoEscenario } from "../../pantallas/Fondos";
 import { escucharSalirPantalla, latidosEnSala } from "../../servicios/difusion";
@@ -169,7 +170,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
         <div className="a-tv-respaldo" aria-label="Controles de respaldo">
           <button type="button" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
-          {v.tablero ? null : v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
+          {v.tablero || v.navidad ? null : v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
             : ultimaOportunidad(v) ? <button type="button" onClick={() => void control(pid, "saltar")}>No contestó</button>
             : <button type="button" onClick={() => void control(pid, "siguiente")}>{ultima ? "Resultados" : "Siguiente"}</button>}
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>
@@ -190,7 +191,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
             <div className={"lb-banner" + (pr.todos ? " todos" : "") + (fiesta ? " mov-celebra" : "")} role="status" aria-live="polite">
               <NumeroLetrero valor={s.miembros.length} conocido={s.miembros.length > 0}>{s.miembros.length}/{CUPO_LOBBY}</NumeroLetrero>
               <span className="lb-banner-t">{pr.todos ? "¡Todos listos!" : `${pr.listos} listo${pr.listos === 1 ? "" : "s"}`}</span>
-              <small className="lb-banner-s">{pr.todos ? "El administrador arma la partida" : "Abre ALV en tu celular y toca «¡Jugar!»"}</small>
+              <small className="lb-banner-s">{pr.todos ? "El administrador arma la partida" : esLocal(s.sala?.id) ? "Abre ALV en tu celular y toca «¡Jugar!»" : "Escanea el QR con tu celular para unirte"}</small>
             </div>
             {fiesta && <Confeti />}
             <span className="lb-red"><Conexion red={s.red} /></span>
@@ -200,6 +201,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
           </section>
         </div></div>
         {vivoTv && <div className="cv-tv"><ConfigEnVivo e={vivoTv} grande /></div>}
+        {/* QR para unirse (solo en línea y con lugar): el celular entra con su nombre y elige su personaje. */}
+        {!vivoTv && s.sala && !esLocal(s.sala.id) && s.miembros.length < CUPO_LOBBY && <QrUnirse codigo={s.sala.codigo} />}
         <button type="button" className="cs-boton on tv-dejar" onClick={dejar} aria-label="Dejar de proyectar"><span aria-hidden="true">✕</span> Dejar de proyectar</button>
         <AvisoLogro tv={s.sala?.id ?? ""} />
       </RaizDS>

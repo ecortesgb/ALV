@@ -14,6 +14,10 @@ import { LogoALV } from "./Logo";
 import { edadDe, fechaDeTexto, formatoFecha } from "../app/fecha";
 import { RuedaFecha } from "./RuedaFecha";
 import { CREDITOS, SECCIONES_TERMINOS, TERMINOS_ACTUALIZADOS } from "../content/terminos";
+import { crearPerfil, entrarPerfil, leerGuardados, miNombrePerfil, nombreLimpio, olvidarPerfil, recordarPerfil, slugPerfil, type PerfilGuardado } from "../servicios/perfiles";
+import { figuraActiva } from "../app/figura3d";
+import type { FiguraV2 } from "../content/personaje";
+import { MedallonNivel } from "./medallon/MedallonNivel";
 
 export { edadDe, fechaDeTexto, formatoFecha };
 
@@ -309,11 +313,134 @@ function Recuperar({ volver }: { volver: () => void }) {
 }
 
 /** Entrar o crear cuenta. `alVolver`: regresa a la pantalla de inicio (si se llegó desde ahí). */
+/**
+ * Entrar solo con el nombre (Elías, 22 dic): como los perfiles de Netflix. El aparato recuerda los perfiles que entraron
+ * en él; se toca el tuyo y listo. Uno nuevo solo escribe su nombre (es su usuario y su llave) y elige su personaje. Si el
+ * nombre ya existe, se pregunta «¿Eres tú?» con su personaje antes de entrar. Perfiles en el servidor (074).
+ */
+function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?: () => void }) {
+  const [lista, setLista] = useState(() => leerGuardados());
+  const [paso, setPaso] = useState<"lista" | "nombre" | "eresTu" | "nuevo">(() => (leerGuardados().length ? "lista" : "nombre"));
+  const [nombre, setNombre] = useState(""), [mayor, setMayor] = useState(false), [editar, setEditar] = useState(false);
+  const [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState<string | null>(null);
+  const [tu, setTu] = useState<{ slug: string; nombre: string; figura: FiguraV2 | null } | null>(null);
+  const figuraNube = async () => { const n = await cargarCapsulasNube(); return n ? figuraActiva(n) : null; };
+  const listo = async (p: { slug: string; nombre: string; figura: FiguraV2 | null }) => {
+    recordarPerfil(p);
+    sonar("exito");
+    await irAPersonalizarSiNueva();
+    await refrescarSesion();
+  };
+  const elegir = async (p: PerfilGuardado) => {
+    if (ocupado) return;
+    setOcupado(p.slug); setError(null);
+    const r = await entrarPerfil(p.slug);
+    if (r === "ok") { await listo({ slug: p.slug, nombre: (await miNombrePerfil()) ?? p.nombre, figura: await figuraNube() }); return; }
+    setOcupado(null);
+    if (r === "no-existe") { olvidarPerfil(p.slug); setLista(leerGuardados()); setError(`El perfil «${p.nombre}» ya no existe. Créalo de nuevo con «Jugador nuevo».`); return; }
+    setError(r.error);
+  };
+  const buscar = async (e?: FormEvent) => {
+    e?.preventDefault();
+    if (ocupado) return;
+    const slug = slugPerfil(nombre);
+    if (!slug) { setError("Escribe tu nombre: de 2 a 16 letras o números."); return; }
+    setOcupado("buscar"); setError(null);
+    const r = await entrarPerfil(nombre);
+    if (r === "ok") { setTu({ slug, nombre: (await miNombrePerfil()) ?? nombreLimpio(nombre), figura: await figuraNube() }); setOcupado(null); setPaso("eresTu"); return; }
+    setOcupado(null);
+    if (r === "no-existe") { setPaso("nuevo"); return; }
+    setError(r.error);
+  };
+  const noSoyYo = async () => {
+    setOcupado("otro");
+    await salir();
+    setOcupado(null); setTu(null); setPaso("nombre");
+    setError("Ese nombre ya lo usa alguien más. Agrega tu apellido o un número (por ejemplo «Ana P» o «Ana 2»).");
+  };
+  const crear = async () => {
+    if (ocupado) return;
+    if (!mayor) { setError("Falta confirmar que eres mayor de 18."); return; }
+    setOcupado("crear"); setError(null);
+    const fallo = await crearPerfil(nombre);
+    if (fallo) { setOcupado(null); setError(fallo); return; }
+    await listo({ slug: slugPerfil(nombre) ?? "", nombre: nombreLimpio(nombre), figura: null });
+  };
+  const nuevo = () => { setNombre(""); setError(null); setPaso("nombre"); };
+
+  if (paso === "lista") return (
+    <MarcoAcceso alVolver={alVolver}>
+      <section className="qj" aria-labelledby="qj-t">
+        <h1 id="qj-t" className="qj-titulo dsp">¿Quién va a jugar?</h1>
+        <ul className="qj-perfiles">
+          {lista.map(p => (
+            <li key={p.slug}>
+              <button type="button" className="qj-perfil" onClick={() => void elegir(p)} disabled={!!ocupado && ocupado !== p.slug} aria-label={`Entrar como ${p.nombre}`}>
+                <MedallonNivel id={p.slug} figura={p.figura ?? null} tamano="clamp(84px, 24vw, 120px)" />
+                <span className="qj-nombre dsp">{ocupado === p.slug ? "Entrando…" : p.nombre}</span>
+              </button>
+              {editar && <button type="button" className="qj-quitar" onClick={() => { olvidarPerfil(p.slug); const l = leerGuardados(); setLista(l); if (!l.length) { setEditar(false); setPaso("nombre"); } }} aria-label={`Quitar a ${p.nombre} de este aparato`}>✕</button>}
+            </li>
+          ))}
+          <li><button type="button" className="qj-perfil qj-mas" onClick={nuevo} disabled={!!ocupado}><span className="qj-cruz" aria-hidden="true">+</span><span className="qj-nombre dsp">Jugador nuevo</span></button></li>
+        </ul>
+        {error && <p className="a-error" role="alert">{error}</p>}
+        <div className="qj-pie">
+          <button type="button" className="a-plano" onClick={() => setEditar(v => !v)}>{editar ? "Listo" : "Quitar perfiles de este aparato"}</button>
+          <button type="button" className="a-plano" onClick={alClasico}>Entrar con usuario y contraseña</button>
+        </div>
+      </section>
+    </MarcoAcceso>
+  );
+  if (paso === "eresTu" && tu) return (
+    <MarcoAcceso>
+      <Tarjeta pestanas={[{ id: "tu", texto: "¿Eres tú?" }]} activa="tu">
+        <div className="a-pila qj-tu">
+          <MedallonNivel id={tu.slug} figura={tu.figura} tamano="clamp(110px, 32vw, 150px)" />
+          <p className="qj-nombre-grande dsp">{tu.nombre}</p>
+          <p className="a-suave">Ya hay un jugador con este nombre. Si eres tú, entra; si no, usa otro nombre.</p>
+          <Boton color="amarillo" texto="¡Sí, soy yo!" icono="play" cargando={ocupado === "si"} onClick={() => { setOcupado("si"); void listo(tu); }} />
+          <button type="button" className="a-tarjeta-pie" onClick={() => void noSoyYo()} disabled={!!ocupado}>No, soy otra persona</button>
+        </div>
+      </Tarjeta>
+    </MarcoAcceso>
+  );
+  if (paso === "nuevo") return (
+    <MarcoAcceso alVolver={() => { setError(null); setPaso("nombre"); }}>
+      <Tarjeta pestanas={[{ id: "nuevo", texto: "Jugador nuevo" }]} activa="nuevo">
+        <div className="a-pila">
+          <p className="qj-nombre-grande dsp">{nombreLimpio(nombre)}</p>
+          <p className="a-suave">Tu nombre es tu llave: para volver a entrar desde otro celular solo escribe <b>{nombreLimpio(nombre)}</b>. Tus puntos, monedas y personaje se guardan.</p>
+          <label className="a-check"><input type="checkbox" checked={mayor} onChange={e => setMayor(e.target.checked)} /><span>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</span></label>
+          {error && <p className="a-error" role="alert">{error}</p>}
+          <Boton color="amarillo" texto="Crear y elegir personaje" icono="play" cargando={ocupado === "crear"} onClick={() => void crear()} />
+        </div>
+      </Tarjeta>
+    </MarcoAcceso>
+  );
+  return (
+    <MarcoAcceso alVolver={lista.length ? () => { setError(null); setPaso("lista"); } : alVolver}>
+      <Tarjeta pestanas={[{ id: "nombre", texto: "Entra a jugar" }]} activa="nombre">
+        <form onSubmit={e => void buscar(e)} className="a-pila">
+          <p className="a-suave">Escribe tu nombre. Si ya jugaste antes, usa el mismo y entras con todo lo tuyo.</p>
+          <CampoIcono etiqueta="Tu nombre" icono="usuario" value={nombre} maxLength={20} onChange={e => setNombre(e.target.value)} autoComplete="nickname" autoFocus required />
+          {error && <p className="a-error" role="alert">{error}</p>}
+          <Boton color="amarillo" texto="¡Entrar!" icono="play" cargando={ocupado === "buscar"} onClick={() => void buscar()} />
+          <button type="submit" hidden />
+          <button type="button" className="a-tarjeta-pie" onClick={alClasico}>Entrar con usuario y contraseña</button>
+        </form>
+      </Tarjeta>
+    </MarcoAcceso>
+  );
+}
+
 export function Acceso({ alVolver }: { alVolver?: () => void } = {}) {
   const [tab, setTab] = useState<"entrar" | "crear">("entrar");
   const [invitado, setInvitado] = useState(false), [terminos, setTerminos] = useState(false), [recuperar, setRecuperar] = useState(false);
   const [nick, setNick] = useState(""), [pass, setPass] = useState(""), [nac, setNac] = useState(""), [genero, setGenero] = useState<GeneroUI | "">("");
   const [acepto, setAcepto] = useState(false), [mayor, setMayor] = useState(false), [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false);
+  // Con servidor se entra primero solo con el nombre (perfiles); la entrada con contraseña queda a un toque.
+  const [clasico, setClasico] = useState(false);
 
   if (!hayNube) {
     return (
@@ -329,6 +456,7 @@ export function Acceso({ alVolver }: { alVolver?: () => void } = {}) {
     );
   }
 
+  if (!clasico && hayNube) return <QuienJuega alClasico={() => setClasico(true)} alVolver={alVolver} />;
   if (invitado) return <Invitado volver={() => setInvitado(false)} />;
   if (recuperar) return <Recuperar volver={() => setRecuperar(false)} />;
   // Los términos se ven encima del formulario: al volver sigue lo que ya se había llenado.
@@ -377,7 +505,8 @@ export function Acceso({ alVolver }: { alVolver?: () => void } = {}) {
           </button>
         </form>
       </Tarjeta>
-      <button type="button" className="a-plano" onClick={() => setInvitado(true)}>Entrar sin cuenta (te damos usuario y contraseña)</button>
+      {hayNube ? <button type="button" className="a-plano" onClick={() => setClasico(false)}>Entrar solo con tu nombre</button>
+        : <button type="button" className="a-plano" onClick={() => setInvitado(true)}>Entrar sin cuenta (te damos usuario y contraseña)</button>}
     </MarcoAcceso>
   );
 }
