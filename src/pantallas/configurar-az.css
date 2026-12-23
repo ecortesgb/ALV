@@ -379,3 +379,5 @@
 .D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-cambiar::after { font-size: 14px; }
 .D.az.cfg-pagina:not(.wide) .rz-panel { grid-template-rows: minmax(0, .66fr) minmax(0, 1.25fr); }
 .D.az.cfg-pagina:not(.wide) .rz-gente .rz-burbujas { margin-top: 12px; }
+/* Juego sin portada: su emoji grande en vez del ícono genérico (22 dic). */
+.D.az.cfg-pagina .cfg-sinarte-emo { font-size: clamp(40px, 9vh, 84px); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }

@@ -247,7 +247,7 @@ export const RISA: Record<string, JuegoRisa> = {
   },
   // Navidad en familia (22 dic 2026): aptos para niños. Sin trago ni contacto en el castigo; solo salen en temporada.
   "mimica-navidad": {
-    etiqueta: "Actúa", muestra: "tapada", turno: { rol: "Actúa" }, segundos: 60,
+    etiqueta: "Mímica", muestra: "tapada", turno: { rol: "Actúa" }, segundos: 60,
     pasos: [
       "Al que le toca ve en su celular lo que tiene que actuar: una película, un personaje o una tradición de Navidad.",
       "Lo actúa sin hablar y sin hacer sonidos. Los demás gritan qué es.",

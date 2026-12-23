@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { tarjetasCarga, type GrupoTarjeta, type Tarjeta } from "../../content/comoJugar";
-import { ARTE_JUEGOS } from "../../content/arteJuegos";
+import { ARTE_JUEGOS, EMOJI_JUEGO } from "../../content/arteJuegos";
 import { colorDe } from "../../pantallas/Catalogo";
 import { SinArte, srcArte } from "../../pantallas/TarjetasConfig";
 import { nombreJuego, type Publico } from "./texto";
@@ -58,7 +58,7 @@ export function ComoJugar({ v, modo, alCerrar, menu, presentar, aviso }: { v: Pu
   const avisando = !!aviso && !presentada;
   const tarjetas = tarjetasCarga({ juegoId: v.juegoId, modalidad: v.modalidad, herramienta: v.verdadReto?.herramienta, temporizador: v.temporizador, escenario: v.escenario, nave: v.impostor?.nave });
   const arte = ARTE_JUEGOS[v.juegoId];
-  return <PantallaCarga nombre={nombreJuego(v.juegoId)} color={colorDe(v.juegoId)} tarjetas={tarjetas} arte={arte} modo={modo} menu={menu}
+  return <PantallaCarga nombre={nombreJuego(v.juegoId)} color={colorDe(v.juegoId)} tarjetas={tarjetas} arte={arte} emoji={EMOJI_JUEGO[v.juegoId]} modo={modo} menu={menu}
     alCerrar={() => { if (avisando) saltar(); alCerrar?.(); }}
     aviso={avisando ? <p className="cg-aviso" role="status"><span>Presentando a los concursantes…</span><button type="button" className="cg-saltar" onClick={saltar}>Saltar <span aria-hidden="true">▶▶</span></button></p> : undefined} />;
 }
@@ -71,7 +71,9 @@ export type TarjetaCarga = Tarjeta & { botones?: { src: string; nombre: string }
  * `arte`: ilustración de respaldo (dentro de public/arte/). `notaTv`: el texto de abajo en la TV.
  * `alVuelta`: se llama cuando ya pasaron todas las tarjetas una vez.
  */
-export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, menu, notaTv, alVuelta, aviso }: {
+export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCerrar, menu, notaTv, alVuelta, aviso }: {
+  /** Emoji del juego cuando no hay ilustración (en vez del ícono genérico). */
+  emoji?: string;
   nombre: string; color: string; tarjetas: TarjetaCarga[]; arte?: string; modo: "tv" | "celular"; alCerrar?: () => void; menu?: ReactNode;
   notaTv?: string; alVuelta?: () => void;
   /** Celular del anfitrión mientras la TV presenta: el aviso va arriba del pie y «¡Iniciar!» espera. */ aviso?: ReactNode;
@@ -137,7 +139,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, modo, alCerrar, m
           else if (Date.now() - t.t < 400) { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); tocar(e.clientX - r.left, r.width); }
         }}>
         <figure className="cg-ilus" key={`i${i}`}>
-          {src ? <img decoding="async" src={src} alt="" draggable={false} onError={() => setSinImagen(s => ({ ...s, [i]: true }))} /> : <SinArte />}
+          {src ? <img decoding="async" src={src} alt="" draggable={false} onError={() => setSinImagen(s => ({ ...s, [i]: true }))} /> : <SinArte emoji={emoji} />}
         </figure>
         <div className="cg-texto" key={`t${i}`}>
           <span className="cg-etq">{ETIQUETA[l.grupo]}</span>

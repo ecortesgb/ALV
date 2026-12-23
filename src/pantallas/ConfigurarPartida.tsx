@@ -8,7 +8,7 @@ import { guardarUltima, leerUltima } from "../app/ultimaPartida";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../content";
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
-import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS } from "../content/arteJuegos";
+import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS, EMOJI_JUEGO } from "../content/arteJuegos";
 import { INSTRUMENTOS, JUEGOS_FISICO, JUEGOS_NAVIDAD, MODALIDADES, MODALIDADES_JUEGO, admite } from "../content/configurar";
 import { OpcionesRegalos } from "../juegos/navidad/OpcionesRegalos";
 import { RISA, esRisa } from "../content/risa";
@@ -116,7 +116,9 @@ const esNavidadJ = (j?: DefinicionJuego) => j?.motor === "regalos" || j?.motor =
 const esRegalos = (j?: DefinicionJuego) => j?.motor === "regalos";
 const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esTablero(j) || esRegalos(j);
 /** Juegos que se juegan en su propio lugar (la nave, la aldea): sin escenario. El tablero sí lo usa para lo social. */
-const sinEscenario = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esNavidadJ(j);
+/** Físicos de Navidad en familia (mímica, tararea…): sin nivel ni escenario; su castigo es igual adentro y afuera. */
+const esNavidadFisico = (j?: DefinicionJuego) => !!j && JUEGOS_NAVIDAD.includes(j.id) && !esNavidadJ(j);
+const sinEscenario = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esNavidadJ(j) || esNavidadFisico(j);
 
 /** Una pareja sola en un juego hecho para parejas: juega sin rivales y no hay grupos que armar (Elías, 17 dic). */
 const parejaSola = (tipo: Modalidad, n: number, juego?: string) => tipo === "parejas" && n === 2 && !!juego && !!defJuego(juego)?.soloParejas;
@@ -157,7 +159,7 @@ export function ordenPasos(juego: string, conGrupos: boolean, social = true): Se
   const conHerramientas = !imp || JUEGOS_CON_TEMPORIZADOR.includes(juego);
   const conNivel = ejesDeJuego(juego).length > 0;
   return ["juego", ...(conModo ? ["tipo" as const] : []), ...(conGrupos ? ["grupos" as const] : []), ...(conHerramientas ? ["opciones" as const] : []),
-    ...(conNivel ? ["intensidad" as const] : []), ...(imp || defJuego(juego)?.motor === "trivia" || (defJuego(juego)?.motor === "verdadera" || defJuego(juego)?.motor === "mejor") ? [] : ["escenario" as const]), "resumen"];
+    ...(conNivel ? ["intensidad" as const] : []), ...(imp || defJuego(juego)?.motor === "trivia" || (defJuego(juego)?.motor === "verdadera" || defJuego(juego)?.motor === "mejor") || esNavidadFisico(defJuego(juego)) ? [] : ["escenario" as const]), "resumen"];
 }
 
 /** Revisa la configuración completa. Devuelve la razón por la que no se puede iniciar, o null. */
@@ -224,7 +226,7 @@ const repartir = (ids: string[], cuantos: number) => Object.fromEntries(ids.map(
 function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
   const arte = ARTE_JUEGOS[id];
   return arte ? <img decoding="async" className={className} src={srcArte(arte)} alt="" draggable={false} />
-    : <SinArte className={className} />;
+    : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
 export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
@@ -596,7 +598,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     const pap = resumenPapeles(n, especialesAld);
     const chicas = [
       // ALV Tablero «Sin lo social»: sin nivel (no hay verdades ni retos).
-      ...((esTablero(j) && !socialTab) || esNavidadJ(j) ? [] : [
+      ...((esTablero(j) && !socialTab) || esNavidadJ(j) || esNavidadFisico(j) ? [] : [
       <Casilla key="nivel" titulo="Nivel" valor={usa.map(x => NIVELES_EJE[x][ejes[x]]).join(" · ") || "Sin nivel"}
           detalle={(ejes.drunk ? "Drunk encendido" : "Drunk apagado") + (cuenta && usa.length && !conOpcionesPropias(j) ? ` · ${[usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : "", usa.includes("voltaje") ? `${cuenta.retos} retos` : ""].filter(Boolean).join(" y ")}` : "")}
           ico={usa.length === 2
@@ -613,7 +615,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         detalle={castigoTrivia ? "Con castigo" : `${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : j?.motor === "mejor" ? <Casilla key="opc" titulo="Preguntas" valor="Todos los temas" detalle={`${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : j?.motor === "verdadera" ? <Casilla key="opc" titulo="Datos" valor="Todos los temas" detalle={`${rondas} datos`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
-      : <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? "—"}
+      : <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? (RISA[j?.id ?? ""] ? `Cronómetro ${RISA[j!.id]!.segundos} s` : "—")}
         detalle={esAldeanos(j) ? `${pap.papeles.length ? pap.papeles.join(", ") : "Solo asesinos y aldeanos"} · votos ${votosAld === "visibles" ? "a la vista" : "secretos"}${revelarAld ? "" : " · sin revelar"}${castigoAld ? " · con castigo" : ""}` : esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · ⏱ ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin comodines" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
         ico={<ArteCfg nombre={conOpcionesPropias(j) ? "sec-herramienta" : `herr-${inst?.id ?? "cartas"}`} alterno={arteHub("ajustes")} />} alTocar={() => editar(conOpcionesPropias(j) ? "tipo" : "opciones")} />,
       // Herramientas de El impostor (Elías, 25 nov): se ve aunque no se use el temporizador.
@@ -626,7 +628,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       ...(esTablero(j) && socialTab ? [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />] : []),
       ...(conOpcionesPropias(j) ? [] : [
         <Casilla key="modo" titulo="Modo" valor={m.nombre} detalle={conGrupos ? (gruposOk ? "Equipos listos" : "Falta armar equipos") : m.gana} img={srcArte(ARTE_TIPOS[tipo])} alTocar={() => editar("tipo")} />,
-        ...(j?.motor === "trivia" || j?.motor === "verdadera" || j?.motor === "mejor" || esNavidadJ(j) ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
+        ...(j?.motor === "trivia" || j?.motor === "verdadera" || j?.motor === "mejor" || esNavidadJ(j) || esNavidadFisico(j) ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
       ]),
     ];
     contenido = (

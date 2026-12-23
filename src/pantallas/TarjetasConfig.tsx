@@ -16,8 +16,9 @@ export function ArteCfg({ nombre, alterno, className = "" }: { nombre: string; a
 }
 
 /** Juego o escenario sin ilustración: placa de vidrio tintada con el icono de jugar del HUB (sin dibujos en CSS). */
-export function SinArte({ className = "" }: { className?: string }) {
-  return <span className={"cfg-sinarte " + className} aria-hidden="true"><img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/hub/icono-jugar.webp`} alt="" draggable={false} /></span>;
+export function SinArte({ className = "", emoji }: { className?: string; /** El del juego (🎁, 🎄…) en vez del ícono genérico. */ emoji?: string }) {
+  return <span className={"cfg-sinarte " + className} aria-hidden="true">{emoji ? <span className="cfg-sinarte-emo">{emoji}</span>
+    : <img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/hub/icono-jugar.webp`} alt="" draggable={false} />}</span>;
 }
 
 /** Dirección de una imagen de `public/arte/` para `<img decoding="async" src>`. */
