@@ -6,6 +6,7 @@ import { hayNube } from "../servicios/cliente";
 import { codigoLegible, crearMiCuentaRapida, recuperarCuenta, type MiCuentaRapida } from "../servicios/aparato";
 import { entrarDemo, refrescarSesion, useSesion, type Fase } from "../app/sesion";
 import { ir } from "../app/rutas";
+import { banderaV3 } from "../personajes/integracion";
 import { recordarDestinoTrasCrear } from "./Personalizar";
 import { pantallaDeCarga } from "../app/musica";
 import { sonar } from "../app/sonido";
@@ -152,7 +153,15 @@ export function Inicio({ fase, alTerminar }: { fase: Fase; alTerminar: () => voi
 /** Cuenta nueva: a personalizar, salvo que ya tenga figura guardada en la nube. Si no se pudo leer, va al HUB. */
 async function irAPersonalizarSiNueva(): Promise<void> {
   const nube = await cargarCapsulasNube();
-  if (nube && !nube.slots.some(Boolean)) { recordarDestinoTrasCrear(); ir("personalizar"); }
+  // Con los personajes nuevos, primero el selector rápido (23 dic, «como en LEGO Party»); de ahí puede personalizar a fondo.
+  if (nube && !nube.slots.some(Boolean)) { recordarDestinoTrasCrear(); ir(banderaV3() ? "elegir" : "personalizar"); }
+}
+/** Perfil rápido (elegido o recién creado): siempre pasa por el selector rápido antes de jugar, con su personaje de ahora
+ *  ya puesto (un toque en «¡A jugar!» sigue a la sala). */
+function irAElegir(): void {
+  if (!banderaV3()) return;
+  recordarDestinoTrasCrear();
+  ir("elegir");
 }
 
 
@@ -328,7 +337,7 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
   const listo = async (p: { slug: string; nombre: string; figura: FiguraV2 | null }) => {
     recordarPerfil(p);
     sonar("exito");
-    await irAPersonalizarSiNueva();
+    irAElegir();
     await refrescarSesion();
   };
   const elegir = async (p: PerfilGuardado) => {

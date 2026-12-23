@@ -4,6 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { figuraActiva, useCapsulas } from "./figura3d";
 import { cuentaActiva } from "../servicios/cliente";
 import { esNickPerfil, recordarPerfil } from "../servicios/perfiles";
+import { catalogoParaEscena, reintentarSiFallo } from "../personajes/integracion";
 import { Acceso, Carga, CompletarRegistro, Inicio, SoloMayores } from "../pantallas/Acceso";
 import { Recompensas } from "../pantallas/Recompensas";
 import { AvisoLogro } from "../pantallas/AvisoLogro";
@@ -18,6 +19,7 @@ import { precargarHub } from "./precarga";
 
 /** Página interna del Design System (sin enlace en la app): se carga aparte. */
 const PaginaDS = lazy(() => import("../pantallas/ds"));
+const ElegirRapido = lazy(() => import("../pantallas/ElegirRapido").then(m => ({ default: m.ElegirRapido })));
 // Velocidad (28 nov): cada pantalla baja su código al abrirla. El arranque solo trae entrada, HUB y personalizador.
 const Ajustes = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.Ajustes })));
 const Admin = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.Admin })));
@@ -46,6 +48,12 @@ export function App() {
     const nick = cuentaActiva();
     if (fase === "dentro" && esNickPerfil(nick) && nombre) recordarPerfil({ slug: nick!.slice(7), nombre, figura: miFigura });
   }, [fase, nombre, miFigura]);
+  // Cuenta recién creada (perfil rápido, «Entrar sin cuenta», registro): el catálogo pudo pedirse antes de que fuera mayor de
+  // edad y la nube lo negó. Al quedar dentro se espera esa carga y, si falló, se pide otra vez (error de Elías, 23 dic).
+  useEffect(() => {
+    if (fase !== "dentro" || !uid) return;
+    void catalogoParaEscena().then(c => { if (!c) reintentarSiFallo(); });
+  }, [fase, uid]);
   // Con sesión, la figura del HUB empieza a bajar desde la pantalla de inicio (no en la TV: ahí no hay HUB).
   useEffect(() => { if (fase === "dentro" && ruta !== "tv") precargarHub(uid); }, [fase, uid, ruta]);
   useEffect(() => { void refrescarSesion(); }, []);
@@ -54,7 +62,7 @@ export function App() {
   const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party");
   const terminarInicio = useCallback(() => setInicio(false), []);
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
-  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "sala", "tv", "configurar", "party", "ajustes"].includes(ruta);
+  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes"].includes(ruta);
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
@@ -70,6 +78,7 @@ export function App() {
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
     : ruta === "configurar" && arg ? <PaginaConfigurar key={arg} codigo={arg} />
     : ruta === "party" && arg ? <PaginaParty key={arg} codigo={arg} />
+    : ruta === "elegir" ? <ElegirRapido />
     : ruta === "personalizar" ? <Personalizar />
     : ruta === "editor" ? <Editor />
     : ruta === "ranking" ? <Ranking />

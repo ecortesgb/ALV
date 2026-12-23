@@ -1,6 +1,6 @@
 // Rutas de ALV 2.0: el papel del aparato lo da la ruta; los códigos mal escritos no pasan.
 import { describe, expect, it } from "vitest";
-import { href, leerRuta } from "./rutas";
+import { destinoJornada, href, leerRuta } from "./rutas";
 
 describe("rutas", () => {
   it("lo vacío y lo desconocido van al inicio", () => {
@@ -39,5 +39,19 @@ describe("rutas", () => {
     expect(leerRuta("#/modos/../x")).toEqual({ ruta: "modos" });
     expect(leerRuta("#/party/K7PQ2M")).toEqual({ ruta: "party", arg: "K7PQ2M" });
     expect(leerRuta("#/party")).toEqual({ ruta: "jugar" });
+  });
+});
+
+describe("destinoJornada (a qué sala volver tras elegir personaje)", () => {
+  it("reconoce el QR corto #/s/CÓDIGO y lo deja en su forma larga", () => {
+    expect(destinoJornada("#/s/abc123")).toBe("#/sala/ABC123");
+    expect(destinoJornada("#/sala/ABC123")).toBe("#/sala/ABC123");
+    expect(destinoJornada("#/configurar/ABC123")).toBe("#/configurar/ABC123");
+    expect(destinoJornada("#/party/ABC123")).toBe("#/party/ABC123");
+  });
+  it("lo demás no es una sala", () => {
+    expect(destinoJornada("#/inicio")).toBeNull();
+    expect(destinoJornada("#/s/xx")).toBeNull();
+    expect(destinoJornada("#/tv/ABC123")).toBeNull();
   });
 });

@@ -183,15 +183,20 @@ export function todasLasPiezas(ind: Pick<Indice, "catalogo" | "ranuras" | "gener
   return fuera;
 }
 let cargaCatalogo: Promise<CatalogoV3 | null> | null = null;
+/** En qué quedó la última carga: «cargando», «listo» o «nulo» (falló o sin acceso). */
+let ultimaCarga: "cargando" | "listo" | "nulo" = "cargando";
 /** El catálogo, una sola vez por página, solo con la bandera encendida y una fuente. null si no (o si falla: entonces
  *  todas las figuras se ven con su v2 de respaldo). */
 export function catalogoParaEscena(): Promise<CatalogoV3 | null> {
   if (!banderaV3()) return Promise.resolve(null);
   if (modoCorteV3()) vigilarCuenta();
   if (!cargaCatalogo) {
-    cargaCatalogo = fuenteDePersonajes()
+    ultimaCarga = "cargando";
+    const p: Promise<CatalogoV3 | null> = fuenteDePersonajes()
       .then(f => (f ? cargarIndice(f).then(ind => ({ catalogo: ind.catalogo, piezas: todasLasPiezas(ind), base: baseDelIndice(ind) })) : null))
-      .catch(err => { console.warn("personajes nuevos: no cargó el catálogo; se usan las figuras de respaldo", err); return null; });
+      .catch(err => { console.warn("personajes nuevos: no cargó el catálogo; se usan las figuras de respaldo", err); return null; })
+      .then(c => { if (cargaCatalogo === p) ultimaCarga = c ? "listo" : "nulo"; return c; });
+    cargaCatalogo = p;
   }
   return cargaCatalogo;
 }
@@ -202,6 +207,14 @@ export function useCatalogoV3(): CatalogoV3 | null {
 /** Vuelve a pedir el catálogo (p. ej. tras recuperar la sesión o el acceso privado). Avisa a quien lo esté usando. */
 const oyentesCat = new Set<() => void>();
 export function reintentarCatalogo() { cargaCatalogo = null; oyentesCat.forEach(f => f()); }
+/** Si la última carga falló (p. ej. se pidió en el instante en que la cuenta recién creada aún no era mayor de edad: perfil
+ *  rápido, «Entrar sin cuenta», registro), la vuelve a pedir. Mientras carga o si ya cargó, no hace nada. La app la llama al
+ *  quedar la sesión «dentro». */
+export function reintentarSiFallo(): boolean {
+  if (!cargaCatalogo || ultimaCarga !== "nulo") return false;
+  reintentarCatalogo();
+  return true;
+}
 
 /** Qué hacer cuando cambia la cuenta con el corte (Codex fuente-privada-verif, 1). Lo privado ya cargado (catálogo, GLB en
  *  los iframes, fotos en memoria) es de la cuenta anterior y `fuentePrivada()` guarda su resultado por página: al salir o
@@ -333,12 +346,27 @@ export function figuraParaTrajes(cat: CatalogoV3, antes: unknown): FiguraV3 | nu
 
 /** Un personaje del catálogo al azar (de los que puede usar), tal cual viene, ya en la forma de la app (puente). */
 export function trajeAlAzar(cat: CatalogoV3, puedeUsar: (id: string) => boolean): FiguraV2Puente | null {
-  const base = figuraInicial(cat.catalogo, null);
-  if (!base) return null;
-  const lista = [...cat.catalogo.values()].filter(e => (e.ficha.familia === "minifig" || e.ficha.familia === "bigfig") && !DONANTES_FUERA.has(e.ficha.id) && puedeUsar(e.ficha.id));
-  const e = lista[Math.floor(Math.random() * lista.length)];
-  if (!e) return null;
+  const lista = personajesElegibles(cat, puedeUsar);
+  const id = lista[Math.floor(Math.random() * lista.length)];
+  return id ? trajeDe(cat, id) : null;
+}
+
+/** Los personajes del catálogo que se pueden poner tal cual (minifig y Big Fig, sin los que no se usan enteros). */
+export function personajesElegibles(cat: CatalogoV3, puedeUsar: (id: string) => boolean): string[] {
+  return [...cat.catalogo.values()].filter(e => (e.ficha.familia === "minifig" || e.ficha.familia === "bigfig") && !DONANTES_FUERA.has(e.ficha.id) && puedeUsar(e.ficha.id)).map(e => e.ficha.id);
+}
+
+/** Un personaje del catálogo tal cual, ya en la forma de la app (puente). null si no está. */
+export function trajeDe(cat: CatalogoV3, id: string): FiguraV2Puente | null {
+  const base = figuraInicial(cat.catalogo, null), e = cat.catalogo.get(id);
+  if (!base || !e) return null;
   return proyectar({ ...base, familia: e.ficha.familia, origen: { tipo: "catalogo", personaje: e.ficha.id, version: "base", revision: 1 }, piezas: {} });
+}
+
+/** Qué personaje del catálogo es la figura, si es uno tal cual (sin piezas cambiadas); null si es armada a mano o no es v3. */
+export function personajeTalCual(f: unknown): string | null {
+  const v3 = leerV3(f);
+  return v3 && v3.origen.tipo === "catalogo" && !Object.keys(v3.piezas).length ? v3.origen.personaje : null;
 }
 
 /**

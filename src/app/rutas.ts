@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 export type Ruta =
   | "inicio" | "modos" | "jugar" | "sala" | "tv" | "configurar" | "personalizar" | "editor"
-  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party";
-const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party"];
+  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir";
+const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir"];
 /** Nombres viejos o alternos que siguen funcionando (enlaces guardados y QR ya impresos). */
 const ALIAS: Record<string, Ruta> = {
   hub: "inicio", "hub-prototipo": "inicio", s: "sala", unirse: "sala", mesa: "sala", proyectar: "jugar", lobby: "jugar", juegos: "jugar", catalogo: "jugar", juego: "jugar",
@@ -38,6 +38,13 @@ export function leerRuta(hash: string): Destino {
 
 /** Dirección de una pantalla. */
 export const href = (r: Ruta, arg?: string) => `#/${r}${arg ? `/${encodeURIComponent(arg)}` : ""}`;
+
+/** Si la dirección es una sala, su configurador o ALV PARTY (también el QR corto «#/s/CÓDIGO»), su forma larga; si no, null.
+ *  Es adonde se vuelve tras crear la cuenta o elegir personaje. */
+export function destinoJornada(hash: string): string | null {
+  const d = leerRuta(hash);
+  return (d.ruta === "sala" || d.ruta === "configurar" || d.ruta === "party") && d.arg ? href(d.ruta, d.arg) : null;
+}
 /** Va a una pantalla. */
 export const ir = (r: Ruta, arg?: string) => { location.hash = href(r, arg).slice(1); };
 /** Regresa a la pantalla anterior; si no hay, al inicio. */

@@ -3,7 +3,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from "react";
 import type { FiguraV2 } from "../content/personaje";
 import { FotoFigura, N_CAPSULAS, escribirCapsulas, huella, leerCapsulas, useCapsulas, type EstadoCapsulas } from "../app/figura3d";
-import { atras, ir } from "../app/rutas";
+import { atras, destinoJornada, ir } from "../app/rutas";
 import { combinar, debeRestaurar, leerPendientes, leerSellos, marcarPendiente, marcarRestaurada, prepararEpoca, quitarPendientes } from "../app/capsulasPendientes";
 import { banderaV3, empaquetarV3, leerV3, modoCorteV3, proyectar, sinV3, useEstadoCatalogoV3, type FiguraV2Puente, type FiguraV3 } from "../personajes/integracion";
 import { useSesion } from "../app/sesion";
@@ -137,8 +137,7 @@ export async function guardarFiguraNueva(uid: string, i: number, f: FiguraV3, no
  *  sala. Se guarda al mandarla al personalizador y se usa al salir. */
 const TRAS_CREAR = "alv-tras-crear";
 export function recordarDestinoTrasCrear(): void {
-  const h = location.hash;
-  const destino = /^#\/(sala|configurar|party)\/[^/]+$/.test(h) ? h : "#/inicio";
+  const destino = destinoJornada(location.hash) ?? "#/inicio";
   try { sessionStorage.setItem(TRAS_CREAR, JSON.stringify({ destino, t: Date.now() })); } catch { /* sin almacenamiento: sale como antes */ }
 }
 /** Salir del personalizador: si es la cuenta nueva y ya tiene figura, a su destino (sin dejar el personalizador atrás). */
@@ -156,6 +155,18 @@ function salirPersonalizador(tieneFigura: boolean): void {
     return;
   }
   atras();
+}
+
+/** Elegir personaje rápido (23 dic): al terminar, a la sala del QR (o al configurador) si se guardó ese destino al entrar;
+ *  si no, al HUB. Nunca regresa a la entrada. */
+export function irTrasElegir(): void {
+  let destino = "#/inicio";
+  try {
+    const g = JSON.parse(sessionStorage.getItem(TRAS_CREAR) ?? "null") as { destino?: unknown; t?: unknown } | null;
+    if (g && typeof g.destino === "string" && typeof g.t === "number" && Date.now() - g.t < 30 * 60_000) destino = g.destino;
+    sessionStorage.removeItem(TRAS_CREAR);
+  } catch { /* nada */ }
+  location.replace(destino);
 }
 
 /** Al entrar al personalizador, recuerda lo que se desbloqueó desde la última vez (sobres, compras, premios). Una vez por
