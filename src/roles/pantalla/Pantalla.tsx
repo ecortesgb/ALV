@@ -3,13 +3,15 @@
 import { TemporadaNavidad } from "../../pantallas/navidad/Navidad";
 import { useCuentaAtras } from "../../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../../juegos/general/espera";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { nivelYAro, useMiAro, useNivelesSala } from "../../servicios/aros";
+import { usePublicarNiveles } from "../../pantallas/medallon/nivelesPantalla";
 import { cancionesDe, useFondoTema } from "../../app/temas";
 import { tocarFanfarria } from "../../app/musica";
 import { RaizDS, Reloj } from "../../ds";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
-import { enlace } from "../../servicios/enlace";
+import { enlace, esLocal } from "../../servicios/enlace";
 import { EscenaTv } from "../../juegos/general/tv";
 import { EmotesVolando } from "../../juegos/general/Emotes";
 import { ComodinTv } from "../../juegos/general/ComodinTv";
@@ -43,6 +45,11 @@ import { letreroAldea } from "../../juegos/aldeanos/logica";
 export function PantallaTv({ codigo }: { codigo: string }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
+  // Aro y medalla de nivel de cada quien en todos los medallones de la TV (072; sin ella, aro blanco).
+  const nivelesTv = useNivelesSala(esLocal(s.sala?.id) ? null : s.sala?.id ?? null, s.miembros.map(m => m.id));
+  const miAroTv = useMiAro();
+  const nivelDeTv = useMemo(() => (id: string) => nivelYAro(nivelesTv, id, ses.uid, ses.nivel, miAroTv), [nivelesTv, ses.uid, ses.nivel, miAroTv]);
+  usePublicarNiveles(nivelDeTv);
   const ordenados = useColoresSala(s.sala, s.miembros);
   // La TV solo escucha los gestos de los jugadores (no tiene figura propia).
   useGestosSala(s.sala?.id, "", s.miembros);

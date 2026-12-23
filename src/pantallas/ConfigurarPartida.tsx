@@ -45,6 +45,7 @@ import { useRecursos } from "./Recursos";
 import { RecursosAzotea, arteHub } from "./azotea/Cabecera";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 import { nivelYAro, useMiAro, useNivelesSala } from "../servicios/aros";
+import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 import { EscenarioFondo } from "./azotea/Escenario";
 import { useMomentoAzotea } from "./azotea/HubAzotea";
 import { escenarioActual } from "./azotea/paquetes";
@@ -260,6 +261,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const niveles = useNivelesSala(salaId ?? null, miembros.map(m => m.id));
   const miAro = useMiAro();
   const ids = useMemo(() => miembros.map(m => m.id), [miembros]);
+  const nivelDeCfg = useMemo(() => (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro), [niveles, ses.uid, ses.nivel, miAro]);
+  usePublicarNiveles(nivelDeCfg); // fichas de «Armar equipos» y demás medallones del configurador
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
   // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
   const [sec, setSec] = useState<Seccion>(inicial && abrirEnResumen ? "resumen" : modoTablero && !inicial ? "tipo" : "juego");

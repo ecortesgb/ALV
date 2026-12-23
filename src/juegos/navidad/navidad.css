@@ -64,7 +64,7 @@ button.nv-cas:active { transform: translateY(2px); }
 .nv-marcador b { color: var(--nv-oro); }
 .nv-cel .nv-cat { font-size: .75rem; min-height: 3em; }
 .nv-cel .nv-tablero { gap: .25em; }
-.nv-tv .nv-marcador li { font-size: clamp(1rem, 2.8vh, 1.5rem); }
+.nv-tv .nv-marcador li { font-size: clamp(1rem, 2.6vh, 1.5rem); padding: .2em .8em; }
 
 /* Celular: con 8 jugadores todo cabe sin bajar (aviso, robos, mesa y botones). */
 .nv-cel { gap: .45em; }
@@ -86,6 +86,7 @@ button.nv-cas:active { transform: translateY(2px); }
 .nv-tv .nv-lugar { padding: .8em 1em; }
 .nv-cel .nv-cas { height: 50px; font-size: 1.15rem; }
 .nv-cel .nv-cat { font-family: inherit; font-weight: 800; text-transform: none; letter-spacing: 0; font-size: 12px; line-height: 1.05; hyphens: auto; -webkit-hyphens: auto; padding: .15em .1em; }
-.nv-tv .nv-cas { height: clamp(40px, 7vh, 4.5em); }
+.nv-tv .nv-cas { height: clamp(36px, 5.6vh, 4.5em); }
 .nv-tv .nv-titulo { line-height: 1.1; }
 .nv-final .nv-marcador li { font-size: clamp(1.4rem, 5vh, 2.6rem); padding: .4em 1.1em; }
+.nv-marcador li .ide-burbuja { margin: 0 .15em 0 -.35em; }

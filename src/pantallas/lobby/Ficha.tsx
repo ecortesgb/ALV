@@ -5,7 +5,7 @@ import { claveArchivo, varsColor, type ColorJugador } from "../../app/colorJugad
 import { apodoDe } from "../../app/figura3d";
 import type { FiguraV2 } from "../../content/personaje";
 import { urlArte } from "../comun";
-import { MedallonJugador } from "../azotea/Cabecera";
+import { useNivelDe } from "../medallon/nivelesPantalla";
 import type { Saga } from "../../app/medallon";
 import { MedallonNivel } from "../medallon/MedallonNivel";
 import "../azotea/azotea.css";
@@ -21,11 +21,12 @@ export function FichaJugador({ id, figura, nombre, color, tamano = 64, className
   children?: ReactNode;
 }) {
   const apodo = apodoDe(figura ?? null);
+  const nivelDe = useNivelDe();
   return (
     <span className={"fj" + (yo ? " yo" : "") + (className ? " " + className : "")} style={{ ...varsColor(color), "--fj-t": `${tamano}px`, "--fj-cab": cabinaDe(color) } as CSSProperties}>
-      <span className={"fj-cab" + (nuevo ? " fj-nuevo" : "")} aria-hidden="true">{nuevo
-        ? <MedallonNivel id={id} figura={figura} nombre={apodo ?? nombre} nivel={nuevo.nivel} aro={nuevo.aro} color={color} resaltar={nuevo.resaltar} tamano={Math.round(tamano * 1.25)} />
-        : <MedallonJugador id={id} figura={figura} tamano={tamano} />}</span>
+      {/* Medallón nuevo en todas las fichas (Elías, 22 dic): el nivel viene de la sala abierta si no se pasa. */}
+      <span className="fj-cab fj-nuevo" aria-hidden="true"><MedallonNivel id={id} figura={figura} nombre={soloCara || tamano < 56 ? undefined : apodo ?? nombre}
+        {...(nuevo ?? nivelDe(id))} color={color} resaltar={nuevo?.resaltar} tamano={Math.round(tamano * 1.25)} /></span>
       {soloCara ? <span className="a-oculto">{apodo ?? nombre}</span> : <span className="fj-txt"><span className="fj-nom">{apodo ?? nombre}</span>{children}</span>}
     </span>
   );

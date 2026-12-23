@@ -9,7 +9,7 @@ import { CelularRegalos, TvRegalos } from "./regalos";
 export type Controlar = (que: string, datos?: Record<string, unknown>) => void;
 
 export function TvNavidad({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
-  return v.navidad?.juego === "regalos" ? <TvRegalos v={v} miembros={miembros} /> : <TvJeopardy v={v} />;
+  return v.navidad?.juego === "regalos" ? <TvRegalos v={v} miembros={miembros} /> : <TvJeopardy v={v} miembros={miembros} />;
 }
 
 export function CelularNavidad({ v, mi, miembros, controlar }: { v: Publico; mi: MiVista; miembros: Miembro[]; controlar?: Controlar }) {

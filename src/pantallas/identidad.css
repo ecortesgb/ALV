@@ -97,3 +97,9 @@
 .D .ide-centro-txt { white-space: normal; overflow-wrap: anywhere; display: flex; flex-direction: column; align-items: center; gap: .2em; max-width: 100%; font: 700 .9em/1.15 "Barlow", sans-serif; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .7); }
 .D .ide-centro-txt b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.35em; }
 .D .ide-centro-txt small { font-size: .8em; color: color-mix(in srgb, #fff 75%, transparent); }
+
+/* Medallón nuevo dentro de la burbuja (22 dic): ocupa el lugar del círculo viejo; el aro (1.2 veces) sobresale un poco.
+   La caja es contenedor para que el medallón mida en «cqw» con cualquier tamaño de burbuja (px, em o %). */
+.D .ide-b-mdn { position: relative; display: block; width: 100%; aspect-ratio: 1; container-type: inline-size; }
+.D .ide-b-mdn > .mdn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.D .ide-burbuja.sel .ide-b-mdn { z-index: 1; }

@@ -1,6 +1,9 @@
 // Jeopardy navideño en la TV y en el celular (Navidad en familia, 22 dic 2026). El anfitrión toca la casilla que pide
 // quien tiene el turno, lee la pregunta (ve la respuesta solo él) y marca quién acertó o «Nadie». Los demás celulares miran.
+import { colorDe } from "../../app/colorJugador";
 import type { EstadoJeopardy } from "../../engine/navidad/jeopardy";
+import { Burbuja } from "../../pantallas/Identidad";
+import type { Miembro } from "../../servicios/enlace";
 import type { MiVista } from "../general/celular";
 import type { Publico } from "../general/texto";
 import type { Controlar } from "./navidad";
@@ -8,12 +11,15 @@ import "./navidad.css";
 
 const nombreP = (t: EstadoJeopardy, id: string | null | undefined) => t.participantes.find(p => p.id === id)?.nombre ?? "Nadie";
 
-/** Marcador: participantes con sus puntos; quien elige, marcado. */
-function Marcador({ t }: { t: EstadoJeopardy }) {
+/** Marcador: participantes con sus puntos; quien elige, marcado. Si juegan uno por uno, cada quien con su medallón. */
+function Marcador({ t, v, miembros }: { t: EstadoJeopardy; v?: Publico; miembros?: Miembro[] }) {
   const eligiendo = t.etapa.e === "elegir" ? t.participantes[t.turno]?.id : undefined;
+  const ids = v?.jugadores.map(j => j.id) ?? [];
   return (
     <ul className="nv-marcador" aria-label="Puntos">
-      {t.participantes.map(p => <li key={p.id} className={p.id === eligiendo ? "elige" : ""}><span className="dsp">{p.nombre}</span><b>{t.puntos[p.id] ?? 0}</b></li>)}
+      {t.participantes.map(p => <li key={p.id} className={p.id === eligiendo ? "elige" : ""}>
+        {miembros && ids.includes(p.id) && <Burbuja p={{ id: p.id, nombre: p.nombre, figura: miembros.find(m => m.id === p.id)?.figura, color: colorDe(p.id, ids) }} tamano="1.7em" />}
+        <span className="dsp">{p.nombre}</span><b>{t.puntos[p.id] ?? 0}</b></li>)}
     </ul>
   );
 }
@@ -53,7 +59,7 @@ function Pregunta({ t, grande, respuesta }: { t: EstadoJeopardy; grande?: boolea
 const linea = (t: EstadoJeopardy) =>
   t.etapa.e === "elegir" ? `Elige ${nombreP(t, t.participantes[t.turno]?.id)}` : t.etapa.e === "final" ? "¡Se acabó el tablero!" : "";
 
-export function TvJeopardy({ v }: { v: Publico }) {
+export function TvJeopardy({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   const t = v.navidad as EstadoJeopardy;
   const abierta = t.etapa.e === "pregunta" || t.etapa.e === "visto";
   return (
@@ -61,7 +67,7 @@ export function TvJeopardy({ v }: { v: Publico }) {
       <h2 className="nv-titulo dsp">🎄 Jeopardy navideño</h2>
       {abierta ? <Pregunta t={t} grande /> : <p className="nv-linea dsp" role="status">{linea(t)}</p>}
       {t.etapa.e === "elegir" && <Tablero t={t} />}
-      <div className={t.etapa.e === "final" ? "nv-final" : undefined}><Marcador t={t} /></div>
+      <div className={t.etapa.e === "final" ? "nv-final" : undefined}><Marcador t={t} v={v} miembros={miembros} /></div>
     </section>
   );
 }

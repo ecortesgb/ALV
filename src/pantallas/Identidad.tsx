@@ -10,6 +10,8 @@ import { Boton } from "../ds";
 import type { FiguraV2 } from "../content/personaje";
 import { apodoDe, semillaDe, useFoto } from "../app/figura3d";
 import { varsColor, type ColorJugador } from "../app/colorJugador";
+import { MedallonNivel } from "./medallon/MedallonNivel";
+import { useNivelDe } from "./medallon/nivelesPantalla";
 import "./identidad.css";
 
 export interface DatoTarjeta { icono: ReactNode; valor: ReactNode; titulo?: string }
@@ -64,8 +66,11 @@ export function Burbuja({ p, tamano = 64, seleccionada, conNombre, onClick, desa
   const estilo = { ...varsColor(p.color ?? null), "--b": typeof tamano === "number" ? `${tamano}px` : tamano, "--fj-cab": cabinaDe(p.color ?? null), ...style } as CSSProperties;
   const clase = `ide-burbuja${seleccionada ? " sel" : ""}${p.apagada ? " apagada" : ""}${p.color ? "" : " sin-color"} ${className}`;
   const apodo = apodoDe(p.figura);
+  const nivelDe = useNivelDe();
   const cuerpo = (<>
-    <span className="ide-b-circ" aria-hidden="true"><span className="ide-b-img"><Busto id={p.id} figura={p.figura} /></span></span>
+    {/* Medallón nuevo con aro y medalla de nivel (Elías, 22 dic: en todas las secciones). El aro mide 1.2 veces el círculo de antes. */}
+    <span className="ide-b-mdn" aria-hidden="true"><MedallonNivel id={p.id} figura={p.figura} nombre={conNombre ? undefined : p.nombre} {...nivelDe(p.id)}
+      color={p.color ?? null} resaltar={seleccionada} tamano="120cqw" /></span>
     {p.insignia != null && <span className="ide-b-ins dsp">{p.insignia}</span>}
     {conNombre && <span className="ide-b-nom">{apodo && <small>{apodo}</small>}<span className="dsp">{p.nombre}</span>{p.nota && <em>«{p.nota}»</em>}</span>}
   </>);

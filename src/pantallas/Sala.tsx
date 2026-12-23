@@ -3,7 +3,7 @@
 // Sin pantalla (modo mesa), el celular del anfitrión también corre el motor y se queda encendido.
 import { useAvisoDeTurno, useCuentaAtras } from "../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../juegos/general/espera";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
 import { ir } from "../app/rutas";
 import { refrescarSesion, useSesion } from "../app/sesion";
@@ -51,6 +51,7 @@ import { anotarCarta } from "../app/cartasSalieron";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
 import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
 import { MedallonNivel } from "./medallon/MedallonNivel";
+import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 
 /** Mantiene la pantalla encendida mientras `activo` (la Pantalla y el celular que hace de Pantalla). */
 export function useDespierta(activo: boolean) {
@@ -139,7 +140,8 @@ export function Sala({ codigo }: { codigo: string }) {
   // Nivel y aro de cada quien (072; sin ella, solo el mío) para los medallones nuevos.
   const niveles = useNivelesSala(local ? null : salaId ?? null, s.miembros.map(m => m.id));
   const miAro = useMiAro();
-  const nivelDe = (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro);
+  const nivelDe = useMemo(() => (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro), [niveles, ses.uid, ses.nivel, miAro]);
+  usePublicarNiveles(nivelDe); // todas las burbujas y fichas de la partida toman de aquí su aro y su medalla
   // Quién se ha oído alguna vez en esta sala: quien ya se oyó y calla se cayó (aviso al anfitrión).
   const [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => { setOidos(new Set()); }, [salaId]);
