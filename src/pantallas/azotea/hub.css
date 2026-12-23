@@ -57,7 +57,7 @@
   .D .hub-caja { --lado: max(12px, env(safe-area-inset-left)); --der: max(12px, env(safe-area-inset-right)); --arriba: calc(12px + env(safe-area-inset-top)); }
   .D .hub-top { top: var(--arriba); display: block; } .D .hub-top .sl { justify-content: flex-end; height: 54px; } .D .hub-top .sl-puntos { display: none; }
   .D .hub-top .mn-menu { position: absolute; top: 66px; left: 0; right: 0; } .D .hub-top .mn-lr { display: none; }
-  .D .hub-top .mn-tabs { flex: 1; padding: 0; height: 46px; } .D .hub-top .mn-tabs button { flex: 1 1 auto; height: 46px; padding: 0 5px; font-size: 17px; letter-spacing: 0; }
+  .D .hub-top .mn-tabs { flex: 1; padding: 0; height: 46px; } .D .hub-top .mn-tabs button { flex: 1 1 auto; height: 46px; padding: 0 clamp(2px, 1.3vw, 5px); font-size: clamp(12px, 4.6vw, 17px); letter-spacing: 0; }
   .D .hj { --hj: 62px; top: calc(var(--arriba) - 4px); left: calc(var(--lado) - 4px); z-index: 5; } .D .hj-datos { width: min(45vw, 230px); margin-left: -18px; padding: 7px 14px 7px 26px; gap: 4px; } .D .hj-datos b { font-size: 19px; } .D .hj-datos small { font-size: 12.5px; gap: 6px; } .D .hj-datos small span:last-child { display: none; } .D .hj-xp i { height: 6px; }
   .D .hub-jugar { left: calc(var(--lado) + 4px); right: calc(var(--der) + 4px); bottom: max(18px, env(safe-area-inset-bottom)); justify-items: stretch; gap: 10px; } .D .hub-jugar h1 { max-width: none; font-size: clamp(40px, 15vw, 84px); } .D .hub-jugar h1.largo { font-size: clamp(28px, 9.6vw, 60px); } .D .hub-jugar p { font-size: 16px; }
   .D .hub-ya.mn-b.ya { min-height: 80px; justify-content: center; } .D .hub-ya.mn-b.ya > b { font-size: 44px; } .D .hub-fila > .mn-b { flex: 1; justify-content: center; padding: 0 12px; }
@@ -66,6 +66,11 @@
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) { .D .hub-jugar { max-width: 520px; margin-inline: auto; } }
 /* Letra grande en celular: la ficha se angosta para no tapar la moneda. */
 @media (max-width: 480px) and (orientation: portrait) { .alv-zoom .D .hj-datos { width: min(36vw, 230px); } }
+/* Celular muy angosto (menos de 360 px). */
+@media (max-width: 359px) and (orientation: portrait) {
+  .D .hj-datos, .alv-zoom .D .hj-datos { width: calc(100vw - 206px); padding-right: 8px; } .D .hj-datos b { font-size: 17px; }
+  .D .hub-fila > .mn-b { padding: 0 6px; gap: 6px; } .D .hub-fila > .mn-b > b { font-size: 19px; } .D .hub-fila > .mn-b > .mn-f { font-size: 29px; }
+}
 .alv-quieto .D .hub-caja.entra :is(.hub-top, .hj, .hub-jugar > *) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D .hub-caja.entra :is(.hub-top, .hj, .hub-jugar > *) { animation: none; } .D .hj-xp i > span { transition: none; } }
 /* La guirnalda de Navidad cuelga detrás de la cabecera. */
