@@ -107,6 +107,9 @@ export function AnilloBurbujas({ gente, centro, seleccionada, alElegir, ancho = 
   );
 }
 
+/** Desde cuántas personas se elige en dos renglones en lugar del anillo. */
+const RENGLONES_DESDE = 6;
+
 /** Elegir a una persona en anillo: un toque la marca (crece y brilla) y el botón de abajo confirma.
  *  Así un toque por error no manda el voto. `clave` reinicia la selección (p. ej. al cambiar de ronda). */
 export function ElegirEnAnillo({ gente, titulo, confirmar = "Elegir", alElegir, clave, ancho = 400 }: {
@@ -115,10 +118,14 @@ export function ElegirEnAnillo({ gente, titulo, confirmar = "Elegir", alElegir, 
   const [sel, setSel] = useState<string | null>(null);
   useEffect(() => setSel(null), [clave]);
   const elegida = gente.find(p => p.id === sel);
+  // Con mucha gente el anillo cortaba los nombres y bajaba el botón de confirmar fuera de la pantalla (23 dic): dos renglones.
+  const enRenglones = gente.length >= RENGLONES_DESDE;
   return (
     <div className="ide-elegir">
-      <AnilloBurbujas gente={gente} seleccionada={sel} alElegir={setSel} ancho={ancho} etiqueta={typeof titulo === "string" ? titulo : undefined}
-        centro={<span className="ide-centro-txt">{elegida ? <><small>Elegiste a</small><b className="dsp ol">{elegida.nombre}</b></> : titulo}</span>} />
+      {enRenglones ? <div className="ide-renglones" role="group" aria-label={typeof titulo === "string" ? titulo : undefined} style={{ "--cols": Math.ceil(gente.length / 2) } as CSSProperties}>
+        {gente.map(p => <Burbuja key={p.id} p={p} tamano="var(--ide-r)" seleccionada={p.id === sel} conNombre onClick={() => setSel(p.id)} desactivada={p.apagada} />)}
+      </div> : <AnilloBurbujas gente={gente} seleccionada={sel} alElegir={setSel} ancho={ancho} etiqueta={typeof titulo === "string" ? titulo : undefined}
+        centro={<span className="ide-centro-txt">{elegida ? <><small>Elegiste a</small><b className="dsp ol">{elegida.nombre}</b></> : titulo}</span>} />}
       <Boton color="amarillo" texto={elegida ? `${confirmar}: ${elegida.nombre}` : "Toca a alguien"} icono="play" desactivado={!elegida} onClick={() => { if (elegida) alElegir(elegida.id); }} />
     </div>
   );

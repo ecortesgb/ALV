@@ -381,3 +381,13 @@
 .D.az.cfg-pagina:not(.wide) .rz-gente .rz-burbujas { margin-top: 12px; }
 /* Juego sin portada: su emoji grande en vez del ícono genérico (22 dic). */
 .D.az.cfg-pagina .cfg-sinarte-emo { font-size: clamp(40px, 9vh, 84px); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+
+/* Computadora con 5 jugadores o más (23 dic): todos en un solo renglón y «Editar jugadores» junto al título. Antes se
+   acomodaban en tres renglones y aplastaban las casillas de Nivel, Herramienta, Modo y Escenario. */
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) { --rz-b: clamp(46px, 7.4vh, 60px); grid-template-columns: minmax(0, 1fr) auto; }
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: clamp(40px, 3.5vw, 60px); }
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .cfg-casilla-t { grid-column: 1; }
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-editar { grid-column: 2; grid-row: 1; }
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-burbujas { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: space-around; gap: 4px; padding: 6px 0 0; }
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-burbujas li { flex: 1 1 0; min-width: 0; gap: 10px; }
+.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-nom { max-width: 100%; }

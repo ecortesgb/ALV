@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { nivelYAro, useMiAro, useNivelesSala } from "../../servicios/aros";
 import { usePublicarNiveles } from "../../pantallas/medallon/nivelesPantalla";
 import { cancionesDe, useFondoTema } from "../../app/temas";
-import { tocarFanfarria } from "../../app/musica";
+import { sinMusica, tocarFanfarria, useMusicaPartida } from "../../app/musica";
 import { RaizDS, Reloj } from "../../ds";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
@@ -65,6 +65,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   const quedanS = useQuedan(v);
   const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
   useCuentaAtras(hayReloj ? Math.ceil(quedanS) : null, hayReloj);
+  useMusicaPartida(v && !sinMusica(v.motor) && v.juegoId !== "copas" ? "suena" : null);
   const esperaVencida = useVencida(v?.fase === "contestando" && !v.pausada ? v.espera?.fin : null);
   // La partida corre en el celular del anfitrión: si calla, la TV lo dice (solo escucha, no late).
   const [oyendo, setOyendo] = useState<string[]>([]), [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());

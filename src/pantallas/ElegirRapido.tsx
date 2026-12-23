@@ -45,6 +45,10 @@ export function ElegirRapido() {
     setSel(ya && lista.some(t => t.id === ya) ? ya : lista[Math.floor(Math.random() * lista.length)]!.id);
   }, [lista, actual, sel]);
   const figura = useMemo(() => (cat && sel ? trajeDe(cat, sel) : null), [cat, sel]);
+  // El personaje baja de la nube (1 a 3 s): mientras no está armado, se dice cuál viene.
+  const [armado, setArmado] = useState<string | null>(null);
+  const selRef = useRef<string | null>(null);
+  selRef.current = sel;
   const elegida = lista.find(t => t.id === sel) ?? null;
 
   // La tira se mueve sola para que el elegido quede a la vista.
@@ -82,7 +86,8 @@ export function ElegirRapido() {
       </header>
 
       <div className="er-escena">
-        {figura && <Escena3D modo="sala" figuras={enLaEscena} columnas={1} className="er-3d" />}
+        {figura && <Escena3D modo="sala" figuras={enLaEscena} columnas={1} className="er-3d" alAviso={d => { if (d.tipo !== "listo") setArmado(selRef.current); }} />}
+        {figura && elegida && armado !== sel && <p className="er-llega" role="status" key={`llega-${sel}`}><i aria-hidden="true" />Armando a {elegida.nombre}…</p>}
         {elegida && <p key={elegida.id} className="er-nombre">{elegida.nombre}</p>}
       </div>
 

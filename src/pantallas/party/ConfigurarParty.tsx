@@ -12,6 +12,7 @@ import {
   type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdCategoria, type IdMini, type Minijuego,
 } from "../../content/party";
 import { useSala } from "../../roles/sala";
+import { useLatido } from "../../app/latido";
 import { usePantalla } from "../Sala";
 import { ArteCfg, srcArte } from "../TarjetasConfig";
 import { Marco, aviso } from "../comun";
@@ -238,6 +239,7 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   // ¿Se proyecta? Lo decide el lobby: con Pantalla conectada, el juego va ahí y este aparato es mando.
   const pantalla = usePantalla(s.sala, false, !!s.sala);
   const conPantalla = pantalla === "presente";
+  useLatido(soyAnfitrion ? s.sala?.id : undefined, ses.uid);
   const [carga, setCarga] = useState<AvisoParty | null>(null);
   const fondo = <div className="cfg-fondo"><EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} /></div>;
   const comenzar = (c: ConfigParty) => {

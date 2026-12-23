@@ -57,12 +57,17 @@ const PRUEBA_ESCENARIOS = true;
 
 export interface PropsLobby {
   sala: SalaV; miembros: Miembro[]; yo: string; soyAnfitrion: boolean; final: Publico | null; red: string;
+  /** Id de la partida terminada: sus resultados se abren solos una sola vez. */ finalId?: string;
+  /** Invitado: el celular del anfitrión no se oye (lobby que se quedó abierto, o se fue). */ sinAnfitrion?: boolean;
   refrescar: () => void; alSalir: () => void; alCopas: () => void; copando: boolean;
   /** ¿Hay una Pantalla conectada? (con ella se juega en pantalla externa). */
   pantalla?: PresenciaPantalla;
 }
 
-export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar, alSalir, alCopas, copando, pantalla = "desconocida" }: PropsLobby) {
+const CLAVE_RESULTADOS = "alv-resultados-vistos";
+const leerResVistos = () => { try { return sessionStorage.getItem(CLAVE_RESULTADOS); } catch { return null; } };
+
+export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", sinAnfitrion = false, red, refrescar, alSalir, alCopas, copando, pantalla = "desconocida" }: PropsLobby) {
   const ancho = useAncho();
   const p = preparados(miembros);
   const fiesta = useCelebracion(miembros.length ? p.todos : null);
@@ -95,7 +100,10 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     try { if (sessionStorage.getItem(marca)) return; sessionStorage.setItem(marca, "1"); } catch { return; }
     void traerGrupoFiesta({ id: sala.id, codigo: sala.codigo }, miembros.map(m => m.id)).then(n => { if (n) { aviso(`Entraron ${n} jugadores del grupo.`); refrescar(); } });
   }, [local, soyAnfitrion, sala.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [verResultados, setVerResultados] = useState(true);
+  // Resultados de la partida que acaba de terminar: se abren solos una vez, encima de las cabinas; luego, con su botón.
+  const [resVistos, setResVistos] = useState(leerResVistos);
+  const verResultados = !!final && resVistos !== finalId;
+  const cerrarResultados = () => { setResVistos(finalId); try { sessionStorage.setItem(CLAVE_RESULTADOS, finalId); } catch { /* sin almacenamiento */ } };
   // En línea: «Cambiar figura» abre tus figuras guardadas en un aviso de caja de bloques (igual que en Local, Elías 26 nov).
   const [verFiguras, setVerFiguras] = useState(false);
   // En celulares (sin pantalla), los demás ven en vivo lo que el anfitrión va armando.
@@ -114,6 +122,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
     refrescar();
   };
 
+  const enAparato = () => { const m = miembros.find(x => x.id === yo); jugarEnEsteAparato({ id: yo, nombre: m?.nombre ?? "Jugador", figura: m?.figura ?? null }); };
   const ico = (n: string) => `${import.meta.env.BASE_URL}arte/lobby/${n}.webp`;
   // Botones redondos del administrador sobre la cápsula de cada jugador (como X / Y de la referencia).
   const botonesAdmin = (m: Miembro) => soyAnfitrion && m.id !== yo ? (
@@ -217,16 +226,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
           <span className="lb-red">{red === "vivo" ? "" : red === "respaldo" ? "Reconectando…" : "Conectando…"}</span>
           {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
           {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
-          {!local && <button type="button" className="lb-aparato" title="Todos juegan en este aparato y cada cuenta gana sus puntos"
-            onClick={() => { const m = miembros.find(x => x.id === yo); jugarEnEsteAparato({ id: yo, nombre: m?.nombre ?? "Jugador", figura: m?.figura ?? null }); }}>Jugar en este aparato</button>}
+          {!local && !sinAnfitrion && <button type="button" className="lb-aparato" title="Todos juegan en este aparato y cada cuenta gana sus puntos" onClick={enAparato}>Jugar en este aparato</button>}
         </header>
-
-        {final && verResultados && (
-          <section className="lb-resultados" aria-label="Resultados de la partida anterior">
-            <div className="lb-res-tit"><b>Resultados · {nombreJuego(final.juegoId)}</b><button type="button" className="lb-mini" onClick={() => setVerResultados(false)}>Ocultar</button></div>
-            <PodioJuego v={final} miembros={miembros} modo="celular" />
-          </section>
-        )}
 
         {ancho ? (
           <section className="lb-escenario" style={{ "--lugares": lugaresTotal(miembros.length, local || agregaEnLinea) } as CSSProperties}>
@@ -239,7 +240,25 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, red, refrescar,
         )}
       </div>
       <RuedaFigura ref={rueda} jugador={yo} figura={miembros.find(m => m.id === yo)?.figura} pistaSobre=".lb-rot.yo .lb-toca" />
+      {/* Lobby abierto de otro día, o el anfitrión se fue: no dejar a nadie esperando sin saber qué hacer (auditoría, 23 dic). */}
+      {sinAnfitrion && !vivo && (
+        <div className="lb-sin-anf" role="status">
+          <b>{miembros.find(m => m.anfitrion)?.nombre ?? "El anfitrión"} no está en el lobby</b>
+          <p>Si vuelve, sigues aquí. Mientras, pueden jugar todos en este aparato.</p>
+          <button type="button" className="lb-listo" onClick={enAparato}>Jugar en este aparato</button>
+        </div>
+      )}
       {vivo && <div className={"cv-lobby" + (vivoMin ? " min" : "")} role="button" tabIndex={0} aria-expanded={!vivoMin} onClick={() => setVivoMin(x => !x)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setVivoMin(x => !x); }}><ConfigEnVivo e={vivo} /></div>}
+      {final && !verResultados && <button type="button" className="lb-ver-res" onClick={() => setResVistos(null)}><span aria-hidden="true">🏆</span> Resultados</button>}
+      {final && verResultados && (
+        <div className="a-velo lb-res-velo" onClick={cerrarResultados}>
+          <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Resultados de la partida anterior" onClick={e => e.stopPropagation()}>
+            <h2 className="lb-res-tit">{nombreJuego(final.juegoId)}</h2>
+            <PodioJuego v={final} miembros={miembros} modo="celular" />
+            <button type="button" className="lb-listo lb-res-cerrar" autoFocus onClick={cerrarResultados}>Seguir</button>
+          </section>
+        </div>
+      )}
       {verFiguras && (
         <div className="a-velo" onClick={() => setVerFiguras(false)}>
           <div className="d-pnl a-dialogo lbn-dlg lb-figs-dlg" style={varsColor(colorDe(yo, miembros.map(x => x.id)))} role="dialog" aria-modal="true" aria-label="Tu figura" onClick={e => e.stopPropagation()}>

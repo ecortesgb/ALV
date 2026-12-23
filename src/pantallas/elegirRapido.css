@@ -17,6 +17,13 @@
   animation: erNombre .35s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes erNombre { from { opacity: 0; transform: translate(-50%, 12px) scale(.85); } }
 
+/* Mientras baja el personaje; sale un poco después para no parpadear con los que ya están en el aparato. */
+.D .er-llega { position: absolute; left: 50%; top: 42%; translate: -50% -50%; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 18px; border-radius: 999px; white-space: nowrap;
+  font: 800 15px/1.1 var(--d-texto, "Nunito", sans-serif); background: rgba(12, 16, 40, .82); border: 1px solid rgba(255, 255, 255, .25); animation: erLlega .25s ease-out .35s backwards; }
+.D .er-llega i { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .3); border-top-color: #ffd54a; animation: erGira .8s linear infinite; }
+@keyframes erLlega { from { opacity: 0; } }
+@keyframes erGira { to { rotate: 360deg; } }
+
 .D .er-panel { display: grid; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(14, 18, 44, .74);
   border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); backdrop-filter: blur(8px); min-width: 0; }
 .D .er-aviso { margin: 0; text-align: center; font-weight: 800; display: grid; gap: 10px; justify-items: center; padding: 8px 0; }

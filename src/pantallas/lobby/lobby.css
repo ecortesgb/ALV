@@ -58,10 +58,30 @@
 .D .lb-franja li.vacio { color: rgba(255, 255, 255, .5); background: rgba(20, 28, 70, .7); }
 .D .lb-franja i { font-style: normal; color: #ffe14a; text-shadow: 0 1px 0 #7a4b00; }
 
-/* Resultados de la partida anterior */
-.D .lb-resultados { padding: 10px 14px 14px; border-radius: 16px; background: var(--vidrio, rgba(14, 22, 60, .55)); border: 1px solid var(--vidrio-borde, rgba(255, 255, 255, .18));
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); max-height: 34vh; overflow: auto; }
-.D .lb-res-tit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font: 400 20px/1 var(--f-titulo); text-transform: uppercase; color: #fff; }
+/* Resultados de la partida que acaba de terminar (23 dic): aviso encima de las cabinas, que en el lobby van fijas a toda la
+   pantalla (antes el recuadro quedaba detrás de ellas y no se veía quién ganó). */
+.D .lb-res-velo { z-index: 40; padding: 12px; }
+.D .lb-resultados { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; width: min(100%, 460px); max-height: 100%; padding: 16px; border-radius: 22px;
+  background: linear-gradient(160deg, #34488a, #141a4f 60%, #1c2158); border: 1px solid rgba(170, 210, 255, .35); box-shadow: 0 22px 50px rgba(0, 0, 0, .55); animation: aEntra 200ms ease-out backwards; }
+.D .lb-res-tit { margin: 0; text-align: center; font: 400 clamp(20px, 3.4vh, 28px)/1.05 var(--f-titulo); text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
+.D .lb-resultados .pj-celular { min-height: 0; overflow-y: auto; border: 0; padding: 0; background: none; align-content: start; }
+.D .lb-resultados .pos li { color: #fff; background: rgba(10, 14, 40, .6); border: 1px solid rgba(255, 255, 255, .16); border-left: 6px solid var(--pj, #888); box-shadow: none; }
+.D .lb-resultados .pos-pts, .D .lb-resultados .pos-pts small { color: #ffe14a; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); font-family: var(--f-titulo); font-style: normal; }
+.D .lb-res-cerrar { justify-self: center; min-width: min(260px, 100%); min-height: 48px; flex: none; }
+@media (min-width: 760px) {
+  .D .lb-resultados:has(.pos > li:nth-child(5)) { width: min(100%, 860px); }
+  .D .lb-resultados:has(.pos > li:nth-child(5)) .pos { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: .6em .9em; }
+}
+.D .lb-ver-res { position: fixed; z-index: 7; top: 60px; left: max(10px, env(safe-area-inset-left)); min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer; color: #3a2200;
+  font: 400 16px/1 var(--f-titulo); border: 2px solid #fff3b0; background: linear-gradient(180deg, #ffe066, #f5a800); box-shadow: 0 4px 0 #b87400; }
+.D .lb-ver-res:active { transform: translateY(2px); }
+
+/* El anfitrión no está (23 dic): se dice y se ofrece seguir en este aparato. */
+.D .lb-sin-anf { position: fixed; z-index: 7; top: 74px; left: 50%; translate: -50% 0; width: min(440px, calc(100% - 24px)); display: grid; justify-items: center; gap: 8px; padding: 14px 16px; border-radius: 18px; text-align: center; color: #fff;
+  background: rgba(14, 18, 48, .94); border: 2px solid #ffc21a; box-shadow: 0 14px 30px rgba(0, 0, 0, .5); }
+.D .lb-sin-anf b { font: 400 20px/1.1 var(--f-titulo); }
+.D .lb-sin-anf p { margin: 0; font: 700 14px/1.35 var(--f-texto); }
+.D .lb-sin-anf .lb-listo { min-height: 48px; font-size: 18px; white-space: nowrap; }
 
 /* Pie: Continuar (administrador) */
 .D .lb-pie { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding-bottom: 4px; }
@@ -805,3 +825,11 @@
   background: linear-gradient(180deg, #fff, #dfe5f2); box-shadow: inset 0 -3px 0 rgba(26, 26, 36, .14), 0 3px 0 rgba(0, 0, 0, .3); }
 .D.az.lb.lbn .lb-panel > .lb-mini:active { transform: translateY(2px); }
 @media (hover: hover) and (pointer: fine) { .D.az.lb.lbn .lb-panel > .lb-mini:hover { background: linear-gradient(180deg, #fff, #f0f4ff); } }
+
+/* «Jugar en este aparato» en el lobby en línea (23 dic): era una franja a todo lo ancho con su texto tapado por el letrero.
+   Botón propio a la derecha, en el renglón de abajo del letrero; el anfitrión tiene ahí el QR y le deja su lugar. */
+.D.az.lb.lbn .lb-top .lb-aparato { position: fixed; z-index: 7; top: 60px; right: max(10px, env(safe-area-inset-right)); min-height: 44px; border-radius: 6px; border: 0; white-space: nowrap;
+  font: 400 15px/1 var(--f-titulo); background: linear-gradient(180deg, #7a52c4, #6340ad); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .25), 0 4px 0 #3c2575, 0 8px 14px rgba(0, 0, 0, .45); text-shadow: 1px 2px 0 #1a1030; }
+.D.az.lb.lbn .lb-top .qu-boton ~ .lb-aparato { right: calc(max(10px, env(safe-area-inset-right)) + 54px); }
+.D.az.lb.lbn .lb-top .lb-aparato:active { transform: translateY(3px); }
+.D.az.lb.lbn .lb-top .lb-aparato:focus-visible, .D .lb-ver-res:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

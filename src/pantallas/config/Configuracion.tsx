@@ -342,7 +342,7 @@ function PanelExperiencia() {
         <Fila titulo="Volumen de efectos" control={<Deslizador valor={vol} desactivado={!p.efectos} etiqueta="Volumen de efectos"
           alCambiar={setVol} alSoltar={fijarVolumenEfectos} />} />
         {hayMusica && <>
-          <Fila titulo="Música de fondo" ayuda="Pantalla de carga, HUB y menús." control={<Interruptor valor={p.musica} alCambiar={v => cambiarPreferencias({ musica: v })} etiqueta="Música de fondo" />} />
+          <Fila titulo="Música de fondo" ayuda="Pantalla de carga, HUB, menús y partidas." control={<Interruptor valor={p.musica} alCambiar={v => cambiarPreferencias({ musica: v })} etiqueta="Música de fondo" />} />
           <Fila titulo="Volumen de música" control={<Deslizador valor={volM} desactivado={!p.musica} etiqueta="Volumen de música"
             alCambiar={v => { setVolM(v); cambiarPreferencias({ volumenMusica: v }); }} />} />
         </>}

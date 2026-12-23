@@ -178,3 +178,10 @@
 @media (max-width: 480px) { .D .pt-host > .pt-momento { font-size: 20px; white-space: nowrap; padding: 0 8px; } }
 /* Computadora: las siete herramientas en un renglón. */
 @media (min-width: 640px) { .D .pt-herr.abierto .pt-host-fila { width: max-content; max-width: calc(100vw - 20px); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); } }
+
+/* «Falta contestar» en un renglón (23 dic): el aviso ya no empuja el botón de votar fuera de la pantalla. */
+.D .pt-aviso.en-fila { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 12px; }
+.D .pt-aviso.en-fila > b { flex: 1 1 10em; font-size: 17px; }
+.D .pt-aviso.en-fila > p { flex: 1 1 100%; order: 3; font-size: 13px; }
+.D .pt-aviso.en-fila .pt-fila { flex-wrap: nowrap; }
+.D .pt-aviso.en-fila .pt-fila > button { min-height: 44px; padding: 6px 14px; font-size: 15px; white-space: nowrap; }

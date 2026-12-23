@@ -19,6 +19,8 @@ import { AvisoCuarto, FondoCuarto, FondoMesa } from "./lobby/Cuarto";
 import { FondoEscenario } from "./Fondos";
 import { ComoJugar, tocaExplicar } from "../juegos/general/ComoJugar";
 import { anfitrionCaido, desconectados } from "../app/presencia";
+import { useAnfitrionAusente } from "../app/latido";
+import { sinMusica, useMusicaPartida } from "../app/musica";
 import { elegirRelevo } from "../app/relevo";
 import { conCartaTapada, manoRisa } from "../juegos/fisico/manoRisa";
 import { latidosEnSala } from "../servicios/difusion";
@@ -151,6 +153,8 @@ export function Sala({ codigo }: { codigo: string }) {
     // Todos laten y todos oyen: el anfitrión sabe quién se cayó y los demás saben si se cayó él.
     return latidosEnSala(salaId, ses.uid, true, ids => setEnSuCelular(prev => (prev.join() === ids.join() ? prev : ids)));
   }, [salaId, local, ses.uid]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Lobby: el invitado sabe si el anfitrión no está (lobby que se quedó abierto de otro día). Se le da un momento para oírse.
+  const anfitrionAusente = useAnfitrionAusente(!!s.sala && !local && !soyAnfitrion && s.red === "vivo", !!s.sala && enSuCelular.includes(s.sala.anfitrionId), salaId);
   const aquiJuegan = !local && s.sala && s.sala.anfitrionId === ses.uid
     ? sostenidos.de(s.sala.id).filter(id => s.miembros.some(m => m.id === id) && !enSuCelular.includes(id)) : [];
   // «Compartido»: este celular juega por varios (Local, o el anfitrión con personajes que juegan aquí).
@@ -213,6 +217,8 @@ export function Sala({ codigo }: { codigo: string }) {
   // Sonidos: cuenta atrás de los últimos 5 s (si hay pantalla, suena en ella) y «te toca» en el celular de quien le toca.
   const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
   useCuentaAtras(hayReloj ? Math.ceil(quedanS) : null, hayReloj && !conPantalla);
+  // Música: con TV suena allá; sin TV, solo en el celular que lleva la partida (varios a la vez sonarían desfasados).
+  useMusicaPartida(v ? (sinMusica(v.motor) || conPantalla || !mando ? "calla" : "suena") : null);
   useAvisoDeTurno(v?.turnoDe, ses.uid, !compartido && !!v);
   // Anfitrión: avisa al instante si se cayó el celular de alguien a quien se espera (no hace falta que venza la espera).
   const sinConexion = mando && !local && v?.fase === "contestando" && !v.pausada
@@ -375,6 +381,7 @@ export function Sala({ codigo }: { codigo: string }) {
     const yo = compartido ? mano : ses.uid;
     const yoNombre = s.miembros.find(x => x.id === yo)?.nombre ?? ses.nombre;
     const estoy = v.jugadores.some(j => j.id === yo);
+    const faltan = v.esperados.filter(j => !v.contestaron.includes(j));
     const sec = (s.secreto ?? {}) as { mio?: unknown; miRespuesta?: unknown; miMano?: string[]; misComodines?: string[]; misObjetivos?: Record<string, string[]> };
     // Comodines de la colección (Maestro v1.72): los usa la cuenta que tiene el teléfono en su turno, con SU sesión.
     // En un solo aparato se pagan en la sala espejo de la nube; quien juega sin cuenta no tiene colección.
@@ -439,9 +446,10 @@ export function Sala({ codigo }: { codigo: string }) {
           {sinAnfitrion && !copas && <AnfitrionCaido nombre={s.miembros.find(m => m.id === sala.anfitrionId)?.nombre ?? "el anfitrión"} relevo={otroLleva} soyYo={llevo} />}
           {!mando && !sinPantalla && (!sinAnfitrion || otroLleva) && <EsperandoA v={v} vencida={esperaVencida} yo={yo} />}
           {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez o sigue con los celulares." : "Lo que ya enviaste se conserva. El anfitrión puede seguir sin pantalla."}</p>{soyAnfitrion && <div className="pt-fila"><button type="button" className="lb-listo" onClick={() => setSinTv(true)}>Seguir sin pantalla</button></div>}</div>}
-          {mando && !sinPantalla && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
-            <div className="pt-aviso" role="alert">
-              <b>{sinConexion.length > 0 ? `Se desconectó: ${sinConexion.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}` : `Falta contestar: ${v.esperados.filter(j => !v.contestaron.includes(j)).map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}`}</b>
+          {/* Si solo falto yo, no hay a quién esperar: el aviso nada más empujaba mi botón hacia abajo (23 dic). */}
+          {mando && !sinPantalla && !(yo === ses.uid && faltan.join() === yo) && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
+            <div className="pt-aviso en-fila" role="alert">
+              <b>{sinConexion.length > 0 ? `Se desconectó: ${sinConexion.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}` : `Falta contestar: ${faltan.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}`}</b>
               {sinConexion.length > 0 && <p>Su celular dejó de responder. Espera a que vuelva o sigue sin quien falta.</p>}
               <div className="pt-fila">
                 <button type="button" className="lb-sec" onClick={() => void control(pid, "esperar")}>Esperar al jugador</button>
@@ -488,7 +496,7 @@ export function Sala({ codigo }: { codigo: string }) {
     if (!ok) aviso("No se pudieron entregar las copas. Intenta otra vez."); else { sonar("exito"); s.refrescar(); }
   };
   return <>
-    <Lobby sala={sala} miembros={ordenados} yo={ses.uid} soyAnfitrion={soyAnfitrion} final={final} red={s.red} refrescar={s.refrescar}
+    <Lobby sala={sala} miembros={ordenados} yo={ses.uid} soyAnfitrion={soyAnfitrion} final={final} finalId={final ? s.partida?.id ?? "" : ""} sinAnfitrion={anfitrionAusente} red={s.red} refrescar={s.refrescar}
       alSalir={() => void salir()} alCopas={() => void copasNoche()} copando={copando} pantalla={pantalla} />
     {/* ALV PARTY: si el anfitrión empieza un minijuego, aquí sale el tutorial y este celular se vuelve mando. */}
     {!local && !soyAnfitrion && <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}

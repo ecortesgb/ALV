@@ -103,3 +103,16 @@
 .D .ide-b-mdn { position: relative; display: block; width: 100%; aspect-ratio: 1; container-type: inline-size; }
 .D .ide-b-mdn > .mdn { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
 .D .ide-burbuja.sel .ide-b-mdn { z-index: 1; }
+
+/* Elegir entre 6 o más: dos renglones con el nombre completo (hasta dos líneas) y el botón siempre a la vista. */
+.D .ide-renglones { --ide-r: clamp(48px, min(8.6dvh, 15vw), 68px); display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); justify-items: center; align-items: start; gap: 14px 4px; width: min(100%, 460px); margin: 6px auto 0; }
+.D .ide-renglones .ide-burbuja { width: 100%; }
+.D .ide-renglones .ide-burbuja .ide-b-mdn { width: var(--ide-r); }
+.D .ide-renglones .ide-burbuja.sel:not(.ide-en-anillo) { margin: 0; transform: none; }
+.D .ide-renglones .ide-burbuja.sel .ide-b-mdn { transform: scale(1.1); }
+.D .ide-renglones .ide-burbuja.sel .ide-b-nom .dsp { color: #ffe14a; }
+.D .ide-renglones .ide-b-nom { max-width: 100%; margin-top: 9px; }
+.D .ide-renglones .ide-b-nom .dsp { font-size: 14px; line-height: 1.05; letter-spacing: 0; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.D .ide-elegir > .d-btn { min-height: 48px; }
+/* El número de votos (Aldeanos de día) va pegado a la carita, no a la orilla de su columna. */
+.D .ide-renglones .ide-b-ins { right: calc(50% - var(--ide-r) * .66); z-index: 2; }

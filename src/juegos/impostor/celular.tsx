@@ -237,7 +237,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
   } else {
     cuerpo = yaVote ? (
       <Panel className="im-res"><span className="a-kick">Tu voto</span><span className="dsp ol a-t2">{voto === SALTAR_VOTO ? "Nadie, todavía" : voto ? nombreDe(v, voto) : "Enviado"}</span>
-        <p className="a-estado" role="status">{v.contestaron.includes(yo) ? (nave ? "Tu voto ya está en la nave" : "La TV ya lo recibió") : "Enviado…"}</p>
+        <p className="a-estado" role="status">{v.contestaron.includes(yo) ? (nave ? "Tu voto ya está en la nave" : "¡Voto recibido!") : "Enviado…"}</p>
         <p className="a-nota">Faltan {porVotar} por votar.</p>
         {nave && <TableroVotos v={v} miembros={miembros} compacto yo={yo} />}</Panel>
     ) : soyCandidato ? (

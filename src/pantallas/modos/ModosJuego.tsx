@@ -8,6 +8,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
+import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
 import { hayNube } from "../../servicios/cliente";
 import { soyAdmin } from "../../servicios/admin";
@@ -90,6 +91,11 @@ function ElegirModo({ codigo }: { codigo: string }) {
   const momento = useMomentoAzotea();
   const esc = escenarioActual();
   const [elegido, setElegido] = useState<IdModo | null>(null);
+  // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
+  const ses = useSesion();
+  const [salaId, setSalaId] = useState<string>();
+  useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v && x?.codigo === codigo && x.anfitrionId === ses.uid) setSalaId(x.id); }); return () => { v = false; }; }, [codigo, ses.uid]);
+  useLatido(salaId, ses.uid);
   const [actual, setActual] = useState(() => MODOS.findIndex(m => m.id === modoElegido()));
   const pista = useRef<HTMLDivElement>(null);
   // La animación de la carta elegida no debe mandar al configurador si ya se tocó «Lobby» (auditoría 28 nov).

@@ -149,3 +149,12 @@
 .D .a-tv-main:has(> .ms-fila) { position: relative; }
 .D .a-tv-main:has(> .ms-fila) > .a-tv-sub { position: absolute; z-index: 3; left: 50%; bottom: calc(34vh + 2.4em); translate: -50% 0; max-width: 70vw; margin: 0; padding: .25em .9em; border-radius: 999px;
   text-align: center; font-size: clamp(14px, 2vh, 22px); color: #fff; background: rgba(10, 14, 40, .78); }
+
+/* Celular angosto al elegir entre 6 o más (23 dic): sus nombres ya salen en la lista de abajo, así que la franja de arriba
+   se queda en un renglón de caritas (con su ✓) y el botón de votar cabe sin bajar. */
+@media (max-width: 520px) {
+  .D .ms-celular:has(.ide-renglones) .ms-lado { zoom: .68; }
+  .D .ms-celular:has(.ide-renglones) .ms-lado ul { flex-wrap: nowrap; gap: 0; }
+  .D .ms-celular:has(.ide-renglones) .ms-nom { display: none; }
+  .D .ms-celular:has(.ide-renglones) .ms-pts { font-size: 17px; }
+}

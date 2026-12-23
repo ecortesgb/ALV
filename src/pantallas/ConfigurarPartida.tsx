@@ -35,6 +35,7 @@ import { candado, colorDe, gente } from "./Catalogo";
 import { SeccionIntensidad, ejesDeJuego, nivelMinimo, type ValorIntensidad } from "./Intensidad";
 import { Categorias, Vitrinas, categoriasDe } from "./VitrinasJuego";
 import { ArmarEquipos, gruposDe } from "./ArmarEquipos";
+import { useLatido } from "../app/latido";
 import { useTransmitirConfig, type EstadoConfig } from "./ConfigEnVivo";
 import { BotonCast } from "./lobby/Cast";
 import { usePantalla } from "./Sala";
@@ -742,6 +743,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
   const [vivo, setVivo] = useState<EstadoConfig | null>(null);
+  useLatido(soyAnfitrion && !salaLocal ? s.sala?.id : undefined, ses.uid);
   useTransmitirConfig(soyAnfitrion && !salaLocal ? s.sala?.id : undefined, vivo);
   const salaId = s.sala?.id, cuantos = s.miembros.length;
   // Se vuelve a leer si entra o sale alguien (para ALVersus).

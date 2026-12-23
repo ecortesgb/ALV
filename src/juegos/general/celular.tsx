@@ -1,5 +1,5 @@
 // La herramienta del jugador en su celular: una a la vez, según la mecánica de la ronda.
-// Su secreto solo se ve mientras mantiene el dedo (Escáner). Cada toque se confirma: «Enviado» y luego «La TV ya lo recibió».
+// Su secreto solo se ve mientras mantiene el dedo (Escáner). Cada toque se confirma: «Enviado» y luego «¡Recibido!».
 import { vibrar } from "../../app/preferencias";
 import { sonar } from "../../app/sonido";
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
@@ -120,7 +120,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
       })}
     </SelectorComodinesMano>
   );
-  const espera = <p className="cr-estado" role="status">{recibido ? "✓ La TV ya lo recibió" : "Enviado…"}</p>;
+  const espera = <p className="cr-estado" role="status">{recibido ? "✓ ¡Recibido!" : "Enviado…"}</p>;
   // La carta del turno, con el color de su tipo (CartaTurno.tsx).
   const laCarta = (sello: string, tono = tonoDeMazo(carta?.tipo), txt: string | null = carta?.texto ?? "Sin carta para este nivel", extra?: ReactNode, k = "") =>
     <CartaTurno modo="celular" clave={claveCarta(v, k)} tono={tono} sello={sello} texto={txt ?? undefined} cartaId={carta?.id}>{extra}</CartaTurno>;
