@@ -19,6 +19,7 @@ import { borrarMiCuenta, cambiarNombreVisible, nombreDeUsuario } from "../../ser
 import { Marco, aviso, confirmar, useAncho } from "../comun";
 import { useRecursos } from "../Recursos";
 import { RecursosAzotea, arteHub } from "../azotea/Cabecera";
+import { BotonAtras } from "../azotea/Mando";
 import { EscenarioFondo } from "../azotea/Escenario";
 import { useMomentoAzotea } from "../azotea/HubAzotea";
 import { escenarioActual } from "../azotea/paquetes";
@@ -58,7 +59,7 @@ export function Configuracion({ forzar }: { forzar?: Categoria }) {
     <Marco clase={`az pf cf m-${momento}`} fondo={<div className="cf-fondo"><EscenarioFondo ambiente={esc.ambientes[momento]} momento={momento} velo={esc.velo} /></div>}>
       <div className="cf-caja">
         <header className="pf-top cf-top">
-          <button type="button" className="pf-atras" onClick={volver}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={volver} />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
 

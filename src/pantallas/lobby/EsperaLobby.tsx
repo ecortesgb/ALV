@@ -5,6 +5,7 @@ import { ir } from "../../app/rutas";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
 import { Marco } from "../comun";
 import { CUPO_LOBBY } from "../SalaEspera";
+import { BotonAtras } from "../azotea/Mando";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./lobby.css";
@@ -24,7 +25,7 @@ export function EsperaLobby() {
     <Marco clase="az lb" fondo={<FondoCuarto />}>
       <div className="lb-caja">
         <header className="lb-top">
-          <button type="button" className="pf-atras" onClick={() => ir("inicio")}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={() => ir("inicio")} />
           <div className="lb-banner" role="status"><span className="lb-banner-n">0/{CUPO_LOBBY}</span><span className="lb-banner-t">Lobby vacío</span></div>
           <span />
         </header>

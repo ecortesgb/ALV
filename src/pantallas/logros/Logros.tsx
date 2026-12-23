@@ -13,6 +13,7 @@ import { destacarLogro, miProgresoLogros, misObjetivos, reclamarObjetivo, usarTi
 import { Marco, aviso } from "../comun";
 import { useRecursos } from "../Recursos";
 import { RecursosAzotea, arteHub } from "../azotea/Cabecera";
+import { BotonAtras, PestanasMenu } from "../azotea/Mando";
 import { FondoSeccion, type OpcionFondo } from "../FondoSeccion";
 import { useMomentoAzotea } from "../azotea/HubAzotea";
 import "../azotea/azotea.css";
@@ -84,7 +85,8 @@ export function Logros() {
     <Marco clase={`az pf lg m-${momento}`} fondo={<FondoSeccion opciones={FONDOS_LOGROS} velo={.5} />}>
       <div className="lg-caja">
         <header className="pf-top lg-top">
-          <button type="button" className="pf-atras" onClick={atras}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={atras} />
+          <PestanasMenu className="en-cab" activa="logros" />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
 

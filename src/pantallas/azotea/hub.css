@@ -1,0 +1,73 @@
+/* Inicio con el foro de piezas (HubAzotea.tsx, 23 dic 2026). Todo cabe en una pantalla: la figura al centro la pone el foro. */
+.D.az.hub { background: #07070f; }
+.D.az.hub .a-scroll { padding: 0; overflow: hidden; }
+.D .hub-caja { position: relative; flex: 1; min-height: 100%; --lado: max(32px, env(safe-area-inset-left)); --der: max(32px, env(safe-area-inset-right)); }
+.D .hub-caja > .az-figura { z-index: 1; will-change: transform; }
+
+.D .hub-top { position: absolute; z-index: 4; top: max(20px, env(safe-area-inset-top)); left: var(--lado); right: var(--der); display: flex; align-items: center; gap: 12px; }
+
+/* ---------- Tarjeta del jugador ---------- */
+.D .hj { --hj: 92px; position: absolute; z-index: 3; top: calc(max(20px, env(safe-area-inset-top)) + 68px); left: calc(var(--lado) - 6px); display: flex; align-items: center; gap: 0; padding: 0; border: 0; background: none; color: var(--mn-papel); cursor: pointer; text-align: left;
+  -webkit-tap-highlight-color: transparent; transition: scale .12s var(--mn-sal); }
+.D .hj:active { scale: .97; }
+.D .hj:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D .hj-medallon { flex: none; z-index: 1; }
+.D .hj-datos { position: relative; isolation: isolate; display: grid; gap: 6px; width: 232px; margin-left: -26px; padding: 10px 20px 10px 38px; }
+.D .hj-datos::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); transition: background .15s; }
+@media (hover: hover) and (pointer: fine) { .D .hj:hover .hj-datos::before { background: #262943; } }
+.D .hj-datos b { font: italic 800 25px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 3px; }
+.D .hj-datos small { display: flex; justify-content: space-between; gap: 10px; font: 700 14px/1 var(--mn-letra); color: #c3c8df; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.D .hj-xp i { display: block; height: 8px; overflow: hidden; background: #34385a; transform: skewX(var(--mn-inc)); }
+.D .hj-xp i > span { display: block; height: 100%; background: #2ee6d6; transform-origin: left; transition: transform .7s var(--mn-sal); }
+
+/* ---------- Jugar, gestos y chat ---------- */
+.D .hub-jugar { position: absolute; z-index: 3; left: calc(var(--lado) + 12px); bottom: max(48px, env(safe-area-inset-bottom)); display: grid; gap: 14px; justify-items: start; pointer-events: none; }
+.D .hub-jugar button { pointer-events: auto; }
+.D .hub-jugar h1 { max-width: 8.4em; margin: 0; font: italic 800 72px/.88 var(--mn-letra); letter-spacing: -.005em; text-transform: uppercase; text-wrap: balance; color: var(--mn-papel); text-shadow: 0 3px 0 rgba(13, 14, 26, .9), 0 0 22px rgba(13, 14, 26, .45); }
+.D .hub-jugar p { margin: 0; font: 800 18px/1.2 var(--f-texto); color: var(--mn-papel); text-shadow: 0 1px 3px #0d0e1a, 0 0 12px rgba(13, 14, 26, .8); }
+.D .hub-fila { display: flex; gap: 12px; }
+.D .hub-caras { display: flex; } .D .hub-caras > * { flex: none; width: 34px; height: 34px; border-radius: 50%; margin-left: -9px; overflow: hidden; box-shadow: 0 0 0 2px var(--mn-tinta); } .D .hub-caras > :first-child { margin-left: 0; }
+.D .hub-caras > i { display: grid; place-items: center; background: #3a3f66; color: #fff; font: 800 16px/1 var(--mn-letra); }
+.D .hub-conteo { display: inline-flex; align-items: center; gap: 6px; font: 800 20px/1 var(--mn-letra); font-variant-numeric: tabular-nums; color: #c3c8df; }
+.D .hub-conteo i { width: 10px; height: 10px; border-radius: 50%; background: #3fe06a; }
+.D .hub-sin-leer { position: absolute; top: -9px; right: -4px; min-width: 26px; height: 26px; padding: 0 6px; display: grid; place-items: center; background: #e8242f; color: #fff; font: 800 17px/1 var(--mn-letra); border-radius: 13px; animation: movAviso .22s var(--mn-sal) backwards; }
+.D .hub-retos { position: absolute; z-index: 4; right: var(--der); top: calc(max(20px, env(safe-area-inset-top)) + 68px); }
+
+/* ---------- Entrada: cada parte llega de su lado ---------- */
+.D .hub-caja.entra .hub-top { animation: hubBaja .42s var(--mn-sal) backwards; }
+.D .hub-caja.entra .hj { animation: hubLado .5s var(--mn-sal) .06s backwards; }
+.D .hub-caja.entra .hub-jugar > * { animation: hubLado .5s var(--mn-sal) .1s backwards; }
+.D .hub-caja.entra .hub-jugar > :nth-child(2) { animation-delay: .15s; } .D .hub-caja.entra .hub-jugar > :nth-child(3) { animation-delay: .2s; } .D .hub-caja.entra .hub-jugar > :nth-child(4) { animation-delay: .25s; }
+@keyframes hubBaja { from { opacity: 0; translate: 0 -40px; } }
+@keyframes hubLado { from { opacity: 0; translate: -60px 0; } }
+
+/* ---------- Pantalla baja (laptop chica, celular acostado) ---------- */
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) { .D .hub-jugar { bottom: 26px; gap: 10px; } .D .hub-jugar h1 { font-size: 54px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .D .hub-caja { --lado: max(16px, env(safe-area-inset-left)); --der: max(16px, env(safe-area-inset-right)); }
+  .D .hub-top { top: max(12px, env(safe-area-inset-top)); } .D .hub-top .mn-lr { display: none; }
+  .D .hub-top .mn-tabs, .D .hub-top .mn-tabs button { height: 44px; } .D .hub-top .mn-tabs button { font-size: 18px; padding: 0 11px; }
+  .D .hj { --hj: 66px; top: 68px; } .D .hj-datos { width: 196px; padding-block: 7px; gap: 4px; } .D .hj-datos b { font-size: 20px; }
+  .D .hub-jugar { bottom: 14px; gap: 7px; } .D .hub-jugar h1 { max-width: none; font-size: 38px; } .D .hub-jugar p { display: none; }
+  .D .hub-jugar .mn-b.ya { min-height: 64px; } .D .hub-jugar .mn-b.ya > b { font-size: 38px; } .D .hub-jugar .mn-b.ya > .mn-f { font-size: 46px; } .D .hub-jugar .mn-b:not(.ya) { min-height: 46px; }
+}
+
+/* ---------- Celular parado ---------- */
+@media (max-aspect-ratio: 1/1) {
+  .D .hub-caja { --lado: max(12px, env(safe-area-inset-left)); --der: max(12px, env(safe-area-inset-right)); --arriba: calc(12px + env(safe-area-inset-top)); }
+  .D .hub-top { top: var(--arriba); display: block; } .D .hub-top .sl { justify-content: flex-end; height: 54px; } .D .hub-top .sl-puntos { display: none; }
+  .D .hub-top .mn-menu { position: absolute; top: 66px; left: 0; right: 0; } .D .hub-top .mn-lr { display: none; }
+  .D .hub-top .mn-tabs { flex: 1; padding: 0; height: 46px; } .D .hub-top .mn-tabs button { flex: 1 1 auto; height: 46px; padding: 0 5px; font-size: 17px; letter-spacing: 0; }
+  .D .hj { --hj: 62px; top: calc(var(--arriba) - 4px); left: calc(var(--lado) - 4px); z-index: 5; } .D .hj-datos { width: min(45vw, 230px); margin-left: -18px; padding: 7px 14px 7px 26px; gap: 4px; } .D .hj-datos b { font-size: 19px; } .D .hj-datos small { font-size: 12.5px; gap: 6px; } .D .hj-datos small span:last-child { display: none; } .D .hj-xp i { height: 6px; }
+  .D .hub-jugar { left: calc(var(--lado) + 4px); right: calc(var(--der) + 4px); bottom: max(18px, env(safe-area-inset-bottom)); justify-items: stretch; gap: 10px; } .D .hub-jugar h1 { max-width: none; font-size: clamp(40px, 15vw, 84px); } .D .hub-jugar h1.largo { font-size: clamp(28px, 9.6vw, 60px); } .D .hub-jugar p { font-size: 16px; }
+  .D .hub-ya.mn-b.ya { min-height: 80px; justify-content: center; } .D .hub-ya.mn-b.ya > b { font-size: 44px; } .D .hub-fila > .mn-b { flex: 1; justify-content: center; padding: 0 12px; }
+  .D .hub-retos { top: calc(var(--arriba) + 126px); }
+}
+@media (min-width: 700px) and (max-aspect-ratio: 1/1) { .D .hub-jugar { max-width: 520px; margin-inline: auto; } }
+/* Letra grande en celular: la ficha se angosta para no tapar la moneda. */
+@media (max-width: 480px) and (orientation: portrait) { .alv-zoom .D .hj-datos { width: min(36vw, 230px); } }
+.alv-quieto .D .hub-caja.entra :is(.hub-top, .hj, .hub-jugar > *) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .D .hub-caja.entra :is(.hub-top, .hj, .hub-jugar > *) { animation: none; } .D .hj-xp i > span { transition: none; } }
+/* La guirnalda de Navidad cuelga detrás de la cabecera. */
+.D.hub .nv-guirnalda { z-index: 2; }
+.D .hub-retos .az-reto.plegado { overflow: visible; }

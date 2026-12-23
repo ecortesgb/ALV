@@ -18,6 +18,7 @@ import { ArteCfg, srcArte } from "../TarjetasConfig";
 import { Marco, aviso } from "../comun";
 import { useRecursos } from "../Recursos";
 import { RecursosAzotea } from "../azotea/Cabecera";
+import { BotonAtras } from "../azotea/Mando";
 import { EscenarioFondo } from "../azotea/Escenario";
 import { useMomentoAzotea } from "../azotea/HubAzotea";
 import { escenarioActual } from "../azotea/paquetes";
@@ -190,7 +191,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
     <div className="cfg pt">
       <header className="cfg-cab">
         <div className="cfg-cab-fila">
-          <button type="button" className="pf-atras cfg-volver" onClick={atras}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={atras} />
           <span className="pt-marca dsp">ALV PARTY</span>
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </div>

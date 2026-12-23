@@ -120,7 +120,7 @@ function PantallaInicio({ listo, texto, onIniciar }: { listo: boolean; texto: st
         <div className="a-inicio-lluvia" aria-hidden="true" />
         <div className="a-inicio-pie">
           {listo && onIniciar
-            ? <Boton color="amarillo" principal className="a-inicio-boton" texto="Presiona para iniciar" sub="Un juego para jugar con tus amigos" icono="play" onClick={() => { sonar("clic"); onIniciar(); }} />
+            ? <Boton color="amarillo" principal mando="x" className="a-inicio-boton" texto="Presiona para iniciar" sub="Un juego para jugar con tus amigos" icono="play" onClick={() => { sonar("clic"); onIniciar(); }} />
             : <><div className="a-barra a-inicio-barra" aria-hidden="true"><i /></div><p className="a-inicio-estado" role="status">{texto}</p></>}
           <small className="a-inicio-legal">© 2026 ALV · Solo para mayores de 18</small>
         </div>

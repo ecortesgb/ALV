@@ -10,6 +10,7 @@ import type { FiguraV2 } from "../../content/personaje";
 import { PRIORIDAD_VIDA, animPerfil, soloApariencia, type Contexto } from "../../app/perfiles";
 import { alVida, nombreVida } from "../../app/vidaPerfil";
 import { conForma, useVersionFormas } from "../../app/formas";
+import type { PuntoPodio } from "../../foro/motor";
 import type { Ambiente, Anclaje, ColoresPlataforma } from "./paquetes";
 import { modoCorteV3, paraEscena, useEscenaV3 } from "../../personajes/integracion";
 
@@ -30,21 +31,27 @@ const tactil = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: 
 export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: FiguraV2 | null; ambiente: Ambiente; plataforma: ColoresPlataforma; className?: string;
   /** false: nunca hace la entrada (el Perfil no la repite). */ llegada?: boolean;
   /** Contexto con vida automática (perfiles.ts), p. ej. «hub». Sin él, la figura se mueve como siempre. */ vida?: Contexto;
-  /** Toque sin arrastrar (coordenadas de la ventana): abre la rueda de gestos. Sin él, la figura saluda como antes. */ onToque?: (x: number, y: number) => void }>(
-  function EscenaAzotea({ id, figura, ambiente, plataforma, className, llegada = true, vida, onToque }, mando) {
+  /** Toque sin arrastrar (coordenadas de la ventana): abre la rueda de gestos. Sin él, la figura saluda como antes. */ onToque?: (x: number, y: number) => void;
+  /** El foro de piezas (foro/Foro.tsx) dice dónde van los pies; reemplaza al pedestal pintado del fondo. */ sitio?: (f: (p: PuntoPodio) => void) => () => void }>(
+  function EscenaAzotea({ id, figura, ambiente, plataforma, className, llegada = true, vida, onToque, sitio }, mando) {
     const ref = useRef<HTMLIFrameElement>(null);
     const [listo, setListo] = useState(false);
     const listoRef = useRef(false);
     // La dirección se calcula una sola vez: cambiarla recargaría la escena. La llegada sale cada vez que se entra
     // (Elías, 2026-11-26); con el corte (&v3=1) la escena pide el motor de personajes desde que arranca.
-    const anclaje = ambiente.pedestal;
+    const anclaje = sitio ? undefined : ambiente.pedestal;
     // Calidad y movimiento salen de Configuración → Mi experiencia (al volver a esta pantalla ya se ven).
-    const [src] = useState(() => `${BASE}escena.html?modo=azotea&estilo=cine&acabado=brillo&calidad=${calidadAzotea(tactil())}${llegada ? "&llegada=1" : ""}${modoCorteV3() ? "&v3=1" : ""}${anclaje ? "&plataforma=no" : ""}${movimientoReducido() ? "&quieto=1" : ""}${paramBiblioteca()}`);
+    const [src] = useState(() => `${BASE}escena.html?modo=azotea&estilo=cine&acabado=brillo&calidad=${calidadAzotea(tactil())}${llegada ? "&llegada=1" : ""}${modoCorteV3() ? "&v3=1" : ""}${anclaje || sitio ? "&plataforma=no" : ""}${movimientoReducido() ? "&quieto=1" : ""}${paramBiblioteca()}`);
     const caja = useRef<HTMLDivElement>(null);
     // Dónde caen los pies dentro del lienzo y cuánto mide la figura (fracciones); la escena lo dice al encuadrar.
     const pies = useRef({ x: 0.5, y: 0.955, alto: 0.83 });
+    const punto = useRef<PuntoPodio | null>(null);
     const colocar = useRef<() => void>(() => {});
-    colocar.current = () => { if (anclaje && caja.current) ponerSobrePedestal(caja.current, anclaje, pies.current); };
+    colocar.current = () => {
+      if (!caja.current) return;
+      if (punto.current) ponerEnPunto(caja.current, punto.current, pies.current); else if (anclaje) ponerSobrePedestal(caja.current, anclaje, pies.current);
+    };
+    useEffect(() => sitio?.(p => { punto.current = p; colocar.current(); }), []); // eslint-disable-line react-hooks/exhaustive-deps
     const enviar = (m: object) => ref.current?.contentWindow?.postMessage({ origen: "alv", ...m }, location.origin);
     // Fase 5: catálogo del sistema nuevo (solo con la bandera encendida en desarrollo; apagada, null y nada cambia).
     // Con el corte, el iframe se crea cuando la fuente privada ya resolvió (y otra vez si llega tarde): ver montajeEscena.
@@ -146,7 +153,7 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
     }), []); // eslint-disable-line react-hooks/exhaustive-deps
 
     return (
-      <div ref={caja} className={"az-figura" + (listo ? " listo" : "") + (anclaje ? " anclada" : "") + (className ? " " + className : "")} {...arrastre}>
+      <div ref={caja} className={"az-figura" + (listo ? " listo" : "") + (anclaje || sitio ? " anclada" : "") + (className ? " " + className : "")} {...arrastre}>
         {montar && <iframe key={clave} ref={ref} src={src} title="Tu figura en la azotea" tabIndex={-1} aria-hidden="true"
           // Velocidad (28 nov): la figura se manda en cuanto cargan los scripts; la escena la guarda y baja su GLB mientras
           // termina la biblioteca vieja. Al «listo» se vuelve a mandar como siempre.
@@ -154,6 +161,17 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
       </div>
     );
   });
+
+/** Pone los pies en el punto del foro. Corre en cada cuadro: el lienzo solo cambia de tamaño si la medida cambió de verdad
+ *  (girar el celular, otra ventana); lo demás es mover y escalar, que no cuesta. */
+function ponerEnPunto(el: HTMLElement, q: PuntoPodio, p: { x: number; y: number; alto: number }) {
+  const zoom = (el as HTMLElement & { currentCSSZoom?: number }).currentCSSZoom || 1, alto = q.alto / zoom / p.alto;
+  if (alto < 20) return;
+  let h = Number(el.dataset.alto) || 0;
+  if (!h || Math.abs(alto / h - 1) > .06) { h = Math.round(alto); el.dataset.alto = String(h); Object.assign(el.style, { left: "0px", top: "0px", width: `${Math.round(h * .8)}px`, height: `${h}px`, transformOrigin: "0 0" }); }
+  const k = alto / h;
+  el.style.transform = `translate(${(q.x / zoom - p.x * h * .8 * k).toFixed(2)}px, ${(q.y / zoom - p.y * h * k).toFixed(2)}px) scale(${k.toFixed(4)})`;
+}
 
 /**
  * Pone el lienzo de la figura para que sus pies caigan en el pedestal pintado del fondo.

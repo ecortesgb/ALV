@@ -13,6 +13,7 @@ import { figuraInicial } from "./constructorDatos";
 import { destinoGuardado } from "./espacios";
 import { tarjetas } from "./galeriaDatos";
 import { resolverFigura, type CatalogoV3 } from "./integracion";
+import { BotonAtras } from "../pantallas/azotea/Mando";
 import { useMiniaturas } from "./useMiniaturas";
 import type { FiguraV3 } from "./tipos";
 import "./mi-personaje.css";
@@ -128,7 +129,7 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
       {vista.cual === "inicio" && (
         <div className="mp-inicio mp-cuarto">
           <header className="mp-top">
-            <button type="button" className="pf-atras" onClick={onSalir}><span aria-hidden="true">◀</span>Atrás</button>
+            <BotonAtras onClick={onSalir} />
             {barra}
           </header>
           <h1 className="pf-tit mp-tit"><span>Mi personaje</span></h1>

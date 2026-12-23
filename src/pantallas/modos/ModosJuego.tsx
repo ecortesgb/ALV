@@ -16,6 +16,7 @@ import { enlace, type SalaV } from "../../servicios/enlace";
 import { Marco, aviso, useAncho } from "../comun";
 import { useRecursos } from "../Recursos";
 import { RecursosAzotea } from "../azotea/Cabecera";
+import { BotonAtras } from "../azotea/Mando";
 import { EscenarioFondo } from "../azotea/Escenario";
 import { useMomentoAzotea } from "../azotea/HubAzotea";
 import { escenarioActual } from "../azotea/paquetes";
@@ -140,7 +141,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
     <Marco clase={`az mj m-${momento}`} fondo={<EscenarioFondo ambiente={esc.ambientes[momento]} momento={momento} velo={esc.velo} />}>
       <div className={"mj-caja" + (elegido ? " eligiendo" : "")}>
         <header className="mj-top">
-          <button type="button" className="pf-atras" onClick={() => ir("sala", codigo)}><span aria-hidden="true">◀</span>Lobby</button>
+          <BotonAtras onClick={() => ir("sala", codigo)}>Lobby</BotonAtras>
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
 

@@ -1,7 +1,5 @@
-// Encabezado del prototipo «La Azotea», versión profesional (2026-11-21) con el arte de Elías (public/arte/ui/hub/):
-// medallón (marco + foto «busto» de la figura + estrella de nivel), placa de vidrio con apodo, rango y barra de XP,
-// y pastillas de monedas y puntos con su icono 3D. Los textos y números son interfaz real; solo los objetos son imagen.
-// Mismos datos que el HUB (useRecursos, apodo de la figura). La moneda gira cuando sube el saldo.
+// Tarjeta del jugador (inicio) y saldo de monedas, puntos y ajustes (todas las cabeceras), con el estilo de videojuego
+// aprobado por Elías el 23 dic 2026 (mando.css). Los textos y números son interfaz real; solo los objetos son imagen.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { apodoDe, semillaDe, useFoto } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
@@ -9,30 +7,27 @@ import type { FiguraV2 } from "../../content/personaje";
 import { tituloPorNivel } from "../../engine/economia";
 import type { Saga } from "../../app/medallon";
 import { MedallonNivel } from "../medallon/MedallonNivel";
+import "./mando.css";
 
 const num = (n: number) => Math.max(0, Math.round(n)).toLocaleString("es-MX");
 // Ojo: dentro de una variable CSS la url relativa se resolvería desde assets/ en el sitio (base "./"); ahí va absoluta.
 export const arteHub = (n: string) => `${import.meta.env.BASE_URL}arte/ui/hub/${n}.webp`;
 
-export function CabeceraJugador({ id, nombre, figura, nivel, xp, costo, compacta, aro }: {
-  id: string; nombre: string; figura: FiguraV2 | null; nivel: number; xp: number; costo: number; compacta?: boolean;
+export function CabeceraJugador({ id, nombre, figura, nivel, xp, costo, aro }: {
+  id: string; nombre: string; figura: FiguraV2 | null; nivel: number; xp: number; costo: number;
   /** Aro de saga elegido (si no, el de su rango). */ aro?: Saga | null;
 }) {
-  const apodo = apodoDe(figura);
-  const titulo = tituloPorNivel(nivel);
+  const apodo = apodoDe(figura), titulo = tituloPorNivel(nivel);
+  const pct = costo > 0 ? Math.max(0, Math.min(1, xp / costo)) : 0;
   return (
-    <button type="button" className={"azc" + (compacta ? " compacta" : "")} onClick={() => ir("perfil")}
+    <button type="button" className="hj" onClick={() => ir("perfil")}
       aria-label={`${apodo ? apodo + ", " : ""}${nombre}, nivel ${nivel}, ${titulo}. XP ${num(xp)} de ${num(costo)}. Ver mi perfil`}>
       {/* Medallón nuevo (Elías, 22 dic 2026): aro de su rango o saga y medalla con su nivel. Sin halo fuera de partida. */}
-      <span className="azc-medallon azn" aria-hidden="true">
-        <MedallonNivel id={id} figura={figura} nombre={apodo ?? nombre} nivel={nivel} aro={aro} tamano="calc(var(--m) * 1.25)" />
-      </span>
-      <span className="azc-placa">
-        <span className="azc-nombres">
-          <b className="azc-apodo">{apodo ?? nombre}</b>
-          <small className="azc-sub">{apodo && <span className="azc-cuenta">@{nombre}</span>}<span className="azc-rango">{titulo}</span></small>
-        </span>
-        <BarraXPAzotea xp={xp} costo={costo} nivel={nivel} />
+      <MedallonNivel id={id} figura={figura} nivel={nivel} aro={aro} tamano="var(--hj)" className="hj-medallon" />
+      <span className="hj-datos">
+        <b>{apodo ?? nombre}</b>
+        <span className="hj-xp"><i><span style={{ transform: `scaleX(${pct.toFixed(3)})` }} /></i></span>
+        <small><span>{titulo}</span><span>{num(xp)} / {num(costo)} XP</span></small>
       </span>
     </button>
   );
@@ -77,30 +72,20 @@ export function BarraXPAzotea({ xp, costo, nivel }: { xp: number; costo: number;
   );
 }
 
-/** Monedas (con «+» a la tienda), puntos (al ranking) y ajustes. La moneda gira cuando sube el saldo o al tocarla. */
+/** Monedas (a la tienda), puntos (al ranking) y ajustes. La moneda gira cuando sube el saldo. */
 export function RecursosAzotea({ monedas, puntos, enTienda = false }: { monedas: number; puntos: number; enTienda?: boolean }) {
   const [gira, setGira] = useState(0);
   const antes = useRef(monedas);
   useEffect(() => { if (monedas > antes.current) setGira(g => g + 1); antes.current = monedas; }, [monedas]);
-  const saldo = <>
-    <span key={gira} className={"azr-ico azr-moneda" + (gira ? " gira" : "")} style={{ "--sprite": `url("${new URL(arteHub("moneda-giro"), document.baseURI).href}")` } as CSSProperties} aria-hidden="true" />
-    <b>{num(monedas)}</b>
-  </>;
+  const saldo = <><img key={gira} decoding="async" className={gira ? "gira" : undefined} src={arteHub("real-moneda")} alt="" draggable={false} /><b>{num(monedas)}</b></>;
   return (
-    <div className="azr">
-      <span className="azr-pildora azr-monedas">
-        {enTienda ? <span className="azr-cuerpo">{saldo}<span className="t-solo-lector"> monedas</span></span> : <>
-        <button type="button" className="azr-cuerpo" onClick={() => ir("tienda")} aria-label={`${num(monedas)} monedas. Abrir la tienda`}
-          onPointerEnter={e => { if (e.pointerType === "mouse") setGira(g => g + 1); }}>
-          {saldo}
-        </button>
-        <button type="button" className="azr-mas" onClick={() => ir("tienda")} aria-label="Conseguir monedas en la tienda"><span aria-hidden="true">+</span></button></>}
-      </span>
-      <button type="button" className="azr-pildora azr-puntos azr-cuerpo" onClick={() => ir("ranking")} aria-label={`${num(puntos)} puntos. Ver el ranking`}>
-        <img decoding="async" className="azr-ico" src={arteHub("puntos")} alt="" draggable={false} />
-        <b>{num(puntos)}</b><small>PTS</small>
+    <div className="sl">
+      {enTienda ? <span>{saldo}<span className="t-solo-lector"> monedas</span></span>
+        : <button type="button" onClick={() => ir("tienda")} aria-label={`${num(monedas)} monedas. Abrir la tienda`}>{saldo}</button>}
+      <button type="button" className="sl-puntos" onClick={() => ir("ranking")} aria-label={`${num(puntos)} puntos. Ver el ranking`}>
+        <img decoding="async" src={arteHub("real-puntos")} alt="" draggable={false} /><b>{num(puntos)}</b><small>PTS</small>
       </button>
-      {!enTienda && <button type="button" className="azr-ajustes" onClick={() => ir("ajustes")} aria-label="Ajustes"><img decoding="async" src={arteHub("ajustes")} alt="" draggable={false} /></button>}
+      {!enTienda && <button type="button" className="sl-ajustes" onClick={() => ir("ajustes")} aria-label="Ajustes"><img decoding="async" src={arteHub("real-ajustes")} alt="" draggable={false} /></button>}
     </div>
   );
 }

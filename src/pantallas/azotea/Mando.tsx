@@ -1,0 +1,60 @@
+// Piezas del estilo de videojuego (aprobado por Elías, 23 dic 2026): fichas ✕ ○ △ □, botones inclinados, «Atrás» y las
+// pestañas del menú con L1/R1. El data-b de cada botón es lo que aprieta el control o el teclado (app/mando.ts).
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { ir, type Ruta } from "../../app/rutas";
+import type { SeccionForo } from "../../foro/dibujos";
+import "./mando.css";
+
+export type Simbolo = "x" | "o" | "c" | "t";
+const TRAZO: Record<Simbolo, ReactNode> = {
+  x: <path d="M5 5l14 14M19 5L5 19" />, o: <circle cx="12" cy="12" r="8.4" />, c: <path d="M4.4 4.4h15.2v15.2H4.4z" />, t: <path d="M12 3.6l9 15.8H3z" />,
+};
+
+/** Ficha redonda con el símbolo del botón (adorno: el texto del botón dice qué hace). */
+export const Ficha = ({ b }: { b: Simbolo }) => <span className={`mn-f ${b}`} aria-hidden="true"><svg viewBox="0 0 24 24">{TRAZO[b]}</svg></span>;
+
+export function BotonMando({ b, children, className = "", grande, ...resto }: { b: Simbolo; children: ReactNode; grande?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" data-b={b} className={`mn-b${grande ? " ya" : ""} ${className}`.trim()} {...resto}><Ficha b={b} />{typeof children === "string" ? <b>{children}</b> : children}</button>;
+}
+
+/** «Atrás» de todas las cabeceras: ○, Esc o el dedo. */
+export const BotonAtras = ({ onClick, children = "Atrás", className = "", ...resto }: { children?: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
+  <button type="button" data-b="o" className={`mn-b mn-atras ${className}`.trim()} onClick={onClick} {...resto}><Ficha b="o" /><b>{children}</b></button>;
+
+const PESTANAS: { id: SeccionForo; ruta: Ruta; texto: string }[] = [
+  { id: "jugar", ruta: "inicio", texto: "Jugar" }, { id: "personaje", ruta: "personalizar", texto: "Personaje" }, { id: "tienda", ruta: "tienda", texto: "Tienda" },
+  { id: "ranking", ruta: "ranking", texto: "Ranking" }, { id: "logros", ruta: "logros", texto: "Logros" },
+];
+
+/** Pestañas del menú. `alAsomar`: el cursor o el foco está sobre una (el inicio cambia la pared del foro). */
+export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: SeccionForo; className?: string;
+  alAsomar?: (s: SeccionForo | null, caja?: DOMRect) => void }) {
+  const nav = useRef<HTMLElement>(null), marca = useRef<HTMLSpanElement>(null);
+  const n = PESTANAS.findIndex(p => p.id === activa);
+  const paso = (d: number) => ir(PESTANAS[((n < 0 ? 0 : n) + d + PESTANAS.length) % PESTANAS.length]!.ruta);
+  const medir = () => {
+    const b = nav.current?.querySelector<HTMLElement>("[aria-current]"), m = marca.current; if (!m) return;
+    m.style.width = b ? `${b.offsetWidth}px` : "0"; if (b) m.style.transform = `translateX(${b.offsetLeft}px)`;
+  };
+  useLayoutEffect(medir, [activa]);
+  useEffect(() => {
+    void document.fonts?.ready.then(medir);
+    if (!nav.current || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(medir); ro.observe(nav.current); return () => ro.disconnect();
+  }, []);
+  const asoma = (id: SeccionForo, e: Element) => alAsomar?.(id === activa ? null : id, e.getBoundingClientRect());
+  return (
+    <div className={`mn-menu ${className}`.trim()}>
+      <button type="button" className="mn-lr" data-b="l1" onClick={() => paso(-1)} aria-label="Sección anterior">L1</button>
+      <nav ref={nav} className="mn-tabs" aria-label="Secciones" onPointerLeave={() => alAsomar?.(null)}>
+        <span ref={marca} className="mn-marca" aria-hidden="true" />
+        {PESTANAS.map((p, i) => (
+          <button key={p.id} type="button" style={{ "--i": i } as CSSProperties} aria-current={p.id === activa ? "page" : undefined} onClick={() => ir(p.ruta)}
+            onPointerEnter={e => { if (e.pointerType === "mouse") asoma(p.id, e.currentTarget); }}
+            onFocus={e => { if (e.currentTarget.matches(":focus-visible")) asoma(p.id, e.currentTarget); }} onBlur={() => alAsomar?.(null)}>{p.texto}</button>
+        ))}
+      </nav>
+      <button type="button" className="mn-lr" data-b="r1" onClick={() => paso(1)} aria-label="Sección siguiente">R1</button>
+    </div>
+  );
+}

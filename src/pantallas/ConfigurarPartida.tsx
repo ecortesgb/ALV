@@ -44,6 +44,7 @@ import { Marco, Vacio, aviso, confirmar } from "./comun";
 import { FondoEscenario } from "./Fondos";
 import { useRecursos } from "./Recursos";
 import { RecursosAzotea, arteHub } from "./azotea/Cabecera";
+import { BotonAtras } from "./azotea/Mando";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 import { nivelYAro, useMiAro, useNivelesSala } from "../servicios/aros";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
@@ -672,7 +673,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     <div className="cfg">
       <header className="cfg-cab">
         <div className="cfg-cab-fila">
-          <button type="button" className="pf-atras cfg-volver" onClick={atras} aria-label={desdeResumen ? "Volver al resumen" : k <= 0 ? "Volver a la sala" : "Atrás"}><span aria-hidden="true">◀</span>{desdeResumen ? "Resumen" : "Atrás"}</button>
+          <BotonAtras onClick={atras} aria-label={desdeResumen ? "Volver al resumen" : k <= 0 ? "Volver a la sala" : "Atrás"}>{desdeResumen ? "Resumen" : "Atrás"}</BotonAtras>
           {alEntregarCopas && k === 0 && !desdeResumen && <button type="button" className="cfg-copas" onClick={alEntregarCopas} aria-label="Entregar copas"><ArteCfg nombre="copas" alterno={arteHub("icono-ranking")} className="cfg-copas-ico" /><span className="cfg-copas-txt">Entregar copas</span></button>}
           {cabExtra}
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />

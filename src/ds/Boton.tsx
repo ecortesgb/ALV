@@ -20,18 +20,18 @@ export interface BotonProps {
   muestra?: "encima" | "presionado";
   /** Botón de la barra del anfitrión (icono arriba, texto abajo). */
   compacto?: boolean;
-  onClick?: () => void;
+  /** Botón del control que lo aprieta (app/mando.ts). */ mando?: "x" | "o" | "c" | "t"; onClick?: () => void;
   className?: string;
   style?: CSSProperties;
 }
 
 /** Botón inclinado con bisel y sombra dura: el control principal de ALV. */
-export function Boton({ color, texto, icono, sub, aviso, principal, desactivado, cargando, muestra, compacto, onClick, className = "", style }: BotonProps) {
+export function Boton({ color, texto, icono, sub, aviso, principal, desactivado, cargando, muestra, compacto, mando, onClick, className = "", style }: BotonProps) {
   const cls = ["d-btn", CLASE[color], principal && "d-play", compacto && "d-hb", aviso && !principal && "con-aviso", desactivado && "is-off", cargando && "is-carga",
     muestra === "encima" && "is-hover", muestra === "presionado" && "is-press", className].filter(Boolean).join(" ");
   const ic = desactivado ? "lock" : icono;
   return (
-    <button type="button" className={cls} style={style} disabled={desactivado} aria-busy={cargando || undefined}
+    <button type="button" data-b={mando} className={cls} style={style} disabled={desactivado} aria-busy={cargando || undefined}
       onClick={cargando || desactivado ? undefined : onClick}>
       {ic && <Icono id={ic} />}
       {principal

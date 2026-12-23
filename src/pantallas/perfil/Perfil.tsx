@@ -13,6 +13,7 @@ import { Marco, aviso, useAncho } from "../comun";
 import { useRecursos } from "../Recursos";
 import { logrosDeCuenta, useMovimientos } from "../Social";
 import { BarraXPAzotea, RecursosAzotea, arteHub } from "../azotea/Cabecera";
+import { BotonAtras, PestanasMenu } from "../azotea/Mando";
 import { EscenaAzotea } from "../azotea/EscenaAzotea";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { AZOTEA, type Ambiente } from "../azotea/paquetes";
@@ -56,7 +57,8 @@ export function Perfil() {
     <Marco clase="az pf" fondo={<SalaExhibicion />}>
       <div className="pf-caja">
         <header className="pf-top">
-          <button type="button" className="pf-atras" onClick={atras}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={atras} />
+          <PestanasMenu className="en-cab" />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
 

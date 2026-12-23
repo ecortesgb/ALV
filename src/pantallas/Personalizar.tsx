@@ -16,6 +16,7 @@ import { enlace } from "../servicios/enlace";
 import { aviso, confirmar } from "./comun";
 import { useRecursos } from "./Recursos";
 import { RecursosAzotea } from "./azotea/Cabecera";
+import { PestanasMenu } from "./azotea/Mando";
 import "./azotea/azotea.css";
 import "./perfil/perfil.css";
 import { useComprarEnTaller } from "./comprarEnTaller";
@@ -218,7 +219,7 @@ function MiPersonajeApp() {
     <Suspense fallback={null}>
       <MiPersonaje jugador={uid} catalogo={cat} estadoCatalogo={estado} onReintentar={reintentar} espacios={espacios} activa={caps.activa}
         onGuardar={(i, f, n) => guardarFiguraNueva(uid, i, f, n)} onActivar={activar} onSalir={() => salirPersonalizador(leerCapsulas(uid).slots.some(Boolean))} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={comprar}
-        barra={<RecursosAzotea monedas={r.monedas} puntos={r.puntos} />} />
+        barra={<><PestanasMenu className="en-cab" activa="personaje" /><RecursosAzotea monedas={r.monedas} puntos={r.puntos} /></>} />
     </Suspense>
   );
 }

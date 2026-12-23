@@ -68,3 +68,6 @@ export const AZOTEA: PaqueteEscenario = {
 
 /** El escenario que usa el HUB. Cuando exista el selector, aquí se resolverá el que eligió el jugador. */
 export const escenarioActual = (): PaqueteEscenario => AZOTEA;
+
+/** Luz de tu figura en el foro de piezas del inicio (foro/motor.ts): la misma clave cálida y contraluces de sus faros. */
+export const AMBIENTE_FORO: Ambiente = { foquitos: false, brillo: 0.25, luz: { clave: "#fff0da", contra: "#ff8fc4", relleno: "#c9b8ff" } };

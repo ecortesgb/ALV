@@ -1,0 +1,209 @@
+// Foro 3D de piezas (prototipo aprobado por Elías, 23 dic 2026): pared y piso de piezas que se voltean al cambiar de
+// sección, faros, contraluces y una columna de ladrillos donde se para tu figura. La figura sigue siendo la escena de
+// siempre (minifig/escena.html), encima y transparente: aquí se le dice dónde van sus pies y se dibuja su sombra.
+// three.js r128 llega como script global (el mismo archivo que usa la figura), por eso va sin tipos.
+import { ALTO, ANCHO, DIBUJO, K, LUZ, PISO, azar, lineal, mezclar, type SeccionForo, type Tono } from "./dibujos";
+
+/** Pies de la figura en la ventana y cuánto mide (px). */
+export interface PuntoPodio { x: number; y: number; alto: number }
+export interface OpcionesForo { calidad: "alta" | "media" | "baja"; tactil: boolean; quieto: boolean }
+export interface MotorForo {
+  /** Cambia el dibujo; las piezas se voltean en onda desde ese punto de la ventana. */
+  ir(s: SeccionForo, x?: number, y?: number): void;
+  /** Brinco de cámara y lluvia de piezas. */
+  fiesta(): void;
+  pausa(si: boolean): void;
+  alPodio(f: (p: PuntoPodio) => void): () => void;
+  destruir(): void;
+}
+
+const PX = .5, Z0 = -4.2, LARGO_PISO = 27, ANCHO_PISO = 32, N_LADRILLOS = 8, N_VUELAN = 70;
+/** Donde pisa la figura y cuánto mide (igual que en la escena de la figura: 2.7 de los pies al casco). */
+const PODIO = { x: 0, y: .6, z: 1.9 }, ALTO_FIGURA = 2.7;
+const easeIO = (p: number) => (p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+const suave = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): MotorForo {
+  const pobre = op.tactil || op.calidad !== "alta";
+  const R = new T.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: "high-performance" });
+  R.outputEncoding = T.sRGBEncoding; R.toneMapping = T.LinearToneMapping; R.toneMappingExposure = .87;
+  R.shadowMap.enabled = op.calidad !== "baja"; R.shadowMap.type = T.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
+  let densidad = Math.min(devicePixelRatio || 1, op.calidad === "baja" ? 1 : pobre ? 1.5 : 1.75);
+  R.setPixelRatio(densidad);
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(34, 1, .1, 80); S.background = new T.Color(0x07070f);
+
+  // Reflejos: cajas de luz de estudio.
+  const pm = new T.PMREMGenerator(R), est = new T.Scene();
+  const caja = (x: number, y: number, z: number, a: number, b: number, c: number, i: number, col = 0xffffff) => {
+    const m = new T.Mesh(new T.BoxGeometry(a, b, c), new T.MeshBasicMaterial({ color: new T.Color(col).multiplyScalar(i) })); m.position.set(x, y, z); est.add(m);
+  };
+  est.add(new T.Mesh(new T.BoxGeometry(30, 20, 30), new T.MeshBasicMaterial({ color: 0x232636, side: T.BackSide })));
+  caja(0, 9, 4, 12, .3, 4, 5); caja(-12, 3, 5, .3, 8, 5, 3, 0xffe2b8); caja(12, 3, 5, .3, 8, 5, 2.4, 0xb8ccff); caja(0, 3, 14, 10, 5, .3, 1.1);
+  const reflejo = pm.fromScene(est, .03); S.environment = reflejo.texture; pm.dispose();
+
+  // Luces.
+  S.add(new T.HemisphereLight(0xe8ecff, 0x2a2238, .3));
+  const clave = new T.SpotLight(0xfff0da, 1.75, 60, .5, .75, 0); clave.position.set(-5.5, 11, 11); clave.target.position.set(0, 1, -1);
+  clave.castShadow = R.shadowMap.enabled; clave.shadow.mapSize.set(pobre ? 1024 : 2048, pobre ? 1024 : 2048); clave.shadow.bias = -.0004; clave.shadow.normalBias = .03;
+  clave.shadow.camera.near = 4; clave.shadow.camera.far = 32; S.add(clave, clave.target);
+  const contras = [-9, 9].map((x, i) => { const l = new T.SpotLight(lineal2(LUZ.jugar[i]!), 2.2, 40, .7, .8, 0); l.position.set(x, 7, -3); l.target.position.set(0, 1.6, .6); S.add(l, l.target); return l; });
+  function lineal2(h: string) { const c = lineal(h); return new T.Color(c[0], c[1], c[2]); }
+
+  // Piezas.
+  const bloque = (w: number, h: number, d: number, r: number) => {
+    const f = new T.Shape(), a = w / 2 - r, b = h / 2 - r; f.moveTo(-a, -b); f.lineTo(a, -b); f.lineTo(a, b); f.lineTo(-a, b); f.lineTo(-a, -b);
+    const g = new T.ExtrudeGeometry(f, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: pobre ? 1 : 2, steps: 1 }); g.translate(0, 0, -d / 2 + r); return g;
+  };
+  const plast = (o = {}) => new T.MeshStandardMaterial(Object.assign({ roughness: .3, metalness: 0, envMapIntensity: .6 }, o));
+  const M4 = new T.Matrix4(), P = new T.Vector3(), Q = new T.Quaternion(), E3 = new T.Euler(), V = new T.Vector3(), C = new T.Color();
+  const mallas: unknown[] = [];
+  const inst = (g: unknown, m: unknown, n: number, sombra = true) => {
+    const i = new T.InstancedMesh(g, m, n); i.castShadow = sombra; i.receiveShadow = true; i.frustumCulled = false;
+    i.instanceMatrix.setUsage(T.DynamicDrawUsage); i.setColorAt(0, C.set(0xffffff)); i.instanceColor.setUsage(T.DynamicDrawUsage); S.add(i); mallas.push(i); return i;
+  };
+  const lados = pobre ? 10 : 14;
+  const pared = inst(bloque(.492, .492, .3, .02), plast(), ANCHO * ALTO), postes = inst(new T.CylinderGeometry(.148, .148, .1, lados).rotateX(Math.PI / 2), plast(), ANCHO * ALTO, false);
+  const piso = inst(bloque(.992, .992, .3, .022).rotateX(-Math.PI / 2), plast({ roughness: .15, envMapIntensity: .9 }), ANCHO_PISO * LARGO_PISO);
+  const ladr = inst(bloque(.985, .485, .985, .025), plast(), N_LADRILLOS), tapas = inst(new T.CylinderGeometry(.15, .15, .1, lados), plast(), N_LADRILLOS * 4, false);
+  const vuelan = inst(bloque(.3, .18, .3, .02), plast(), N_VUELAN); vuelan.count = 0;
+
+  // Columna de tu figura: no se mueve, se arma una vez.
+  {
+    let n = 0;
+    for (let q = 0; q < 4; q++, n++) {
+      const x = PODIO.x + (q & 1 ? .5 : -.5), z = PODIO.z + (q & 2 ? .5 : -.5); Q.identity(); V.set(1, 1, 1); C.setRGB(...K.blanco);
+      P.set(x, .25, z); M4.compose(P, Q, V); ladr.setMatrixAt(n, M4); ladr.setColorAt(n, C);
+      for (let k = 0; k < 4; k++) { P.set(x + (k & 1 ? .25 : -.25), .54, z + (k & 2 ? .25 : -.25)); M4.compose(P, Q, V); tapas.setMatrixAt(n * 4 + k, M4); tapas.setColorAt(n * 4 + k, C); }
+    }
+    ladr.count = n; tapas.count = n * 4;
+  }
+  // Silueta invisible que solo hace la sombra de la figura en el piso, la columna y la pared.
+  {
+    const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), g = new T.Group();
+    const pon = (geo: unknown, x: number, y: number, rz = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, 0); o.rotation.z = rz; o.castShadow = true; g.add(o); };
+    pon(new T.BoxGeometry(.5, .95, .5), -.27, .48); pon(new T.BoxGeometry(.5, .95, .5), .27, .48); pon(new T.CylinderGeometry(.42, .62, .85, 4).rotateY(Math.PI / 4), 0, 1.36);
+    pon(new T.BoxGeometry(.24, .85, .3), -.72, 1.3, -.28); pon(new T.BoxGeometry(.24, .85, .3), .72, 1.3, .28); pon(new T.CylinderGeometry(.4, .4, .75, 18), 0, 2.2);
+    g.position.set(PODIO.x, PODIO.y, PODIO.z); S.add(g);
+  }
+
+  // Faros de la parrilla con su haz.
+  const faros = [-6, -2, 2, 6].map((x, i) => {
+    const g = new T.Group(), c = new T.Mesh(new T.CylinderGeometry(.3, .38, .8, 20), new T.MeshStandardMaterial({ color: 0x14151c, roughness: .5 })), l = new T.Mesh(new T.CircleGeometry(.3, 24), new T.MeshBasicMaterial({ color: 0xffffff }));
+    l.rotation.x = Math.PI / 2; l.position.y = -.41;
+    const cono = new T.Mesh(new T.ConeGeometry(1.7, 11, 32, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: { c: { value: new T.Color() }, f: { value: .2 } },
+      vertexShader: "varying float v;varying vec3 n;varying vec3 e;void main(){v=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);e=normalize(-p.xyz);gl_Position=projectionMatrix*p;}",
+      fragmentShader: "uniform vec3 c;uniform float f;varying float v;varying vec3 n;varying vec3 e;void main(){float b=pow(abs(dot(n,e)),1.6);gl_FragColor=vec4(c*b*v*v*f,1.);}" }));
+    cono.position.y = -5.9; g.add(c, l, cono); g.position.set(x, 8.4, -2.4); S.add(g); return { g, cono, l, i };
+  });
+
+  // ---------- estado ----------
+  let sec: SeccionForo = "jugar", ant: SeccionForo = "jugar", ahora = 0, cambio = -9, ox = ANCHO / 2, oy = 8, sacude = 0, pausado = false, muerto = false, vueltas = 0;
+  const vuela = Array.from({ length: N_VUELAN }, () => ({ v: 0, p: new T.Vector3(), q: new T.Euler(), w: new T.Vector3(), d: new T.Vector3(), c: K.amar as Tono }));
+  let sigVuela = 0;
+  const estallar = (x: number, y: number, z: number, n: number) => {
+    if (op.quieto) return;
+    const cols = [K.amar, K.rosa, K.cian, K.blanco, K.azul];
+    for (let i = 0; i < n; i++) { const b = vuela[sigVuela++ % N_VUELAN]!, a = Math.random() * 6.28, f = 2 + Math.random() * 4; b.v = 2.4 + Math.random(); b.p.set(x, y, z); b.d.set(Math.cos(a) * f, 4 + Math.random() * 6, Math.sin(a) * f * .7 + 1.2); b.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6); b.c = cols[i % cols.length]!; }
+  };
+  const raton = { x: 0, y: 0, sx: 0, sy: 0 };
+  const mover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; raton.x = e.clientX / innerWidth * 2 - 1; raton.y = e.clientY / innerHeight * 2 - 1; };
+  if (!op.quieto && !op.tactil) addEventListener("pointermove", mover, { passive: true });
+  const oyentes = new Set<(p: PuntoPodio) => void>();
+  let an = 0, al = 0, ultimo: PuntoPodio | null = null, x0 = 0, y0 = 0;
+  const medir = () => { const r = lienzo.getBoundingClientRect(); x0 = r.left; y0 = r.top; if (r.width < 2 || (r.width === an && r.height === al)) return; an = r.width; al = r.height; R.setSize(an, al, false); cam.aspect = an / al; };
+
+  function pintarPared(t: number, edad: number) {
+    const D1 = DIBUJO[sec], D0 = DIBUJO[ant]; let i = 0, np = 0;
+    for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++, i++) {
+      const p = op.quieto ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - ox, y - oy) * .021 - azar(x, y) * .1) / .5));
+      const [c, sale, poste] = p < .5 ? D0(x, y, t) : D1(x, y, t), z = Z0 + sale + (p > 0 && p < 1 ? Math.sin(p * Math.PI) * .75 : 0);
+      E3.set(easeIO(p) * Math.PI, 0, 0); Q.setFromEuler(E3); P.set((x - ANCHO / 2 + .5) * PX, (y + .5) * PX, z); V.set(1, 1, 1); M4.compose(P, Q, V); pared.setMatrixAt(i, M4);
+      const l = .9 + azar(y, x) * .2; C.setRGB(c[0] * l, c[1] * l, c[2] * l); pared.setColorAt(i, C);
+      if (poste && (p <= 0 || p >= 1)) { P.z += .18; Q.identity(); M4.compose(P, Q, V); postes.setMatrixAt(np, M4); postes.setColorAt(np, C); np++; }
+    }
+    postes.count = np;
+    [pared, postes].forEach(m => { m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; });
+  }
+  function pintarPiso(edad: number) {
+    let i = 0;
+    for (let z = 0; z < LARGO_PISO; z++) for (let x = 0; x < ANCHO_PISO; x++, i++) {
+      const p = op.quieto ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - ANCHO_PISO / 2, z - 5) * .045) / .45)), k = PISO[p < .5 ? ant : sec];
+      const px = x - ANCHO_PISO / 2 + .5, pz = z - 3.9, gira = p > 0 && p < 1 && Math.hypot(px - PODIO.x, pz - PODIO.z) > 2.4; // las de junto a la columna no brincan: la atravesaban
+      E3.set(gira ? p * Math.PI * 2 : 0, 0, 0); Q.setFromEuler(E3); P.set(px, -.15 + (gira ? Math.sin(p * Math.PI) * .35 : 0), pz); V.set(1, 1, 1); M4.compose(P, Q, V); piso.setMatrixAt(i, M4);
+      const c = mezclar(k[0], k[1], (x + z) & 1 ? .55 : .15), l = .92 + azar(x, z) * .16; piso.setColorAt(i, C.setRGB(c[0] * l, c[1] * l, c[2] * l));
+    }
+    piso.instanceMatrix.needsUpdate = true; piso.instanceColor.needsUpdate = true;
+  }
+  function pintarVuelan(dt: number) {
+    let n = 0;
+    for (const b of vuela) {
+      if (b.v <= 0) continue;
+      b.v -= dt; b.d.y -= 15 * dt; b.p.addScaledVector(b.d, dt);
+      if (b.p.y < .1 && b.d.y < 0) { b.p.y = .1; b.d.y *= -.38; b.d.x *= .7; b.d.z *= .7; b.w.multiplyScalar(.5); }
+      b.q.x += b.w.x * dt; b.q.y += b.w.y * dt; b.q.z += b.w.z * dt;
+      const e = Math.max(0, Math.min(1, b.v * 3)); Q.setFromEuler(b.q); V.set(e, e, e); M4.compose(b.p, Q, V); vuelan.setMatrixAt(n, M4); vuelan.setColorAt(n, C.setRGB(b.c[0], b.c[1], b.c[2])); n++;
+    }
+    vuelan.count = n; if (n) { vuelan.instanceMatrix.needsUpdate = true; vuelan.instanceColor.needsUpdate = true; }
+    return n > 0;
+  }
+  function camara(dt: number) {
+    const t = ahora, vert = al > an, lej = vert ? 1.4 : Math.max(1, 1.55 / cam.aspect), v = op.quieto || op.tactil ? 0 : 1;
+    raton.sx = suave(raton.sx, raton.x, 3, dt); raton.sy = suave(raton.sy, raton.y, 3, dt); sacude = suave(sacude, 0, 7, dt);
+    cam.position.set(v * (raton.sx * .9 + Math.sin(t * .23) * .25), 2.6 + (vert ? .4 : 0) + v * (-raton.sy * .35 + Math.sin(t * .31) * .08) + Math.sin(t * 60) * sacude * .05, 13.6 * lej);
+    cam.lookAt(0, 3.05, 0); cam.setViewOffset(an, al, vert ? 0 : -.1 * an, vert ? .15 * al : -.02 * al, an, al); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    V.set(PODIO.x, PODIO.y, PODIO.z).project(cam); const x = x0 + (V.x + 1) / 2 * an, y = y0 + (1 - V.y) / 2 * al;
+    V.set(PODIO.x, PODIO.y + ALTO_FIGURA, PODIO.z).project(cam); const alto = y - (y0 + (1 - V.y) / 2 * al);
+    if (!ultimo || Math.abs(ultimo.x - x) > .05 || Math.abs(ultimo.y - y) > .05 || Math.abs(ultimo.alto - alto) > .05) { ultimo = { x, y, alto }; oyentes.forEach(f => f(ultimo!)); }
+  }
+
+  let edadPiso = 0;
+  function paso(dt: number) {
+    ahora += dt; const edad = ahora - cambio, volteando = edad < 2.4;
+    medir(); if (an < 2) return;
+    // En reposo la pared se redibuja menos veces: el movimiento es lento y así el celular no se calienta.
+    const toca = volteando || vueltas % (pobre ? 3 : 2) === 0;
+    if (toca) { pintarPared(ahora, edad); R.shadowMap.needsUpdate = true; }
+    if (volteando || edadPiso < 2.4) pintarPiso(edad); edadPiso = edad;
+    const hay = pintarVuelan(dt); if (hay) R.shadowMap.needsUpdate = true;
+    camara(dt);
+    contras.forEach((l, k) => { const c = lineal(LUZ[sec][k]!); l.color.setRGB(suave(l.color.r, c[0], 4, dt), suave(l.color.g, c[1], 4, dt), suave(l.color.b, c[2], 4, dt)); });
+    faros.forEach(f => { const w = op.quieto ? 0 : ahora; f.g.rotation.z = Math.sin(w * .6 + f.i * 1.4) * .42; f.g.rotation.x = .22 + Math.sin(w * .43 + f.i) * .16; const l = contras[f.i & 1 ? 0 : 1]!; f.cono.material.uniforms.c.value.copy(l.color); f.l.material.color.copy(l.color).lerp(C.setRGB(1, 1, 1), .5); });
+    R.render(S, cam); vueltas++;
+  }
+
+  // ---------- reloj ----------
+  // Si el aparato no alcanza, baja la nitidez; si ni así, el foro se queda casi quieto (10 cuadros por segundo).
+  let id = 0, antes = performance.now(), suma = 0, cuantos = 0, nivel = 0, acumulado = 0;
+  const vigilar = (dt: number) => {
+    if (document.hidden || ahora < 2) return; suma += dt; if (++cuantos < 90) return;
+    const cps = cuantos / suma; suma = cuantos = 0;
+    if (nivel === 0 && cps < 40) { nivel = 1; densidad = Math.min(densidad, 1); R.setPixelRatio(densidad); an = 0; } else if (nivel === 1 && cps < 26) nivel = 2;
+  };
+  // Con la página en segundo plano no hay requestAnimationFrame (panel de pruebas oculto): sigue despacio con un reloj.
+  const pedir = () => { id = document.hidden ? window.setTimeout(() => vuelta(performance.now()), 100) : requestAnimationFrame(vuelta); };
+  function vuelta(n: number) {
+    if (muerto || pausado) return;
+    const real = (n - antes) / 1000; antes = n; vigilar(real); acumulado += real;
+    const espera = nivel === 2 && ahora - cambio > 2.4 ? .1 : 0;
+    if (acumulado >= espera) { paso(Math.min(.05, Math.max(.001, acumulado))); acumulado = 0; }
+    pedir();
+  }
+  const parar = () => { cancelAnimationFrame(id); clearTimeout(id); };
+  const visible = () => { if (muerto || pausado) return; parar(); antes = performance.now(); pedir(); };
+  document.addEventListener("visibilitychange", visible);
+  const alTamano = () => { if (op.quieto && !pausado) paso(.001); };
+  addEventListener("resize", alTamano);
+  paso(.001); pedir();
+
+  return {
+    ir(s, x, y) { if (s === sec) return; ant = sec; sec = s; cambio = ahora; ox = x == null ? ANCHO / 2 : x / innerWidth * ANCHO; oy = y == null ? 8 : (1 - y / innerHeight) * ALTO * .8; },
+    fiesta() { sacude = 1; estallar(-2.6, 2, 2, 24); estallar(2.6, 2, 2, 24); },
+    pausa(si) { if (si === pausado) return; pausado = si; if (si) parar(); else visible(); },
+    alPodio(f) { oyentes.add(f); if (ultimo) f(ultimo); return () => { oyentes.delete(f); }; },
+    destruir() {
+      muerto = true; parar(); oyentes.clear(); document.removeEventListener("visibilitychange", visible); removeEventListener("resize", alTamano); removeEventListener("pointermove", mover);
+      S.traverse((o: { geometry?: { dispose(): void }; material?: { dispose(): void } }) => { o.geometry?.dispose(); o.material?.dispose(); }); reflejo.dispose(); R.dispose(); R.forceContextLoss();
+    },
+  };
+}

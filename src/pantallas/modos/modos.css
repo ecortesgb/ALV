@@ -76,7 +76,6 @@
 .D.az.mj:not(.wide) .az-escenario:has(.az-fondo) .az-fondo { background-size: cover; background-position: 42% 70%; }
 .D.az.mj:not(.wide) .az-escenario:has(.az-fondo)::after { display: none; }
 .D.az.mj:not(.wide) .mj-caja { justify-content: flex-start; padding-top: 2px; }
-@media (max-width: 430px) { .D.az.mj .azr-puntos, .D.az.mj .azr-ajustes { display: none; } }
 .D.az.mj:not(.wide) .mj-pista { justify-content: flex-start; gap: 14px; margin: 0 calc(var(--az-pad) * -1); width: calc(100% + var(--az-pad) * 2);
   overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
   padding: 18px calc((100% + var(--az-pad) * 2 - var(--mj-ancho)) / 2) 8px; }

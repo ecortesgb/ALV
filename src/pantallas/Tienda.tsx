@@ -21,6 +21,7 @@ import { AlbumPersonajes } from "./AlbumPersonajes";
 import { AlbumAccesorios } from "./AlbumAccesorios";
 import { useRecursos } from "./Recursos";
 import { arteHub, RecursosAzotea } from "./azotea/Cabecera";
+import { BotonAtras, PestanasMenu } from "./azotea/Mando";
 import { useMomentoAzotea } from "./azotea/HubAzotea";
 import { ArosTienda } from "./medallon/Aros";
 import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
@@ -61,7 +62,8 @@ export function Tienda() {
     <Marco clase="az t-tienda" fondo={<div className="t-fondo" aria-hidden="true" style={{ "--t-fondo": fondo } as CSSProperties} />}>
       <div className="t-raiz" ref={contenido} style={{ "--t-fondo": fondo } as CSSProperties}>
         <header className="t-cab">
-          <button type="button" className="pf-atras t-atras" onClick={() => ir("inicio")} aria-label="Regresar al HUB"><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras className="t-atras" onClick={() => ir("inicio")} aria-label="Regresar al inicio" />
+          <PestanasMenu className="en-cab" activa="tienda" />
           <h1 className="t-titulo">Tienda</h1>
           <RecursosAzotea monedas={t.monedas} puntos={puntos} enTienda />
         </header>

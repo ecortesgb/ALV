@@ -12,6 +12,7 @@ import { HubAzotea } from "../pantallas/azotea/HubAzotea";
 import { Editor, Personalizar, SincroCapsulas, useDebeCrearFigura } from "../pantallas/Personalizar";
 import { Avisos } from "../pantallas/comun";
 import { refrescarSesion, useSesion } from "./sesion";
+import { instalarMando } from "./mando";
 import { instalarClics } from "./sonido";
 import { useRuta } from "./rutas";
 import { TemaMusical } from "./TemaMusical";
@@ -58,6 +59,7 @@ export function App() {
   useEffect(() => { if (fase === "dentro" && ruta !== "tv") precargarHub(uid); }, [fase, uid, ruta]);
   useEffect(() => { void refrescarSesion(); }, []);
   useEffect(instalarClics, []);
+  useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
   const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party");
   const terminarInicio = useCallback(() => setInicio(false), []);

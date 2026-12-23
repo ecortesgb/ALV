@@ -1,0 +1,6 @@
+/* Muro de piezas de respaldo: se ve mientras carga el foro 3D o si el aparato no puede con él. */
+.fr-foro { position: absolute; inset: 0; overflow: hidden; --p: clamp(22px, 2.5vw, 34px);
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)),
+    linear-gradient(#5a2aa0 0, #c93a78 34%, #e8673f 56%, #17194d 68%, #2a1f6e 100%); }
+.fr-foro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s ease-out; }
+.fr-foro.listo canvas { opacity: 1; }

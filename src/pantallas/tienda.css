@@ -16,8 +16,6 @@
 .t-cab { display: flex; align-items: center; gap: clamp(12px, 2vw, 30px); padding: max(12px, env(safe-area-inset-top)) clamp(16px, 3vw, 48px) 12px;
   background: rgba(10, 16, 48, .94); border-bottom: 1px solid rgba(166, 175, 232, .28); }
 .t-titulo { flex: 1; margin: 0; font: 400 clamp(29px, 4vw, 62px)/1 var(--f-titulo); text-transform: uppercase; }
-.D .t-cab .azr-monedas .azr-cuerpo { cursor: default; }
-.D .t-cab .azr-monedas .azr-cuerpo:active { transform: none; }
 .t-demo { align-self: flex-end; margin: 0 max(16px, 3vw) 10px; padding: 3px 9px; border-radius: 6px; font-size: 12px; background: rgba(10, 16, 48, .92); }
 .t-pestanas { display: flex; gap: 9px; width: min(43%, 490px); margin: 16px 0 0 max(16px, 3vw); }
 .D.alv .t-pestana { position: relative; flex: 1; min-height: 46px; padding: 8px 16px; border: 1px solid rgba(161, 178, 248, .42); border-radius: 12px;
@@ -101,19 +99,12 @@
   .t-cab { gap: 9px; padding-inline: 12px; }
   .D.alv .t-cab .t-atras { height: 42px; padding-inline: 10px; gap: 4px; font-size: 14px; }
   .t-titulo { font-size: clamp(22px, 7vw, 32px); }
-  .D.az.t-tienda .azr { --h: 34px; --ico: 29px; gap: 7px; }
-  .D.az.t-tienda .azr-cuerpo { padding: 0 6px 0 23px; gap: 2px; }
-  .D.az.t-tienda .azr-cuerpo b { font-size: 15px; }
-  .D.az.t-tienda .azr-cuerpo small { font-size: 9px; }
   .t-pestanas { width: auto; margin: 10px 12px 0; }
   .t-categorias { width: auto; margin: 5px 12px 0; }
   .t-sobres { display: flex; flex-direction: column; gap: 0; padding: 0 12px max(20px, env(safe-area-inset-bottom)); position: relative; }
   .t-escaparate { position: relative; inset: auto; translate: none; width: 100%; height: 249px; flex: none; }
   .t-sobre-zona { position: absolute; left: calc(71px + 16vw); bottom: 25px; translate: -50% 0; width: min(38vw, 142px); }
   .t-lado { align-self: center; width: min(100%, 370px); }
-}
-@media (max-width: 360px) {
-  .D.az.t-tienda .azr-cuerpo small { display: none; }
 }
 
 /* ---- Colección ---- */

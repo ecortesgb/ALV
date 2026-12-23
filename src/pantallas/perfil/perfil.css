@@ -173,11 +173,6 @@
 
 /* ---------- Celular ---------- */
 .D.az.pf:not(.wide) .pf-escena { height: clamp(320px, 56vh, 520px); }
-.D.az.pf:not(.wide) .azr { --h: 40px; --ico: 42px; gap: 8px; }
-.D.az.pf:not(.wide) .azr-cuerpo { padding-right: 12px; }
-.D.az.pf:not(.wide) .azr-cuerpo b { font-size: 18px; }
-.D.az.pf:not(.wide) .azr-cuerpo small { display: none; }
-.D.az.pf:not(.wide) .azr-mas { width: 28px; height: 28px; font-size: 18px; margin-right: 6px; }
 .D.az.pf:not(.wide) .pf-atras { height: 42px; padding: 0 12px; font-size: 17px; }
 @media (max-width: 400px) { .D.az.pf:not(.wide) .pf-atras { gap: 5px; padding: 0 10px; font-size: 16px; } .D.az.pf:not(.wide) .pf-atras span { font-size: 12px; } }
 @media (max-width: 640px) {

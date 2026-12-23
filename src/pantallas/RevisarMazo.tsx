@@ -1,5 +1,6 @@
 // «Revisar mazo» (Elías, 16 dic): el anfitrión ve las cartas que pueden salir y quita las que no quiere para su grupo.
 // Por páginas (sin bajar): se desliza o se usan las flechas. Lo quitado lo recuerda `app/cartasQuitadas.ts`.
+import { BotonAtras } from "./azotea/Mando";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { leerCalificadas, malasDeTotales, malasLocales, quitarMalas } from "../app/cartasCalificadas";
 import { leerVotosCartas, type TotalCarta } from "../servicios/votosCarta";
@@ -98,7 +99,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
     <div className="rm" role="dialog" aria-modal="true" aria-label="Revisar mazo">
       <header className="rm-cab">
         <div className="rm-fila">
-          <button type="button" className="pf-atras" onClick={alCerrar}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={alCerrar} />
           <h2 className="pf-tit"><span>Revisa el mazo</span></h2>
         </div>
         <p aria-live="polite">{nota || `${salen} de ${cartas.length} cartas salen. Toca una para quitarla.`}{anterior && <> <button type="button" className="rm-deshacer" onClick={deshacer}>Deshacer</button></>}</p>

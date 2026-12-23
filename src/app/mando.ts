@@ -1,0 +1,113 @@
+// Manejar los menús con control, teclado o dedo (estilo aprobado por Elías, 23 dic 2026). Un botón de la pantalla dice qué
+// tecla lo aprieta con data-b: ✕ confirmar, ○ regresar, △ y □ acciones, L1/R1 cambiar de sección.
+//   Teclado: Enter o espacio ✕ · Esc ○ · T △ · C □ · Q/E L1/R1 · flechas para moverse (solo donde hay data-mando).
+//   Control: cruceta o palanca para moverse y sus botones tal cual, en toda la app.
+import { aviso } from "../pantallas/comun";
+
+export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "arr" | "aba" | "izq" | "der";
+const FLECHAS: ReadonlySet<BotonMando> = new Set(["arr", "aba", "izq", "der"]);
+const TECLA: Record<string, BotonMando> = { enter: "x", " ": "x", escape: "o", t: "t", c: "c", q: "l1", e: "r1", arrowup: "arr", arrowdown: "aba", arrowleft: "izq", arrowright: "der" };
+/** Botones del control en orden estándar (PlayStation, Xbox o genérico). */
+const DEL_CONTROL: Record<number, BotonMando> = { 0: "x", 1: "o", 2: "c", 3: "t", 4: "l1", 5: "r1", 12: "arr", 13: "aba", 14: "izq", 15: "der" };
+
+export const botonDeTecla = (tecla: string): BotonMando | null => TECLA[tecla.toLowerCase()] ?? null;
+
+/** Lo apretado ahora en el control: botones y palanca izquierda. */
+export function apretados(g: { buttons: readonly { pressed: boolean }[]; axes: readonly number[] }): Set<BotonMando> {
+  const s = new Set<BotonMando>();
+  for (const [i, b] of Object.entries(DEL_CONTROL)) if (g.buttons[+i]?.pressed) s.add(b);
+  const x = g.axes[0] ?? 0, y = g.axes[1] ?? 0;
+  if (Math.max(Math.abs(x), Math.abs(y)) > .6) s.add(Math.abs(x) > Math.abs(y) ? (x > 0 ? "der" : "izq") : y > 0 ? "aba" : "arr");
+  return s;
+}
+
+export interface Caja { left: number; top: number; width: number; height: number }
+/** A cuál botón moverse desde `de` con una flecha: el más cercano hacia ese lado, castigando lo que se desvía. -1 si no hay. */
+export function vecino(de: Caja, otros: readonly Caja[], hacia: BotonMando): number {
+  const cx = de.left + de.width / 2, cy = de.top + de.height / 2, horizontal = hacia === "izq" || hacia === "der", signo = hacia === "der" || hacia === "aba" ? 1 : -1;
+  let mejor = -1, menos = Infinity;
+  otros.forEach((r, i) => {
+    const dx = r.left + r.width / 2 - cx, dy = r.top + r.height / 2 - cy, avance = (horizontal ? dx : dy) * signo;
+    if (avance < 4) return;
+    // Lo que se separa de lado se mide entre orillas: dos botones encimados a lo ancho no se castigan.
+    const lado = horizontal ? Math.max(0, r.top - (de.top + de.height), de.top - (r.top + r.height)) : Math.max(0, r.left - (de.left + de.width), de.left - (r.left + r.width));
+    const costo = avance + lado * 3 + Math.abs(horizontal ? dy : dx) * .2;
+    if (costo < menos) { menos = costo; mejor = i; }
+  });
+  return mejor;
+}
+
+// ---------- Pantalla ----------
+const TOCABLES = "button, a[href], input, select, textarea, [role=button], [tabindex='0']";
+// La rueda de gestos abierta cuenta como ventana: Esc la cierra sin sacarte de la pantalla.
+const DIALOGO = "[role=dialog], [role=alertdialog], [aria-modal=true], .rg[role=menu]:not(.rg-fija)";
+/** Lo que recibe un menú con sus propias teclas cuando se maneja con el control. */
+const COMO_TECLA: Partial<Record<BotonMando, string>> = { x: "Enter", arr: "ArrowUp", aba: "ArrowDown", izq: "ArrowLeft", der: "ArrowRight" };
+const seVe = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== "hidden" && !e.closest("[inert]"); };
+const dialogo = () => [...document.querySelectorAll(DIALOGO)].filter(seVe).pop() ?? null;
+const conBoton = (raiz: ParentNode, b: BotonMando) => [...raiz.querySelectorAll<HTMLElement>(`[data-b="${b}"]`)].find(e => !(e as HTMLButtonElement).disabled && seVe(e));
+const escribe = (e: Element | null) => !!e?.closest?.("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true]");
+
+function apretarBoton(e: HTMLElement) {
+  e.classList.add("toca"); setTimeout(() => e.classList.remove("toca"), 140);
+  e.click();
+}
+function mover(raiz: ParentNode, hacia: BotonMando): boolean {
+  const lista = [...raiz.querySelectorAll<HTMLElement>(TOCABLES)].filter(e => !(e as HTMLButtonElement).disabled && e.tabIndex >= 0 && seVe(e));
+  if (!lista.length) return false;
+  const yo = document.activeElement as HTMLElement | null;
+  const desde = yo && lista.includes(yo) ? yo : null;
+  const i = desde ? vecino(desde.getBoundingClientRect(), lista.map(e => e.getBoundingClientRect()), hacia) : -1;
+  const a = desde ? lista[i] : conBoton(raiz, "x") ?? lista[0];
+  a?.focus({ focusVisible: true } as FocusOptions);
+  return !!a;
+}
+
+/** Aprieta un botón del control en la pantalla de ahora. Devuelve si hizo algo. */
+export function pulsar(b: BotonMando): boolean {
+  const caja = dialogo(), raiz: ParentNode = caja ?? document;
+  const enfocado = document.activeElement, tecla = COMO_TECLA[b];
+  if (tecla && enfocado?.closest("[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
+  if (FLECHAS.has(b)) return mover(raiz, b);
+  if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
+  const e = conBoton(raiz, b);
+  if (e) { apretarBoton(e); return true; }
+  // Las ventanas ya se cierran con Esc: el ○ del control hace lo mismo.
+  if (b === "o" && caja) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }
+  return false;
+}
+
+let puesto = false;
+/** Escucha teclado y control una sola vez para toda la app. */
+export function instalarMando() {
+  if (puesto || typeof window === "undefined") return;
+  puesto = true;
+  addEventListener("keydown", e => {
+    if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || !e.isTrusted) return;
+    const b = botonDeTecla(e.key), foco = document.activeElement;
+    if (!b || escribe(foco)) return;
+    const ventana = dialogo();
+    if (ventana) { // en una ventana abierta mandan sus propias teclas; aquí solo su botón de regresar
+      const salir = b === "o" && !e.repeat && conBoton(ventana, "o");
+      if (salir) { e.preventDefault(); apretarBoton(salir); }
+      return;
+    }
+    if (FLECHAS.has(b)) { if (conBotonDeMenu() && mover(document, b)) e.preventDefault(); return; }
+    if (e.repeat) return;
+    // Enter y espacio sobre un botón ya enfocado los resuelve el navegador.
+    if (b === "x" && foco instanceof HTMLElement && foco !== document.body && foco.matches(TOCABLES)) return;
+    const el = conBoton(document, b);
+    if (el) { e.preventDefault(); apretarBoton(el); }
+  });
+  let antes = new Set<BotonMando>(), reloj = 0;
+  const leer = () => {
+    const g = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
+    if (!g) return;
+    const ahora = apretados(g);
+    if (!document.hidden) for (const b of ahora) if (!antes.has(b)) pulsar(b);
+    antes = ahora;
+  };
+  addEventListener("gamepadconnected", () => { aviso("Control conectado"); if (!reloj) reloj = window.setInterval(leer, 33); });
+  addEventListener("gamepaddisconnected", () => { if (![...(navigator.getGamepads?.() ?? [])].some(Boolean)) { clearInterval(reloj); reloj = 0; antes = new Set(); } });
+}
+const conBotonDeMenu = () => [...document.querySelectorAll("[data-mando]")].some(seVe);

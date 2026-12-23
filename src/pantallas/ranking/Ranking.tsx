@@ -14,6 +14,7 @@ import { hayNube } from "../../servicios/cliente";
 import { Marco, aviso, useAncho } from "../comun";
 import { useRecursos } from "../Recursos";
 import { RecursosAzotea, arteHub } from "../azotea/Cabecera";
+import { BotonAtras, PestanasMenu } from "../azotea/Mando";
 import { FondoSeccion, type OpcionFondo } from "../FondoSeccion";
 import { useMomentoAzotea } from "../azotea/HubAzotea";
 import "../azotea/azotea.css";
@@ -94,7 +95,8 @@ export function Ranking() {
     <Marco clase={`az pf rk m-${momento}`} fondo={<FondoSeccion opciones={FONDOS_RANKING} velo={.5} />}>
       <div className="rk-caja">
         <header className="pf-top rk-top">
-          <button type="button" className="pf-atras" onClick={atras}><span aria-hidden="true">◀</span>Atrás</button>
+          <BotonAtras onClick={atras} />
+          <PestanasMenu className="en-cab" activa="ranking" />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
 
