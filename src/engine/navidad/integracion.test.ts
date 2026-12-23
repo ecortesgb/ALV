@@ -4,8 +4,9 @@ import { describe, expect, it } from "vitest";
 import { CONTENIDO } from "../../content";
 import { JUEGOS } from "../../content/catalogo";
 import { aAccion, armarArranque, relojLogico, type FilaAccion } from "../nucleo";
-import { aplicar, crearPartida, enCarga, resultados, type EstadoPartida } from "../partida";
+import { aplicar, crearPartida, enCarga, puntosPorEquipo, resultados, type EstadoPartida } from "../partida";
 import { vistaJugador, vistaPublica } from "../vistas";
+import { marcador } from "../../juegos/general/texto";
 import type { EstadoJeopardy } from "./jeopardy";
 import type { EstadoRegalos } from "./regalos";
 
@@ -82,6 +83,12 @@ describe("Jeopardy navideño en el motor", () => {
     e = manda(e, fila("j0", "siguiente"));
     expect(e.fase).toBe("terminada");
     const r = resultados(e);
+    // El total del equipo es lo que ganó el equipo (no la suma de lo que lleva cada integrante).
+    const total = (e.navidad as EstadoJeopardy).puntos[gana]!;
+    expect(puntosPorEquipo(e).find(g => g.equipo === gana)!.puntos).toBe(total);
+    expect(vistaPublica(e).grupos?.[0]).toMatchObject({ id: gana, puntos: total });
+    // En el marcador cada quien queda en el lugar de su equipo: 1.º y 2.º (no 1.º y 3.º por contar personas).
+    expect([...new Set(marcador({ ...vistaPublica(e), reloj: null }).map(x => x.lugar))].sort()).toEqual([1, 2]);
     const delGanador = e.cfg.jugadores.filter(j => j.equipo === gana).map(j => j.id);
     for (const id of delGanador) expect(r.find(x => x.jugador === id)!.lugar).toBe(1);
   });

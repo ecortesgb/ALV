@@ -153,6 +153,13 @@ export function marcador(v: Publico): { id: string; nombre: string; puntos: numb
   // ALV Tablero: el lugar va por coronas y luego monedas (el mismo orden del final del tablero).
   if (v.tablero) return ordenFinal(v.tablero).map(({ jugador, lugar }) => ({ id: jugador, nombre: v.jugadores.find(j => j.id === jugador)?.nombre ?? "", puntos: v.puntos[jugador] ?? 0, lugar }));
   const orden = [...v.jugadores].sort((a, b) => (v.puntos[b.id] ?? 0) - (v.puntos[a.id] ?? 0));
+  // Jeopardy navideño por equipos: cada quien lleva los puntos de su equipo; el lugar es el de su equipo.
+  if (v.motor === "jeopardy" && v.grupos?.length) {
+    const lug = new Map<number, number>();
+    v.grupos.forEach((g, i) => { if (!lug.has(g.puntos)) lug.set(g.puntos, i + 1); });
+    const deGrupo = (id: string) => v.grupos!.find(g => g.jugadores.includes(id));
+    return orden.map(j => ({ id: j.id, nombre: j.nombre, puntos: v.puntos[j.id] ?? 0, lugar: lug.get(deGrupo(j.id)?.puntos ?? -1) ?? v.grupos!.length }));
+  }
   let lugar = 0, previo: number | null = null;
   return orden.map((j, i) => { const p = v.puntos[j.id] ?? 0; if (p !== previo) { lugar = i + 1; previo = p; } return { id: j.id, nombre: j.nombre, puntos: p, lugar }; });
 }

@@ -62,3 +62,14 @@ describe("tarjetas al iniciar", () => {
     expect(tarjetasInicio({ juegoId: "mimica", herramienta: "nada" })).toEqual([]);
   });
 });
+
+describe("Navidad en familia: cómo jugar", () => {
+  it("Robo de regalos y el Jeopardy traen sus láminas propias, no el texto genérico", () => {
+    const r = tarjetasCarga({ juegoId: "regalos" });
+    expect(r.map(t => t.titulo)).toEqual(expect.arrayContaining(["Abre o roba", "Congelado"]));
+    const j = tarjetasCarga({ juegoId: "jeopardy", modalidad: "equipos" });
+    expect(j.map(t => t.titulo)).toEqual(expect.arrayContaining(["El tablero", "¿Quién acertó?"]));
+    expect(j.find(t => t.consejo)?.consejo).toMatch(/equipo/);
+  });
+});
+

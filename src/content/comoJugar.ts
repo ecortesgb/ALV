@@ -54,6 +54,18 @@ PROPIAS.tablero = [
   { titulo: "El minijuego", texto: "Al cerrar cada ronda se juega un minijuego: 1.º +10 monedas, 2.º +6, 3.º +4, los demás +2.", icono: "🎮" },
 ];
 
+// Navidad en familia (22 dic 2026): lo lleva el anfitrión desde su celular; nadie más necesita teléfono.
+PROPIAS.regalos = [
+  { titulo: "Trae tu regalo", texto: "Cada quien pone un regalo envuelto en el centro. El celular sortea el orden.", icono: "🎁" },
+  { titulo: "Abre o roba", texto: "En tu turno abres un regalo nuevo o le robas a alguien uno ya abierto. A quien le roban vuelve a elegir, pero no puede recuperar ese mismo en ese momento.", icono: "🤲" },
+  { titulo: "Congelado", texto: "Un regalo robado 3 veces se congela: ya nadie lo puede robar. El anfitrión anota cada jugada y puede deshacer.", icono: "🧊" },
+];
+PROPIAS.jeopardy = [
+  { titulo: "El tablero", texto: "5 categorías navideñas con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor.", icono: "🎄" },
+  { titulo: "¿Quién acertó?", texto: "El anfitrión lee la pregunta y todos contestan en voz alta. Él marca quién acertó (suma el valor y elige la siguiente) o «Nadie» (pasa el turno). No se restan puntos.", icono: "🙋" },
+  { titulo: "Solo el anfitrión", texto: "La respuesta solo aparece en el celular del anfitrión. Los demás no necesitan teléfono: miran la TV.", icono: "📱" },
+];
+
 const GANA: Record<Modalidad, string> = {
   individual: "Gana la persona con más puntos.",
   parejas: "Los puntos se suman por pareja. Gana la pareja con más puntos.",
@@ -127,8 +139,9 @@ export function tarjetasCarga(o: { juegoId: string; modalidad?: Modalidad; herra
     return [...propias, ...tarjetasInicio({ ...o, explicar: false })];
   }
   // ALV Tablero: dado, casillas, corona y minijuego; la última dice cómo se gana (solo individual).
-  if (j.id === "tablero") {
-    const ts = PROPIAS.tablero!.map((l, i, xs) => ({ ...l, grupo: "juego" as const, imagen: ARTE_JUEGOS[j.id], ...(i === xs.length - 1 ? { consejo: r.gana } : {}) }));
+  if (j.id === "tablero" || j.id === "regalos" || j.id === "jeopardy") {
+    const consejo = mod === "individual" ? r.gana : ganaGrupo(mod, j.motor ?? "");
+    const ts = PROPIAS[j.id]!.map((l, i, xs) => ({ ...l, grupo: "juego" as const, imagen: ARTE_JUEGOS[j.id], ...(i === xs.length - 1 ? { consejo } : {}) }));
     return [...ts, ...tarjetasInicio({ ...o, explicar: false })];
   }
   // Juegos de risa de ALV FÍSICO: sus pasos, material, puntos y castigo, no el texto genérico del motor físico (Elías, 29 nov).

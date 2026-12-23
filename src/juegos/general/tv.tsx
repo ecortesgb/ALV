@@ -10,6 +10,7 @@ import { desenlace, instruccion, nombreDe, nombreJuego, type Publico } from "./t
 import { TvImpostor } from "../impostor/tv";
 import { TvAldeanos } from "../aldeanos/tv";
 import { TvTablero } from "../tablero/tv";
+import { TvNavidad } from "../navidad/navidad";
 import { TvVerdadReto } from "../verdadReto/tv";
 import { TvFisico } from "../fisico/tv";
 import { TvTrivia } from "../trivia/tv";
@@ -37,7 +38,7 @@ export function EscenaTv({ v, miembros, sala }: { v: Publico; miembros: Miembro[
   // «Cómo jugar» encima de la escena hasta que la partida arranca.
   // Copas de la noche: la ceremonia ocupa toda la escena.
   if (v.juegoId === "copas") return <CeremoniaCopas v={v} miembros={miembros} modo="tv" />;
-  return <>{tocaExplicar(v) && <ComoJugar v={v} modo="tv" presentar={sala ? { sala, miembros } : undefined} />}<Escena v={v} miembros={miembros} />{esFinalDeJuego(v) && v.motor !== "tablero" && <PodioJuego v={v} miembros={miembros} modo="tv" />}</>;
+  return <>{tocaExplicar(v) && <ComoJugar v={v} modo="tv" presentar={sala ? { sala, miembros } : undefined} />}<Escena v={v} miembros={miembros} />{esFinalDeJuego(v) && v.motor !== "tablero" && v.motor !== "regalos" && <PodioJuego v={v} miembros={miembros} modo="tv" />}</>;
 }
 
 function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
@@ -48,6 +49,7 @@ function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   if (v.motor === "rol-secreto" && v.impostor) return <TvImpostor v={v} miembros={miembros} />;
   if (v.motor === "aldeanos" && v.aldeanos) return <TvAldeanos v={v} miembros={miembros} />;
   if (v.motor === "tablero" && v.tablero) return <TvTablero v={v} miembros={miembros} />;
+  if (v.navidad) return <TvNavidad v={v} miembros={miembros} />;
   if (v.motor === "turnos-cartas" && v.verdadReto) return <TvVerdadReto v={v} miembros={miembros} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;
   if (v.motor === "trivia") return <TvTrivia v={v} espera={<Esperando v={v} miembros={miembros} />} />;

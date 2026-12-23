@@ -15,6 +15,7 @@ import { BotonAccion, CartaTurno, claveCarta, escalaTexto, selloDe, tonoDeMazo }
 import { CelularImpostor } from "../impostor/celular";
 import { CelularAldeanos } from "../aldeanos/celular";
 import { CelularTablero } from "../tablero/celular";
+import { CelularNavidad, type Controlar } from "../navidad/navidad";
 import { CelularVerdadReto } from "../verdadReto/celular";
 import { CelularFisico } from "../fisico/celular";
 import { CelularTrivia } from "../trivia/celular";
@@ -46,7 +47,8 @@ function Elegir({ gente, miembros, sin, alElegir, titulo = "¿A quién eliges?",
 
 export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar; /** Local: la carga ya se mostró antes de pasar el teléfono. */ sinCarga?: boolean;
   /** Solo el anfitrión: al cerrar la carga empieza la partida para todos (acción «comenzar»). */ alComenzar?: () => void;
-  /** Anfitrión con TV: mientras la TV presenta a los concursantes, aviso con «Saltar» (ComoJugar `aviso`). */ presentar?: { sala: string; miembros: readonly Miembro[] } }) {
+  /** Anfitrión con TV: mientras la TV presenta a los concursantes, aviso con «Saltar» (ComoJugar `aviso`). */ presentar?: { sala: string; miembros: readonly Miembro[] };
+  /** Solo quien lleva la partida: los controles de Navidad en familia (abrir, robar, elegir casilla…). */ controlar?: Controlar }) {
   // Pantalla de carga antes de la primera ronda. Cada quien la cierra en su celular; la del anfitrión arranca la partida.
   const [visto, setVisto] = useState(false);
   const reglas = !visto && !p.sinCarga && tocaExplicar(p.v) && <ComoJugar v={p.v} modo="celular" presentar={p.presentar} aviso={!!p.presentar} alCerrar={() => { setVisto(true); p.alComenzar?.(); }} />;
@@ -64,6 +66,8 @@ export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miemb
   if (p.v.motor === "aldeanos" && p.v.aldeanos) return <>{reglas}<CelularAldeanos {...p} />{emotes}</>;
   // ALV Tablero: su pantalla lleva el final con los premios sorpresa; sin podio ni comodines aparte.
   if (p.v.motor === "tablero" && p.v.tablero) return <>{reglas}<CelularTablero {...p} /></>;
+  // Navidad en familia: lo lleva el anfitrión; los demás miran. Sin comodines.
+  if (p.v.navidad) return <>{reglas}<CelularNavidad v={p.v} mi={p.mi} miembros={p.miembros} controlar={p.controlar} />{p.v.navidad.juego === "jeopardy" && podio}</>;
   if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{emotes}{podio}</>;
   if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{emotes}{podio}</>;
   if (p.v.motor === "trivia") return <>{reglas}<CelularTrivia {...p} />{emotes}{podio}</>;

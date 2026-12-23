@@ -73,7 +73,7 @@ describe("jugadores de prueba", () => {
 
   // Aldeanos pide 5 o más; los demás juegan con 6.
   // ALV Tablero no tiene rondas reveladas: su partida entera con falsos está en tablero/integracion.test.ts.
-  for (const juego of Object.keys(MODALIDADES_JUEGO).filter(j => j !== "tablero")) {
+  for (const juego of Object.keys(MODALIDADES_JUEGO).filter(j => !["tablero", "regalos", "jeopardy"].includes(j))) {
     it(`${juego}: una partida entera solo con jugadores de prueba`, () => {
       const az = crearAzar(7);
       let e = nueva(juego, 6, 3);

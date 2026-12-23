@@ -18,7 +18,8 @@ import { vistaJugador, vistaPublica } from "./vistas";
 import type { EjesPartida, OpcionesPartida } from "./types";
 
 // ALV Tablero no tiene rondas reveladas: su partida entera con falsos está en tablero/integracion.test.ts.
-const ACTIVOS = Object.keys(MODALIDADES_JUEGO).filter(j => j !== "tablero");
+// El tablero y Navidad en familia los lleva el anfitrión (nadie contesta): sus partidas enteras están en su integracion.test.ts.
+const ACTIVOS = Object.keys(MODALIDADES_JUEGO).filter(j => !["tablero", "regalos", "jeopardy"].includes(j));
 const def = (id: string) => JUEGOS.find(j => j.id === id)!;
 const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, nombre: `Persona ${i}` }));
 

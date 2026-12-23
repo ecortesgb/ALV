@@ -1555,7 +1555,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
 /** Ranking final y XP por jugador (la XP real la confirma el servidor con la misma regla). */
 /** Juegos donde todos contestan cada ronda: ahí el grupo suma el promedio de sus integrantes (Elías, 27 nov, 6A),
  * para que un equipo de 4 no le gane a uno de 2 solo por ser más. En los juegos por turno se suma el total. */
-export const MOTORES_PROMEDIO: Motor[] = ["votacion", "senalar", "confesion", "rol-secreto", "trivia", "verdadera", "mejor"];
+export const MOTORES_PROMEDIO: Motor[] = ["votacion", "senalar", "confesion", "rol-secreto", "trivia", "verdadera", "mejor", "jeopardy"];
 export const conPromedio = (e: Pick<EstadoPartida, "motor">) => MOTORES_PROMEDIO.includes(e.motor);
 
 /** Puntos por equipo (suma o promedio de sus integrantes, con un decimal), de mayor a menor. Vacío si nadie tiene equipo. */

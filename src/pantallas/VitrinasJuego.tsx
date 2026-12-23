@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { JUEGOS } from "../content/catalogo";
 import { ARTE_JUEGOS, EMOJI_JUEGO } from "../content/arteJuegos";
 import type { DefinicionJuego } from "../engine/types";
-import { FILAS, duracion, gente } from "./Catalogo";
+import { duracion, filasCatalogo, gente } from "./Catalogo";
 import { srcArte } from "./TarjetasConfig";
 import { aviso } from "./comun";
 import "./vitrinas.css";
@@ -24,7 +24,7 @@ export interface Categoria { id: string; nombre: string; color: string; juegos: 
 
 /** Categorías con al menos un juego configurable. */
 export function categoriasDe(configurables: (id: string) => boolean): Categoria[] {
-  return FILAS.map(f => ({ ...f, juegos: f.juegos.filter(configurables) })).filter(f => f.juegos.length > 0);
+  return filasCatalogo().map(f => ({ ...f, juegos: f.juegos.filter(configurables) })).filter(f => f.juegos.length > 0);
 }
 
 /** Tarjetas de categoría: color, nombre, cuántos juegos y un abanico con sus portadas. */

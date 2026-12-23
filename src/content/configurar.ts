@@ -57,6 +57,9 @@ export const MODALIDADES_JUEGO: Record<string, Modalidad[]> = {
   impostor: ["individual"],
   aldeanos: ["individual"],
   tablero: ["individual"],
+  // Navidad en familia: el Robo es de cada quien; el Jeopardy también se juega por equipos.
+  regalos: ["individual"],
+  jeopardy: ["individual", "equipos"],
   "verdad-reto": ["individual"],
   conoces: ["parejas"],
   "dados-hot": ["parejas"],
@@ -76,6 +79,8 @@ export const MODALIDADES_JUEGO: Record<string, Modalidad[]> = {
 
 /** Juegos que se sugieren primero al entrar por el modo Físico (Modos de juego). */
 export const JUEGOS_FISICO = ["fisico", "reto-lugar", ...IDS_RISA];
+/** Navidad en familia (22 dic 2026): salen en temporada, entrando por cualquier modo. */
+export const JUEGOS_NAVIDAD = ["regalos", "jeopardy"];
 
 /** ¿Se puede jugar este juego con esta modalidad? */
 export const admite = (juego: string, modalidad: Modalidad) => (MODALIDADES_JUEGO[juego] ?? []).includes(modalidad);

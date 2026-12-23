@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { CONTENIDO } from "../content";
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
 import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS } from "../content/arteJuegos";
-import { INSTRUMENTOS, JUEGOS_FISICO, MODALIDADES, MODALIDADES_JUEGO, admite } from "../content/configurar";
+import { INSTRUMENTOS, JUEGOS_FISICO, JUEGOS_NAVIDAD, MODALIDADES, MODALIDADES_JUEGO, admite } from "../content/configurar";
+import { OpcionesRegalos } from "../juegos/navidad/OpcionesRegalos";
 import { RISA, esRisa } from "../content/risa";
 import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
 import { GRUPOS_EQUIPOS, JUEGOS_CON_TEMPORIZADOR, armarArranque, armarGrupos, conParejas, intensidadVieja } from "../engine/nucleo";
@@ -109,9 +110,12 @@ const esAldeanos = (j?: DefinicionJuego) => j?.motor === "aldeanos";
 /** Juegos con su propia sección «Opciones del juego», sin escenario ni mazo de cartas propio (El impostor y Aldeanos). */
 const esTablero = (j?: DefinicionJuego) => j?.motor === "tablero";
 /** Juegos con su propia pantalla de «Opciones del juego» (en lugar de «Modo de juego»). */
-const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esTablero(j);
+/** Navidad en familia: sin nivel, escenario ni herramientas; lo lleva el anfitrión. */
+const esNavidadJ = (j?: DefinicionJuego) => j?.motor === "regalos" || j?.motor === "jeopardy";
+const esRegalos = (j?: DefinicionJuego) => j?.motor === "regalos";
+const conOpcionesPropias = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esTablero(j) || esRegalos(j);
 /** Juegos que se juegan en su propio lugar (la nave, la aldea): sin escenario. El tablero sí lo usa para lo social. */
-const sinEscenario = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j);
+const sinEscenario = (j?: DefinicionJuego) => esImpostor(j) || esAldeanos(j) || esNavidadJ(j);
 
 /** Una pareja sola en un juego hecho para parejas: juega sin rivales y no hay grupos que armar (Elías, 17 dic). */
 const parejaSola = (tipo: Modalidad, n: number, juego?: string) => tipo === "parejas" && n === 2 && !!juego && !!defJuego(juego)?.soloParejas;
@@ -144,6 +148,8 @@ export function candadoEscenario(esc: EscenarioId | undefined, j?: DefinicionJue
  */
 export function ordenPasos(juego: string, conGrupos: boolean, social = true): Seccion[] {
   // ALV Tablero: sus opciones; Temperatura, Voltaje y lugar solo si hay casillas sociales.
+  // Navidad en familia: sus opciones (Robo) o el modo (Jeopardy: individual o equipos), y nada más.
+  if (esNavidadJ(defJuego(juego))) return ["juego", "tipo", ...(conGrupos ? ["grupos" as const] : []), "resumen"];
   if (esTablero(defJuego(juego))) return ["juego", "tipo", ...(social ? ["intensidad" as const, "escenario" as const] : []), "resumen"];
   const imp = conOpcionesPropias(defJuego(juego));
   const conModo = imp || (MODALIDADES_JUEGO[juego]?.length ?? 1) > 1;
@@ -305,6 +311,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const tabInicial = limpiarOpcionesTablero(inicial?.opciones.tablero);
   const [largoTab, setLargoTab] = useState<OpcTablero["largo"]>(tabInicial.largo);
   const [socialTab, setSocialTab] = useState(tabInicial.social);
+  // Robo de regalos: «El primero cambia al final» (por omisión sí).
+  const [primeroCambiaReg, setPrimeroCambiaReg] = useState(inicial?.opciones.navidad?.primeroCambia !== false);
   const [minisTab, setMinisTab] = useState<IdMiniTablero[]>(tabInicial.minijuegos);
   const [deCero, setDeCero] = useState(0);
   // «Revisar mazo» (Elías, 16 dic): cartas que este anfitrión quitó en su aparato.
@@ -313,7 +321,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Categoría abierta en «Elige el juego» (null: las tarjetas de categoría). En Físico abre directo la de competencias.
   // ALV FÍSICO (Elías, 27 nov): en ese modo solo salen los juegos físicos (herramientas de complemento).
   // Los juegos de risa (content/risa.ts) solo salen en ALV FÍSICO; ahí se abre la lista de categorías (competir y las dos de risa).
-  const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id))), [modoFisico]);
+  const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (JUEGOS_NAVIDAD.includes(id) || (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id)))), [modoFisico]);
   const catDe = (id: string) => cats.find(c => c.juegos.includes(id))?.id ?? null;
   const [filtro, setFiltro] = useState<string | null>(null);
 
@@ -357,6 +365,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave, adivina: adivinaNave, bufon: bufonNave } } : {}),
     ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
     ...(j?.motor === "trivia" ? { trivia: { temas, castigo: castigoTrivia } } : {}),
+    ...(esRegalos(j) ? { navidad: { primeroCambia: primeroCambiaReg } } : {}),
     ...(esTablero(j) ? { tablero: { largo: largoTab, social: socialTab, minijuegos: minisTab, ...(local ? { sinControles: true } : {}) } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
@@ -435,7 +444,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   };
 
   let contenido: ReactNode;
-  if (sec === "tipo" && esTablero(j)) {
+  if (sec === "tipo" && esRegalos(j)) {
+    contenido = <OpcionesRegalos jugadores={n} primeroCambia={primeroCambiaReg} alPrimeroCambia={setPrimeroCambiaReg} />;
+  } else if (sec === "tipo" && esTablero(j)) {
     contenido = <OpcionesTablero jugadores={n} largo={largoTab} alLargo={setLargoTab} social={socialTab} alSocial={setSocialTab} minijuegos={minisTab} alMinijuegos={setMinisTab} local={local} />;
   } else if (sec === "tipo" && esAldeanos(j)) {
     contenido = <OpcionesAldeanos jugadores={n} drunk={ejes.drunk} revelar={revelarAld} alRevelar={setRevelarAld} votos={votosAld} alVotos={setVotosAld}
@@ -582,14 +593,17 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     const pap = resumenPapeles(n, especialesAld);
     const chicas = [
       // ALV Tablero «Sin lo social»: sin nivel (no hay verdades ni retos).
-      ...(esTablero(j) && !socialTab ? [] : [
+      ...((esTablero(j) && !socialTab) || esNavidadJ(j) ? [] : [
       <Casilla key="nivel" titulo="Nivel" valor={usa.map(x => NIVELES_EJE[x][ejes[x]]).join(" · ") || "Sin nivel"}
           detalle={(ejes.drunk ? "Drunk encendido" : "Drunk apagado") + (cuenta && usa.length && !conOpcionesPropias(j) ? ` · ${[usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : "", usa.includes("voltaje") ? `${cuenta.retos} retos` : ""].filter(Boolean).join(" y ")}` : "")}
           ico={usa.length === 2
             ? <span className="rz-doble"><ArteCfg nombre={`termometro-${ejes.temperatura}`} alterno={arteHub("xp")} /><ArteCfg nombre={`voltimetro-${ejes.voltaje}`} alterno={arteHub("xp")} /></span>
             : <ArteCfg nombre={usa[0] === "voltaje" ? `voltimetro-${ejes.voltaje}` : `termometro-${ejes.temperatura}`} alterno={arteHub("xp")} />}
           alTocar={() => editar("intensidad")} />]),
-      esTablero(j) ? <Casilla key="opc" titulo="Opciones" valor={`~${minutosTablero(n, largoTab)} min`}
+      esRegalos(j) ? <Casilla key="opc" titulo="Opciones" valor={primeroCambiaReg ? "El primero cambia" : "Sin cambio final"} detalle={`${n} regalos · tú lo llevas`}
+        ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
+      : j?.motor === "jeopardy" ? <Casilla key="opc" titulo="Tablero" valor="25 preguntas" detalle="5 categorías navideñas · tú lo llevas" ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
+      : esTablero(j) ? <Casilla key="opc" titulo="Opciones" valor={`~${minutosTablero(n, largoTab)} min`}
         detalle={`${NOMBRE_LARGO[largoTab]} · ${rondasTablero(n, largoTab)} rondas · ${socialTab ? "con lo social" : "sin lo social"} · ${local ? "Para el reloj" : `${minisTab.length} ${minisTab.length === 1 ? "minijuego" : "minijuegos"}`}`}
         ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : j?.motor === "trivia" ? <Casilla key="opc" titulo="Temas" valor={temas.length === TEMAS_TRIVIA.length ? "Todos" : `${temas.length} ${temas.length === 1 ? "tema" : "temas"}`}
@@ -609,7 +623,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       ...(esTablero(j) && socialTab ? [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />] : []),
       ...(conOpcionesPropias(j) ? [] : [
         <Casilla key="modo" titulo="Modo" valor={m.nombre} detalle={conGrupos ? (gruposOk ? "Equipos listos" : "Falta armar equipos") : m.gana} img={srcArte(ARTE_TIPOS[tipo])} alTocar={() => editar("tipo")} />,
-        ...(j?.motor === "trivia" || j?.motor === "verdadera" || j?.motor === "mejor" ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
+        ...(j?.motor === "trivia" || j?.motor === "verdadera" || j?.motor === "mejor" || esNavidadJ(j) ? [] : [<Casilla key="esc" titulo="Escenario" valor={esc ? esc.nombre : "Ciudad ALV"} detalle={esc ? esc.ambientacion : "Sin escenario"} img={ARTE_ESCENARIOS[escenario ?? "ciudad"] ? srcArte(ARTE_ESCENARIOS[escenario ?? "ciudad"]!) : undefined} alTocar={() => editar("escenario")} />]),
       ]),
     ];
     contenido = (
@@ -741,7 +755,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><p className="a-suave a-pulso cfg-abriendo" role="status">Preparando la partida…</p></Marco>;
   const sala = s.sala;
   // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
-  const delModo = (juego: string) => (modoTablero ? juego === "tablero" : !modoFisico || JUEGOS_FISICO.includes(juego));
+  const delModo = (juego: string) => (modoTablero ? juego === "tablero" : !modoFisico || JUEGOS_FISICO.includes(juego) || JUEGOS_NAVIDAD.includes(juego));
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
   const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego);
   const iniciar = async (c: PartidaConfigurada) => {

@@ -1,0 +1,91 @@
+/* Navidad en familia (22 dic 2026): Robo de regalos y Jeopardy navideño. Rojo, verde y dorado; todo cabe sin bajar. */
+.nv-juego, .a-tv .nv-juego { display: flex; }
+.nv-juego { --nv-rojo: #d7263d; --nv-verde: #1f8a4c; --nv-oro: #ffcc33; display: flex; flex-direction: column; align-items: center; gap: .6em; width: 100%; min-height: 0; color: #fff; }
+.nv-titulo { margin: 0; font-size: clamp(1.6rem, 4.6vh, 2.8rem); color: var(--nv-oro); text-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
+.nv-linea { margin: 0; padding: .35em 1em; border-radius: 999px; background: var(--nv-rojo); box-shadow: 0 4px 0 #7d1020; font-size: clamp(1rem, 3vh, 1.6rem); text-align: center; }
+.nv-nota { margin: 0; text-align: center; }
+.nv-et { font-weight: 800; font-size: .95rem; }
+
+/* Mesa de regalos */
+.nv-mesa { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: .6em; width: min(100%, 72em); }
+.nv-lugar { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55em; align-items: center; padding: .5em .7em; border-radius: 1em;
+  background: rgba(16, 24, 48, .78); border: 3px solid rgba(255, 255, 255, .14); min-width: 0; }
+.nv-lugar > :first-child { grid-row: 1 / 3; }
+.nv-lugar.activo { border-color: var(--nv-oro); background: rgba(31, 138, 76, .85); transform: scale(1.04); }
+.nv-lugar.congelado .nv-regalo small { color: #9fe4ff; }
+.nv-quien { font-size: 1.05rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-regalo { display: flex; flex-direction: column; min-width: 0; font-size: .95rem; }
+.nv-regalo b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nv-regalo small { font-size: .8rem; }
+.nv-sin { opacity: .75; }
+.nv-mesa.compacta { grid-template-columns: 1fr 1fr; gap: .4em; }
+.nv-mesa.compacta .nv-lugar { padding: .35em .5em; }
+.nv-mesa.compacta .nv-quien { font-size: .9rem; }
+.nv-mesa.compacta .nv-regalo { font-size: .8rem; }
+.nv-mesa.compacta .nv-lugar.activo { transform: none; }
+
+/* Celular del anfitrión */
+.nv-cel { gap: .7em; }
+.nv-abrir, .nv-robar { display: flex; flex-direction: column; gap: .4em; width: 100%; }
+.nv-fila { display: flex; gap: .5em; }
+.nv-fila > .lb-listo { flex: none; width: auto; min-width: 0; padding-inline: 1.2em; }
+.nv-campo { flex: 1; min-width: 0; min-height: 44px; padding: 0 .8em; border-radius: .8em; border: 3px solid var(--nv-oro); font: inherit; font-size: 1rem; color: #1b1b2f; background: #fff; }
+.nv-botones { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; }
+.nv-btn { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: .4em .7em; border: 0; border-radius: .8em; cursor: pointer; text-align: left;
+  background: #fff; color: #1b1b2f; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font: inherit; min-width: 0; }
+.nv-btn b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.nv-btn small { font-size: .78rem; opacity: .75; }
+.nv-btn.nadie { background: #ececf3; }
+.nv-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
+.nv-pie { display: flex; gap: .6em; justify-content: center; flex-wrap: wrap; }
+
+/* Jeopardy: tablero, pregunta y marcador */
+.nv-tablero { display: grid; gap: .3em; width: min(100%, 64em); }
+.nv-cat { display: flex; align-items: center; justify-content: center; min-height: 2.6em; padding: .2em; border-radius: .5em; background: var(--nv-verde);
+  font-size: clamp(.75rem, 2vh, 1.1rem); line-height: 1.05; text-align: center; }
+.nv-cas { display: flex; align-items: center; justify-content: center; min-height: 44px; height: clamp(44px, 8.5vh, 5em); border: 0; border-radius: .5em;
+  background: #1d2c7a; color: var(--nv-oro); font: inherit; font-size: clamp(1rem, 3.4vh, 2rem); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .3); }
+button.nv-cas { cursor: pointer; }
+button.nv-cas:active { transform: translateY(2px); }
+.nv-cas.usada { background: rgba(29, 44, 122, .35); box-shadow: none; }
+.nv-pregunta { display: flex; flex-direction: column; align-items: center; gap: .5em; width: min(100%, 60em); padding: 1em 1.2em; border-radius: 1.2em; background: #1d2c7a; text-align: center; }
+.nv-cab { color: var(--nv-oro); font-size: 1rem; }
+.nv-texto { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+.nv-resultado { margin: 0; font-size: 1.3rem; color: var(--nv-oro); }
+.nv-respuesta { margin: 0; font-size: 1rem; }
+.nv-pregunta.grande { padding: 1.4em 2em; }
+.nv-pregunta.grande .nv-cab { font-size: clamp(1.1rem, 3.4vh, 1.8rem); }
+.nv-pregunta.grande .nv-texto { font-size: clamp(1.6rem, 6vh, 3.4rem); }
+.nv-pregunta.grande .nv-resultado { font-size: clamp(1.4rem, 5vh, 2.8rem); }
+.nv-pregunta.grande .nv-respuesta { font-size: clamp(1.2rem, 4vh, 2.2rem); }
+.nv-marcador { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; }
+.nv-marcador li { display: flex; align-items: center; gap: .5em; padding: .3em .8em; border-radius: 999px; background: rgba(16, 24, 48, .8); border: 2px solid transparent; }
+.nv-marcador li.elige { border-color: var(--nv-oro); background: var(--nv-verde); }
+.nv-marcador b { color: var(--nv-oro); }
+.nv-cel .nv-cat { font-size: .75rem; min-height: 3em; }
+.nv-cel .nv-tablero { gap: .25em; }
+.nv-tv .nv-marcador li { font-size: clamp(1rem, 2.8vh, 1.5rem); }
+
+/* Celular: con 8 jugadores todo cabe sin bajar (aviso, robos, mesa y botones). */
+.nv-cel { gap: .45em; }
+.nv-cel .nv-linea { font-size: 1.05rem; padding: .3em .9em; box-shadow: 0 3px 0 #7d1020; }
+.nv-cel .nv-botones { gap: .35em; }
+.nv-cel .nv-btn { padding: .3em .6em; }
+.nv-mesa.compacta { gap: .3em; }
+.nv-mesa.compacta .nv-lugar { padding: .2em .45em; border-width: 2px; column-gap: .4em; }
+.nv-mesa.compacta .nv-lugar > :first-child { font-size: .85em; }
+
+/* TV: todo junto al centro; los regalos se leen completos (hasta dos renglones). */
+.a-tv .nv-juego.nv-tv, .nv-juego.nv-tv { display: flex; justify-content: center; gap: 1.1em; height: 100%; padding-bottom: 9vh; box-sizing: border-box; }
+.nv-tv > * { margin-block: 0; }
+.nv-tv .nv-mesa { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.nv-tv .nv-regalo b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: 1.1rem; line-height: 1.15; }
+.nv-tv .nv-quien { font-size: 1.2rem; }
+.nv-tv .nv-titulo { font-size: clamp(2rem, 7vh, 3.6rem); }
+.nv-tv .nv-linea { font-size: clamp(1.2rem, 4.2vh, 2.1rem); }
+.nv-tv .nv-lugar { padding: .8em 1em; }
+.nv-cel .nv-cas { height: 50px; font-size: 1.15rem; }
+.nv-cel .nv-cat { font-family: inherit; font-weight: 800; text-transform: none; letter-spacing: 0; font-size: 12px; line-height: 1.05; hyphens: auto; -webkit-hyphens: auto; padding: .15em .1em; }
+.nv-tv .nv-cas { height: clamp(40px, 7vh, 4.5em); }
+.nv-tv .nv-titulo { line-height: 1.1; }
+.nv-final .nv-marcador li { font-size: clamp(1.4rem, 5vh, 2.6rem); padding: .4em 1.1em; }

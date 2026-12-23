@@ -1,6 +1,8 @@
 // Catálogo por intención (Maestro §21.3): filas por lo que se antoja, y candado con su razón. Lo usan el configurador y las
 // vitrinas; la pantalla suelta «Catálogo» y la ficha de juego se quitaron (Elías, 21 dic): esas direcciones van al lobby.
 import type { DefinicionJuego } from "../engine/types";
+import { enTemporadaNavidad, leerTemporada } from "../app/temporada";
+import { JUEGOS_NAVIDAD } from "../content/configurar";
 
 export const FILAS: { id: string; nombre: string; color: string; juegos: string[] }[] = [
   { id: "empezar", nombre: "Para empezar", color: "var(--fila-empezar)", juegos: ["bienvenida", "lista", "que-prefieres", "trivia"] },
@@ -15,8 +17,11 @@ export const FILAS: { id: string; nombre: string; color: string; juegos: string[
   { id: "risa-accion", nombre: "Risa en acción", color: "var(--fila-competir)",
     juegos: ["para-el-reloj", "al-contrario", "retrato-hablado", "el-taxi", "sombras", "sopla-y-tira", "pasala", "el-mantel"] },
 ];
+/** Navidad en familia: va primero, solo en temporada (1 dic – 6 ene) y si no se apagó en Configuración. */
+export const FILA_NAVIDAD = { id: "navidad", nombre: "Navidad en familia", color: "#e0313b", juegos: JUEGOS_NAVIDAD };
+export const filasCatalogo = (fecha = new Date(), pref = leerTemporada()) => (enTemporadaNavidad(fecha, pref) ? [FILA_NAVIDAD, ...FILAS] : FILAS);
 export const NIVELES = ["", "Tranquilo", "Picante", "Sin filtro", "Salvaje"] as const;
-export const colorDe = (id: string) => FILAS.find(f => f.juegos.includes(id))?.color ?? "var(--fila-empezar)";
+export const colorDe = (id: string) => [...FILAS, FILA_NAVIDAD].find(f => f.juegos.includes(id))?.color ?? "var(--fila-empezar)";
 export const gente = (j: DefinicionJuego) => `${j.minJugadores} a ${j.maxJugadores}`;
 export const duracion = (j: DefinicionJuego) => (j.segundos ? "10 min" : j.motor === "rol-secreto" ? "15 min" : "8 min");
 
