@@ -84,12 +84,19 @@ function Figuras({ catalogo, mercado }: { catalogo: CatalogoV3; mercado: readonl
         <label htmlFor="ap-buscar">Buscar en todas las sagas</label>
         <div className="ap-campo">
           <input type="search" id="ap-buscar" value={consulta} maxLength={100} onChange={e => setConsulta(e.target.value)} placeholder="Nombre, saga o número de carta" />
-          {filtrando && <button type="button" onClick={() => { setConsulta(""); setFiltro("todos"); }}>Limpiar</button>}
+          {filtrando && <button type="button" aria-label="Limpiar búsqueda y filtros" title="Limpiar búsqueda y filtros"
+            onClick={() => { setConsulta(""); setFiltro("todos"); }}>×</button>}
         </div>
       </div>
       {mercado && <nav className="ap-filtros" aria-label="Filtrar colección">
         {([ ["todos", "Todas"], ["conseguidos", "Conseguidas"], ["pendientes", "Por conseguir"] ] as const).map(([id, nombre]) =>
           <button key={id} type="button" aria-pressed={filtroEfectivo === id} onClick={() => setFiltro(id)}>{nombre}</button>)}
+        <select className="ap-filtro-compacto" aria-label="Filtrar colección" value={filtroEfectivo}
+          onChange={e => setFiltro(e.target.value as FiltroAlbum)}>
+          <option value="todos">Todas</option>
+          <option value="conseguidos">Conseguidas</option>
+          <option value="pendientes">Por conseguir</option>
+        </select>
       </nav>}
     </div>
     {filtrando ? <>
