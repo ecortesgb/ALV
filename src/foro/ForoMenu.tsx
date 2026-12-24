@@ -29,6 +29,9 @@ export function ForoMenu({ ruta }: { ruta: Ruta }) {
   );
 }
 
+/** La misma pared en la entrada (Acceso.tsx), antes de tener sesión: cada paso le dice qué dibujo poner. */
+export const ForoEntrada = () => <div className="fm v-seccion" aria-hidden="true"><Foro ref={m => { foroMenu.current = m; }} /></div>;
+
 /** Para las figuras paradas en la columna (inicio y perfil): les dice dónde van los pies. */
 export const sitioMenu: MandoForo["alPodio"] = f => foroMenu.current?.alPodio(f) ?? (() => {});
 

@@ -1,6 +1,6 @@
 // Pantalla de carga, acceso y registro. ALV es solo para mayores de 18 (D1): la fecha la valida el servidor.
+// Estilo de videojuego (23 dic 2026): la pared de piezas detrás cambia de dibujo en cada paso; estilos en entrada.css.
 import { useEffect, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
-import { Boton, Icono } from "../ds";
 import { cargarCapsulasNube, entrar, esNickInvitado, guardarRegistro, nickValido, passValida, registrar, salir, type Genero } from "../servicios/cuenta";
 import { hayNube } from "../servicios/cliente";
 import { codigoLegible, crearMiCuentaRapida, recuperarCuenta, type MiCuentaRapida } from "../servicios/aparato";
@@ -17,6 +17,12 @@ import { RuedaFecha } from "./RuedaFecha";
 import { CREDITOS, SECCIONES_TERMINOS, TERMINOS_ACTUALIZADOS } from "../content/terminos";
 import { crearPerfil, entrarPerfil, leerGuardados, miNombrePerfil, nombreLimpio, olvidarPerfil, recordarPerfil, slugPerfil, type PerfilGuardado } from "../servicios/perfiles";
 import { figuraActiva } from "../app/figura3d";
+import { precargarForo } from "../foro/Foro";
+import { foroMenu, ForoEntrada } from "../foro/ForoMenu";
+import type { SeccionMenu } from "../foro/dibujos";
+import { BotonAtras, BotonMando, type Simbolo } from "./azotea/Mando";
+import { SubPestanas } from "./SeccionMenu";
+import "./entrada.css";
 import type { FiguraV2 } from "../content/personaje";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 
@@ -27,10 +33,10 @@ export { edadDe, fechaDeTexto, formatoFecha };
  * En ALVersus quien prefirió no decirlo va al bando con menos gente y el anfitrión lo puede cambiar (app/bandos.ts).
  */
 type GeneroUI = Genero | "nodice";
-const GENEROS: [GeneroUI, string][] = [["mujer", "Mujer"], ["hombre", "Hombre"], ["nodice", "Prefiero no decirlo"]];
+const GENEROS: { id: GeneroUI; texto: string }[] = [{ id: "mujer", texto: "Mujer" }, { id: "hombre", texto: "Hombre" }, { id: "nodice", texto: "Prefiero no decirlo" }];
 const generoServidor = (g: GeneroUI): Genero => (g === "nodice" ? "otro" : g);
 
-// ---------- Piezas de las pantallas de acceso (estilo tarjeta clara sobre la ciudad del cartel) ----------
+// ---------- Piezas de las pantallas de acceso (panel de tinta sobre la pared de piezas) ----------
 
 /** Iconos chicos de los campos (usuario y calendario no están en el Design System). */
 const ICONO_CAMPO = {
@@ -70,32 +76,29 @@ function CampoClave({ nueva, ...props }: { nueva: boolean } & InputHTMLAttribute
     autoCapitalize="none" spellCheck={false} derecha={<BotonOjo visible={ver} alCambiar={() => setVer(v => !v)} />} {...props} />;
 }
 
-const ARTE_ACCESO = { "--arte-g": urlArte("azotea-pedestal-noche-1920.webp"), "--arte-c": urlArte("azotea-pedestal-noche-1100.webp") } as CSSProperties;
-function FondoAcceso() { return <div className="d-bg a-fondo-acceso" aria-hidden="true" style={ARTE_ACCESO} />; }
-
-/** Pantalla de acceso: botón de regresar (si hay a dónde), logo, lo que va bajo el logo y la tarjeta. */
-function MarcoAcceso({ alVolver, bajoLogo, children }: { alVolver?: () => void; bajoLogo?: ReactNode; children: ReactNode }) {
-  return (
-    <Marco clase="a-centro a-acceso" fondo={<FondoAcceso />}>
-      {alVolver && <button type="button" className="a-volver" onClick={alVolver} aria-label="Regresar"><Icono id="back" /></button>}
-      <LogoALV tamano="medio" ruleta={false} className="a-acceso-logo" />
-      {bajoLogo}
-      {children}
-    </Marco>
-  );
+/** Botón principal de un paso (✕). Mientras espera al servidor queda apagado y lo dice. */
+function Accion({ texto, ocupado = false, b = "x", ...resto }: { texto: string; ocupado?: boolean; b?: Simbolo; disabled?: boolean; onClick: () => void }) {
+  return <BotonMando b={b} grande className="ent-ya" aria-busy={ocupado || undefined} {...resto} disabled={ocupado || resto.disabled}>{ocupado ? "Un momento…" : texto}</BotonMando>;
 }
+const Casilla = ({ valor, alCambiar, children }: { valor: boolean; alCambiar: (v: boolean) => void; children: ReactNode }) =>
+  <label className="ent-check"><input type="checkbox" checked={valor} onChange={e => alCambiar(e.target.checked)} /><span>{children}</span></label>;
+const Fallo = ({ children }: { children: ReactNode }) => <p className="ent-error" role="alert">{children}</p>;
 
-/** Tarjeta clara con pestañas de carpeta arriba (o un solo título). */
-function Tarjeta({ pestanas, activa, onCambio, children }: { pestanas: { id: string; texto: string }[]; activa: string; onCambio?: (id: string) => void; children: ReactNode }) {
+/** Un paso de la entrada: «Atrás» (si hay a dónde), el logo y su panel. `foro`: el dibujo de la pared. `sinPanel`: el
+ *  contenido va directo sobre la pared. `alta`: tiene muchos campos (en celular se quita el logo para que quepa). */
+function MarcoAcceso({ titulo, foro = "jugar", alVolver, sinPanel, alta, children }: { titulo: ReactNode; foro?: SeccionMenu; alVolver?: () => void; sinPanel?: boolean; alta?: boolean; children: ReactNode }) {
+  useEffect(() => { foroMenu.current?.vista("seccion"); foroMenu.current?.ir(foro); }, [foro]);
   return (
-    <section className="a-tarjeta">
-      <div className={"a-tarjeta-tabs" + (pestanas.length === 1 ? " a-una" : "")} role="tablist" aria-label="Acceso">
-        {pestanas.map(p => (
-          <button key={p.id} type="button" role="tab" aria-selected={p.id === activa} className={p.id === activa ? "on" : ""} onClick={() => onCambio?.(p.id)}>{p.texto}</button>
-        ))}
+    <Marco clase="az sm ent" fondo={<></>}>
+      <div className={"ent-caja" + (sinPanel ? " abierta" : "") + (alta ? " alta" : "")}>
+        {alVolver && <BotonAtras className="ent-atras" onClick={alVolver} />}
+        <LogoALV tamano="medio" ruleta={false} className="ent-logo" />
+        <section className={sinPanel ? "ent-libre" : "ent-panel"} key={typeof titulo === "string" ? titulo : foro}>
+          {typeof titulo === "string" ? <h1 className="ent-titulo">{titulo}</h1> : titulo}
+          {children}
+        </section>
       </div>
-      <div className="a-tarjeta-cuerpo">{children}</div>
-    </section>
+    </Marco>
   );
 }
 
@@ -113,14 +116,14 @@ const CARGA_MS = 3000;
  */
 function PantallaInicio({ listo, texto, onIniciar }: { listo: boolean; texto: string; onIniciar?: () => void }) {
   return (
-    <Marco clase="a-inicio" fondo={<div className="d-bg a-fondo-inicio" aria-hidden="true" style={ARTE_INICIO} />}>
+    <Marco clase="a-inicio az" fondo={<div className="d-bg a-fondo-inicio" aria-hidden="true" style={ARTE_INICIO} />}>
       <div className="a-inicio-caja">
         <div className="a-inicio-logo"><LogoALV /></div>
         <div className="a-inicio-hueco" aria-hidden="true" />
         <div className="a-inicio-lluvia" aria-hidden="true" />
         <div className="a-inicio-pie">
           {listo && onIniciar
-            ? <Boton color="amarillo" principal mando="x" className="a-inicio-boton" texto="Presiona para iniciar" sub="Un juego para jugar con tus amigos" icono="play" onClick={() => { sonar("clic"); onIniciar(); }} />
+            ? <BotonMando b="x" grande className="a-inicio-boton" onClick={() => { sonar("clic"); onIniciar(); }}>Presiona para iniciar</BotonMando>
             : <><div className="a-barra a-inicio-barra" aria-hidden="true"><i /></div><p className="a-inicio-estado" role="status">{texto}</p></>}
           <small className="a-inicio-legal">© 2026 ALV · Solo para mayores de 18</small>
         </div>
@@ -141,6 +144,8 @@ export function Carga({ texto = "Entrando…" }: { texto?: string }) {
 export function Inicio({ fase, alTerminar }: { fase: Fase; alTerminar: () => void }) {
   const [tiempo, setTiempo] = useState(false), [acceso, setAcceso] = useState(false);
   useEffect(() => { const t = setTimeout(() => setTiempo(true), CARGA_MS); return () => clearTimeout(t); }, []);
+  // Sin sesión, la pared de la entrada se baja mientras corre la barra.
+  useEffect(() => { if (fase === "fuera") precargarForo(); }, [fase]);
   // Mientras se ve la pantalla de carga suena su pista (al primer toque: antes el navegador no deja).
   useEffect(() => { pantallaDeCarga(true); return () => pantallaDeCarga(false); }, []);
   // Entró o creó cuenta desde Acceso: se quita el inicio y manda la ruta (Acceso ya lleva a Personalizar si es nueva).
@@ -194,21 +199,17 @@ function DatosEdad({ nac, setNac, genero, setGenero }: { nac: string; setNac: (v
     <>
       <FechaNacimiento valor={nac} alCambiar={setNac} />
       <div className="a-campo"><span>Género (solo para armar equipos)</span>
-        <div className="a-generos" role="radiogroup" aria-label="Género">
-          {GENEROS.map(([g, t]) => <button key={g} type="button" role="radio" aria-checked={genero === g} className={"a-pildora" + (genero === g ? " on" : "")} onClick={() => setGenero(g)}>{t}</button>)}
-        </div>
+        <SubPestanas etiqueta="Género" chico opciones={GENEROS} valor={genero || null} alElegir={setGenero} />
       </div>
     </>
   );
 }
 
-/** Términos y Condiciones y Política de Privacidad, con los créditos de Elías arriba. Fondo del cartel difuminado. */
+/** Términos y Condiciones y Política de Privacidad, con los créditos de Elías arriba. El texto se desliza dentro del panel. */
 function Terminos({ alVolver }: { alVolver: () => void }) {
-  useEffect(() => { document.querySelector(".a-acceso .a-scroll")?.scrollTo({ top: 0 }); }, []);
   return (
-    <MarcoAcceso alVolver={alVolver}>
-      <Tarjeta pestanas={[{ id: "terminos", texto: "Términos y Privacidad" }]} activa="terminos">
-        <article className="a-terminos">
+    <MarcoAcceso titulo="Términos y privacidad" foro="ajustes" alVolver={alVolver} alta>
+        <article className="ent-cuerpo a-terminos" tabIndex={0}>
           <header className="a-creditos">
             <span className="a-creditos-titulo">{CREDITOS.titulo}</span>
             <p>{CREDITOS.texto}</p>
@@ -221,9 +222,8 @@ function Terminos({ alVolver }: { alVolver: () => void }) {
             </section>
           ))}
           <p className="a-terminos-fecha">Actualizados el {TERMINOS_ACTUALIZADOS}.</p>
-          <Boton color="amarillo" className="a-tarjeta-boton" texto="Entendido" icono="back" onClick={alVolver} />
         </article>
-      </Tarjeta>
+        <Accion texto="Entendido" onClick={alVolver} />
     </MarcoAcceso>
   );
 }
@@ -252,35 +252,31 @@ function Invitado({ volver }: { volver: () => void }) {
     await refrescarSesion();
   };
   if (datos) return (
-    <MarcoAcceso>
-      <Tarjeta pestanas={[{ id: "datos", texto: "Tu acceso" }]} activa="datos">
-        <div className="a-pila">
-          <p className="a-suave"><b>Toma foto o anótalo. Solo se ve esta vez.</b> Con esto entras desde cualquier celular y no pierdes lo que ganes.</p>
-          <dl className="a-acceso">
+    <MarcoAcceso titulo="Tu acceso" foro="logros" alta>
+        <div className="ent-cuerpo">
+          <p className="ent-texto"><b>Toma foto o anótalo. Solo se ve esta vez.</b> Con esto entras desde cualquier celular y no pierdes lo que ganes.</p>
+          <dl className="ent-datos">
             <div><dt>Usuario</dt><dd>{datos.usuario}</dd></div>
             <div><dt>Contraseña</dt><dd>{datos.clave}</dd></div>
             <div><dt>Código de recuperación</dt><dd>{codigoLegible(datos.codigo)}</dd></div>
           </dl>
-          <p className="a-suave">Puedes cambiar tu usuario y tu contraseña en Configuración, Cuenta. Si olvidas la contraseña, el código te deja poner una nueva.</p>
-          <label className="a-check"><input type="checkbox" checked={guardado} onChange={e => setGuardado(e.target.checked)} /><span>Ya lo guardé</span></label>
-          <Boton color="amarillo" texto="Entrar" icono="play" cargando={ocupado} desactivado={!guardado} onClick={() => void seguir()} />
+          <p className="ent-texto">Puedes cambiar tu usuario y tu contraseña en Configuración, Cuenta. Si olvidas la contraseña, el código te deja poner una nueva.</p>
+          <Casilla valor={guardado} alCambiar={setGuardado}>Ya lo guardé</Casilla>
+          <Accion texto="Entrar" ocupado={ocupado} disabled={!guardado} onClick={() => void seguir()} />
         </div>
-      </Tarjeta>
     </MarcoAcceso>
   );
   return (
-    <MarcoAcceso alVolver={volver}>
-      <Tarjeta pestanas={[{ id: "prueba", texto: "Entrar sin cuenta" }]} activa="prueba">
-        <form onSubmit={e => void enviar(e)} className="a-pila">
-          <p className="a-suave">Solo escribe tu apodo. Te damos un usuario y una contraseña para que no pierdas lo que ganes.</p>
+    <MarcoAcceso titulo="Entrar sin cuenta" foro="jugar" alVolver={volver}>
+        <form onSubmit={e => void enviar(e)} className="ent-cuerpo">
+          <p className="ent-texto">Solo escribe tu apodo. Te damos un usuario y una contraseña para que no pierdas lo que ganes.</p>
           <CampoIcono etiqueta="Tu apodo" icono="usuario" value={apodo} maxLength={20} onChange={e => setApodo(e.target.value)} autoComplete="off" autoFocus required />
-          <label className="a-check"><input type="checkbox" checked={mayor} onChange={e => setMayor(e.target.checked)} /><span>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</span></label>
-          {error && <p className="a-error" role="alert">{error}</p>}
-          <Boton color="amarillo" texto="Entrar" icono="play" cargando={ocupado} onClick={() => void enviar()} />
+          <Casilla valor={mayor} alCambiar={setMayor}>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</Casilla>
+          {error && <Fallo>{error}</Fallo>}
+          <Accion texto="Entrar" ocupado={ocupado} onClick={() => void enviar()} />
           <button type="submit" hidden />
-          <button type="button" className="a-tarjeta-pie" onClick={volver}>Tengo cuenta o quiero crear una</button>
+          <button type="button" className="ent-enlace" onClick={volver}>Tengo cuenta o quiero crear una</button>
         </form>
-      </Tarjeta>
     </MarcoAcceso>
   );
 }
@@ -301,22 +297,20 @@ function Recuperar({ volver }: { volver: () => void }) {
     await refrescarSesion();
   };
   return (
-    <MarcoAcceso alVolver={volver}>
-      <Tarjeta pestanas={[{ id: "recuperar", texto: "Recuperar acceso" }]} activa="recuperar">
-        {hecho ? <div className="a-pila">
-          <p className="a-suave">Listo: tu contraseña cambió. Entra con tu usuario y la contraseña nueva.</p>
-          <Boton color="amarillo" texto="Ir a iniciar sesión" icono="play" onClick={volver} />
-        </div> : <form onSubmit={e => void enviar(e)} className="a-pila">
-          <p className="a-suave">Para cuentas UsuarioN (entrar sin cuenta o personaje del lobby): usa el código de recuperación que se mostró al crearla.</p>
+    <MarcoAcceso titulo="Recuperar acceso" foro="ajustes" alVolver={volver} alta>
+        {hecho ? <div className="ent-cuerpo">
+          <p className="ent-texto">Listo: tu contraseña cambió. Entra con tu usuario y la contraseña nueva.</p>
+          <Accion texto="Ir a iniciar sesión" onClick={volver} />
+        </div> : <form onSubmit={e => void enviar(e)} className="ent-cuerpo">
+          <p className="ent-texto">Para cuentas UsuarioN (entrar sin cuenta o personaje del lobby): usa el código de recuperación que se mostró al crearla.</p>
           <CampoIcono etiqueta="Usuario" icono="usuario" value={usuario} onChange={e => setUsuario(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} required autoFocus />
           <CampoIcono etiqueta="Código de recuperación" icono="candado" ver value={codigo} onChange={e => setCodigo(e.target.value.toUpperCase())} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={14} placeholder="XXXX-XXXX-XXXX" required />
           <CampoClave nueva value={clave} onChange={e => setClave(e.target.value)} maxLength={72} required />
-          {error && <p className="a-error" role="alert">{error}</p>}
-          <Boton color="amarillo" texto="Poner contraseña nueva" icono="play" cargando={ocupado} onClick={() => void enviar()} />
+          {error && <Fallo>{error}</Fallo>}
+          <Accion texto="Cambiar contraseña" ocupado={ocupado} onClick={() => void enviar()} />
           <button type="submit" hidden />
-          <button type="button" className="a-tarjeta-pie" onClick={volver}>Volver a iniciar sesión</button>
+          <button type="button" className="ent-enlace" onClick={volver}>Volver a iniciar sesión</button>
         </form>}
-      </Tarjeta>
     </MarcoAcceso>
   );
 }
@@ -346,7 +340,7 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
     const r = await entrarPerfil(p.slug);
     if (r === "ok") { await listo({ slug: p.slug, nombre: (await miNombrePerfil()) ?? p.nombre, figura: await figuraNube() }); return; }
     setOcupado(null);
-    if (r === "no-existe") { olvidarPerfil(p.slug); setLista(leerGuardados()); setError(`El perfil «${p.nombre}» ya no existe. Créalo de nuevo con «Jugador nuevo».`); return; }
+    if (r === "no-existe") { olvidarPerfil(p.slug); setLista(leerGuardados()); setError(`El perfil «${p.nombre}» ya no existe. Créalo otra vez con «Nuevo».`); return; }
     setError(r.error);
   };
   const buscar = async (e?: FormEvent) => {
@@ -378,72 +372,69 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
   const nuevo = () => { setNombre(""); setError(null); setPaso("nombre"); };
 
   if (paso === "lista") return (
-    <MarcoAcceso alVolver={alVolver}>
-      <section className="qj" aria-labelledby="qj-t">
-        <h1 id="qj-t" className="qj-titulo dsp">¿Quién va a jugar?</h1>
-        <ul className="qj-perfiles">
-          {lista.map(p => (
-            <li key={p.slug}>
-              <button type="button" className="qj-perfil" onClick={() => void elegir(p)} disabled={!!ocupado && ocupado !== p.slug} aria-label={`Entrar como ${p.nombre}`}>
-                <MedallonNivel id={p.slug} figura={p.figura ?? null} tamano="clamp(84px, 24vw, 120px)" />
-                <span className="qj-nombre dsp">{ocupado === p.slug ? "Entrando…" : p.nombre}</span>
-              </button>
-              {editar && <button type="button" className="qj-quitar" onClick={() => { olvidarPerfil(p.slug); const l = leerGuardados(); setLista(l); if (!l.length) { setEditar(false); setPaso("nombre"); } }} aria-label={`Quitar a ${p.nombre} de este aparato`}>✕</button>}
-            </li>
-          ))}
-          <li><button type="button" className="qj-perfil qj-mas" onClick={nuevo} disabled={!!ocupado}><span className="qj-cruz" aria-hidden="true">+</span><span className="qj-nombre dsp">Jugador nuevo</span></button></li>
-        </ul>
-        {error && <p className="a-error" role="alert">{error}</p>}
-        <div className="qj-pie">
-          <button type="button" className="a-plano" onClick={() => setEditar(v => !v)}>{editar ? "Listo" : "Quitar perfiles de este aparato"}</button>
-          <button type="button" className="a-plano" onClick={alClasico}>Entrar con usuario y contraseña</button>
-        </div>
-      </section>
+    <MarcoAcceso titulo="¿Quién va a jugar?" foro="personaje" alVolver={alVolver} sinPanel>
+      <ul className="ent-perfiles" data-mando>
+        {lista.map((p, i) => (
+          <li key={p.slug} style={{ "--i": i } as CSSProperties}>
+            <button type="button" className="ent-perfil" onClick={() => void elegir(p)} disabled={!!ocupado && ocupado !== p.slug} aria-label={`Entrar como ${p.nombre}`}>
+              <MedallonNivel id={p.slug} figura={p.figura ?? null} tamano="var(--med)" />
+              <b>{ocupado === p.slug ? "Entrando…" : p.nombre}</b>
+            </button>
+            {editar && <button type="button" className="ent-quitar" onClick={() => { olvidarPerfil(p.slug); const l = leerGuardados(); setLista(l); if (!l.length) { setEditar(false); setPaso("nombre"); } }} aria-label={`Quitar a ${p.nombre} de este aparato`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>}
+          </li>
+        ))}
+        <li style={{ "--i": lista.length } as CSSProperties}><button type="button" className="ent-perfil mas" aria-label="Jugador nuevo" onClick={nuevo} disabled={!!ocupado}><span className="ent-cruz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Nuevo</b></button></li>
+      </ul>
+      {error && <Fallo>{error}</Fallo>}
+      <div className="ent-pie">
+        <button type="button" className="ent-enlace" onClick={() => setEditar(v => !v)}>{editar ? "Listo" : "Quitar perfiles de este aparato"}</button>
+        <button type="button" className="ent-enlace" onClick={alClasico}>Entrar con usuario y contraseña</button>
+      </div>
     </MarcoAcceso>
   );
   if (paso === "eresTu" && tu) return (
-    <MarcoAcceso>
-      <Tarjeta pestanas={[{ id: "tu", texto: "¿Eres tú?" }]} activa="tu">
-        <div className="a-pila qj-tu">
-          <MedallonNivel id={tu.slug} figura={tu.figura} tamano="clamp(110px, 32vw, 150px)" />
-          <p className="qj-nombre-grande dsp">{tu.nombre}</p>
-          <p className="a-suave">Ya hay un jugador con este nombre. Si eres tú, entra; si no, usa otro nombre.</p>
-          <Boton color="amarillo" texto="¡Sí, soy yo!" icono="play" cargando={ocupado === "si"} onClick={() => { setOcupado("si"); void listo(tu); }} />
-          <button type="button" className="a-tarjeta-pie" onClick={() => void noSoyYo()} disabled={!!ocupado}>No, soy otra persona</button>
+    <MarcoAcceso titulo="¿Eres tú?" foro="personaje">
+        <div className="ent-cuerpo ent-tu">
+          <MedallonNivel id={tu.slug} figura={tu.figura} tamano="clamp(84px, min(32vw, 14vh), 150px)" />
+          <p className="ent-nombre">{tu.nombre}</p>
+          <p className="ent-texto">Ya hay un jugador con este nombre. Si eres tú, entra; si no, usa otro nombre.</p>
+          <Accion texto="¡Sí, soy yo!" ocupado={ocupado === "si"} onClick={() => { setOcupado("si"); void listo(tu); }} />
+          <button type="button" className="ent-enlace" onClick={() => void noSoyYo()} disabled={!!ocupado}>No, soy otra persona</button>
         </div>
-      </Tarjeta>
     </MarcoAcceso>
   );
   if (paso === "nuevo") return (
-    <MarcoAcceso alVolver={() => { setError(null); setPaso("nombre"); }}>
-      <Tarjeta pestanas={[{ id: "nuevo", texto: "Jugador nuevo" }]} activa="nuevo">
-        <div className="a-pila">
-          <p className="qj-nombre-grande dsp">{nombreLimpio(nombre)}</p>
-          <p className="a-suave">Tu nombre es tu llave: para volver a entrar desde otro celular solo escribe <b>{nombreLimpio(nombre)}</b>. Tus puntos, monedas y personaje se guardan.</p>
-          <label className="a-check"><input type="checkbox" checked={mayor} onChange={e => setMayor(e.target.checked)} /><span>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</span></label>
-          {error && <p className="a-error" role="alert">{error}</p>}
-          <Boton color="amarillo" texto="Crear y elegir personaje" icono="play" cargando={ocupado === "crear"} onClick={() => void crear()} />
+    <MarcoAcceso titulo="Jugador nuevo" foro="personaje" alVolver={() => { setError(null); setPaso("nombre"); }}>
+        <div className="ent-cuerpo">
+          <p className="ent-nombre">{nombreLimpio(nombre)}</p>
+          <p className="ent-texto">Tu nombre es tu llave: para volver a entrar desde otro celular solo escribe <b>{nombreLimpio(nombre)}</b>. Tus puntos, monedas y personaje se guardan.</p>
+          <Casilla valor={mayor} alCambiar={setMayor}>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</Casilla>
+          {error && <Fallo>{error}</Fallo>}
+          <Accion texto="Crear y elegir personaje" ocupado={ocupado === "crear"} onClick={() => void crear()} />
         </div>
-      </Tarjeta>
     </MarcoAcceso>
   );
   return (
-    <MarcoAcceso alVolver={lista.length ? () => { setError(null); setPaso("lista"); } : alVolver}>
-      <Tarjeta pestanas={[{ id: "nombre", texto: "Entra a jugar" }]} activa="nombre">
-        <form onSubmit={e => void buscar(e)} className="a-pila">
-          <p className="a-suave">Escribe tu nombre. Si ya jugaste antes, usa el mismo y entras con todo lo tuyo.</p>
+    <MarcoAcceso titulo="Entra a jugar" foro="jugar" alVolver={lista.length ? () => { setError(null); setPaso("lista"); } : alVolver}>
+        <form onSubmit={e => void buscar(e)} className="ent-cuerpo">
+          <p className="ent-texto">Escribe tu nombre. Si ya jugaste antes, usa el mismo y entras con todo lo tuyo.</p>
           <CampoIcono etiqueta="Tu nombre" icono="usuario" value={nombre} maxLength={20} onChange={e => setNombre(e.target.value)} autoComplete="nickname" autoFocus required />
-          {error && <p className="a-error" role="alert">{error}</p>}
-          <Boton color="amarillo" texto="¡Entrar!" icono="play" cargando={ocupado === "buscar"} onClick={() => void buscar()} />
+          {error && <Fallo>{error}</Fallo>}
+          <Accion texto="¡Entrar!" ocupado={ocupado === "buscar"} onClick={() => void buscar()} />
           <button type="submit" hidden />
-          <button type="button" className="a-tarjeta-pie" onClick={alClasico}>Entrar con usuario y contraseña</button>
+          <button type="button" className="ent-enlace" onClick={alClasico}>Entrar con usuario y contraseña</button>
         </form>
-      </Tarjeta>
     </MarcoAcceso>
   );
 }
 
-export function Acceso({ alVolver }: { alVolver?: () => void } = {}) {
+/** La pared se monta una vez y sigue ahí mientras se pasa de un paso a otro. */
+const conPared = (hijo: ReactNode) => <><ForoEntrada />{hijo}</>;
+export function Acceso(props: { alVolver?: () => void } = {}) { return conPared(<PasosAcceso {...props} />); }
+export function CompletarRegistro() { return conPared(<PasoRegistro />); }
+export function SoloMayores() { return conPared(<PasoMenor />); }
+
+function PasosAcceso({ alVolver }: { alVolver?: () => void }) {
   const [tab, setTab] = useState<"entrar" | "crear">("entrar");
   const [invitado, setInvitado] = useState(false), [terminos, setTerminos] = useState(false), [recuperar, setRecuperar] = useState(false);
   const [nick, setNick] = useState(""), [pass, setPass] = useState(""), [nac, setNac] = useState(""), [genero, setGenero] = useState<GeneroUI | "">("");
@@ -453,14 +444,12 @@ export function Acceso({ alVolver }: { alVolver?: () => void } = {}) {
 
   if (!hayNube) {
     return (
-      <MarcoAcceso alVolver={alVolver}>
-        <Tarjeta pestanas={[{ id: "demo", texto: "Modo de prueba" }]} activa="demo">
-          <form onSubmit={e => { e.preventDefault(); entrarDemo(nick); }} className="a-pila">
-            <p className="a-suave">Sin servidor: todo se queda en este navegador.</p>
+      <MarcoAcceso titulo="Modo de prueba" foro="jugar" alVolver={alVolver}>
+          <form onSubmit={e => { e.preventDefault(); entrarDemo(nick); }} className="ent-cuerpo">
+            <p className="ent-texto">Sin servidor: todo se queda en este navegador.</p>
             <CampoIcono etiqueta="Tu apodo" icono="usuario" value={nick} maxLength={20} onChange={e => setNick(e.target.value)} autoFocus required />
-            <Boton color="amarillo" className="a-tarjeta-boton" texto="Entrar" icono="play" onClick={() => entrarDemo(nick)} />
+            <Accion texto="Entrar" onClick={() => entrarDemo(nick)} />
           </form>
-        </Tarjeta>
       </MarcoAcceso>
     );
   }
@@ -495,33 +484,29 @@ export function Acceso({ alVolver }: { alVolver?: () => void } = {}) {
 
   const cambiar = (t: "entrar" | "crear") => { setTab(t); setError(null); };
   return (
-    <MarcoAcceso alVolver={alVolver} bajoLogo={tab === "crear" && <button type="button" className="a-bajo-logo" onClick={() => cambiar("entrar")}>¿Ya tienes cuenta? <b>Inicia sesión</b></button>}>
-      <Tarjeta activa={tab} onCambio={t => cambiar(t as "entrar" | "crear")} pestanas={[{ id: "entrar", texto: "Iniciar sesión" }, { id: "crear", texto: "Registrarse" }]}>
-        <form onSubmit={e => void enviar(e)} className="a-pila">
+    <MarcoAcceso foro="ajustes" alVolver={alVolver} alta={tab === "crear"}
+      titulo={<SubPestanas etiqueta="Acceso" opciones={[{ id: "entrar", texto: "Iniciar sesión" }, { id: "crear", texto: "Registrarse" }]} valor={tab} alElegir={cambiar} />}>
+        <form onSubmit={e => void enviar(e)} className="ent-cuerpo">
           <CampoIcono etiqueta="Usuario" icono="usuario" value={nick} onChange={e => setNick(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} required />
           <CampoClave nueva={tab === "crear"} value={pass} onChange={e => setPass(e.target.value)} maxLength={72} required />
           {tab === "crear" && <>
             <DatosEdad nac={nac} setNac={setNac} genero={genero} setGenero={setGenero} />
-            <label className="a-check"><input type="checkbox" checked={acepto} onChange={e => setAcepto(e.target.checked)} /><span>Acepto los <button type="button" className="a-enlace" onClick={verTerminos}>Términos y Condiciones</button> y <button type="button" className="a-enlace" onClick={verTerminos}>Política de Privacidad</button></span></label>
-            <label className="a-check"><input type="checkbox" checked={mayor} onChange={e => setMayor(e.target.checked)} /><span>Confirmo que soy mayor de 18 años y jugaré con respeto.</span></label>
+            <Casilla valor={acepto} alCambiar={setAcepto}>Acepto los <button type="button" className="a-enlace" onClick={verTerminos}>Términos y Condiciones</button> y <button type="button" className="a-enlace" onClick={verTerminos}>Política de Privacidad</button></Casilla>
+            <Casilla valor={mayor} alCambiar={setMayor}>Confirmo que soy mayor de 18 años y jugaré con respeto.</Casilla>
           </>}
-          {error && <p className="a-error" role="alert">{error}</p>}
-          <Boton color="amarillo" className={"a-tarjeta-boton" + (tab === "crear" ? " a-boton-registro" : "")} texto={tab === "crear" ? "Registrarme" : "Entrar"} icono="play" cargando={ocupado} onClick={() => void enviar()} />
+          {error && <Fallo>{error}</Fallo>}
+          <Accion texto={tab === "crear" ? "Registrarme" : "Entrar"} ocupado={ocupado} onClick={() => void enviar()} />
           <button type="submit" hidden />
-          {tab === "entrar" && <p className="a-nota">¿Olvidaste tu contraseña? <button type="button" className="a-enlace" onClick={() => setRecuperar(true)}>Tengo código de recuperación</button> o pídele a Elías que te ponga una nueva.</p>}
-          <button type="button" className="a-tarjeta-pie" onClick={() => cambiar(tab === "crear" ? "entrar" : "crear")}>
-            {tab === "crear" ? <>¿Ya tienes cuenta? <b>Inicia sesión</b></> : <>¿No tienes cuenta? <b>Regístrate</b></>}
-          </button>
+          {tab === "entrar" && <p className="ent-texto">¿Olvidaste tu contraseña? <button type="button" className="a-enlace" onClick={() => setRecuperar(true)}>Tengo código de recuperación</button> o pídele a Elías que te ponga una nueva.</p>}
+          {hayNube ? <button type="button" className="ent-enlace" onClick={() => setClasico(false)}>Entrar solo con tu nombre</button>
+            : <button type="button" className="ent-enlace" onClick={() => setInvitado(true)}>Entrar sin cuenta (te damos usuario y contraseña)</button>}
         </form>
-      </Tarjeta>
-      {hayNube ? <button type="button" className="a-plano" onClick={() => setClasico(false)}>Entrar solo con tu nombre</button>
-        : <button type="button" className="a-plano" onClick={() => setInvitado(true)}>Entrar sin cuenta (te damos usuario y contraseña)</button>}
     </MarcoAcceso>
   );
 }
 
 /** La cuenta existe pero no tiene fecha de nacimiento: se pide antes de entrar. */
-export function CompletarRegistro() {
+function PasoRegistro() {
   const [nac, setNac] = useState(""), [genero, setGenero] = useState<GeneroUI | "">(""), [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false);
   const guardar = async () => {
     if (!nac || !genero) { setError("Falta tu fecha de nacimiento o tu género."); return; }
@@ -532,27 +517,25 @@ export function CompletarRegistro() {
     await refrescarSesion();
   };
   return (
-    <MarcoAcceso>
-      <Tarjeta pestanas={[{ id: "dato", texto: "Un dato antes de jugar" }]} activa="dato"><div className="a-pila">
-        <p className="a-suave">La fecha se guarda una sola vez y nadie más la ve.</p>
+    <MarcoAcceso titulo="Un dato antes de jugar" foro="ajustes" alta><div className="ent-cuerpo">
+        <p className="ent-texto">La fecha se guarda una sola vez y nadie más la ve.</p>
         <DatosEdad nac={nac} setNac={setNac} genero={genero} setGenero={setGenero} />
-        {error && <p className="a-error" role="alert">{error}</p>}
-        <Boton color="amarillo" texto="Guardar y entrar" icono="play" cargando={ocupado} onClick={() => void guardar()} />
-        <button type="button" className="a-tarjeta-pie" onClick={() => void salir().then(refrescarSesion)}>Salir de la cuenta</button>
-      </div></Tarjeta>
+        {error && <Fallo>{error}</Fallo>}
+        <Accion texto="Guardar y entrar" ocupado={ocupado} onClick={() => void guardar()} />
+        <button type="button" className="ent-enlace" onClick={() => void salir().then(refrescarSesion)}>Salir de la cuenta</button>
+      </div>
     </MarcoAcceso>
   );
 }
 
 /** Cuenta con fecha de menor de edad: no entra. Solo un administrador puede corregir la fecha. */
-export function SoloMayores() {
+function PasoMenor() {
   const s = useSesion();
   return (
-    <MarcoAcceso>
-      <Tarjeta pestanas={[{ id: "mayores", texto: "Solo mayores de 18" }]} activa="mayores"><div className="a-pila">
-        <p className="a-suave">{s.nombre}, tu fecha de nacimiento dice que eres menor de edad y ALV es solo para adultos. Si la fecha está mal, pídele a Elías que la corrija.</p>
-        <Boton color="rojo" texto="Salir de la cuenta" icono="back" onClick={() => void salir().then(refrescarSesion)} />
-      </div></Tarjeta>
+    <MarcoAcceso titulo="Solo mayores de 18" foro="ajustes"><div className="ent-cuerpo">
+        <p className="ent-texto">{s.nombre}, tu fecha de nacimiento dice que eres menor de edad y ALV es solo para adultos. Si la fecha está mal, pídele a Elías que la corrija.</p>
+        <Accion b="o" texto="Salir de la cuenta" onClick={() => void salir().then(refrescarSesion)} />
+      </div>
     </MarcoAcceso>
   );
 }

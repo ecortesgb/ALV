@@ -7,13 +7,14 @@ describe("pared del menú", () => {
     expect(foroDeRuta("ranking")).toEqual({ seccion: "ranking", vista: "seccion" });
     expect(foroDeRuta("inicio")).toEqual({ seccion: "jugar", vista: "inicio" });
     expect(foroDeRuta("admin")).toEqual(foroDeRuta("ajustes"));
-    for (const r of ["modos", "sala", "tv", "elegir"] as const) expect(foroDeRuta(r)).toBeNull();
+    for (const r of ["modos", "sala", "tv"] as const) expect(foroDeRuta(r)).toBeNull();
+    expect(foroDeRuta("elegir")?.vista).toBe("elegir"); // la figura va parada en la columna
     // El mismo objeto siempre: es lo que evita repetir la ola en cada dibujo de React.
     expect(foroDeRuta("logros")).toBe(foroDeRuta("logros"));
   });
   it("la columna solo se hunde donde no hay figura", () => {
     for (const v of ["ancho", "alto"] as const) {
-      expect(ENCUADRE.seccion[v].columna).toBe(0); expect(ENCUADRE.inicio[v].columna).toBe(1); expect(ENCUADRE.perfil[v].columna).toBe(1); expect(ENCUADRE.taller[v].columna).toBe(1);
+      expect(ENCUADRE.seccion[v].columna).toBe(0); expect(ENCUADRE.inicio[v].columna).toBe(1); expect(ENCUADRE.perfil[v].columna).toBe(1); expect(ENCUADRE.taller[v].columna).toBe(1); expect(ENCUADRE.elegir[v].columna).toBe(1);
     }
   });
   it("los engranes de la configuración pintan toda la pared con colores válidos", () => {

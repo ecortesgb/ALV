@@ -2,8 +2,9 @@
 // La fila del centro es la elegida. Cada giro avisa al momento con AAAA-MM-DD; «Listo» cierra.
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { diasDelMes, dos, hoy } from "../app/fecha";
+import { BotonMando } from "./azotea/Mando";
 
-const ALTO = 40; // alto de cada fila (px); también en alv.css (.a-rueda)
+const ALTO = 40; // alto de cada fila (px); también en entrada.css (.a-rueda)
 const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
 type Opcion = { v: number; t: string };
 
@@ -72,7 +73,13 @@ export function RuedaFecha({ valor, alCambiar, alCerrar }: { valor: string; alCa
 
   // Si se escribe una fecha válida a mano con la rueda abierta, la rueda la sigue.
   useEffect(() => { if (valor) setF(leer(valor)); }, [valor]);
-  useEffect(() => { caja.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, []);
+  // Es una ventana encima del registro: toma el foco y Esc la cierra (no regresa de pantalla).
+  const cerrar = useRef(alCerrar); cerrar.current = alCerrar;
+  useEffect(() => {
+    caja.current?.querySelector<HTMLElement>(".a-rueda-lista")?.focus({ preventScroll: true });
+    const f = (e: Event) => { if ((e as globalThis.KeyboardEvent).key === "Escape") { e.stopPropagation(); cerrar.current(); } };
+    document.addEventListener("keydown", f); return () => document.removeEventListener("keydown", f);
+  }, []);
 
   const fijar = (n: { d: number; m: number; a: number }) => {
     const d = Math.min(n.d, diasDelMes(n.a, n.m)); // 31 de abril → 30
@@ -84,14 +91,14 @@ export function RuedaFecha({ valor, alCambiar, alCerrar }: { valor: string; alCa
   const anios: Opcion[] = Array.from({ length: tope - 1919 }, (_, i) => ({ v: 1920 + i, t: String(1920 + i) }));
 
   return (
-    <div ref={caja} className="a-rueda" role="group" aria-label="Elegir fecha de nacimiento" onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); alCerrar(); } }}>
+    <div ref={caja} className="a-rueda" role="dialog" aria-modal="true" aria-label="Elegir fecha de nacimiento">
       <div className="a-rueda-cols">
         <div className="a-rueda-banda" aria-hidden="true" />
         <Columna etiqueta="Día" opciones={dias} valor={f.d} alCambiar={d => fijar({ ...f, d })} />
         <Columna etiqueta="Mes" opciones={meses} valor={f.m} alCambiar={m => fijar({ ...f, m })} />
         <Columna etiqueta="Año" opciones={anios} valor={f.a} alCambiar={a => fijar({ ...f, a })} />
       </div>
-      <button type="button" className="a-rueda-listo" onClick={() => { fijar(f); alCerrar(); }}>Listo</button>
+      <BotonMando b="x" className="ya" onClick={() => { fijar(f); alCerrar(); }}>Listo</BotonMando>
     </div>
   );
 }

@@ -1,74 +1,48 @@
-/* #/elegir · Elegir personaje rápido (23 dic). Celular: figura arriba, panel abajo; ancho: figura a la izquierda. Sin bajar. */
-.D.er { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; color: #fff;
-  padding: max(10px, env(safe-area-inset-top)) 12px max(10px, env(safe-area-inset-bottom)); gap: 6px; }
-.D.er > .d-bg { z-index: 0; }
-.D.er > :not(.d-bg) { position: relative; z-index: 1; }
-
-.D .er-cab { text-align: center; }
-.D .er-tit { margin: 0; font-size: clamp(28px, 8vw, 44px); line-height: 1; text-transform: uppercase; letter-spacing: .02em;
-  text-shadow: 0 3px 0 rgba(0, 0, 0, .45), 0 0 18px rgba(0, 0, 0, .4); }
-.D .er-sub { margin: 4px 0 0; font-weight: 800; font-size: 14px; opacity: .9; text-shadow: 0 1px 4px rgba(0, 0, 0, .6); }
-
-.D .er-escena { position: relative; min-height: 0; display: grid; place-items: center; }
-.D .er-3d { width: min(100%, 46vh); height: 100%; }
-.D .er-nombre { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); margin: 0; max-width: 92%;
-  padding: 4px 16px; border-radius: 999px; background: rgba(12, 16, 40, .72); border: 2px solid #ffd54a;
-  font: 400 clamp(20px, 5.5vw, 30px)/1.1 var(--d-display, "Lilita One", sans-serif); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  animation: erNombre .35s cubic-bezier(.2, 1.4, .4, 1) both; }
-@keyframes erNombre { from { opacity: 0; transform: translate(-50%, 12px) scale(.85); } }
-
+/* #/elegir · Elegir personaje rápido (23 dic; estilo de videojuego, 24 dic). La figura parada en la columna de la pared
+   (--fx, --fy, --fh salen de sitioMenu) y el panel de fotos: abajo en celular, a la derecha en ancho. Sin bajar. */
+.D.az.sm.er { background: none; color: var(--mn-papel); display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.D .er-tit { position: relative; z-index: 2; margin: 0; color: var(--mn-papel); font: italic 800 clamp(32px, min(6.4vh, 10.6vw), 56px)/.94 var(--mn-letra); text-transform: uppercase; text-shadow: 0 3px 0 rgba(13, 14, 26, .9), 0 0 20px rgba(13, 14, 26, .5); animation: smLado .42s var(--mn-sal) backwards; }
+.D .er-escena { position: static; min-height: 0; }
+.D .er-3d { position: fixed !important; z-index: 1; left: var(--fx, 50%); top: var(--fy, 45%); width: var(--fh, 300px) !important; height: var(--fh, 300px) !important; margin: 0; translate: -50% -82%; }
+.D .er-nombre { position: fixed; z-index: 3; left: var(--fx, 50%); top: calc(var(--fy, 45%) + 16px); translate: -50% 0; margin: 0; max-width: 46vw; padding: 7px 18px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; isolation: isolate; color: var(--mn-tinta); font: italic 800 clamp(22px, 3.6vh, 32px)/1 var(--mn-letra); text-transform: uppercase; animation: smSube .3s var(--mn-sal); }
+.D .er-nombre::before { content: ""; position: absolute; inset: 0 6px; z-index: -1; background: var(--mn-amar); transform: skewX(var(--mn-inc)); }
 /* Mientras baja el personaje; sale un poco después para no parpadear con los que ya están en el aparato. */
-.D .er-llega { position: absolute; left: 50%; top: 42%; translate: -50% -50%; z-index: 2; display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 18px; border-radius: 999px; white-space: nowrap;
-  font: 800 15px/1.1 var(--d-texto, "Nunito", sans-serif); background: rgba(12, 16, 40, .82); border: 1px solid rgba(255, 255, 255, .25); animation: erLlega .25s ease-out .35s backwards; }
-.D .er-llega i { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .3); border-top-color: #ffd54a; animation: erGira .8s linear infinite; }
+.D .er-llega { position: fixed; z-index: 3; left: var(--fx, 50%); top: calc(var(--fy, 45%) - var(--fh, 300px) * .4); translate: -50% -50%; display: flex; align-items: center; gap: 10px; margin: 0; padding: 11px 16px; white-space: nowrap; background: var(--mn-tinta); font: 800 19px/1 var(--mn-letra); animation: erLlega .25s ease-out .35s backwards; }
+.D .er-llega i { width: 15px; height: 15px; flex: none; border-radius: 3px; background: var(--mn-amar); animation: erGira 1s var(--mn-sal) infinite; }
 @keyframes erLlega { from { opacity: 0; } }
-@keyframes erGira { to { rotate: 360deg; } }
+@keyframes erGira { to { rotate: 180deg; } }
 
-.D .er-panel { display: grid; gap: 8px; padding: 10px; border-radius: 20px; background: rgba(14, 18, 44, .74);
-  border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 30px rgba(0, 0, 0, .35); backdrop-filter: blur(8px); min-width: 0; }
-.D .er-aviso { margin: 0; text-align: center; font-weight: 800; display: grid; gap: 10px; justify-items: center; padding: 8px 0; }
-.D .er-aviso p { margin: 0; }
-.D .er-fila { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: center; }
-
-.D .er-sagas { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-.D .er-sagas::-webkit-scrollbar { display: none; }
-.D .er-saga { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, .25);
-  background: rgba(255, 255, 255, .08); color: #fff; font: 800 13px/1 var(--d-texto, "Nunito", sans-serif); cursor: pointer; }
-.D .er-saga.on { background: #ffd54a; border-color: #ffd54a; color: #1b1533; }
+.D .er-panel { position: relative; z-index: 2; min-width: 0; display: grid; gap: 10px; padding: 12px; border-radius: 10px; background: var(--sm-placa); box-shadow: 0 6px 0 #05060d; animation: smSube .4s var(--mn-sal) backwards; }
+.D .er-aviso { margin: 0; padding: 18px 8px; display: grid; gap: 14px; justify-items: center; text-align: center; font: 700 17px/1.35 var(--f-texto); } .D .er-aviso p { margin: 0; }
+.D .er-panel .sm-subs { margin: 0 -4px; }
 
 /* Dos filas que se deslizan de lado. */
-.D .er-tira { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, 92px); grid-auto-columns: 74px; gap: 8px;
-  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 4px 2px 6px; scrollbar-width: thin; }
-.D .er-ficha { position: relative; scroll-snap-align: center; display: grid; grid-template-rows: 1fr auto; padding: 0; overflow: hidden;
-  border-radius: 14px; border: 3px solid rgba(255, 255, 255, .18); background: linear-gradient(#2e3a7a, #1a2050); cursor: pointer;
-  transition: transform .15s, border-color .15s, box-shadow .15s; animation: erFicha .3s ease-out both; animation-delay: calc(var(--k, 0) * 18ms); }
-@keyframes erFicha { from { opacity: 0; transform: translateY(8px) scale(.9); } }
+.D .er-tira { display: grid; grid-auto-flow: column; grid-template-rows: repeat(2, clamp(84px, 12.6vh, 106px)); grid-auto-columns: clamp(74px, 20vw, 92px); gap: 9px 8px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding: 4px 4px 8px; margin: 0 -4px; scrollbar-width: none; }
+.D .er-ficha { position: relative; scroll-snap-align: center; display: grid; grid-template-rows: minmax(0, 1fr) auto; padding: 0; overflow: hidden; border: 0; border-radius: 7px; color: #fff; background: var(--sm-alta); box-shadow: 0 4px 0 #05060d; cursor: pointer; touch-action: manipulation; transition: translate .14s var(--mn-sal), box-shadow .14s; animation: smSube .3s var(--mn-sal) calc(var(--k, 0) * 16ms) backwards; }
 .D .er-ficha img { width: 100%; height: 100%; object-fit: cover; object-position: center 18%; min-height: 0; }
-.D .er-sinfoto { display: grid; place-items: center; font: 400 28px/1 var(--d-display, "Lilita One", sans-serif); opacity: .5; }
-.D .er-ficha-n { font: 800 12px/1.15 var(--d-texto, "Nunito", sans-serif); color: #fff; padding: 2px 3px 3px; background: rgba(0, 0, 0, .55);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.D .er-ficha:active { transform: scale(.94); }
-.D .er-ficha.on { border-color: #ffd54a; box-shadow: 0 0 0 3px rgba(255, 213, 74, .35), 0 6px 16px rgba(0, 0, 0, .4); transform: translateY(-2px); }
+.D .er-sinfoto { display: grid; place-items: center; font: italic 800 34px/1 var(--mn-letra); color: #8f95b5; }
+.D .er-ficha-n { padding: 4px 3px 5px; font: 800 14px/1 var(--mn-letra); background: #0d0e1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.D .er-ficha.on { outline: 3px solid var(--mn-amar); outline-offset: 0; box-shadow: 0 4px 0 #a87400; } .D .er-ficha.on .er-ficha-n { color: var(--mn-tinta); background: var(--mn-amar); }
+.D .er-ficha:focus-visible { outline: 3px solid #fff; } .D .er-ficha:active { translate: 0 4px; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .D .er-ficha:hover { translate: 0 -3px; } }
 
-.D .er-pie { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
-.D .er-azar { min-height: 48px; padding: 0 16px; border-radius: 16px; border: 2px solid rgba(255, 255, 255, .3); background: rgba(255, 255, 255, .1);
-  color: #fff; font: 800 15px/1 var(--d-texto, "Nunito", sans-serif); cursor: pointer; }
-.D .er-azar:disabled { opacity: .5; }
-.D .er-jugar { width: 100%; min-height: 48px; font-size: 18px; }
-.D .er-link { justify-self: center; min-height: 44px; padding: 0 12px; background: none; border: 0; color: #fff; opacity: .85;
-  font: 800 13px/1 var(--d-texto, "Nunito", sans-serif); text-decoration: underline; cursor: pointer; }
+.D .er-pie { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; padding: 0 8px; }
+.D .er-pie .mn-b { min-height: 48px; padding: 0 14px 0 10px; gap: 9px; justify-content: center; } .D .er-pie .mn-b::before { background: var(--sm-hover); } .D .er-pie .mn-b > b { font-size: 21px; } .D .er-pie .mn-b > .mn-f { font-size: 32px; }
+.D .er-pie .mn-b.ya { min-height: 60px; } .D .er-pie .mn-b.ya::before { background: var(--mn-amar); } .D .er-pie .mn-b.ya > b { font-size: 31px; } .D .er-pie .mn-b.ya > .mn-f { font-size: 40px; }
+.D .er-jugar { grid-column: 1 / -1; order: -1; }
 
-/* Pantalla ancha: figura a la izquierda, panel a la derecha. */
-@media (min-width: 860px) {
-  .D.er { grid-template-columns: minmax(0, 1fr) min(460px, 42vw); grid-template-rows: auto minmax(0, 1fr); padding: 18px 28px; gap: 10px 28px; }
-  .D .er-cab { grid-column: 1 / -1; }
-  .D .er-escena { grid-row: 2; }
-  .D .er-3d { width: min(100%, 62vh); }
-  .D .er-panel { grid-row: 2; align-self: center; max-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto auto; }
-  .D .er-tira { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); grid-auto-rows: 104px;
-    grid-auto-columns: auto; overflow-x: hidden; overflow-y: auto; max-height: 48vh; scroll-snap-type: none; }
+@media (max-width: 699px) and (max-height: 700px) { .D .er-tira { grid-template-rows: repeat(2, 74px); grid-auto-columns: 70px; } .D .er-panel { padding: 10px; gap: 8px; } .D .er-nombre { display: none; } }
+/* Ancho o acostado: figura a la izquierda, panel a la derecha con la cuadrícula a lo alto. */
+@media (min-aspect-ratio: 1/1) {
+  .D.az.sm.er { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) min(560px, 47vw); gap: 10px 24px; padding: max(clamp(10px, 2.6vh, 24px), env(safe-area-inset-top)) max(var(--sm-x), env(safe-area-inset-right)) max(clamp(14px, 3vh, 28px), env(safe-area-inset-bottom)) max(var(--sm-x), env(safe-area-inset-left)); }
+  .D .er-escena { grid-area: 2 / 1; }
+  .D .er-panel { grid-area: 1 / 2 / 3 / 3; max-height: 100%; align-self: stretch; grid-template-rows: auto minmax(0, 1fr) auto; padding: 16px; animation-name: smEntraDer; }
+  .D .er-tira { grid-auto-flow: row; grid-template-rows: none; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); grid-auto-rows: 116px; grid-auto-columns: auto; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: none; scrollbar-width: thin; scrollbar-color: #565c86 transparent; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .D .er-ficha, .D .er-nombre { animation: none; }
+@media (max-height: 480px) {
+  .D.az.sm.er { grid-template-columns: minmax(0, 1fr) 57vw; }
+  .D .er-panel { padding: 10px; gap: 7px; } .D .er-tira { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); grid-auto-rows: 88px; }
+  .D .er-pie { grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 10px; } .D .er-pie .er-jugar { order: 0; grid-column: auto; min-height: 48px; padding: 0 12px; } .D .er-pie .mn-b > b { font-size: 18px; } .D .er-pie .mn-b.ya > b { font-size: 23px; } .D .er-pie .mn-b.ya > .mn-f { font-size: 32px; } .D .er-pie .mn-b:not(.ya) > .mn-f { font-size: 27px; }
 }
+@media (prefers-reduced-motion: reduce) { .D .er-ficha, .D .er-nombre, .D .er-panel { animation: none; } }

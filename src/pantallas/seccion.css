@@ -25,7 +25,7 @@
 .D .sm-subs button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .D .sm-subs button[aria-pressed="true"]:focus-visible { outline-color: var(--mn-amar); }
 @media (hover: hover) and (pointer: fine) { .D .sm-subs button:not([aria-pressed="true"]):hover { color: #fff; } .D .sm-subs button:not([aria-pressed="true"]):hover::before { background: var(--sm-alta); } }
-.D .sm-subs.chico button { min-height: 44px; padding: 0 13px; font-size: 18px; } .D .sm-subs.chico button::before { background: var(--sm-alta); }
+.D .sm-subs.chico button { min-width: 48px; min-height: 44px; padding: 0 13px; font-size: 18px; } .D .sm-subs.chico button::before { background: var(--sm-alta); }
 .D .sm-subs.chico button[aria-pressed="true"]::before { background: var(--mn-amar); }
 .D .sm-punto { position: absolute; top: 6px; right: 5px; width: 10px; height: 10px; border-radius: 50%; background: #3fe06a; }
 

@@ -9,13 +9,15 @@ import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
-import { Boton, RaizDS } from "../ds";
+import { RaizDS } from "../ds";
+import { sitioMenu } from "../foro/ForoMenu";
 import { leerV3, nombreSaga, personajeTalCual, personajesElegibles, tarjetas, trajeDe, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { enlace } from "../servicios/enlace";
 import { dondeGuardar } from "./elegirRapidoDatos";
-import { FondoALV } from "./Fondos";
+import { BotonMando } from "./azotea/Mando";
 import { usePuedeUsar } from "./lobby/ElegirTraje";
 import { guardarFiguraNueva, irTrasElegir } from "./Personalizar";
+import { SubPestanas } from "./SeccionMenu";
 import "./elegirRapido.css";
 
 export function ElegirRapido() {
@@ -51,6 +53,14 @@ export function ElegirRapido() {
   selRef.current = sel;
   const elegida = lista.find(t => t.id === sel) ?? null;
 
+  // La figura va parada en la columna de la pared.
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => sitioMenu(p => {
+    const e = raiz.current?.closest<HTMLElement>(".er"); if (!e) return;
+    // En el modo «sala» de la escena la figura mide 64 % del cuadro.
+    e.style.setProperty("--fx", `${p.x.toFixed(1)}px`); e.style.setProperty("--fy", `${p.y.toFixed(1)}px`); e.style.setProperty("--fh", `${Math.max(120, p.alto / .64).toFixed(1)}px`);
+  }), []);
+
   // La tira se mueve sola para que el elegido quede a la vista.
   const tira = useRef<HTMLDivElement>(null);
   useEffect(() => { tira.current?.querySelector<HTMLElement>(".er-ficha.on")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }, [sel, saga]);
@@ -78,14 +88,9 @@ export function ElegirRapido() {
 
   const enLaEscena = figura ? [{ ...enEscena(uid || "yo", figura as unknown as FiguraV2), color: "#ffd54a", columna: 0, arma: true }] : [];
   return (
-    <RaizDS ancho={ancho} className="er az" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
-      <FondoALV />
-      <header className="er-cab">
-        <h1 className="er-tit dsp">Elige tu personaje</h1>
-        <p className="er-sub">Toca uno y ¡a jugar!</p>
-      </header>
-
-      <div className="er-escena">
+    <RaizDS ancho={ancho} className="alv az sm er" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
+      <h1 className="er-tit">Elige tu personaje</h1>
+      <div className="er-escena" ref={raiz}>
         {figura && <Escena3D modo="sala" figuras={enLaEscena} columnas={1} className="er-3d" alAviso={d => { if (d.tipo !== "listo") setArmado(selRef.current); }} />}
         {figura && elegida && armado !== sel && <p className="er-llega" role="status" key={`llega-${sel}`}><i aria-hidden="true" />Armando a {elegida.nombre}…</p>}
         {elegida && <p key={elegida.id} className="er-nombre">{elegida.nombre}</p>}
@@ -96,16 +101,13 @@ export function ElegirRapido() {
         {!cat && estado === "sin-acceso" && (
           <div className="er-aviso" role="alert">
             <p>No se pudieron cargar los personajes. Revisa tu conexión.</p>
-            <div className="er-fila"><Boton color="amarillo" texto="Reintentar" icono="wheel" onClick={reintentar} /><button type="button" className="er-link" onClick={irTrasElegir}>Seguir sin elegir</button></div>
+            <button type="button" className="sm-b si" onClick={reintentar}>Reintentar</button><button type="button" className="sm-b" onClick={irTrasElegir}>Seguir sin elegir</button>
           </div>
         )}
         {cat && (
           <>
-            <div className="er-sagas" role="group" aria-label="Sagas">
-              <button type="button" className={"er-saga" + (saga === null ? " on" : "")} aria-pressed={saga === null} onClick={() => setSaga(null)}>Todos</button>
-              {sagas.map(s => <button key={s} type="button" className={"er-saga" + (saga === s ? " on" : "")} aria-pressed={saga === s} onClick={() => setSaga(s)}>{nombreSaga(s)}</button>)}
-            </div>
-            <div className="er-tira" ref={tira} role="listbox" aria-label="Personajes">
+            <SubPestanas etiqueta="Sagas" chico opciones={[{ id: "", texto: "Todos" }, ...sagas.map(s => ({ id: s as string, texto: nombreSaga(s) }))]} valor={saga ?? ""} alElegir={v => setSaga(v || null)} />
+            <div className="er-tira" ref={tira} role="listbox" aria-label="Personajes" data-mando>
               {vista.map((t, i) => (
                 <button key={t.id} type="button" role="option" aria-selected={t.id === sel} className={"er-ficha" + (t.id === sel ? " on" : "")}
                   style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => elegir(t.id)} title={t.nombre}>
@@ -117,10 +119,10 @@ export function ElegirRapido() {
           </>
         )}
         <div className="er-pie">
-          <button type="button" className="er-azar" onClick={azar} disabled={!vista.length}><span aria-hidden="true">🎲</span> Al azar</button>
-          <Boton color="verde" texto={guardando ? "Entrando…" : "¡A jugar!"} icono="play" onClick={() => void jugar()} desactivado={!figura} cargando={guardando} className="er-jugar" />
+          <BotonMando b="c" onClick={azar} disabled={!vista.length}>Al azar</BotonMando>
+          <BotonMando b="t" onClick={() => ir("personalizar")}>Personalizar</BotonMando>
+          <BotonMando b="x" grande className="er-jugar" onClick={() => void jugar()} disabled={!figura || guardando} aria-busy={guardando || undefined}>{guardando ? "Entrando…" : "¡A jugar!"}</BotonMando>
         </div>
-        <button type="button" className="er-link" onClick={() => ir("personalizar")}>Personalizar a fondo ›</button>
       </section>
     </RaizDS>
   );

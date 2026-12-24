@@ -18,6 +18,9 @@ function cargarTres(): Promise<unknown> {
   });
 }
 
+/** Baja la pared antes de que se vea (mientras corre la barra de la pantalla de inicio). */
+export function precargarForo() { void cargarTres().catch(() => {}); void import("./motor").catch(() => {}); }
+
 /** Dónde poner la figura mientras no hay foro 3D (o si no puede cargar). */
 const estimado = (vista: VistaForo = "inicio"): PuntoPodio => { const v = innerHeight > innerWidth; return { x: innerWidth * (.5 - ENCUADRE[vista][v ? "alto" : "ancho"].x), y: innerHeight * (v ? .6 : .78), alto: innerHeight * (v ? .28 : .42) }; };
 

@@ -427,28 +427,21 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 .D.a-inicio.wide .a-logo { --logo: clamp(120px, 15.5vw, 280px); }
 .D .a-inicio-hueco { min-height: 0; } /* aquí se ven los personajes del cartel */
 .D .a-inicio-pie { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 120px; justify-content: flex-end; }
-.D .a-inicio-barra { position: static; width: min(320px, 70vw); height: 12px; padding: 0; border: 2.5px solid #0a1030; background: rgba(10,16,48,.7); box-shadow: 0 3px 0 #0a1030; }
-.D .a-inicio-barra i { background: linear-gradient(90deg, #ffb100, #ffe14a); box-shadow: 0 0 10px #ffd23f; }
+.D .a-inicio-barra { position: static; width: min(320px, 70vw); height: 14px; padding: 0; border: 0; border-radius: 0; transform: skewX(-9deg); background: #0d0e1a; box-shadow: 0 0 0 3px #0d0e1a; }
+.D .a-inicio-barra i { background: #ffd21a; }
 .D .a-inicio-estado { margin: 0; font: italic 800 15px/1 "Barlow Condensed", sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 #0a1030; animation: aPulso 1.2s ease-in-out infinite; }
-.D .a-inicio-boton { font-size: clamp(15px, 2.2vw, 22px); animation: aEntraBoton .5s cubic-bezier(.2,1.5,.4,1) backwards, aRespira 2.2s ease-in-out .5s infinite;
-  box-shadow: inset 0 .16em 0 rgba(255,255,255,.5), inset 0 -.22em 0 rgba(0,0,0,.22), 0 .3em 0 var(--ink), 0 .9em 1.4em rgba(0,0,0,.6); }
-.D .a-inicio-boton .dsp { font-size: 2.1em; }
-/* Subtítulo sobre el amarillo: tinta casi negra y más peso para que se lea. */
-.D.alv .a-inicio-boton small { color: #050a24; font: 800 15px/1.15 "Barlow", sans-serif; letter-spacing: .02em; opacity: 1; }
-/* «Respiración»: crece un poco y el brillo amarillo sube y baja; la sombra de abajo siempre fuerte. */
-@keyframes aRespira {
-  0%, 100% { scale: 1; box-shadow: inset 0 .16em 0 rgba(255,255,255,.5), inset 0 -.22em 0 rgba(0,0,0,.22), 0 .3em 0 var(--ink), 0 .9em 1.4em rgba(0,0,0,.6), 0 0 0 rgba(255,210,63,0); }
-  50% { scale: 1.05; box-shadow: inset 0 .16em 0 rgba(255,255,255,.5), inset 0 -.22em 0 rgba(0,0,0,.22), 0 .3em 0 var(--ink), 0 1.2em 1.8em rgba(0,0,0,.55), 0 0 1.8em rgba(255,210,63,.8); }
-}
-.D .a-inicio-legal { font: 600 11px/1 "Barlow", sans-serif; color: rgba(255,255,255,.65); letter-spacing: .04em; }
-.D .a-logo-acceso { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+/* «Respiración»: crece un poco y el brillo amarillo sube y baja. */
+.D .mn-b.a-inicio-boton { min-height: 76px; padding: 0 40px 0 22px; animation: aEntraBoton .5s cubic-bezier(.2,1.5,.4,1) backwards, aRespira 2.2s ease-in-out .5s infinite; }
+.D .mn-b.a-inicio-boton::before { box-shadow: 0 6px 0 #a87400, 0 16px 26px rgba(5,6,13,.6); }
+.D .mn-b.a-inicio-boton > b { font-size: clamp(27px, 7.4vw, 42px); } .D .mn-b.a-inicio-boton > .mn-f { font-size: 50px; }
+@keyframes aRespira { 50% { scale: 1.045; } }
+.D .a-inicio-legal { margin-top: 6px; font: 600 12px/1 "Barlow", sans-serif; color: rgba(255,255,255,.65); letter-spacing: .04em; }
 @keyframes aEntraBoton { from { opacity: 0; transform: skewX(-9deg) scale(.6); } }
 @media (prefers-reduced-motion: reduce) {
   .D.a-inicio .a-fondo-inicio::before, .D .a-inicio-lluvia, .D .a-inicio-boton { animation: none !important; }
 }
 .D.a-inicio .a-scroll { padding: 0; }
-.D.a-inicio:not(.wide) .a-inicio-boton .dsp { font-size: 1.5em; white-space: nowrap; }
-.D.a-inicio:not(.wide) .a-inicio-boton { font-size: 16px; }
+.D.a-inicio:not(.wide) .mn-b.a-inicio-boton { min-height: 66px; padding: 0 26px 0 16px; gap: 12px; } .D.a-inicio:not(.wide) .mn-b.a-inicio-boton > .mn-f { font-size: 42px; }
 
 /* Celular: logo grande y anclado justo encima de los personajes (su cabeza queda a ~60vw sobre la base del cartel). */
 .D.a-inicio:not(.wide) .a-inicio-caja { position: relative; }
@@ -463,7 +456,7 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 /* Celular acostado: el logo se encima al cartel y el botón queda siempre a la vista. */
 @media (max-height: 480px) {
   .D.a-inicio .a-inicio-caja { height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; padding-block: 8px; }
-  .D.a-inicio.wide .a-logo { --logo: 24vh; } .D.a-inicio .a-inicio-pie { min-height: 0; gap: 7px; } .D .a-inicio-boton { font-size: 15px; }
+  .D.a-inicio.wide .a-logo { --logo: 24vh; } .D.a-inicio .a-inicio-pie { min-height: 0; gap: 7px; } .D .mn-b.a-inicio-boton { min-height: 58px; } .D .mn-b.a-inicio-boton > b { font-size: 30px; } .D .mn-b.a-inicio-boton > .mn-f { font-size: 38px; }
 }
 
 /* ---------- HUB, ajustes contra la referencia (2026-11-17) ---------- */
@@ -493,127 +486,6 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 .D.a-hub .a-menu .d-btn .dsp { letter-spacing: .03em; }
 .D.a-hub.wide .a-menu .d-btn:not(.d-play) .dsp { font-size: calc(var(--t2) * 1.08); }
 @media (prefers-reduced-motion: reduce) { .D.a-hub .a-escenario::after, .D.a-hub .a-hub-chispa { animation: none !important; } .D.a-hub .a-hub-chispa { opacity: .6; } }
-
-/* ---------- Acceso: iniciar sesión / registrarse (Acceso.tsx), tarjeta clara sobre la ciudad del cartel ---------- */
-.D.a-acceso .a-fondo-acceso { overflow: hidden; background: #0a1640; }
-.D.a-acceso .a-fondo-acceso::before { content: ""; position: absolute; inset: -20px; background: var(--arte-g) center 70% / cover no-repeat; filter: blur(7px) brightness(.55) saturate(1.15); }
-.D.a-acceso:not(.wide) .a-fondo-acceso::before { background-image: var(--arte-c); }
-.D.a-acceso .a-fondo-acceso::after { background-size: auto; background-image: linear-gradient(180deg, rgba(20,50,140,.35), rgba(8,16,60,.55)); }
-.D.a-acceso .a-scroll { gap: 14px; padding-top: max(20px, env(safe-area-inset-top)); justify-content: safe center; } /* safe: si no cabe, empieza arriba (no corta el logo) */
-.D.a-acceso .a-acceso-logo { --logo: clamp(76px, 23vw, 118px); margin-bottom: -6px; }
-.D .a-volver { position: absolute; z-index: 6; left: max(14px, env(safe-area-inset-left)); top: max(14px, env(safe-area-inset-top)); width: 52px; height: 52px; display: grid; place-items: center; cursor: pointer;
-  color: #0a1030; background: linear-gradient(180deg, #fff09a, #ffd23f 52%, #e39a00); border: 3px solid #0a1030; border-radius: 12px;
-  box-shadow: inset 0 3px 0 rgba(255,255,255,.6), 0 4px 0 #0a1030, 0 8px 14px rgba(0,0,0,.35); transition: transform .12s; }
-.D .a-volver:active { transform: translateY(3px); box-shadow: 0 1px 0 #0a1030; }
-.D .a-volver .ic { font-size: 26px; stroke-width: 3; }
-
-.D .a-tarjeta { width: min(430px, 100%); text-align: left; filter: drop-shadow(0 14px 22px rgba(0,0,0,.45)); animation: aEntraTarjeta .45s cubic-bezier(.2,1.2,.4,1) backwards; }
-.D .a-tarjeta-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 10px; position: relative; z-index: 1; }
-.D .a-tarjeta-tabs.a-una { grid-template-columns: auto; justify-content: start; }
-.D .a-tarjeta-tabs button { min-height: 46px; padding: 8px 14px; font: italic 800 19px/1 "Barlow Condensed", sans-serif; letter-spacing: .02em; cursor: pointer;
-  color: #fff; background: linear-gradient(180deg, #4f86f0, #2453c4); border: 3px solid #0a1030; border-bottom: 0; border-radius: 12px 12px 0 0;
-  box-shadow: inset 0 3px 0 rgba(255,255,255,.3); text-shadow: 0 2px 0 rgba(10,16,48,.6); margin-bottom: -3px; }
-.D .a-tarjeta-tabs button.on { color: #0a1030; text-shadow: none; background: linear-gradient(180deg, #ffffff, #eef4ff); position: relative; z-index: 2; padding-bottom: 11px; }
-.D .a-tarjeta-tabs button:not(.on):hover { filter: brightness(1.1); }
-.D .a-tarjeta-cuerpo { position: relative; padding: 20px 18px 16px; color: #0a1030; background: linear-gradient(180deg, #eef4ff, #d9e6ff); border: 3px solid #0a1030; border-radius: 16px;
-  box-shadow: inset 0 0 0 3px rgba(255,255,255,.7), 0 6px 0 #0a1030; }
-.D .a-tarjeta .a-suave, .D .a-tarjeta .a-nota { color: #3a4f86; margin: 0; }
-.D .a-tarjeta .a-campo { color: #26407f; font-weight: 700; }
-.D .a-tarjeta .a-campo-oculto > span:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.D .a-campo-fila { position: relative; display: block; }
-.D .a-campo-ic { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; fill: #1f3a80; stroke: #1f3a80; stroke-width: 1.2; stroke-linejoin: round; pointer-events: none; }
-.D .a-tarjeta .a-campo input { min-height: 52px; padding: 8px 14px 8px 48px; color: #0a1030; background: #fff; border: 2.5px solid #8fa9df; border-radius: 12px; color-scheme: light;
-  font: 600 17px/1.2 "Barlow", sans-serif; box-shadow: inset 0 2px 0 rgba(10,16,48,.06); transition: border-color .15s, box-shadow .15s; }
-.D .a-tarjeta .a-campo input::placeholder { color: #5a6d9c; font-weight: 600; }
-.D .a-tarjeta .a-campo input:focus { outline: none; border-color: #2f6cf0; box-shadow: 0 0 0 3px rgba(47,108,240,.25); }
-.D .a-tarjeta .a-check { color: #26407f; font-weight: 600; }
-.D .a-tarjeta .a-check input { accent-color: #2f6cf0; width: 22px; height: 22px; }
-.D .a-tarjeta .a-chip-g { color: #0a1030; background: #fff; border: 2.5px solid #0a1030; box-shadow: 0 3px 0 #0a1030; font-weight: 800; }
-.D .a-tarjeta .a-chip-g.on { background: linear-gradient(180deg, #fff09a, #ffc81f); }
-.D .a-tarjeta-boton { width: 100%; justify-content: center; font-size: 19px; margin-top: 4px; }
-.D .a-tarjeta-boton .dsp { font-size: 1.35em; }
-.D .a-tarjeta-pie { align-self: center; background: none; border: 0; padding: 8px; min-height: 44px; cursor: pointer; color: #26407f; font: 600 15px/1.2 "Barlow", sans-serif; }
-.D .a-tarjeta-pie b { color: #1d4fd1; text-decoration: underline; text-underline-offset: 3px; }
-.D.a-acceso .a-plano { color: #dce7ff; }
-@keyframes aEntraTarjeta { from { opacity: 0; transform: translateY(24px) scale(.97); } }
-@media (prefers-reduced-motion: reduce) { .D .a-tarjeta { animation: none; } }
-.D.a-acceso.wide .a-acceso-logo { margin-top: 18px; }
-/* Fecha de nacimiento en un campo DD/MM/AAAA con calendario a la derecha (Acceso.tsx, FechaNacimiento). */
-.D .a-fecha { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.D .a-campo-btn.on { background: rgba(47,108,240,.16); }
-/* Rueda Día / Mes / Año (RuedaFecha.tsx). Filas de 40 px; se ven 5 y la del centro es la elegida. */
-.D .a-rueda { padding: 10px 10px 8px; background: linear-gradient(180deg, #fbfcff, #eef2fb); border: 2.5px solid #8fa9df; border-radius: 14px;
-  box-shadow: 0 6px 16px rgba(10,16,48,.18); animation: aRuedaEntra .2s ease-out; }
-.D .a-rueda-cols { position: relative; display: grid; grid-template-columns: .8fr 1fr 1.1fr; gap: 4px; }
-.D .a-rueda-banda { position: absolute; left: 0; right: 0; top: calc(26px + 30px + 80px); height: 40px; border: 2.5px solid #9aa6dc; border-radius: 10px;
-  background: rgba(205,214,245,.55); box-shadow: 0 2px 6px rgba(60,80,170,.2); pointer-events: none; }
-.D .a-rueda-col { display: flex; flex-direction: column; align-items: stretch; min-width: 0; }
-.D .a-rueda-et { height: 26px; text-align: center; font: 800 15px/26px "Barlow", sans-serif; letter-spacing: .04em; text-transform: uppercase; color: #3d4fb0; }
-.D .a-rueda-flecha { height: 30px; display: grid; place-items: center; padding: 0; background: none; border: 0; cursor: pointer; color: #5a68c0; }
-.D .a-rueda-flecha:hover { color: #2f3f9e; }
-.D .a-rueda-flecha svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.D .a-rueda-lista { position: relative; height: 200px; padding: 80px 0; box-sizing: border-box; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain;
-  scrollbar-width: none; -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent); mask-image: linear-gradient(180deg, transparent, #000 30%, #000 70%, transparent);
-  touch-action: pan-y; outline: none; border-radius: 8px; }
-.D .a-rueda-lista::-webkit-scrollbar { display: none; }
-.D .a-rueda-lista:focus-visible { box-shadow: inset 0 0 0 2px rgba(47,108,240,.5); }
-.D .a-rueda-lista > div { height: 40px; display: grid; place-items: center; scroll-snap-align: center; cursor: pointer; user-select: none;
-  font: 600 19px/1 "Barlow", sans-serif; color: #7a7f8f; font-variant-numeric: tabular-nums; transition: color .15s, font-size .15s; }
-.D .a-rueda-lista > div.on { color: #2a2d36; font: 800 24px/1 "Barlow", sans-serif; }
-.D .a-rueda-listo { display: block; width: 100%; margin-top: 8px; min-height: 40px; cursor: pointer; color: #fff; background: linear-gradient(180deg, #4f86f0, #2453c4);
-  border: 2.5px solid #0a1030; border-radius: 10px; font: italic 800 17px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; text-transform: uppercase; box-shadow: 0 3px 0 #0a1030; }
-.D .a-rueda-listo:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a1030; }
-@keyframes aRuedaEntra { from { opacity: 0; transform: translateY(-6px); } }
-@media (prefers-reduced-motion: reduce) { .D .a-rueda { animation: none; } }
-.D .a-fecha-aviso { color: #b3261e; font: 700 14px/1.2 "Barlow", sans-serif; }
-.D .a-tarjeta .a-campo input[aria-invalid] { border-color: #d0453b; }
-/* Botón dentro del campo, a la derecha (ojo de la contraseña, calendario). */
-.D .a-tarjeta .a-campo-der input { padding-right: 52px; }
-.D .a-campo-btn { position: absolute; right: 4px; top: 50%; translate: 0 -50%; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; cursor: pointer;
-  background: none; border: 0; border-radius: 10px; color: #1f3a80; }
-.D .a-campo-btn:hover { background: rgba(47,108,240,.1); }
-.D .a-campo-btn:focus-visible { outline: 3px solid rgba(47,108,240,.45); outline-offset: -3px; }
-.D .a-campo-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-/* Género: cuatro píldoras en una fila; la elegida en azul claro. */
-.D .a-generos { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1fr) minmax(0, 1.5fr); gap: 8px; }
-.D .a-pildora { min-height: 44px; padding: 4px 6px; cursor: pointer; color: #0a1030; background: #fff; border: 2.5px solid #0a1030; border-radius: 999px;
-  font: 800 14px/1.05 "Barlow", sans-serif; box-shadow: 0 3px 0 #0a1030; transition: transform .1s, background .15s; }
-.D .a-pildora:last-child { font-size: 13.5px; }
-.D .a-pildora.on { background: linear-gradient(180deg, #c9e2ff, #8fc0ff); }
-.D .a-pildora:active { transform: translateY(2px); box-shadow: 0 1px 0 #0a1030; }
-.D .a-pildora:focus-visible { outline: 3px solid rgba(47,108,240,.5); outline-offset: 2px; }
-.D .a-enlace { display: inline; padding: 0; margin: 0; background: none; border: 0; cursor: pointer; font: inherit; color: #1d4fd1; text-decoration: underline; text-underline-offset: 2px; }
-.D .a-enlace:focus-visible { outline: 2px solid #2f6cf0; outline-offset: 2px; border-radius: 3px; }
-/* Términos y Privacidad (Acceso.tsx, Terminos): créditos arriba y el texto legal en la tarjeta clara. */
-.D .a-terminos { display: flex; flex-direction: column; gap: 10px; color: #1f2d55; font: 500 15px/1.45 "Barlow", sans-serif; }
-.D .a-terminos h2 { margin: 6px 0 0; font: italic 800 18px/1.1 "Barlow Condensed", sans-serif; color: #0a1030; letter-spacing: .02em; }
-.D .a-terminos p { margin: 0; }
-.D .a-creditos { display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; text-align: center; border: 2.5px solid #0a1030; border-radius: 12px;
-  background: linear-gradient(180deg, #fff09a, #ffc81f); box-shadow: 0 3px 0 #0a1030; color: #0a1030; }
-.D .a-creditos-titulo { font: 400 26px/1 Bangers, Impact, sans-serif; letter-spacing: .04em; }
-.D .a-creditos p { font-weight: 600; }
-.D .a-creditos small { font: 800 13px/1.2 "Barlow", sans-serif; }
-.D .a-terminos-fecha { color: #3a4f86; font-size: 13px; }
-.D .a-tarjeta .a-check { line-height: 1.25; }
-.D .a-tarjeta .a-check input { accent-color: #1f3a80; }
-/* «¿Ya tienes cuenta? Inicia sesión» bajo el logo (Registrarse). */
-.D .a-bajo-logo { background: none; border: 0; padding: 4px 8px; min-height: 32px; margin-top: -10px; cursor: pointer; color: #fff; font: 600 15px/1.2 "Barlow", sans-serif; text-shadow: 0 2px 3px rgba(0,0,0,.7); }
-.D .a-bajo-logo b { text-decoration: underline; text-underline-offset: 3px; }
-.D .a-boton-registro .dsp { text-transform: uppercase; }
-/* Pantallas bajas (computadora, celular acostado): logo, campos y espacios más compactos para que Registrarse quepa sin desplazar. */
-@media (max-height: 900px) {
-  .D.a-acceso .a-scroll { gap: 8px; padding-top: 10px; padding-bottom: 12px; }
-  .D.a-acceso.wide .a-acceso-logo { --logo: 82px; margin-top: 0; }
-  .D.a-acceso .a-bajo-logo { margin-top: -8px; min-height: 26px; padding-block: 2px; }
-  .D.a-acceso .a-tarjeta-cuerpo { padding: 14px 16px 8px; }
-  .D.a-acceso .a-pila { gap: 10px; }
-  .D.a-acceso .a-tarjeta .a-campo input { min-height: 44px; }
-  .D.a-acceso .a-tarjeta .a-campo { gap: 4px; }
-  .D.a-acceso .a-tarjeta-tabs button { min-height: 40px; }
-  .D.a-acceso .a-tarjeta-pie { min-height: 34px; padding: 4px; }
-  .D.a-acceso .a-tarjeta .a-check { font-size: 14px; }
-  .D.a-acceso .a-pildora { min-height: 40px; }
-}
 
 /* Apodo de la figura arriba del nombre del jugador (NombreJugador en comun.tsx; d-alias en TarjetaJugador) */
 .a-nom { display: inline-flex; flex-direction: column; align-items: inherit; min-width: 0; line-height: 1.05; }
@@ -659,11 +531,6 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 .D .a-fondo-esc { background: #10183a; }
 .D .a-fondo-esc .a-fa-capa, .D:not(.wide) .a-fondo-esc .a-fa-capa { background-position: center 60%; }
 .D .a-fondo-esc::after { background-image: linear-gradient(180deg, rgba(8,10,40,.5), rgba(8,10,40,.18) 30%, rgba(8,10,40,.22) 65%, rgba(8,10,40,.65)); background-size: auto; }
-/* 057: datos de acceso de «Entrar sin cuenta» (se ven una sola vez). */
-.D .a-tarjeta .a-acceso { display: flex; flex-direction: column; gap: 8px; margin: 0; }
-.D .a-tarjeta .a-acceso div { padding: 10px 14px; border-radius: 12px; background: #fff; border: 2.5px solid #8fa9df; }
-.D .a-tarjeta .a-acceso dt { font: 800 12px/1 "Barlow", sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #26407f; }
-.D .a-tarjeta .a-acceso dd { margin: 6px 0 0; color: #0a1030; font: 800 22px/1.1 ui-monospace, "Cascadia Mono", Menlo, monospace; letter-spacing: .04em; user-select: all; word-break: break-all; }
 
 /* ---------- Avisos con pregunta: placa de tinta con ✕ y ○ (estilo de videojuego, 23 dic) ---------- */
 .D .a-preg { width: min(100%, 440px); display: flex; flex-direction: column; gap: 16px; padding: 20px; border-radius: 10px; color: var(--mn-papel); background: #171931; box-shadow: 0 8px 0 var(--pj, #05060d); animation: aEntra 200ms var(--sale) backwards; }
@@ -675,20 +542,3 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 .D .a-preg-fila > .mn-b.peligro { color: #fff; } .D .a-preg-fila > .mn-b.peligro::before { background: #e8242f; }
 /* Otras ventanas dentro de una sala: la misma placa. */
 .D .a-dialogo { position: relative; max-width: 27em; padding: 20px; color: #fff; border: 0; border-radius: 10px; background: #171931; box-shadow: 0 8px 0 #05060d; }
-
-/* ¿Quién va a jugar? (perfiles rápidos, 22 dic): cuadrícula como Netflix sobre el fondo de acceso. */
-.D .qj { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(560px, 100%); margin: 0 auto; }
-.D .qj-titulo { margin: 0; color: #fff; font-size: clamp(26px, 6.5vw, 40px); text-align: center; text-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
-.D .qj-perfiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(96px, 27vw, 132px), 1fr)); gap: 14px 10px; width: 100%; justify-items: center; }
-.D .qj-perfiles > li { position: relative; display: flex; justify-content: center; }
-.D .qj-perfil { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 6px; background: none; border: 0; border-radius: 18px; color: #fff; cursor: pointer; transition: transform .15s; }
-.D .qj-perfil:not(:disabled):hover, .D .qj-perfil:focus-visible { transform: scale(1.06); }
-.D .qj-perfil:disabled { opacity: .5; cursor: default; }
-.D .qj-nombre { font-size: 15px; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.D .qj-mas .qj-cruz { display: grid; place-items: center; width: clamp(84px, 24vw, 120px); aspect-ratio: 1; border-radius: 50%; border: 3px dashed rgba(255, 255, 255, .7); font-size: 48px; line-height: 1; color: #fff; background: rgba(255, 255, 255, .08); }
-.D .qj-quitar { position: absolute; top: 0; right: 4px; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #fff; background: #d6304b; color: #fff; font-size: 18px; cursor: pointer; }
-.D .qj-pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
-.D .qj-pie .a-plano { color: rgba(255, 255, 255, .85); }
-.D .qj .a-error { margin: 0; }
-.D .qj-tu { align-items: center; text-align: center; }
-.D .qj-nombre-grande { margin: 0; font-size: clamp(24px, 6vw, 32px); color: #26407f; text-align: center; overflow-wrap: anywhere; }
