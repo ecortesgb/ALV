@@ -1,7 +1,7 @@
 # ALV — Amigos Legendarios Verdaderos
 ## Documento Maestro del Producto
-**Versión:** 1.76  
-**Última actualización:** 22 de diciembre de 2026  
+**Versión:** 1.77  
+**Última actualización:** 24 de diciembre de 2026  
 **Estado:** Documento vivo de producto; decisiones y propuestas identificadas por separado.
 
 ---
@@ -66,7 +66,11 @@ El tono admite picardía y humor absurdo, sin convertir la experiencia en una pl
 
 **DECISIÓN (v1.43, Elías, 18 de noviembre):** ALV tiene un presentador que conduce el juego. Se llama **ALV-I.A.** y su apodo cariñoso es **«Don ALVur»**, que usa cuando se pone formal. Se presenta así: «Soy ALV-I.A., El Alburero: inteligencia artificial mexicana. Albur con respeto, juego con seriedad y risa con clase.»
 
-**PENDIENTE:** su figura, sus diálogos y en qué pantallas aparece (la referencia es el anfitrión con globo de diálogo de LEGO Party, `ALV_REFERENCIA_LEGO_PARTY.md` §14). No se construye hasta que Elías lo pida. Su humor sigue los límites de 1.3: albur con respeto, sin humillar a nadie.
+**DECISIÓN (v1.77, Elías, 24 de diciembre):** su figura es el presentador de feria: saco guinda con botones dorados, moño, sombrero de copa, bigote grueso, diente de oro y micrófono dorado. Vive en el almacén privado, fuera del repositorio. Se construye primero en los minijuegos: explica la regla, comenta entre rondas y al final.
+
+**PROPUESTA (v1.77, construida en local, por revisar):** habla en una esquina con un globo corto, nunca mientras se juega. Solo comenta hechos del marcador; nunca el cuerpo de nadie ni invita a tomar. En Configuración se elige Familiar (de fábrica), Pícaro o Apagado, por aparato.
+
+**PENDIENTE:** la revisión de sus frases, su voz y si aparece fuera de los minijuegos. Su humor sigue los límites de 1.3: albur con respeto, sin humillar a nadie.
 
 ## 1.4 Lenguaje de siglas
 
@@ -1804,7 +1808,7 @@ Requisitos:
 - Diseño final: 8 pantallas de alta fidelidad + prototipo HTML navegable, hecho en el paso 1.5 antes del paso 2 (D4, 23.2).
 - Menores de 18: mensaje de bloqueo hasta corregir la fecha. Intensidad: Temperatura (preguntas) y Voltaje (retos), 3 niveles cada uno (v1.52; antes 5 en v1.28), nivel general de la sala por partida (sustituye el termómetro de 4 niveles); Drunk como interruptor aparte. Comodines en todos los juegos, de un solo uso; pasar solo con comodín. Cartas de trago obligatorias con la bebida que cada quien elija; tomar nunca da XP. Modo Avanzado también en celular (v1.26).
 - El lenguaje de la app usa siglas con ingenio.
-- Presentador: ALV-I.A., apodo «Don ALVur» cuando se pone formal; figura y diálogos pendientes (1.3.1; v1.43).
+- Presentador: ALV-I.A., apodo «Don ALVur» cuando se pone formal; figura elegida y primeros diálogos en los minijuegos; faltan revisar frases, voz y el resto de las pantallas (1.3.1; v1.77).
 - ALVerca, FBI y GPS son los escenarios activos.
 - Los cosméticos no otorgan ventajas competitivas.
 - El catálogo son los 14 clásicos de 16.8 y los 7 nuevos del capítulo 16. Se pueden agregar más juegos cuando el usuario lo pida.
@@ -1869,6 +1873,9 @@ Decisiones del usuario del 12 de noviembre de 2026:
 
 ## v1.6
 - Primeros logros (14.2), con ámbito de sesión o histórico (ver DECISIÓN v1.6 en 14.2).
+
+## v1.77
+- 24 dic 2026. Elías eligió la figura de Don ALVur: el presentador de feria. Narra los minijuegos con globo de texto y tres opciones en Configuración (1.3.1).
 
 ## v1.76
 - 22 dic 2026. Círculos de los personajes: nivel máximo 100 y rangos cada 10 niveles con su aro y medalla (12.2); aros de saga a 250 monedas y en sobres como carta épica (13.1). Migración 072 (escrita; se aplica con el permiso de Elías). Decisiones de Elías; precio y carta épica propuestos por Claude en el diseño que Elías aprobó.

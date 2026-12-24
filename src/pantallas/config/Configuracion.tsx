@@ -2,6 +2,7 @@
 // Mi cuenta · Mi experiencia · Administración (solo administradores; el servidor valida cada función) · Acerca de ALV.
 // Las preferencias se aplican al momento en este aparato (app/preferencias.ts) y, con sesión, se guardan en la cuenta
 // (migración 039, servicios/preferencias.ts). Nombre visible y borrar cuentas también son de la 039. Sin botones que no hagan nada.
+import { guardarNarrador, useNarrador, type TonoNarrador } from "../../app/narrador";
 import { guardarTemporada, usePreferenciaTemporada } from "../../app/temporada";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
@@ -266,6 +267,7 @@ function FormClave() {
 // ---------- Mi experiencia ----------
 
 const CALIDADES: { id: Calidad; texto: string }[] = [{ id: "auto", texto: "Auto" }, { id: "alta", texto: "Alta" }, { id: "media", texto: "Media" }, { id: "baja", texto: "Baja" }];
+const NARRADOR: { id: TonoNarrador; texto: string }[] = [{ id: "familiar", texto: "Familiar" }, { id: "picaro", texto: "Pícaro" }, { id: "apagado", texto: "Apagado" }];
 const LETRAS: { id: Letra; texto: string }[] = [{ id: "normal", texto: "Normal" }, { id: "grande", texto: "Grande" }];
 
 function PanelExperiencia() {
@@ -278,10 +280,14 @@ function PanelExperiencia() {
   const enCuenta = hayNube && s.fase === "dentro";
   const sistemaQuieto = useSistemaQuieto();
   const completa = usePantallaCompleta();
-  const temporada = usePreferenciaTemporada();
+  const temporada = usePreferenciaTemporada(), narrador = useNarrador();
 
   return (
     <>
+      <Bloque titulo="Minijuegos">
+        <Fila titulo="Don ALVur" ayuda="El narrador explica y comenta en la pantalla del juego. Se elige en ese aparato. Pícaro: con doble sentido, sin groserías."
+          control={<Segmentado valor={narrador} opciones={NARRADOR} alCambiar={guardarNarrador} etiqueta="Don ALVur" />} />
+      </Bloque>
       <Bloque titulo="Temporada">
         <Fila titulo="Temporada navideña" ayuda="Del 1 de diciembre al 6 de enero: nieve, focos y los juegos de «Navidad en familia»."
           control={<Interruptor valor={temporada === "auto"} alCambiar={v => guardarTemporada(v ? "auto" : "apagada")} etiqueta="Temporada navideña" />} />

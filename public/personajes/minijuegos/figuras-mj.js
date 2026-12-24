@@ -57,6 +57,9 @@
     const lista = (j.personajes || []).filter(p => p && p.ficha && !p.prueba && p.ficha.juego && typeof p.ficha.juego.glb === "string");
     lista.sort((a, b) => String(a.ficha.nombre || a.id).localeCompare(String(b.ficha.nombre || b.id), "es"));
     lista.forEach(p => mapa.set(p.id, { ficha: p.ficha, base: new URL(p.ruta, fuente).href }));
+    // Don ALVur viaja en el mismo índice con «rol: narrador»: no es personaje elegible y usa su GLB completo.
+    const na = (j.personajes || []).find(p => p && p.ficha && p.ficha.rol === "narrador" && typeof p.ficha.glb === "string");
+    if (na) mapa.narrador = { ficha: Object.assign({}, na.ficha, { juego: { glb: na.ficha.glb, clips: { especial: "CLAP", derrota: "Shrug" } } }), base: new URL(na.ruta, fuente).href };
     return mapa;
   }
 

@@ -7,6 +7,7 @@ import { colorJugador } from "/src/app/colorJugador.ts";
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
 import { YO } from "./solo.js";
+import { renglon } from "./narrador.js";
 import "./solo.css";
 import "./copa.css";
 
@@ -96,6 +97,7 @@ export function crearCopa(o) {
     const f2 = el("div", "so-fila"), sig = botonDe(" si", ultimo ? "Otra Copa" : `Sigue: ${miniDe(juegos[paso + 1]).nombre}`, EQUIS, siguiente);
     f2.append(sig, botonDe("", "Salir", CIRCULO, o.alSalir));
     tabla.append(el("p", "co-paso", `Copa ALV · ${m.nombre} · ${paso + 1} de ${juegos.length}`), marcas(), el("h1", "", titulo), torres, pie); pie.append(xp, f2);
+    if (ultimo) { const dice = renglon(primeros.length > 1 ? "empate" : o.nivel && primeros[0]?.id === YO ? "copa-tu" : "copa", { nombre: primeros[0]?.nombre }); if (dice) torres.before(dice); }
     document.body.append(tabla);
     if (o.nivel) {
       const yo = ranking.find(l => l.id === YO); xp.textContent = "Guardando tu XP…";

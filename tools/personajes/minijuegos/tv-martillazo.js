@@ -195,6 +195,7 @@ function corriente() {
   tv.fx.despues(0.09 + Math.random() * 0.12, corriente);
 }
 function finDePartida(ev) {
+  tv.narrador.nadie = !ev.dignos.length;
   tv.fase = "fin"; esfera(null); $("dice").classList.add("oculto"); $("marcador").classList.add("oculto");
   altoFinal = ev.dignos.length ? 1.5 : 0; camara();
   const ganadores = ev.ranking.filter(l => l.lugar === 1), nombre = tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador";
@@ -216,7 +217,9 @@ function finDePartida(ev) {
   letrero(!ev.dignos.length ? "Nadie fue digno" : ganadores.length > 1 ? "¡Trueno compartido!" : `¡El trueno es de ${nombre}!`, true);
   const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
 }
+let cayo = null; // quién cayó en la trampa esta ronda (lo cuenta Don ALVur)
 function juicio(ev) {
+  if (ev.calidad === "trampa") cayo = ev.id;
   const j = tv.jugadores.get(ev.id), p = puestos.get(ev.id), bien = ACIERTO.has(ev.calidad);
   if (!j || !p) return;
   const libre = p.libre; p.altura(ev.puntos, partida.cfg.digno); p.tiron(bien ? 0.4 + ev.gana * 0.1 : -1);
@@ -239,10 +242,11 @@ function eventos(evs) {
       pid = `${numPartida}-${ev.ronda}-${Math.random().toString(36).slice(2, 8)}`;
       $("ronda").textContent = ev.ronda;
       letrero(`Ronda ${ev.ronda}: ${partida.cfg.rondas[ev.ronda - 1].nombre}`, true, NOTAS[ev.ronda - 1] || "");
-      bots();
+      bots(); cayo = null;
     } else if (ev.tipo === "juicio") juicio(ev);
     else if (ev.tipo === "finRonda" && ev.ronda < partida.cfg.rondas.length) {
       esfera(null);
+      tv.narrador.ronda(ranking(partida), cayo && { momento: "trampa", id: cayo }, partida.cfg.pausaMs + 900);
       const orden = ranking(partida), j = tv.jugadores.get(orden[0].id);
       if (orden[0].puntos > 0 && orden[1]?.puntos !== orden[0].puntos) { letrero(`${j?.nombre || "Jugador"} va ganando`, true); if (orden.length > 1) tv.mirar(j, { entra: 0.3, dura: 0.9, aire: 1.35, rodeo: 0.15 }); }
       else letrero("¡Van parejos!", true);

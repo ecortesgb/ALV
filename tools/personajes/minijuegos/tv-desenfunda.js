@@ -110,6 +110,7 @@ function aLobby() {
   ["empezar", "sala"].forEach(id => $(id).classList.remove("oculto"));
   tv.fase = "lobby"; altoFinal = 0; acomodar(); botonEmpezar();
 }
+let pronto = null; // quién se adelantó esta ronda (lo cuenta Don ALVur)
 function eventos(evs) {
   for (const ev of evs) {
     if (ev.tipo === "ronda") {
@@ -118,11 +119,12 @@ function eventos(evs) {
       $("ronda").textContent = ev.ronda;
       fila().forEach(j => { j.fuera = false; j.etiqueta.classList.toggle("fuera", j.desconectado); j.figura?.anim("nervios"); });
       letrero("Quietos…", true);
-      tension = ahora();
+      tension = ahora(); pronto = null;
     } else if (ev.tipo === "amago") { letrero(ev.texto); tv.sacudir(0.22); amagoBots(); }
     else if (ev.tipo === "ya") { letrero("¡YA!", false, true); tension = 0; tv.sacudir(0.5); fila().forEach(j => { if (!j.fuera) tv.polvo(j, { n: 5, tam: 0.4 }); }); bots(); }
     else if (ev.tipo === "adelantado") {
       const j = tv.jugadores.get(ev.id);
+      pronto = ev.id;
       if (j) {
         j.fuera = true; j.etiqueta.classList.add("fuera");
         j.figura?.anim("herido", { mezcla: 0.05, luego: () => j.figura.anim("reposo") });
@@ -144,8 +146,8 @@ function eventos(evs) {
       if (ev.ids.length === 1) tv.mirar(tv.jugadores.get(ev.ids[0]), { entra: 0.18, dura: 0.85, sale: 0.4, rodeo: -0.2, aire: 1.2 });
       const nombres = ev.ids.map(id => tv.jugadores.get(id)?.nombre || "Jugador");
       letrero(nombres.length === 1 ? `¡${nombres[0]}!` : "¡Ronda compartida!", true);
-      puntos();
-    } else if (ev.tipo === "sinGanador") letrero("Nadie disparó a tiempo", true);
+      puntos(); if (pronto) tv.narrador.decir("adelantado", pronto, 2200);
+    } else if (ev.tipo === "sinGanador") { letrero("Nadie disparó a tiempo", true); tv.narrador.decir(pronto ? "adelantado" : "nadieDispara", pronto, 2200); }
     else if (ev.tipo === "fin") {
       tv.fase = "fin"; tension = 0; altoFinal = 1.7; camara(); tv.celebrar(ev.ranking);
       $("marcador").classList.add("oculto");

@@ -17,6 +17,7 @@ import { crearSolo, YO } from "./solo.js";
 import { COPA, crearCopa } from "./copa.js";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
+import { crearNarrador } from "./narrador.js";
 
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
@@ -532,6 +533,13 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (b && !b.disabled && !b.classList.contains("oculto")) { autoHecho = true; setTimeout(() => b.click(), 1500); }
   }, 500);
 
+  // Don ALVur: explica en el lobby cuando ya entró alguien, comenta entre rondas (lo pide cada juego) y al final.
+  const narrador = juego === "fisico" ? null : crearNarrador({ juego, escena, catalogo: listo, nombreDe: id => jugadores.get(id)?.nombre || "Jugador", explicado: !!solo, yo: SOLO ? YO : null });
+  if (narrador) setInterval(() => {
+    if (fase !== "lobby" || !jugadores.size || [...jugadores.values()].some(j => j.estado === "cargando")) return;
+    narrador.preparar(); if (!SOLO && !copa) narrador.regla();
+  }, 700);
+
   // Controles de Xbox y teclado de esta computadora (mandos-locales.js): entran como un celular más.
   const locales = juego === "fisico" ? null : crearMandosLocales({
     juego, jugadores, ahora, solo, copa,
@@ -589,10 +597,12 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     esAnfitrion: j => !!j && j.id === anfitrionId(), difundir, etiquetas, pop, disponibles, limpiarDesconectados, control: control.href,
     /** Todos cargaron su personaje (para dejar empezar; Codex O7). */
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
-    get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
+    get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     /** Cámara y efectos: impacto y mirar en los momentos clave, celebrar al terminar (ver arriba). */
     fx, entrar: () => camara.entrar(director), mirar, impacto, polvo, celebrar, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
     get pausada() { return pausaDesde !== null; }, pausar,
+    /** Don ALVur (o null en Físico): ronda(ranking, hecho, ms) entre rondas. */
+    narrador,
     set extra(f) { extra = f; },
     catalogo: () => catalogo,
   };

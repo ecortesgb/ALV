@@ -199,6 +199,7 @@ function botonEmpezar() {
   $("sub").textContent = tv.jugadores.size ? "Abre lo más tarde que puedas · abrir tarda 400 ms · 3 rondas" : "Entra desde tu celular";
   tv.difundir();
 }
+let seEstrello = null; // lo cuenta Don ALVur
 function letrero(texto) { $("centro").textContent = texto; $("centro").classList.remove("oculto"); }
 function iniciar() {
   if (tv.fase !== "lobby" || !tv.todosListos()) return;
@@ -244,10 +245,11 @@ function eventos(evs) {
     } else if (ev.tipo === "aterriza" || ev.tipo === "estrella") {
       const j = tv.jugadores.get(ev.id), p = puestos.get(ev.id);
       if (p) { p.resultado = ev.tipo; if (ev.tipo === "estrella") p.etiqueta.textContent = "¡Te estrellaste!"; }
-      if (ev.tipo === "estrella") { j?.etiqueta.classList.add("fuera"); animar(j, "ko"); if (p) p.y = 0; if (j?.figura) j.figura.obj.position.y = 0; tv.impacto(j, 1, 0.15); tv.pop(j, "¡PUM!", "#e8343a"); }
+      if (ev.tipo === "estrella") { seEstrello = ev.id; j?.etiqueta.classList.add("fuera"); animar(j, "ko"); if (p) p.y = 0; if (j?.figura) j.figura.obj.position.y = 0; tv.impacto(j, 1, 0.15); tv.pop(j, "¡PUM!", "#e8343a"); }
     } else if (ev.tipo === "puntos") {
       bajada = { t: ahora(), alturas: new Map([...puestos].map(([id, p]) => [id, p.y])) };
       tabla(ev.tabla); letrero(ev.ronda < 3 ? "¡Siguiente caída!" : "Resultados");
+      if (seEstrello && ev.ronda < 3) tv.narrador.decir("estrella", seEstrello, 2000); seEstrello = null;
     } else if (ev.tipo === "fin") {
       tv.fase = "fin"; tabla(ev.ranking, true); tv.celebrar(ev.ranking, { tras: 1.1 });
       const ganadores = ev.ranking.filter(l => l.lugar === 1);

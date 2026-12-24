@@ -3,6 +3,8 @@
 // tarjeta con tu lugar, la XP que dio el servidor y «Otra vez». Las reglas y el juicio son los mismos de siempre.
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
+import { renglon } from "./narrador.js";
+import { deTu, momentosDelFin } from "/src/content/narrador.ts";
 import "./solo.css";
 
 export const YO = "pc-tactil";
@@ -23,6 +25,7 @@ export function crearSolo(o) {
   const salirVelo = el("button", "so-b", "Salir"); salirVelo.type = "button"; salirVelo.onclick = o.alSalir;
   velo.append(el("b", "", "Llegan tus rivales"), caras, nota, el("p", "so-gira", "Gira el celular para ver el juego más grande."), salirVelo);
   document.body.append(velo);
+  const regla = renglon("regla-" + o.juego); if (regla) nota.after(regla);
 
   let fin = null, desde = 0, plazo = null;
   const volver = () => {
@@ -48,6 +51,8 @@ export function crearSolo(o) {
     otra.onclick = volver; sale.onclick = o.alSalir;
     fila.append(otra, sale);
     fin.append(el("h2", "", empate && yo.lugar === 1 ? "¡Empate!" : TITULO[yo.lugar - 1] || `Lugar ${yo.lugar}`), lista, xp, fila);
+    const [m] = innerWidth <= 700 || innerHeight <= 480 ? momentosDelFin(ranking) : []; // en celular su frase va aquí
+    const dice = m && renglon(m.id === YO ? deTu(m.momento) : m.momento, { nombre: m.id ? o.jugadores.get(m.id)?.nombre : undefined }); if (dice) xp.before(dice);
     document.body.append(fin);
     reportarSolo(cliente, { juegoTv: o.juego, nivel: o.nivel, lugar: yo.lugar, rivales: ranking.length - 1 })
       .then(r => { xp.textContent = textoXpSolo(r); xp.classList.toggle("gano", r.tipo === "ganada"); });

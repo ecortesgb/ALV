@@ -20,6 +20,7 @@ export async function cargarIndice(fuente: string, f: typeof fetch = fetch): Pro
   for (const ent of Array.isArray(datos.personajes) ? datos.personajes : []) {
     const e = ent as { id?: unknown; ruta?: unknown; prueba?: unknown; ficha?: unknown; ranuras?: unknown };
     if (typeof e.ruta !== "string" || !/^[\w-]+\/[\w-]+\/$/.test(e.ruta)) { errores.push(`${String(e.id)}: ruta`); continue; }
+    if ((e.ficha as { rol?: unknown } | null)?.rol === "narrador") continue; // Don ALVur: lo usan los minijuegos, no es elegible
     const v = leerFicha(e.ficha, { rutasLibres: e.prueba === true });
     if (!v.ok) { errores.push(`${String(e.id)}: ${v.errores.join(", ")}`); continue; }
     if (catalogo.has(v.ficha.id)) continue;

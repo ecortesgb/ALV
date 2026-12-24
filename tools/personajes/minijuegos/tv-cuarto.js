@@ -268,7 +268,7 @@ function eventos(evs) {
       tv.sacudir(0.35);
       if (j) letrero(por ? `¡${por.nombre} tiró a ${j.nombre}!` : `¡${j.nombre} cayó!`, true);
     } else if (ev.tipo === "ganaRonda") {
-      if (!ev.ids.length) letrero("¡Cayeron todos!", true);
+      if (!ev.ids.length) { letrero("¡Cayeron todos!", true); tv.narrador.decir("todosCaen", null, 2600); }
       else if (ev.equipo !== null) letrero(`¡Gana el equipo ${EQUIPOS[ev.equipo].nombre}!`, true);
       else letrero(`¡${tv.jugadores.get(ev.ids[0])?.nombre || "Jugador"} queda en pie!`, true);
       ev.ids.forEach(id => { const j = tv.jugadores.get(id); if (j && j.figura && cuarto.cuerpos.get(id)?.enPiso) j.figura.anim("festejo"); });

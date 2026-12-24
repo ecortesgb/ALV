@@ -1,0 +1,26 @@
+/* Don ALVur: su marco en la esquina con el globo a un lado. Debajo de las tarjetas (38 y 40); nunca recibe toques. */
+.narrador{--na-letra:"Barlow Condensed","Barlow",system-ui,sans-serif;position:fixed;left:18px;top:14px;z-index:26;display:flex;align-items:center;gap:16px;pointer-events:none;opacity:0;translate:0 -40px;transition:opacity .2s,translate .28s cubic-bezier(.2,1.3,.4,1)}
+.narrador.dentro{opacity:1;translate:0 0}
+/* La esquina la elige narrador.js: la primera sin letreros, marcador ni podio debajo. */
+.narrador.abajo{top:auto;bottom:18px;align-items:flex-end;translate:0 40px}.narrador.abajo.dentro{translate:0 0}
+.narrador.derecha{left:auto;right:18px;flex-direction:row-reverse}
+.na-marco{display:none;flex:none;width:clamp(110px,20vh,230px);height:clamp(126px,23vh,264px);overflow:hidden;border:4px solid #ffd21a;border-radius:12px;background:#7d1230;box-shadow:0 6px 0 #a87400,0 12px 30px #0009;transform:skewX(-4deg)}
+.con-figura .na-marco{display:block}
+.na-marco canvas{position:static;display:block;width:100%;height:100%}
+.na-globo{position:relative;max-width:clamp(200px,19vw,380px);padding:10px 15px 12px;border-radius:12px;background:#f6f7fb;color:#0d0e1a;box-shadow:0 5px 0 #b9bdd4,0 10px 26px #0008}
+.abajo .na-globo{max-width:clamp(230px,27vw,460px);margin-bottom:clamp(20px,5vh,60px)}
+.con-figura .na-globo::after{content:"";position:absolute;left:-13px;bottom:22px;border:solid transparent;border-width:9px 15px 9px 0;border-right-color:#f6f7fb}
+.derecha.con-figura .na-globo::after{left:auto;right:-13px;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #f6f7fb}
+.na-globo b{display:block;margin-bottom:3px;font:italic 800 clamp(15px,2.1vh,22px)/1 var(--na-letra);text-transform:uppercase;color:#9c1a3c}
+.na-globo p{margin:0;font:700 clamp(16px,2.5vh,29px)/1.2 "Barlow",system-ui,sans-serif;text-wrap:balance}
+/* Con el globo debajo de él, para cuando no hay ancho libre. */
+.narrador.columna{flex-direction:column;align-items:flex-start;gap:14px}.narrador.columna.derecha{align-items:flex-end}
+.columna .na-globo{max-width:clamp(180px,17vw,320px);margin:0}
+.columna.con-figura .na-globo::after{left:40px;right:auto;top:-13px;bottom:auto;border-width:0 9px 15px;border-color:transparent transparent #f6f7fb}
+.na-renglon{margin:10px 0;font:600 16px/1.3 "Barlow",system-ui,sans-serif;color:#fff}
+.na-renglon b,.so-velo .na-renglon b{text-shadow:none;font:italic 800 16px/1 "Barlow Condensed","Barlow",system-ui,sans-serif;text-transform:uppercase;color:#ffd21a}
+/* En la tarjeta de jugar solo su frase va adentro solo cuando él no cabe en la esquina. */
+.so-fin .na-renglon{display:none}
+@media (max-width:700px),(max-height:480px){.narrador{display:none}.so-fin .na-renglon{display:block}}
+@media (prefers-reduced-motion:reduce){.narrador{transition:opacity .2s;translate:0 0}}
+.co-tabla .na-renglon{margin:4px 0;font-size:clamp(16px,2.7vh,30px)}.co-tabla .na-renglon b{font-size:1em}
