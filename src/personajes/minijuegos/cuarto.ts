@@ -19,6 +19,8 @@ export interface ConfigCuarto {
   vueloAlto: number; vueloPaso: number; vueloTecho: number; vueloVel: number;
   /** ALVacío: el que cae ya no reaparece (sigue cayendo) y nadie vuela. */
   reaparecer: boolean; sinVuelo: boolean;
+  /** Piso falso: dónde hay piso ahora mismo (en lugar del círculo de `radio`; solo en «plataforma»). */
+  hayPiso?: (x: number, z: number) => boolean;
   /** Sin mando nuevo en este tiempo, la palanca vuelve al centro (celular suspendido o sin red; Codex O5). */
   caducaMandoMs: number;
 }
@@ -125,7 +127,8 @@ function poner(e: EstadoCuarto, c: Cuerpo, a: Anim, ms = 0) {
 }
 
 function dentroDelPiso(cfg: ConfigCuarto, x: number, z: number) {
-  return cfg.forma === "plataforma" ? Math.hypot(x, z) <= cfg.radio : true;
+  if (cfg.forma !== "plataforma") return true;
+  return cfg.hayPiso ? cfg.hayPiso(x, z) : Math.hypot(x, z) <= cfg.radio;
 }
 
 /** Avanza dt milisegundos. Devuelve lo que pasó (para sonidos y avisos en la TV). */

@@ -1,7 +1,7 @@
 // XP de jugar solo contra rivales del juego (migración 075). El cliente solo dice qué jugó, en qué nivel y en qué lugar
 // quedó; cuánto vale y los topes del día los decide el servidor (terminar_solo). Lógica pura; el cliente llega de fuera.
 import { nivelValido, type NivelRival } from "./rivales";
-import { JUEGO_XP } from "./xpSala";
+import { JUEGO_XP, SIN_XP } from "./xpSala";
 
 export interface PartidaSolo { juegoTv: string; nivel: NivelRival; lugar: number; rivales: number }
 export type XpSolo =
@@ -12,6 +12,8 @@ export type XpSolo =
   | { tipo: "sinCuenta" }
   /** La base todavía no tiene la función (075 sin aplicar). */
   | { tipo: "inactiva" }
+  /** La base no conoce este juego todavía. */
+  | { tipo: "sinXp" }
   | { tipo: "error" };
 
 interface Cliente {
@@ -23,6 +25,7 @@ const entero = (v: unknown, tope: number) => (typeof v === "number" && Number.is
 export async function reportarSolo(cli: Cliente | null, p: PartidaSolo): Promise<XpSolo> {
   const juego = Object.hasOwn(JUEGO_XP, p.juegoTv) ? JUEGO_XP[p.juegoTv] : undefined;
   const total = p.rivales + 1;
+  if (SIN_XP.has(p.juegoTv)) return { tipo: "sinXp" };
   if (!juego || !nivelValido(p.nivel) || !Number.isInteger(p.lugar) || p.lugar < 1 || p.lugar > total || total < 2 || total > 8) return { tipo: "error" };
   if (!cli) return { tipo: "sinCuenta" };
   try {
@@ -44,6 +47,7 @@ export function textoXpSolo(r: XpSolo): string {
     case "tope": return "Ya sumaste todo lo de hoy jugando solo. Mañana sigues.";
     case "sinCuenta": return "Entra con tu perfil para sumar XP.";
     case "inactiva": return "Todavía no da XP jugar solo.";
+    case "sinXp": return "Este juego todavía no da XP.";
     default: return "No se pudo guardar tu XP.";
   }
 }

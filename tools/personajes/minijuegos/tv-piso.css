@@ -1,0 +1,17 @@
+/* Piso falso: el letrero del color, con la figura de su botón y el tiempo que queda. */
+.piso .sala{top:auto;bottom:14px;left:18px;right:auto}
+.piso .sub{top:auto;bottom:14px}
+.piso .titulo{transition:opacity .2s}
+.piso:not([data-fase="lobby"]):not([data-fase="fin"]) .titulo{opacity:0}
+.dice{position:fixed;left:50%;top:14px;z-index:6;translate:-50% 0;display:flex;align-items:center;gap:.28em;padding:.14em .5em .2em .36em;border-radius:.16em;overflow:hidden;
+  font:italic 800 clamp(44px,min(8vw,13vh),104px)/1 "Barlow Condensed",system-ui,sans-serif;text-transform:uppercase;color:#fff;background:var(--c,#444);
+  box-shadow:0 .09em 0 color-mix(in srgb,var(--c,#444) 55%,#000),0 .2em .5em #0008;transform:skewX(-9deg);animation:dice-sale .28s cubic-bezier(.2,1.5,.4,1)}
+.dice svg{width:.86em;height:.86em;transform:skewX(9deg);flex:none}
+.dice i{position:absolute;left:0;bottom:0;height:.1em;width:100%;background:#fff;transform-origin:0 50%}
+.dice.claro{color:#1b1403}.dice.claro i{background:#1b1403}
+@keyframes dice-sale{from{scale:.3;opacity:0}}
+@media (max-width:700px) and (orientation:portrait){.piso .dice{top:122px}}
+@media (prefers-reduced-motion:reduce){.dice{animation:none}}
+/* Desde arriba los personajes se ven chicos: las placas también, para no taparlos. */
+body.piso:not([data-fase="lobby"]):not([data-fase="fin"]) .etiqueta .placa{font-size:14px;padding:3px 7px 4px;border-width:2px;opacity:.92}
+@media (max-width:700px),(max-height:480px){body.piso.solo:not([data-fase="lobby"]):not([data-fase="fin"]) .etiqueta.rival{visibility:hidden}}

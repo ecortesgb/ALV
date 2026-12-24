@@ -11,6 +11,7 @@ import {
   AMBIENTES_PARTY, CATEGORIAS_PARTY, MAX_JUGADORES_PARTY, MINIJUEGOS, MODALIDADES_PARTY, miniDe, motivoParty, salaParty,
   type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdCategoria, type IdMini, type Minijuego,
 } from "../../content/party";
+import { elegirCopa, tamanosCopa } from "../../content/copa";
 import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
 import { useSala } from "../../roles/sala";
 import { useLatido } from "../../app/latido";
@@ -28,12 +29,12 @@ import "../configurar-az.css";
 import "../vitrinas.css";
 import "./party.css";
 
-type Seccion = "juego" | "modo" | "nivel" | "escenario";
+type Seccion = "juego" | "copa" | "modo" | "nivel" | "escenario";
 /** Pasos: «Modo de juego» solo si el minijuego se puede jugar solos o por equipos. Al elegir escenario, empieza. */
 const ordenDe = (m?: Minijuego): Seccion[] => ["juego", ...((m?.modalidades?.length ?? 0) > 1 ? ["modo" as const] : []), "escenario"];
 /** Jugando solo no hay equipos: en su lugar se elige qué tan buenos son los rivales. */
 const ORDEN_SOLO: Seccion[] = ["juego", "nivel", "escenario"];
-const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", modo: "Modo de juego", nivel: "Nivel de los rivales", escenario: "¿Dónde juegan?" };
+const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", copa: "¿Cuántos juegos?", modo: "Modo de juego", nivel: "Nivel de los rivales", escenario: "¿Dónde juegan?" };
 /** Lo último que se configuró en este aparato (para «Otra vez»). */
 const CLAVE = "alv-party-ultima";
 function leerUltima(): Partial<ConfigParty> {
@@ -47,19 +48,19 @@ function Portada({ m }: { m: Minijuego }) {
 }
 
 /** Categorías, más «Todos» para ir directo al selector con todos. */
-function CategoriasParty({ alElegir }: { alElegir: (c: IdCategoria | "todos") => void }) {
-  const cats = [{ id: "todos" as const, nombre: "Todos", texto: "Todos los minijuegos en el selector.", color: "#ffcf2e" }, ...CATEGORIAS_PARTY];
+function CategoriasParty({ alElegir, alCopa }: { alElegir: (c: IdCategoria | "todos") => void; alCopa: () => void }) {
+  const cats = [{ id: "copa" as const, nombre: "Copa ALV", texto: "Varios minijuegos seguidos, con puntos y campeón.", color: "#ff7a1a" }, { id: "todos" as const, nombre: "Todos", texto: "Todos los minijuegos en el selector.", color: "#ffcf2e" }, ...CATEGORIAS_PARTY];
   return (
     <div className="vt-cats" data-mando role="list">
       {cats.map((c, i) => {
-        const juegos = c.id === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(m => m.categoria === c.id);
+        const juegos = c.id === "copa" || c.id === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(m => m.categoria === c.id);
         return (
-          <button key={c.id} type="button" role="listitem" className="vt-cat" style={{ "--vc": c.color, "--i": i } as CSSProperties} onClick={() => alElegir(c.id)}
-            aria-label={`${c.nombre}: ${juegos.length} ${juegos.length === 1 ? "juego" : "juegos"}. ${c.texto}`}>
+          <button key={c.id} type="button" role="listitem" className={"vt-cat" + (c.id === "copa" ? " pt-copa" : "")} style={{ "--vc": c.color, "--i": i } as CSSProperties} onClick={() => (c.id === "copa" ? alCopa() : alElegir(c.id))}
+            aria-label={c.id === "copa" ? `${c.nombre}. ${c.texto}` : `${c.nombre}: ${juegos.length} ${juegos.length === 1 ? "juego" : "juegos"}. ${c.texto}`}>
             <span className="vt-cat-fan" aria-hidden="true">
-              {juegos.slice(0, 3).map((m, k, xs) => <span key={m.id} className="vt-cat-carta" style={{ "--k": k - (xs.length - 1) / 2, zIndex: 3 - Math.abs(k - (xs.length - 1) / 2) * 2 } as CSSProperties}><Portada m={m} /></span>)}
+              {(c.id === "copa" ? juegos.slice(-3) : juegos.slice(0, 3)).map((m, k, xs) => <span key={m.id} className="vt-cat-carta" style={{ "--k": k - (xs.length - 1) / 2, zIndex: 3 - Math.abs(k - (xs.length - 1) / 2) * 2 } as CSSProperties}><Portada m={m} /></span>)}
             </span>
-            <span className="vt-cat-txt"><b>{c.nombre}</b><small>{juegos.length}</small></span>
+            <span className="vt-cat-txt"><b>{c.nombre}</b><small>{c.id === "copa" ? tamanosCopa().join(" · ") : juegos.length}</small></span>
           </button>
         );
       })}
@@ -140,23 +141,27 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
   const [ambiente, setAmbiente] = useState<IdAmbiente>(AMBIENTES_PARTY.some(a => a.id === ultima.ambiente) ? ultima.ambiente! : "noche");
   const [modalidad, setModalidad] = useState<ModalidadParty>(ultima.modalidad === "equipos" ? "equipos" : "solos");
   const m = juego ? miniDe(juego) : undefined;
-  const pasos = (x?: Minijuego) => (solo ? ORDEN_SOLO : ordenDe(x));
+  /** Copa ALV: los juegos que salieron (al azar), o null si se juega uno solo. */
+  const [copa, setCopa] = useState<IdMini[] | null>(null);
+  const pasos = (x?: Minijuego, conCopa = !!copa): Seccion[] => (conCopa ? ["juego", "copa", ...(solo ? ["nivel" as const] : []), "escenario"] : solo ? ORDEN_SOLO : ordenDe(x));
   const ORDEN = pasos(m);
   const k = Math.max(0, ORDEN.indexOf(sec));
   const conModo = ORDEN.includes("modo");
 
   const comenzar = (amb: IdAmbiente) => {
-    const c: ConfigParty = { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : solo && m?.modalidades ? { modalidad: "solos" as const } : {}) };
+    const c: ConfigParty = copa ? { juego: copa[0]!, ambiente: amb, copa } : { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : solo && m?.modalidades ? { modalidad: "solos" as const } : {}) };
     const motivo = motivoParty(c);
     if (motivo) { aviso(motivo); return; }
-    guardarUltima(c);
+    if (!copa) guardarUltima(c);
     alComenzar(c);
   };
   const siguiente = (orden = ORDEN) => setSec(orden[Math.min(orden.length - 1, orden.indexOf(sec) + 1)]!);
   const atras = () => {
     if (sec === "juego" && filtro) { setFiltro(null); return; }
-    if (k <= 0) alCancelar(); else setSec(ORDEN[k - 1]!);
+    if (k <= 0) alCancelar(); else { if (sec === "copa") setCopa(null); setSec(ORDEN[k - 1]!); }
   };
+  const irACopa = () => { sonar("clic"); setCopa(elegirCopa(tamanosCopa()[0]!)); setSec("copa"); };
+  const elegirTamano = (n: number) => { setCopa(elegirCopa(n)); sonar("clic"); setTimeout(() => siguiente(), 220); };
   const elegirJuego = (id: IdMini) => { setJuego(id); sonar("clic"); setTimeout(() => siguiente(pasos(miniDe(id))), 220); };
 
   let contenido: ReactNode;
@@ -165,7 +170,14 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
       const cat = CATEGORIAS_PARTY.find(c => c.id === filtro);
       const juegos = filtro === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(x => x.categoria === filtro);
       contenido = <SelectorParty key={filtro} juegos={juegos} color={cat?.color ?? "#ffcf2e"} elegido={juego} alElegir={elegirJuego} solo={!!solo} />;
-    } else contenido = <CategoriasParty alElegir={setFiltro} />;
+    } else contenido = <CategoriasParty alElegir={setFiltro} alCopa={irACopa} />;
+  } else if (sec === "copa") {
+    contenido = (
+      <div className="pt-ops pt-tamanos" data-mando role="group" aria-label="Cuántos juegos tiene la Copa">
+        {tamanosCopa().map((n, i) => <Opcion key={n} nombre={i === 2 ? "Todos" : `${n} juegos`} texto={["Rápida, unos 6 minutos.", "La completa, unos 10 minutos.", "Los siete, unos 15 minutos."][i]} color={["#1fb35c", "#2f7bff", "#ff7a1a"][i]} elegida={copa?.length === n}
+          alTocar={() => elegirTamano(n)}><span className="pt-cuantos" aria-hidden="true">{n}</span></Opcion>)}
+      </div>
+    );
   } else if (sec === "nivel" && solo) {
     contenido = (
       <div className="pt-ops pt-niveles" data-mando role="radiogroup" aria-label="Dificultad de los rivales">
@@ -198,7 +210,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
       </CabConfig>
       <div className="cfg-cuerpo" key={sec}>{contenido}</div>
       <footer className="cfg-pie">
-        {sec === "escenario" && <p className="cz-nota" aria-live="polite">{m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{/[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca el escenario y empieza."}</p>}
+        {sec === "escenario" && <p className="cz-nota" aria-live="polite">{copa ? `Copa ALV · ${copa.length} juegos` : m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{!copa && /[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca el escenario y empieza."}</p>}
       </footer>
     </div>
   );

@@ -42,4 +42,11 @@ describe("XP jugando solo", () => {
     expect(sql).toMatch(/revoke execute on function public\.terminar_solo\(text, text, int, int\) from public, anon;/);
     expect(sql).toMatch(/security definer set search_path = ''/);
   });
+  it("un juego que la base no conoce no se reporta y lo dice", async () => {
+    let llamadas = 0;
+    const c = { rpc: async () => { llamadas++; return { data: null, error: null }; }, auth: { getSession: async () => ({ data: { session: {} } }) } };
+    const r = await reportarSolo(c, { juegoTv: "piso", nivel: "normal", lugar: 1, rivales: 3 });
+    expect(r).toEqual({ tipo: "sinXp" }); expect(llamadas).toBe(0);
+    expect(textoXpSolo(r)).toBe("Este juego todavía no da XP.");
+  });
 });

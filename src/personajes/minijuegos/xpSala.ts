@@ -9,6 +9,8 @@ export const JUEGO_XP: Record<string, string> = {
   // ALVacío corre en la TV del cuarto (juego «cuarto»); solo hay podio cuando se jugó una partida (migración 054).
   cuarto: "mj-plataforma",
 };
+/** Juegos nuevos que la base todavía no acepta: se juegan, pero no dan XP hasta su migración. */
+export const SIN_XP: ReadonlySet<string> = new Set(["piso"]);
 /** Rondas que cuenta cada minijuego para la fórmula de XP (20 + 2 por ronda + lugar): 30 XP por jugar, +15/10/5 del podio. */
 export const RONDAS_XP = 5;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

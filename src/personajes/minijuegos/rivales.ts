@@ -2,6 +2,7 @@
 // para poder jugar solo y seguir sumando»). Aquí solo se decide cuándo y qué aprieta cada rival; las reglas son las mismas
 // de todos y la TV lo juzga igual que a una persona. Lógica pura, con el azar por fuera para poder probarla.
 import { CONFIG_PLATAFORMA, type ConfigPlataforma } from "./plataforma";
+import { casillaEn, centroCasilla, type PartidaPiso } from "./piso";
 import type { NivelRival } from "../../content/rivales";
 import type { Cuerpo, EstadoCuarto, Mando } from "./cuarto";
 
@@ -16,11 +17,12 @@ interface Medidas {
   /** Paracaídas: con cuánto de sobra abre y su variación (ms); abajo de 0 se estrella. */ abre: number; abreVar: number;
   /** Alto total: arrancar en verde, soltar en rojo y probabilidad de distraerse. */ verde: number; rojo: number; rojoVar: number; distrae: number;
   /** ALVacío: cada cuánto decide (ms), qué tan lejos de la orilla se queda y probabilidad de golpear cuando puede. */ piensa: number; orilla: number; pega: number;
+  /** Piso falso: cuánto tarda en reconocer el color y su variación (ms); probabilidad de confundirse de losa. */ ve: number; veVar: number; confunde: number;
 }
 const MEDIDAS: Record<NivelRival, Medidas> = {
-  facil: { salto: 165, saltoRonda: 14, disparo: 520, disparoVar: 105, amago: 0.14, martillo: 190, abre: 950, abreVar: 480, verde: 520, rojo: 285, rojoVar: 55, distrae: 0.1, piensa: 380, orilla: 0.55, pega: 0.45 },
-  normal: { salto: 118, saltoRonda: 9, disparo: 410, disparoVar: 75, amago: 0.08, martillo: 115, abre: 620, abreVar: 320, verde: 400, rojo: 245, rojoVar: 40, distrae: 0.05, piensa: 240, orilla: 0.8, pega: 0.7 },
-  dificil: { salto: 85, saltoRonda: 4, disparo: 320, disparoVar: 48, amago: 0.035, martillo: 60, abre: 390, abreVar: 200, verde: 300, rojo: 210, rojoVar: 30, distrae: 0.015, piensa: 150, orilla: 1, pega: 0.92 },
+  facil: { salto: 165, saltoRonda: 14, disparo: 520, disparoVar: 105, amago: 0.14, martillo: 190, abre: 950, abreVar: 480, verde: 520, rojo: 285, rojoVar: 55, distrae: 0.1, piensa: 380, orilla: 0.55, pega: 0.45, ve: 1550, veVar: 480, confunde: 0.24 },
+  normal: { salto: 118, saltoRonda: 9, disparo: 410, disparoVar: 75, amago: 0.08, martillo: 115, abre: 620, abreVar: 320, verde: 400, rojo: 245, rojoVar: 40, distrae: 0.05, piensa: 240, orilla: 0.8, pega: 0.7, ve: 1000, veVar: 280, confunde: 0.12 },
+  dificil: { salto: 85, saltoRonda: 4, disparo: 320, disparoVar: 48, amago: 0.035, martillo: 60, abre: 390, abreVar: 200, verde: 300, rojo: 210, rojoVar: 30, distrae: 0.015, piensa: 150, orilla: 1, pega: 0.92, ve: 620, veVar: 150, confunde: 0.05 },
 };
 
 export interface Rival {
@@ -31,9 +33,11 @@ export interface Rival {
   arrojo: number;
   /** ALVacío: a quién persigue y hasta cuándo. */
   meta: string | null; metaHasta: number;
+  /** Piso falso: qué va a hacer en esta ronda (a qué losa corre y desde cuándo). */
+  losa: { ronda: number; desde: number; va: number; corrige: number } | null;
 }
 export function crearRival(nivel: NivelRival, azar: () => number = Math.random): Rival {
-  return { nivel, mano: 0.85 + azar() * 0.35, arrojo: azar(), meta: null, metaHasta: 0 };
+  return { nivel, mano: 0.85 + azar() * 0.35, arrojo: azar(), meta: null, metaHasta: 0, losa: null };
 }
 /** `cuantos` personajes distintos al azar, sin el del jugador. */
 export function elegirRivales(lista: readonly string[], mio: string | null, cuantos: number, azar: () => number = Math.random): string[] {
@@ -132,4 +136,51 @@ export function pensarVacio(r: Rival, id: string, e: EstadoCuarto, vivos: Readon
   // Los que se cuidan esperan a que se acerquen.
   if (d > 3.2 && r.arrojo < 0.3 && azar() < 0.35) return { mando: seguro(-yo.x * 0.6 + dz * 0.4, -yo.z * 0.6 - dx * 0.4), esperaMs };
   return { mando: seguro(dx, dz), esperaMs };
+}
+
+// ---------- Piso falso ----------
+/** La losa de ese color que más le conviene: cerca y sin mucha gente encima o en camino. */
+function mejorLosa(yo: Cuerpo, e: EstadoCuarto, p: PartidaPiso, color: number, azar: () => number): number {
+  let mejor = -1, vale = Infinity;
+  p.losas.forEach((c, i) => {
+    if (c !== color) return;
+    const o = centroCasilla(p.cfg, i);
+    const gente = [...e.cuerpos.values()].filter(b => b.id !== yo.id && p.vivos.has(b.id) && casillaEn(p.cfg, b.x, b.z) === i).length;
+    const v = Math.hypot(o.x - yo.x, o.z - yo.z) + gente * 1.4 + azar() * 1.2;
+    if (v < vale) { vale = v; mejor = i; }
+  });
+  return mejor;
+}
+/**
+ * Piso falso: pasea mientras ve el piso, corre a la losa cuando reconoce el color (a veces se confunde y corrige tarde) y,
+ * ya parado en la buena, empuja a quien se le acerque. Contesta igual que `pensarVacio`.
+ */
+export function pensarPiso(r: Rival, id: string, e: EstadoCuarto, p: PartidaPiso, t: number, azar: () => number = Math.random): { mando: Mando; esperaMs: number } {
+  const m = MEDIDAS[r.nivel], yo = e.cuerpos.get(id), quieto: Mando = { x: 0, z: 0 };
+  if (!yo || yo.cayendo) return { mando: quieto, esperaMs: 300 };
+  if (p.buena === null || (p.fase !== "corre" && p.fase !== "cae")) {
+    // Al centro queda más cerca de todo; los atrevidos ni se mueven.
+    const lejos = Math.hypot(yo.x, yo.z), esperaMs = 180 + azar() * 200;
+    if (lejos > 2.6 && azar() > r.arrojo * 0.6) return { mando: hacia(-yo.x, -yo.z, 0.6), esperaMs };
+    const a = azar() * Math.PI * 2;
+    return { mando: azar() < 0.35 ? { x: Math.cos(a) * 0.5, z: Math.sin(a) * 0.5 } : quieto, esperaMs };
+  }
+  if (r.losa?.ronda !== p.ronda) {
+    const desde = p.desde + Math.max(220, m.ve * r.mano + campana(azar) * m.veVar), falla = azar() < m.confunde;
+    const color = falla ? (p.buena + 1 + Math.floor(azar() * 3)) % 4 : p.buena;
+    r.losa = { ronda: p.ronda, desde, va: mejorLosa(yo, e, p, color, azar), corrige: falla ? desde + 700 + azar() * 500 : Infinity };
+  }
+  const plan = r.losa!;
+  if (t < plan.desde) return { mando: quieto, esperaMs: 60 };
+  if (t >= plan.corrige) { plan.corrige = Infinity; plan.va = mejorLosa(yo, e, p, p.buena, azar); }
+  if (plan.va < 0) return { mando: quieto, esperaMs: 100 };
+  const o = centroCasilla(p.cfg, plan.va), dx = o.x - yo.x, dz = o.z - yo.z, d = Math.hypot(dx, dz);
+  if (d > 0.45) return { mando: hacia(dx, dz, d > 1 ? 1 : 0.6), esperaMs: 50 };
+  // Ya está en su losa: si alguien se le arrima, a veces lo empuja.
+  const cerca = [...e.cuerpos.values()].find(b => b.id !== id && p.vivos.has(b.id) && !b.cayendo && Math.hypot(b.x - yo.x, b.z - yo.z) < e.cfg.alcance + b.radio);
+  if (cerca && azar() < m.pega * (0.12 + 0.3 * r.arrojo)) {
+    const giro = Math.abs(angulo(Math.atan2(cerca.x - yo.x, cerca.z - yo.z) - yo.rot));
+    return giro < e.cfg.cono * 0.85 ? { mando: { x: 0, z: 0, golpe: true }, esperaMs: 260 } : { mando: hacia(cerca.x - yo.x, cerca.z - yo.z, 0.3), esperaMs: 90 };
+  }
+  return { mando: quieto, esperaMs: 160 };
 }

@@ -1,0 +1,63 @@
+/* Copa ALV: tarjeta de antes de cada juego y tabla con torres de ladrillos. Usa las variables y botones de solo.css. */
+.copa .so-velo,.copa.acabo .tactil,.copa.acabo .so-ayuda{display:none!important}
+.copa[data-fase="fin"] #empezar,.copa[data-fase="fin"] #podio{display:none!important}
+.co-carta,.co-tabla{position:fixed;inset:0;z-index:41;box-sizing:border-box;color:#fff;font:600 17px/1.35 "Barlow",system-ui,sans-serif}
+.co-carta h1,.co-tabla h1{margin:0;font:italic 800 clamp(34px,min(6.4vw,11vh),84px)/.92 var(--so-letra);text-transform:uppercase;text-shadow:0 .06em 0 #05060d}
+.co-paso{margin:0;font:italic 800 clamp(17px,2vw,26px)/1 var(--so-letra);text-transform:uppercase;color:var(--so-amar)}
+.co-marcas{display:flex;gap:6px;margin:10px 0 14px}
+.co-marcas i{flex:0 1 46px;height:12px;border-radius:3px;background:#ffffff2b;transform:skewX(-9deg)}
+.co-marcas i.ya{background:var(--c)}.co-marcas i.va{background:#fff;box-shadow:0 0 0 3px var(--c)}
+.co-carta{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3.4vw,54px);align-items:center;padding:clamp(18px,4vw,60px);
+  background:radial-gradient(90% 90% at 20% 40%,color-mix(in srgb,var(--c) 62%,#0d0e1a),#0d0e1a 78%);transition:opacity .3s,scale .3s}
+.co-carta.ido{opacity:0;scale:1.06;pointer-events:none;visibility:hidden;transition:opacity .3s,scale .3s,visibility 0s .3s}
+.co-portada{display:block;width:100%;max-height:78vh;aspect-ratio:800/598;object-fit:cover;border:6px solid var(--so-papel);border-radius:11px;box-shadow:0 10px 0 #05060d;transform:rotate(-2deg)}
+.co-carta ol{display:grid;gap:8px;margin:14px 0 16px;padding:0;list-style:none;counter-reset:p}
+.co-carta li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;counter-increment:p}
+.co-carta li:before{content:counter(p);display:grid;place-items:center;height:34px;border-radius:6px;background:var(--so-papel);color:var(--so-tinta);font:italic 800 23px/1 var(--so-letra);transform:skewX(-9deg)}
+.co-doble{display:inline-block;margin:10px 0 0;padding:7px 14px;border-radius:6px;background:var(--so-amar);color:var(--so-tinta);font:italic 800 22px/1 var(--so-letra);text-transform:uppercase;transform:skewX(-9deg)}
+.co-carta .so-caras{justify-content:flex-start;gap:8px}.co-carta .so-caras span{font-size:17px;padding:7px 11px}
+.co-nota{margin:10px 0 14px;min-height:1.35em;color:#dfe4ff}
+.co-carta .so-fila{justify-content:flex-start}.co-carta .so-b.si{flex:0 1 280px}.so-b:disabled{opacity:.6}
+.co-tabla{display:flex;flex-direction:column;align-items:center;padding:clamp(14px,2.6vh,30px) clamp(12px,3vw,40px) max(18px,env(safe-area-inset-bottom));text-align:center;
+  background:radial-gradient(90% 70% at 50% 100%,#2b3fae,#0d0e1a 74%);animation:co-entra .35s ease-out}
+@keyframes co-entra{from{opacity:0}}
+.co-tabla .co-marcas{justify-content:center;width:100%;margin:8px 0 6px}
+.co-tabla.final{background:radial-gradient(90% 80% at 50% 100%,#c98a00,#3a1a5e 48%,#0d0e1a 88%)}
+.co-tabla.final h1{color:var(--so-amar)}
+.co-torres{flex:1;min-height:0;display:flex;justify-content:center;gap:clamp(5px,1.2vw,18px);width:min(1120px,100%);margin:8px 0 12px;border-bottom:8px solid #05060d}
+.co-col{flex:1 1 0;min-width:0;max-width:150px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.co-col img{align-self:center;height:clamp(54px,17vh,150px);max-width:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 0 #0006);margin-bottom:-2px;min-height:0}
+.co-col.uno img{height:clamp(62px,21vh,186px)}
+.co-torre{position:relative;flex:none;height:calc(44px + var(--h) * (100% - clamp(62px,21vh,186px) - 116px));display:flex;align-items:flex-start;justify-content:center;padding-top:9px;box-sizing:border-box;color:var(--t);border-radius:5px 5px 0 0;
+  background:repeating-linear-gradient(0deg,#0000 0 24px,#0004 24px 27px),var(--c);box-shadow:inset 7px 0 0 #ffffff30,inset -7px 0 0 #00000026;transition:height .7s cubic-bezier(.2,1.25,.4,1)}
+.co-torre:before{content:"";position:absolute;left:14%;right:14%;top:-8px;height:8px;background:linear-gradient(90deg,var(--c) 0 34%,#0000 34% 66%,var(--c) 66%);filter:brightness(1.12)}
+.co-torre b{font:italic 800 clamp(25px,3.4vw,46px)/1 var(--so-letra)}
+.co-nombre{flex:none;box-sizing:border-box;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:7px 4px 5px;font:italic 800 clamp(13px,1.6vw,21px)/1 var(--so-letra);text-transform:uppercase;background:#0d0e1a}
+.co-col em{flex:none;padding-bottom:7px;background:#0d0e1a;font:italic 800 clamp(17px,1.9vw,25px)/1 var(--so-letra);color:#7dff9b}.co-col em.cero{color:#99a2cc}
+.co-col .co-lugar{position:absolute;right:2px;bottom:66px;display:none}
+.co-col.yo .co-nombre{background:var(--so-papel);color:var(--so-tinta)}
+.co-pie{width:min(620px,100%)}.co-tabla .so-xp{margin:0 0 8px}
+.co-tabla .so-fila{justify-content:center;flex-wrap:nowrap}.co-tabla .so-b.si{flex:1}
+.co-cuenta{min-width:1.7em;padding:4px 6px;border-radius:5px;background:var(--so-tinta);color:#fff;font:italic 800 18px/1 var(--so-letra)}
+/* Celular parado con muchos: renglones. */
+.co-torres.filas{flex-direction:column;justify-content:center;gap:7px;border:0}
+.filas .co-col{flex:0 1 58px;max-width:none;width:100%;height:auto;min-height:0;display:grid;grid-template-columns:44px 46px minmax(0,1fr) auto;align-items:center;gap:8px;padding-right:12px;border-radius:7px;overflow:hidden;text-align:left;color:var(--t);
+  background:linear-gradient(90deg,var(--c) calc(30% + var(--h) * 70%),color-mix(in srgb,var(--c) 38%,#0d0e1a) 0)}
+.filas .co-col img,.filas .co-col.uno img{grid-area:1/2;height:52px;margin:0}
+.filas .co-torre{grid-area:1/4;height:auto;padding:0;background:none;box-shadow:none;color:#fff;text-shadow:0 2px 0 #05060d}.filas .co-torre:before{display:none}
+.filas .co-nombre,.filas .co-col.yo .co-nombre{grid-area:1/3;padding:0;background:none;color:#fff;text-shadow:0 2px 0 #05060d;font-size:20px}
+.filas .co-col em{display:none}.filas .co-col .co-lugar{display:block;position:static;grid-area:1/1;padding-left:9px;font:italic 800 24px/1 var(--so-letra);color:#fff;text-shadow:0 2px 0 #05060d}
+@media (max-width:700px) and (orientation:portrait){
+.co-carta{grid-template-columns:minmax(0,1fr);align-content:center;gap:16px;padding:18px 16px}
+.co-portada{max-height:27vh;width:auto;max-width:100%;margin:auto}.co-carta ol{margin:12px 0}.co-carta li{font-size:16px}.co-carta .so-b{padding:0 14px}
+.co-carta .so-fila{flex-wrap:nowrap}.co-tabla .so-b{padding:0 12px;font-size:19px;gap:7px}.co-tabla .so-b.si{min-width:0}
+}
+@media (max-height:480px){
+.co-carta{padding:10px 18px;gap:20px;grid-template-columns:minmax(0,.75fr) minmax(0,1fr)}.co-carta h1{font-size:34px}.co-marcas{margin:6px 0 7px}.co-marcas i{height:8px}
+.co-carta ol{gap:4px;margin:7px 0 8px}.co-carta li{font-size:14px;line-height:1.2;grid-template-columns:26px 1fr}.co-carta li:before{height:26px;font-size:18px}
+.co-carta .so-caras span{font-size:14px;padding:5px 8px}.co-nota{margin:5px 0;font-size:14px}.co-doble{display:none}.co-carta .so-b,.co-tabla .so-b{min-height:44px;font-size:19px}
+.co-tabla{padding:8px 16px 10px}.co-tabla .co-paso,.co-tabla .co-marcas{display:none}.co-tabla h1{font-size:28px}.co-torres{margin:4px 0 6px}.co-pie{display:flex;gap:14px;align-items:center;justify-content:center;width:100%}.co-pie .so-fila{flex:0 1 460px}.co-tabla .so-xp{margin:0}
+.co-nombre{padding:4px 3px 3px;font-size:13px}.co-col em{font-size:15px;padding-bottom:3px}
+.co-torre{height:calc(34px + var(--h) * (100% - 62px - 82px));padding-top:5px}
+}
+@media (prefers-reduced-motion:reduce){.co-tabla{animation:none}.co-torre,.co-carta{transition:none}}

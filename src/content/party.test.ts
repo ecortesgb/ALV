@@ -10,7 +10,12 @@ describe("ALV PARTY", () => {
     // Se lee el archivo (la zona de personajes no se importa desde fuera; separacion.test.ts).
     const xp = readFileSync(join(__dirname, "../personajes/minijuegos/xpSala.ts"), "utf8");
     const ids = [...xp.slice(xp.indexOf("JUEGO_XP"), xp.indexOf("};", xp.indexOf("JUEGO_XP"))).matchAll(/"(mj-[a-z-]+)"/g)].map(m => m[1]);
-    expect(MINIJUEGOS.map(m => m.idBase).sort()).toEqual(ids.sort());
+    expect(MINIJUEGOS.filter(m => !m.sinXp).map(m => m.idBase).sort()).toEqual(ids.sort());
+    // Los que esperan su migración no se reportan: la base los rechazaría.
+    for (const m of MINIJUEGOS.filter(x => x.sinXp)) expect(ids).not.toContain(m.idBase);
+    expect(new Set(MINIJUEGOS.map(m => m.tv)).size).toBe(MINIJUEGOS.length);
+    const vite = readFileSync(join(__dirname, "../../vite.config.ts"), "utf8");
+    for (const m of MINIJUEGOS) expect(vite).toContain(`"${m.tv.replace(".html", "")}"`);
     for (const m of MINIJUEGOS) {
       expect(existsSync(join(__dirname, "../../tools/personajes/minijuegos", m.tv))).toBe(true);
       expect(existsSync(join(PUBLICO, "arte", m.portada))).toBe(true);

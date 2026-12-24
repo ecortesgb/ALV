@@ -14,6 +14,7 @@ import { sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
 import { crearSolo, YO } from "./solo.js";
+import { COPA, crearCopa } from "./copa.js";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
 
@@ -161,6 +162,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (el && !String(e && e.message).includes("sin fuente privada")) el.textContent = "No cargaron los personajes. Revisa la conexión y recarga esta pantalla.";
   });
   const capa = document.getElementById("capa");
+  // Copa ALV: tarjeta antes de cada juego, tabla al terminar y el siguiente juego en esta misma sala.
+  const fotoDe = p => { const x = catalogo.get(p); if (!x) return ""; const f = x.ficha.fotos && typeof x.ficha.fotos.tarjeta === "string" ? x.ficha.fotos.tarjeta : `${p}-tarjeta.webp`; try { return new URL(f, new URL(x.base, location.href)).href; } catch { return ""; } };
+  const copa = COPA ? crearCopa({ sala, jugadores, nivel: SOLO, alSalir: salirAAlv, foto: fotoDe, alCambiar: () => difundir() }) : null;
   const seq = crearSecuencias();
   let fase = "lobby", extra = () => ({}), anfitrionServidor = null;
 
@@ -290,6 +294,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (m.tipo === "ping") { canal.enviar("pong", { para: m.de, t0: d.t0, t: ahora() }); return; }
     if (m.tipo === "hola") return unir(m.de, d);
     if (m.tipo === "adios") return quitar(m.de);
+    if (copa && m.tipo === "otra") { if (fase === "fin" && j && j.id === anfitrionId()) copa.seguir(); return; } // «Siguiente juego» desde el celular
     if (m.tipo === "pausa") { if (j && j.id === anfitrionId()) pausar(d.si); return; }
     if (pausaDesde !== null) return; // en pausa no cuenta ningún toque
     if (j && !j.desconectado && alMensaje) alMensaje(j, m);
@@ -343,7 +348,10 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     let j = ya;
     if (!j) {
       if (jugadores.size >= MAX_JUGADORES) { canal.enviar("lleno", { para: id }); return; }
-      const n = [...Array(MAX_JUGADORES).keys()].find(k => ![...jugadores.values()].some(o => o.n === k));
+      const libre = k => ![...jugadores.values()].some(o => o.n === k), filas = [...Array(MAX_JUGADORES).keys()];
+      // En la Copa cada quien conserva su lugar y su color; los nuevos toman uno que nadie haya usado, si queda.
+      const mio = copa ? copa.lugarDe(id) : undefined, apartados = copa ? copa.apartados() : null;
+      const n = mio !== undefined && filas.includes(mio) && libre(mio) ? mio : filas.find(k => libre(k) && !(apartados && apartados.has(k))) ?? filas.find(libre);
       j = { id, nombre, personaje: null, n, color: colorJugador(n), figura: null, estado: "cargando", desconectado: false, bot, visto: Date.now(), rival: bot ? crearRival(SOLO || "normal") : null };
       jugadores.set(id, j);
       j.etiqueta = document.createElement("div");
@@ -399,7 +407,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   async function ponerRivales() {
     await listo;
     const n = SOLO ? RIVALES_SOLO : Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
-    await Promise.all(elegirRivales(disponibles(), q.get("personaje"), n).map((p, i) => unir("bot" + (i + 1), { nombre: nombreDe(p), personaje: p }, true)));
+    const mismos = copa ? copa.rivales() : null; // en la Copa, los rivales son los mismos de principio a fin
+    await Promise.all((mismos || elegirRivales(disponibles(), q.get("personaje"), n)).map((p, i) => unir("bot" + (i + 1), { nombre: nombreDe(p), personaje: p }, true)));
     rivalesPuestos = true;
   }
 
@@ -475,7 +484,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
         poderes: j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
-      anfitrionId: anfitrionId(), pausa: pausaDesde !== null,
+      anfitrionId: anfitrionId(), pausa: pausaDesde !== null, ...(copa ? { copa: copa.info() } : {}),
     }, extra());
     canal.enviar("estado", datos);
     volverAlTablero(datos);
@@ -496,7 +505,16 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   let autoHecho = false;
   // Jugando solo empieza en cuanto cargan todos, también en cada «Otra vez».
   const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: salirAAlv }) : null;
-  if (solo) setInterval(() => {
+  if (copa) {
+    listo.then(() => copa.locales().forEach(p => locales && locales.entrar(p.id, p.nombre, p.personaje)), () => {});
+    setInterval(() => {
+      if (fase !== "lobby") return;
+      const yo = jugadores.get(YO), n = SOLO ? (rivalesPuestos && yo ? Math.max(2, jugadores.size) : 99) : esperados + Math.min(7, Number(q.get("bots")) || 0);
+      copa.carga(sinPersonajes ? "No cargaron los personajes. Revisa tu conexión y vuelve a intentar." : SOLO && yo && yo.estado === "error" ? "No cargó tu personaje. Sal y vuelve a intentar." : "", n);
+      const b = document.getElementById("empezar");
+      if (copa.puede(n) && b && !b.disabled) b.click();
+    }, 250);
+  } else if (solo) setInterval(() => {
     if (fase !== "lobby") return;
     const todos = [...jugadores.values()], yo = jugadores.get(YO);
     solo.carga(yo && yo.estado === "error" ? "No cargó tu personaje. Sal y vuelve a intentar." : rivalesPuestos && todos.length < 2 ? "No cargaron los rivales. Sal y vuelve a intentar." : "");
@@ -504,8 +522,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const b = document.getElementById("empezar");
     if (b && !b.disabled) b.click();
   }, 250);
-  listo.catch(() => { if (solo) solo.carga("No cargaron los personajes. Revisa tu conexión y vuelve a intentar."); });
-  if (esperados > 0) setInterval(() => {
+  let sinPersonajes = false;
+  listo.catch(() => { sinPersonajes = true; if (solo) solo.carga("No cargaron los personajes. Revisa tu conexión y vuelve a intentar."); });
+  if (esperados > 0 && !copa) setInterval(() => {
     if (autoHecho || fase !== "lobby") return;
     const listos = [...jugadores.values()].filter(j => !j.desconectado && j.estado === "listo").length;
     if (jugadores.size < esperados || listos < jugadores.size) return;
@@ -515,7 +534,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
 
   // Controles de Xbox y teclado de esta computadora (mandos-locales.js): entran como un celular más.
   const locales = juego === "fisico" ? null : crearMandosLocales({
-    juego, jugadores, ahora, solo,
+    juego, jugadores, ahora, solo, copa,
     entregar: (id, tipo, d) => alLlegar({ de: id, tipo, d }),
     estado: () => Object.assign({ fase }, extra()),
     alEmpezar: () => { const b = document.getElementById("empezar"); if (b && !b.disabled && !b.classList.contains("oculto")) b.click(); },
@@ -570,7 +589,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     esAnfitrion: j => !!j && j.id === anfitrionId(), difundir, etiquetas, pop, disponibles, limpiarDesconectados, control: control.href,
     /** Todos cargaron su personaje (para dejar empezar; Codex O7). */
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
-    get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (solo) solo.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
+    get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     /** Cámara y efectos: impacto y mirar en los momentos clave, celebrar al terminar (ver arriba). */
     fx, entrar: () => camara.entrar(director), mirar, impacto, polvo, celebrar, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
     get pausada() { return pausaDesde !== null; }, pausar,

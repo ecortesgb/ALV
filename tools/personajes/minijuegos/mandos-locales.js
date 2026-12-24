@@ -16,6 +16,8 @@ const TECLADOS = [
 const PAD = { a: 0, b: 1, x: 2, y: 3, rt: 7, start: 9, arriba: 12, abajo: 13, izq: 14, der: 15 };
 /** Juegos de un solo botón: cualquiera de A, B, RT o X cuenta (en el celular es el único botón grande). */
 const UN_BOTON = new Set(["bala", "desenfunda", "martillazo", "paracaidas"]);
+/** Juegos de palanca: el cuarto (y ALVacío) y Piso falso. */
+const CON_PALANCA = new Set(["cuarto", "plataforma", "piso"]);
 /** Botones del cuarto y de ALVacío, como el mando del celular (control.html data-b). */
 const BOTON_CUARTO = { a: "saltar", b: "golpe", rt: "poder", x: "poder2", y: "festejo" };
 
@@ -40,6 +42,7 @@ export function crearMandosLocales(o) {
 
   /** Un botón se acaba de apretar. */
   function toque(id, nombre, boton) {
+    if (o.copa && o.copa.boton(boton)) return;
     if (o.solo && o.solo.boton(boton)) return;
     if (!dentro(id)) { if (boton === "a") entrar(id, nombre); return; }
     const e = o.estado();
@@ -52,7 +55,7 @@ export function crearMandosLocales(o) {
       mandar(id, "salto", { pid: e.pid, s: o.ahora(), inc: 0 });
       return;
     }
-    if (o.juego === "cuarto" || o.juego === "plataforma") { const b = BOTON_CUARTO[boton]; if (b) mandar(id, "boton", { b }); }
+    if (CON_PALANCA.has(o.juego)) { const b = BOTON_CUARTO[boton]; if (b) mandar(id, "boton", { b }); }
   }
 
   /** Cada cuadro: palanca (cuarto) y carrera (Alto total, se mantiene apretado). */
@@ -66,7 +69,7 @@ export function crearMandosLocales(o) {
       else if (s.corre && o.ahora() - s.latido > 250) { mandar(id, "corre", { pid: s.corre, a: "latido", s: o.ahora(), inc: 0 }); s.latido = o.ahora(); }
       return;
     }
-    if (o.juego === "cuarto" || o.juego === "plataforma") {
+    if (CON_PALANCA.has(o.juego)) {
       const firma = x.toFixed(2) + "," + z.toFixed(2), t = performance.now();
       // Como el celular: al cambiar (máx. cada 50 ms) y cada 200 ms aunque no cambie (la TV suelta a los 500 ms).
       if ((firma !== s.palanca && t - s.ultimaPalanca > 50) || t - s.ultimaPalanca > 200) {
@@ -90,7 +93,7 @@ export function crearMandosLocales(o) {
     if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
     if (ev.repeat) return;
     teclas.add(ev.code);
-    if (ev.code === "Enter") { if (o.solo) o.solo.boton("start"); else o.alEmpezar(); return; }
+    if (ev.code === "Enter") { if (ev.target && ev.target.tagName === "BUTTON") return; if (o.copa && o.copa.boton("start")) return; if (o.solo) o.solo.boton("start"); else o.alEmpezar(); return; }
     if (o.solo && ev.target && ev.target.tagName === "BUTTON") return; // Espacio sobre un botón enfocado es de ese botón
     for (const t of teclados) {
       const b = ["a", "b", "rt", "x"].find(k => t[k] === ev.code);
@@ -147,10 +150,10 @@ export function crearMandosLocales(o) {
     entrar(id, nombre, personaje);
     const ap = new Set(); let px = 0, pz = 0;
     const capa = document.createElement("div");
-    const palanca = o.juego === "cuarto";
+    const palanca = CON_PALANCA.has(o.juego);
     capa.className = "tactil" + (palanca ? "" : " un-boton");
     // Jugando solo, los botones dicen qué hacen.
-    const VERBO = { bala: "Salta", desenfunda: "Dispara", martillazo: "Golpea", paracaidas: "Abre", alto: "Corre", cuarto: "Salta" };
+    const VERBO = { bala: "Salta", desenfunda: "Dispara", martillazo: "Golpea", paracaidas: "Abre", alto: "Corre", cuarto: "Salta", piso: "Salta" };
     const [la, lb] = o.solo ? [VERBO[o.juego] || "A", "Golpe"] : ["A", "B"];
     capa.innerHTML = (palanca ? '<div class="t-zona"><div class="t-palanca"><i></i></div></div>' : "")
       + '<div class="t-botones">' + (palanca ? `<button type="button" data-b="b">${lb}</button>` : "") + `<button type="button" data-b="a" class="t-a">${la}</button></div>`;
@@ -190,7 +193,7 @@ export function crearMandosLocales(o) {
       // Un solo botón: vale tocar en cualquier parte de la pantalla.
       if (!palanca) {
         const dedos = new Set();
-        addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("button,a,.so-fin,.so-velo,.pausa-tv")) return; dedos.add(e.pointerId); ap.add("a"); toque(id, nombre, "a"); });
+        addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("button,a,.so-fin,.so-velo,.co-carta,.co-tabla,.pausa-tv")) return; dedos.add(e.pointerId); ap.add("a"); toque(id, nombre, "a"); });
         const fuera = e => { if (dedos.delete(e.pointerId) && !dedos.size) ap.delete("a"); };
         addEventListener("pointerup", fuera); addEventListener("pointercancel", fuera);
       }
@@ -205,6 +208,7 @@ export function crearMandosLocales(o) {
 
   /** Texto de ayuda para el panel de la sala. */
   return {
+    entrar,
     ayuda: "En esta computadora: conecta un control de Xbox y presiona A, o usa el teclado (Espacio o L para entrar). Enter empieza.",
   };
 }

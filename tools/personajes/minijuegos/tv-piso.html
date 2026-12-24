@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Piso falso · TV</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&display=swap">
+<link rel="stylesheet" href="tv.css">
+<link rel="stylesheet" href="tv-piso.css">
+</head>
+<body class="piso">
+<!-- Piso falso (Elías, 24 dic 2026): sale un color, todos corren a una losa de ese color y las demás se caen.
+     ?sala=, ?bots=N, ?solo=facil|normal|dificil, ?ambiente=. Reglas en src/personajes/minijuegos/piso.ts. -->
+<canvas id="lienzo" aria-hidden="true"></canvas>
+<div class="capa" id="capa"></div>
+<div class="titulo">Piso falso</div>
+<div class="sub" id="sub">Entra desde tu celular y practica: palanca para moverte, A salta, B golpea</div>
+<div class="sala" id="sala"><small>Sala</small><b id="codigo">----</b><small id="como">Abre el control en otra pestaña</small>
+  <a id="abrir" target="_blank" rel="noopener">+ Celular de prueba</a></div>
+<div class="dice oculto" id="dice" role="status"><svg id="dice-fig" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg><b id="dice-txt"></b><i id="dice-tiempo"></i></div>
+<div class="franja-tv">
+  <div class="marcador oculto" id="marcador">Ronda 1</div>
+  <div class="centro oculto" id="centro" role="status"></div>
+  <div class="podio oculto" id="podio"></div>
+  <button class="boton-tv" id="empezar">¡Empezar!</button>
+</div>
+<div class="aviso-red" id="red"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="../../../personajes/logicas.js"></script>
+<script src="../../../personajes/motor-personajes.js"></script>
+<script src="../../../personajes/efectos.js"></script>
+<script src="../../../personajes/minijuegos/figuras-mj.js"></script>
+<script src="../../../personajes/minijuegos/escena-mj.js"></script>
+<script type="module" src="tv-piso.js"></script>
+</body>
+</html>

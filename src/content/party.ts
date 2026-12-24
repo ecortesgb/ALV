@@ -4,7 +4,7 @@
 
 import type { NivelRival } from "./rivales";
 
-export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma";
+export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma" | "piso";
 
 export interface Minijuego {
   id: IdMini;
@@ -27,6 +27,8 @@ export interface Minijuego {
   tutorial: string[];
   /** Botones del mando que usa (public/arte/ui/mando/x-<b>.webp). */
   botones: BotonMando[];
+  /** Todavía no da XP: la base no lo conoce (falta su migración). */
+  sinXp?: boolean;
   /** Si se juega solos o por equipos (la TV lo lee de ?modalidad=). Sin esto, cada quien para sí. */
   modalidades?: ModalidadParty[];
 }
@@ -73,6 +75,10 @@ export const MINIJUEGOS: Minijuego[] = [
     mando: "Golpea", tv: "tv-plataforma.html", categoria: "pelea", duracion: "2 a 4 min", color: "#c2185b", emoji: "🥊",
     portada: "party/plataforma.webp", botones: ["stick", "a", "b"],
     tutorial: ["Muévete con el stick y salta con A.", "Golpea con B para tirar a los demás de la plataforma.", "Gana el último en pie, o el último equipo con alguien arriba."], modalidades: ["solos", "equipos"] },
+  { id: "piso", idBase: "mj-piso", sinXp: true, nombre: "Piso falso", descripcion: "Sale un color: corre a una losa igual antes de que las demás se caigan. Gana el último en pie.",
+    mando: "Corre", tv: "tv-piso.html", categoria: "reflejos", duracion: "1 min", color: "#2f7bff", emoji: "🟦",
+    portada: "party/piso.webp", botones: ["stick", "a", "b"],
+    tutorial: ["Muévete con el stick sobre las losas de colores.", "Cuando salga un color, corre a una losa de ese color: las demás se caen.", "Salta con A y empuja con B. Cada ronda hay menos tiempo; gana el último en pie."] },
 ];
 
 /** Ambientes de la TV (escena-mj.js los lee de ?ambiente=). */
@@ -88,16 +94,23 @@ export const MAX_JUGADORES_PARTY = 8;
 export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
 
 /** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
-export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; nivel: NivelRival }
+export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; nivel: NivelRival; copa?: IdMini[] }
+
+/** Copa ALV: varios minijuegos seguidos (reglas en copa.ts). La lista empieza con el juego que se abre primero. */
+export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
+  return Array.isArray(l) && l.length >= 3 && l.length <= MINIJUEGOS.length && l[0] === juego && new Set(l).size === l.length && l.every(id => typeof id === "string" && !!miniDe(id));
+}
+/** Dentro de la Copa todos los juegos son individuales. */
+const paramsCopa = (l: IdMini[] | undefined, juego: IdMini): Record<string, string> => (copaValida(l, juego) ? { copa: l.join(","), paso: "0", modalidad: "solos" } : {});
 /** Dirección del minijuego en este aparato contra rivales del juego (tv-comun.js lee ?solo=). */
 export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?: string | null): string {
   const u = new URL(miniDe(c.juego)!.tv, new URL("tools/personajes/minijuegos/", base));
-  u.search = new URLSearchParams({ solo: c.nivel, ambiente: c.ambiente, modo: "party", ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
+  u.search = new URLSearchParams({ solo: c.nivel, ambiente: c.ambiente, modo: "party", ...paramsCopa(c.copa, c.juego), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
     ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) }).toString();
   return u.href;
 }
 
-export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; tablero?: DesdeTablero }
+export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
 
 /** ALV Tablero: el minijuego cierra una ronda; al terminar, la TV y los mandos vuelven a esta sala de ALV (#/tv o #/sala). */
 export interface DesdeTablero { partida: string; ronda: number; codigo: string }
@@ -112,7 +125,8 @@ const paramsTablero = (t?: DesdeTablero): Record<string, string> => (ok(t) ? { t
 export function motivoParty(c: Partial<ConfigParty>): string | null {
   const m = c.juego ? miniDe(c.juego) : undefined;
   if (!m) return "Elige un minijuego";
-  if ((m.modalidades?.length ?? 0) > 1 && !m.modalidades!.includes(c.modalidad!)) return "Elige individual o equipos";
+  if (c.copa && !copaValida(c.copa, c.juego)) return "Elige los juegos de la Copa";
+  if (!c.copa && (m.modalidades?.length ?? 0) > 1 && !m.modalidades!.includes(c.modalidad!)) return "Elige individual o equipos";
   if (!AMBIENTES_PARTY.some(a => a.id === c.ambiente)) return "Elige el escenario";
   return null;
 }
@@ -132,7 +146,7 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   const m = miniDe(c.juego)!;
   const dir = new URL("tools/personajes/minijuegos/", base);
   const tv = new URL(m.tv, dir);
-  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), modo: "party",
+  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsCopa(c.copa, c.juego), modo: "party",
     // Cuántos mandos espera: al entrar todos (y cargar), la TV empieza sola.
     ...(c.jugadores && c.jugadores >= 1 && c.jugadores <= MAX_JUGADORES_PARTY ? { jugadores: String(c.jugadores) } : {}),
     ...(tactil ? { tactil: "1", ...(nombre ? { nombre: nombre.slice(0, 16) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) } : {}) }).toString();
@@ -155,6 +169,7 @@ export function leerAvisoParty(d: unknown): AvisoParty | null {
     juego: typeof x.juego === "string" ? (x.juego as IdMini) : undefined,
     ambiente: typeof x.ambiente === "string" ? (x.ambiente as IdAmbiente) : undefined,
     ...(x.modalidad === "solos" || x.modalidad === "equipos" ? { modalidad: x.modalidad } : {}),
+    ...(x.copa !== undefined ? { copa: x.copa as IdMini[] } : {}),
   };
   if (motivoParty(c)) return null;
   const jugadores = typeof x.jugadores === "number" && Number.isInteger(x.jugadores) && x.jugadores >= 1 && x.jugadores <= MAX_JUGADORES_PARTY ? x.jugadores : undefined;
