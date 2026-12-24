@@ -2,18 +2,23 @@
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { abrir, avanzar, altura, crearPartida, empezar, ranking } from "/src/personajes/minijuegos/paracaidas.ts";
 import { margenParacaidas } from "/src/personajes/minijuegos/rivales.ts";
+import { separarPlacas, seguir } from "/src/personajes/minijuegos/camara.ts";
 import { crearEncuadreFranjas, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 32, cielo: 0x293b65 });
-const { franja } = crearEncuadreFranjas(escena);
+const { franja } = crearEncuadreFranjas(escena, () => tv && tv.enPartida());
 escena.scene.fog = null; escena.camera.far = 5000; escena.camera.updateProjectionMatrix();
 const piso = EscenaMJ.pista(escena.scene, 60);
 // Metros lógicos → escena. La escala es común a todos, nunca depende del tamaño del personaje.
 const METRO = 0.25, DESCENSO = 0.7, ETIQUETA = 62;
 let partida = null, pid = "", numPartida = 0, cuenta = 0, participantes = [], bajada = null;
 const puestos = new Map();
-const tv = crearTV({
+// Lo más alto que se ve por encima de quien va más abajo. Los que abrieron antes salen de cuadro y su placa se queda arriba.
+const VISTA = 7;
+let luzAlto = 0;
+var tv; // var: la franja pregunta por la fase desde antes de que exista
+tv = crearTV({
   juego: "paracaidas", escena, topeEtiquetas: () => franja() + ETIQUETA,
   alUnirse: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
   alSalir: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
@@ -112,12 +117,22 @@ export function encuadrarGrupo(camera, limites, anchoPx, altoPx, franjaPx, libre
   return { distancia, arriba, abajo };
 }
 const v = new THREE.Vector3();
-function dibujar(t) {
+// Viento: rayas que pasan hacia arriba mientras caen. Un solo lote de piezas repetidas.
+const RAYAS = 46, viento = new THREE.InstancedMesh(new THREE.BoxGeometry(0.035, 1.5, 0.035), new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.5, depthWrite: false }), RAYAS);
+viento.frustumCulled = false; viento.visible = false; escena.scene.add(viento);
+const rayas = [...Array(RAYAS)].map((_, i) => ({ x: ((i * 0.618) % 1) * 2 - 1, y: ((i * 0.377) % 1) * 22, z: -5 + ((i * 0.271) % 1) * 9 })), m4 = new THREE.Matrix4();
+function soplar(t, y, ancho) {
+  viento.visible = !quieto && y > 0.6;
+  if (!viento.visible) return;
+  rayas.forEach((r, i) => viento.setMatrixAt(i, m4.makeTranslation(r.x * (ancho / 2 + 3), y - 9 + ((r.y + t * 0.024) % 22), r.z)));
+  viento.instanceMatrix.needsUpdate = true;
+}
+const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function dibujar(t, dt = 0) {
   const lista = fila();
   const cayendo = partida && tv.fase !== "lobby" && tv.fase !== "cuenta";
   const hComun = cayendo ? altura(partida, t) * METRO : 0;
-  piso.g.visible = !cayendo || hComun <= 30 * METRO;
-  const limites = { minX: -6, maxX: 6, minY: Infinity, maxY: -Infinity, profundidad: 0 };
+  const limites = { minX: -5, maxX: 5, minY: Infinity, maxY: 0, profundidad: 0 };
   lista.forEach(j => {
     const p = puestos.get(j.id); if (!p || !j.figura) return;
     const a = partida?.aperturas.get(j.id);
@@ -129,53 +144,53 @@ function dibujar(t) {
     if (bajada && p.resultado !== null) y = (bajada.alturas.get(j.id) || 0) * (1 - Math.min(1, (t - bajada.t) / 900));
     if (!cayendo) y = 0;
     p.y = y; j.figura.obj.position.set(j.x, y, 0);
-    if (j.aro) j.aro.visible = y === 0;
+    if (j.aro) { j.aro.visible = y === 0; j.aro.position.x = j.x; j.aro.position.z = 0; }
     if (cayendo && y <= 0 && !p.enPiso && t >= partida.impacto && p.resultado === "aterriza") {
-      p.enPiso = true; animar(j, "aterrizar");
+      p.enPiso = true; animar(j, "aterrizar"); tv.polvo(j, { n: 9 });
     }
     const abierto = cayendo && a && p.resultado !== "estrella";
     p.paracaidas.visible = !!abierto && !p.enPiso;
     const progreso = abierto ? Math.max(0.02, Math.min(1, (t - a.s) / partida.cfg.aperturaMs)) : 0;
     p.paracaidas.position.set(j.x, y, 0); p.paracaidas.scale.set(progreso, 1, progreso);
     p.domo.scale.y = 0.65 * progreso;
-    const techo = p.paracaidas.visible ? p.techo : p.alto;
+    // En caída libre se zarandean; con el paracaídas abierto se mecen.
+    const libre = cayendo && y > 0 && !abierto, meneo = quieto || !y ? 0 : libre ? Math.sin(t / 90 + j.n * 2) * 0.13 : Math.sin(t / 420 + j.n) * 0.09;
+    j.figura.obj.rotation.z = p.paracaidas.rotation.z = meneo;
     limites.minX = Math.min(limites.minX, j.x - p.radio);
     limites.maxX = Math.max(limites.maxX, j.x + p.radio);
     limites.minY = Math.min(limites.minY, y);
-    limites.maxY = Math.max(limites.maxY, y + techo + 0.35);
     limites.profundidad = Math.max(limites.profundidad, p.radio);
   });
-  if (!Number.isFinite(limites.minY)) { limites.minY = 0; limites.maxY = 5.5; }
-  if (cayendo && piso.g.visible) limites.minY = 0;
-  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja(), libreAbajo());
-  // Al separarse en vertical, ensancha la fila para conservar también las placas legibles. El espacio de cada placa
-  // nunca pasa de lo que cabe a lo ancho: con 8 (ALV Tablero) 8 × 191 px no cabían en 1280, la cámara se alejaba
-  // en cada cuadro y las figuras quedaban diminutas.
-  const escala = innerHeight / (2 * escena.camera.position.z * Math.tan(escena.camera.fov * Math.PI / 360));
-  const placaPx = Math.min(180, innerWidth * 0.14, (innerWidth - 48) / Math.max(1, lista.length) - 12);
-  const paso = Math.max(1, ...lista.map(j => (puestos.get(j.id)?.radio || 1.6) * 2 + 1), (placaPx + 12) / escala);
-  lista.forEach((j, i) => {
-    j.x = (i - (lista.length - 1) / 2) * paso;
-    const p = puestos.get(j.id);
-    if (!p || !j.figura) return;
-    j.figura.obj.position.x = j.x; p.paracaidas.position.x = j.x;
-    if (j.aro) { j.aro.position.x = j.x; j.aro.position.z = 0; }
-  });
-  limites.minX = Math.min(-6, ...lista.map(j => j.x - (puestos.get(j.id)?.radio || 1.6)));
-  limites.maxX = Math.max(6, ...lista.map(j => j.x + (puestos.get(j.id)?.radio || 1.6)));
-  piso.g.scale.x = Math.max(1, (limites.maxX - limites.minX + 12) / 74);
-  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja(), libreAbajo());
-  document.documentElement.style.setProperty("--franja-tv", franja() + "px");
+  if (!Number.isFinite(limites.minY)) limites.minY = 0;
+  const abajo = limites.minY;
   lista.forEach(j => {
-    const p = puestos.get(j.id); if (!p || !j.figura) return;
-    // Etiqueta sobre el domo, sin invadirlo. Su caja completa se reserva en el encuadre.
-    const techo = p.paracaidas.visible ? p.techo : p.alto;
-    v.set(j.x, p.y + techo + 0.35, 0).project(escena.camera);
-    j.etiqueta.style.display = "";
-    j.etiqueta.style.left = ((v.x + 1) / 2) * innerWidth + "px";
-    j.etiqueta.style.top = ((1 - v.y) / 2) * innerHeight + "px";
+    const p = puestos.get(j.id); if (!p || !j.figura || p.y > abajo + VISTA) return;
+    limites.maxY = Math.max(limites.maxY, p.y + (p.paracaidas.visible ? p.techo : p.alto) + 0.35);
   });
+  if (tv.fase === "fin") limites.maxY += 1.7; // las torres
+  // Siempre se ve un tramo hacia abajo: así el piso entra a cuadro poco a poco y se siente venir.
+  limites.minY = Math.max(0, abajo - 2.6);
+  const alto = limites.maxY - limites.minY;
+  luzAlto = dt ? seguir(luzAlto, alto, dt, 6) : alto; limites.maxY = limites.minY + luzAlto; // abrir no hace brincar la cámara
+  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja(), libreAbajo());
+  soplar(t, cayendo && !bajada && lista.some(j => !partida.aperturas.has(j.id)) ? abajo : 0, limites.maxX - limites.minX);
+  if (dt && cayendo && !bajada && abajo > 0 && abajo < 5) tv.sacudir(dt * 1.9); // el piso ya está encima
+  document.documentElement.style.setProperty("--franja-tv", franja() + "px");
   $("altimetro").textContent = cayendo ? `${altura(partida, t).toFixed(1)} m` : "— m";
+}
+/** Placas sobre cada domo. Quien quedó arriba, fuera de cuadro, deja la suya en el borde con una flecha. */
+function placas() {
+  const cajas = [], de = [], tope = franja() + ETIQUETA;
+  fila().forEach(j => {
+    const p = puestos.get(j.id); if (!p || !j.figura) return;
+    v.set(j.x, j.figura.obj.position.y + (p.paracaidas.visible ? p.techo : p.alto) + 0.35, 0).project(escena.camera);
+    const y = (1 - v.y) / 2 * innerHeight, w = j.etiqueta.offsetWidth || 90, lado = Math.min(innerWidth / 2, w / 2 + 6);
+    j.etiqueta.style.display = ""; j.etiqueta.classList.toggle("arriba", tv.fase === "juego" && y < tope - 30);
+    const x = Math.max(lado, Math.min(innerWidth - lado, (v.x + 1) / 2 * innerWidth));
+    j.etiqueta.style.left = x + "px";
+    cajas.push({ x, y: Math.max(tope, y), w, h: j.etiqueta.offsetHeight || 44 }); de.push(j);
+  });
+  separarPlacas(cajas).forEach((y, i) => { de[i].etiqueta.style.top = Math.max(tope, y) + "px"; });
 }
 function botonEmpezar() {
   if (tv.fase !== "lobby") return;
@@ -224,15 +239,17 @@ function eventos(evs) {
       const p = puestos.get(ev.id), a = partida.aperturas.get(ev.id);
       if (p) p.etiqueta.textContent = `${a.altura.toFixed(1)} m`;
       animar(tv.jugadores.get(ev.id), "reposo");
+      const j = tv.jugadores.get(ev.id);
+      if (j?.figura && p) { tv.fx.levantar(j.x, p.y + p.alto, 0, { n: 7, tam: 0.55 }); tv.sacudir(0.12); }
     } else if (ev.tipo === "aterriza" || ev.tipo === "estrella") {
       const j = tv.jugadores.get(ev.id), p = puestos.get(ev.id);
       if (p) { p.resultado = ev.tipo; if (ev.tipo === "estrella") p.etiqueta.textContent = "¡Te estrellaste!"; }
-      if (ev.tipo === "estrella") { j?.etiqueta.classList.add("fuera"); animar(j, "ko"); }
+      if (ev.tipo === "estrella") { j?.etiqueta.classList.add("fuera"); animar(j, "ko"); if (p) p.y = 0; if (j?.figura) j.figura.obj.position.y = 0; tv.impacto(j, 1, 0.15); tv.pop(j, "¡PUM!", "#e8343a"); }
     } else if (ev.tipo === "puntos") {
       bajada = { t: ahora(), alturas: new Map([...puestos].map(([id, p]) => [id, p.y])) };
       tabla(ev.tabla); letrero(ev.ronda < 3 ? "¡Siguiente caída!" : "Resultados");
     } else if (ev.tipo === "fin") {
-      tv.fase = "fin"; tabla(ev.ranking, true);
+      tv.fase = "fin"; tabla(ev.ranking, true); tv.celebrar(ev.ranking, { tras: 1.1 });
       const ganadores = ev.ranking.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!");
       // Primero llegan al piso, luego celebran: no pisa el clip de aterrizaje.
@@ -268,6 +285,7 @@ setInterval(() => {
     eventos(avanzar(partida, t));
   }
 }, 20);
-escena.alCuadro(dt => { tv.jugadores.forEach(j => j.figura?.update(dt)); dibujar(ahora()); });
+escena.alCuadro(dt => { tv.jugadores.forEach(j => j.figura?.update(dt)); dibujar(ahora(), dt); });
+escena.alFinal(placas);
 acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__paracaidas = { tv, escena, franja, puestos, encuadrarGrupo, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

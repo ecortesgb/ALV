@@ -2,11 +2,14 @@
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, posicion, ranking, recibir } from "/src/personajes/minijuegos/altoTotal.ts";
 import { reaccionLuz } from "/src/personajes/minijuegos/rivales.ts";
+import { separarPlacas, seguir } from "/src/personajes/minijuegos/camara.ts";
 import { aTV, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const escena = EscenaMJ.crear($("lienzo"), { fov: 3 });
-const INICIO = -13, META = 13;
+const escena = EscenaMJ.crear($("lienzo"), { fov: 38 });
+// La carrera va hacia +x: la ciudad queda al fondo, detrás del vigilante.
+EscenaMJ.ciudad(escena.scene, { hacia: 0, abre: 1.5, lejos: 44 });
+const INICIO = -13, META = 13, ALTO_VIGILANTE = 6;
 let partida = null, pid = "", cuenta = 0, participantes = [], vigilante = null, cargaVigilante = 0;
 let fondoPista = 10, pista = null;
 const anchoCarril = 2.2;
@@ -64,15 +67,14 @@ async function ponerVigilante() {
     if (token !== cargaVigilante) { f.quitar(); return; }
     vigilante = f;
     // El vigilante conserva una talla legible aunque el catálogo entregue una minifig.
-    f.obj.scale.multiplyScalar(5 / f.alto());
-    escena.scene.add(f.obj); orientar(); camara(); botonEmpezar();
+    f.obj.scale.multiplyScalar(ALTO_VIGILANTE / f.alto());
+    escena.scene.add(f.obj); orientar(); vigilante.obj.rotation.y = Math.PI / 2; camara(); botonEmpezar();
   } catch (e) { console.error("No cargó el vigilante", e); $("sub").textContent = "No cargó el vigilante. Reintenta entrando al lobby."; }
 }
 function orientar() {
   if (!vigilante) return;
   // Frente local +z: verde mira a la derecha; rojo hacia los corredores a la izquierda.
-  vigilante.obj.position.set(META + 2, 0, 0);
-  vigilante.obj.rotation.y = partida?.color === "rojo" ? -Math.PI / 2 : Math.PI / 2;
+  vigilante.obj.position.set(META + 3.2, 0, 0); // el giro lo hace girarVigilante, cuadro por cuadro
   animar(vigilante, "reposo");
 }
 function caja(x, y, z, ancho, alto, fondo, color) {
@@ -85,14 +87,17 @@ function dibujarPista() {
     pista.traverse(o => { o.geometry?.dispose(); if (o.material) o.material.dispose(); });
   }
   pista = new THREE.Group(); const n = Math.max(1, fila().length);
-  pista.add(caja(1, -0.22, 0, 32, 0.4, fondoPista + 2, "#343a66"));
+  // Azotea de ladrillo, carriles y barda; el piso sigue detrás de la cámara para que nunca se vea el corte.
+  const azotea = EscenaMJ.losas(76, Math.ceil((fondoPista + 12) / 2) * 2, "#3b4170", "#343a66"); azotea.position.set(-14, -0.03, 0); pista.add(azotea);
   for (let i = 0; i < n; i++) {
     const z = (i - (n - 1) / 2) * anchoCarril;
-    pista.add(caja(0, 0, z, 29, 0.04, anchoCarril - 0.25, i % 2 ? "#394b79" : "#445c86"));
-    pista.add(caja(INICIO, 0.04, z, 0.18, 0.04, anchoCarril - 0.25, "#ffffff"));
-    for (let k = 0; k < 6; k++) pista.add(caja(META + (k % 2) * 0.28, 0.05, z + (k - 2.5) * (anchoCarril - 0.25) / 6,
-      0.28, 0.06, (anchoCarril - 0.25) / 6, k % 2 ? "#ffffff" : "#0a1030"));
+    pista.add(caja(-3, 0, z, 37, 0.05, anchoCarril - 0.2, i % 2 ? "#4a63a8" : "#5a78c0"));
+    pista.add(caja(INICIO, 0.04, z, 0.24, 0.05, anchoCarril - 0.2, "#ffffff"));
+    for (let x = INICIO + 3.7; x < META - 1; x += 3.71) pista.add(caja(x, 0.03, z, 0.1, 0.05, anchoCarril * 0.4, "#8ea6e6"));
+    for (let k = 0; k < 6; k++) for (let q = 0; q < 3; q++) pista.add(caja(META + q * 0.4, 0.05, z + (k - 2.5) * (anchoCarril - 0.2) / 6,
+      0.4, 0.06, (anchoCarril - 0.2) / 6, (k + q) % 2 ? "#ffffff" : "#0a1030"));
   }
+  for (const lado of [-1, 1]) for (let x = -34; x < 18; x += 3) pista.add(caja(x, 0.35, lado * (fondoPista / 2 + 0.8), 2.9, 0.7, 0.5, Math.round(x / 3) % 2 ? "#ffcf2e" : "#e8343a"));
   escena.scene.add(pista);
 }
 function acomodar() {
@@ -107,79 +112,52 @@ function acomodar() {
     if (!j.etiqueta.querySelector(".distancia")) {
       const d = document.createElement("div"); d.className = "distancia"; j.etiqueta.appendChild(d);
     }
-    j.ultimoAvance = 0;
+    j.ultimoAvance = 0; j.podio = null;
   });
   dibujarPista(); orientar(); camara();
 }
 const v3 = new THREE.Vector3();
 function franja() { return Math.round(Math.min(200, innerHeight * 0.28)); }
-function camara() {
-  const c = escena.camera, W = innerWidth, H = innerHeight, angulo = 35 * Math.PI / 180;
-  const puntos = [], cajaFigura = new THREE.Box3();
-  const esquina = (x, y, z) => puntos.push(new THREE.Vector3(x, y, z));
-  // Medir cada talla en ambos extremos de su recorrido, incluyendo su volumen.
-  fila().forEach(j => {
-    const o = j.figura?.obj;
-    if (!o) return;
-    o.updateMatrixWorld(true); cajaFigura.setFromObject(o);
-    for (const x of [INICIO, META]) for (const dx of [cajaFigura.min.x - o.position.x, cajaFigura.max.x - o.position.x])
-      for (const y of [Math.min(0, cajaFigura.min.y), cajaFigura.max.y + 0.25])
-        for (const z of [cajaFigura.min.z, cajaFigura.max.z]) esquina(x + dx, y, z);
-  });
-  for (const x of [INICIO - 0.5, META + 0.5]) for (const z of [-fondoPista / 2, fondoPista / 2]) esquina(x, 0, z);
-  if (vigilante) {
-    vigilante.obj.updateMatrixWorld(true); cajaFigura.setFromObject(vigilante.obj);
-    // Incluir ambos giros sin cambiar el encuadre al ponerse en rojo.
-    const rx = Math.max(Math.abs(cajaFigura.min.x - META - 2), Math.abs(cajaFigura.max.x - META - 2));
-    const rz = Math.max(Math.abs(cajaFigura.min.z), Math.abs(cajaFigura.max.z));
-    for (const x of [META + 2 - rx, META + 2 + rx]) for (const y of [0, cajaFigura.max.y + 0.25])
-      for (const z of [-rz, rz]) esquina(x, y, z);
-  }
-  // Abajo deja libres «Salir» y «Pausa» (658–698 px a 720): la placa del carril de enfrente (38 px, centrada en su pie)
-  // se metía detrás de ellos con 8 carriles (ALV Tablero, 18 dic 2026).
-  const izquierda = anchoPlaca() + 16, derecha = W - 12, arriba = franja() + 12, abajo = H - 82 - libreAbajo();
-  function medir(d) {
-    c.clearViewOffset();
-    c.position.set(0, Math.sin(angulo) * d, Math.cos(angulo) * d);
-    c.lookAt(0, 0, 0); c.updateMatrixWorld(true);
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    puntos.forEach(p => {
-      v3.copy(p).project(c);
-      const x = (v3.x + 1) * W / 2, y = (1 - v3.y) * H / 2;
-      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-    });
-    return { x0, x1, y0, y1 };
-  }
-  // FOV estrecho: vista lateral casi paralela, sin encoger los carriles del fondo.
-  // Búsqueda binaria de la menor distancia que cabe en el espacio de juego.
-  let cerca = 20, lejos = 2000;
-  for (let i = 0; i < 36; i++) {
-    const d = (cerca + lejos) / 2, b = medir(d);
-    if (b.x1 - b.x0 <= derecha - izquierda && b.y1 - b.y0 <= abajo - arriba) lejos = d; else cerca = d;
-  }
-  const b = medir(lejos);
-  c.setViewOffset(W, H, (b.x0 + b.x1 - izquierda - derecha) / 2, (b.y0 + b.y1 - arriba - abajo) / 2, W, H);
-  c.far = Math.max(300, lejos + fondoPista + 120); c.updateProjectionMatrix();
-  escena.scene.fog.near = lejos + fondoPista; escena.scene.fog.far = lejos + fondoPista + 120;
-  placas();
+/**
+ * Cámara a la espalda de los corredores, con el vigilante de frente al fondo: se le ve voltear, que es la señal del juego.
+ * Sigue al más atrasado, así nadie sale de cuadro. Se calcula para que sus pies queden arriba de los botones y el
+ * horizonte justo debajo de la franja de avisos.
+ */
+let atras = INICIO;
+function camara(dt = 0) {
+  const c = escena.camera, W = innerWidth, H = innerHeight, lista = fila().filter(j => j.figura && !j.desconectado);
+  const tanV = Math.tan(c.fov * Math.PI / 360), tanH = tanV * W / H, medio = H / 2;
+  const meta = tv.fase === "fin" ? META - 7 : Math.min(META - 13, ...lista.map(j => j.figura.obj.position.x));
+  atras = dt ? seguir(atras, meta, dt, 1.8) : meta;
+  const horizonte = franja() + 66, pies = H - 84 - libreAbajo();
+  const cae = Math.atan((medio - horizonte) / medio * tanV), hasta = cae + Math.atan((pies - medio) / medio * tanV), t = Math.tan(hasta);
+  const alto = Math.max(2.7, ...lista.map(j => j.alto || j.figura.alto()));
+  const x = Math.max((fondoPista + 1.4) / 2 / tanH, Math.min(17, (alto + 0.7) / t));
+  c.position.set(atras - x, x * t, 0); c.lookAt(atras - x + 10, x * t - Math.tan(cae) * 10, 0);
+  escena.alcance = x + 5;
+  c.updateMatrixWorld(true);
 }
-function anchoPlaca() { return Math.max(88, Math.min(126, innerWidth * 0.08)); }
+/** Voltea en dos décimas: de espaldas en verde, de frente en rojo. */
+function girarVigilante(dt) {
+  if (!vigilante) return;
+  const meta = partida?.color === "rojo" && tv.fase !== "lobby" ? -Math.PI / 2 : Math.PI / 2;
+  vigilante.obj.rotation.y = seguir(vigilante.obj.rotation.y, meta, dt, 16);
+}
 function placas() {
+  const cajas = [], de = [], tope = franja() + 42;
   fila().forEach(j => {
-    if (!j.figura) { j.etiqueta.style.display = "none"; return; }
-    // El pie del carril es fijo: las placas no siguen la cabeza ni el avance.
-    v3.set(INICIO, 0, j.z).project(escena.camera);
-    j.etiqueta.style.display = "";
-    j.etiqueta.style.left = "8px";
-    j.etiqueta.style.top = (1 - v3.y) * innerHeight / 2 + "px";
-    j.etiqueta.style.width = anchoPlaca() + "px";
-    if (j.aro) {
-      j.aro.position.x = j.figura.obj.position.x; j.aro.position.z = j.z;
-      j.aro.scale.setScalar(Math.min(1, (j.figura.ancho() || 1) * 0.75));
-    }
+    const ver = !!j.figura; j.etiqueta.style.display = ver ? "" : "none"; if (!ver) return;
+    const o = j.figura.obj.position;
+    v3.set(o.x, o.y + (j.alto || (j.alto = j.figura.alto())) + 0.25, o.z).project(escena.camera);
+    const w = j.etiqueta.offsetWidth || 90, lado = Math.min(innerWidth / 2, w / 2 + 6);
+    const x = Math.max(lado, Math.min(innerWidth - lado, (v3.x + 1) / 2 * innerWidth));
+    j.etiqueta.style.left = x + "px";
+    cajas.push({ x, y: Math.max(tope, (1 - v3.y) / 2 * innerHeight), w, h: j.etiqueta.offsetHeight || 38 }); de.push(j);
+    if (j.aro) { j.aro.position.x = o.x; j.aro.position.z = o.z; j.aro.scale.setScalar(Math.min(1, (j.figura.ancho() || 1) * 0.75)); }
   });
+  separarPlacas(cajas).forEach((y, i) => { de[i].etiqueta.style.top = Math.max(tope, y) + "px"; });
 }
-addEventListener("resize", camara);
+addEventListener("resize", () => camara());
 function botonEmpezar() {
   if (tv.fase !== "lobby") return;
   $("empezar").disabled = !listos();
@@ -203,7 +181,7 @@ function aLobby() {
   ["podio", "marcador"].forEach(id => $(id).classList.add("oculto"));
   ["sala", "empezar"].forEach(id => $(id).classList.remove("oculto"));
   fila().forEach(j => { j.etiqueta.classList.remove("ko"); animar(j.figura, "reposo"); });
-  $("luz").className = "luz"; letrero("Entra desde tu celular");
+  $("luz").className = "luz"; document.body.classList.remove("alto-rojo"); letrero("Entra desde tu celular");
   $("sub").textContent = "Mantén ¡CORRE! en VERDE. Suelta en ROJO.";
   acomodar(); ponerVigilante(); botonEmpezar();
 }
@@ -213,12 +191,23 @@ function eventos(evs) {
       $("luz").className = `luz ${ev.color}`;
       $("centro").style.color = ev.color === "verde" ? "#8cf09a" : "#ff4854";
       letrero(ev.color.toUpperCase()); orientar();
+      document.body.classList.toggle("alto-rojo", ev.color === "rojo"); if (ev.color === "rojo") tv.sacudir(0.35);
       bots.forEach((b, id) => { b.proximo = ahora() + reaccionLuz(tv.jugadores.get(id).rival, ev.color); });
     } else if (ev.tipo === "atrapado") {
-      const j = tv.jugadores.get(ev.id); if (j) { animar(j.figura, "ko"); j.etiqueta.classList.add("ko"); }
+      const j = tv.jugadores.get(ev.id);
+      if (j) {
+        // La mirada del vigilante lo alcanza donde iba; las reglas ya lo mandaron al inicio.
+        const o = j.figura?.obj.position;
+        if (o && vigilante) {
+          tv.fx.rayo({ x: META + 2.6, y: ALTO_VIGILANTE * 0.86, z: 0 }, { x: o.x, y: 1.5, z: o.z }, { dura: 0.45 });
+          tv.impacto(j, 0.8); tv.pop(j, "¡Te vio!", "#ff4854");
+        }
+        animar(j.figura, "ko"); j.etiqueta.classList.add("ko");
+      }
       const b = bots.get(ev.id); if (b) b.proximo = partida.jugadores.find(x => x.id === ev.id).koHasta + 80;
     } else if (ev.tipo === "fin") {
-      tv.fase = "fin"; const p = $("podio"); p.replaceChildren();
+      tv.fase = "fin"; document.body.classList.remove("alto-rojo"); podioEnMeta(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.3 });
+      const p = $("podio"); p.replaceChildren();
       ev.ranking.forEach(l => {
         const j = tv.jugadores.get(l.id); if (!j) return;
         const d = document.createElement("div"); d.textContent = `${l.lugar}° ${j.nombre} · ${l.distancia.toFixed(2)} s`;
@@ -233,6 +222,13 @@ function eventos(evs) {
     tv.canal.enviar("evento", { ...ev, pid });
   }
   if (evs.length) tv.difundir();
+}
+/** Al terminar todos se juntan delante de la meta, mirando a la cámara, el primero al centro. */
+function podioEnMeta(orden) {
+  const f = [];
+  orden.map(l => tv.jugadores.get(l.id)).filter(j => j && j.figura).forEach((j, i) => (i % 2 ? f.push(j) : f.unshift(j)));
+  const anchos = f.map(j => Math.max(1.8, j.figura.ancho() * 0.9) + 0.4); let z = -anchos.reduce((a, b) => a + b, 0) / 2;
+  f.forEach((j, i) => { j.podio = { x: META - 3, z: z + anchos[i] / 2 }; z += anchos[i]; });
 }
 function moverBots(t) {
   for (const [id, b] of bots) {
@@ -269,7 +265,13 @@ escena.alCuadro(dt => {
     if (!j.figura) return;
     if (partida) {
       const regla = partida.jugadores.find(x => x.id === j.id), p = posicion(partida, j.id, t);
-      j.figura.obj.position.x = INICIO + (META - INICIO) * p / 7;
+      const o = j.figura.obj, x = INICIO + (META - INICIO) * p / 7;
+      if (tv.fase === "fin" && j.podio) { o.position.set(j.podio.x, 0, j.podio.z); o.rotation.y = -Math.PI / 2; }
+      else {
+        // Al que atraparon regresa rápido por su carril: antes desaparecía de un punto y salía en el otro.
+        o.position.x = x < o.position.x - 0.3 ? Math.max(x, o.position.x - dt * 45) : x;
+        if (p > j.ultimoAvance && t - (j.huella || 0) > 230) { j.huella = t; tv.fx.levantar(o.position.x - 0.4, 0, j.z, { n: 2, tam: 0.34, ancho: 0.5 }); }
+      }
       const ko = t < regla.koHasta;
       j.etiqueta.classList.toggle("ko", ko);
       j.etiqueta.querySelector(".distancia").textContent = ko ? "¡KO! · Al inicio" : bloqueado(regla, t) ? "Suelta y vuelve a correr" : `${p.toFixed(2)} / 7 s`;
@@ -278,8 +280,9 @@ escena.alCuadro(dt => {
     } else j.etiqueta.querySelector(".distancia").textContent = "0.00 / 7 s";
     j.figura.update(dt);
   });
-  vigilante?.update(dt); placas();
+  vigilante?.update(dt); girarVigilante(dt); camara(dt);
 });
+escena.alFinal(placas);
 tv.ponerRivales().then(ponerVigilante);
 acomodar(); botonEmpezar();
 window.__altoTotal = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

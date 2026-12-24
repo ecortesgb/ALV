@@ -7,11 +7,12 @@ import { aTV, crearEncuadreFranjas, crearTV, cuando, lucirPoder, ahoraJuego as a
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 32 });
-const { franja, encuadrar } = crearEncuadreFranjas(escena);
+const { franja, encuadrar } = crearEncuadreFranjas(escena, () => tv && tv.enPartida());
 EscenaMJ.pista(escena.scene, 40);
 let partida = null, pid = "", numPartida = 0, cuenta = 0, participantes = [];
-let anchoFila = 14, altoFila = 2.7;
-const tv = crearTV({
+let anchoFila = 14, altoFila = 2.7, altoFinal = 0, tension = 0;
+var tv; // var: la franja pregunta por la fase desde antes de que exista
+tv = crearTV({
   juego: "desenfunda", escena, topeEtiquetas: () => franja() + 62,
   alUnirse: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
   alSalir: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
@@ -69,8 +70,10 @@ function acomodar() {
   altoFila = Math.max(2.7, ...lista.map(j => j.figura ? j.figura.alto() : 2.7));
   camara(); puntos();
 }
+const base = new THREE.Vector3(), haciaDonde = new THREE.Vector3();
 function camara() {
-  encuadrar(anchoFila, altoFila);
+  encuadrar(anchoFila, altoFila + altoFinal);
+  base.copy(escena.camera.position);
   document.documentElement.style.setProperty("--franja-tv", franja() + "px");
 }
 addEventListener("resize", camara);
@@ -97,7 +100,7 @@ function iniciar() {
   puntos();
   ["empezar", "podio", "sala"].forEach(id => $(id).classList.add("oculto"));
   $("marcador").classList.remove("oculto"); $("ronda").textContent = "1";
-  cuenta = ahora() + 3000; tv.fase = "cuenta";
+  cuenta = ahora() + 3000; tv.fase = "cuenta"; altoFinal = 0; camara();
 }
 function aLobby() {
   partida = null; pid = ""; participantes = [];
@@ -105,7 +108,7 @@ function aLobby() {
   fila().forEach(j => { j.fuera = false; j.etiqueta.classList.remove("fuera"); j.figura?.anim("reposo"); });
   ["podio", "marcador", "centro"].forEach(id => $(id).classList.add("oculto"));
   ["empezar", "sala"].forEach(id => $(id).classList.remove("oculto"));
-  tv.fase = "lobby"; acomodar(); botonEmpezar();
+  tv.fase = "lobby"; altoFinal = 0; acomodar(); botonEmpezar();
 }
 function eventos(evs) {
   for (const ev of evs) {
@@ -115,13 +118,15 @@ function eventos(evs) {
       $("ronda").textContent = ev.ronda;
       fila().forEach(j => { j.fuera = false; j.etiqueta.classList.toggle("fuera", j.desconectado); j.figura?.anim("nervios"); });
       letrero("Quietos…", true);
-    } else if (ev.tipo === "amago") { letrero(ev.texto); amagoBots(); }
-    else if (ev.tipo === "ya") { letrero("¡YA!", false, true); bots(); }
+      tension = ahora();
+    } else if (ev.tipo === "amago") { letrero(ev.texto); tv.sacudir(0.22); amagoBots(); }
+    else if (ev.tipo === "ya") { letrero("¡YA!", false, true); tension = 0; tv.sacudir(0.5); fila().forEach(j => { if (!j.fuera) tv.polvo(j, { n: 5, tam: 0.4 }); }); bots(); }
     else if (ev.tipo === "adelantado") {
       const j = tv.jugadores.get(ev.id);
       if (j) {
         j.fuera = true; j.etiqueta.classList.add("fuera");
         j.figura?.anim("herido", { mezcla: 0.05, luego: () => j.figura.anim("reposo") });
+        tv.fx.romper(j.x, 2, 0.4, { n: 10, colores: [j.color.base, "#ffffff"], fuerza: 0.6 }); tv.sacudir(0.3);
         tv.pop(j, "¡Adelantado!", "#e8343a");
       }
     } else if (ev.tipo === "gana") {
@@ -131,12 +136,18 @@ function eventos(evs) {
         if (j?.figura) lucirPoder(j, escena).then(d => { if (!d) j.figura.anim(j.figura.tiene("especial") ? "especial" : "golpe", { mezcla: 0.05 }); });
         tv.pop(j, `+1 · ${Math.round(ev.reaccionMs)} ms`, "#8cf09a");
       });
+      // Los que perdieron el duelo reciben el tiro; la cámara va con el más rápido.
+      fila().filter(j => !ev.ids.includes(j.id) && !j.fuera && !j.desconectado).forEach(j => {
+        tv.fx.despues(0.25, () => { if (tv.fase === "fin") return; j.figura?.anim("herido", { mezcla: 0.05, luego: () => j.figura.anim("reposo") }); tv.fx.romper(j.x, 1.6, 0.4, { n: 9, colores: [j.color.base, "#ffffff"], fuerza: 0.55 }); });
+      });
+      tv.sacudir(0.45);
+      if (ev.ids.length === 1) tv.mirar(tv.jugadores.get(ev.ids[0]), { entra: 0.18, dura: 0.85, sale: 0.4, rodeo: -0.2, aire: 1.2 });
       const nombres = ev.ids.map(id => tv.jugadores.get(id)?.nombre || "Jugador");
       letrero(nombres.length === 1 ? `¡${nombres[0]}!` : "¡Ronda compartida!", true);
       puntos();
     } else if (ev.tipo === "sinGanador") letrero("Nadie disparó a tiempo", true);
     else if (ev.tipo === "fin") {
-      tv.fase = "fin";
+      tv.fase = "fin"; tension = 0; altoFinal = 1.7; camara(); tv.celebrar(ev.ranking);
       $("marcador").classList.add("oculto");
       const p = $("podio"); p.replaceChildren();
       ev.ranking.forEach(l => {
@@ -176,7 +187,10 @@ setInterval(() => {
 }, 20);
 escena.alCuadro(dt => {
   tv.jugadores.forEach(j => j.figura?.update(dt));
-  tv.etiquetas();
+  // Suspenso: mientras no sale el ¡YA! la cámara se va cerrando poco a poco; al salir, se suelta de golpe.
+  const u = tension && partida?.fase === "ronda" ? Math.min(1, (ahora() - tension) / 4200) : 0, c = escena.camera;
+  c.position.copy(base); if (u) c.position.addScaledVector(c.getWorldDirection(haciaDonde), base.z * 0.09 * u);
 });
+escena.alFinal(() => tv.etiquetas());
 acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__desenfunda = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

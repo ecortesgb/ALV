@@ -7,12 +7,13 @@ import { aTV, crearEncuadreFranjas, crearTV, cuando, ahoraJuego as ahora, aJuego
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 32 });
-const { franja, encuadrar } = crearEncuadreFranjas(escena);
+const { franja, encuadrar } = crearEncuadreFranjas(escena, () => tv && tv.enPartida());
 EscenaMJ.pista(escena.scene, 40);
 let partida = null, pid = "", numPartida = 0, cuenta = 0, participantes = [];
-let anchoFila = 14, altoFila = 2.7;
+let anchoFila = 14, altoFila = 2.7, altoFinal = 0;
 const puestos = new Map();
-const tv = crearTV({
+var tv; // var: la franja pregunta por la fase desde antes de que exista
+tv = crearTV({
   juego: "martillazo", escena, topeEtiquetas: () => franja() + 62,
   alUnirse: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
   alSalir: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
@@ -72,7 +73,7 @@ function acomodar() {
   camara(); puntos();
 }
 function camara() {
-  encuadrar(anchoFila, altoFila);
+  encuadrar(anchoFila, altoFila + altoFinal);
   document.documentElement.style.setProperty("--franja-tv", franja() + "px");
 }
 addEventListener("resize", camara);
@@ -105,7 +106,7 @@ function iniciar() {
   puntos();
   ["empezar", "podio", "sala"].forEach(id => $(id).classList.add("oculto"));
   $("marcador").classList.remove("oculto"); $("intento").textContent = "1";
-  cuenta = ahora() + 3000; tv.fase = "cuenta";
+  cuenta = ahora() + 3000; tv.fase = "cuenta"; altoFinal = 0; camara();
 }
 function aLobby() {
   limpiarPuestos(); partida = null; pid = ""; participantes = [];
@@ -113,7 +114,19 @@ function aLobby() {
   fila().forEach(j => { j.etiqueta.classList.remove("fuera"); j.figura?.anim("reposo"); });
   ["podio", "marcador", "centro"].forEach(id => $(id).classList.add("oculto"));
   ["empezar", "sala"].forEach(id => $(id).classList.remove("oculto"));
-  tv.fase = "lobby"; acomodar(); botonEmpezar();
+  tv.fase = "lobby"; altoFinal = 0; acomodar(); botonEmpezar();
+}
+/** El mazo cae 150 ms después del toque: ahí revientan los ladrillos, más mientras mejor fue el golpe. */
+function golpeDe(j, ev) {
+  if (!j) return;
+  tv.fx.despues(0.15, () => {
+    if (tv.fase !== "juego") return;
+    const f = ev.puntos / 100;
+    tv.fx.romper(j.x, 0.6, 1.3, { n: ev.resultado === "rompe" ? 26 : ev.resultado === "agrieta" ? 10 : 3, colores: [j.color.base, "#ffcf6a", "#d6a764"], fuerza: 0.5 + f * 0.8 });
+    tv.fx.levantar(j.x, 0, 1.3, { n: 8, ancho: 0.7 + f }); tv.fx.onda(j.x, 0, 1.2, { color: ev.perfecto ? "#8cf09a" : "#ffffff", radio: 1 + f * 2.2 });
+    tv.sacudir(0.12 + f * f * 0.5);
+    if (ev.perfecto) tv.fx.confeti(j.x, 1, 1, { ancho: 1.2, tandas: 1 });
+  });
 }
 function eventos(evs) {
   for (const ev of evs) {
@@ -128,12 +141,13 @@ function eventos(evs) {
     else if (ev.tipo === "puntaje") {
       const j = tv.jugadores.get(ev.id), p = puestos.get(ev.id);
       if (p) { p.resultado = ev.resultado; p.t = ahora(); }
+      golpeDe(j, ev);
       tv.pop(j, `${ev.puntos}${ev.perfecto ? " · ¡PERFECTO!" : ""}`, ev.perfecto ? "#8cf09a" : "#ffcf2e");
       puntos();
     } else if (ev.tipo === "sinToque") {
       tv.pop(tv.jugadores.get(ev.id), "Sin toque · 0", "#c9d2ff");
     } else if (ev.tipo === "fin") {
-      tv.fase = "fin";
+      tv.fase = "fin"; limpiarPuestos(); altoFinal = 1.7; camara(); tv.celebrar(ev.ranking, { tras: 0.2 });
       $("marcador").classList.add("oculto");
       const p = $("podio"); p.replaceChildren();
       ev.ranking.forEach(l => {
@@ -154,9 +168,10 @@ function eventos(evs) {
 
 // Bloques y martillos de formas simples. Cada intento estrena bloque; se reutilizan las geometrías.
 const material = color => new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: 0.65 });
+const tacoGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.1, 12);
 const piedra = material("#d6a764"), metal = material("#abb8d1"), madera = material("#714729");
 const trozo = new THREE.BoxGeometry(0.57, 0.38, 0.7);
-const mango = new THREE.BoxGeometry(0.08, 0.65, 0.08), cabeza = new THREE.BoxGeometry(0.5, 0.25, 0.25);
+const mango = new THREE.BoxGeometry(0.13, 0.95, 0.13), cabeza = new THREE.BoxGeometry(0.85, 0.42, 0.46);
 const grieta = new THREE.BufferGeometry().setFromPoints([
   new THREE.Vector3(0.1, 0.8, 0.36), new THREE.Vector3(-0.12, 0.58, 0.36),
   new THREE.Vector3(0.12, 0.4, 0.36), new THREE.Vector3(-0.08, 0.02, 0.36),
@@ -177,13 +192,14 @@ function crearPuesto(j) {
   for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) {
     const m = new THREE.Mesh(trozo, piedra); m.position.set((x - 0.5) * 0.58, 0.21 + y * 0.39, 0);
     m.castShadow = true; m.receiveShadow = true; bloque.add(m); piezas.push(m);
+    if (y) for (const dz of [-0.17, 0.17]) { const t = new THREE.Mesh(tacoGeo, piedra); t.position.set(0, 0.24, dz); m.add(t); } // tacos arriba: es un ladrillo
   }
   const crack = new THREE.Line(grieta, tintaGrieta); crack.visible = false; bloque.add(crack);
   bloque.position.set(j.x, 0, 1.2);
   const martillo = new THREE.Group();
-  const palo = new THREE.Mesh(mango, madera); palo.position.y = -0.32;
-  const mazo = new THREE.Mesh(cabeza, metal); mazo.position.y = -0.67;
-  martillo.add(palo, mazo); martillo.position.set(j.x + 0.25, 1.5, 1.2); martillo.rotation.z = -1.1;
+  const palo = new THREE.Mesh(mango, madera); palo.position.y = -0.42;
+  const mazo = new THREE.Mesh(cabeza, metal); mazo.position.y = -0.95;
+  martillo.add(palo, mazo); martillo.position.set(j.x + 0.25, 2.1, 1.25); martillo.rotation.z = -1.1;
   escena.scene.add(bloque, martillo);
   puestos.set(j.id, { barra, aguja: barra.querySelector(".aguja"), bloque, piezas, crack, martillo, resultado: null, t: 0 });
 }
@@ -234,13 +250,18 @@ setInterval(() => {
   if (partida && tv.fase === "juego") {
     const fase = partida.fase, juicio = partida.juicio;
     eventos(avanzar(partida, t));
-    if (partida.fase === "pausa" && fase === "intento") letrero("¡Siguiente bloque!", true);
+    if (partida.fase === "pausa" && fase === "intento") {
+      letrero("¡Siguiente bloque!", true);
+      // Entre bloques, un vistazo a quien va ganando.
+      const orden = ranking(partida), j = tv.jugadores.get(orden[0].id);
+      if (orden[0].puntos > 0 && orden[1]?.puntos !== orden[0].puntos) { letrero(`${j?.nombre || "Jugador"} va ganando`, true); tv.mirar(j, { entra: 0.3, dura: 0.6, aire: 1.35, rodeo: 0.15 }); }
+    }
     if (juicio === null && partida.juicio !== null) tv.difundir();
   }
 }, 20);
 escena.alCuadro(dt => {
   tv.jugadores.forEach(j => j.figura?.update(dt));
-  tv.etiquetas(); dibujarPuestos(ahora());
 });
+escena.alFinal(() => { tv.etiquetas(); dibujarPuestos(ahora()); });
 acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__martillazo = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

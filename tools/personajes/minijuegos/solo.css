@@ -52,9 +52,8 @@ body.solo.con-teclas .tactil,body.solo.acabo .tactil,body.solo.acabo .so-ayuda{d
 @media (max-height:480px){.solo .titulo{font-size:24px;top:16px}.so-fin{bottom:8px;padding:10px 14px 14px;width:min(640px,100% - 24px)}.so-fin ol{grid-template-columns:1fr 1fr}.so-fin h2{font-size:28px;margin-bottom:6px}.so-xp{margin:6px 0 8px}.so-b{min-height:46px}.solo .tactil{height:auto;padding-bottom:12px}.solo .tactil .t-zona{height:170px}.solo .tactil button,.solo .tactil .t-a{height:72px;font-size:24px}}
 @media (prefers-reduced-motion:reduce){.so-fin{animation:none}.so-velo{transition:none}}
 .so-gira{display:none}@media (max-width:700px) and (orientation:portrait){.so-velo .so-gira{display:block;color:var(--so-amar)}}
-/* Celular parado: las etiquetas van a dos alturas para no encimarse, y los letreros largos bajan de renglón. */
+/* Celular parado: los letreros largos bajan de renglón. */
 @media (max-width:700px) and (orientation:portrait){
-.solo .etiqueta:nth-child(even) .placa{margin-bottom:30px}
 .solo .centro.chico{white-space:normal;width:92vw;text-align:center;font-size:clamp(30px,9vw,44px);top:24%}
 .solo .marcador{top:74px;right:12px}.solo .titulo{top:84px;left:16px;transform:none;font-size:23px}
 }
@@ -68,4 +67,13 @@ body.solo.con-teclas .tactil,body.solo.acabo .tactil,body.solo.acabo .so-ayuda{d
 @media (max-width:700px) and (orientation:portrait){.solo .franja .titulo{display:none}.solo .franja{padding-top:72px}}
 @media (max-height:480px){.solo .franja-tv{top:46px;height:calc(var(--franja-tv) - 50px)}.solo .franja-tv .marcador{position:fixed;top:14px;right:16px;font-size:19px;padding:10px 14px}
 .solo .franja-tv .centro,.solo .franja-tv .centro.chico{font-size:38px}.solo .franja-tv .centro.ya{font-size:62px}}
-@media (max-height:480px){.solo .franja .titulo{display:none}.solo .etiqueta:nth-child(even) .placa{margin-bottom:26px}}
+@media (max-height:480px){.solo .franja .titulo{display:none}}
+/* Pantalla ancha: la tarjeta va a la derecha y el ganador se ve a la izquierda. */
+@keyframes so-entra{from{opacity:0;translate:60px 50%}}
+@media (min-aspect-ratio:1/1){.so-fin{left:auto;right:max(18px,env(safe-area-inset-right));bottom:50%;translate:0 50%;width:min(430px,46vw);animation-name:so-entra}
+body.solo:not([data-fase="lobby"]) .franja-tv{top:68px;height:calc(var(--franja-tv) - 76px)}}
+@media (min-aspect-ratio:1/1) and (max-height:480px){body.solo:not([data-fase="lobby"]) .franja-tv{top:46px;height:calc(var(--franja-tv) - 50px)}.so-fila{gap:8px;flex-wrap:nowrap}.so-fin .so-b{padding:0 12px;font-size:19px}}
+/* Final en vertical: el marcador ya no dice nada útil y su lugar es para el letrero; así queda libre la cara del ganador. */
+.solo[data-fase="fin"] .marcador{display:none}
+@media (max-aspect-ratio:1/1){
+.solo[data-fase="fin"] .centro.chico,.solo[data-fase="fin"] .franja-tv .centro.chico{position:fixed;left:50%;top:138px;transform:translate(-50%,-50%);width:92vw;font-size:clamp(22px,7vw,32px)}}

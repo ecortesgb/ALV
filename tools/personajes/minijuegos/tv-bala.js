@@ -65,13 +65,17 @@ function acomodar() {
   camara(extremos[1] - extremos[0] + 2, alto);
 }
 /** De frente (D4). Cabe a lo ancho la pista con sus avisos y a lo alto el más alto, con espacio arriba para nombres. */
+let altoFila = 2.7;
 function camara(ancho, alto) {
+  altoFila = alto;
   const c = escena.camera;
   const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * c.aspect;
   const d = Math.max(14, (ancho / 2) / tanH, (alto * 1.9) / (2 * tanV));
-  c.position.set(0, 4.2, d); c.lookAt(0, alto * 0.62, 0);
+  // Cámara baja: la bala pasa a la altura de los ojos. Con muchos en la fila hay que alejarse; entonces se mira más arriba
+  // para que los pies queden a tres cuartos de la pantalla y no sobre media pantalla de pared.
+  c.position.set(0, 3.4, d); c.lookAt(0, Math.max(alto * 0.62, d * tanV * 0.5), 0);
 }
-addEventListener("resize", () => { if (tv.fase === "lobby") acomodar(); else camara(extremos[1] - extremos[0] + 2, 2.7); });
+addEventListener("resize", () => { if (tv.fase === "lobby") acomodar(); else camara(extremos[1] - extremos[0] + 2, altoFila); });
 
 function botonEmpezar() {
   const b = $("empezar");
@@ -94,7 +98,7 @@ function iniciar() {
   partida = crearPartida(lista.map(j => ({ id: j.id, x: j.x })), {}, Date.now());
   pid = "p" + (++numPartida) + "-" + Math.floor(Math.random() * 1e6).toString(36);
   saltosVista.clear();
-  lista.forEach(j => { j.fuera = false; j.etiqueta.classList.remove("fuera"); if (j.figura) j.figura.anim("nervios"); });
+  lista.forEach(j => { j.fuera = false; j.golpeadoEn = 0; j.toco = false; j.cae = 0; j.etiqueta.classList.remove("fuera"); if (j.figura) j.figura.anim("nervios"); });
   $("empezar").classList.add("oculto"); $("podio").classList.add("oculto"); $("sala").classList.add("oculto");
   $("marcador").classList.remove("oculto");
   tv.fase = "cuenta";
@@ -105,7 +109,7 @@ function aLobby() {
   partida = null; pid = ""; participantes = [];
   balas.forEach(b => escena.scene.remove(b)); balas.clear();
   tv.limpiarDesconectados();
-  fila().forEach(j => { j.fuera = false; j.etiqueta.classList.remove("fuera"); if (j.figura) j.figura.anim("reposo"); });
+  fila().forEach(j => { j.fuera = false; j.golpeadoEn = 0; j.etiqueta.classList.remove("fuera"); if (j.figura) j.figura.anim("reposo"); });
   $("podio").classList.add("oculto"); $("empezar").classList.remove("oculto"); $("sala").classList.remove("oculto");
   $("marcador").classList.add("oculto"); $("centro").classList.add("oculto");
   tv.fase = "lobby"; acomodar(); botonEmpezar();
@@ -116,9 +120,19 @@ function dibujarSalto(j, salto) {
   l.push(salto); if (l.length > 8) l.shift();
   saltosVista.set(j.id, l);
   if (!j.figura) return;
+  tv.polvo(j, { n: 6, tam: 0.42 });
+  j.cae = salto.s + cfg.despegueMs + salto.aire;
   const dura = (cfg.despegueMs + salto.aire + 220) / 1000;
   // Si el toque llegó tarde por la red, el clip arranca ya avanzado para que el salto quede donde debe.
   j.figura.anim("saltar", { dura, desde: Math.max(0, (ahora() - salto.s) / 1000), mezcla: 0.05, luego: () => j.figura.anim(j.fuera ? "eliminado" : "nervios") });
+}
+
+/** ¿A alguien en pie todavía le tiene que llegar una bala de esta ronda? */
+const porLlegar = t => partida.jugadores.some(x => partida.vivos.has(x.id) && partida.balas.some(b => llegada(b, x.x) > t - 60));
+let tAviso = 0;
+function aviso(texto) {
+  const c = $("centro"); c.classList.add("chico"); c.classList.remove("oculto"); c.textContent = texto;
+  clearTimeout(tAviso); tAviso = setTimeout(() => { if (tv.fase === "juego") c.classList.add("oculto"); }, 900);
 }
 
 function alturaSalto(id, t) {
@@ -135,13 +149,18 @@ function eventos(evs) {
     if (ev.tipo === "ronda") {
       $("ronda").textContent = ev.ronda;
       ev.balas.forEach(b => { const m = EscenaMJ.bala(); m.scale.x = b.dir; m.visible = false; escena.scene.add(m); balas.set(b.id, m); });
+      if (ev.balas.length > 1) aviso("¡Doble bala!"); else if (ev.ronda === 5 || ev.ronda === 9) aviso("¡Más rápido!");
       bots(ev.balas, ev.aire);
       tv.canal.enviar("evento", { tipo: "ronda", pid, ronda: ev.ronda, aire: ev.aire, balas: ev.balas.map(b => ({ dir: b.dir, llegadas: partida.jugadores.map(x => [x.id, llegada(b, x.x)]) })) });
     } else if (ev.tipo === "golpe") {
       if (j) {
         j.fuera = true; j.etiqueta.classList.add("fuera");
         if (j.figura) j.figura.anim("herido", { mezcla: 0.05, luego: () => j.figura.anim("eliminado") });
+        j.golpeadoEn = ahora();
+        tv.impacto(j, 0.75);
         tv.pop(j, "¡PUM!", "#e8343a");
+        // «¡Fuera!» de cerca, solo si a nadie más le falta saltar esta ronda.
+        if (!porLlegar(ahora())) tv.mirar(j, { dura: 0.55, rodeo: 0.18 });
       }
       tv.canal.enviar("evento", { tipo: "golpe", pid, id: ev.id });
     } else if (ev.tipo === "salvado") {
@@ -150,6 +169,8 @@ function eventos(evs) {
     } else if (ev.tipo === "fin") {
       tv.fase = "fin";
       const r = ev.ranking;
+      camara(extremos[1] - extremos[0] + 2, altoFila + 1.6);
+      tv.celebrar(r, { tras: 0.5 });
       r.forEach(l => { const x = tv.jugadores.get(l.id); if (x && x.figura && l.lugar === 1) x.figura.anim("festejo", { luego: () => x.figura.anim("festejo") }); });
       const p = $("podio"); p.innerHTML = "";
       r.forEach(l => { const x = tv.jugadores.get(l.id); if (!x) return; const d = document.createElement("div"); d.textContent = `${l.lugar}° ${x.nombre}`; d.style.background = x.color.base; d.style.color = x.color.texto; p.appendChild(d); });
@@ -202,6 +223,8 @@ escena.alCuadro(dt => {
       m.visible = t >= b.t0 && x >= extremos[0] - 1 && x <= extremos[1] + 1;
       m.position.set(x, 0.55, pista.zBala);
       m.userData.estela.material.opacity = 0.35 + Math.random() * 0.3;
+      m.rotation.x = t / 60; // gira sobre su eje
+      if (m.visible && t - (m.userData.humo || 0) > 45) { m.userData.humo = t; tv.fx.levantar(x - b.dir * 1.5, 0.3, pista.zBala, { n: 2, tam: 0.38, ancho: 0.4, color: "#ffd9b0" }); }
       if (t >= b.t0 - cfg.avisoMs && t < b.t0 + 200) { if (b.dir === 1) avisoIzq = true; else avisoDer = true; }
     });
     pista.avisos[0].material.emissive.setHex(avisoIzq && (t % 300 < 170) ? 0xff2a1a : 0x000000);
@@ -211,10 +234,17 @@ escena.alCuadro(dt => {
   tv.jugadores.forEach(j => {
     if (!j.figura) return;
     j.figura.update(dt);
-    j.figura.obj.position.y = partida ? alturaSalto(j.id, t) : 0;
+    if (tv.fase === "fin") return; // la torre pone la altura
+    let y = partida ? alturaSalto(j.id, t) : 0, z = 0;
+    if (partida && j.fuera && j.golpeadoEn) { // sale volando hacia atrás y cae
+      const u = Math.min(1, (t - j.golpeadoEn) / 520); z = -1.7 * (1 - (1 - u) ** 2); y = 5.2 * u * (1 - u);
+      if (u >= 1 && !j.toco) { j.toco = true; tv.polvo(j, { n: 10 }); }
+    }
+    if (j.cae && t >= j.cae) { j.cae = 0; tv.polvo(j, { n: 7, tam: 0.45 }); }
+    j.figura.obj.position.y = y; j.figura.obj.position.z = z;
   });
-  tv.etiquetas();
 });
+escena.alFinal(() => tv.etiquetas());
 
 acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__bala = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };
