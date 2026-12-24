@@ -7,7 +7,7 @@
 .na-marco{display:none;flex:none;width:clamp(110px,20vh,230px);height:clamp(126px,23vh,264px);overflow:hidden;border:4px solid #ffd21a;border-radius:12px;background:#7d1230;box-shadow:0 6px 0 #a87400,0 12px 30px #0009;transform:skewX(-4deg)}
 .con-figura .na-marco{display:block}
 .na-marco canvas{position:static;display:block;width:100%;height:100%}
-.na-globo{position:relative;max-width:clamp(200px,19vw,380px);padding:10px 15px 12px;border-radius:12px;background:#f6f7fb;color:#0d0e1a;box-shadow:0 5px 0 #b9bdd4,0 10px 26px #0008}
+.na-globo{position:relative;max-width:clamp(210px,21vw,420px);padding:10px 15px 12px;border-radius:12px;background:#f6f7fb;color:#0d0e1a;box-shadow:0 5px 0 #b9bdd4,0 10px 26px #0008}
 .abajo .na-globo{max-width:clamp(230px,27vw,460px);margin-bottom:clamp(20px,5vh,60px)}
 .con-figura .na-globo::after{content:"";position:absolute;left:-13px;bottom:22px;border:solid transparent;border-width:9px 15px 9px 0;border-right-color:#f6f7fb}
 .derecha.con-figura .na-globo::after{left:auto;right:-13px;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #f6f7fb}

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase, type Momento, type Usadas } from "./narrador";
+import { deTu, duraVoz, elegirVoz, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase, type Momento, type Usadas } from "./narrador";
 
 const momentos = Object.keys(FRASES) as Momento[];
 describe("frases de Don ALVur", () => {
   it("todas caben en el globo, sin repetidas y sin huecos raros", () => {
     const todas = momentos.flatMap(m => FRASES[m].map(x => x.t));
     expect(new Set(todas).size).toBe(todas.length);
-    for (const t of todas) { expect(t.length, t).toBeLessThanOrEqual(82); expect(t.replace(/\{(nombre|otro)\}/g, "")).not.toMatch(/[{}]/); }
+    for (const t of todas) { expect(t.length, t).toBeLessThanOrEqual(92); expect(t.replace(/\{(nombre|otro)\}/g, "")).not.toMatch(/[{}]/); }
   });
   it("no habla de tomar ni del cuerpo", () => {
     for (const m of momentos) for (const x of FRASES[m]) expect(x.t).not.toMatch(/\b(tom(a|en|ar)|trago|chupa|shot|cerveza|tequila|borrach|gord|flac|fe[oa]\b|nalga|panza)/i);
@@ -15,7 +15,7 @@ describe("frases de Don ALVur", () => {
     for (const m of ["remontada", "punta", "parejos", "trampa", "adelantado", "nadieDispara", "todosCaen", "estrella", "remontada-tu", "punta-tu", "trampa-tu", "adelantado-tu", "estrella-tu"] as Momento[]) for (const x of FRASES[m]) expect(x.t.length, x.t).toBeLessThanOrEqual(56);
   });
   it("no repite hasta que salen todas, y al reiniciar no repite la última", () => {
-    let u: Usadas = {}; const dichas: string[] = [], n = FRASES.gana.filter(x => !x.p).length;
+    let u: Usadas = {}; const dichas: string[] = [], n = FRASES.gana.filter(x => !x.p && !x.n).length;
     for (let i = 0; i < n + 1; i++) { const r = sacarFrase("gana", "familiar", { nombre: "Ana" }, u)!; dichas.push(r.texto); u = r.usadas; }
     expect(new Set(dichas.slice(0, n)).size).toBe(n);
     expect(dichas[n]).not.toBe(dichas[n - 1]);
@@ -34,6 +34,18 @@ describe("frases de Don ALVur", () => {
     for (const m of momentos.filter(x => x.endsWith("-tu"))) for (const x of FRASES[m]) expect(x.t).not.toContain("{");
     expect(deTu("gana")).toBe("gana-tu");
     expect(deTu("empate")).toBe("empate");
+  });
+  it("las navideñas solo salen en temporada", () => {
+    const n = FRASES.gana.find(x => x.n)!.t, dice = (navidad: boolean) => { let u: Usadas = {}; return Array.from({ length: 40 }, () => { const r = sacarFrase("gana", "familiar", { nombre: "{nombre}" }, u, Math.random, navidad)!; u = r.usadas; return r.texto; }); };
+    expect(dice(false)).not.toContain(n);
+    expect(dice(true)).toContain(n);
+  });
+  it("voz: México y hombre primero; sin español, ninguna", () => {
+    const v = (name: string, lang: string) => ({ name, lang });
+    expect(elegirVoz([v("Microsoft Pablo", "es-ES"), v("Dalia Online (Natural)", "es-MX"), v("Jorge Online (Natural)", "es-MX"), v("Zira", "en-US")])?.name).toContain("Jorge");
+    expect(elegirVoz([v("Helena", "es-ES"), v("Google español de Estados Unidos", "es_US")])?.name).toContain("Google");
+    expect(elegirVoz([v("Zira", "en-US")])).toBeNull();
+    expect(duraVoz("hola")).toBeLessThan(duraVoz("hola a todos"));
   });
   it("lo guardado se limpia", () => {
     expect(leerUsadas('{"gana":[1,"x",-2,3],"otra":[1]}')).toEqual({ gana: [1, 3] });

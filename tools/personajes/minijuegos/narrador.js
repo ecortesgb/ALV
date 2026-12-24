@@ -3,6 +3,8 @@
 // Se dibuja con el mismo renderer de la escena, en un pedacito del lienzo que se copia al suyo antes del cuadro del juego:
 // así no hace falta otro contexto 3D. Las frases viven en src/content/narrador.ts y el tono en src/app/narrador.ts.
 import { leerNarrador } from "/src/app/narrador.ts";
+import { enTemporadaNavidad } from "/src/app/temporada.ts";
+import { callarVoz, decirVoz } from "/src/app/vozNarrador.ts";
 import { sonar } from "/src/app/sonido.ts";
 import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase } from "/src/content/narrador.ts";
 import "./narrador.css";
@@ -18,13 +20,13 @@ const el = (tag, clase) => { const e = document.createElement(tag); e.className 
 export function dichoDe(momento, datos = {}) {
   const tono = leerNarrador(); if (tono === "apagado" || !FRASES[momento]) return "";
   let usadas = {}; try { usadas = leerUsadas(sessionStorage.getItem(CLAVE)); } catch { /* sin almacenamiento */ }
-  const r = sacarFrase(momento, tono, datos, usadas); if (!r) return "";
+  const r = sacarFrase(momento, tono, datos, usadas, Math.random, enTemporadaNavidad()); if (!r) return "";
   try { sessionStorage.setItem(CLAVE, JSON.stringify(r.usadas)); } catch { /* sin almacenamiento */ }
   return r.texto;
 }
 /** Renglón con su nombre para esas pantallas, o null si está apagado. */
 export function renglon(momento, datos) {
-  const t = dichoDe(momento, datos); if (!t) return null;
+  const t = dichoDe(momento, datos); if (!t) return null; decirVoz(t);
   const p = el("p", "na-renglon"), b = document.createElement("b"); b.textContent = "Don ALVur"; p.append(b, " ", t); return p;
 }
 
@@ -119,7 +121,7 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
     preparar(); clearTimeout(irse); turno++; hablando = true;
     texto.textContent = t; caja.classList.remove("oculto"); caja.classList.toggle("con-figura", listo); acomodar(); void caja.offsetWidth; caja.classList.add("dentro");
     if (listo) { f.anim(GESTO[momento.replace("-tu", "")] || "saludo", { mezcla: 0.15, luego: () => f.anim("reposo", { mezcla: 0.3 }) }); if (!QUIETO) setTimeout(() => { if (hablando) brillo = 0; }, 650); }
-    sonar("narrador");
+    sonar("narrador"); decirVoz(t, ms + 900); // la voz puede acabar poquito después del globo
     irse = setTimeout(callar, ms); return true;
   }
 
@@ -135,14 +137,14 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
     },
     /** `ranking`: función con el resultado; `antes`: momento que manda sobre «gana» (nadie fue digno). */
     fase(f2, ranking) {
-      fase = f2; if (f2 === "juego" || f2 === "lobby") callar();
+      fase = f2; if (f2 === "juego" || f2 === "lobby") { callar(); callarVoz(); }
       if (f2 === "cuenta") { marcador = []; if (!dijoRegla) this.regla(2800); else callar(); }
       if (f2 !== "fin") return;
       callar();
       luego(1300, () => {
         const r = ranking(); if (fase !== "fin" || !Array.isArray(r)) return;
         const lista = this.nadie ? [{ momento: "nadieDigno" }] : momentosDelFin(r); this.nadie = false;
-        lista.forEach((m, i) => luego(i * 5200, () => { if (fase === "fin") decirDe(m.momento, m.id, 4900); }));
+        lista.forEach((m, i) => luego(i * 6600, () => { if (fase === "fin") decirDe(m.momento, m.id, 6300); }));
       });
     },
     nadie: false,

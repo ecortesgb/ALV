@@ -3,6 +3,7 @@
 // Las preferencias se aplican al momento en este aparato (app/preferencias.ts) y, con sesión, se guardan en la cuenta
 // (migración 039, servicios/preferencias.ts). Nombre visible y borrar cuentas también son de la 039. Sin botones que no hagan nada.
 import { guardarNarrador, useNarrador, type TonoNarrador } from "../../app/narrador";
+import { callarVoz, decirVoz, guardarVozNarrador, useNombreVoz, useVozNarrador } from "../../app/vozNarrador";
 import { guardarTemporada, usePreferenciaTemporada } from "../../app/temporada";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
@@ -280,13 +281,15 @@ function PanelExperiencia() {
   const enCuenta = hayNube && s.fase === "dentro";
   const sistemaQuieto = useSistemaQuieto();
   const completa = usePantallaCompleta();
-  const temporada = usePreferenciaTemporada(), narrador = useNarrador();
+  const temporada = usePreferenciaTemporada(), narrador = useNarrador(), conVoz = useVozNarrador(), nombreVoz = useNombreVoz();
 
   return (
     <>
       <Bloque titulo="Minijuegos">
         <Fila titulo="Don ALVur" ayuda="El narrador explica y comenta en la pantalla del juego. Se elige en ese aparato. Pícaro: con doble sentido, sin groserías."
           control={<Segmentado valor={narrador} opciones={NARRADOR} alCambiar={guardarNarrador} etiqueta="Don ALVur" />} />
+        <Fila titulo="Voz de Don ALVur" ayuda={nombreVoz ? `Aquí suena ${nombreVoz.replace(/^(Microsoft|Google) | Online.*| - .*/g, "")}. En Edge o Chrome la voz puede ir por internet, con los nombres.` : "Este aparato no tiene voz en español. En Edge hay una mexicana."}
+          control={<Interruptor valor={conVoz && !!nombreVoz} alCambiar={v => { guardarVozNarrador(v); if (v) decirVoz("Soy Don ALVur, El Alburero. Albur con respeto, juego con seriedad y risa con clase."); else callarVoz(); }} etiqueta="Voz de Don ALVur" />} />
       </Bloque>
       <Bloque titulo="Temporada">
         <Fila titulo="Temporada navideña" ayuda="Del 1 de diciembre al 6 de enero: nieve, focos y los juegos de «Navidad en familia»."
