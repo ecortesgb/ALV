@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import {
-  DURACION_MS, ENFRIAR_MS, PRIORIDAD, alGestoPropio, alPedirGesto, animacionDe, aplicarGestoRemoto, decidir, estadoGesto,
+  DURACION_MS, ENFRIAR_MS, PRIORIDAD, PROTEGE_MS, alGestoPropio, alPedirGesto, animacionDe, aplicarGestoRemoto, decidir, estadoGesto,
   limpiarAnim, pedirGesto, personajeDe, reiniciarGestos, terminarGesto, type EventoGesto,
 } from "./animaciones";
 import { revisarGesto } from "../servicios/gestosSala";
@@ -15,19 +15,24 @@ afterEach(() => reiniciarGestos());
 
 describe("prioridades", () => {
   const T = 1_000_000;
-  it("un gesto de menor prioridad no corta a uno mayor; uno igual o mayor sí", () => {
+  it("un gesto de menor prioridad no corta a uno mayor recién empezado; uno igual o mayor sí", () => {
     expect(pedirGesto("a", "especial", null, T)).toBe(true);
     expect(pedirGesto("a", "victoria", null, T + 1000)).toBe(false);
-    expect(pedirGesto("a", "saludar", null, T + 1500)).toBe(false);
     expect(pedirGesto("b", "victoria", null, T)).toBe(true);
     expect(pedirGesto("b", "derrota", null, T + 1000)).toBe(true);   // misma prioridad
     expect(pedirGesto("b", "especial", null, T + 2000)).toBe(true);  // mayor
   });
-  it("el mismo gesto mientras suena se ignora, y hay enfriamiento entre toques", () => {
+  it("pasado PROTEGE_MS uno menor ya corta, y no antes", () => {
+    expect(pedirGesto("a", "especial", null, T)).toBe(true);
+    expect(pedirGesto("a", "saludar", null, T + PROTEGE_MS - 1)).toBe(false);
+    expect(pedirGesto("a", "saludar", null, T + PROTEGE_MS)).toBe(true);
+  });
+  it("hay enfriamiento entre toques; pasado, el mismo gesto vuelve a empezar y entra otro", () => {
     expect(pedirGesto("a", "saludar", null, T)).toBe(true);
-    expect(pedirGesto("a", "saludar", null, T + 1000)).toBe(false);
-    expect(pedirGesto("a", "victoria", null, T + ENFRIAR_MS - 1)).toBe(false);
-    expect(pedirGesto("a", "victoria", null, T + ENFRIAR_MS)).toBe(true);
+    expect(pedirGesto("a", "saludar", null, T + ENFRIAR_MS - 1)).toBe(false);
+    expect(pedirGesto("a", "saludar", null, T + ENFRIAR_MS)).toBe(true);
+    expect(estadoGesto("a").desde).toBe(T + ENFRIAR_MS);
+    expect(pedirGesto("a", "victoria", null, T + 2 * ENFRIAR_MS)).toBe(true);
   });
   it("al terminar (o al pasar su duración) vuelve a la espera y entra cualquiera", () => {
     pedirGesto("a", "especial", null, T);

@@ -18,7 +18,9 @@ export const esGesto = (x: unknown): x is Gesto => typeof x === "string" && (GES
 /** Prioridad de cada cosa que hace una figura (más = más importante). Cambiarla aquí cambia la app y el motor. */
 export const PRIORIDAD: Record<Gesto | "espera" | "punto", number> = { espera: 0, saludar: 1, punto: 1, victoria: 1, derrota: 1, especial: 2 };
 /** Entre un gesto y otro de la misma figura (contra toques repetidos). */
-export const ENFRIAR_MS = 600;
+export const ENFRIAR_MS = 350;
+/** Cuánto se protege un gesto importante antes de que uno menor lo pueda cortar. */
+export const PROTEGE_MS = 1200;
 /** Lo más que dura cada gesto. El motor avisa antes cuando termina de verdad (depende de la animación y la talla). */
 export const DURACION_MS: Record<Gesto, number> = { saludar: 2500, victoria: 3800, derrota: 3800, especial: 6500 };
 
@@ -116,12 +118,12 @@ const alPropios = new Set<(e: EventoGesto) => void>();
 export const estadoGesto = (jugador: string): EstadoGesto => estados.get(jugador) ?? QUIETO;
 
 /**
- * ¿Entra este gesto? Entra si su prioridad es mayor o igual a la que suena y no es el mismo, y si ya pasó el
- * enfriamiento desde el último. Es la misma regla que aplica el motor.
+ * ¿Entra este gesto? Siempre tras el enfriamiento desde el último; repetir el que suena lo vuelve a empezar. Uno de menor
+ * prioridad solo corta al que suena cuando este ya lleva PROTEGE_MS. Es la misma regla que aplica el motor.
  */
 export function decidir(e: EstadoGesto, gesto: Gesto, ahora: number): boolean {
   const p = PRIORIDAD[gesto], sonando = e.gesto != null && ahora < e.hasta;
-  if (sonando && (p < e.prioridad || e.gesto === gesto)) return false;
+  if (sonando && p < e.prioridad && ahora - e.desde < PROTEGE_MS) return false;
   return ahora - e.desde >= ENFRIAR_MS || e.n === 0;
 }
 

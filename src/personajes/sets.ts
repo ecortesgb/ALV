@@ -154,8 +154,9 @@ export const SONIDOS_MOV: Readonly<Record<string, readonly Toque[]>> = {
   "arco-disparar": [["arco-tensar", 0.2], ["flecha", 0.75]],
   "garras-voltereta": [["garras", 0], ["zas", 0.3]],
   "vuelo-despegar": [["despegue", 0]],
-  "pelea-golpe1": [["zas", 0.2], ["puno", 0.35]], "pelea-golpe2": [["zas", 0.3], ["puno", 0.5]], "pelea-golpe3": [["puno", 0.3], ["puno", 0.6]],
-  "pelea-golpe4": [["puno", 0.4], ["puno", 0.8], ["golpe-fuerte", 1.3]], "pelea-golpe5": [["puno", 0.3], ["puno", 0.7], ["puno", 1.1], ["golpe-fuerte", 1.6]],
+  // El golpe conecta casi al presionar (motor-personajes.js se salta la pose congelada del clip).
+  "pelea-golpe1": [["zas", 0], ["puno", 0.08]], "pelea-golpe2": [["zas", 0], ["puno", 0.08]], "pelea-golpe3": [["zas", 0], ["puno", 0.08]],
+  "pelea-golpe4": [["zas", 0], ["golpe-fuerte", 0.08]], "pelea-golpe5": [["zas", 0], ["golpe-fuerte", 0.08]],
   "pelea-estocada": [["zas", 0.15]],
   "gestos-festejo": [["festejo", 0.2]], "gestos-festejo2": [["festejo", 0.2]], "gestos-sigilo": [["puntitas", 0.1], ["puntitas", 0.75]], "gestos-deslizarse": [["barrida", 0.2]],
   "reacciones-golpeado": [["recibir", 0.05]], "reacciones-golpeado2": [["recibir", 0.05]], "reacciones-aturdido": [["mareo", 0.1]],

@@ -13,7 +13,7 @@ import { BASE_CREAR, figuraInicial, piezasDeCatalogo, planoConstructor, type Pie
 import { piezasGenericas } from "./genericas";
 import { baseGenerica, conMovimientos, type BaseGenerica } from "./movimientos";
 import { leerFigura } from "./figura";
-import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, transformacionDe, type Careta } from "./formas";
+import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, luzEn, modoEn, transformacionDe, type Careta, type ModoTransformar } from "./formas";
 import { cargarIndice, type Indice } from "./indice";
 import { movimientosDeFicha, poderesDeFicha, resolver, type Catalogo } from "./plano";
 import { SETS } from "./sets";
@@ -257,12 +257,14 @@ export function useEscenaV3(): { catalogo: CatalogoV3 | null; montar: boolean; c
   return { catalogo, ...montajeEscena(modoCorteV3(), estado, !!catalogo) };
 }
 /** Una figura lista para la escena vieja con el adaptador de la fase 5: la v2 sin el puente y, si su v3 se puede resolver,
- *  el `plano3` que el adaptador carga. Sin catálogo (bandera apagada) la figura pasa igual que siempre. */
-export function paraEscena<T extends { id: string; figura?: unknown }>(x: T, cat: CatalogoV3 | null): T & { plano3?: Plano } {
+ *  el `plano3` que el adaptador carga. Sin catálogo (bandera apagada) la figura pasa igual que siempre. `siguiente` (la
+ *  forma que viene, formas.ts) sale resuelta como `sigue3` para que la escena la baje antes. */
+export function paraEscena<T extends { id: string; figura?: unknown; siguiente?: unknown }>(x: T, cat: CatalogoV3 | null): T & { plano3?: Plano; sigue3?: Plano } {
   if (!cat || !x.figura || typeof x.figura !== "object") return x;
-  const v3 = leerV3(x.figura);
-  const plano = v3 ? resolverFigura(x.id, v3, cat.catalogo, cat.piezas, cat.base ?? null) : null;
-  return { ...x, figura: sinV3(x.figura as FiguraV2Puente), ...(plano ? { plano3: plano } : {}) };
+  const resolverDe = (f: unknown) => { const v3 = leerV3(f); return v3 ? resolverFigura(x.id, v3, cat.catalogo, cat.piezas, cat.base ?? null) : null; };
+  const plano = resolverDe(x.figura), sigue = x.siguiente ? resolverDe(x.siguiente) : null;
+  const { siguiente: _fuera, ...resto } = x; void _fuera;
+  return { ...(resto as T), figura: sinV3(x.figura as FiguraV2Puente), ...(plano ? { plano3: plano } : {}), ...(sigue ? { sigue3: sigue } : {}) };
 }
 
 // ---------- Transformaciones (Elías, 27 nov: Banner ↔ Hulk, Tony / Iron Man / casco, Peter ↔ Spider-Man) ----------
@@ -288,6 +290,10 @@ export function claveForma(f: unknown): string {
 }
 export function especialAlSalir(f: unknown, paso: number): boolean { const v3 = leerV3(f); return !!v3 && conEspecialAlSalir(v3, paso); }
 
+/** Luz de la transformación que llega a ese paso (Hulk, verde). */
+export function luzDe(f: unknown, paso: number): string | undefined { const v3 = leerV3(f); return v3 ? luzEn(v3, paso) : undefined; }
+/** Cómo se ve la transformación que llega a ese paso (armadura, capullo…), para la escena. */
+export function modoDe(f: unknown, paso: number): ModoTransformar | undefined { const v3 = leerV3(f); return v3 ? modoEn(v3, paso) : undefined; }
 /** Careta levantada en ese paso (Iron Man), para la escena. null = cerrada. */
 /** Poder puesto en ese paso de la forma (Johnny en llamas, Sue invisible, Reed estirado). */
 export function auraDe(f: unknown, paso: number): string | null { const v3 = paso ? leerV3(f) : null; return v3 ? auraEn(v3, paso) : null; }

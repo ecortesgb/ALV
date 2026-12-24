@@ -70,6 +70,102 @@
   function debeReiniciar(esActual, pesoInicial, terminada) {
     return !!esActual || !(pesoInicial > 0) || !!terminada;
   }
-  const api = { LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
+  /**
+   * Transformación (Elías, 24 dic: «corregir la transformación, como crecer Bruce Banner a Hulk»). Antes la figura se encogía a
+   * nada y la otra salía de cero. Ahora, si cambia de tamaño, la vieja crece (o se achica) en tres pulsos hasta casi la altura
+   * de la otra, se cambian a esa misma altura y la nueva termina el camino con rebote. Si miden lo mismo, giro con destello.
+   * `a` y `b`: altura de la vieja y de la nueva; `t`: segundos desde que empezó; `cambio`: segundo en que se cambiaron (null =
+   * todavía no; si la nueva tarda en bajar, la vieja espera temblando). Devuelve altura, ancho (×), giro (rad), brillo y temblor.
+   */
+  const TF = { pulsos: 3, carga: 0.9, cargaIgual: 0.32, sale: 0.45, casi: 0.78 };
+  const mismaTalla = (a, b) => Math.abs(b / a - 1) < 0.12;
+  const cargaTransformacion = (a, b) => (mismaTalla(a, b) ? TF.cargaIgual : TF.carga);
+  const rebote = (x, k) => 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2);
+  function transformacion(a, b, t, cambio, modo) {
+    // Armadura y capullo: la nueva ya está en su lugar y a su tamaño; solo se asienta.
+    if (cambio != null && modo && modo !== "partes") {
+      const v = Math.min(1, Math.max(0, (t - cambio) / (SALE[modo] || TF.sale))), s = Math.sin(Math.min(1, v * 2) * Math.PI);
+      return { alto: b * (1 + 0.05 * s), ancho: 1 - 0.03 * s, giro: 0, brillo: 0.3 * Math.pow(1 - v, 3), tiembla: 0, fin: v >= 1 };
+    }
+    const carga = cargaTransformacion(a, b), igual = mismaTalla(a, b);
+    const giroAntes = x => (x < carga ? Math.PI * Math.pow(x / carga, 2) : Math.PI + (x - carga) * 9);
+    if (cambio == null) {
+      const u = Math.min(1, Math.max(0, t / carga));
+      if (igual) return { alto: a * (1 - 0.13 * Math.sin(u * Math.PI)), ancho: 1 + 0.12 * Math.sin(u * Math.PI), giro: giroAntes(Math.max(0, t)), brillo: u * 0.9, tiembla: 0, fin: false };
+      const s = u * TF.pulsos, i = Math.min(TF.pulsos, Math.floor(s + 1e-9)), f = i === TF.pulsos ? 0 : Math.min(1, (s - i) / 0.55);
+      const k = (i + (f > 0 ? rebote(f, 1.7) : 0)) / TF.pulsos;
+      return { alto: a + (b - a) * TF.casi * k, ancho: 1 + 0.14 * Math.sin(f * Math.PI), giro: 0, brillo: 0.25 + 0.6 * u, tiembla: 0.02 + 0.03 * u, fin: false };
+    }
+    const v = Math.min(1, Math.max(0, (t - cambio) / TF.sale));
+    if (igual) {
+      const g0 = giroAntes(cambio), vuelta = Math.ceil(g0 / (2 * Math.PI) + 1e-9) * 2 * Math.PI;
+      return { alto: b * (1 + 0.1 * Math.sin(v * Math.PI)), ancho: 1 - 0.05 * Math.sin(v * Math.PI), giro: v >= 1 ? 0 : g0 + (vuelta - g0) * (1 - Math.pow(1 - v, 3)), brillo: 0.9 * Math.pow(1 - v, 2), tiembla: 0, fin: v >= 1 };
+    }
+    const m = a + (b - a) * TF.casi;
+    return { alto: m + (b - m) * rebote(v, 2.6), ancho: 1 + 0.08 * Math.sin(v * Math.PI), giro: 0, brillo: 0.85 * Math.pow(1 - v, 2), tiembla: 0, fin: v >= 1 };
+  }
+  // ---------- Transformaciones propias, como en el videojuego (Elías, 24 dic 2026) ----------
+  // «partes»: Banner tiembla y cada parte del cuerpo se vuelve la de Hulk. «armadura»: las piezas del traje llegan volando y se
+  // le ponen a Tony («quitar-armadura»: salen volando). «capullo»: a Peter lo envuelve la telaraña y sale Spider-Man
+  // («simbionte»: lo mismo, en negro). Todo se arma con las piezas de los dos modelos; no usa clips nuevos.
+  const SALE = { "quitar-armadura": 0.8, capullo: 0.5, simbionte: 0.5 };
+  const PZ = {
+    partes: { prologo: 0.4, paso: 0.28, dura: 0.24, turno: { brazoD: 0, brazoI: 1, piernas: 2, cuerpo: 2, cabeza: 2.5 } },
+    armadura: { prologo: 0.1, paso: 0.17, dura: 0.42, turno: { piernas: 0, cuerpo: 1, brazoI: 2, brazoD: 3, cabeza: 4 } },
+  };
+  const CAPULLO = { teje: 0.7, abre: 0.95 };
+  /** Grupo del cuerpo al que pertenece una malla, por su nombre y los de sus padres (malla primero). */
+  function grupoDePieza(nombres) {
+    for (const n of nombres) {
+      if (/^(Left(Hand|Arm|ForeArm|Weapon|Sleeve|Shoulder)|(Arm|Hand)Left)/i.test(n)) return "brazoI";
+      if (/^(Right(Hand|Arm|ForeArm|Weapon|Sleeve|Shoulder)|(Arm|Hand)Right)/i.test(n)) return "brazoD";
+      if (/^(Hips|(Left|Right)(Leg|UpLeg|Foot))[ _]\d|^(Left|Right)(Leg|UpLeg|Foot)/i.test(n)) return "piernas";
+      if (/^(Head|Hat|Hair|Glasses|Neck)/i.test(n)) return "cabeza";
+      if (/^(Body|Backplate|Spine|Hips|Pelvis|Attach)/i.test(n)) return "cuerpo";
+    }
+    return "cuerpo";
+  }
+  /**
+   * Un cuadro del cambio por piezas. `grupos`: los que trae la nueva. `t`: segundos desde que empezó; `t0`: segundo en que
+   * empieza a llegar la primera (null = la nueva no ha bajado: la vieja sigue temblando). Devuelve la altura del cuerpo, brillo,
+   * temblor, `piezas[grupo]` = { u: avance 0…1, escala, lejos: 1 = en su punto de partida } y `listo`.
+   */
+  function pasoPiezas(modo, grupos, a, b, t, t0) {
+    const P = PZ[modo], crece = modo === "partes", min = Math.min(...grupos.map(g => P.turno[g])), piezas = {};
+    let suma = 0;
+    for (const g of grupos) {
+      const u = t0 == null ? 0 : Math.min(1, Math.max(0, (t - t0 - (P.turno[g] - min) * P.paso) / P.dura));
+      piezas[g] = crece ? { u, escala: 0.5 + 0.5 * rebote(u, 3), lejos: 0 } : { u, escala: 0.75 + 0.25 * u, lejos: 1 - Math.pow(u, 1.6) };
+      suma += crece && u > 0 ? rebote(u, 1.7) : u;
+    }
+    const k = suma / grupos.length, enoja = Math.min(1, t / P.prologo);
+    return {
+      alto: crece ? a * (1 - 0.06 * Math.sin(enoja * Math.PI)) + (b - a) * TF.casi * k : a,
+      brillo: crece ? 0.45 * enoja + 0.25 * k : 0.15 * k, tiembla: crece ? 0.012 + 0.02 * enoja : 0.004 * k,
+      piezas, listo: grupos.every(g => piezas[g].u >= 1),
+    };
+  }
+  /** Capullo: `teje` 0…1 (sube de los pies a la cabeza), `giro` de la figura adentro, `listo` para cambiar de cuerpo. */
+  function pasoCapullo(t) {
+    const u = Math.min(1, Math.max(0, t / CAPULLO.teje));
+    return { teje: 1 - Math.pow(1 - u, 1.5), giro: 4 * Math.PI * u * u * (3 - 2 * u), tiembla: t > CAPULLO.teje ? 0.03 : 0.006, listo: t >= CAPULLO.abre };
+  }
+  /** La pieza `i` de la armadura al salir volando: { lejos 0…1, escala }. */
+  function pasoSalida(i, t) { const u = Math.min(1, Math.max(0, (t - i * 0.05) / 0.5)); return { lejos: u * u, escala: 1 - Math.pow(u, 3) }; }
+  /**
+   * Segundos que un clip se queda congelado en su primera pose. Los golpes del juego (FIGHT…_RETURN) traen solo el regreso a la
+   * guardia: hasta 3 s con el puño estirado y luego vuelven. `pistas`: [{ times, values }] de los giros de los huesos.
+   */
+  function pausaInicial(pistas) {
+    let fin = Infinity;
+    for (const { times, values } of pistas) {
+      const n = values.length / times.length;
+      let i = 0;
+      while (i + 1 < times.length && [...Array(n).keys()].every(k => Math.abs(values[(i + 1) * n + k] - values[k]) < 0.04)) i++;
+      if (i + 1 < times.length) fin = Math.min(fin, times[i]);
+    }
+    return isFinite(fin) ? fin : 0;
+  }
+  const api = { PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.LogicasALV = api;
 })(typeof self !== "undefined" ? self : this);

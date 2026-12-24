@@ -4,12 +4,13 @@
 export interface EventoPoder { jugador: string; poder: string; n: number }
 
 /** Entre un poder y otro del mismo jugador (la escena además espera a que termine el que suena). */
-export const ENFRIAR_PODER_MS = 900;
+export const ENFRIAR_PODER_MS = 350;
 export const esPoder = (x: unknown): x is string => typeof x === "string" && /^[a-z][a-z0-9-]{0,23}$/.test(x);
 
 const ultimos = new Map<string, { n: number; t: number }>();
 const oyentes = new Set<(e: EventoPoder) => void>();
 const propios = new Set<(e: EventoPoder) => void>();
+const preparan = new Set<(jugador: string) => void>();
 
 /** Poder de este aparato. false si llega muy seguido o el nombre no es válido. */
 export function pedirPoder(jugador: string, poder: string, ahora = Date.now()): boolean {
@@ -37,6 +38,10 @@ export function aplicarPoderRemoto(jugador: string, poder: string, n: number, ah
 export function alPedirPoder(f: (e: EventoPoder) => void): () => void { oyentes.add(f); return () => { oyentes.delete(f); }; }
 /** La red: solo los que decidió este aparato. */
 export function alPoderPropio(f: (e: EventoPoder) => void): () => void { propios.add(f); return () => { propios.delete(f); }; }
+
+/** Aviso local (nunca va por la red): las escenas bajan los poderes de ese jugador antes de que los use. */
+export function prepararPoderes(jugador: string): void { if (jugador) preparan.forEach(f => f(jugador)); }
+export function alPrepararPoderes(f: (jugador: string) => void): () => void { preparan.add(f); return () => { preparan.delete(f); }; }
 
 /** Solo para pruebas. */
 export function reiniciarPoderes() { ultimos.clear(); }

@@ -6,12 +6,15 @@
 (function (raiz) {
   "use strict";
   const T = raiz.THREE, L = raiz.LogicasALV;
-  // `fijo`: la pista position de «Character» queda fija en su primer cuadro (sin avanzar). Quitarla dejaba al hueso en su
+  // `fijo`: la pista position de «Character» no avanza ni se va de lado. Quitarla dejaba al hueso en su
   // pose de reposo del GLB (0.15 más arriba que en los clips) y la figura flotaba sobre el pedestal (pistola, 27 nov).
+  // Fijarla en su primer cuadro tampoco servía: los golpes (FIGHT…_RETURN) empiezan lejos y regresan, y la figura se salía
+  // de la pantalla (24 dic). Queda en el centro y conserva su altura, así los saltos se ven.
   const quieto = t => { const pt = T.PropertyBinding.parseTrackName(t.name);
-    return pt.nodeName === "Character" && pt.propertyName === "position" ? new T.VectorKeyframeTrack(t.name, [0], Array.from(t.values.slice(0, 3))) : t; };
+    return pt.nodeName === "Character" && pt.propertyName === "position" ? new T.VectorKeyframeTrack(t.name, Array.from(t.times), Array.from(t.values, (v, i) => (i % 3 === 1 ? v : 0))) : t; };
   if (!T || !T.GLTFLoader || !T.SkeletonUtils || !L) { raiz.MotorPersonajes = null; return; }
   const MEZCLA = 0.35;
+  const PUNO = 0.2; // s que se ve el golpe conectado antes de regresar a la guardia
   const cache = new Map(); // url → Promise<gltf>
 
   const lineal = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
@@ -295,7 +298,7 @@
     let pesos = new Map(), cruce = null, mezclaCruce = MEZCLA;
     // Clip de reposo: el de la ficha, o el que pida la escena con reposoEn() (la nave: «sentado», si el personaje lo trae).
     let reposoClip = clips.reposo;
-    let corte = null;
+    let corte = null, salto = null;
 
     function iniciar(a, bucle, mezcla, vel) {
       const inicial = pesos.get(a) || 0;
@@ -361,7 +364,7 @@
       const a = accion(nombre);
       if (!a) return false;
       if (a === actual && l === logica && L.EN_BUCLE[l]) return true; // ya está en ese reposo
-      if (a === actual && l === logica && !L.EN_BUCLE[l] && a.isRunning()) return true;
+      if (a === actual && l === logica && !L.EN_BUCLE[l] && a.isRunning() && !o.otra) return true; // `otra`: el jugador lo volvió a pedir, empieza de nuevo
       iniciar(a, !!L.EN_BUCLE[l], mezcla, o.vel);
       logica = l; clipActual = nombre;
       return true;
@@ -402,22 +405,26 @@
             const c = c0 && new T.AnimationClip(k, c0.duration, c0.tracks.filter(t => { const pt = T.PropertyBinding.parseTrackName(t.name);
               return obj.getObjectByName(pt.nodeName); }).map(t => (fijo ? quieto(t) : t)));
             if (!c || !c.tracks.length) return 0;
+            // Golpes: se ve el puño un instante y de ahí directo al regreso, sin la pose congelada (Elías, 24 dic: «más rápido»).
+            const pausa = /_RETURN$/i.test(nombre) ? L.pausaInicial(c.tracks.filter(t => /\.quaternion$/.test(t.name))) : 0;
+            if (pausa > PUNO + 0.1) c.salto = { de: PUNO, a: pausa };
             porNombre.set(k, c);
           } catch (_) { return 0; }
         }
-        const a = accion(k);
+        const a = accion(k), brinca = porNombre.get(k).salto || null;
         if (!a) return 0;
         // `bucle` (s): el clip se repite ese tiempo (volar: flotar parado); `hasta` (s): se corta antes de su final.
         const d = porNombre.get(k).duration, bucle = op && Number(op.bucle) > 0 ? Math.min(20, Number(op.bucle)) : 0;
         const hasta = !bucle && op && Number(op.hasta) > 0 && Number(op.hasta) < d ? Number(op.hasta) : 0;
-        iniciar(a, !!bucle, (op && op.mezcla) == null ? MEZCLA : op.mezcla, 1);
-        logica = "poder"; clipActual = k;
+        iniciar(a, !!bucle, brinca ? 0.08 : (op && op.mezcla) == null ? MEZCLA : op.mezcla, 1);
+        logica = "poder"; clipActual = k; salto = brinca && !bucle ? { a, de: brinca.de, a1: brinca.a } : null;
         corte = bucle || hasta ? { a, resta: bucle || hasta } : null;
-        return bucle || hasta || d;
+        return bucle || hasta || (salto ? d - (salto.a1 - salto.de) : d);
       },
       update: dt => {
         aplicarCruce(dt);
         const r = mixer.update(dt);
+        if (salto && (salto.a !== actual || actual.time >= salto.de)) { if (salto.a === actual && actual.time < salto.a1) actual.time = salto.a1; salto = null; }
         // Poder con corte (el final del clip del juego se ve mal): al llegar, de vuelta a reposo.
         if (corte && ((corte.resta -= dt) <= 0 || corte.a !== actual)) { const c = corte; corte = null; if (c.a === actual) tocar("reposo"); }
         return r;

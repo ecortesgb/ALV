@@ -9,7 +9,7 @@ import { prepararVoz, urlObjeto, vozDe } from "../../app/temas";
 import type { FiguraV2 } from "../../content/personaje";
 import { BOTON_VOLVER, GAJO_TRANSFORMAR, RuedaGestos, gajosCategorias, gajosOpciones } from "./RuedaGestos";
 import { conForma, seTransforma, transformar, useVersionFormas } from "../../app/formas";
-import { pedirPoder } from "../../app/poderes";
+import { pedirPoder, prepararPoderes } from "../../app/poderes";
 import { movimientosDe, poderesDe, useCatalogoV3 } from "../../personajes/integracion";
 import { armarRueda, pagina, type Categoria } from "./categorias";
 
@@ -59,14 +59,15 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
       const cy = y;
       setPos({ x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)) });
       sonar("clic");
+      prepararPoderes(jugador); // se bajan ya, para que el primer poder no espere
       setPista(null); marcarVista();
     },
-  }), []);
+  }), [jugador]);
 
   const accion = (a: Accion) => {
     if (a.tipo === "transformar") { sonar(transformar(jugador, figura) ? "poder" : "tic"); return; }
     if (a.tipo === "poder") { sonar(pedirPoder(jugador, a.id) ? (a.id.includes("-") ? "clic" : "poder") : "tic"); return; }
-    // Voz del personaje en «Especial» (temas.ts); el gesto empieza cuando la rueda ya se cerró.
+    // Voz del personaje en «Especial» (temas.ts).
     const voz = vozDe(figura, a.cual);
     const ok = pedirGesto(jugador, a.cual, figura);
     if (ok && voz) { void urlObjeto(voz).then(u => { if (!u || !tocarVoz(u)) sonar("poder"); }); return; }
@@ -104,27 +105,27 @@ export function RuedaAnimaciones({ figura, jugador, x, y, fija, sinTransformar, 
   const ir = (s: { c: Categoria; pag: number } | null) => { setSub(s); setN(v => v + 1); };
   const transforma = !sinTransformar && !!figura && seTransforma(figura);
   const cerrarYa = useRef(onCerrar); cerrarYa.current = onCerrar;
-  // Suelta: la rueda se cierra al elegir; para cambiar de nivel se vuelve a abrir en el mismo lugar.
-  const reabrir = useRef(false);
-  const cerrar = useCallback((m: "elegir" | "tecla" | "fuera") => {
-    if (m === "elegir" && reabrir.current) { reabrir.current = false; return; }
+  // Suelta: la rueda se cierra al elegir; para cambiar de nivel se queda abierta (elegir devuelve true).
+  const cerrar = useCallback(() => {
     if (!fija) cerrarYa.current();
     setSub(null);
   }, [fija]);
-  const elegir = (cual: string) => {
-    const tarde = (f: () => void) => setTimeout(f, fija ? 0 : 220);
-    if (cual === "volver") { reabrir.current = true; tarde(() => ir(null)); return; }
-    if (cual === "transformar") { tarde(() => onAccion({ tipo: "transformar" })); return; }
-    if (cual === "mas" && sub) { reabrir.current = true; tarde(() => ir({ c: sub.c, pag: sub.pag + 1 })); return; }
+  // Las acciones salen al momento; solo el cambio de nivel espera a que se vea lo tocado.
+  const elegir = (cual: string): boolean => {
+    const pasar = (s: { c: Categoria; pag: number } | null) => { setTimeout(() => ir(s), fija ? 0 : 90); return true; };
+    const hacer = (a: Accion) => { onAccion(a); return false; };
+    if (cual === "volver") return pasar(null);
+    if (cual === "transformar") return hacer({ tipo: "transformar" });
+    if (cual === "mas" && sub) return pasar({ c: sub.c, pag: sub.pag + 1 });
     if (cual.startsWith("cat:")) {
       const c = cual.slice(4) as Categoria, lista = armada.opciones[c];
       // Especial y las categorías de un solo movimiento se tocan directo.
-      if (c === "especial") { tarde(() => onAccion({ tipo: "gesto", cual: "especial" })); return; }
-      if (lista.length === 1) { const o = lista[0]!; tarde(() => onAccion(o.cual.includes(":") ? { tipo: "poder", id: o.cual.slice(o.cual.indexOf(":") + 1) } : { tipo: "gesto", cual: o.cual as Gesto })); return; }
-      reabrir.current = true; tarde(() => ir({ c, pag: 0 })); return;
+      if (c === "especial") return hacer({ tipo: "gesto", cual: "especial" });
+      if (lista.length === 1) { const o = lista[0]!; return hacer(o.cual.includes(":") ? { tipo: "poder", id: o.cual.slice(o.cual.indexOf(":") + 1) } : { tipo: "gesto", cual: o.cual as Gesto }); }
+      return pasar({ c, pag: 0 });
     }
-    if (cual.startsWith("poder:") || cual.startsWith("mov:")) { const id = cual.slice(cual.indexOf(":") + 1); tarde(() => onAccion({ tipo: "poder", id })); return; }
-    tarde(() => onAccion({ tipo: "gesto", cual: cual as Gesto }));
+    if (cual.startsWith("poder:") || cual.startsWith("mov:")) return hacer({ tipo: "poder", id: cual.slice(cual.indexOf(":") + 1) });
+    return hacer({ tipo: "gesto", cual: cual as Gesto });
   };
   const gestos = sub ? gajosOpciones(pagina(armada.opciones[sub.c], sub.pag)) : gajosCategorias(armada.principal);
   const boton = sub ? BOTON_VOLVER : transforma ? GAJO_TRANSFORMAR : null;

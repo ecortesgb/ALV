@@ -6,7 +6,7 @@ vi.mock("../servicios/personajesPrivados", () => ({ fuentePrivada: privada.fuent
 import { leerFicha } from "./ficha";
 import { deCatalogo } from "./figura";
 import { piezasDeCatalogo, ponerPieza } from "./constructorDatos";
-import { TOPE_PUENTE, banderaV3, cambioDeCuenta, empaquetarV3, fuenteDePersonajes, leerV3, montajeEscena, resolverFigura, sinV3 } from "./integracion";
+import { TOPE_PUENTE, banderaV3, cambioDeCuenta, empaquetarV3, fuenteDePersonajes, leerV3, montajeEscena, paraEscena, resolverFigura, sinV3 } from "./integracion";
 import type { Catalogo } from "./plano";
 import type { Ficha } from "./tipos";
 
@@ -35,6 +35,18 @@ describe("fase 5: bandera y fuente", () => {
     expect(await fuenteDePersonajes({ DEV: true, VITE_PERSONAJES_PRIVADOS_URL: "http://127.0.0.1:4193/" })).toBe("http://127.0.0.1:4193/");
     expect(await fuenteDePersonajes({ DEV: false, VITE_PERSONAJES_PRIVADOS_URL: "http://127.0.0.1:4193/" })).toBeNull();
     expect(banderaV3({ DEV: true, VITE_PERSONAJES_PRIVADOS_URL: "http://127.0.0.1:4193/" }, "")).toBe(false);
+  });
+});
+
+describe("fase 5: forma siguiente en la escena", () => {
+  it("paraEscena la resuelve como sigue3 y no la deja pasar", () => {
+    const de = (id: string) => empaquetarV3(deCatalogo(cat.get(id)!.ficha), null)!;
+    const x = paraEscena({ id: "ana", figura: de("iron-man"), siguiente: de("peter-parker") }, { catalogo: cat, piezas });
+    expect(x.plano3).toBeTruthy();
+    expect(x.sigue3).toEqual(resolverFigura("ana", leerV3(de("peter-parker"))!, cat, piezas));
+    expect(x.sigue3).toBeTruthy();
+    expect(x).not.toHaveProperty("siguiente");
+    expect(paraEscena({ id: "ana", figura: de("iron-man") }, { catalogo: cat, piezas })).not.toHaveProperty("sigue3");
   });
 });
 

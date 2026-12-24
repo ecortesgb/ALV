@@ -1215,7 +1215,7 @@
       // mientras baja la otra; luego nube de humo y cambio. Si la de antes tiene que hacer su especial (Banner), primero esa.
       const tr = Number.isFinite(x.transforma) ? x.transforma : null;
       if (e && e.huella !== h && e.trHuella === h) h = e.huella; // ya está en camino: nada que hacer
-      else if (e && e.huella !== h && tr != null && tr !== e.transforma && e.v3 && p3 && !NAVE && transformarV3(e, p3, h, !!x.conEspecial)) { e.transforma = tr; h = e.huella; }
+      else if (e && e.huella !== h && tr != null && tr !== e.transforma && e.v3 && p3 && !NAVE && transformarV3(e, p3, h, !!x.conEspecial, x.luz, x.modo)) { e.transforma = tr; h = e.huella; }
       if (e && tr != null) e.transforma = tr;
       if (!e || e.huella !== h) {
         const t = reloj.getElapsedTime(), habia = !!e;
@@ -1266,6 +1266,8 @@
       e.caretaDef = caretaValida(x.careta); aplicarCareta(e);
       // Poder puesto (formas.ts de ALV: Johnny en llamas, Sue invisible, Reed estirado): se queda hasta que deje de venir.
       e.auraDef = Object.prototype.hasOwnProperty.call(AURAS, x.aura) ? x.aura : null; aplicarAura(e);
+      // La siguiente forma de quien se transforma: se baja antes de que toque «Transformar».
+      e.sigue = planoV3(x.sigue3); bajarSiguiente(e);
       e.foco = !!x.foco; orden.push(id);
       if (SALA || NAVE) { e.columna = Number.isInteger(x.columna) && x.columna >= 0 ? x.columna : orden.length - 1; e.color = colorValido(x.color); }
       if (CIUDAD) e.casilla = Number.isInteger(x.casilla) && x.casilla >= 0 ? x.casilla : 0;
@@ -1338,7 +1340,7 @@
   // Entra si su prioridad es mayor o igual a la que suena y no es la misma; enfriamiento de 0.6 s contra toques repetidos.
   // ALV manda la prioridad (src/app/animaciones.ts); sin ella se usa esta tabla. Al terminar avisa {tipo:"termino"}.
   const PRIO = { espera: 0, saludar: 1, punto: 1, victoria: 1, derrota: 1, bailar: 1, especial: 2 };
-  const ENFRIAR = 0.6, DUR_SALUDO = 2.5;
+  const ENFRIAR = 0.35, PROTEGE = 1.2, DUR_SALUDO = 2.5;
   const tallaDe = e => GestosALV.talla(EDITOR ? "normal" : e.tallaMeta || e.tallaBase);
   // Perillas genéricas (las usa ALV para la vida automática de un perfil; el motor no sabe de perfiles):
   //   vel: velocidad de esta animación · int: intensidad (escala la pose hacia la postura neutral)
@@ -1349,9 +1351,14 @@
     op = op || {};
     const t = reloj.getElapsedTime(), p = Number.isFinite(prio) ? prio : PRIO[cual] != null ? PRIO[cual] : 1;
     const sonando = (e.prio || 0) > 0 && t < e.hasta;
-    if ((sonando && (p < e.prio || e.cual === cual)) || t - (e.ultG == null ? -9 : e.ultG) < ENFRIAR) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; }
+    // Lo que pide el jugador (p ≥ 1) corta lo que suena: a lo de menor importancia siempre, y a un especial o poder cuando ya
+    // se vio (PROTEGE). La vida automática nunca corta nada, y nada corta una transformación.
+    const tapado = p >= 1 ? e.prio >= 9 || (p < e.prio && t - (e.ultG || 0) < PROTEGE) : p < e.prio || e.cual === cual;
+    if ((sonando && tapado) || t - (e.ultG == null ? -9 : e.ultG) < ENFRIAR) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; }
     if (e.sinRespaldo && !e.v3) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; } // aún sin cuerpo
     if (e.espEst) terminarEspecial(e, t);
+    cortarPoder(e);
+    const mz = p >= 1 ? { mezcla: 0.12, otra: true } : {}; // lo del jugador entra casi sin mezcla: se siente al presionar
     const fin = (dur, m) => { e.prio = p; e.cual = cual; e.ultG = t; e.hasta = t + dur; enviar({ tipo: "gesto", id: e.id, cual, ok: true, mom: m, dur }); };
     // Fase 5: la figura nueva traduce el momento a una de sus seis lógicas (logicas.js; Codex D4). Mismo contrato:
     // prioridad, enfriamiento, «gesto» y, al terminar, «termino». Lo que no tiene lógica propia no suena.
@@ -1368,7 +1375,7 @@
       // para que no repita siempre el mismo.
       const propios = p <= 0.5 && Lg ? ((e.v3.obj.userData.plano && e.v3.obj.userData.plano.vida) || []).filter(c => Lg.logicaDe(c) === l) : [];
       const clip = propios.length && Math.random() < 0.5 ? propios[Math.floor(Math.random() * propios.length)] : l;
-      if (!(clip !== l && e.v3.tocar(clip, { vel })) && !e.v3.tocar(l, { vel })) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; }
+      if (!(clip !== l && e.v3.tocar(clip, { vel })) && !e.v3.tocar(l, { vel, ...mz })) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; }
       fin(Math.max(0.5, e.v3.duracion(e.v3.estado().clip) / vel), l);
       return;
     }
@@ -1435,7 +1442,7 @@
     R.scale.set(e.esc[0], e.esc[1], e.esc[0]);
   }
   // Cuánto puede crecer alguna figura (su talla o la de su especial): la cámara deja ese aire arriba.
-  const crecer = () => { let m = 1; figuras.forEach(e => { m = Math.max(m, GestosALV.talla(e.tallaBase).escala[1], e.esp && e.esp.cambia ? GestosALV.talla(e.esp.cambia.talla).escala[1] : 1); }); return EDITOR ? 1 : m; };
+  const crecer = () => { let m = 1; figuras.forEach(e => { m = Math.max(m, GestosALV.talla(e.tallaBase).escala[1], e.esp && e.esp.cambia ? GestosALV.talla(e.esp.cambia.talla).escala[1] : 1, (e.altoMeta || 0) > 3 ? (e.altoMeta * 1.24) / 3.05 : 1); }); return EDITOR ? 1 : m; };
 
   // Objetos en la mano: ese brazo no sube más allá del hombro en ningún momento (festejos, derrotas, esperas),
   // así la espada, el escudo o la escoba no atraviesan la cabeza. Festeja con el otro brazo y con el cuerpo.
@@ -1763,89 +1770,292 @@
     const mat = new THREE.PointsMaterial({ size: 0.5, map: texPolvo, vertexColors: true, transparent: true, depthWrite: false, alphaTest: 0.02 });
     const p = new THREE.Points(geo, mat); scene.add(p); polvos.push({ p, vel, t0: t, vida: 0.95, tam: 0.5, crece: 0.9, opacidad: 0.95 });
   }
-  /**
-   * Cambia la figura nueva de `e` por la de `p3` sin pasar por la de respaldo: la otra se arma aparte y, cuando está lista
-   * (y terminó la especial si `conEspecial`), nube de humo y cambio. false si no hay motor nuevo (se arma como siempre).
-   */
-  /** Nube de transformación: efecto «puf» si cargó efectos.js (si no, la nube de siempre) y la figura se encoge debajo. */
-  function puf(e, cuerpo, color, desde, dura) {
-    if (figuras.get(e.id) !== e || e.v3.obj !== cuerpo) return;
-    const fx = window.EfectosALV;
-    if (fx && !MENOS_MOVIMIENTO) fx.lanzar(scene, { obj: cuerpo, hueso: e.v3.hueso }, { tipo: "puf", color });
-    else nube(reloj.getElapsedTime(), e.obj.position.x, e.obj.position.z, 1.2, [1, 0.85, 0.3]);
-    const esc0 = cuerpo.scale.x;
-    const encoger = () => {
-      if (figuras.get(e.id) !== e || e.v3.obj !== cuerpo) return;
-      const k = Math.min(1, Math.max(0, reloj.getElapsedTime() - desde) / dura);
-      cuerpo.scale.setScalar(esc0 * Math.max(0.02, 1 - k * k));
-      if (k < 1) setTimeout(encoger, 16);
-    };
-    encoger();
+  // Altura tope de las figuras grandes. En la azotea hay una sola figura: Hulk sí se ve enorme (4.1 contra 2.65 de Banner).
+  const TOPE_ALTO = Math.min(AZOTEA ? 4.1 : 3.4, Math.max(2.7, Number(new URLSearchParams(location.search).get("tope")) || 9));
+  /** Topa la altura de una figura grande (los pies siguen en el piso). Devuelve la altura que quedó. */
+  function toparAlto(inst) {
+    const alto = inst.alto();
+    if (!(SALA || NAVE || AZOTEA || CIUDAD) || /[?&]bigfig=real/.test(location.search) || alto <= TOPE_ALTO) return alto;
+    inst.obj.scale.multiplyScalar(TOPE_ALTO / alto); inst.obj.position.y *= TOPE_ALTO / alto;
+    return TOPE_ALTO;
   }
-  function transformarV3(e, p3, h, conEspecial) {
+  /** Baja antes la siguiente forma (Hulk mientras eres Banner), para que «Transformar» no espere la descarga. */
+  function bajarSiguiente(e) {
+    const p = e.sigue;
+    if (!p || e.sigueLista === p.glb || !e.v3) return;
+    e.sigueLista = p.glb;
+    setTimeout(() => motorV3().then(M => {
+      if (figuras.get(e.id) !== e) return;
+      const urls = [p.glb, ...(p.piezas || []).map(x => x && x.glb), p.transformar && p.transformar.llegar && p.transformar.llegar.glb];
+      new Set(urls.filter(u => typeof u === "string" && URL_OK.test(u))).forEach(u => M.bajar(u, p.carga).catch(() => {}));
+    }).catch(() => {}), 900);
+  }
+  /** Al abrir la rueda, ALV avisa: se bajan los poderes y movimientos de esa figura para que el primero salga al instante. */
+  function prepararPoderes(id) {
+    const e = figuras.get(String(id)), pl = e && e.v3 && e.v3.obj.userData.plano;
+    if (!pl || e.preparada === e.v3 || !window.MotorPersonajes) return;
+    e.preparada = e.v3;
+    new Set([...(pl.poderes || []), ...(pl.movs || [])].map(x => x.glb)).forEach(u => window.MotorPersonajes.bajar(u, pl.carga).catch(() => {}));
+  }
+  /** Tiñe de luz toda la figura (materiales propios mientras dura: los del GLB se comparten). Devuelve { poner(k), quitar() }. */
+  function brilloDe(obj, color) {
+    const mallas = [], mios = [];
+    obj.traverse(o => {
+      if (!o.isMesh || !o.material) return;
+      const antes = o.material, uno = m => { if (!m.emissive) return m; const c = m.clone(); c.emissive.set(color); c.emissiveMap = null; c.emissiveIntensity = 0; if (c.color) c.userData.c0 = c.color.clone(); mios.push(c); return c; };
+      o.material = Array.isArray(antes) ? antes.map(uno) : uno(antes); mallas.push([o, antes]);
+    });
+    return { poner: k => mios.forEach(m => { m.emissiveIntensity = k * 0.5; if (m.userData.c0) m.color.copy(m.userData.c0).multiplyScalar(1 - k * 0.55); }), quitar: () => { mallas.forEach(([o, m]) => { o.material = m; }); mios.forEach(m => m.dispose()); } };
+  }
+  /**
+   * Cambia la figura nueva de `e` por la de `p3` sin pasar por la de respaldo. Las curvas (crecer en pulsos, giro con destello)
+   * están en logicas.js, `transformacion`; aquí se aplican cuadro a cuadro (pasoTransformacion). Empieza al instante, aunque la
+   * otra forma no haya bajado. false si no hay motor nuevo (se arma como siempre).
+   */
+  function transformarV3(e, p3, h, conEspecial, luz, modo) {
+    if (!window.LogicasALV || !window.LogicasALV.transformacion) return false;
     const gen = (e.gen3 = ++V3.gen);
-    // Los clips de salida del juego (Banner TRANSFORM_TO_BIGFIG, Peter) giran la figura y esconden piezas: se ve rota
-    // (Elías, 28 nov). Siempre va la nube «puf» que tapa la figura mientras se encoge; la nueva llega con su clip propio
-    // si lo tiene (Hulk flexionando) o crece con un rebote.
-    const t0 = reloj.getElapsedTime(), inst0 = e.v3;
-    const cuerpo = inst0.obj, esc0 = cuerpo.scale.x, x0 = cuerpo.position.x;
-    let hasta = t0 + (conEspecial ? 1.3 : 0.6);
-    e.prio = 9; e.cual = "transformar"; e.hasta = hasta + 7; // nadie la interrumpe
-    e.trHuella = h;
-    const nueva = motorV3().then(M => M.crear(p3));
-    { // festejo si es la especial y luego la nube «puf» (efectos.js)
-      const previo = conEspecial ? 0.9 : 0;
-      hasta = t0 + previo + 0.42; e.hasta = hasta + 0.5;
-      if (conEspecial) inst0.tocar("victoria");
-      setTimeout(() => puf(e, cuerpo, conEspecial ? "#9be04a" : "#ffd84a", t0 + previo + 0.12, 0.3), previo * 1000);
-    }
-    nueva.then(inst => new Promise(ok => {
-      const espera = () => (reloj.getElapsedTime() >= hasta ? ok(inst) : setTimeout(espera, 50));
-      espera();
-    })).then(inst => {
-      if (figuras.get(e.id) !== e || e.gen3 !== gen) { inst.quitar(); return; } // llegó otra cosa mientras
-      cuerpo.scale.setScalar(esc0); cuerpo.position.x = x0;
-      const t = reloj.getElapsedTime(), viejo = e.obj, alto0 = e.v3.alto();
-      const grupo = new THREE.Group();
-      grupo.add(inst.obj);
-      const alto = inst.alto(), TOPE = 3.4;
-      if ((SALA || NAVE || AZOTEA || CIUDAD) && !/[?&]bigfig=real/.test(location.search) && alto > TOPE) inst.obj.scale.multiplyScalar(TOPE / alto);
-      inst.obj.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
-      const sombra = new THREE.Mesh(sombraGeo, sombraMat); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.003; grupo.add(sombra);
-      grupo.position.copy(viejo.position); grupo.rotation.copy(viejo.rotation); grupo.scale.copy(viejo.scale); grupo.visible = viejo.visible;
-      scene.remove(viejo); e.v3.quitar();
-      e.obj = grupo; e.v3 = inst; e.huella = h; e.trHuella = null; e.arma = null; e.armaPend = null; e.p3H = huellaDe(p3);
-      scene.add(grupo);
-      inst.tocar("reposo", { mezcla: 0 });
-      // La nueva sale de la nube creciendo con un rebote chico.
-      if (!MENOS_MOVIMIENTO) { const s1 = grupo.scale.x, t1 = reloj.getElapsedTime(); const crecer = () => {
-        if (e.obj !== grupo) return;
-        const k = Math.min(1, (reloj.getElapsedTime() - t1) / 0.32), b = 1 + Math.sin(k * Math.PI) * 0.12;
-        grupo.scale.setScalar(s1 * Math.max(0.05, k) * b); if (k < 1) setTimeout(crecer, 16); else grupo.scale.setScalar(s1); };
-        grupo.scale.setScalar(s1 * 0.05); crecer(); }
-      e.prio = 0; e.cual = null; e.hasta = 0; e.accion = null;
-      aplicarCareta(e); aplicarAura(e);
-      // Llegada de la nueva forma (Hulk aplaude, el Hulkbuster se enciende, Iron Man despega): mientras, nadie la interrumpe.
-      const tr1 = p3.transformar;
-      if (tr1 && tr1.llegar) {
-        e.prio = 9; e.cual = "transformar"; e.hasta = t + 1;
-        inst.tocarExt(tr1.llegar.glb, tr1.llegar.clip, { fijo: true, mezcla: 0 }).then(d => {
-          if (e.v3 !== inst) return;
-          if (Number(d) > 0) { e.prio = 2; e.cual = "poder"; e.hasta = reloj.getElapsedTime() + Math.min(6, d); }
-          else { e.prio = 0; e.cual = null; e.hasta = 0; }
-        });
-      }
-      const esGrande = p3.familia === "bigfig";
-      nube(t, grupo.position.x, grupo.position.z, Math.max(alto0, Math.min(TOPE, alto)) * grupo.scale.y, esGrande ? [0.55, 0.95, 0.35] : [1, 0.85, 0.3]);
-      acomodar();
-      enviar({ tipo: "transformo", id: e.id, ok: true });
+    if (e.tf) cerrarTransformacion(e);
+    cortarPoder(e);
+    const a = e.altoMeta || e.v3.alto() / (e.obj.scale.y || 1), grande = p3.familia === "bigfig";
+    const tf = e.tf = { t: 0, a, b: grande ? TOPE_ALTO : Math.min(a, 2.65), cambio: null, color: colorValido(luz) || "#ffe9a0", inst: null, p3, h };
+    const eraGrande = (e.v3.obj.userData.plano || {}).familia === "bigfig";
+    if (!grande && !eraGrande) tf.b = a;
+    tf.modo = MENOS_MOVIMIENTO ? null : MODOS_TF.has(modo) ? modo : grande || eraGrande ? "partes" : null;
+    if (tf.modo === "capullo" || tf.modo === "simbionte") { tf.capullo = capulloDe(a, tf.modo === "simbionte"); e.obj.add(tf.capullo.g); sonarTf("zas"); }
+    tomarCuerpo(tf, e.v3, a);
+    e.prio = 9; e.cual = "transformar"; e.hasta = reloj.getElapsedTime() + 20; // nadie la interrumpe
+    e.trHuella = h; e.accion = null;
+    e.altoMeta = Math.max(a, tf.b); acomodar(); // la cámara hace lugar antes de crecer: Hulk salía con la cabeza cortada
+    if (tf.modo && tf.modo !== "partes") e.v3.tocar("reposo", { mezcla: 0.12 }); // quieto mientras le llegan las piezas
+    else if (conEspecial) e.v3.tocar("victoria", { mezcla: 0.12, otra: true }); // el clip de transformarse del juego esconde piezas: se ve roto
+    motorV3().then(M => M.crear(p3)).then(inst => {
+      if (figuras.get(e.id) !== e || e.gen3 !== gen || e.tf !== tf) { inst.quitar(); return; } // llegó otra cosa mientras
+      tf.bReal = toparAlto(inst); tf.inst = inst;
+      if (tf.t < 0.15) tf.b = tf.bReal;
     }).catch(err => {
       console.warn("escena: no se pudo transformar", e.id, err);
-      cuerpo.scale.setScalar(esc0); cuerpo.position.x = x0;
-      if (figuras.get(e.id) === e) { e.trHuella = null; e.huella = "x"; } // la próxima lista la arma como siempre
+      if (figuras.get(e.id) === e && e.tf === tf) {
+        cerrarTransformacion(e); e.trHuella = null; e.huella = "x"; e.prio = 0; e.cual = null; e.hasta = 0; e.altoMeta = a; acomodar(); // la próxima lista la arma como siempre
+      }
       enviar({ tipo: "transformo", id: e.id, ok: false });
     });
     return true;
+  }
+  /** La transformación anima este cuerpo: recuerda cómo estaba y le pone el brillo. `alto`: lo que mide a escala normal. */
+  function tomarCuerpo(tf, inst, alto) {
+    const o = inst.obj;
+    tf.cuerpo = { o, alto, esc: o.scale.clone(), pos: o.position.clone(), giro: o.rotation.y, brillo: brilloDe(o, tf.color) };
+  }
+  function soltarCuerpo(tf) {
+    const c = tf.cuerpo; if (!c) return;
+    c.o.scale.copy(c.esc); c.o.position.copy(c.pos); c.o.rotation.y = c.giro; c.brillo.quitar(); tf.cuerpo = null;
+  }
+  function cerrarTransformacion(e) { const tf = e.tf; if (!tf) return; soltarPiezas(tf); soltarCuerpo(tf); if (tf.inst && e.v3 !== tf.inst) tf.inst.quitar(); e.tf = null; }
+  // ---------- Transformarse por piezas (los tiempos están en logicas.js: pasoPiezas, pasoCapullo, pasoSalida) ----------
+  const MODOS_TF = new Set(["armadura", "quitar-armadura", "capullo", "simbionte"]);
+  const sonarTf = cual => enviar({ tipo: "sonido", cual });
+  const grupoMalla = (o, raiz) => { const n = []; for (let x = o; x && x !== raiz; x = x.parent) n.push(x.name || ""); return window.LogicasALV.grupoDePieza(n); };
+  const seVe = (o, raiz) => { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x === raiz) return true; } return true; };
+  /**
+   * Copia quieta de cada parte del cuerpo (la malla ya con la pose puesta), para poder moverla suelta: una malla con huesos
+   * siempre se dibuja donde dicen sus huesos. `marco`: objeto en cuyas coordenadas quedan (null = el mundo).
+   */
+  function hornear(obj, marco) {
+    obj.updateMatrixWorld(true); if (marco) marco.updateMatrixWorld(true);
+    const inv = marco ? marco.matrixWorld.clone().invert() : new THREE.Matrix4(), mats = new Map(), geos = [];
+    const caja = new THREE.Group(), grupos = {};
+    const copiaMat = m => { let c = mats.get(m); if (!c) { c = m.clone(); c.skinning = false; mats.set(m, c); } return c; };
+    const sueltas = [];
+    obj.traverse(o => {
+      if (!o.isMesh || !seVe(o, obj)) return;
+      const material = Array.isArray(o.material) ? o.material.map(copiaMat) : copiaMat(o.material);
+      let m;
+      if (o.isSkinnedMesh) {
+        const g = new THREE.BufferGeometry(), de = o.geometry, pos = de.attributes.position, nor = de.attributes.normal, si = de.attributes.skinIndex, sw = de.attributes.skinWeight;
+        const P = new Float32Array(pos.count * 3), N = nor ? new Float32Array(pos.count * 3) : null, sk = o.skeleton, v = new THREE.Vector3(), M = new THREE.Matrix4(), S = new THREE.Matrix4();
+        const huesos = sk.bones.map((b, i) => inv.clone().multiply(b.matrixWorld).multiply(sk.boneInverses[i]).multiply(o.bindMatrix));
+        for (let i = 0; i < pos.count; i++) {
+          const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], ix = [si.getX(i), si.getY(i), si.getZ(i), si.getW(i)], suma = w[0] + w[1] + w[2] + w[3] || 1;
+          M.elements.fill(0);
+          for (let k = 0; k < 4; k++) if (w[k] && huesos[ix[k]]) { S.copy(huesos[ix[k]]); for (let q = 0; q < 16; q++) M.elements[q] += S.elements[q] * w[k] / suma; }
+          v.fromBufferAttribute(pos, i).applyMatrix4(M); P.set([v.x, v.y, v.z], i * 3);
+          if (N) { v.fromBufferAttribute(nor, i).transformDirection(M); N.set([v.x, v.y, v.z], i * 3); }
+        }
+        // Copias de los demás atributos: al desechar esta geometría se borrarían los del GLB, que se comparten.
+        Object.keys(de.attributes).forEach(k => { if (!/^(position|normal|skinIndex|skinWeight|tangent)$/.test(k)) g.setAttribute(k, de.attributes[k].clone()); });
+        g.setAttribute("position", new THREE.BufferAttribute(P, 3)); if (N) g.setAttribute("normal", new THREE.BufferAttribute(N, 3));
+        if (de.index) g.setIndex(de.index.clone());
+        de.groups.forEach(q => g.addGroup(q.start, q.count, q.materialIndex));
+        geos.push(g); m = new THREE.Mesh(g, material);
+      } else { m = new THREE.Mesh(o.geometry, material); if (o.morphTargetInfluences) m.morphTargetInfluences = o.morphTargetInfluences.slice(); m.applyMatrix4(inv.clone().multiply(o.matrixWorld)); }
+      m.renderOrder = o.renderOrder; m.castShadow = o.castShadow; m.frustumCulled = false; m.userData = { alvOclusor: o.userData.alvOclusor };
+      sueltas.push([grupoMalla(o, obj), m]);
+    });
+    sueltas.forEach(([n, m]) => {
+      const g = grupos[n] || (grupos[n] = { nombre: n, obj: new THREE.Group(), centro: new THREE.Vector3(), caja: new THREE.Box3() });
+      m.updateMatrixWorld(true); g.caja.union(new THREE.Box3().setFromObject(m)); g.obj.add(m);
+    });
+    Object.values(grupos).forEach((g, i) => {
+      g.caja.getCenter(g.centro); g.obj.children.forEach(m => m.position.sub(g.centro)); g.obj.position.copy(g.centro);
+      const lado = g.nombre === "brazoI" ? 1 : g.nombre === "brazoD" ? -1 : i % 2 ? 1 : -1, alto = { piernas: 0.4, cuerpo: 1.6, cabeza: 3.2 }[g.nombre] || 1.2;
+      g.desde = new THREE.Vector3(lado * (2.6 + 0.5 * i), alto, g.nombre === "cuerpo" ? 2.2 : 0.6); g.vuelta = new THREE.Vector3(1.6, lado * 3.4, lado * 1.2);
+      caja.add(g.obj);
+    });
+    return { caja, grupos, mats: [...mats.values()], geos };
+  }
+  /** Quita las piezas sueltas y el capullo. `soloPiezas`: el capullo sigue (se está abriendo). */
+  function soltarPiezas(tf, soloPiezas) {
+    if (tf.piezas) { const p = tf.piezas; if (p.caja.parent) p.caja.parent.remove(p.caja); p.geos.forEach(g => g.dispose()); p.mats.forEach(m => m.dispose()); tf.piezas = null; }
+    if (tf.ocultas) { tf.ocultas.forEach(([o, m]) => { o.layers.mask = m; }); tf.ocultas = null; }
+    if (tf.capullo && !soloPiezas) { const c = tf.capullo; if (c.g.parent) c.g.parent.remove(c.g); c.geos.forEach(g => g.dispose()); c.mats.forEach(m => m.dispose()); tf.capullo = null; }
+  }
+  /** Esconde una parte del cuerpo viejo. Va por capas: `visible` lo usa el motor para las caras. */
+  function ocultarParte(tf, obj, grupo) {
+    tf.ocultas = tf.ocultas || [];
+    obj.traverse(o => { if (o.isMesh && o.layers.mask && grupoMalla(o, obj) === grupo) { tf.ocultas.push([o, o.layers.mask]); o.layers.mask = 0; } });
+  }
+  /** Mientras el cuerpo viejo sigue ahí: temblor, piezas que llegan o tela que sube. Devuelve lo mismo que `transformacion`. */
+  function antesDelCambio(e, tf, L) {
+    if (tf.capullo) {
+      const x = L.pasoCapullo(tf.t); tf.capullo.tejer(x.teje);
+      return { alto: tf.a, ancho: 1, giro: x.giro, brillo: 0, tiembla: x.tiembla, listo: x.listo && !!tf.inst };
+    }
+    if (tf.modo === "quitar-armadura") return { alto: tf.a, ancho: 1, giro: 0, brillo: Math.min(0.6, tf.t * 4), tiembla: 0.006, listo: tf.t >= 0.15 && !!tf.inst };
+    const P = L.PZ[tf.modo], bigArmadura = tf.modo === "armadura" && tf.p3.familia === "bigfig";
+    if (!tf.piezas && tf.inst && tf.t >= P.prologo * 0.6) {
+      tf.b = tf.bReal; tf.inst.tocar("reposo", { mezcla: 0 }); tf.inst.update(0);
+      tf.piezas = hornear(tf.inst.obj, null); tf.t0 = Math.max(tf.t, P.prologo); e.obj.add(tf.piezas.caja);
+      const hueso = (raiz, n) => raiz.getObjectByName(n);
+      [["brazoD", "RightArm"], ["brazoI", "LeftArm"]].forEach(([g, n]) => { // el hombro nuevo sigue al viejo hasta que cambia el torso
+        const nuevo = hueso(tf.inst.obj, n), viejo = hueso(e.v3.obj, n), G = tf.piezas.grupos[g];
+        if (tf.modo === "partes" && G && nuevo && viejo) { G.hombro = nuevo.getWorldPosition(new THREE.Vector3()); G.viejo = viejo; }
+      });
+    }
+    const grupos = tf.piezas ? Object.keys(tf.piezas.grupos) : ["cuerpo"], x = L.pasoPiezas(tf.modo, grupos, tf.a, tf.b, tf.t, tf.piezas ? tf.t0 : null);
+    if (tf.piezas) {
+      const k = bigArmadura ? 1 : x.alto / tf.bReal, torso = x.piezas.cuerpo ? x.piezas.cuerpo.u : 0, v = new THREE.Vector3();
+      tf.piezas.caja.scale.setScalar(k);
+      grupos.forEach(g => {
+        const G = tf.piezas.grupos[g], q = x.piezas[g];
+        G.obj.visible = q.u > 0; if (!G.obj.visible) return;
+        G.obj.scale.setScalar(q.escala);
+        G.obj.position.copy(G.centro).addScaledVector(G.desde, q.lejos);
+        G.obj.rotation.set(G.vuelta.x * q.lejos, G.vuelta.y * q.lejos, G.vuelta.z * q.lejos);
+        if (G.viejo && torso < 1) { G.viejo.getWorldPosition(v); e.obj.worldToLocal(v).multiplyScalar(1 / k).sub(G.hombro).multiplyScalar(1 - torso); G.obj.position.add(v); }
+        // La parte vieja se esconde cuando le brota la nueva; con la armadura, cuando la pieza cae en su lugar.
+        if (!G.puesta && (tf.modo === "partes" ? q.u > 0.15 : q.u >= 1)) {
+          G.puesta = true; ocultarParte(tf, e.v3.obj, g); if (g === "cuerpo" && !tf.piezas.grupos.piernas) ocultarParte(tf, e.v3.obj, "piernas");
+          if (bigArmadura && g === "cuerpo") ["brazoI", "brazoD", "cabeza"].forEach(p => ocultarParte(tf, e.v3.obj, p)); // Iron Man queda adentro
+          sonarTf(tf.modo === "partes" ? "zas" : "golpe-seco");
+        }
+      });
+    }
+    return { alto: x.alto, ancho: 1, giro: 0, brillo: x.brillo, tiembla: x.tiembla, listo: !!tf.piezas && x.listo };
+  }
+  /** Con el cuerpo nuevo ya puesto: la armadura sale volando o el capullo revienta. */
+  function despuesDelCambio(tf, L) {
+    if (tf.cambio == null) return;
+    const t = tf.t - tf.cambio;
+    if (tf.capullo) tf.capullo.abrir(t);
+    if (tf.modo === "quitar-armadura" && tf.piezas) Object.values(tf.piezas.grupos).forEach((G, i) => {
+      const q = L.pasoSalida(i, t);
+      G.obj.position.copy(G.centro).addScaledVector(G.desde, q.lejos); G.obj.scale.setScalar(Math.max(0.001, q.escala));
+      G.obj.rotation.set(G.vuelta.x * q.lejos, G.vuelta.y * q.lejos, G.vuelta.z * q.lejos);
+    });
+  }
+  /** Capullo de telaraña (o de simbionte): funda por tiras que sube de los pies a la cabeza e hilos cruzados encima. */
+  function capulloDe(alto, negro) {
+    const g = new THREE.Group(), geos = [], mats = [], H = alto * 1.06, FIL = 26, COL = 28;
+    const radio = v => 0.18 + 1.0 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + v * 0.86)), 0.62);
+    const P = [], I = [];
+    for (let f = 0; f <= FIL; f++) for (let c = 0; c <= COL; c++) {
+      const v = f / FIL, a = (c / COL) * Math.PI * 2, r = radio(v) * (1 + 0.05 * Math.sin(a * 5 + f * 1.7) + 0.03 * Math.sin(a * 9 - f));
+      P.push(Math.cos(a) * r, v * H, Math.sin(a) * r * 0.98);
+    }
+    for (let f = 0; f < FIL; f++) for (let c = 0; c < COL; c++) { const i = f * (COL + 1) + c, j = i + COL + 1; I.push(i, j, i + 1, i + 1, j, j + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); geo.setIndex(I); geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ color: negro ? 0x07060c : 0xe9eef5, roughness: negro ? 0.34 : 0.8, metalness: 0, envMapIntensity: negro ? 0.22 : 1, side: THREE.DoubleSide });
+    const funda = new THREE.Mesh(geo, mat); funda.castShadow = true; geos.push(geo); mats.push(mat); g.add(funda);
+    const matHilo = new THREE.MeshStandardMaterial({ color: negro ? 0x0d0b16 : 0xffffff, roughness: negro ? 0.3 : 0.6, envMapIntensity: negro ? 0.35 : 1 }); mats.push(matHilo);
+    const hilos = [];
+    for (let h = 0; h < 5; h++) {
+      const pts = [], vueltas = (h % 2 ? -1 : 1) * (4 + h), fase = h * 1.3;
+      for (let i = 0; i <= 90; i++) { const v = i / 90, a = fase + v * vueltas * Math.PI * 2, r = radio(v) * 1.05; pts.push(new THREE.Vector3(Math.cos(a) * r, v * H, Math.sin(a) * r * 0.98)); }
+      const gt = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 240, negro ? 0.045 : 0.026, 5); geos.push(gt);
+      const m = new THREE.Mesh(gt, matHilo); g.add(m); hilos.push([m, gt.index.count]);
+    }
+    const total = I.length, fila = COL * 6;
+    return {
+      g, geos, mats,
+      tejer: u => { // los hilos van un poco adelante de la funda
+        geo.setDrawRange(0, Math.min(total, Math.floor(Math.max(0, u * 1.12 - 0.12) * FIL) * fila));
+        hilos.forEach(([m, n]) => m.geometry.setDrawRange(0, Math.floor((Math.min(1, u * 1.1) * n) / 30) * 30));
+      },
+      abrir: t => { // se infla, se rasga hacia arriba y desaparece
+        const u = Math.min(1, t / 0.38); mat.transparent = matHilo.transparent = true;
+        g.scale.set(1 + 0.75 * u, 1 + 0.12 * u, 1 + 0.75 * u); mat.opacity = Math.pow(1 - u, 1.4); matHilo.opacity = 1 - u; mat.depthWrite = false; funda.castShadow = false; g.visible = u < 1;
+      },
+    };
+  }
+  /** Un cuadro de la transformación (animarV3). */
+  function pasoTransformacion(e, dt) {
+    const tf = e.tf, L = window.LogicasALV;
+    tf.t += dt;
+    let x = null;
+    if (tf.modo && tf.cambio == null) {
+      x = antesDelCambio(e, tf, L);
+      if (x.listo) { cambiarCuerpo(e); if (!e.tf) return; x = null; }
+    } else if (tf.cambio == null && tf.inst && (MENOS_MOVIMIENTO || tf.t >= L.cargaTransformacion(tf.a, tf.b))) { cambiarCuerpo(e); if (!e.tf) return; }
+    const c = tf.cuerpo;
+    if (!x) { x = L.transformacion(tf.a, tf.b, MENOS_MOVIMIENTO ? (tf.cambio == null ? 0 : 99) : tf.t, tf.cambio, tf.modo); if (tf.modo) despuesDelCambio(tf, L); }
+    const k = x.alto / c.alto, tem = x.tiembla * tf.a;
+    c.o.scale.set(c.esc.x * k * x.ancho, c.esc.y * k, c.esc.z * k * x.ancho);
+    c.o.position.set(c.pos.x * k + (Math.random() - 0.5) * tem, c.pos.y * k, c.pos.z * k + (Math.random() - 0.5) * tem);
+    c.o.rotation.y = c.giro + x.giro;
+    c.brillo.poner(x.brillo);
+    if (!x.fin || tf.cambio == null) return;
+    soltarPiezas(tf); soltarCuerpo(tf); e.tf = null;
+    e.altoMeta = tf.bReal; acomodar();
+    if (e.cual === "transformar" && !tf.llega) { e.prio = 0; e.cual = null; e.hasta = 0; }
+  }
+  /** Sale el cuerpo viejo y entra el nuevo, a la misma altura. */
+  function cambiarCuerpo(e) {
+    const tf = e.tf, { inst, p3, h } = tf, t = reloj.getElapsedTime(), viejo = e.obj;
+    if (tf.modo === "quitar-armadura") { tf.piezas = hornear(e.v3.obj, e.obj); }
+    else if (tf.piezas) soltarPiezas(tf, true);
+    soltarCuerpo(tf); tf.cambio = tf.t;
+    const grupo = new THREE.Group();
+    grupo.add(inst.obj);
+    inst.obj.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
+    const sombra = new THREE.Mesh(sombraGeo, sombraMat); sombra.rotation.x = -Math.PI / 2; sombra.position.y = 0.003; grupo.add(sombra);
+    grupo.position.copy(viejo.position); grupo.rotation.copy(viejo.rotation); grupo.scale.copy(viejo.scale); grupo.visible = viejo.visible;
+    scene.remove(viejo); if (e.aura) { e.aura.fx.fin(); e.aura = null; } e.v3.quitar();
+    e.obj = grupo; e.v3 = inst; e.huella = h; e.trHuella = null; e.arma = null; e.armaPend = null; e.p3H = huellaDe(p3); e.mirada = 0;
+    scene.add(grupo);
+    if (tf.piezas) grupo.add(tf.piezas.caja);
+    if (tf.capullo) grupo.add(tf.capullo.g);
+    inst.tocar("reposo", { mezcla: 0 });
+    // La nueva parte de la altura en que iba la otra (la suya de verdad puede variar un poco de la que se calculó).
+    tomarCuerpo(tf, inst, tf.bReal); if (tf.cuerpo) tf.b = tf.bReal;
+    aplicarCareta(e); aplicarAura(e);
+    const fx = window.EfectosALV;
+    if (tf.modo) sonarTf(tf.modo === "partes" ? "golpe-fuerte" : tf.modo === "armadura" ? "escudo" : "zas");
+    if (!MENOS_MOVIMIENTO && (!tf.modo || tf.modo === "partes")) {
+      if (fx) fx.lanzar(scene, { obj: grupo, hueso: () => null }, { tipo: "puf", color: tf.color });
+      else nube(t, grupo.position.x, grupo.position.z, tf.bReal * grupo.scale.y, p3.familia === "bigfig" ? [0.55, 0.95, 0.35] : [1, 0.85, 0.3]);
+    }
+    // Llegada de la nueva forma (Hulk aplaude, el Hulkbuster se enciende, Iron Man despega).
+    const tr1 = p3.transformar;
+    if (tr1 && tr1.llegar) {
+      tf.llega = true;
+      inst.tocarExt(tr1.llegar.glb, tr1.llegar.clip, { fijo: true, mezcla: 0 }).then(d => {
+        if (e.v3 !== inst || e.cual !== "transformar") return;
+        if (Number(d) > 0) { e.prio = 2; e.cual = "poder"; e.ultG = t; e.hasta = reloj.getElapsedTime() + Math.min(6, d); }
+        else { e.prio = 0; e.cual = null; e.hasta = 0; }
+      });
+    }
+    enviar({ tipo: "transformo", id: e.id, ok: true });
   }
 
   let antes = 0;
@@ -1888,20 +2098,23 @@
     const pl = e.v3.obj.userData.plano, pd = pl && ((pl.poderes || []).find(x => x.id === cual) || (pl.movs || []).find(x => x.id === cual));
     // Lo que pide el jugador corta la vida automática y los gestos menores (prioridad 1); un especial, otro poder o una
     // transformación no se cortan.
-    if (!pd || ((e.prio || 0) >= 2 && t < e.hasta) || t < (e.poderHasta || 0)) return no();
-    const inst = e.v3;
-    e.poderHasta = t + 1; e.prio = 2; e.cual = "poder"; e.hasta = t + 1; e.accion = null;
-    inst.tocarExt(pd.glb, pd.clip, { hasta: pd.hasta, bucle: pd.bucle, fijo: !!pd.fijo }).then(dur => {
-      if (e.v3 !== inst) return;
+    if (!pd || ((e.prio || 0) >= 9 && t < e.hasta) || t - (e.poderIni == null ? -9 : e.poderIni) < ENFRIAR) return no();
+    cortarPoder(e);
+    const inst = e.v3, turno = (e.poderN = (e.poderN || 0) + 1);
+    e.poderIni = e.ultG = t; e.prio = 2; e.cual = "poder"; e.hasta = t + 1; e.accion = null;
+    inst.tocarExt(pd.glb, pd.clip, { hasta: pd.hasta, bucle: pd.bucle, fijo: !!pd.fijo, mezcla: 0.12 }).then(dur => {
+      if (e.v3 !== inst || e.poderN !== turno) return;
       const t1 = reloj.getElapsedTime(), largo = Math.max(dur || 0, ...pd.efectos.map(f => (Number(f.retraso) || 0) + (Number(f.dura) || 1)));
-      e.prio = 2; e.cual = "poder"; e.hasta = t1 + largo; e.poderHasta = t1 + largo + 0.3; e.ultG = t1;
+      e.prio = 2; e.cual = "poder"; e.hasta = t1 + largo;
       const fx = window.EfectosALV;
-      if (fx) pd.efectos.forEach(f => fx.lanzar(scene, { obj: inst.obj, hueso: inst.hueso }, f, { camara: camera, sonar: cual => enviar({ tipo: "sonido", id: e.id, cual }) }));
+      if (fx) e.fxPoder = pd.efectos.map(f => fx.lanzar(scene, { obj: inst.obj, hueso: inst.hueso }, f, { camara: camera, sonar: cual => enviar({ tipo: "sonido", id: e.id, cual }) }));
       // Movimientos: cada sonido en su segundo del clip (disparo, espadazo, golpe…), si el movimiento sigue.
-      if (dur) (pd.sonidos || []).forEach(z => setTimeout(() => { if (e.v3 === inst && e.cual === "poder") enviar({ tipo: "sonido", id: e.id, cual: z.cual }); }, z.t * 1000));
+      if (dur) (pd.sonidos || []).forEach(z => setTimeout(() => { if (e.v3 === inst && e.poderN === turno && e.cual === "poder") enviar({ tipo: "sonido", id: e.id, cual: z.cual }); }, z.t * 1000));
       enviar({ tipo: "poder", id: e.id, poder: pd.id, ok: true, dur: largo });
     });
   }
+  /** Corta el poder que suena (el jugador ya pidió otra cosa): sus efectos y sonidos pendientes se van con él. */
+  function cortarPoder(e) { if (e.fxPoder) { e.fxPoder.forEach(f => f && f.fin()); e.fxPoder = null; } e.poderN = (e.poderN || 0) + 1; }
   function motorV3() {
     if (window.MotorPersonajes) return Promise.resolve(window.MotorPersonajes);
     if (!V3.cargando) {
@@ -1929,9 +2142,7 @@
       grupo.add(inst.obj);
       // Figuras grandes (Big Fig): en escenas con lugares (sala, nave, azotea) se topa su altura para que no invadan el
       // lugar de al lado ni se salgan del encuadre (?bigfig=real las deja a tamaño real; decisión de diseño pendiente).
-      const alto = inst.alto(), TOPE = 3.4;
-      // Decidió Codex (fase5-paso2-verif, b): tope 3.4 con escala uniforme, solo en sala, nave y azotea.
-      if ((SALA || NAVE || AZOTEA || CIUDAD) && !/[?&]bigfig=real/.test(location.search) && alto > TOPE) inst.obj.scale.multiplyScalar(TOPE / alto);
+      e.altoMeta = toparAlto(inst);
       // La figura nueva proyecta sombra pero no la recibe: a la escala de ALV, piezas escondidas dentro del GLB (la
       // entrepierna) dejaban rayas oscuras encima del torso (Elías, 2026-11-26).
       inst.obj.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
@@ -1957,6 +2168,7 @@
       if (e.prio > 0 && e.cual && ahora < e.hasta) { const Lg = window.LogicasALV, l = Lg ? Lg.logicaDe(e.cual) : "reposo"; if (l !== "reposo") inst.tocar(l, { mezcla: 0 }); }
       else { e.prio = 0; e.cual = null; e.hasta = 0; }
       acomodar();
+      bajarSiguiente(e);
       window.__figurasV3 = figuras; // para revisar desde la consola (solo existe si llegó una figura nueva)
       if (AZOTEA) revelarAzotea(e, reloj.getElapsedTime());
       enviar({ tipo: "v3", id: e.id, ok: true });
@@ -2035,6 +2247,7 @@
     const cab = e.v3.hueso("cabeza");
     if (cab && e.mirada) { cab.rotation.y -= e.mirada; e.mirada = 0; }
     e.v3.update(dt);
+    if (e.tf) pasoTransformacion(e, dt);
     // Termina el gesto: el motor vuelve solo a reposo; aquí se avisa como siempre.
     if (e.prio > 0 && t >= e.hasta) { enviar({ tipo: "termino", id: e.id, cual: e.cual }); e.prio = 0; e.cual = null; }
     if (AZOTEA) { giroAzoteaV3(e, dt); caidaAzotea(e, t); } // giro con inercia y caída de la llegada, en el grupo exterior
@@ -2322,6 +2535,7 @@
     else if (NAVE && d.tipo === "expulsar") { const e = figuras.get(String(d.id)); if (e && e.vuela == null) e.vuela = reloj.getElapsedTime(); }
     else if (d.tipo === "momento") momento(d.id, String(d.cual), Number(d.prio), d);
     else if (d.tipo === "poder") poder(d.id, String(d.poder));
+    else if (d.tipo === "preparar") prepararPoderes(d.id);
     else if (d.tipo === "foto" || d.tipo === "miniatura") {
       let url = null;
       // `vista` {y, alto, giro, x}: encuadre a la medida (herramientas de revisión, p. ej. tools/miniaturas/agarre.html).

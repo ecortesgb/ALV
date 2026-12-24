@@ -53,7 +53,7 @@ export function Perfil() {
   return (
     <SeccionMenu clase="pfj" titulo="Tu perfil" subs={<SubPestanas etiqueta="Secciones del perfil" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}
       detras={<>
-        <EscenaAzotea id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={AZOTEA.plataforma} llegada={false} sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
+        <EscenaAzotea id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={AZOTEA.plataforma} llegada={false} tope={innerHeight > innerWidth ? 2.8 : undefined /* en celular las pestañas le tapaban la cara a Hulk */} sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
         <RuedaFigura ref={rueda} jugador={s.uid} figura={f} pistaSobre=".pfj .az-figura" />
       </>}>
       <div className="pf-dos">

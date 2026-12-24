@@ -117,5 +117,22 @@ export function figuraEnForma(v3: FiguraV3, paso: number, catalogo: Catalogo, pi
   return f;
 }
 
+/** Luz con que brilla la transformación, según quién sale o entra (el verde es de Hulk; Venom y las armaduras, la suya). */
+const LUZ: Readonly<Record<Id, string>> = { hulk: "#4fe03a", "venom-grande": "#8a5cff", "spider-man-negro": "#8a5cff", mistica: "#3f8cff", hulkbuster: "#ffb13a", "iron-man": "#ffb13a" };
+export const luzEn = (v3: FiguraV3, paso: number): string => LUZ[formaEn(v3, paso)?.p ?? ""] ?? LUZ[formaEn(v3, paso - 1)?.p ?? ""] ?? "#ffe9a0";
+
+/** Cómo se ve la transformación que llega a ese paso (Elías, 24 dic: como en el videojuego; ver logicas.js). undefined: la
+ *  escena decide (por partes si alguna de las dos es figura grande; si no, giro con destello). */
+export type ModoTransformar = "armadura" | "quitar-armadura" | "capullo" | "simbionte";
+const TRAJES = new Set<Id>(["iron-man", "hulkbuster"]), ARANAS = new Set<Id>(["peter-parker", "spider-man", "spider-man-negro"]);
+export function modoEn(v3: FiguraV3, paso: number): ModoTransformar | undefined {
+  const a = formaEn(v3, paso)?.p, de = formaEn(v3, paso - 1)?.p;
+  if (!a || !de || a === de) return undefined;
+  if (a === "hulkbuster" || (a === "iron-man" && !TRAJES.has(de))) return "armadura";
+  if (TRAJES.has(de)) return "quitar-armadura";
+  if (ARANAS.has(a) && ARANAS.has(de)) return a === "spider-man-negro" || de === "spider-man-negro" ? "simbionte" : "capullo";
+  return undefined;
+}
+
 /** ¿Al dejar la forma de `paso` (hacia `paso + 1`) se hace primero la animación especial? */
 export const conEspecialAlSalir = (v3: FiguraV3, paso: number) => !!formaEn(v3, paso)?.conEspecial;

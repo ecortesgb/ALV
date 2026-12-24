@@ -4,7 +4,7 @@ import { sonarPoder } from "../../app/sonido";
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { avisoDelMotor, huella, semillaDe } from "../../app/figura3d";
 import { alPedirGesto, animacionDe } from "../../app/animaciones";
-import { alPedirPoder } from "../../app/poderes";
+import { alPedirPoder, alPrepararPoderes } from "../../app/poderes";
 import { calidadAzotea, movimientoReducido, paramBiblioteca } from "../../app/preferencias";
 import type { FiguraV2 } from "../../content/personaje";
 import { PRIORIDAD_VIDA, animPerfil, soloApariencia, type Contexto } from "../../app/perfiles";
@@ -32,8 +32,9 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
   /** false: nunca hace la entrada (el Perfil no la repite). */ llegada?: boolean;
   /** Contexto con vida automática (perfiles.ts), p. ej. «hub». Sin él, la figura se mueve como siempre. */ vida?: Contexto;
   /** Toque sin arrastrar (coordenadas de la ventana): abre la rueda de gestos. Sin él, la figura saluda como antes. */ onToque?: (x: number, y: number) => void;
-  /** El foro de piezas (foro/Foro.tsx) dice dónde van los pies; reemplaza al pedestal pintado del fondo. */ sitio?: (f: (p: PuntoPodio) => void) => () => void }>(
-  function EscenaAzotea({ id, figura, ambiente, plataforma, className, llegada = true, vida, onToque, sitio }, mando) {
+  /** El foro de piezas (foro/Foro.tsx) dice dónde van los pies; reemplaza al pedestal pintado del fondo. */ sitio?: (f: (p: PuntoPodio) => void) => () => void;
+  /** Altura máxima de una figura grande (Hulk), si la pantalla deja poco lugar arriba. Se lee una vez. */ tope?: number }>(
+  function EscenaAzotea({ id, figura, ambiente, plataforma, className, llegada = true, vida, onToque, sitio, tope }, mando) {
     const ref = useRef<HTMLIFrameElement>(null);
     const [listo, setListo] = useState(false);
     const listoRef = useRef(false);
@@ -41,7 +42,7 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
     // (Elías, 2026-11-26); con el corte (&v3=1) la escena pide el motor de personajes desde que arranca.
     const anclaje = sitio ? undefined : ambiente.pedestal;
     // Calidad y movimiento salen de Configuración → Mi experiencia (al volver a esta pantalla ya se ven).
-    const [src] = useState(() => `${BASE}escena.html?modo=azotea&estilo=cine&acabado=brillo&calidad=${calidadAzotea(tactil())}${llegada ? "&llegada=1" : ""}${modoCorteV3() ? "&v3=1" : ""}${anclaje || sitio ? "&plataforma=no" : ""}${movimientoReducido() ? "&quieto=1" : ""}${paramBiblioteca()}`);
+    const [src] = useState(() => `${BASE}escena.html?modo=azotea&estilo=cine&acabado=brillo&calidad=${calidadAzotea(tactil())}${llegada ? "&llegada=1" : ""}${modoCorteV3() ? "&v3=1" : ""}${anclaje || sitio ? "&plataforma=no" : ""}${movimientoReducido() ? "&quieto=1" : ""}${tope ? `&tope=${tope}` : ""}${paramBiblioteca()}`);
     const caja = useRef<HTMLDivElement>(null);
     // Dónde caen los pies dentro del lienzo y cuánto mide la figura (fracciones); la escena lo dice al encuadrar.
     const pies = useRef({ x: 0.5, y: 0.955, alto: 0.83 });
@@ -74,7 +75,7 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
       // Transformaciones (formas.ts): la figura va en su forma de ahora.
       const fz = d.figura ? conForma({ id: d.id, figura: d.figura }, catV3.current) : null;
       const fg = (fz?.figura ?? null) as typeof d.figura;
-      enviar({ tipo: "figuras", lista: [fz && fg ? paraEscena({ id: d.id, figura: d.vida ? soloApariencia(fg) : fg, anim: d.vida ? { ...animacionDe(fg), ...animPerfil(fg, hay) } : animacionDe(fg), ...(fz.transforma ? { transforma: fz.transforma, conEspecial: fz.conEspecial, careta: fz.careta, aura: fz.aura } : {}) }, catV3.current) : { id: d.id, semilla: semillaDe(d.id) }] });
+      enviar({ tipo: "figuras", lista: [fz && fg ? paraEscena({ id: d.id, figura: d.vida ? soloApariencia(fg) : fg, anim: d.vida ? { ...animacionDe(fg), ...animPerfil(fg, hay) } : animacionDe(fg), ...(fz.transforma ? { transforma: fz.transforma, conEspecial: fz.conEspecial, careta: fz.careta, aura: fz.aura, luz: fz.luz, modo: fz.modo } : {}), ...(fz.siguiente ? { siguiente: fz.siguiente } : {}) }, catV3.current) : { id: d.id, semilla: semillaDe(d.id) }] });
     };
     useEffect(() => {
       const f = (e: MessageEvent) => {
@@ -96,7 +97,8 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
         enviar({ tipo: "momento", id: v.jugador, cual: nombreVida(v, hay), prio: PRIORIDAD_VIDA, vel: v.vel, int: v.int, ...(v.dur ? { dur: v.dur } : {}) });
       });
       const fueraPoder = alPedirPoder(p => { if (listoRef.current && p.jugador === datos.current.id) enviar({ tipo: "poder", id: p.jugador, poder: p.poder }); });
-      return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); };
+      const fueraPreparar = alPrepararPoderes(j => { if (listoRef.current && j === datos.current.id) enviar({ tipo: "preparar", id: j }); });
+      return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Recolocar al cambiar el tamaño de la ventana o cuando el fondo ya tiene su tamaño.

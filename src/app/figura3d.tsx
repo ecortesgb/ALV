@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { FiguraV2 } from "../content/personaje";
 import { paramsEscena } from "./preferencias";
 import { alPedirGesto, animacionDe, esGesto, terminarGesto } from "./animaciones";
-import { alPedirPoder } from "./poderes";
+import { alPedirPoder, alPrepararPoderes } from "./poderes";
 import { PRIORIDAD_VIDA, animPerfil, perfilEfectivo, soloApariencia, type Contexto } from "./perfiles";
 import { alVida, nombreVida, useVidaPerfil } from "./vidaPerfil";
 import { conForma, useVersionFormas } from "./formas";
@@ -339,7 +339,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
     });
     // Poderes (rueda o mando): la escena toca el clip del juego y dibuja sus efectos.
     const fueraPoder = alPedirPoder(p => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === p.jugador)) enviar({ tipo: "poder", id: p.jugador, poder: p.poder }); });
-    return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); };
+    const fueraPreparar = alPrepararPoderes(j => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === j)) enviar({ tipo: "preparar", id: j }); });
+    return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); };
   }, []);
   // Ciudad: quien camina empieza antes de recibir su casilla nueva (si no, la escena lo pondría de golpe al final).
   const movido = useRef(-1);

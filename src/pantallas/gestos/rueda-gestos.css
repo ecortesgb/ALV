@@ -18,7 +18,7 @@
 .D .rg-centro { fill: var(--mn-tinta); stroke: none; }
 .D .rg-cara { pointer-events: none; opacity: .9; }
 .D .rg-nombre { font: italic 800 15px var(--mn-letra); text-anchor: middle; fill: #fff; text-transform: uppercase; pointer-events: none; }
-.D .rg-sale { animation: rgCierra .12s cubic-bezier(.4, 0, .6, 1) .1s both; }
+.D .rg-sale { animation: rgCierra .08s cubic-bezier(.4, 0, .6, 1) .06s both; }
 @keyframes rgAbre { from { transform: scale(.75) rotate(-10deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rgGajo { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes rgElegido { 50% { transform: translate(var(--dx), var(--dy)) scale(1.1); } to { transform: translate(var(--dx), var(--dy)) scale(1.05); } }

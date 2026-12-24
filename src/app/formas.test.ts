@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { aplicarFormaRemota, alFormaPropia, conForma, estadoForma, pasoDe, reiniciarFormas, transformar } from "./formas";
 import { revisarForma } from "../servicios/gestosSala";
+import { leerV3, type CatalogoV3 } from "../personajes/integracion";
 
 // Figura v2 con su v3 en el puente (lo que viaja en la app).
 const fig = (personaje: string) => ({ version: 2, extensiones: { alv: { v3: {
@@ -31,6 +32,20 @@ describe("forma de cada jugador", () => {
     expect(pasoDe("ana", fig("bruce-banner"))).toBe(0);
     fuera();
   });
+  it("conForma dice cuál es la forma siguiente, para bajarla antes", () => {
+    const catalogo = new Map(["bruce-banner", "hulk", "batman"].map(id => [id,
+      { ficha: { id, nombre: id, familia: "minifig", glb: id + ".glb", fotos: { tarjeta: "", busto: "" } }, base: "https://x/" }]));
+    const cat = { catalogo, piezas: new Map() } as unknown as CatalogoV3;
+    const banner = fig("bruce-banner");
+    const antes = conForma({ id: "ana", figura: banner }, cat);
+    expect(leerV3(antes.siguiente)?.origen).toMatchObject({ personaje: "hulk" });
+    expect(antes).not.toHaveProperty("transforma");
+    transformar("ana", banner, 1_000_000);
+    expect(leerV3(conForma({ id: "ana", figura: banner }, cat).siguiente)?.origen).toMatchObject({ personaje: "bruce-banner" });
+    const bati = { id: "beto", figura: fig("batman") };
+    expect(conForma(bati, cat)).toBe(bati);
+    expect(conForma({ id: "zoe", figura: banner }, null)).not.toHaveProperty("siguiente");
+  });
   it("un personaje sin pareja no se transforma", () => {
     expect(transformar("ana", fig("batman"))).toBe(false);
     expect(estadoForma("ana").n).toBe(0);
@@ -51,7 +66,7 @@ describe("forma de cada jugador", () => {
   });
 });
 
-import { aplicarPoderRemoto, alPedirPoder, pedirPoder, reiniciarPoderes } from "./poderes";
+import { aplicarPoderRemoto, alPedirPoder, alPoderPropio, alPrepararPoderes, pedirPoder, prepararPoderes, reiniciarPoderes } from "./poderes";
 import { revisarPoder } from "../servicios/gestosSala";
 describe("poderes de cada jugador", () => {
   beforeEach(() => reiniciarPoderes());
@@ -65,6 +80,16 @@ describe("poderes de cada jugador", () => {
     expect(aplicarPoderRemoto("beto", "escudo", 7)).toBe(false);
     expect(vistos).toEqual(["ana:rayo", "beto:escudo"]);
     fuera();
+  });
+  it("preparar avisa a las escenas y no va por la red", () => {
+    const vistos: string[] = [], red: unknown[] = [];
+    const a = alPrepararPoderes(j => vistos.push(j)), b = alPoderPropio(e => red.push(e));
+    prepararPoderes("ana");
+    expect(vistos).toEqual(["ana"]);
+    expect(red).toEqual([]);
+    a(); b();
+    prepararPoderes("ana");
+    expect(vistos).toEqual(["ana"]);
   });
   it("revisa lo que llega por la red", () => {
     const m = new Set(["ana", "beto"]);

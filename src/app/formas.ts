@@ -3,7 +3,7 @@
 // Igual que los gestos: este aparato decide la de su jugador y la avisa a la sala (gestosSala.ts); las de los demás llegan
 // por la red. Solo es dibujo: nunca cambia la figura guardada ni decide nada del juego.
 import { useSyncExternalStore } from "react";
-import { auraDe, caretaDe, claveForma, enForma, especialAlSalir, formasDe, type CatalogoV3, type FiguraV2Puente } from "../personajes/integracion";
+import { auraDe, caretaDe, claveForma, enForma, especialAlSalir, formasDe, leerV3, luzDe, modoDe, type CatalogoV3, type FiguraV2Puente } from "../personajes/integracion";
 
 export interface EstadoForma {
   paso: number;
@@ -99,18 +99,30 @@ export function useVersionFormas(): number {
 }
 
 /**
- * Una figura de escena en su forma de ahora. `transforma` (el orden del último cambio) le dice a la escena que el cambio es
- * una transformación (nube de humo, y la especial antes si `conEspecial`), no una figura nueva.
+ * La forma que sigue a la de `paso` (Banner → Hulk), para que la escena la baje antes. Nada sin catálogo o si es la misma
+ * figura (careta de Iron Man, auras de los 4 Fantásticos).
  */
-export function conForma<T extends { id: string; figura?: unknown }>(x: T, cat: CatalogoV3 | null): T & { transforma?: number; conEspecial?: boolean; careta?: unknown; aura?: string } {
+function siguienteDe(figura: FiguraV2Puente, paso: number, cat: CatalogoV3 | null): { siguiente?: unknown } {
+  if (!cat) return {};
+  const otra = enForma(figura, (paso + 1) % formasDe(figura), cat);
+  return JSON.stringify(leerV3(otra)) === JSON.stringify(leerV3(enForma(figura, paso, cat))) ? {} : { siguiente: otra };
+}
+
+/**
+ * Una figura de escena en su forma de ahora. `transforma` (el orden del último cambio) le dice a la escena que el cambio es
+ * una transformación (nube de humo, y la especial antes si `conEspecial`), no una figura nueva. `siguiente`: la forma que
+ * viene, para bajarla antes.
+ */
+export function conForma<T extends { id: string; figura?: unknown }>(x: T, cat: CatalogoV3 | null): T & { transforma?: number; conEspecial?: boolean; careta?: unknown; aura?: string; luz?: string; modo?: string; siguiente?: unknown } {
   if (!x.figura || typeof x.figura !== "object" || !seTransforma(x.figura)) return x;
-  const e = estadoForma(x.id);
-  if (!e.n) return x;
-  if (deOtro(e, x.figura)) { if (e.paso) olvidar(x.id, e); return x; }
-  const paso = pasoDe(x.id, x.figura);
-  const careta = caretaDe(x.figura, paso), aura = auraDe(x.figura, paso);
-  return { ...x, figura: paso ? enForma(x.figura as FiguraV2Puente, paso, cat) : x.figura, transforma: e.n, conEspecial: e.conEspecial,
-    ...(careta ? { careta } : {}), ...(aura ? { aura } : {}) };
+  const figura = x.figura as FiguraV2Puente, e = estadoForma(x.id);
+  const otro = !!e.n && deOtro(e, figura);
+  if (otro && e.paso) olvidar(x.id, e);
+  if (!e.n || otro) { const s = siguienteDe(figura, 0, cat); return s.siguiente ? { ...x, ...s } : x; }
+  const paso = pasoDe(x.id, figura);
+  const careta = caretaDe(figura, paso), aura = auraDe(figura, paso);
+  return { ...x, figura: paso ? enForma(figura, paso, cat) : figura, transforma: e.n, conEspecial: e.conEspecial, luz: luzDe(figura, paso), modo: modoDe(figura, paso),
+    ...(careta ? { careta } : {}), ...(aura ? { aura } : {}), ...siguienteDe(figura, paso, cat) };
 }
 
 /** Solo para pruebas. */

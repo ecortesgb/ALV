@@ -172,8 +172,86 @@ describe("lógicas del motor (tools/personajes/logicas.js)", () => {
     for (const v of [1.22, 1.15, 0.82, 0.5, 1.6, undefined, NaN]) expect(L.velocidadClip(v)).toBe(1);
     // Las dos escenas que dibujan figuras v3 la usan (app: adaptador de escena.js; galería y «Mi personaje»: escena-personajes.js).
     // (El camino v2 de escena.js conserva su velocidad: es para las tablas rígidas del motor viejo.)
-    for (const f of ["tools/minifig/escena.js", "public/minifig/escena.js"]) { const js = readFileSync(f, "utf8"); expect(js, f).toMatch(/const vel = Lg && Lg\.velocidadClip \? Lg\.velocidadClip\(op\.vel\) : 1;/); expect(js, f).toMatch(/e\.v3\.tocar\(clip, \{ vel \}\)\) && !e\.v3\.tocar\(l, \{ vel \}\)/); }
+    for (const f of ["tools/minifig/escena.js", "public/minifig/escena.js"]) { const js = readFileSync(f, "utf8"); expect(js, f).toMatch(/const vel = Lg && Lg\.velocidadClip \? Lg\.velocidadClip\(op\.vel\) : 1;/); expect(js, f).toMatch(/e\.v3\.tocar\(clip, \{ vel \}\)\) && !e\.v3\.tocar\(l, \{ vel, \.\.\.mz \}\)/); }
     for (const f of ["tools/personajes/escena-personajes.js", "public/personajes/escena-personajes.js"]) expect(readFileSync(f, "utf8"), f).toMatch(/p\.tocar\(d\.cual, \{ vel: window\.LogicasALV && window\.LogicasALV\.velocidadClip \? window\.LogicasALV\.velocidadClip\(d\.vel\) : 1 \}\)/);
+  });
+  describe("transformación (Banner ↔ Hulk)", () => {
+    type Paso = { alto: number; ancho: number; giro: number; brillo: number; tiembla: number; fin: boolean };
+    const T = ctx.LogicasALV as { transformacion(a: number, b: number, t: number, cambio: number | null): Paso; cargaTransformacion(a: number, b: number): number };
+    const recorrer = (a: number, b: number) => {
+      const c = T.cargaTransformacion(a, b), antes: Paso[] = [], despues: Paso[] = [];
+      for (let t = 0; t <= c; t += 0.01) antes.push(T.transformacion(a, b, t, null));
+      for (let t = c; t <= c + 1; t += 0.01) despues.push(T.transformacion(a, b, t, c));
+      return { c, antes, despues };
+    };
+    it("crece desde la altura de Banner hasta la de Hulk sin desaparecer nunca", () => {
+      const { antes, despues } = recorrer(2.65, 4.1);
+      expect(antes[0]!.alto).toBeCloseTo(2.65, 5);
+      expect(Math.min(...antes.map(x => x.alto), ...despues.map(x => x.alto))).toBeGreaterThanOrEqual(2.65 - 1e-6);
+      expect(Math.max(...despues.map(x => x.alto))).toBeLessThan(4.1 * 1.15); // rebote chico: cabe en la cámara
+      expect(despues.at(-1)).toMatchObject({ fin: true, giro: 0, brillo: 0 });
+      expect(despues.at(-1)!.alto).toBeCloseTo(4.1, 5);
+    });
+    it("Hulk se achica hasta Banner, y nunca baja de su altura más de lo que dura el rebote", () => {
+      const { antes, despues } = recorrer(4.1, 2.65);
+      expect(antes[0]!.alto).toBeCloseTo(4.1, 5);
+      expect(Math.min(...despues.map(x => x.alto))).toBeGreaterThan(2.65 * 0.85);
+      expect(despues.at(-1)!.alto).toBeCloseTo(2.65, 5);
+    });
+    it("el cambio de cuerpo es a la misma altura y al mismo giro (no brinca), también si la otra tardó en bajar", () => {
+      for (const [a, b] of [[2.65, 4.1], [4.1, 2.65], [2.65, 2.7]] as const) for (const tarda of [0, 0.7]) {
+        const c = T.cargaTransformacion(a, b) + tarda, x = T.transformacion(a, b, c, null), y = T.transformacion(a, b, c, c);
+        expect(Math.abs(x.alto - y.alto)).toBeLessThan(0.06); expect(Math.abs(x.giro - y.giro)).toBeLessThan(0.01);
+      }
+    });
+    it("si miden lo mismo (Tony e Iron Man) es un giro corto que termina de frente", () => {
+      const { c, despues } = recorrer(2.65, 2.7);
+      expect(c).toBeLessThan(0.4);
+      expect(despues.at(-1)).toMatchObject({ fin: true, giro: 0 });
+    });
+  });
+  describe("transformarse por piezas", () => {
+    type Pz = { u: number; escala: number; lejos: number };
+    const L = ctx.LogicasALV as {
+      grupoDePieza(n: string[]): string; pasoCapullo(t: number): { teje: number; giro: number; listo: boolean };
+      pasoPiezas(m: string, g: string[], a: number, b: number, t: number, t0: number | null): { alto: number; piezas: Record<string, Pz>; listo: boolean };
+      pasoSalida(i: number, t: number): { lejos: number; escala: number };
+    };
+    const G = ["cabeza", "brazoI", "brazoD", "cuerpo"];
+    it("reconoce las partes en minifigura y en figura grande", () => {
+      const de = (n: string, ...p: string[]) => L.grupoDePieza([n, ...p]);
+      expect([de("LeftArm_2"), de("HandRight_6"), de("Hips_18"), de("RightLeg_20"), de("Body_13"), de("Backplate_10"), de("Head_16")]).toEqual(["brazoI", "brazoD", "piernas", "piernas", "cuerpo", "cuerpo", "cabeza"]);
+      expect(de("TT_FACE_HULK_100000", "Head")).toBe("cabeza"); expect(de("TT_HEARTBREAKERHELMET_200005", "Hat")).toBe("cabeza");
+      expect(de("TT_BACKPACK_VENOM_200000", "Spine2", "Spine1", "Hips")).toBe("cuerpo");
+    });
+    it("Banner espera temblando si Hulk no ha bajado, y luego cambia los brazos antes que el torso y la cabeza", () => {
+      const nada = L.pasoPiezas("partes", G, 2.65, 4.1, 5, null);
+      expect(nada.listo).toBe(false); expect(nada.alto).toBeCloseTo(2.65, 1);
+      const x = L.pasoPiezas("partes", G, 2.65, 4.1, 0.4 + 0.4, 0.4);
+      expect(x.piezas.brazoD!.u).toBe(1); expect(x.piezas.brazoI!.u).toBeGreaterThan(0); expect(x.piezas.cuerpo!.u).toBe(0); expect(x.piezas.cabeza!.u).toBe(0);
+      expect(L.pasoPiezas("partes", G, 2.65, 4.1, 3, 0.4)).toMatchObject({ listo: true, piezas: { cabeza: { escala: 1 } } });
+    });
+    it("al terminar mide justo lo que sigue en el cambio de cuerpo (no brinca)", () => {
+      const T = ctx.LogicasALV as { transformacion(a: number, b: number, t: number, c: number, m: string): { alto: number } };
+      for (const [a, b] of [[2.65, 4.1], [4.1, 2.65]] as const)
+        expect(L.pasoPiezas("partes", G, a, b, 3, 0.4).alto).toBeCloseTo(T.transformacion(a, b, 3, 3, "partes").alto, 5);
+    });
+    it("las piezas de la armadura llegan de lejos a su lugar exacto, y al quitarla se van", () => {
+      const x = L.pasoPiezas("armadura", G, 2.65, 2.7, 0.3, 0.3), y = L.pasoPiezas("armadura", G, 2.65, 2.7, 4, 0.3);
+      for (const g of G) { expect(x.piezas[g]!.lejos).toBe(1); expect(y.piezas[g]).toEqual({ u: 1, escala: 1, lejos: 0 }); }
+      expect(L.pasoSalida(0, 0)).toEqual({ lejos: 0, escala: 1 }); expect(L.pasoSalida(4, 0.8)).toEqual({ lejos: 1, escala: 0 });
+    });
+    it("el capullo se cierra antes de cambiar de cuerpo y la figura queda de frente", () => {
+      expect(L.pasoCapullo(0)).toMatchObject({ teje: 0, giro: 0, listo: false });
+      const x = L.pasoCapullo(1); expect(x.teje).toBe(1); expect(x.listo).toBe(true); expect(x.giro % (2 * Math.PI)).toBeCloseTo(0, 6);
+    });
+  });
+  it("mide la pose congelada con que empiezan los golpes del juego", () => {
+    const P = (ctx.LogicasALV as { pausaInicial(p: { times: number[]; values: number[] }[]): number }).pausaInicial;
+    const fija = { times: [0, 3], values: [0, 0, 0, 1, 0, 0, 0, 1] };
+    expect(P([fija, { times: [0, 1.5, 2], values: [0.5, 0, 0, 0.86, 0.51, 0, 0, 0.86, 0, 0, 0, 1] }])).toBe(1.5);
+    expect(P([{ times: [0, 0.1], values: [0.5, 0, 0, 0.86, 0, 0, 0, 1] }])).toBe(0); // se mueve desde el principio
+    expect(P([fija])).toBe(0);
   });
   it("traduce momentos, gestos y vida", () => {
     expect(["espera", "punto", "victoria", "derrota", "saludar", "especial"].map(L.logicaDe)).toEqual(["reposo", "victoria", "victoria", "derrota", "saludo", "especial"]);

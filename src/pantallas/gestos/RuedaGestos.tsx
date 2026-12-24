@@ -37,7 +37,8 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
   fija?: boolean;
   /** Círculo más grande (6 categorías o 8 movimientos). */
   grande?: boolean;
-  onElegir: (cual: string) => void;
+  /** Devuelve true si la elección cambia de nivel: la rueda no se cierra (quien la usa la vuelve a montar). */
+  onElegir: (cual: string) => boolean | void;
   /** «elegir» o «tecla» (Esc): quien la abrió devuelve el foco al personaje; «fuera»: el foco se queda donde fue. */
   onCerrar: (motivo: "elegir" | "tecla" | "fuera") => void;
 }) {
@@ -57,11 +58,19 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
     addEventListener("keydown", tecla);
     return () => { clearTimeout(t); removeEventListener("pointerdown", fuera, true); removeEventListener("keydown", tecla); };
   }, [onCerrar, fija]);
-  // Avisa la elección al momento (quien la usa decide cuándo empieza el gesto); late 100 ms y se cierra en 120 ms.
+  // El cierre pendiente muere con la rueda: si no, cerraría la que se abra después.
+  const reloj = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(reloj.current), []);
+  // Avisa la elección al momento; late y se cierra en 140 ms.
   const elegir = (cual: string) => {
     if (fija) { setSale(cual); onElegir(cual); setTimeout(() => setSale(null), 220); return; }
-    if (sale) return; setSale(cual); onElegir(cual); setTimeout(() => onCerrar("elegir"), 220);
+    if (sale) return; setSale(cual); if (onElegir(cual) !== true) reloj.current = setTimeout(() => onCerrar("elegir"), 140);
   };
+  // Con dedo o ratón responde al presionar; el clic queda solo para teclado y lectores de pantalla (detail 0).
+  const toque = (cual: string) => ({
+    onPointerDown: (e: React.PointerEvent) => { if (e.button === 0) elegir(cual); },
+    onClick: (e: React.MouseEvent) => { if (e.detail === 0) elegir(cual); },
+  });
   // Si el foco sale de la rueda (Tab, Mayús+Tab), se cierra sin moverlo (Codex, cierre-r1).
   const salioFoco = (e: React.FocusEvent) => { if (!fija && !sale && !caja.current?.contains(e.relatedTarget as Node | null) && e.relatedTarget) onCerrar("fuera"); };
   const mover = (e: KeyboardEvent, i: number) => {
@@ -82,7 +91,7 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
           const t = (a * Math.PI) / 180, cx = 66 * Math.cos(t), cy = 66 * Math.sin(t);
           return (
             <g key={g.cual} ref={el => { botones.current[i] = el; }} className={"rg-gajo" + (sale === g.cual ? " on" : "")} role="menuitem" tabIndex={foco === i ? 0 : -1}
-              aria-label={g.txt} onClick={() => elegir(g.cual)} onKeyDown={e => mover(e, i)}
+              aria-label={g.txt} {...toque(g.cual)} onKeyDown={e => mover(e, i)}
               onPointerEnter={() => setSenal(g.cual)} onPointerLeave={() => setSenal(x => (x === g.cual ? null : x))}
               style={{ "--c1": g.c1, "--c2": g.c2, "--i": i, "--dx": `${(Math.cos(t) * 6).toFixed(1)}px`, "--dy": `${(Math.sin(t) * 6).toFixed(1)}px` } as CSSProperties}>
               <path d={d} className="rg-forma" />
@@ -93,7 +102,7 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
           );
         })}
         {boton
-          ? <g className={"rg-gajo rg-boton" + (sale === boton.cual ? " on" : "")} role="menuitem" tabIndex={-1} aria-label={boton.txt} onClick={() => elegir(boton.cual)}
+          ? <g className={"rg-gajo rg-boton" + (sale === boton.cual ? " on" : "")} role="menuitem" tabIndex={-1} aria-label={boton.txt} {...toque(boton.cual)}
               onPointerEnter={() => setSenal(boton.cual)} onPointerLeave={() => setSenal(x => (x === boton.cual ? null : x))}
               style={{ "--c1": boton.c1, "--c2": boton.c2, "--i": 0, "--dx": "0px", "--dy": "0px" } as CSSProperties}>
               <circle r={R0 - 3} className="rg-centro" />
