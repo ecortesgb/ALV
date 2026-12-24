@@ -8,27 +8,33 @@
   /** Color en sRGB (como se escribe en CSS) pasado a lineal: r128 no lo convierte solo y sin esto todo sale deslavado. */
   const col = h => new T.Color(h).convertSRGBToLinear();
 
-  /** Cielo (de arriba al horizonte), luces, edificios y ventanas de cada ambiente. `cielo` es también el color de la niebla. */
+  /** Cielo (de arriba al horizonte), luces y cuánto se prenden las ventanas de cada ambiente. `cielo` es también el color de la bruma. */
   const AMBIENTES = {
-    noche: { cielo: 0x3a3f9a, degradado: ["#070a26", "#1c2a78", "#6a4fc0"], cieloLuz: 0xcfe0ff, suelo: 0x30253a, hemi: 0.85, sol: 0xfff2dd, fuerza: 1.15,
-      casas: [0x232a68, 0x33307a, 0x472a72, 0x1c3a70], ventana: 0xffd36b, astro: 0xf4f0dc, estrellas: true },
-    atardecer: { cielo: 0xe88a5a, degradado: ["#40246e", "#d24d6e", "#ffc070"], cieloLuz: 0xffc9a0, suelo: 0x4a2a3a, hemi: 0.9, sol: 0xffb070, fuerza: 1.25,
-      bruma: 0x9a4a86, casas: [0x4a2a62, 0x5e2f60, 0x3c2560, 0x74365e], ventana: 0xffe08a, astro: 0xffe9a8, nubes: 0xffc7a6 },
-    dia: { cielo: 0xa9dcf8, degradado: ["#1a78dc", "#62bdf6", "#e2f5ff"], cieloLuz: 0xe6f3ff, suelo: 0x5a6a48, hemi: 1.05, sol: 0xffffff, fuerza: 1.35,
-      casas: [0xf2b134, 0xe8604c, 0x3aa7d8, 0xf3f1ea, 0x58b56b], ventana: 0x86b4da, astro: 0xfff6c8, nubes: 0xffffff },
+    noche: { cielo: 0x26314d, degradado: ["#04060f", "#0c1630", "#33405f", "#6b5d62"], cieloLuz: 0xbccdf2, suelo: 0x2a2833, hemi: 0.62, sol: 0xfff0dc, fuerza: 1.5,
+      muro: 0.34, prendidas: 1.25, astro: "luna", nube: "#3a4664", estrellas: true, oscuro: true },
+    atardecer: { cielo: 0xb57a66, degradado: ["#1f2a4a", "#6a5476", "#cf7d5c", "#ffc98a"], cieloLuz: 0xffd2b0, suelo: 0x43323a, hemi: 0.72, sol: 0xffb47a, fuerza: 1.65,
+      muro: 0.62, prendidas: 0.85, astro: "sol", nube: "#e79a78", oscuro: true },
+    dia: { cielo: 0xbfd0dc, degradado: ["#3f7fbd", "#86b4d8", "#c6dae6", "#e9eff2"], cieloLuz: 0xe4eef8, suelo: 0x77736c, hemi: 0.85, sol: 0xfff6e6, fuerza: 1.75,
+      muro: 1, prendidas: 0, astro: "sol", nube: "#ffffff" },
   };
+  /** Clima: nieve del 1 dic al 6 ene (como src/app/temporada.ts, que también se apaga en Configuración). ?clima=nieve|lluvia|seco lo fuerza. */
+  const CLIMA = (() => {
+    const pide = new URLSearchParams(raiz.location.search).get("clima"); if (pide === "nieve" || pide === "lluvia" || pide === "seco") return pide;
+    try { if (raiz.localStorage.getItem("alv-temporada") === "apagada") return "seco"; } catch (e) { /* sin almacenamiento */ }
+    const f = new Date(); return f.getMonth() === 11 || (f.getMonth() === 0 && f.getDate() <= 6) ? "nieve" : "seco";
+  })();
+  const QUIETO = !!(raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let amb = AMBIENTES.noche; // el que quedó puesto en crear(): la ciudad se pinta con él
 
-  /** Degradado del cielo, con estrellas de noche. */
+  /** Cielo: degradado, estrellas de noche y nubes largas y difusas cerca del horizonte. */
   function pintarCielo(a) {
-    const c = raiz.document.createElement("canvas"); c.width = a.estrellas ? 1024 : 4; c.height = 512;
-    const g = c.getContext("2d"), d = g.createLinearGradient(0, 0, 0, 512);
-    d.addColorStop(0, a.degradado[0]); d.addColorStop(0.42, a.degradado[1]); d.addColorStop(0.8, a.degradado[2]);
-    g.fillStyle = d; g.fillRect(0, 0, c.width, 512);
-    if (a.estrellas) {
-      let s = 11; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-      for (let i = 0; i < 130; i++) { g.globalAlpha = 0.25 + azar() * 0.7; g.fillStyle = "#fff"; const r = azar() < 0.12 ? 1.6 : 0.8; g.beginPath(); g.arc(azar() * 1024, azar() * 300, r, 0, 7); g.fill(); }
-    }
+    const c = raiz.document.createElement("canvas"); c.width = 1024; c.height = 512;
+    const g = c.getContext("2d"), d = g.createLinearGradient(0, 0, 0, 512); let s = 11; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    [0, 0.38, 0.68, 0.92].forEach((k, i) => d.addColorStop(k, a.degradado[i])); g.fillStyle = d; g.fillRect(0, 0, 1024, 512);
+    if (a.estrellas) for (let i = 0; i < 150; i++) { g.globalAlpha = 0.15 + azar() * 0.6; g.fillStyle = "#fff"; g.beginPath(); g.arc(azar() * 1024, azar() * 230, azar() < 0.1 ? 1.3 : 0.65, 0, 7); g.fill(); }
+    g.fillStyle = a.nube;
+    for (let n = 0; n < 9; n++) { const x = azar() * 1024, y = 90 + azar() * 260, w = 90 + azar() * 170; for (let i = 0; i < 26; i++) {
+      const bx = x + (azar() - 0.5) * w * 2, by = y + (azar() - 0.5) * 26, r = 18 + azar() * 44, h = g.createRadialGradient(bx, by, 0, bx, by, r); g.save(); g.globalAlpha = 0.055; h.addColorStop(0, a.nube); h.addColorStop(1, a.nube + "00"); g.fillStyle = h; g.fillRect(bx - r, by - r, r * 2, r * 2); g.restore(); } }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
   }
 
@@ -45,7 +51,7 @@
     amb = AMBIENTES[new URLSearchParams(raiz.location.search).get("ambiente")] || AMBIENTES.noche;
     if (!o.transparente) {
       scene.background = pintarCielo(amb);
-      scene.fog = new T.Fog(col(amb.cielo), 40, 120);
+      scene.fog = new T.Fog(col(amb.cielo), 40, 120); if (CLIMA !== "seco" && !o.sinClima) clima(scene, CLIMA);
     }
     const camera = new T.PerspectiveCamera(o.fov || 32, 1, 0.1, 300);
     scene.add(new T.HemisphereLight(amb.cieloLuz, amb.suelo, amb.hemi));
@@ -86,94 +92,187 @@
 
   const caja1 = new T.BoxGeometry(1, 1, 1), tuerca = new T.CylinderGeometry(0.5, 0.5, 1, 14);
   const lote = (geo, mat, n) => { const m = new T.InstancedMesh(geo, mat, n); m.frustumCulled = false; return m; };
+  const textura = (c, rep) => { const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; if (rep) t.wrapS = t.wrapT = T.RepeatWrapping; return t; };
+  const lienzoDe = (w, h) => { const c = raiz.document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
+  /** Ventanas que caben a lo ancho y a lo alto en cada textura, y lo que mide cada una en la escena. */
+  const VX = 16, VY = 16, VW = 1.25, VH = 1.5;
+  /** Fachadas: ladrillo, concreto con ventanas corridas, cristal y piedra con pilares. Cada una con su mapa de ventanas prendidas. */
+  const FACHADAS = [
+    { muro: "#8a5a48", linea: "#6f4537", w: 0.46, h: 0.6, tipo: "ladrillo" }, { muro: "#9b978f", linea: "#7f7b74", w: 0.86, h: 0.5, tipo: "corrida" },
+    { muro: "#4b5a68", linea: "#2f3a45", w: 0.93, h: 0.9, tipo: "cristal" }, { muro: "#b3a68f", linea: "#978a74", w: 0.5, h: 0.74, tipo: "pilar" },
+  ];
+  let hechas = null, hechaDe = null;
+  function fachadas() {
+    if (hechas && hechaDe === amb) return hechas;
+    hechaDe = amb; let s = 5; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647), L = 1024, cw = L / VX, ch = L / VY;
+    return (hechas = FACHADAS.map(f => {
+      const [c, g] = lienzoDe(L, L), [e, k] = lienzoDe(L, L);
+      g.fillStyle = f.muro; g.fillRect(0, 0, L, L); k.fillStyle = "#000"; k.fillRect(0, 0, L, L);
+      if (f.tipo === "ladrillo") { g.fillStyle = f.linea; for (let y = 0; y < L; y += 8) { g.globalAlpha = 0.5; g.fillRect(0, y, L, 1.4); for (let x = (y / 8) % 2 ? 0 : 9; x < L; x += 18) g.fillRect(x, y, 1.2, 8); } g.globalAlpha = 1; }
+      for (let i = 0; i < 1400; i++) { g.globalAlpha = 0.05; g.fillStyle = azar() < 0.5 ? "#000" : "#fff"; g.fillRect(azar() * L, azar() * L, 4 + azar() * 40, 2 + azar() * 24); }
+      g.globalAlpha = 1;
+      for (let y = 0; y < VY; y++) {
+        if (f.tipo !== "cristal") { g.fillStyle = f.linea; g.fillRect(0, y * ch + ch - 5, L, 3); g.fillStyle = "rgba(255,255,255,.16)"; g.fillRect(0, y * ch + ch - 7, L, 2); }
+        const piso = azar(); // en las oficinas se prende casi todo el piso
+        for (let x = 0; x < VX; x++) {
+          const w = cw * f.w, h = ch * f.h, px = x * cw + (cw - w) / 2, py = y * ch + (ch - h) / 2 - 2, d = g.createLinearGradient(0, py, 0, py + h), claro = 40 + azar() * 40;
+          d.addColorStop(0, `rgb(${claro + 62},${claro + 84},${claro + 104})`); d.addColorStop(1, `rgb(${claro - 14},${claro},${claro + 14})`);
+          g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(px - 2, py - 3, w + 4, h + 5); g.fillStyle = d; g.fillRect(px, py, w, h);
+          if (azar() < 0.35) { g.fillStyle = "rgba(235,228,212,.55)"; g.fillRect(px, py, w, h * (0.2 + azar() * 0.45)); } // persiana
+          g.fillStyle = "rgba(15,18,24,.75)"; g.fillRect(px + w / 2 - 1, py, 2, h); if (f.tipo !== "corrida") g.fillRect(px, py + h * 0.45, w, 1.6);
+          if (f.tipo === "ladrillo" || f.tipo === "pilar") { g.fillStyle = "rgba(230,225,214,.7)"; g.fillRect(px - 4, py + h, w + 8, 3.5); }
+          const prende = f.tipo === "cristal" || f.tipo === "corrida" ? (piso < 0.42 ? azar() < 0.72 : azar() < 0.09) : azar() < 0.33; if (!prende) continue;
+          const [R, V, A] = azar() < 0.74 ? [255, 196 + azar() * 26, 120 + azar() * 40] : azar() < 0.8 ? [214, 228, 255] : [150, 190, 255], b = 0.35 + azar() * 0.65, z = k.createLinearGradient(0, py, 0, py + h);
+          z.addColorStop(0, `rgba(${R},${V},${A},${b})`); z.addColorStop(1, `rgba(${R},${V * 0.86},${A * 0.7},${b * 0.6})`); k.fillStyle = z; k.fillRect(px, py, w, h);
+          k.fillStyle = "rgba(0,0,0,.8)"; k.fillRect(px + w / 2 - 1, py, 2, h); if (azar() < 0.4) { k.fillStyle = "rgba(0,0,0,.45)"; k.fillRect(px + azar() * w * 0.6, py + h * 0.45, w * 0.3, h * 0.55); } // muebles y gente
+        }
+      }
+      if (f.tipo === "pilar") for (let x = 0; x <= VX; x += 2) { g.fillStyle = "rgba(255,248,232,.35)"; g.fillRect(x * cw - 6, 0, 10, L); g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(x * cw + 4, 0, 4, L); }
+      return new T.MeshStandardMaterial({ map: textura(c, true), vertexColors: true, roughness: f.tipo === "cristal" ? 0.35 : 0.9, metalness: f.tipo === "cristal" ? 0.25 : 0,
+        emissiveMap: textura(e, true), emissive: new T.Color(1, 1, 1), emissiveIntensity: amb.prendidas });
+    }));
+  }
+  /** Junta cajas con fachada en una sola malla: así toda la ciudad son unos cuantos dibujos por cuadro. */
+  function bloques() {
+    const P = [], N = [], U = [], C = [];
+    return {
+      /** Caja parada en `y0` con giro; el muro se oscurece hacia la calle. `u`: desde qué ventana empieza la textura. */
+      caja(x, z, giro, w, h, d, y0, tinte, u, luz) {
+        const cs = Math.cos(giro), sn = Math.sin(giro), nx = Math.max(1, Math.round(w / VW)), nz = Math.max(1, Math.round(d / VW)), ny = Math.max(1, Math.round(h / VH));
+        for (const [ax, az, bx, bz, n, nX, nZ] of [[-1, 1, 1, 1, nx, 0, 1], [1, 1, 1, -1, nz, 1, 0], [1, -1, -1, -1, nx, 0, -1], [-1, -1, -1, 1, nz, -1, 0]]) {
+          const q = (sx, sz, y) => [x + cs * sx * w / 2 + sn * sz * d / 2, y, z - sn * sx * w / 2 + cs * sz * d / 2], a = q(ax, az, y0), b = q(bx, bz, y0), c = q(bx, bz, y0 + h), e = q(ax, az, y0 + h);
+          const abajo = luz * (nZ > 0 ? 0.5 : 0.36), arriba = luz * (nZ > 0 ? 1 : 0.68), u0 = u / VX, u1 = (u + n) / VX, v1 = 1, v0 = 1 - ny / VY;
+          [[a, u0, v0, abajo], [b, u1, v0, abajo], [c, u1, v1, arriba], [a, u0, v0, abajo], [c, u1, v1, arriba], [e, u0, v1, arriba]].forEach(([p, U0, V0, l]) => { P.push(...p); N.push(nX * cs + nZ * sn, 0, -nX * sn + nZ * cs); U.push(U0, V0); C.push(tinte.r * l, tinte.g * l, tinte.b * l); });
+        }
+      },
+      malla(mat) { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(P, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(N, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(U, 2)); g.setAttribute("color", new T.Float32BufferAttribute(C, 3)); const m = new T.Mesh(g, mat); m.frustumCulled = false; return m; },
+    };
+  }
+  /** Mancha de luz suave (luna, sol, focos). */
+  function halo(color, tam, fuerza) {
+    const [c, g] = lienzoDe(128, 128), d = g.createRadialGradient(64, 64, 0, 64, 64, 64); d.addColorStop(0, color); d.addColorStop(0.25, color + "88"); d.addColorStop(1, color + "00"); g.fillStyle = d; g.fillRect(0, 0, 128, 128);
+    const m = new T.Mesh(new T.PlaneGeometry(tam, tam), new T.MeshBasicMaterial({ map: textura(c), transparent: true, opacity: fuerza, depthWrite: false, fog: false, blending: T.AdditiveBlending })); return m;
+  }
+  const NAVIDAD = [0xff3b30, 0xffc22e, 0x35d06a, 0x3f8cff, 0xff8a1f];
   /**
-   * Ciudad de bloques en arco alrededor de la azotea (nunca del lado de la cámara): edificios de colores con ventanas y
-   * tacos arriba, un letrero de ALV, el sol o la luna y nubes que pasan. hacia: ángulo del centro del arco (−z si no se dice).
+   * Ciudad en arco alrededor de la azotea (nunca del lado de la cámara): tres filas de edificios con fachada, azoteas con
+   * tinacos y antenas, luna o sol y bruma. En temporada, nieve en los techos, focos de colores en las cornisas y un árbol.
+   * hacia: ángulo del centro del arco (−z si no se dice).
    */
   function ciudad(scene, op) {
-    const { hacia = -Math.PI / 2, abre = 1.9, lejos = 38 } = op || {};
-    const g = new T.Group();
-    let semilla = 7;
-    const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
-    const casas = [], ventanas = [], tacos = [];
-    for (let fila = 0; fila < 2; fila++) {
-      const radio = lejos + fila * 15;
+    const { hacia = -Math.PI / 2, abre = 1.9, lejos = 38 } = op || {}, nevado = CLIMA === "nieve";
+    const g = new T.Group(), BASE = -44;
+    let semilla = 7; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    const B = FACHADAS.map(bloques), techos = [], cosas = [], focos = [], rojos = [], frente = [], bruma = col(amb.cielo), blanco = new T.Color(1, 1, 1);
+    const eje = new T.Vector3(0, 1, 0), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), e = new T.Vector3();
+    [[0, 7, 13], [15, 13, 19], [34, 20, 24]].forEach(([mas, minimo, varia], fila) => {
+      const radio = lejos + mas;
       for (let a = hacia - abre; a < hacia + abre;) {
-        const w = 5 + azar() * 5, h = (fila ? 20 : 9) + azar() * (fila ? 20 : 15), r = radio + azar() * 5;
-        a += (w / 2 + 0.5) / radio;
-        // Con bruma del color del cielo, más la fila de atrás: el fondo no compite con los personajes.
-        casas.push({ a, r, w, h, d: 5 + azar() * 3, c: col(amb.casas[Math.floor(azar() * amb.casas.length)]).lerp(col(amb.bruma || amb.cielo), fila ? 0.55 : 0.3) });
-        a += (w / 2 + 0.5) / radio;
+        const w = 6 + azar() * 6, alto = minimo + azar() * varia - 14 + (azar() < 0.12 ? 9 : 0), rr = radio + azar() * 5, d = 6 + azar() * 4;
+        a += (w / 2 + 0.25) / radio; const x = Math.cos(a) * rr, z = Math.sin(a) * rr, giro = Math.atan2(-x, -z), cual = Math.floor(azar() * 4), tinte = blanco.clone().multiplyScalar(0.8 + azar() * 0.35).lerp(bruma, fila * 0.16), luz = amb.muro, u = Math.floor(azar() * 16);
+        B[cual].caja(x, z, giro, w, alto - BASE, d, BASE, tinte, u, luz);
+        let tope = alto, tw = w, td = d; techos.push([x, tope, z, giro, w, d]);
+        if (azar() < 0.4) { const sube = 2.5 + azar() * 5; tw *= 0.62; td *= 0.62; B[cual].caja(x, z, giro, tw, sube, td, tope, tinte, u + 3, luz); tope += sube; techos.push([x, tope, z, giro, tw, td]); }
+        const en = (s, f) => [x + Math.cos(giro) * s + Math.sin(giro) * f, z - Math.sin(giro) * s + Math.cos(giro) * f];
+        if (fila < 2) {
+          const n = 1 + Math.floor(azar() * 3); for (let i = 0; i < n; i++) { const [cx, cz] = en((azar() - 0.5) * tw * 0.6, (azar() - 0.5) * td * 0.4), t = azar(); // tinacos, cuartos de máquinas y aire acondicionado
+            cosas.push(t < 0.35 ? ["t", cx, tope + 0.9, cz, 1.3, 1.8] : ["c", cx, tope + 0.5, cz, 1 + azar(), 1, giro]); }
+        }
+        if (azar() < 0.3) { const h = 3 + azar() * 3, [cx, cz] = en(tw * 0.22, 0); cosas.push(["a", cx, tope + h / 2, cz, 0.1, h]); rojos.push([cx, tope + h, cz]); }
+        if (nevado && fila < 2 && azar() < 0.62) { const cada = 0.62, n = Math.floor(w / cada), un = azar() < 0.4 ? 0xffe2a0 : null; for (let i = 0; i <= n; i++) { const [cx, cz] = en((i / n - 0.5) * w, d / 2 + 0.1); focos.push([cx, alto - 0.25 - Math.abs(Math.sin((i / n) * Math.PI * Math.max(1, Math.round(w / 3)))) * 0.45, cz, un || NAVIDAD[i % 5]]); } }
+        if (!fila) frente.push({ a, x, z, giro, w, d, alto, tope });
+        a += (w / 2 + 0.25) / radio;
       }
-    }
-    const m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), e = new T.Vector3(), eje = new T.Vector3(0, 1, 0);
-    const BASE = -14;
-    casas.forEach(c => {
-      c.x = Math.cos(c.a) * c.r; c.z = Math.sin(c.a) * c.r; c.giro = Math.atan2(-c.x, -c.z); // el frente mira a la azotea
-      const sx = Math.cos(c.giro), sz = -Math.sin(c.giro), fx = Math.sin(c.giro), fz = Math.cos(c.giro);
-      const cols = Math.max(2, Math.floor(c.w / 1.7)), pisos = Math.floor((c.h - 2) / 2.4);
-      for (let i = 0; i < cols; i++) for (let k = 0; k < pisos; k++) {
-        if (azar() < (amb.estrellas ? 0.42 : 0.16)) continue;
-        const u = (i - (cols - 1) / 2) * (c.w / cols);
-        ventanas.push([c.x + sx * u + fx * (c.d / 2 + 0.03), BASE + c.h - 2 - k * 2.4, c.z + sz * u + fz * (c.d / 2 + 0.03), c.giro]);
-      }
-      const nt = Math.max(2, Math.round(c.w / 2));
-      for (let i = 0; i < nt; i++) { const u = (i - (nt - 1) / 2) * (c.w / nt); tacos.push([c.x + sx * u + fx * c.d * 0.25, BASE + c.h + 0.2, c.z + sz * u + fz * c.d * 0.25, c.c]); }
     });
-    const muros = lote(caja1, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), casas.length);
-    casas.forEach((c, i) => { muros.setMatrixAt(i, m.compose(p.set(c.x, BASE + c.h / 2, c.z), q.setFromAxisAngle(eje, c.giro), e.set(c.w, c.h, c.d))); muros.setColorAt(i, c.c); });
-    const vidrios = lote(caja1, new T.MeshBasicMaterial({ color: col(amb.ventana) }), ventanas.length);
-    ventanas.forEach((v, i) => vidrios.setMatrixAt(i, m.compose(p.set(v[0], v[1], v[2]), q.setFromAxisAngle(eje, v[3]), e.set(0.8, 1.15, 0.06))));
-    const arriba = lote(tuerca, new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), tacos.length);
-    q.identity(); tacos.forEach((k, i) => { arriba.setMatrixAt(i, m.compose(p.set(k[0], k[1], k[2]), q, e.set(1.3, 0.4, 1.3))); arriba.setColorAt(i, k[3]); });
-    g.add(muros, vidrios, arriba);
+    fachadas().forEach((mat, i) => g.add(B[i].malla(mat)));
+    // La calle, muy abajo: avenidas con faroles y coches, y manzanas entre ellas.
+    const [cl, k0] = lienzoDe(512, 512), osc = amb.oscuro; k0.fillStyle = osc ? "#141722" : nevado ? "#c9d1d8" : "#8b8a86"; k0.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 4; i++) for (let j2 = 0; j2 < 4; j2++) { k0.fillStyle = osc ? ["#1d2230", "#232838", "#191d29"][(i + j2) % 3] : nevado ? ["#e9eef3", "#dde4ea", "#f1f4f7"][(i + j2) % 3] : ["#a19c92", "#94928c", "#b0a99b"][(i + j2) % 3]; k0.fillRect(i * 128 + 20, j2 * 128 + 20, 88, 88); }
+    for (let i = 0; i < 900; i++) { const v = Math.floor(azar() * 4) * 128, largo = azar() * 512, lado = azar() < 0.5, izq = azar() < 0.5, u = v + (izq ? 5 : 13) - 9 + (azar() - 0.5) * 3; k0.fillStyle = osc ? (izq ? "rgba(255,70,50,.75)" : "rgba(255,226,170,.85)") : ["#b8352c", "#2d4f86", "#33363c", "#e4e4e2"][i % 4]; if (osc || i < 260) k0.fillRect(lado ? u : largo, lado ? largo : u, lado ? 2 : 5, lado ? 5 : 2); }
+    if (osc) for (let i = 0; i < 16; i++) for (let j2 = 0; j2 < 4; j2++) for (const [x, y] of [[i * 32, j2 * 128], [j2 * 128, i * 32]]) { const d = k0.createRadialGradient(x, y, 0, x, y, 17); d.addColorStop(0, "rgba(255,190,110,.55)"); d.addColorStop(1, "rgba(255,170,90,0)"); k0.fillStyle = d; k0.fillRect(x - 17, y - 17, 34, 34); }
+    const mapa = textura(cl, true); mapa.repeat.set(5, 5); const calle = new T.Mesh(new T.PlaneGeometry(420, 420), new T.MeshBasicMaterial({ map: mapa })); calle.rotation.x = -Math.PI / 2; calle.position.y = BASE; g.add(calle);
+    // Azoteas: losa, pretil y, en temporada, su capa de nieve.
+    const losa = lote(caja1, new T.MeshStandardMaterial({ color: col(nevado ? 0xe6edf6 : 0x6c6a68).multiplyScalar(amb.oscuro ? 0.62 : 1), roughness: 0.95 }), techos.length);
+    techos.forEach((t, i) => losa.setMatrixAt(i, m.compose(p.set(t[0], t[1] + 0.12, t[2]), q.setFromAxisAngle(eje, t[3]), e.set(t[4] + 0.3, nevado ? 0.42 : 0.3, t[5] + 0.3)))); g.add(losa);
+    const metal = new T.MeshStandardMaterial({ color: col(0x565b63).multiplyScalar(amb.oscuro ? 0.6 : 1), roughness: 0.8 }), por = k => cosas.filter(c => c[0] === k);
+    [["t", tuerca], ["c", caja1], ["a", caja1]].forEach(([k, geo]) => { const l = por(k); if (!l.length) return; const w = lote(geo, metal, l.length); l.forEach((c, i) => w.setMatrixAt(i, m.compose(p.set(c[1], c[2], c[3]), q.setFromAxisAngle(eje, c[6] || 0), e.set(c[4], c[5], c[4])))); g.add(w); });
+    const bolita = new T.SphereGeometry(0.5, 8, 6), luces = [];
+    if (focos.length) { const w = lote(bolita, new T.MeshBasicMaterial({ color: 0xffffff }), focos.length); focos.forEach((f, i) => { w.setMatrixAt(i, m.makeScale(0.24, 0.24, 0.24).setPosition(f[0], f[1], f[2])); w.setColorAt(i, col(f[3])); }); luces.push([w, focos]); g.add(w); }
+    if (rojos.length && amb.oscuro) { const w = lote(bolita, new T.MeshBasicMaterial({ color: col(0xff2a1f) }), rojos.length); rojos.forEach((f, i) => w.setMatrixAt(i, m.makeScale(0.3, 0.3, 0.3).setPosition(...f))); w.onBeforeRender = () => { w.material.color.setRGB(0.35 + 0.65 * Math.max(0, Math.sin(performance.now() / 500)), 0.02, 0.02); }; g.add(w); }
 
-    // Letrero propio en el edificio más alto del frente.
-    const frente = casas.filter(c => c.r < lejos + 6 && Math.abs(c.a - hacia - 0.62) < 0.2).sort((x, y) => y.h - x.h)[0];
-    if (frente) {
-      const c = raiz.document.createElement("canvas"); c.width = 256; c.height = 128;
-      const t = c.getContext("2d"); t.fillStyle = "#d8262f"; t.fillRect(0, 0, 256, 128); t.strokeStyle = "#ffd21a"; t.lineWidth = 12; t.strokeRect(6, 6, 244, 116);
-      t.fillStyle = "#fff"; t.font = "italic 900 92px 'Barlow Condensed',Impact,sans-serif"; t.textAlign = "center"; t.textBaseline = "middle"; t.fillText("ALV", 124, 70);
-      const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
-      const l = new T.Mesh(new T.PlaneGeometry(7, 3.5), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }));
-      l.position.set(frente.x * 0.97, BASE + frente.h + 2.4, frente.z * 0.97); l.rotation.y = frente.giro; g.add(l);
+    // Letrero propio en la azotea del edificio que queda a la derecha.
+    const cerca = d => c => Math.abs(c.a - hacia - d), del = d => frente.slice().sort((x, y) => cerca(d)(x) - cerca(d)(y))[0], f = del(0.62);
+    if (f) {
+      const [c, t] = lienzoDe(512, 256); t.fillStyle = "#16181f"; t.fillRect(0, 0, 512, 256); t.strokeStyle = "#ffd21a"; t.lineWidth = 10; t.strokeRect(14, 14, 484, 228);
+      t.shadowColor = "#ff3b30"; t.shadowBlur = 34; t.fillStyle = "#ff5a4a"; t.font = "italic 900 188px 'Barlow Condensed',Impact,sans-serif"; t.textAlign = "center"; t.textBaseline = "middle"; for (let i = 0; i < 3; i++) t.fillText("ALV", 248, 138); t.shadowBlur = 0; t.fillStyle = "#fff1ec"; t.font = "italic 900 180px 'Barlow Condensed',Impact,sans-serif"; t.fillText("ALV", 248, 138);
+      const l = new T.Mesh(new T.PlaneGeometry(6.4, 3.2), new T.MeshBasicMaterial({ map: textura(c), side: T.DoubleSide })); l.position.set(f.x * 0.97, f.tope + 2.6, f.z * 0.97); l.rotation.y = f.giro; g.add(l);
     }
-    const astro = new T.Mesh(new T.CircleGeometry(4.2, 40), new T.MeshBasicMaterial({ color: col(amb.astro), fog: false }));
-    const aa = hacia - 0.5; astro.position.set(Math.cos(aa) * 95, 27, Math.sin(aa) * 95); astro.lookAt(0, 4, 0); g.add(astro);
-    if (amb.nubes) {
-      const bolas = [];
-      for (let i = 0; i < 9; i++) {
-        const a = hacia - 1.3 + (i / 8) * 2.6, r = 58 + azar() * 12, y = 13 + azar() * 14;
-        [[0, 0, 6, 1.6], [-2.2, 0.9, 3, 1.4], [1.2, 1.3, 3.6, 1.8], [3.2, 0.5, 2.4, 1.1]].forEach(b => bolas.push([Math.cos(a) * r - Math.sin(a) * b[0], y + b[1], Math.sin(a) * r + Math.cos(a) * b[0], b[2], b[3], Math.atan2(-Math.cos(a), -Math.sin(a))]));
-      }
-      const nubes = lote(caja1, new T.MeshBasicMaterial({ color: col(amb.nubes), transparent: true, opacity: 0.92, fog: false }), bolas.length);
-      bolas.forEach((b, i) => nubes.setMatrixAt(i, m.compose(p.set(b[0], b[1], b[2]), q.setFromAxisAngle(eje, b[5]), e.set(b[3], b[4], 2))));
-      nubes.onBeforeRender = () => { nubes.rotation.y = Math.sin(performance.now() / 60000) * 0.25; };
-      g.add(nubes);
+    const n = nevado && del(-0.42);
+    if (n) { // árbol de Navidad con sus focos
+      const ar = new T.Group(), verde = new T.MeshStandardMaterial({ color: col(0x1f5a35), roughness: 0.95 }), nieve = new T.MeshStandardMaterial({ color: col(0xe9f1fa), roughness: 0.9 }), l = [];
+      for (let i = 0; i < 4; i++) { const rr = 2.3 - i * 0.5, y = 1.2 + i * 1.25, k = new T.Mesh(new T.ConeGeometry(rr, 2.1, 12), verde), w = new T.Mesh(new T.ConeGeometry(rr * 0.55, 1.1, 12), nieve); k.position.y = y; w.position.y = y + 0.54; ar.add(k, w); for (let b = 0; b < 12; b++) { const an = (b / 12) * Math.PI * 2 + i; l.push([Math.cos(an) * rr * 0.95, y - 0.95, Math.sin(an) * rr * 0.95, NAVIDAD[(b + i) % 5]]); } }
+      const w = lote(bolita, new T.MeshBasicMaterial({ color: 0xffffff }), l.length); l.forEach((o, i) => { w.setMatrixAt(i, m.makeScale(0.26, 0.26, 0.26).setPosition(o[0], o[1], o[2])); w.setColorAt(i, col(o[3])); }); luces.push([w, l]);
+      const es = halo("#ffd86a", 4, 0.95), punta = new T.Mesh(bolita, new T.MeshBasicMaterial({ color: col(0xffe27a) })); punta.scale.setScalar(0.7); punta.position.y = es.position.y = 6.3; es.rotation.y = n.giro; ar.add(w, punta, es); ar.position.set(n.x, n.tope + 0.2, n.z); g.add(ar);
     }
+    // Los focos se prenden por turnos, dos veces por segundo.
+    luces.forEach(([w, l]) => { let v = -1; const c = new T.Color(); w.onBeforeRender = () => { const t = QUIETO ? 0 : Math.floor(performance.now() / 520); if (t === v) return; v = t; l.forEach((o, i) => w.setColorAt(i, c.copy(col(o[3])).multiplyScalar((i + t) % 3 ? 1.1 : 0.3))); w.instanceColor.needsUpdate = true; }; });
+
+    const aa = hacia - 0.5, cielo = new T.Group(), [lz, k] = lienzoDe(256, 256); // luna con sus mares, o el sol
+    const h = k.createRadialGradient(110, 104, 10, 128, 128, 122); if (amb.astro === "luna") { h.addColorStop(0, "#fffdf2"); h.addColorStop(1, "#cfd0cc"); } else { h.addColorStop(0, "#ffffff"); h.addColorStop(1, "#ffe9b8"); }
+    k.fillStyle = h; k.beginPath(); k.arc(128, 128, 120, 0, 7); k.fill();
+    if (amb.astro === "luna") { k.globalCompositeOperation = "source-atop"; [[92, 84, 34], [140, 70, 22], [120, 128, 30], [168, 120, 20], [84, 158, 18], [150, 178, 26], [190, 160, 12]].forEach(([x, y, r0]) => { const d = k.createRadialGradient(x, y, 0, x, y, r0); d.addColorStop(0, "rgba(120,124,136,.42)"); d.addColorStop(1, "rgba(120,124,136,0)"); k.fillStyle = d; k.fillRect(0, 0, 256, 256); }); }
+    const astro = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: textura(lz), transparent: true, fog: false, depthWrite: false })); astro.position.z = 0.1;
+    cielo.add(halo(amb.astro === "luna" ? "#b9c8f0" : "#ffd9a0", amb.astro === "luna" ? 26 : 44, amb.astro === "luna" ? 0.4 : 0.6), astro); cielo.position.set(Math.cos(aa) * 95, 27, Math.sin(aa) * 95); cielo.lookAt(0, 4, 0); g.add(cielo);
     scene.add(g);
     return g;
   }
 
-  /** Piso de bloques: losas con borde, como la base de la azotea. */
+  /** Nieve o lluvia que cae en la escena. Todo lo mueve la tarjeta de video: cuesta un dibujo por cuadro. */
+  function clima(scene, tipo) {
+    const lluvia = tipo === "lluvia", n = lluvia ? 700 : 900, P = [], F = [];
+    for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 60, y = Math.random() * 30, z = Math.random() * 46 - 34, f = Math.random(); P.push(x, y, z); F.push(f, 0); if (lluvia) { P.push(x, y, z); F.push(f, 1); } }
+    const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("f", new T.Float32BufferAttribute(F, 2));
+    const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, alto: { value: 700 } },
+      vertexShader: `attribute vec2 f; uniform float t, alto; varying float a; void main(){ vec3 p = position;
+        ${lluvia ? "p.y = mod(p.y - t * (17. + f.x * 6.), 30.) - 8. + f.y * .75; p.x += f.y * .06;" : "p.y = mod(p.y - t * (1.1 + f.x * 1.3), 30.) - 8.; p.x += sin(t * (.4 + f.x) + f.x * 40.) * .7; p.z += cos(t * .5 + f.x * 60.) * .4;"}
+        vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; a = smoothstep(2., 7., -v.z) * ${lluvia ? ".3" : "(.45 + f.x * .5)"}; gl_PointSize = clamp((.07 + f.x * .09) * alto / -v.z, 1.5, 11.); }`,
+      fragmentShader: lluvia ? "varying float a; void main(){ gl_FragColor = vec4(.75,.84,1.,a); }" : "varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(1.,1.,1., a * smoothstep(.5, .18, d)); }" });
+    const o = lluvia ? new T.LineSegments(geo, mat) : new T.Points(geo, mat); o.frustumCulled = false; o.renderOrder = 5; const t0 = performance.now(), tam = new T.Vector2();
+    o.onBeforeRender = r0 => { mat.uniforms.t.value = QUIETO ? 9 : (performance.now() - t0) / 1000 + 30; r0.getDrawingBufferSize(tam); mat.uniforms.alto.value = tam.y * 1.7; };
+    scene.add(o); return o;
+  }
+
+  /** Concreto gastado: manchas, grietas y juntas. Se multiplica por el color de cada losa. */
+  let gastado = null;
+  function concreto() {
+    if (gastado) return gastado;
+    const [c, g] = lienzoDe(512, 512); let s = 3; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647); g.fillStyle = "#dcdad6"; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 220; i++) { const x = azar() * 512, y = azar() * 512, r = 10 + azar() * 70, d = g.createRadialGradient(x, y, 0, x, y, r), o = azar() < 0.6; d.addColorStop(0, o ? "rgba(70,68,70,.10)" : "rgba(255,255,255,.12)"); d.addColorStop(1, "rgba(128,128,128,0)"); g.fillStyle = d; g.fillRect(x - r, y - r, r * 2, r * 2); }
+    for (let i = 0; i < 2600; i++) { g.fillStyle = azar() < 0.5 ? "rgba(0,0,0,.10)" : "rgba(255,255,255,.14)"; g.fillRect(azar() * 512, azar() * 512, 1.6, 1.6); }
+    g.strokeStyle = "rgba(40,38,40,.35)"; g.lineWidth = 1; for (let i = 0; i < 5; i++) { let x = azar() * 512, y = azar() * 512; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 7; k++) g.lineTo((x += (azar() - 0.5) * 60), (y += azar() * 34)); g.stroke(); }
+    return (gastado = textura(c, true));
+  }
+  /** Edificio debajo de la azotea, con la misma clase de fachada que los demás. */
+  function edificio(ancho, alto, fondo, cual) { const b = bloques(); b.caja(0, 0, 0, ancho, alto, fondo, -alto, new T.Color(1, 1, 1), 2, amb.muro * 0.9); return b.malla(fachadas()[cual || 0]); }
+
+  /** Azotea de losas de concreto, con cornisa, su edificio debajo y nieve acumulada atrás en temporada. */
   function losas(ancho, fondo, color1, color2) {
-    const g = new T.Group();
-    const m1 = new T.MeshStandardMaterial({ color: col(color1), roughness: 0.85 });
-    const m2 = new T.MeshStandardMaterial({ color: col(color2), roughness: 0.85 });
-    const t = 2;
-    for (let i = 0; i < ancho / t; i++) for (let j = 0; j < fondo / t; j++) {
-      const l = new T.Mesh(new T.BoxGeometry(t - 0.06, 0.3, t - 0.06), (i + j) % 2 ? m1 : m2);
-      l.position.set(-ancho / 2 + t / 2 + i * t, -0.15, -fondo / 2 + t / 2 + j * t); l.receiveShadow = true; g.add(l);
+    const g = new T.Group(), t = 2, nevado = CLIMA === "nieve", gris = amb.oscuro ? 0x8d8f9a : 0xa9a7a2;
+    // El color que pide cada juego queda como un tono: el piso es concreto.
+    const mat = c => new T.MeshStandardMaterial({ color: col(gris).lerp(col(c), 0.3), map: concreto(), roughness: nevado ? 0.7 : 0.88 }), m1 = mat(color1), m2 = mat(color2), nx = Math.ceil(ancho / t), nz = Math.ceil(fondo / t), m = new T.Matrix4(), q = new T.Quaternion(), giros = new T.Vector3(0, 1, 0);
+    [m1, m2].forEach((mm, par) => { const l = lote(new T.BoxGeometry(t - 0.05, 0.3, t - 0.05), mm, Math.ceil((nx * nz) / 2) + 1); let k = 0;
+      for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if ((i + j) % 2 === par) l.setMatrixAt(k++, m.compose(new T.Vector3(-ancho / 2 + t / 2 + i * t, -0.15, -fondo / 2 + t / 2 + j * t), q.setFromAxisAngle(giros, ((i * 7 + j * 3) % 4) * Math.PI / 2), new T.Vector3(1, 1, 1)));
+      l.count = k; l.receiveShadow = true; g.add(l); });
+    const obra = new T.MeshStandardMaterial({ color: col(gris).multiplyScalar(0.72), map: concreto(), roughness: 0.92 });
+    const pretil = new T.Mesh(new T.BoxGeometry(ancho + 0.3, 0.62, 0.42), obra); pretil.position.set(0, 0.16, -fondo / 2 - 0.12); pretil.receiveShadow = true; g.add(pretil);
+    const cornisa = new T.Mesh(new T.BoxGeometry(ancho + 0.3, 0.34, 0.3), obra); cornisa.position.set(0, -0.36, fondo / 2 - 0.08); g.add(cornisa);
+    if (nevado) {
+      const nieve = new T.MeshStandardMaterial({ color: col(0xeaf1fb), roughness: 0.95 }), tapa = new T.Mesh(new T.BoxGeometry(ancho + 0.36, 0.16, 0.5), nieve); tapa.position.set(0, 0.54, -fondo / 2 - 0.12); tapa.receiveShadow = true; g.add(tapa);
+      const monton = lote(new T.SphereGeometry(0.5, 12, 8), nieve, Math.ceil(ancho * 1.2)); let s = 9; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647); // contra el pretil, donde nadie juega
+      for (let i = 0; i < monton.count; i++) monton.setMatrixAt(i, m.compose(new T.Vector3(-ancho / 2 + azar() * ancho, 0, -fondo / 2 + 0.12 + azar() * 0.2), q.identity(), new T.Vector3(1.4 + azar() * 2, 0.35 + azar() * 0.5, 0.7 + azar() * 0.5))); monton.receiveShadow = true; g.add(monton);
+      const orilla = new T.Mesh(new T.BoxGeometry(ancho + 0.32, 0.09, 0.32), nieve); orilla.position.set(0, -0.17, fondo / 2 - 0.05); g.add(orilla);
     }
-    // Tacos en las losas de atrás: se ve de juguete sin estorbar donde pisan los personajes.
-    const n = Math.floor(ancho), filas = 3, k = lote(tuerca, m1, n * filas), m = new T.Matrix4();
-    for (let i = 0; i < n; i++) for (let j = 0; j < filas; j++) k.setMatrixAt(i * filas + j, m.makeScale(0.6, 0.14, 0.6).setPosition(-ancho / 2 + 0.5 + i, 0.06, -fondo / 2 + 0.5 + j));
-    k.receiveShadow = true; g.add(k);
-    // El edificio debajo de la azotea: sin él, las losas flotaban.
-    const muro = new T.Mesh(new T.BoxGeometry(ancho - 0.6, 26, fondo - 0.6), new T.MeshStandardMaterial({ color: col(color2).multiplyScalar(0.6), roughness: 0.9 }));
-    muro.position.y = -13.3; g.add(muro);
-    const orilla = new T.Mesh(new T.BoxGeometry(ancho, 0.22, 0.24), new T.MeshStandardMaterial({ color: col(0xffcf2e), roughness: 0.6 }));
-    orilla.position.set(0, -0.42, fondo / 2 - 0.1); g.add(orilla);
+    const muro = edificio(ancho - 0.6, 30, fondo - 0.6, 0); muro.position.y = -0.3; g.add(muro);
     return g;
   }
 
@@ -258,14 +357,8 @@
     const centro = new T.Mesh(new T.CircleGeometry(0.2, 40), new T.MeshStandardMaterial({ color: col(0xffcf2e), roughness: 0.7 }));
     centro.rotation.x = -Math.PI / 2; centro.position.y = 0.012; centro.receiveShadow = true; arriba.add(centro);
     g.add(arriba);
-    // Edificio debajo: torre angosta con ventanas encendidas, para que se vea la altura.
-    const torre = new T.Mesh(new T.BoxGeometry(radio * 1.1, 60, radio * 1.1), new T.MeshStandardMaterial({ color: col(0x1d2350), roughness: 0.9 }));
-    torre.position.y = -31.2; g.add(torre);
-    const luz = new T.MeshBasicMaterial({ color: col(0xffd77a) });
-    for (let y = -4; y > -58; y -= 3.2) for (let x = -2; x <= 2; x++) {
-      if ((x * 7 + y * 3) % 5 === 0) continue;
-      const v = new T.Mesh(new T.PlaneGeometry(radio * 0.12, 1.3), luz); v.position.set(x * radio * 0.2, y, radio * 0.551); g.add(v);
-    }
+    // Edificio debajo: torre angosta con ventanas, para que se vea la altura.
+    const torre = edificio(radio * 1.1, 60, radio * 1.1, 3); torre.position.y = -1.2; g.add(torre);
     const setRadio = r => { arriba.scale.set(r, 1, r); };
     setRadio(radio);
     scene.add(g);
@@ -286,5 +379,5 @@
     return m;
   }
 
-  raiz.EscenaMJ = { crear, ciudad, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
+  raiz.EscenaMJ = { clima: CLIMA, crear, ciudad, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
 })(typeof self !== "undefined" ? self : this);

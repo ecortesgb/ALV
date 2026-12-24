@@ -11,7 +11,7 @@ const lin = c => new THREE.Color(c).convertSRGBToLinear();
 const MEDIA = q.get("calidad") === "media", OSCURO = q.get("ambiente") !== "dia";
 
 function montar() {
-  const escena = EscenaMJ.crear(document.getElementById("lienzo"), { fov: 30 }), { scene, camera } = escena;
+  const escena = EscenaMJ.crear(document.getElementById("lienzo"), { fov: 30, sinClima: true }), { scene, camera } = escena;
   if (MEDIA) { escena.renderer.setPixelRatio(1); escena.clave.shadow.mapSize.set(1024, 1024); escena.medir(); }
   EscenaMJ.ciudad(scene, { abre: 2.2 });
   const piso = EscenaMJ.losas(34, 14, OSCURO ? 0x3b4170 : 0x5b68d6, OSCURO ? 0x343a66 : 0x4a55b8); piso.position.z = -1.5; scene.add(piso);
