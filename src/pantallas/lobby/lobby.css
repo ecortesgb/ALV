@@ -201,7 +201,9 @@
 /* Celulares de 320 px: los dos botones de abajo caben en el renglón y los puntos no tapan el «¡Listo!». */
 @media (max-width: 345px) {
   .D:not(.wide) .lb-pie { padding-inline: 6px; } .D:not(.wide) .lb-botones { gap: 8px 6px; }
-  .D:not(.wide) .lb-botones > .mn-b.lb-b2, .D:not(.wide) .lb-botones > .mn-b.lb-b3 { padding: 0 9px 0 6px; gap: 5px; } .D:not(.wide) .lb-botones > :is(.lb-b2, .lb-b3) > b { font-size: 17px; }
-  .D:not(.wide) .lb-botones > :is(.lb-b2, .lb-b3) > .mn-f { zoom: .85; }
+  .D:not(.wide) .lb-botones > .mn-b.lb-b2, .D:not(.wide) .lb-botones > .mn-b.lb-b3 { padding: 0 9px 0 6px; gap: 5px; } .D:not(.wide) .lb-botones > :is(.lb-b2, .lb-b3) > b { font-size: clamp(13.5px, 5.2vw, 17px); }
+  .D:not(.wide) .lb-botones > :is(.lb-b2, .lb-b3) > .mn-f { zoom: .72; }
   .D:not(.wide) .lb-puntos { display: none; }
 }
+/* Más angosto aún (celular plegado): un botón por renglón. */
+@media (max-width: 310px) { .D:not(.wide) .lb-botones { grid-template-columns: minmax(0, 1fr); } .D:not(.wide) .lb-botones > .mn-b { grid-column: 1; } }
