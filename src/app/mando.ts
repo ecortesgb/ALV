@@ -12,6 +12,9 @@ const DEL_CONTROL: Record<number, BotonMando> = { 0: "x", 1: "o", 2: "c", 3: "t"
 
 export const botonDeTecla = (tecla: string): BotonMando | null => TECLA[tecla.toLowerCase()] ?? null;
 
+/** Respuestas que no se deshacen (data-firme): Esc no las aprieta, porque quien toca Esc quiere salir, no contestar. */
+export const teclaVale = (tecla: string, firme: boolean) => !(firme && botonDeTecla(tecla) === "o");
+
 /** Lo apretado ahora en el control: botones y palanca izquierda. */
 export function apretados(g: { buttons: readonly { pressed: boolean }[]; axes: readonly number[] }): Set<BotonMando> {
   const s = new Set<BotonMando>();
@@ -97,7 +100,7 @@ export function instalarMando() {
     // Enter y espacio sobre un botón ya enfocado los resuelve el navegador.
     if (b === "x" && foco instanceof HTMLElement && foco !== document.body && foco.matches(TOCABLES)) return;
     const el = conBoton(document, b);
-    if (el) { e.preventDefault(); apretarBoton(el); }
+    if (el && teclaVale(e.key, "firme" in el.dataset)) { e.preventDefault(); apretarBoton(el); }
   });
   let antes = new Set<BotonMando>(), reloj = 0;
   const leer = () => {

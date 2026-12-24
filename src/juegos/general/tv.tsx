@@ -18,6 +18,7 @@ import { TvVerdadera } from "../verdadera/tv";
 import { TvMejor } from "../mejor/tv";
 import { ComoJugar, tocaExplicar } from "./ComoJugar";
 import { CartaTurno, claveCarta, escalaTexto, selloDe } from "./CartaTurno";
+import { Ficha } from "../../pantallas/azotea/Mando";
 import { GraficaVotos } from "./GraficaVotos";
 import { CeremoniaCopas, PodioJuego, esFinalDeJuego } from "./Copas";
 
@@ -84,12 +85,12 @@ function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   const turno = v.turnoDe && ["turnos-cartas", "botella", "ruleta", "dados", "conteo"].includes(v.motor) ? v.turnoDe : undefined;
   return (
     <div className="a-tv-escena">
-      <Cartel titulo={nombreJuego(v.juegoId)} sub={instruccion(v)} />
+      <Cartel titulo={nombreJuego(v.juegoId)} sub={d ? "Resultado" : instruccion(v)} />
       <div className="a-tv-centro">
         {turno && <div className="a-tv-turno"><Burbuja p={{ id: turno, nombre: nombreDe(v, turno), figura: figuraDe(miembros, turno), color: colorDe(turno, v.jugadores.map(x => x.id)) }} tamano="5.5em" seleccionada conNombre /></div>}
         {d ? (
           <div className="d-pnl a-tv-carta es-res" key="r">
-            <Onomatopeya texto={d.titular.startsWith("¡") ? "¡BOOM!" : "¡ZAS!"} color="var(--rosa-sfx)" tamano="2.4em" giro={-10} style={{ position: "absolute", top: "-.5em", left: "-.3em" }} />
+            <Onomatopeya texto={d.titular.startsWith("¡") ? "¡BOOM!" : "¡ZAS!"} color="#ffd21a" tamano="2.4em" giro={-10} style={{ position: "absolute", top: "-.5em", left: "-.3em" }} />
             <span className="dsp ol a-tv-t1">{d.titular}</span>{d.detalle && <span className="a-tv-sub">{d.detalle}</span>}
           </div>
         ) : v.pareja ? (
@@ -101,7 +102,7 @@ function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
           // ¿Qué prefieres?: las dos opciones en la misma carta, A contra B.
           <CartaTurno modo="tv" clave={claveCarta(v)} tono="votacion" sello="¿Qué prefieres?" cartaId={v.carta?.id}>
             <div className="cr-ab" style={{ "--cr-k": Math.min(escalaTexto(v.carta?.texto ?? ""), escalaTexto(v.carta?.opcionB ?? "")) } as CSSProperties}>
-              <span className="cr-op a"><i aria-hidden="true">A</i>{v.carta?.texto}</span><span className="cr-o" aria-hidden="true">o</span><span className="cr-op b"><i aria-hidden="true">B</i>{v.carta?.opcionB}</span>
+              <span className="cr-op a"><Ficha b="x" />{v.carta?.texto}</span><span className="cr-o" aria-hidden="true">o</span><span className="cr-op b"><Ficha b="c" />{v.carta?.opcionB}</span>
             </div>
           </CartaTurno>
         ) : (

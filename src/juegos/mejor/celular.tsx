@@ -38,7 +38,7 @@ export function CelularMejor({ v, mi, mandar }: { v: Publico; mi: MiVista; manda
               : <form className="cr-zona" onSubmit={e => { e.preventDefault(); void escribir(); }}>
                 <span className="a-kick">Escribe tu mejor respuesta</span>
                 <input className="a-input" value={texto} maxLength={MAX_PISTA} onChange={e => setTexto(e.target.value)} placeholder="Tu respuesta" aria-label="Tu respuesta" autoComplete="off" />
-                <div className="cr-acciones uno"><BotonAccion tipo="submit" icono="✍️" texto="Enviar" desactivado={!texto.trim()} /></div>
+                <div className="cr-acciones uno"><BotonAccion tipo="submit" texto="Enviar" desactivado={!texto.trim()} /></div>
               </form>
         ) : <>
           <span className="a-kick">¿Cuál es la mejor?</span>

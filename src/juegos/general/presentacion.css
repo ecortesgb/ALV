@@ -1,6 +1,6 @@
 /* Presentación de concursantes (Presentacion.tsx). Escenario oscuro con reflector de CSS (el arte propio del escenario
    llega después), figura al centro y nombre grande con el color de cada quien. Trae sus propios tokens, como carga.css. */
-.D .pr { --pr-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --pr-texto: "Nunito", "Barlow", system-ui, sans-serif;
+.D .pr { --pr-titulo: var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); --pr-texto: "Nunito", "Barlow", system-ui, sans-serif;
   position: fixed; inset: 0; z-index: 41; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px;
   padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); color: #fff; font-family: var(--pr-texto);
   background: radial-gradient(120% 70% at 50% 108%, #1b1240 0%, #0a0820 55%, #05040f 100%); user-select: none; animation: prEntra .35s ease both; }
@@ -22,12 +22,12 @@
 .D .pr-cab { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 /* TV: el letrero no se mete bajo «Dejar de proyectar» (arriba a la izquierda, hasta ~181 px). */
 .D:has(> .tv-dejar) .pr-cab { padding-left: 184px; }
-.D .pr-etq { font: 400 clamp(18px, 2.4vw, 30px)/1 var(--pr-titulo); letter-spacing: .04em; text-transform: uppercase; color: #ffd54a;
+.D .pr-etq { font: italic 800 clamp(21px, 2.74vw, 34px)/1 var(--pr-titulo); letter-spacing: .04em; text-transform: uppercase; color: #ffd54a;
   text-shadow: 0 2px 10px rgba(0, 0, 0, .6); margin-right: auto; }
 .D .pr-cuenta { font: 800 clamp(13px, 1.4vw, 18px)/1 var(--pr-texto); letter-spacing: .08em; text-transform: uppercase; color: rgba(255, 255, 255, .75); }
-.D .pr-saltar { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 12px; cursor: pointer;
-  color: #fff; font: 400 15px/1 var(--pr-titulo); letter-spacing: .04em; text-transform: uppercase; border: 1px solid rgba(255, 255, 255, .25);
-  background: rgba(10, 14, 40, .55); }
+.D .pr-saltar { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 7px; cursor: pointer;
+  color: #fff; font: italic 800 17px/1 var(--pr-titulo); letter-spacing: .04em; text-transform: uppercase; border: 0;
+  background: var(--mn-tinta, #0d0e1a); }
 .D .pr-saltar span { font-size: 11px; letter-spacing: -2px; }
 
 /* La escena: una figura al centro (angosta) o la fila de la foto final (todo el ancho). */
@@ -35,13 +35,13 @@
 .D .pr-3d { width: 100%; height: 100%; }
 .D .pr-uno .pr-3d { width: min(100%, 52vh); }
 
-.D .pr-nombre { margin: 0; text-align: center; font: 400 clamp(34px, 7vw, 92px)/1 var(--pr-titulo); letter-spacing: .02em; text-transform: uppercase;
+.D .pr-nombre { margin: 0; text-align: center; font: italic 800 clamp(39px, 7.98vw, 105px)/1 var(--pr-titulo); letter-spacing: .02em; text-transform: uppercase;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 4px 18px rgba(0, 0, 0, .7);
   border-bottom: 6px solid var(--pr-c, #ffd54a); justify-self: center; max-width: 100%; padding: 0 .2em .08em; animation: prNombre .45s cubic-bezier(.2, 1.4, .4, 1) .25s both; }
 @keyframes prNombre { from { opacity: 0; transform: translateY(30px) scale(.8); } }
 
 .D .pr-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
-.D .pr-lista li { font: 400 clamp(16px, 2vw, 26px)/1.1 var(--pr-titulo); text-transform: uppercase; border-bottom: 4px solid var(--pr-c, #ffd54a);
+.D .pr-lista li { font: italic 800 clamp(18px, 2.28vw, 30px)/1.1 var(--pr-titulo); text-transform: uppercase; border-bottom: 4px solid var(--pr-c, #ffd54a);
   max-width: 11em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) {

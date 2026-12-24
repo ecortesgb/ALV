@@ -7,6 +7,7 @@ import { CONTENIDO } from "../../content";
 import { EJE_DE_MAZO, NIVELES_EJE } from "../../content/catalogo";
 import type { Carta, Eje } from "../../engine/types";
 import { nombreJuego, type Publico } from "./texto";
+import { Ficha } from "../../pantallas/azotea/Mando";
 import "./carta.css";
 
 /** Color de la carta: uno por tipo de juego o de mazo. */
@@ -124,20 +125,22 @@ export function CartaTurno({ modo, clave, tono, sello, texto, detalle, cartaId, 
               </footer>
             )}
           </div>
-          {reparte && <div className="cr-dorso" aria-hidden="true"><span>ALV</span></div>}
         </div>
       </article>
     </div>
   );
 }
 
-/** Botón de acción grande para el pulgar: color por intención, presionado a .97 y deshabilitado claro. */
-export function BotonAccion({ tono = "neutro", icono, texto, sub, onClick, desactivado, tipo = "button" }: {
-  tono?: "si" | "no" | "a" | "b" | "trago" | "neutro"; icono?: string; texto: string; sub?: string; onClick?: () => void; desactivado?: boolean; tipo?: "button" | "submit";
+const FICHA_DE = { si: "t", no: "o", a: "x", b: "c", trago: "c", neutro: "x" } as const;
+
+/** Botón de acción grande para el pulgar. La ficha y el color van juntos: △ verde sí, ○ rojo no, ✕ azul y □ amarillo.
+ *  Son respuestas que no se deshacen: el ○ no se aprieta con Esc (data-firme, app/mando.ts). */
+export function BotonAccion({ tono = "neutro", texto, sub, onClick, desactivado, tipo = "button" }: {
+  tono?: keyof typeof FICHA_DE; texto: string; sub?: string; onClick?: () => void; desactivado?: boolean; tipo?: "button" | "submit";
 }) {
   return (
-    <button type={tipo} className={"cr-btn " + tono} disabled={desactivado} onClick={onClick}>
-      {icono && <span className="cr-btn-ico" aria-hidden="true">{icono}</span>}
+    <button type={tipo} className={"cr-btn " + tono} data-b={FICHA_DE[tono]} data-firme={tono === "no" || undefined} disabled={desactivado} onClick={onClick}>
+      <Ficha b={FICHA_DE[tono]} />
       <span className="cr-btn-txt"><b>{texto}</b>{sub && <small>{sub}</small>}</span>
     </button>
   );

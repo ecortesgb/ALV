@@ -15,8 +15,9 @@ import type { FiguraV2 } from "../content/personaje";
 import type { ColorJugador } from "../app/colorJugador";
 import { LOBBY_NUEVO } from "./lobby/version";
 import { FichaJugador } from "./lobby/Ficha";
-import { AvisoCuarto, FondoCuarto, FondoMesa } from "./lobby/Cuarto";
-import { FondoEscenario } from "./Fondos";
+import { AvisoCuarto } from "./lobby/Cuarto";
+import { BotonMando } from "./azotea/Mando";
+import { FondoPartida } from "../foro/FondoPartida";
 import { ComoJugar, tocaExplicar } from "../juegos/general/ComoJugar";
 import { anfitrionCaido, desconectados } from "../app/presencia";
 import { useAnfitrionAusente } from "../app/latido";
@@ -305,8 +306,8 @@ export function Sala({ codigo }: { codigo: string }) {
       ? <MenuPartida pausada={!!v.pausada} alPausar={() => void control(pid, v.pausada ? "reanudar" : "pausar")} alTerminar={() => void terminarPartida()} alSalir={() => void salir()} salirTxt={local ? "Terminar sesión" : soyAnfitrion ? "Cerrar sala" : "Salir de la sala"} />
       : <MenuPartida alSalir={() => void salir()} salirTxt="Salir de la sala" />;
     // Local: «¡A discutir!» se ve antes de pasar el teléfono al primer turno.
-    if (compartido && naveSala && anuncioNave) return <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}><AnuncioDiscusion modo="celular" /></Marco>;
-    if (compartido && anuncioNoche) return <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}><AnuncioNoche modo="celular" /></Marco>;
+    if (compartido && naveSala && anuncioNave) return <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}><AnuncioDiscusion modo="celular" /></Marco>;
+    if (compartido && anuncioNoche) return <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}><AnuncioNoche modo="celular" /></Marco>;
     const etapaNave = naveSala ? v.impostor!.etapa : null;
     const verPalabra = compartido && !!v.impostor?.nave && !naveSala && v.ronda === 1 && v.fase === "contestando" && v.impostor.etapa === "pistas" && Object.keys(v.pistas).length === 0;
     const faltaVer = verPalabra ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !yaVieron.includes(id)) : undefined;
@@ -323,12 +324,12 @@ export function Sala({ codigo }: { codigo: string }) {
     const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !mando))) && tocaExplicar(v) && cargaVista !== idPartida) {
-      return <Marco clase="az pt" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />}><ComoJugar v={v} modo="celular" menu={menu} presentar={(compartido && !conPantalla) || (mando && conPantalla) ? { sala: sala.id, miembros: s.miembros } : undefined} aviso={conPantalla} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
+      return <Marco clase="az pt" fondo={<FondoPartida v={v} />}><ComoJugar v={v} modo="celular" menu={menu} presentar={(compartido && !conPantalla) || (mando && conPantalla) ? { sala: sala.id, miembros: s.miembros } : undefined} aviso={conPantalla} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
     }
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);
-      return <PasaTelefono menu={menu} nombre={m?.nombre ?? "el siguiente"} id={sigue} figura={m?.figura ?? null} color={colorDe(sigue, v.jugadores.map(j => j.id))} nivel={nivelDe(sigue)}
-        alListo={() => { pasarA(sigue === anf ? "" : sigue); setEnMano(sigue === anf ? "" : sigue); s.refrescar(); }} />;
+      return pasaTelefono({ v, menu, nombre: m?.nombre ?? "el siguiente", id: sigue, figura: m?.figura ?? null, color: colorDe(sigue, v.jugadores.map(j => j.id)), nivel: nivelDe(sigue),
+        alListo: () => { pasarA(sigue === anf ? "" : sigue); setEnMano(sigue === anf ? "" : sigue); s.refrescar(); } });
     }
     // Papeles de la nave: cada quien ve el suyo (en Local, por turnos); luego el anfitrión abre la discusión.
     if (etapaNave === "papeles" && (!compartido || mano === (faltaPapel ?? anf))) {
@@ -336,7 +337,7 @@ export function Sala({ codigo }: { codigo: string }) {
       const sec = (s.secreto ?? {}) as { mio?: { rol?: string; tema?: string; palabra?: string; companeros?: string[]; pista?: string } | null };
       const vi = (v.impostor!.vistos ?? []).includes(quien) || vistoYo === `${idPartida}:${quien}`;
       return (
-        <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}>
+        <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}>
           <div className="pt-caja">
             <PapelNave v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido} nivelDe={nivelDe}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
@@ -351,7 +352,7 @@ export function Sala({ codigo }: { codigo: string }) {
       const sec = (s.secreto ?? {}) as { mio?: PrivadoAldeano | null };
       const vi = (v.aldeanos!.vistos ?? []).includes(quien) || vistoYo === `${idPartida}:${quien}`;
       return (
-        <Marco clase="az pt ns-marco" fondo={<FondoCuarto oscuro />} fijo={menu}>
+        <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}>
           <div className="pt-caja">
             <PapelAldeano v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido} nivelDe={nivelDe}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
@@ -367,13 +368,13 @@ export function Sala({ codigo }: { codigo: string }) {
       const imp = mio?.rol === "impostor";
       const listo = () => { const ids = [...yaVieron, mano]; guardarVistos(idPartida, ids); setVistos({ pid: idPartida, ids }); };
       return (
-        <Marco clase="az lb pt-aviso" fondo={v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />} fijo={menu}>
+        <Marco clase="az lb pt-aviso" fondo={<FondoPartida v={v} />} fijo={menu}>
           <div className="a-pasa-caja nv-ver" style={{ "--pj": colorDe(mano, v.jugadores.map(j => j.id))?.base ?? "#ffc21a" } as React.CSSProperties}>
             <span className="nv-ver-t dsp ol">{m?.nombre ?? "Tu turno"}: tu palabra secreta</span>
             {mio ? <Escaner secreto={imp ? "Eres el impostor" : mio.palabra ?? "…"} encabezado={imp ? "TU PAPEL" : "PALABRA CLASIFICADA"} detalle={`Tema: ${mio.tema ?? v.carta?.texto ?? ""}`} />
               : <p className="a-suave">Cargando…</p>}
             <p className="a-suave">Mantén el dedo para verla. Cuando la memorices, suelta y toca «Ya la vi».</p>
-            <button type="button" className="lb-listo" disabled={!mio} onClick={listo}>Ya la vi</button>
+            <BotonMando b="x" grande className="pt-momento" disabled={!mio} onClick={listo}>Ya la vi</BotonMando>
           </div>
         </Marco>
       );
@@ -400,15 +401,15 @@ export function Sala({ codigo }: { codigo: string }) {
     const ico = (n: string) => `${import.meta.env.BASE_URL}arte/ui/${n}.webp`;
     const icoP = (n: string) => <img decoding="async" src={ico(`partida/${n}`)} alt="" />;
     return (
-      <Marco clase={"az pt" + (!copas && v.escenario ? " pt-esc" : "")} fondo={!copas && v.escenario ? <FondoEscenario escenario={v.escenario} /> : <FondoMesa />} fijo={mando && !copas ? (
+      <Marco clase="az pt" fondo={<FondoPartida v={v} />} fijo={mando && !copas ? (
         // Herramientas del anfitrión (Elías, 28 nov): ya no son una barra fija que tapa el juego; un botón abajo a la
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
-          {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && !sinPantalla && <button type="button" className="pt-momento" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
+          {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && !sinPantalla && <BotonMando b="t" grande className="pt-momento" onClick={() => void control(pid, "discutir")}>¡A votar!</BotonMando>}
           {v.tablero && !sinPantalla && <ControlesTablero v={v} pid={pid} salaId={sala.id} codigo={sala.codigo} conPantalla={conPantalla} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} control={control} />}
           {v.fase === "revelada" && !sinPantalla && (ultimaOportunidad(v)
-            ? <button type="button" className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</button>
-            : <button type="button" className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</button>)}
+            ? <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</BotonMando>
+            : <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</BotonMando>)}
           <HerramientasAnfitrion pausada={!!v.pausada}>
             {local && esCalificable(cartaMesa) && (<>
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}>{icoP("hb-buena")}<small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
@@ -430,7 +431,7 @@ export function Sala({ codigo }: { codigo: string }) {
           <header className="pt-top">
             <div className="lb-banner pt-banner">
               {!copas && <span className="lb-banner-n">{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</span>}
-              <span className="lb-banner-t">{nombreJuego(v.juegoId)}</span>
+              <span className={"lb-banner-t" + (nombreJuego(v.juegoId).length > 20 ? " largo" : "")}>{nombreJuego(v.juegoId)}</span>
             </div>
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
             <Conexion red={s.red} />
@@ -445,16 +446,17 @@ export function Sala({ codigo }: { codigo: string }) {
           })()}
           {sinAnfitrion && !copas && <AnfitrionCaido nombre={s.miembros.find(m => m.id === sala.anfitrionId)?.nombre ?? "el anfitrión"} relevo={otroLleva} soyYo={llevo} />}
           {!mando && !sinPantalla && (!sinAnfitrion || otroLleva) && <EsperandoA v={v} vencida={esperaVencida} yo={yo} />}
-          {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez o sigue con los celulares." : "Lo que ya enviaste se conserva. El anfitrión puede seguir sin pantalla."}</p>{soyAnfitrion && <div className="pt-fila"><button type="button" className="lb-listo" onClick={() => setSinTv(true)}>Seguir sin pantalla</button></div>}</div>}
+          {sinPantalla && <div className="pt-aviso" role="alert"><b>La pantalla se desconectó</b><p>La partida espera. {soyAnfitrion ? "Abre la pantalla otra vez o sigue con los celulares." : "Lo que ya enviaste se conserva. El anfitrión puede seguir sin pantalla."}</p>{soyAnfitrion && <div className="pt-fila"><BotonMando b="x" grande className="pt-momento" onClick={() => setSinTv(true)}>Seguir sin pantalla</BotonMando></div>}</div>}
           {/* Si solo falto yo, no hay a quién esperar: el aviso nada más empujaba mi botón hacia abajo (23 dic). */}
           {mando && !sinPantalla && !(yo === ses.uid && faltan.join() === yo) && (esperaVencida || sinConexion.length > 0) && v.fase === "contestando" && (
             <div className="pt-aviso en-fila" role="alert">
               <b>{sinConexion.length > 0 ? `Se desconectó: ${sinConexion.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}` : `Falta contestar: ${faltan.map(j => v.jugadores.find(p => p.id === j)?.nombre ?? "alguien").join(", ")}`}</b>
               {sinConexion.length > 0 && <p>Su celular dejó de responder. Espera a que vuelva o sigue sin quien falta.</p>}
               <div className="pt-fila">
-                <button type="button" className="lb-sec" onClick={() => void control(pid, "esperar")}>Esperar al jugador</button>
+                {/* Sin ficha ni tecla: ✕ y □ ya son de tus respuestas y Enter no debe sacar a nadie. */}
+                <button type="button" className="pt-chico" onClick={() => void control(pid, "esperar")}>Esperar</button>
                 {/* En ALV Tablero «seguir sin él» es sacarlo de la partida (el motor ignora «seguir-sin»); conserva su lugar. */}
-                {(!v.tablero || sinConexion.length > 0) && <button type="button" className="lb-listo" onClick={() => { if (v.tablero) for (const j of sinConexion) void control(pid, "tablero-salio", { jugador: j }); else void control(pid, "seguir-sin"); }}>{v.tablero ? "Sacarlo de la partida" : "Seguir sin él"}</button>}
+                {(!v.tablero || sinConexion.length > 0) && <button type="button" className="pt-chico si" onClick={() => { if (v.tablero) for (const j of sinConexion) void control(pid, "tablero-salio", { jugador: j }); else void control(pid, "seguir-sin"); }}>{v.tablero ? "Sacarlo de la partida" : "Seguir sin él"}</button>}
               </div>
             </div>
           )}
@@ -468,14 +470,14 @@ export function Sala({ codigo }: { codigo: string }) {
           })()}
           {/* Calificar la carta (18 dic): en línea, cada jugador desde su celular. */}
           {!local && !copas && estoy && esCalificable(v.carta?.id) && <VotoCarta key={v.carta!.id} carta={v.carta!.id} />}
-          {risaEn === yo && conCartaTapada(v) && <button type="button" className="lb-listo pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</button>}
+          {risaEn === yo && conCartaTapada(v) && <BotonMando b="x" grande className="pt-momento pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</BotonMando>}
           {/* Sin TV, las reacciones de los demás vuelan en cada celular. */}
           {!conPantalla && !copas && <EmotesVolando v={v} />}
           {/* Con pantalla externa, el marcador y la tarjeta grande se ven en la TV: aquí solo lo tuyo. */}
           {conPantalla && !copas && <p className="pt-mira" role="status"><span aria-hidden="true">📺</span> Mira la pantalla: aquí solo va lo tuyo.</p>}
           {/* En la partida, terminar y salir van en la barra del anfitrión; solo la ceremonia de copas cierra aquí. */}
           {copas && <div className="pt-salidas">
-            <button type="button" className="lb-listo" onClick={() => void salir()}>{local ? "Terminar sesión" : soyAnfitrion ? "Cerrar sala" : "Salir de la sala"}</button>
+            <BotonMando b="x" grande className="pt-momento" onClick={() => void salir()}>{local ? "Terminar sesión" : soyAnfitrion ? "Cerrar sala" : "Salir de la sala"}</BotonMando>
           </div>}
         </div>
         {/* ALV Tablero: los demás celulares también abren su mando cuando el anfitrión empieza el minijuego. */}
@@ -503,17 +505,17 @@ export function Sala({ codigo }: { codigo: string }) {
   </>;
 }
 
-/** Local: tapa la pantalla entre turnos para que nadie vea lo de otro. */
-function PasaTelefono({ nombre, id, figura, color, nivel, alListo, menu }: { nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; nivel: { nivel: number | null; aro: NivelJugador["aro"] }; alListo: () => void; menu?: React.ReactNode }) {
+/** Local: tapa la pantalla entre turnos para que nadie vea lo de otro. Es función y no componente para que el foro 3D de atrás siga vivo. */
+function pasaTelefono({ v, nombre, id, figura, color, nivel, alListo, menu }: { v: Publico; nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; nivel: { nivel: number | null; aro: NivelJugador["aro"] }; alListo: () => void; menu?: React.ReactNode }) {
   return (
-    <Marco clase="az lb pt-aviso" fondo={<FondoMesa />} fijo={menu}>
+    <Marco clase="az lb pt-aviso" fondo={<FondoPartida v={v} />} fijo={menu}>
       {/* Caja de bloques del lobby del color del jugador, con el medallón del HUB (Elías, 25 nov). */}
       <div className="a-pasa-caja pasa-n" style={varsColor(color)}>
         <span className="pasa-t">Pásale el teléfono a</span>
         <MedallonNivel id={id} figura={figura} nombre={apodoDe(figura) ?? nombre} nivel={nivel.nivel} aro={nivel.aro} color={color} resaltar tamano="clamp(140px, 28dvh, 210px)" />
         <b className="pasa-nom">{nombre}</b>
         <p className="pasa-nota">Que nadie más vea la pantalla.</p>
-        <button type="button" className="pasa-btn" onClick={alListo}>Soy {nombre}</button>
+        <BotonMando b="x" grande className="pt-momento" onClick={alListo}>Soy {nombre}</BotonMando>
       </div>
     </Marco>
   );
@@ -540,7 +542,7 @@ function HerramientasAnfitrion({ pausada, children }: { pausada: boolean; childr
   return (
     <div ref={caja} className={"pt-herr" + (abierto ? " abierto" : "")}>
       {abierto && <div className="pt-host-fila" onClick={e => { if ((e.target as HTMLElement).closest("button")) setAbierto(false); }}>{children}</div>}
-      <button type="button" className="pt-herr-btn" aria-expanded={abierto} aria-label={abierto ? "Cerrar herramientas del anfitrión" : "Herramientas del anfitrión"} onClick={() => setAbierto(a => !a)}>
+      <button type="button" className="pt-herr-btn" data-b="l1" aria-expanded={abierto} aria-label={abierto ? "Cerrar herramientas del anfitrión" : "Herramientas del anfitrión"} onClick={() => setAbierto(a => !a)}>
         {abierto ? <b className="pt-hb-txt">✕</b> : <img decoding="async" src={`${import.meta.env.BASE_URL}arte/ui/configurar/sec-herramienta.webp`} alt="" />}<small>{abierto ? "Ocultar" : pausada ? "En pausa" : "Herramientas"}</small>
       </button>
     </div>
@@ -553,7 +555,7 @@ function MenuPartida({ pausada, alPausar, alTerminar, alSalir, salirTxt }: { pau
   const elegir = (f: () => void) => () => { setAbierto(false); f(); };
   return (
     <div className="pt-menu">
-      <button type="button" className="pt-menu-btn" aria-label="Menú de la partida" aria-expanded={abierto} onClick={() => setAbierto(a => !a)}>{abierto ? "✕" : "☰"}</button>
+      <button type="button" className="pt-menu-btn" data-b="l1" aria-label="Menú de la partida" aria-expanded={abierto} onClick={() => setAbierto(a => !a)}>{abierto ? "✕" : "☰"}</button>
       {abierto && (
         <div className="pt-menu-caja" role="menu">
           {alPausar && <button type="button" role="menuitem" onClick={elegir(alPausar)}>{pausada ? "▶ Seguir" : "❚❚ Pausar"}</button>}

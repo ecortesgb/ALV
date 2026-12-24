@@ -1,6 +1,7 @@
 // El impostor con eliminación en el celular (Maestro v1.44).
 // Arriba: tu figura en su pedestal de color, junto al lector de huella para ver tu palabra.
 // En tu turno: un pizarrón para escribir tu palabra (la dices en voz alta). Al final de la vuelta: votar.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState } from "react";
 import { MAX_PISTA, SALTAR_VOTO } from "../../engine/partida";
 import { Boton, Escaner, Panel } from "../../ds";
@@ -121,7 +122,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
         <label className="nv-ac-k" htmlFor="nv-mi-palabra">¡Te toca! Dila en voz alta y escríbela</label>
         <span className="nv-ac-fila">
           <input id="nv-mi-palabra" className="nv-ac-input" value={texto} maxLength={MAX_PISTA} onChange={e => setTexto(e.target.value)} placeholder="Escribe tu palabra…" autoComplete="off" enterKeyHint="send" disabled={enviado === clave} />
-          <button type="submit" className="lb-listo nv-ac-btn" disabled={!texto.trim() || enviado === clave}>{enviado === clave ? "…" : "¡Ya la dije!"}</button>
+          <BotonMando b="x" grande type="submit" className="pt-momento nv-ac-btn" disabled={!texto.trim() || enviado === clave}>{enviado === clave ? "…" : "¡Ya la dije!"}</BotonMando>
         </span>
       </form>
     );

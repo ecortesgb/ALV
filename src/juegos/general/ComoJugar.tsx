@@ -3,6 +3,7 @@
 // temporizador y escenario. Pasan solas cada pocos segundos y vuelven a empezar hasta que cada quien toca «¡Iniciar!».
 // Solo usa la vista pública (TV y celular). Celular: tocar a la derecha o izquierda cambia de tarjeta, deslizar también,
 // «Omitir» entra ya. TV: pasan solas y se quita en cuanto la partida arranca.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { tarjetasCarga, type GrupoTarjeta, type Tarjeta } from "../../content/comoJugar";
@@ -126,7 +127,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
       <header className="cg-cab">
         {modo === "celular" && menu}
         <span className="cg-juego"><b>{nombre}</b><small>{cargado ? "Partida lista" : "Cargando partida…"}</small></span>
-        {modo === "celular" && <button type="button" className="cg-omitir" onClick={alCerrar}>Omitir <span aria-hidden="true">▶▶</span></button>}
+        {modo === "celular" && <BotonMando b="o" className="cg-omitir" onClick={alCerrar}>Omitir</BotonMando>}
       </header>
 
       <div className="cg-cuerpo"
@@ -153,10 +154,10 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
       {aviso}
       <footer className="cg-pie">
         {modo === "celular" ? <>
-          <button type="button" className="cg-sig" onClick={() => ir(i + 1)} aria-label="Siguiente tarjeta">Siguiente <span aria-hidden="true">▶</span></button>
-          <button type="button" className={"cg-iniciar" + (cargado && !aviso ? " listo" : "")} disabled={!cargado || !!aviso} onClick={alCerrar}>
-            {aviso ? <><i className="cg-giro" aria-hidden="true" /> Presentando…</> : cargado ? <><span aria-hidden="true">▶</span> ¡Iniciar!</> : <><i className="cg-giro" aria-hidden="true" /> Cargando…</>}
-          </button>
+          <BotonMando b="c" className="cg-sig" onClick={() => ir(i + 1)} aria-label="Siguiente tarjeta">Otra</BotonMando>
+          <BotonMando b="x" grande className="cg-iniciar pt-momento" disabled={!cargado || !!aviso} onClick={alCerrar}>
+            {aviso ? "Presentando…" : cargado ? "¡Iniciar!" : "Cargando…"}
+          </BotonMando>
         </> : <p className="cg-nota">{cargado ? notaTv ?? "La partida empieza en cuanto alguien juegue en su celular." : "Cargando partida…"}</p>}
       </footer>
     </div>,

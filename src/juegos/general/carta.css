@@ -1,6 +1,6 @@
 /* La carta del turno (CartaTurno.tsx) y los botones de acción del jugador. Celular (cr-celular) y TV (cr-tv).
-   Papel claro con letra oscura (máximo contraste en la alberca o con la luz apagada), banda con el color de su tipo,
-   el nivel en barritas y abajo si es de trago. Movimiento: solo transform y opacity. */
+   Desde el 23 dic es una pieza: botones arriba, cara clara con letra oscura (máximo contraste en la alberca o con la luz
+   apagada), canto grueso con el color de su tipo. Movimiento: solo transform y opacity. */
 
 /* ---------- Color por tipo ---------- */
 .D .cr-escena { --cr-a: #7d8bff; --cr-b: #3a46c9; --cr-banda-txt: #fff; --cr-papel: #fffaf0; --cr-tinta: #14183a; }
@@ -17,28 +17,25 @@
 .D .cr-t-voz { --cr-a: #a77bff; --cr-b: #5d1fc0; }
 
 /* ---------- La carta ---------- */
-.D .cr-escena { position: relative; container-type: inline-size; width: 100%; min-width: 0; margin-bottom: 6px; isolation: isolate; }
-/* El mazo de abajo: dos cartas quietas que asoman (no se animan). */
-.D .cr-escena::before, .D .cr-escena::after { content: ""; position: absolute; z-index: -1; inset: 10px 8px -6px; border-radius: 22px; background: var(--cr-b); }
-.D .cr-escena::before { opacity: .5; transform: rotate(-2.4deg); }
-.D .cr-escena::after { opacity: .3; transform: rotate(2deg) translateY(5px); }
-.D .cr { position: relative; perspective: 1100px; }
-.D .cr-giro { position: relative; transform-style: preserve-3d; }
-.D .cr-cara { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; background: var(--cr-papel); color: var(--cr-tinta);
-  box-shadow: 0 0 0 3px var(--cr-b), 0 18px 34px rgba(2, 4, 18, .5); -webkit-backface-visibility: hidden; backface-visibility: hidden; }
-.D .cr-dorso { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 22px; transform: rotateY(180deg); -webkit-backface-visibility: hidden; backface-visibility: hidden;
-  background: repeating-linear-gradient(45deg, var(--cr-a) 0 14px, var(--cr-b) 14px 28px); box-shadow: 0 0 0 3px var(--cr-b), inset 0 0 0 8px rgba(255, 255, 255, .85); }
-.D .cr-dorso span { padding: .1em .5em; border-radius: 12px; font: 400 clamp(28px, 14cqi, 96px)/1 "Lilita One", system-ui, sans-serif; color: var(--cr-b); background: #fff; }
+.D .cr-escena { position: relative; container-type: inline-size; width: 100%; min-width: 0; margin-bottom: 10px; isolation: isolate; --cr-canto: 9px; --cr-bot: 13px; }
+/* La pieza de abajo, donde cae la carta. */
+.D .cr-escena::after { content: ""; position: absolute; z-index: -1; inset: 40% 10px calc(var(--cr-canto) * -1 - 8px); border-radius: 9px; background: color-mix(in srgb, var(--cr-b) 45%, #07081a); }
+.D .cr { position: relative; }
+.D .cr-giro { position: relative; padding-top: var(--cr-bot); }
+/* Botones de la pieza: tapa clara y costado con luz de lado. */
+.D .cr-giro::before { content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: calc(var(--cr-bot) + 1px); background:
+    radial-gradient(calc(var(--cr-bot) * 1.35) calc(var(--cr-bot) * .32) at 50% calc(var(--cr-bot) * .34), color-mix(in srgb, var(--cr-a) 62%, #fff) 96%, #0000) 50% 0 / calc(var(--cr-bot) * 4.4) 100% round,
+    linear-gradient(90deg, #0000 calc(50% - var(--cr-bot) * 1.35), color-mix(in srgb, var(--cr-a) 80%, #fff) 0 calc(50% - var(--cr-bot) * .8), var(--cr-a) 0 calc(50% + var(--cr-bot) * .6), var(--cr-b) 0 calc(50% + var(--cr-bot) * 1.35), #0000 0) 50% calc(var(--cr-bot) * .34) / calc(var(--cr-bot) * 4.4) 100% round;
+  background-repeat: round no-repeat; }
+.D .cr-cara { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 9px; background: var(--cr-papel); color: var(--cr-tinta);
+  box-shadow: 0 var(--cr-canto) 0 var(--cr-b), 0 calc(var(--cr-canto) + 16px) 26px rgba(2, 4, 18, .5); }
 
 .D .cr-banda { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding: 8px 12px 8px 16px; color: var(--cr-banda-txt);
-  background: linear-gradient(135deg, var(--cr-a), var(--cr-b)); }
-.D .cr-sello { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 21px/1.05 "Lilita One", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em;
-  text-shadow: 0 2px 0 rgba(0, 0, 0, .22); }
-.D .cr-nivel { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 8px; border-radius: 999px; background: rgba(8, 10, 34, .3); color: #fff;
+  background: linear-gradient(rgba(255, 255, 255, .3) 0 3px, transparent 3px), var(--cr-a); }
+.D .cr-sello { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 25px/1.05 "Barlow Condensed", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .28); }
+.D .cr-nivel { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 5px; background: rgba(8, 10, 34, .55); color: #fff;
   font: 900 12px/1 "Nunito", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .03em; }
-.D .cr-nivel::before { font-size: 13px; }
-.D .cr-nivel.temperatura::before { content: "🌡️"; }
-.D .cr-nivel.voltaje::before { content: "⚡"; }
 .D .cr-barras { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
 .D .cr-barras i { width: 5px; border-radius: 2px; background: rgba(255, 255, 255, .32); }
 .D .cr-barras i:nth-child(1) { height: 6px; } .D .cr-barras i:nth-child(2) { height: 10px; } .D .cr-barras i:nth-child(3) { height: 14px; }
@@ -53,7 +50,7 @@
   font: 900 clamp(19px, calc(12.6cqi * var(--cr-k, 1)), 46px)/1.14 "Nunito", system-ui, sans-serif; letter-spacing: -.005em; }
 .D .cr-detalle { margin: -8px 0 0; padding: 0 18px 16px; text-align: center; text-wrap: pretty; font: 700 16px/1.35 "Nunito", system-ui, sans-serif; color: #3a4066; }
 .D .cr-pie { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 12px 14px; }
-.D .cr-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 999px; font: 800 12px/1.2 "Nunito", system-ui, sans-serif; }
+.D .cr-chip { display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 5px; font: 800 12px/1.2 "Nunito", system-ui, sans-serif; }
 .D .cr-chip.trago { color: #08515a; background: #dcf7fa; box-shadow: inset 0 0 0 1px #8fdde6; }
 .D .cr-chip.contacto { color: #4a1f8f; background: #efe6ff; box-shadow: inset 0 0 0 1px #c9b2ff; }
 .D .cr-pie-txt { width: 100%; text-align: center; font: 700 13px/1.3 "Nunito", system-ui, sans-serif; color: #4a5070; }
@@ -64,75 +61,70 @@
 
 /* ¿Qué prefieres?: las dos opciones dentro de la carta. En el celular son los botones para elegir. */
 .D .cr-ab { display: grid; gap: 8px; padding: 14px 12px 14px; }
-.D .cr-o { justify-self: center; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 400 17px/1 "Lilita One", system-ui, sans-serif; color: var(--cr-tinta);
-  background: #fff; box-shadow: 0 0 0 2px var(--cr-tinta); text-transform: uppercase; }
-.D .cr-op { position: relative; display: flex; align-items: center; gap: 10px; min-height: 76px; padding: 12px 14px; border: 0; border-radius: 16px; text-align: left; color: #fff;
-  font: 900 clamp(17px, calc(6.6cqi * var(--cr-k, 1)), 26px)/1.15 "Nunito", system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 4px 0 rgba(8, 10, 34, .35); }
-.D .cr-op.a { background: linear-gradient(160deg, #5aa2ff, #2453c4); }
-.D .cr-op.b { background: linear-gradient(160deg, #b08bff, #6a2fd6); }
-.D .cr-op > i { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; font: 400 18px/1 "Lilita One", system-ui, sans-serif; font-style: normal;
-  background: rgba(255, 255, 255, .22); }
+.D .cr-o { justify-self: center; display: grid; place-items: center; min-width: 40px; height: 26px; margin: -3px 0; font: italic 800 19px/1 "Barlow Condensed", system-ui, sans-serif; color: #fff;
+  background: var(--cr-tinta); transform: skewX(-9deg); text-transform: uppercase; }
+.D .cr-op { position: relative; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 12px 14px; border: 0; border-radius: 8px; text-align: left; color: #fff;
+  font: 900 clamp(17px, calc(6.6cqi * var(--cr-k, 1)), 26px)/1.15 "Nunito", system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
+.D .cr-op.a { background: #1f63f2; box-shadow: 0 6px 0 #103a9a; }
+.D .cr-op.b { background: #ffc400; box-shadow: 0 6px 0 #a87400; color: #14183a; }
+.D .cr-op > .mn-f { font-size: 38px; }
 .D button.cr-op { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 120ms cubic-bezier(.23, 1, .32, 1), filter 120ms; }
-.D button.cr-op:active:not(:disabled) { transform: scale(.97); }
+.D button.cr-op:active:not(:disabled), .D button.cr-op.toca { transform: translateY(4px); }
 .D button.cr-op:disabled { cursor: default; }
 .D button.cr-op:focus-visible { outline: 3px solid var(--cr-tinta); outline-offset: 2px; }
-.D .cr-op.elegida { box-shadow: inset 0 0 0 3px #fff, 0 0 0 3px var(--cr-tinta); }
+.D .cr-op.elegida { box-shadow: inset 0 0 0 4px #fff, 0 0 0 4px var(--cr-tinta); }
 .D .cr-ab.apagada .cr-op:not(.elegida) { opacity: .45; }
 
-/* ---------- Reparto: baja del mazo y se voltea (≤ 600 ms, salida fuerte). Solo cuando la carta es nueva. ---------- */
-.D .cr-reparte .cr-giro { animation: crReparte 560ms cubic-bezier(.23, 1, .32, 1) both; }
-@keyframes crReparte {
-  0% { opacity: 0; transform: translate3d(0, -48px, 0) rotateX(10deg) rotateY(180deg) scale(.86); }
-  16% { opacity: 1; }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) scale(1); }
+/* ---------- Reparto: la pieza cae y encaja (≤ 600 ms). Solo cuando la carta es nueva. ---------- */
+.D .cr-reparte .cr-giro { animation: crEncaja 520ms cubic-bezier(.3, .7, .3, 1) both; }
+@keyframes crEncaja {
+  0% { opacity: 0; transform: translate3d(0, -120px, 0) rotate(-3deg); }
+  25% { opacity: 1; }
+  62% { transform: translate3d(0, 7px, 0) rotate(0); }
+  80% { transform: translate3d(0, -3px, 0); }
+  100% { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .D .cr-reparte .cr-giro { animation: crAparece 160ms ease-out both; }
-  .D .cr-dorso { display: none; }
 }
 @keyframes crAparece { from { opacity: 0; } }
 
 /* ---------- Botones de acción del jugador: grandes, abajo de la carta, al alcance del pulgar ---------- */
 .D .cr-zona { display: flex; flex-direction: column; gap: 16px; }
 .D .cr-acciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px; }
-/* Dos o más: fichas tipo Kahoot (icono arriba, texto al centro). Una sola: barra ancha con el icono al lado. */
-.D .cr-acciones:not(.uno) .cr-btn { flex-direction: column; gap: 6px; min-height: 92px; padding: 12px 10px; }
+/* Dos o más: ficha arriba y texto al centro. Una sola: barra ancha con la ficha al lado. El color es siempre el de su ficha. */
+.D .cr-acciones:not(.uno) .cr-btn { flex-direction: column; gap: 7px; min-height: 96px; padding: 12px 10px; }
 .D .cr-acciones:not(.uno) .cr-btn-txt { align-items: center; text-align: center; }
 .D .cr-acciones.uno { grid-template-columns: 1fr; }
-.D .cr-btn { --c1: #ffe066; --c2: #ffb000; --c3: #b86d00; --txt: #2a1a00;
-  display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; padding: 10px 14px; border: 0; border-radius: 18px; cursor: pointer; color: var(--txt);
-  background: linear-gradient(180deg, var(--c1), var(--c2)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 5px 0 var(--c3), 0 10px 18px rgba(0, 0, 0, .3);
-  touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 120ms cubic-bezier(.23, 1, .32, 1), box-shadow 120ms cubic-bezier(.23, 1, .32, 1); }
-.D .cr-btn.si { --c1: #5fe08a; --c2: #18a24c; --c3: #0b6530; --txt: #fff; }
-.D .cr-btn.no { --c1: #ff7d84; --c2: #d6303f; --c3: #8a1321; --txt: #fff; }
-.D .cr-btn.a { --c1: #5aa2ff; --c2: #2453c4; --c3: #142f7a; --txt: #fff; }
-.D .cr-btn.b { --c1: #b08bff; --c2: #6a2fd6; --c3: #3d1585; --txt: #fff; }
-.D .cr-btn.trago { --c1: #52dceb; --c2: #158ba6; --c3: #0a5466; --txt: #fff; }
-.D .cr-btn-ico { flex: none; font-size: 26px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .25)); }
+.D .cr-btn { --c1: #ffd21a; --c3: #a87400; --txt: #14183a;
+  display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; margin-bottom: 7px; padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; color: var(--txt);
+  background: linear-gradient(rgba(255, 255, 255, .32) 0 3px, transparent 3px), var(--c1); box-shadow: 0 7px 0 var(--c3), 0 14px 18px rgba(0, 0, 0, .35);
+  touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 90ms, box-shadow 90ms; }
+.D .cr-btn.si { --c1: #17a34a; --c3: #0a6330; --txt: #fff; }
+.D .cr-btn.no { --c1: #e8242f; --c3: #8d0f18; --txt: #fff; }
+.D .cr-btn.a { --c1: #1f63f2; --c3: #103a9a; --txt: #fff; }
+.D .cr-btn .mn-f { font-size: 38px; }
+/* La ficha del mismo color que su botón lleva un aro para no perderse. */
+.D :is(.cr-btn, .cr-op, .vr-opcion, .tr-op) .mn-f { box-shadow: 0 0 0 .07em rgba(255, 255, 255, .9), 0 .13em 0 .04em var(--o); }
 .D .cr-btn-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; text-align: left; }
-.D .cr-btn-txt b { font: 400 21px/1.05 "Lilita One", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .02em; overflow-wrap: anywhere; }
+.D .cr-btn-txt b { font: italic 800 26px/1 "Barlow Condensed", system-ui, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
 .D .cr-btn-txt small { font: 800 12px/1.2 "Nunito", system-ui, sans-serif; opacity: .92; }
-.D .cr-btn:active:not(:disabled) { transform: scale(.97) translateY(3px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 2px 0 var(--c3), 0 4px 10px rgba(0, 0, 0, .3); }
-.D .cr-btn:disabled { cursor: not-allowed; color: rgba(255, 255, 255, .6); background: #3b4163; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .14); }
-.D .cr-btn:disabled .cr-btn-ico { filter: grayscale(1); opacity: .6; }
+.D .cr-btn:active:not(:disabled), .D .cr-btn.toca { transform: translateY(5px); box-shadow: 0 2px 0 var(--c3), 0 4px 10px rgba(0, 0, 0, .3); }
+.D .cr-btn:disabled { cursor: not-allowed; color: #a9aec8; background: #262943; box-shadow: 0 7px 0 #14162a; }
+.D .cr-btn:disabled .mn-f { filter: grayscale(1); opacity: .5; }
 .D .cr-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) { .D .cr-btn:hover:not(:disabled) { filter: brightness(1.06); } }
 /* Chips de apoyo (quién adivinó, pasar, deshacer): más altos para el dedo. */
 .D .cr-zona button.d-chip { min-height: 48px; font-size: 15px; }
-.D .cr-estado { margin: 0; padding: 12px 16px; border-radius: 14px; text-align: center; font: 900 15px/1.2 "Nunito", system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em;
-  color: #8dffb8; background: rgba(10, 14, 40, .72); box-shadow: inset 0 0 0 1px rgba(141, 255, 184, .35); }
+.D .cr-estado { margin: 0; padding: 12px 16px; border-radius: 6px; text-align: center; font: 900 15px/1.2 "Nunito", system-ui, sans-serif;
+  color: #8dffb8; background: #0d0e1a; }
 
 /* ---------- TV: la carta enorme al centro, legible a 4 m ---------- */
-.D .cr-tv { width: min(100%, 46em); }
-/* La carta de la TV mide ~1100 px: con la perspectiva del celular el giro se deformaba de más. */
-.D .cr-tv .cr { perspective: 2800px; }
-.D .cr-tv .cr-cara { border-radius: .9em; box-shadow: 0 0 0 .14em var(--cr-b), 0 .7em 1.6em rgba(2, 4, 18, .55); }
-.D .cr-tv.cr-escena::before, .D .cr-tv.cr-escena::after, .D .cr-tv .cr-dorso { border-radius: .9em; }
+.D .cr-tv { width: min(100%, 46em); --cr-canto: .7em; --cr-bot: 1em; margin-bottom: 1.1em; }
+.D .cr-tv .cr-cara { border-radius: .45em; }
 .D .cr-tv .cr-banda { min-height: 0; padding: .4em .7em .4em 1em; }
 .D .cr-tv .cr-sello { font-size: 1.45em; }
 .D .cr-tv .cr-nivel { gap: .3em; padding: .25em .7em .25em .5em; font-size: .78em; }
-.D .cr-tv .cr-nivel::before { font-size: 1.1em; }
 .D .cr-tv .cr-barras { gap: .14em; height: 1.1em; }
 .D .cr-tv .cr-barras i { width: .36em; border-radius: .12em; }
 .D .cr-tv .cr-barras i:nth-child(1) { height: .45em; } .D .cr-tv .cr-barras i:nth-child(2) { height: .75em; } .D .cr-tv .cr-barras i:nth-child(3) { height: 1.1em; }
@@ -143,6 +135,37 @@
 .D .cr-tv .cr-pie-txt { font-size: .85em; }
 .D .cr-tv .cr-tachadas li { font-size: 1em; }
 .D .cr-tv .cr-ab { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; gap: .6em; padding: .8em; }
-.D .cr-tv .cr-o { align-self: center; width: 2em; height: 2em; font-size: 1.1em; box-shadow: 0 0 0 .1em var(--cr-tinta); }
-.D .cr-tv .cr-op { min-height: 26vh; justify-content: center; padding: .6em .8em; border-radius: .6em; text-align: center; font-size: clamp(28px, min(calc(4.6cqi * var(--cr-k, 1)), calc(7vh * var(--cr-k, 1))), 88px); }
-.D .cr-tv .cr-op > i { position: absolute; top: .4em; left: .4em; width: 1.4em; height: 1.4em; font-size: .55em; border-radius: .3em; }
+.D .cr-tv .cr-o { align-self: center; min-width: 2em; height: 1.7em; font-size: 1.3em; }
+.D .cr-tv .cr-op { min-height: 26vh; justify-content: center; padding: .6em .8em; border-radius: .25em; text-align: center; font-size: clamp(28px, min(calc(4.6cqi * var(--cr-k, 1)), calc(7vh * var(--cr-k, 1))), 88px); }
+.D .cr-tv .cr-op { flex-direction: column; gap: .35em; }
+.D .cr-tv .cr-op > .mn-f { font-size: min(1.35em, 8.4vh); }
+/* Mímica y Descríbelo: quién adivinó, una pieza del color de cada quien. */
+.D .cr-quien { display: flex; flex-wrap: wrap; gap: 10px; }
+.D .cr-quien > button:not(.mn-b) { flex: 1 1 30%; min-width: 0; min-height: 52px; padding: 6px 10px; border: 0; border-radius: 8px; cursor: pointer; color: var(--pj-texto, #fff); font: italic 800 23px/1 var(--mn-letra); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  background: linear-gradient(rgba(255, 255, 255, .28) 0 3px, transparent 3px), var(--pj, #1f63f2); box-shadow: 0 5px 0 var(--pj-oscuro, #103a9a); }
+.D .cr-quien > button:not(.mn-b):active { transform: translateY(3px); box-shadow: 0 2px 0 var(--pj-oscuro, #103a9a); }
+/* Pantallas bajas: menos aire para que la carta y sus botones se vean juntos sin bajar. */
+@media (max-height: 700px) and (orientation: portrait) {
+  .D .cr-zona { gap: 9px; }
+  .D .cr-celular .cr-texto { min-height: 92px; padding: 9px 12px 12px; font-size: clamp(18px, calc(10.4cqi * var(--cr-k, 1)), 34px); }
+  .D .ms-celular .ms-lado { zoom: .84; }
+}
+/* Celular acostado: la carta a la izquierda y lo que se aprieta a la derecha. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .D .cr-zona:has(> .cr-celular):has(> :is(.cr-acciones, .ide-elegir, .cr-estado)) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 10px 14px; align-items: center; }
+  .D .cr-zona > .a-kick { grid-column: 1 / -1; justify-self: start; }
+  .D .cr-zona > .cr-celular { grid-column: 1; grid-row: 2 / span 4; }
+  .D .cr-zona > .cr-celular ~ * { grid-column: 2; }
+  .D .cr-zona > .cr-acciones { grid-template-columns: 1fr; }
+  .D .cr-celular .cr-texto { min-height: 100px; padding: 10px 14px 12px; font-size: clamp(17px, calc(8.6cqi * var(--cr-k, 1)), 28px); }
+  .D .cr-celular .cr-ab { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+  .D .cr-celular .cr-op { min-height: 96px; }
+}
+/* Pasar, Tachada y Deshacer en un solo renglón, para que «Terminé» no baje hasta las herramientas. */
+@media (max-width: 480px) {
+  .D .cr-quien:has(> button:nth-child(5):not(.mn-b)) { gap: 8px; }
+  .D .cr-quien:has(> button:nth-child(5):not(.mn-b)) > button { flex-basis: 22%; min-height: 48px; padding: 4px 6px; font-size: 19px; }
+  .D.az.pt .pt-caja:has(.cr-quien) > .pt-mia { display: none; }
+  .D .cr-quien > .mn-b { flex: 1 1 0; min-height: 46px; padding: 0 8px; gap: 6px; justify-content: center; }
+  .D .cr-quien > .mn-b > b { font-size: 19px; } .D .cr-quien > .mn-b > .mn-f { font-size: 26px; }
+}

@@ -1,24 +1,24 @@
 /* Mesa de la partida (MesaJuego.tsx): personajes a los lados que reaccionan y la tarjeta al centro con más presencia. */
-.D .ms { --ms-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --ms-texto: "Nunito", "Barlow", system-ui, sans-serif;
+.D .ms { --ms-titulo: var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); --ms-texto: "Nunito", "Barlow", system-ui, sans-serif;
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: start; width: 100%; color: #fff; }
 .D .ms-lado { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .D .ms-lado ul { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.D .ms-grupo.titulado { padding: 8px 6px; border-radius: 16px; background: rgba(10, 16, 48, .55); border: 1px solid rgba(255, 255, 255, .14); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.D .ms-grupo.titulado { padding: 8px 6px; border-radius: 8px; background: var(--mn-tinta); }
 .D .ms-grupo-cab { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-bottom: 6px; text-align: center; }
-.D .ms-grupo-cab b { max-width: 9em; font: 400 14px/1.05 var(--ms-titulo); text-transform: uppercase; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.D .ms-grupo-cab span { padding: 1px 10px; border-radius: 999px; font: 400 15px/1.2 var(--ms-titulo); color: #3a2200; background: linear-gradient(180deg, #ffe680, #ffb000); }
+.D .ms-grupo-cab b { max-width: 9em; font: italic 800 16px/1.05 var(--ms-titulo); text-transform: uppercase; letter-spacing: .02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.D .ms-grupo-cab span { padding: 1px 10px; border-radius: 999px; font: italic 800 17px/1.2 var(--ms-titulo); color: #3a2200; background: var(--mn-amar); }
 
 /* Ficha */
 .D .ms-ficha { display: grid; justify-items: center; gap: 2px; width: calc(var(--ms-t) + 16px); transition: opacity .3s, filter .3s; }
 .D .ms-cuerpo { position: relative; display: block; }
 .D .ms-ficha .fj-cab { box-shadow: 0 6px 12px rgba(0, 0, 0, .45); transition: box-shadow .3s; }
 .D .ms-nom { max-width: 100%; font: 800 11.5px/1.1 var(--ms-texto); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px rgba(0, 0, 0, .9); }
-.D .ms-pts { min-width: 26px; padding: 0 7px; border-radius: 999px; text-align: center; font: 400 14px/1.35 var(--ms-titulo); color: #ffe14a; background: rgba(7, 10, 28, .78); border: 1px solid rgba(255, 225, 74, .35); }
+.D .ms-pts { min-width: 26px; padding: 0 7px; border-radius: 4px; text-align: center; font: italic 800 18px/1.3 var(--ms-titulo); color: var(--mn-amar); background: var(--mn-tinta); }
 .D .ms-ficha.yo .ms-nom { color: #ffe14a; }
 .D .ms-insignia { position: absolute; top: -7px; right: -9px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 13px; line-height: 1;
   background: rgba(7, 10, 28, .9); border: 1px solid rgba(255, 255, 255, .3); animation: msPop .35s cubic-bezier(.2, 1.6, .4, 1) both; }
 @keyframes msPop { from { transform: scale(0); } }
-.D .ms-delta { position: absolute; left: 50%; top: -6px; translate: -50% 0; padding: 1px 8px; border-radius: 999px; font: 400 16px/1.2 var(--ms-titulo); color: #062a28;
+.D .ms-delta { position: absolute; left: 50%; top: -6px; translate: -50% 0; padding: 1px 8px; border-radius: 999px; font: italic 800 18px/1.2 var(--ms-titulo); color: #062a28;
   background: linear-gradient(180deg, #8dffb8, #2fbf4f); box-shadow: 0 4px 10px rgba(0, 0, 0, .4); animation: msSube 1.6s cubic-bezier(.2, .8, .2, 1) both; }
 .D .ms-delta.menos { color: #fff; background: linear-gradient(180deg, #ff8a80, #c9362b); }
 @keyframes msSube { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 20% { opacity: 1; transform: translateY(-14px) scale(1.15); } 70% { opacity: 1; transform: translateY(-22px); } 100% { opacity: 0; transform: translateY(-34px); } }
@@ -45,10 +45,8 @@
 @keyframes msCentro { from { opacity: 0; transform: translateY(14px) scale(.98); } }
 /* Con la carta del turno (CartaTurno), ella misma se reparte: el centro no se mueve encima (Elías, 28 nov). */
 .D .ms-centro:has(.cr-escena) { animation: none; }
-.D .ms-centro .a-carta { margin: 0; padding: 18px 16px; border-radius: 18px; text-align: center; font: 800 clamp(19px, 4.4vw, 28px)/1.28 var(--ms-texto); text-wrap: balance;
-  background: radial-gradient(90% 80% at 50% 0%, rgba(255, 225, 74, .16), transparent 70%), linear-gradient(180deg, rgba(255, 255, 255, .1), rgba(10, 16, 48, .55));
-  border: 1px solid rgba(255, 225, 74, .45); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 12px 30px rgba(0, 0, 0, .4), 0 0 26px rgba(255, 225, 74, .15);
-  animation: msCarta .6s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; }
+.D .ms-centro .a-carta { margin: 0; padding: 18px 16px; border-radius: 9px; text-align: center; font: 800 clamp(19px, 4.4vw, 28px)/1.28 var(--ms-texto); text-wrap: balance; color: #14183a;
+  background: #fffaf0; box-shadow: 0 9px 0 #a87400, 0 22px 26px rgba(2, 4, 18, .5); animation: msCarta .6s cubic-bezier(.2, .8, .2, 1) both; transform-origin: 50% 100%; }
 @keyframes msCarta { from { opacity: 0; transform: perspective(800px) rotateX(-35deg) translateY(10px); } }
 
 /* Celular angosto: lados delgados */
@@ -101,29 +99,32 @@
 /* ---------- Fila de personajes 3D en la TV (FilaMesa.tsx, Personajes vivos 22 dic) ---------- */
 .D .a-tv-main:has(> .ms-fila) { place-items: stretch; padding-bottom: .3em; }
 .D .ms.ms-fila { display: flex; flex-direction: column; gap: 1.2vh; height: 100%; min-height: 0; }
-.D .ms-fila > .ms-centro { flex: 1 1 0; min-height: 0; justify-content: center; align-items: center; }
+.D .ms-fila > .ms-centro { flex: 1 1 0; width: 100%; min-height: 0; justify-content: center; align-items: center; }
 .D .ms-fila > .ms-centro > .ms-ajuste { flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; transform-origin: 50% 50%; }
 .D .ms-fila .ms-ajuste > * { max-width: 100%; }
 .D .mf { flex: none; display: flex; flex-direction: column; gap: .4vh; width: 100%; }
 .D .mf-grupos { display: grid; grid-template-columns: repeat(var(--lugares, 4), minmax(0, 1fr)); gap: .5em; }
-.D .mf-grupo { display: flex; align-items: center; justify-content: center; gap: .5em; min-width: 0; padding: .15em .6em; border-radius: 999px;
-  background: rgba(10, 16, 48, .78); border: 1px solid rgba(255, 255, 255, .2); }
-.D .mf-grupo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 400 clamp(14px, 1.3vw, 24px)/1.1 var(--ms-titulo); text-transform: uppercase; }
-.D .mf-grupo span { flex: none; padding: 0 .6em; border-radius: 999px; font: 400 clamp(14px, 1.3vw, 24px)/1.25 var(--ms-titulo); color: #3a2200; background: linear-gradient(180deg, #ffe680, #ffb000); }
+.D .mf-grupo { display: flex; align-items: center; justify-content: center; gap: .5em; min-width: 0; padding: .15em .6em; border-radius: 6px;
+  background: var(--mn-tinta); }
+.D .mf-grupo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 clamp(16px, 1.48vw, 27px)/1.1 var(--ms-titulo); text-transform: uppercase; }
+.D .mf-grupo span { flex: none; padding: 0 .6em; border-radius: 999px; font: italic 800 clamp(16px, 1.48vw, 27px)/1.25 var(--ms-titulo); color: #3a2200; background: var(--mn-amar); }
 .D .mf-esc { position: relative; height: 34vh; min-height: 180px; }
 .D .mf-cols, .D .mf-rot { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--lugares, 4), minmax(0, 1fr)); gap: .5em; margin: 0; padding: 0; list-style: none; }
 .D .mf-3d { position: absolute; inset: 0; z-index: 1; min-height: 0; }
 .D .mf-rot { z-index: 2; pointer-events: none; }
-.D .mf-col { border-radius: 18px; border: 3px solid var(--tinta, #0a1030); box-shadow: 0 6px 0 var(--tinta, #0a1030);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pj, #5b6cff) 55%, transparent), color-mix(in srgb, var(--pj, #5b6cff) 18%, transparent)); }
+/* Pedestal de ladrillo del color de cada quien: la figura se para encima y al frente van su nombre y sus puntos. */
+.D .mf-col { --bot: clamp(9px, 1.5vh, 17px); position: relative; align-self: end; height: 33%; background: linear-gradient(rgba(255, 255, 255, .28) 0 4px, transparent 4px), linear-gradient(90deg, transparent calc(100% - .7em), rgba(0, 0, 0, .18) 0), var(--pj, #5b6cff); border-radius: 5px 5px 0 0; }
+.D .mf-col::before { content: ""; position: absolute; left: .5em; right: .5em; bottom: 100%; height: var(--bot);
+  background: linear-gradient(color-mix(in srgb, var(--pj, #5b6cff) 55%, #fff) 0 30%, transparent 30%) 50% 0 / calc(var(--bot) * 4) 100% round, linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--pj, #5b6cff) 88%, #000) 0 80%, transparent 0) 50% 0 / calc(var(--bot) * 4) 100% round; -webkit-mask: linear-gradient(90deg, transparent 20%, #000 0 80%, transparent 0) 50% 0 / calc(var(--bot) * 4) 100% round; mask: linear-gradient(90deg, transparent 20%, #000 0 80%, transparent 0) 50% 0 / calc(var(--bot) * 4) 100% round; }
 .D .mf-j { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .2em; min-width: 0; padding: 0 .35em .5em; transition: opacity .3s, filter .3s; }
 .D .mf-arriba { position: absolute; top: .5em; left: 0; right: 0; height: 2em; }
-.D .mf-arriba .ms-insignia { top: 0; right: .5em; width: 32px; height: 32px; font-size: 17px; }
+.D .mf-arriba .ms-insignia { top: 0; right: calc(50% - 5.2vw); width: 1.7em; height: 1.7em; font-size: clamp(17px, 1.5vw, 30px); }
+.D .mf.muchos .mf-arriba .ms-insignia { right: .2em; }
 .D .mf-arriba .ms-delta { top: 0; font-size: 22px; }
 .D .mf-arriba .ms-gesto { --ms-t: 72px; top: 1.6em; }
-.D .mf-nom { max-width: 100%; padding: .1em .55em; border-radius: 999px; background: rgba(10, 16, 48, .82); border: 2px solid var(--pj, #fff); }
-.D .mf-nom .dsp, .D .mf-nom .a-nom { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(13px, 1.3vw, 22px); }
-.D .mf-pts { display: flex; align-items: baseline; gap: .3em; font: 400 clamp(17px, 1.8vw, 30px)/1 var(--ms-titulo); color: #ffe14a; text-shadow: 0 2px 0 #0a1030; }
+.D .mf-nom { max-width: 100%; padding: .1em .55em; border-radius: 4px; background: var(--mn-tinta); border: 2px solid var(--mn-tinta); }
+.D .mf-nom .dsp, .D .mf-nom .a-nom { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 1.55vw, 27px); }
+.D .mf-pts { display: flex; align-items: baseline; gap: .3em; font: italic 800 clamp(19px, 2.05vw, 34px)/1 var(--ms-titulo); padding: .02em .5em; border-radius: 4px; color: var(--mn-amar); background: var(--mn-tinta); }
 .D .mf-pts small { font-size: .6em; color: #c9d6ff; }
 .D .mf-j.turno .mf-nom { border-color: #ffe14a; box-shadow: 0 0 14px rgba(255, 225, 74, .7); }
 .D .mf-j.listo .mf-nom { border-color: #6dffa0; }
@@ -147,8 +148,8 @@
 .D .ms-fila .tr-tv .tr-castigos p { font-size: clamp(13px, 2vh, 22px); }
 /* «Sin respuesta en esta ronda» con la fila: flota arriba de los nombres en vez de empujar la fila fuera de la pantalla. */
 .D .a-tv-main:has(> .ms-fila) { position: relative; }
-.D .a-tv-main:has(> .ms-fila) > .a-tv-sub { position: absolute; z-index: 3; left: 50%; bottom: calc(34vh + 2.4em); translate: -50% 0; max-width: 70vw; margin: 0; padding: .25em .9em; border-radius: 999px;
-  text-align: center; font-size: clamp(14px, 2vh, 22px); color: #fff; background: rgba(10, 14, 40, .78); }
+.D .a-tv-main:has(> .ms-fila) > .a-tv-sub { position: absolute; z-index: 3; left: 50%; bottom: calc(34vh + 2.4em); translate: -50% 0; max-width: 70vw; margin: 0; padding: .25em .9em; border-radius: 6px;
+  text-align: center; font-size: clamp(14px, 2vh, 22px); color: #fff; background: var(--mn-tinta); }
 
 /* Celular angosto al elegir entre 6 o más (23 dic): sus nombres ya salen en la lista de abajo, así que la franja de arriba
    se queda en un renglón de caritas (con su ✓) y el botón de votar cabe sin bajar. */

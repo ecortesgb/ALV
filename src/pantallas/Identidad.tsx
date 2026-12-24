@@ -126,7 +126,7 @@ export function ElegirEnAnillo({ gente, titulo, confirmar = "Elegir", alElegir, 
         {gente.map(p => <Burbuja key={p.id} p={p} tamano="var(--ide-r)" seleccionada={p.id === sel} conNombre onClick={() => setSel(p.id)} desactivada={p.apagada} />)}
       </div> : <AnilloBurbujas gente={gente} seleccionada={sel} alElegir={setSel} ancho={ancho} etiqueta={typeof titulo === "string" ? titulo : undefined}
         centro={<span className="ide-centro-txt">{elegida ? <><small>Elegiste a</small><b className="dsp ol">{elegida.nombre}</b></> : titulo}</span>} />}
-      <Boton color="amarillo" texto={elegida ? `${confirmar}: ${elegida.nombre}` : "Toca a alguien"} icono="play" desactivado={!elegida} onClick={() => { if (elegida) alElegir(elegida.id); }} />
+      <Boton color="amarillo" texto={elegida ? `${confirmar}: ${elegida.nombre}` : "Toca a alguien"} icono="play" mando="x" desactivado={!elegida} onClick={() => { if (elegida) alElegir(elegida.id); }} />
     </div>
   );
 }

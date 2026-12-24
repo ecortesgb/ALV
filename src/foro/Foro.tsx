@@ -2,8 +2,7 @@
 // si el aparato no puede con 3D, queda el muro de piezas dibujado con CSS (.fr-foro en foro.css).
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { calidadAzotea, movimientoReducido } from "../app/preferencias";
-import type { SeccionForo } from "./dibujos";
-import type { MotorForo, PuntoPodio } from "./motor";
+import type { Escena, MotorForo, PuntoPodio } from "./motor";
 import "./foro.css";
 
 const TRES = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -21,23 +20,25 @@ function cargarTres(): Promise<unknown> {
 const estimado = (): PuntoPodio => { const v = innerHeight > innerWidth; return { x: innerWidth * (v ? .5 : .6), y: innerHeight * (v ? .6 : .78), alto: innerHeight * (v ? .28 : .42) }; };
 
 export interface MandoForo {
-  ir(s: SeccionForo, x?: number, y?: number): void;
+  ir(s: Escena, x?: number, y?: number): void;
+  ola(): void;
   fiesta(): void;
   /** Avisa dónde van los pies de la figura cada vez que se mueven. */ alPodio(f: (p: PuntoPodio) => void): () => void;
 }
 
-export const Foro = forwardRef<MandoForo, { pausa?: boolean }>(function Foro({ pausa = false }, mando) {
+export const Foro = forwardRef<MandoForo, { pausa?: boolean; /** Fondo de la partida: abre con este dibujo, sin columna. */ partida?: Escena }>(function Foro({ pausa = false, partida }, mando) {
   const lienzo = useRef<HTMLCanvasElement>(null), motor = useRef<MotorForo | null>(null);
   const oyentes = useRef(new Set<(p: PuntoPodio) => void>());
   const [listo, setListo] = useState(false);
   const pausaRef = useRef(pausa); pausaRef.current = pausa;
+  const deQue = useRef(partida); deQue.current = partida;
   useEffect(() => {
     const caja = lienzo.current; if (!caja) return;
     let vivo = true;
     const tactil = matchMedia("(pointer: coarse)").matches;
     void Promise.all([cargarTres(), import("./motor")]).then(([T, m]) => {
       if (!vivo) return;
-      const f = m.crearForo(T, caja, { calidad: calidadAzotea(tactil), tactil, quieto: movimientoReducido() });
+      const f = m.crearForo(T, caja, { calidad: calidadAzotea(tactil), tactil, quieto: movimientoReducido(), partida: !!deQue.current, inicial: deQue.current });
       motor.current = f; f.alPodio(p => oyentes.current.forEach(o => o(p))); f.pausa(pausaRef.current); setListo(true);
     }).catch(e => console.warn("foro:", e));
     return () => { vivo = false; motor.current?.destruir(); motor.current = null; };
@@ -45,8 +46,9 @@ export const Foro = forwardRef<MandoForo, { pausa?: boolean }>(function Foro({ p
   useEffect(() => { motor.current?.pausa(pausa); }, [pausa]);
   useImperativeHandle(mando, () => ({
     ir: (s, x, y) => motor.current?.ir(s, x, y),
+    ola: () => motor.current?.ola(),
     fiesta: () => motor.current?.fiesta(),
     alPodio(f) { oyentes.current.add(f); if (motor.current) motor.current.alPodio(f)(); else f(estimado()); return () => { oyentes.current.delete(f); }; },
   }), []);
-  return <div className={"fr-foro" + (listo ? " listo" : "")} aria-hidden="true"><canvas ref={lienzo} /></div>;
+  return <div className={"fr-foro" + (listo ? " listo" : "")} data-esc={partida} aria-hidden="true"><canvas ref={lienzo} /></div>;
 });

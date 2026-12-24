@@ -1,7 +1,11 @@
 // Trivia ALV: lo que comparten el celular y la TV. La respuesta correcta solo llega en `revelado`.
 import { TEMAS_TRIVIA } from "../../content/catalogo";
 import { nombreDe, type Publico } from "../general/texto";
+import { Ficha, type Simbolo } from "../../pantallas/azotea/Mando";
 import "./trivia.css";
+
+/** Cada respuesta con su botón del control: ✕ azul, ○ rojo, △ verde y □ amarillo. */
+const FICHAS: readonly Simbolo[] = ["x", "o", "t", "c"];
 
 export interface ReveladoTrivia {
   correcta: number; texto: string; aciertos: string[]; primero?: string;
@@ -40,9 +44,9 @@ export function Opciones({ opciones, correcta, mia, alElegir }: { opciones: stri
   return (
     <div className="tr-opciones">{opciones.map((t, i) => {
       const clase = "tr-op n" + i + (revelada ? (i === correcta ? " bien" : " apagada") : mia === i ? " mia" : mia != null ? " apagada" : "");
-      const dentro = <><i aria-hidden="true">{revelada && i === correcta ? "✓" : "ABCD"[i]}</i><span>{t}</span></>;
+      const dentro = <><Ficha b={FICHAS[i]!} /><span>{t}</span>{revelada && i === correcta && <i aria-hidden="true">✓</i>}</>;
       return alElegir
-        ? <button key={i} type="button" className={clase} aria-pressed={mia === i} disabled={mia != null} onClick={() => alElegir(i)}>{dentro}</button>
+        ? <button key={i} type="button" className={clase} data-b={FICHAS[i]} data-firme aria-pressed={mia === i} disabled={mia != null} onClick={() => alElegir(i)}>{dentro}</button>
         : <div key={i} className={clase}>{dentro}</div>;
     })}</div>
   );

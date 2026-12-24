@@ -1,5 +1,6 @@
 // La herramienta del jugador en su celular: una a la vez, según la mecánica de la ronda.
 // Su secreto solo se ve mientras mantiene el dedo (Escáner). Cada toque se confirma: «Enviado» y luego «¡Recibido!».
+import { BotonMando, Ficha } from "../../pantallas/azotea/Mando";
 import { vibrar } from "../../app/preferencias";
 import { sonar } from "../../app/sonido";
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
@@ -133,14 +134,14 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
           <span className="a-kick">¡Te toca!</span>
           {laCarta(selloDe(v).sello)}
           {yaEnvie ? espera : v.efectos?.caminos ? null : <div className="cr-acciones">
-            <BotonAccion tono="si" icono="✅" texto="Lo cumplí" onClick={() => void contestar("cumplio")} />
-            {v.motor !== "dados" ? <BotonAccion tono="no" icono="✋" texto="No lo cumplí" sub="0 puntos" onClick={() => void contestar("paso")} />
+            <BotonAccion tono="si" texto="Lo cumplí" onClick={() => void contestar("cumplio")} />
+            {v.motor !== "dados" ? <BotonAccion tono="no" texto="No lo cumplí" sub="0 puntos" onClick={() => void contestar("paso")} />
               // Dados HOT: decir que no ya no es gratis (Maestro v1.72). Con Drunk se toma algo; sin Drunk resta 1.
-              : v.drunk ? <BotonAccion tono="trago" icono="🥤" texto="Toma algo" sub="Lo que quieras · 0 puntos" onClick={() => void contestar("tomo")} />
-              : <BotonAccion tono="no" icono="✋" texto="No lo hago" sub="−1 punto" onClick={() => void contestar("paso")} />}
+              : v.drunk ? <BotonAccion tono="trago" texto="Toma algo" sub="Lo que quieras · 0 puntos" onClick={() => void contestar("tomo")} />
+              : <BotonAccion tono="no" texto="No lo hago" sub="−1 punto" onClick={() => void contestar("paso")} />}
           </div>}
         </>
-      ) : <><span className="a-kick">{instruccion(v)}</span>{laCarta(selloDe(v).sello)}<p className="a-suave">Mira la pantalla y échale porras.</p></>;
+      ) : <><span className="a-kick">{instruccion(v)}</span>{laCarta(selloDe(v).sello)}<p className="cr-estado">¡Échale porras!</p></>;
       break;
     case "votacion": {
       const dos = v.jugadores.length === 2;
@@ -154,15 +155,15 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
         <div className={"cr-ab" + (yaEnvie ? " apagada" : "")}>
           {ops.map(([op, t], i) => <Fragment key={op}>
             {i === 1 && <span className="cr-o" aria-hidden="true">o</span>}
-            <button type="button" className={"cr-op " + op + (marcada === op ? " elegida" : "")} style={{ "--cr-k": k } as CSSProperties} disabled={yaEnvie}
-              onClick={() => (prediciendo ? void contestar({ eleccion, prediccion: op }) : dos ? setEleccion(op) : void contestar(op))}><i aria-hidden="true">{op.toUpperCase()}</i>{t}</button>
+            <button type="button" data-b={op === "a" ? "x" : "c"} className={"cr-op " + op + (marcada === op ? " elegida" : "")} style={{ "--cr-k": k } as CSSProperties} disabled={yaEnvie}
+              onClick={() => (prediciendo ? void contestar({ eleccion, prediccion: op }) : dos ? setEleccion(op) : void contestar(op))}><Ficha b={op === "a" ? "x" : "c"} />{t}</button>
           </Fragment>)}
         </div>
       );
       cuerpo = <>
         <span className="a-kick">{prediciendo ? `¿Qué crees que eligió ${nombreDe(v, v.jugadores.find(j => j.id !== yo)?.id)}?` : yaEnvie ? "Tu elección va en secreto" : "Elige en secreto"}</span>
         {laCarta(prediciendo ? "Adivina" : "¿Qué prefieres?", "votacion", null, opciones)}
-        {yaEnvie ? espera : prediciendo && <button type="button" className="d-chip" onClick={() => setEleccion(null)}>Cambiar mi elección</button>}
+        {yaEnvie ? espera : prediciendo && <BotonMando b="o" onClick={() => setEleccion(null)}>Cambiar mi elección</BotonMando>}
       </>;
       break;
     }
@@ -175,7 +176,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
           {v.pistas[yo] ? <p className="a-estado">Tu pista: «{v.pistas[yo]}»</p> : (
             <form className="a-fila" onSubmit={e => { e.preventDefault(); if (pista.trim()) void mandar("pista", { texto: pista.trim() }); }}>
               <input className="a-input" value={pista} maxLength={MAX_PISTA} onChange={e => setPista(e.target.value)} placeholder="Tu pista, una palabra" aria-label="Tu pista" />
-              <button type="submit" className="d-btn k-blu a-chico" disabled={!pista.trim()}><span className="dsp">Ya dije</span></button>
+              <BotonMando b="x" type="submit" disabled={!pista.trim()}>Ya dije</BotonMando>
             </form>
           )}
           {yaEnvie ? espera : <><span className="a-kick">¿Quién es el impostor?</span><Elegir gente={v.jugadores} miembros={miembros} sin={yo} clave={clave} titulo="¿Quién es?" alElegir={id => void contestar(id)} /></>}
@@ -198,8 +199,8 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
             {m.pregunta && laCarta("Tu pareja", "pareja", m.pregunta, undefined, "calificar")}
             {respuestas(mia)}
             {yaEnvie ? espera : <div className="cr-acciones">
-              <BotonAccion tono="si" icono="💞" texto="Sí coinciden" sub="+2 a cada uno si los dos dicen que sí" onClick={() => void contestar("si")} />
-              <BotonAccion tono="no" icono="💔" texto="No coinciden" onClick={() => void contestar("no")} />
+              <BotonAccion tono="si" texto="Sí coinciden" sub="+2 a cada uno si los dos dicen que sí" onClick={() => void contestar("si")} />
+              <BotonAccion tono="no" texto="No coinciden" onClick={() => void contestar("no")} />
             </div>}
           </> : <p className="a-suave">Las parejas marcan si coinciden. Mira la pantalla.</p>}
           {decidir.map(a => {
@@ -208,8 +209,8 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
               <span className="a-kick">{lista2(par.map(id => nombreDe(v, id)))} no se ponen de acuerdo. Decides tú</span>
               {respuestas(par)}
               <div className="cr-acciones">
-                <BotonAccion tono="si" icono="💞" texto="Sí coinciden" onClick={() => void decide(a, true)} />
-                <BotonAccion tono="no" icono="💔" texto="No coinciden" onClick={() => void decide(a, false)} />
+                <BotonAccion tono="si" texto="Sí coinciden" onClick={() => void decide(a, true)} />
+                <BotonAccion tono="no" texto="No coinciden" onClick={() => void decide(a, false)} />
               </div>
             </div>;
           })}
@@ -221,7 +222,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
           {laCarta("Tu pareja", "pareja", m.pregunta ?? "…")}
           {yaEnvie ? espera : <form className="cr-zona" onSubmit={e => { e.preventDefault(); if (texto.trim()) void contestar(texto.trim()); }}>
             <input className="a-input" value={texto} maxLength={120} onChange={e => setTexto(e.target.value)} placeholder="Escribe aquí" aria-label="Tu respuesta" />
-            <div className="cr-acciones uno"><BotonAccion tipo="submit" icono="✍️" texto="Enviar" desactivado={!texto.trim()} /></div>
+            <div className="cr-acciones uno"><BotonAccion tipo="submit" texto="Enviar" desactivado={!texto.trim()} /></div>
           </form>}</>
       );
       break;
@@ -242,20 +243,25 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
             {laCarta(`Palabra ${marcas.length + 1} de ${palabras.length}`, "palabra", actual.palabra,
               actual.prohibidas.length > 0 ? <ul className="cr-tachadas" aria-label="Sin decir">{actual.prohibidas.map(p => <li key={p}>{p}</li>)}</ul> : undefined, `p${marcas.length}`)}
             <span className="a-kick">¿Quién adivinó «{actual.palabra}»?</span>
-            <div className="a-fila a-envuelve">{v.jugadores.filter(j => j.id !== yo).map(j => <button key={j.id} type="button" className="d-chip" onClick={() => marcar(j.id)}>{j.nombre}</button>)}</div>
-            <div className="a-fila a-envuelve">
-              <button type="button" className="d-chip" onClick={() => marcar("p")}>Pasar</button>
-              {conTachadas && <button type="button" className="d-chip" onClick={() => marcar("x")}>Dijo una tachada</button>}
+            <div className="cr-quien">{v.jugadores.filter(j => j.id !== yo).map(j => {
+              const c = colorDe(j.id, v.jugadores.map(x => x.id));
+              return <button key={j.id} type="button" style={{ "--pj": c?.base, "--pj-oscuro": c?.oscuro, "--pj-texto": c?.texto } as CSSProperties} onClick={() => marcar(j.id)}>{j.nombre}</button>;
+            })}</div>
+            <div className="cr-quien">
+              <BotonMando b="o" onClick={() => marcar("p")}>Pasar</BotonMando>
+              {conTachadas && <BotonMando b="c" aria-label="Dijo una palabra tachada" onClick={() => marcar("x")}>Tachada</BotonMando>}
+              {marcas.length > 0 && <BotonMando b="t" onClick={() => setMarcas(ms => ms.slice(0, -1))}>Deshacer</BotonMando>}
             </div>
           </> : <p className="cr-estado" role="status">¡Se acabaron las palabras!</p>}
-          <ol className="a-palabras">{palabras.map((x, i) => {
+          {/* La lista completa sale al terminar: mientras actúa, solo la palabra de ahora y sus botones, sin bajar (23 dic). */}
+          {!actual && <ol className="a-palabras">{palabras.map((x, i) => {
             const mk = marcas[i];
             const estado = mk === undefined ? (i === marcas.length ? "actual" : "") : mk === "x" ? "tachada" : mk === "p" ? "pasada" : "hecha";
             return <li key={i} className={estado}><b>{x.palabra}</b>{x.prohibidas.length > 0 && <small>Sin decir: {x.prohibidas.join(", ")}</small>}
               {mk && mk !== "x" && mk !== "p" && <small>Adivinó {nombreDe(v, mk)}</small>}</li>;
-          })}</ol>
-          {marcas.length > 0 && <button type="button" className="d-chip" onClick={() => setMarcas(ms => ms.slice(0, -1))}>Deshacer la última</button>}
-          <div className="cr-acciones uno"><BotonAccion icono="🏁" texto="Terminé" sub="+1 a ti y +1 a quien adivinó, por palabra" onClick={enviar} /></div>
+          })}</ol>}
+          {!actual && marcas.length > 0 && <BotonMando b="t" onClick={() => setMarcas(ms => ms.slice(0, -1))}>Deshacer la última</BotonMando>}
+          <div className="cr-acciones uno"><BotonAccion texto="Terminé" sub="+1 a ti y +1 a quien adivinó, por palabra" onClick={enviar} /></div>
         </>;
         break;
       }
@@ -265,15 +271,15 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
           {laCarta(sello, "palabra")}
           {palabras && <ol className="a-palabras">{palabras.map((p, i) => <li key={i} className={i < cuenta ? "hecha" : ""}><b>{p.palabra}</b>{p.prohibidas.length > 0 && <small>Sin decir: {p.prohibidas.join(", ")}</small>}</li>)}</ol>}
           <div className="a-contador"><button type="button" className="a-atras" onClick={() => setCuenta(c => Math.max(0, c - 1))} aria-label="Una menos">−</button><b className="dsp ol a-num" aria-live="polite">{cuenta}</b><button type="button" className="a-atras" onClick={() => setCuenta(c => Math.min(tope, c + 1))} aria-label="Una más">+</button></div>
-          <div className="cr-acciones uno"><BotonAccion icono="🏁" texto="Terminé" sub="Envía cuántas lograste" onClick={() => void contestar(cuenta)} /></div></>
+          <div className="cr-acciones uno"><BotonAccion texto="Terminé" sub="Envía cuántas lograste" onClick={() => void contestar(cuenta)} /></div></>
       );
       break;
     }
     case "confesion":
       cuerpo = <><span className="a-kick">{yaEnvie ? "Tu respuesta va en secreto" : "Contesta en secreto"}</span>{laCarta("Yo nunca…", "confesion")}
         {yaEnvie ? espera : <div className="cr-acciones">
-          <BotonAccion tono="trago" icono="🙋" texto="Sí lo he hecho" onClick={() => void contestar("si")} />
-          <BotonAccion tono="a" icono="🙅" texto="Nunca" onClick={() => void contestar("no")} />
+          <BotonAccion tono="trago" texto="Sí lo he hecho" onClick={() => void contestar("si")} />
+          <BotonAccion tono="a" texto="Nunca" onClick={() => void contestar("no")} />
         </div>}</>;
       break;
     case "senalar":
@@ -292,14 +298,14 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
             return <button key={j.id} type="button" className={"d-chip" + (on ? " on" : "")} aria-pressed={on} onClick={() => setEmpate(xs => xs && (on ? xs.filter(x => x !== j.id) : [...xs, j.id]))}>{j.nombre}</button>;
           })}</div>
           <div className="cr-acciones">
-            <BotonAccion icono="🤝" texto="Empataron" sub="+1 a cada quien" desactivado={empate.length < 2} onClick={() => void contestar(empate)} />
-            <BotonAccion tono="a" icono="↩️" texto="Volver" onClick={() => setEmpate(null)} />
+            <BotonAccion texto="Empataron" sub="+1 a cada quien" desactivado={empate.length < 2} onClick={() => void contestar(empate)} />
+            <BotonAccion tono="no" texto="Volver" onClick={() => setEmpate(null)} />
           </div>
         </> : <>
           <span className="a-kick">Marca quién ganó</span><Elegir gente={v.jugadores} miembros={miembros} clave={clave} titulo="¿Quién ganó?" confirmar="Ganó" alElegir={id => void contestar(id)} />
           <div className="a-fila a-envuelve">
-            <button type="button" className="d-chip" onClick={() => setEmpate([])}>Empate</button>
-            <button type="button" className="d-chip" onClick={() => void contestar("nadie")}>Nadie ganó</button>
+            <BotonMando b="c" onClick={() => setEmpate([])}>Empate</BotonMando>
+            <BotonMando b="t" onClick={() => void contestar("nadie")}>Nadie ganó</BotonMando>
           </div>
         </>}</>
         : <>{cartaReto}{meToca ? espera : <p className="a-suave">El anfitrión marca quién ganó.</p>}</>;

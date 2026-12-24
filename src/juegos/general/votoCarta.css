@@ -1,8 +1,8 @@
 /* Fila chica de 👍/👎 bajo la carta de la mesa (celulares en línea). */
 .D .vc { display: flex; justify-content: center; gap: 10px; margin: 6px auto 0; }
-.D .vc-b { min-width: 44px; min-height: 44px; border-radius: 22px; border: 2px solid rgba(255, 255, 255, .35); background: rgba(0, 0, 0, .28);
-  font-size: 20px; line-height: 1; cursor: pointer; opacity: .8; }
-.D .vc-b[aria-pressed="true"] { opacity: 1; border-color: #ffc21a; background: rgba(255, 194, 26, .28); }
+.D .vc-b { min-width: 44px; min-height: 44px; border-radius: 8px; border: 0; background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d;
+  font-size: 20px; line-height: 1; cursor: pointer; }
+.D .vc-b[aria-pressed="true"] { opacity: 1; background: var(--mn-amar); }
 .D .vc-b:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .D .vc-b { display: grid; place-items: center; }
 .D .vc-b img { width: 30px; height: 30px; object-fit: contain; }

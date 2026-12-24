@@ -6,6 +6,7 @@ import { TemporadaNavidad } from "../navidad/Navidad";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
+import { BotonMando } from "../azotea/Mando";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
 import { DatosAcceso, ElegirComoAgregar, EntrarCuenta } from "./AgregarEnAparato";
@@ -255,7 +256,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Resultados de la partida anterior" onClick={e => e.stopPropagation()}>
             <h2 className="lb-res-tit">{nombreJuego(final.juegoId)}</h2>
             <PodioJuego v={final} miembros={miembros} modo="celular" />
-            <button type="button" className="lb-listo lb-res-cerrar" autoFocus onClick={cerrarResultados}>Seguir</button>
+            <BotonMando b="x" grande className="pt-momento" autoFocus onClick={cerrarResultados}>Seguir</BotonMando>
           </section>
         </div>
       )}

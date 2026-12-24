@@ -1,5 +1,6 @@
 // Aldeanos: tu papel (con la huella, como en la nave), quién ya lo vio y el aviso «¡Cae la noche!».
 // Solo lee la vista pública y, en tu papel, lo privado de cada quien.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { sonar } from "../../app/sonido";
@@ -67,7 +68,7 @@ export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, 
         {soyAnfitrion ? (
           <>
             {faltan.length > 0 && <small className="ns-nota">Faltan: {faltan.map(id => nombreDe(v, id)).join(", ")}. {local ? "" : "Puedes empezar sin esperar."}</small>}
-            <button type="button" className="ns-bloque ns-discutir" disabled={!!local && faltan.length > 0} onClick={alNoche}><b>¡Que caiga la noche!</b></button>
+            <BotonMando b="x" grande className="pt-momento ns-bloque ns-discutir" disabled={!!local && faltan.length > 0} onClick={alNoche}>¡Que caiga la noche!</BotonMando>
           </>
         ) : <p className="ns-espera a-pulso" role="status">El administrador abre la primera noche en cuanto todos lo vean.</p>}
       </section>
@@ -82,7 +83,7 @@ export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, 
       </div>
       <LectorHuella><TarjetaPapel v={v} mio={mio} /></LectorHuella>
       <p className="ns-l-ayuda">Hay {cuantosAsesinos(a.asesinos)} en la aldea. Que nadie más vea la pantalla.</p>
-      <button type="button" className="ns-bloque" onClick={alVisto}><b>Ya lo vi</b></button>
+      <BotonMando b="x" grande className="pt-momento ns-bloque" onClick={alVisto}>Ya lo vi</BotonMando>
     </section>
   );
 }

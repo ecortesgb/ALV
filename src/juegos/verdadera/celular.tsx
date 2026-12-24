@@ -37,7 +37,7 @@ export function CelularVerdadera({ v, mi, mandar }: { v: Publico; mi: MiVista; m
               : <form className="cr-zona" onSubmit={e => { e.preventDefault(); void escribir(); }}>
                 <span className="a-kick">Inventa una respuesta falsa que parezca verdadera</span>
                 <input className="a-input" value={texto} maxLength={MAX_PISTA} onChange={e => setTexto(e.target.value)} placeholder="Tu respuesta falsa" aria-label="Tu respuesta falsa" autoComplete="off" />
-                <div className="cr-acciones uno"><BotonAccion tipo="submit" icono="✍️" texto="Enviar" desactivado={!texto.trim()} /></div>
+                <div className="cr-acciones uno"><BotonAccion tipo="submit" texto="Enviar" desactivado={!texto.trim()} /></div>
               </form>
         ) : <>
           <span className="a-kick">¿Cuál es la verdadera?</span>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { apretados, botonDeTecla, vecino } from "./mando";
+import { apretados, botonDeTecla, vecino, teclaVale } from "./mando";
 
 const boton = (i: number[]) => Array.from({ length: 16 }, (_, k) => ({ pressed: i.includes(k) }));
 const caja = (left: number, top: number, width = 100, height = 50) => ({ left, top, width, height });
@@ -28,5 +28,14 @@ describe("mando de los menús", () => {
     const de = caja(0, 0);
     expect(vecino(de, [caja(120, 400), caja(320, 0)], "der")).toBe(1);
     expect(vecino(de, [caja(200, 0)], "izq")).toBe(-1);
+  });
+});
+
+describe("respuestas que no se deshacen", () => {
+  it("Esc no las aprieta, pero sí un «Atrás» normal; las demás teclas siguen igual", () => {
+    expect(teclaVale("Escape", true)).toBe(false);
+    expect(teclaVale("Escape", false)).toBe(true);
+    expect(teclaVale("t", true)).toBe(true);
+    expect(teclaVale("Enter", true)).toBe(true);
   });
 });

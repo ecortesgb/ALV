@@ -1,23 +1,22 @@
 /* Trivia ALV: cuatro respuestas grandes; celular en una columna y TV en dos. */
 .D .tr-arriba { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.D .tr-pregunta { margin: 0; padding: 14px 16px; border-radius: 16px; border: 3px solid var(--tinta); background: #fff; color: var(--tinta); font: 900 20px/1.25 var(--f-texto); text-align: center; text-wrap: balance; box-shadow: 0 4px 0 var(--tinta); }
+.D .tr-pregunta { margin: 0 0 8px; padding: 14px 16px; border-radius: 9px; background: #fffaf0; color: #14183a; font: 900 21px/1.25 var(--f-texto); text-align: center; text-wrap: balance; box-shadow: 0 8px 0 #6230e0, 0 20px 24px rgba(2, 4, 18, .45); }
 .D .tr-opciones { display: grid; gap: 9px; }
-.D .tr-op { display: flex; align-items: center; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 14px; border: 3px solid var(--tinta); color: var(--tinta); background: #eef2fb; font: 800 17px/1.2 var(--f-texto); text-align: left; box-shadow: 0 3px 0 var(--tinta); }
+/* Cada respuesta es una pieza con el color y la ficha de su botón del control. */
+.D .tr-op { --c1: #e8242f; --c3: #8d0f18; display: flex; align-items: center; gap: 12px; min-height: 56px; margin-bottom: 6px; padding: 8px 14px; border: 0; border-radius: 8px; color: #fff; background: linear-gradient(rgba(255, 255, 255, .28) 0 3px, transparent 3px), var(--c1);
+  font: 900 18px/1.2 var(--f-texto); text-align: left; box-shadow: 0 6px 0 var(--c3); }
+.D .tr-op.n0 { --c1: #1f63f2; --c3: #103a9a; } .D .tr-op.n2 { --c1: #15903f; --c3: #0a5c2c; } .D .tr-op.n3 { --c1: #ffc400; --c3: #a87400; color: #14183a; }
+.D .tr-op .mn-f { font-size: 34px; }
 .D button.tr-op { cursor: pointer; }
-.D button.tr-op:active:not(:disabled) { transform: scale(.98); }
+.D button.tr-op:active:not(:disabled), .D button.tr-op.toca { transform: translateY(4px); box-shadow: 0 2px 0 var(--c3); }
 .D button.tr-op:disabled { cursor: default; }
-.D .tr-op i { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; border: 3px solid var(--tinta); font: 900 17px/1 var(--f-texto); font-style: normal; background: #ff9ecb; }
-.D .tr-op.n1 i { background: #8fd0ff; }
-.D .tr-op.n2 i { background: var(--amarillo); }
-.D .tr-op.n3 i { background: #c3a6ff; }
+.D .tr-op i { flex: none; margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font: 900 20px/1 var(--f-texto); font-style: normal; color: #0a5c2c; background: #fff; }
 .D .tr-op span { min-width: 0; overflow-wrap: anywhere; }
-.D .tr-op.mia { background: var(--amarillo); }
-.D .tr-op.bien { background: #7be38f; }
-.D .tr-op.bien i { background: #fff; }
-.D .tr-op.apagada { opacity: .5; }
+.D .tr-op:is(.mia, .bien) { box-shadow: 0 0 0 4px #fff, 0 10px 0 var(--c3); }
+.D .tr-op.apagada { opacity: .38; filter: saturate(.6); }
 .D .tr-aciertos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; color: var(--texto, #fff); font: 800 15px/1.3 var(--f-texto); }
-.D .tr-aciertos li { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; border: 3px solid var(--tinta); background: #fff; color: var(--tinta); }
-.D .tr-aciertos i { font-style: normal; font-weight: 900; }
+.D .tr-aciertos li { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 6px; background: var(--mn-tinta); color: #fff; }
+.D .tr-aciertos i { font: italic 800 1.25em/1 var(--mn-letra); color: var(--mn-amar); }
 .D .tr-castigos { display: grid; gap: 4px; text-align: center; }
 .D .tr-castigos p { margin: 0; font: 700 15px/1.35 var(--f-texto); }
 .D .tr-celular { display: flex; flex-direction: column; gap: 11px; }
@@ -27,7 +26,9 @@
 .D .tr-tv .tr-pregunta { align-self: center; max-width: min(1100px, 92%); padding: 2.6vh 3vw; font-size: clamp(24px, 4.6vh, 54px); }
 .D .tr-tv .tr-opciones { grid-template-columns: 1fr 1fr; gap: 2vh 2vw; align-self: center; width: min(1100px, 92%); }
 .D .tr-tv .tr-op { min-height: 10vh; font-size: clamp(20px, 3.4vh, 40px); }
-.D .tr-tv .tr-op i { width: 1.9em; height: 1.9em; font-size: .9em; }
+.D .tr-tv .tr-op { gap: .6em; padding: .3em .7em; }
+.D .tr-tv .tr-op .mn-f { font-size: 1.5em; }
+.D .tr-tv .tr-op i { width: 1.6em; height: 1.6em; font-size: .9em; }
 .D .tr-tv .tr-aciertos { font-size: clamp(16px, 2.8vh, 30px); }
 .D .tr-tv .tr-resultado { display: grid; gap: 1.4vh; justify-items: center; }
 .D .tr-tv .tr-castigos p { font-size: clamp(15px, 2.4vh, 26px); }

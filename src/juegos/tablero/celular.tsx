@@ -1,6 +1,7 @@
 // ALV Tablero en el celular: la ciudad arriba y, abajo, lo que me toca hacer (tirar, elegir camino, comprar, elegir
 // rival, aceptar un contacto, el duelo o «Para el reloj»). Fuera de mi turno, a quién se espera y cuánto me falta para una
 // corona. Solo lee la vista pública y manda jugadas como «contestar»; el motor valida todo.
+import { Ficha } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState } from "react";
 import { colorDe } from "../../app/colorJugador";
 import { PRECIOS, PRECIO_CORONA, enTurno, type Objeto } from "../../engine/tablero/tablero";
@@ -46,34 +47,34 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
     cuerpo = elegir === "intercambio" ? <>
       <p className="tb-nota">¿Con quién cambias de lugar antes de tirar?</p>
       <div className="tb-personas">{otros.map(o => persona(o, () => jugar({ que: "tirar", objeto: "intercambio", a: o })))}</div>
-      <button type="button" className="tb-btn sec" onClick={() => setElegir(null)}>Mejor no</button>
+      <button type="button" className="tb-btn sec" data-b="o" onClick={() => setElegir(null)}><Ficha b="o" />Mejor no</button>
     </> : <>
-      <button type="button" className="tb-btn grande" disabled={enviando} onClick={() => jugar({ que: "tirar" })}><IcoTb n="dado-doble" /> ¡Tira el dado!</button>
+      <button type="button" className="tb-btn grande" data-b="x" disabled={enviando} onClick={() => jugar({ que: "tirar" })}><Ficha b="x" /><IcoTb n="dado-doble" /> ¡Tira el dado!</button>
       {x.objetos.includes("dado-doble") && <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "tirar", objeto: "dado-doble" })}><IcoTb n="dado-doble" /> Tirar con Dado doble</button>}
       {x.objetos.includes("intercambio") && otros.length > 0 && <button type="button" className="tb-btn" disabled={enviando} onClick={() => setElegir("intercambio")}><IcoTb n="intercambio" /> Usar Intercambio</button>}
     </>;
   } else if (et.e === "moviendo" && mio) {
     if (et.pregunta === "desvio") cuerpo = <div className="tb-dos">
-      <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 0 })}>⚡ Camino corto<small>más rápido, más rojas</small></button>
-      <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 1 })}>🛍️ Camino largo<small>con tienda</small></button>
+      <button type="button" className="tb-btn" data-b="x" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 0 })}><Ficha b="x" />⚡ Camino corto<small>más rápido, más rojas</small></button>
+      <button type="button" className="tb-btn oro" data-b="c" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 1 })}><Ficha b="c" />🛍️ Camino largo<small>con tienda</small></button>
     </div>;
     else if (et.pregunta === "corona") cuerpo = <div className="tb-dos">
-      <button type="button" className="tb-btn oro" disabled={enviando} onClick={() => jugar({ que: "corona", si: true })}><IcoTb n="corona" /> Comprar ({PRECIO_CORONA})</button>
-      <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "corona", si: false })}>Ahora no</button>
+      <button type="button" className="tb-btn oro" data-b="x" disabled={enviando} onClick={() => jugar({ que: "corona", si: true })}><Ficha b="x" /><IcoTb n="corona" /> Comprar ({PRECIO_CORONA})</button>
+      <button type="button" className="tb-btn sec" data-b="o" data-firme="" disabled={enviando} onClick={() => jugar({ que: "corona", si: false })}><Ficha b="o" />Ahora no</button>
     </div>;
     else cuerpo = <>
       <div className="tb-tienda">{(Object.keys(PRECIOS) as Objeto[]).map(o => (
         <button key={o} type="button" className="tb-btn" disabled={enviando || x.monedas < PRECIOS[o] || x.objetos.length >= 3} onClick={() => jugar({ que: "tienda", objeto: o })}><IcoTb n={o} grande />{NOMBRE_OBJ[o]}<small><IcoTb n="moneda" /> {PRECIOS[o]}</small></button>
       ))}</div>
-      <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "tienda" })}>Nada, gracias</button>
+      <button type="button" className="tb-btn sec" data-b="o" data-firme="" disabled={enviando} onClick={() => jugar({ que: "tienda" })}><Ficha b="o" />Nada, gracias</button>
     </>;
   } else if (et.e === "casilla" && et.tipo === "social" && et.consentimiento === "pendiente" && et.receptor === yo) {
     cuerpo = <>
       <p className="tb-nota">{enTurno(t) === yo ? "Tu carta tiene contacto con el grupo. ¿Va?" : `La carta de ${nombre(enTurno(t))} tiene contacto contigo. ¿Va?`}</p>
       {v.carta && <p className="tb-carta-cel">{v.carta.texto}</p>}
       <div className="tb-dos">
-        <button type="button" className="tb-btn" disabled={enviando} onClick={() => jugar({ que: "consiente", si: true })}>Sí, va</button>
-        <button type="button" className="tb-btn sec" disabled={enviando} onClick={() => jugar({ que: "consiente", si: false })}>No, otra sin contacto</button>
+        <button type="button" className="tb-btn" data-b="x" disabled={enviando} onClick={() => jugar({ que: "consiente", si: true })}><Ficha b="x" />Sí, va</button>
+        <button type="button" className="tb-btn sec" data-b="o" data-firme="" disabled={enviando} onClick={() => jugar({ que: "consiente", si: false })}><Ficha b="o" />No, otra sin contacto</button>
       </div>
     </>;
   } else if (et.e === "casilla" && et.tipo === "social" && mio && et.consentimiento !== "pendiente") {

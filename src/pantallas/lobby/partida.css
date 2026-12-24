@@ -1,5 +1,5 @@
-/* Partida con el estilo del lobby (Elías, 23 nov: «quitar todo rastro de imagen anterior»): cuarto de fondo, fichas
-   con la cabina de cada jugador, barra del anfitrión con el arte nuevo y los componentes de cada juego en vidrio. */
+/* Partida con el estilo del lobby (Elías, 23 nov) y, desde el 23 dic, el de videojuego: foro de piezas
+   atrás (foro/FondoPartida.tsx), placas de tinta, letra Barlow Condensed cursiva y fichas ✕ ○ △ □. */
 .D .lb-fondo.oscuro::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 8, 24, .55), rgba(5, 8, 24, .35) 40%, rgba(5, 8, 24, .65)); }
 
 /* ---------- Ficha de jugador: medallón del HUB con el color del lobby (Ficha.tsx) ---------- */
@@ -8,76 +8,85 @@
 .D .fj-cab .azm { display: block; }
 .D .fj.yo .fj-cab { box-shadow: 0 0 0 3px rgba(255, 225, 74, .55); }
 .D .fj-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.D .fj-nom { font: 400 clamp(17px, 1.4vw, 22px)/1.05 var(--f-titulo); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.D .fj-nom { font: italic 800 clamp(19px, 1.6vw, 25px)/1.05 var(--f-titulo); color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: .16em; }
 .D .fj-datos { display: flex; gap: 10px; font: 800 14px/1 var(--f-texto); color: rgba(255, 255, 255, .85); }
-.D .fj-datos b { font: 400 18px/1 var(--f-titulo); color: #ffe14a; }
+.D .fj-datos b { font: italic 800 21px/1 var(--f-titulo); color: #ffe14a; }
 .D .fj-cartas { font: 800 12px/1 var(--f-texto); color: #9fe8ff; }
 
 /* ---------- Pantalla de partida ---------- */
 .D .pt-caja { position: relative; display: flex; flex-direction: column; gap: 12px; width: min(720px, 100%); margin: 0 auto; padding-bottom: 12px; }
 .D .pt-caja.con-barra, body:has(.cm-flotante) .D .pt-caja { padding-bottom: 84px; }
 .D .pt-top { display: flex; align-items: flex-start; justify-content: center; gap: 12px; }
-.D .pt-banner { margin-top: calc(var(--az-pad) * -1); }
-.D .pt-mia { align-self: flex-start; padding: 8px 18px 8px 8px; border-radius: 16px; background: rgba(10, 14, 40, .72); border: 1px solid rgba(255, 255, 255, .16);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.D .pt-aviso { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 16px; color: #fff; background: rgba(10, 14, 40, .78); border: 1px solid rgba(255, 225, 74, .45); }
-.D .pt-aviso b { font: 400 20px/1.1 var(--f-titulo); text-transform: uppercase; letter-spacing: .02em; }
+.D .pt-mia { align-self: flex-start; padding: 8px 18px 8px 8px; border-radius: 8px; background: var(--mn-tinta);  }
+.D .pt-aviso { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 8px; color: #fff; background: var(--mn-tinta); box-shadow: 0 5px 0 #a87400; }
+.D .pt-aviso b { font: italic 800 23px/1.1 var(--f-titulo); text-transform: uppercase; letter-spacing: .02em; }
 .D .pt-aviso p { margin: 0; font: 700 15px/1.35 var(--f-texto); color: rgba(255, 255, 255, .85); }
 .D .pt-fila { display: flex; gap: 8px; flex-wrap: wrap; }
 .D .pt-marcador { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .D .pt-marcador li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 14px 6px 6px; border-radius: 14px;
   background: rgba(10, 14, 40, .66); border: 1px solid rgba(255, 255, 255, .12); border-left: 5px solid var(--pj, #888); }
 .D .pt-marcador li:has(.fj.yo) { border-color: rgba(255, 225, 74, .6); }
-.D .pt-pts { font: 400 26px/1 var(--f-titulo); color: #ffe14a; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+.D .pt-pts { font: italic 800 30px/1 var(--f-titulo); color: #ffe14a; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
 .D .pt-salidas { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-.D .pt-salidas .lb-listo { max-width: 320px; }
+.D .pt-salidas .pt-momento.mn-b.ya { max-width: 320px; }
 
 /* ---------- Barra del anfitrión ---------- */
 /* El nav no tapa nada: solo ubica «Siguiente ronda» (abajo al centro) y el botón de herramientas (abajo a la izquierda). */
 .D .pt-host { position: fixed; inset: auto 0 max(10px, env(safe-area-inset-bottom)); z-index: 20; display: flex; justify-content: center; pointer-events: none; }
 .D .pt-host > * { pointer-events: auto; }
-.D .pt-host > .pt-momento { width: min(420px, calc(100% - 160px)); }
+.D .pt-host > .pt-momento.mn-b.ya { width: min(420px, calc(100% - 160px)); }
 /* Con el botón de comodines a la izquierda, en celular el botón principal se recorre a la derecha para no quedar tapado. */
 @media (max-width: 600px) {
   body:has(.cm-flotante) .D .pt-host { justify-content: flex-end; padding-right: 10px; }
-  body:has(.cm-flotante) .D .pt-host > .pt-momento { width: calc(100% - 168px); }
+  body:has(.cm-flotante) .D .pt-host > .pt-momento.mn-b.ya { width: calc(100% - 168px); }
 }
 .D .pt-herr { position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
-.D .pt-herr.abierto .pt-host-fila { width: min(560px, calc(100vw - 20px)); padding: 10px; border-radius: 20px; background: rgba(10, 14, 40, .94); border: 1px solid rgba(255, 255, 255, .18);
-  box-shadow: 0 -6px 24px rgba(0, 0, 0, .45); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.D .pt-herr-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; height: 64px; cursor: pointer; border-radius: 18px; color: #fff;
-  border: 1px solid rgba(255, 255, 255, .25); background: rgba(10, 14, 40, .85); box-shadow: 0 4px 14px rgba(0, 0, 0, .4); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.D .pt-herr.abierto .pt-host-fila { width: min(560px, calc(100vw - 20px)); padding: 10px; border-radius: 10px; background: var(--mn-tinta);
+  box-shadow: 0 6px 0 #05060d, 0 -6px 24px rgba(0, 0, 0, .45);  }
+.D .pt-herr-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; height: 62px; cursor: pointer; border: 0; border-radius: 8px; color: #fff;
+  background: var(--mn-tinta); box-shadow: 0 6px 0 #05060d, 0 10px 14px rgba(0, 0, 0, .4);  }
 .D .pt-herr-btn .pt-hb-txt, .D .pt-herr-btn img { width: 30px; height: 30px; font-size: 22px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); }
 .D .pt-herr-btn small { font: 800 10px/1 var(--f-texto); white-space: nowrap; }
 .D .pt-herr-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .D .pt-host-fila { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; width: 100%; }
-.D .pt-hb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 6px; cursor: pointer; border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, .2); background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04)); color: #fff; transition: transform .14s ease; }
+.D .pt-hb { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 64px; padding: 6px; cursor: pointer; border: 0; border-radius: 7px;
+  background: #262943; box-shadow: 0 4px 0 #05060d; color: #fff; transition: transform .14s ease; }
 .D .pt-hb img { width: 36px; height: 36px; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .4)); }
 .D .pt-hb[aria-pressed="true"] { background: rgba(255, 225, 74, .22); box-shadow: inset 0 0 0 2px #ffe14a; }
-.D .pt-hb-txt { display: grid; place-items: center; width: 36px; height: 36px; font: 400 22px/1 var(--f-titulo); color: #ffe14a; }
+.D .pt-hb-txt { display: grid; place-items: center; width: 36px; height: 36px; font: italic 800 25px/1 var(--f-titulo); color: #ffe14a; }
 .D .pt-hb small { font: 800 12px/1 var(--f-texto); }
 .D .pt-hb:active { transform: translateY(2px) scale(.97); }
 .D .pt-hb.peligro .pt-hb-txt { color: #ff6b78; }
-.D .pt-hb:focus-visible, .D .pt-momento:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.D .pt-momento { width: 100%; min-height: 54px; cursor: pointer; border-radius: 14px; border: 2.5px solid var(--az-tinta); color: var(--az-tinta);
-  font: 400 24px/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .04em; background: linear-gradient(180deg, #ffe066, #ffb000); box-shadow: 0 5px 0 #c77700; }
-.D.alv .pt-momento { font-family: var(--f-titulo); }
+.D .pt-hb:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* «Siguiente ronda»: la placa amarilla de «¡Jugar!», más baja. */
+.D .pt-momento.mn-b.ya { width: 100%; min-height: 60px; justify-content: center; padding: 0 22px 0 14px; gap: 12px; }
+.D .pt-momento.mn-b.ya > b { font-size: 30px; } .D .pt-momento.mn-b.ya > .mn-f { font-size: 42px; }
 .D.alv .pt-hb small { font-family: var(--f-texto); }
-@media (hover: hover) and (pointer: fine) { .D .pt-hb:hover { transform: translateY(-2px); background: rgba(255, 255, 255, .18); } }
+@media (hover: hover) and (pointer: fine) { .D .pt-hb:hover { transform: translateY(-2px); background: #363a5c; } }
 
 /* ---------- Componentes de cada juego (sistema de diseño viejo) con el estilo nuevo, solo dentro de la partida ---------- */
-.D.az.pt .d-pnl { background: rgba(10, 14, 40, .78); border: 1px solid rgba(255, 255, 255, .16); border-radius: 18px; box-shadow: 0 14px 30px rgba(0, 0, 0, .35);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.D.az.pt .d-btn { transform: none; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .28); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), 0 6px 14px rgba(0, 0, 0, .35); }
+.D.az.pt { --f-titulo: var(--mn-letra); }
+.D.az.pt .d-pnl { border: 0; border-radius: 9px; background: linear-gradient(rgba(255, 255, 255, .14) 0 3px, transparent 3px), #14162c; box-shadow: 0 8px 0 #05060d, 0 20px 30px rgba(0, 0, 0, .4); }
+.D.az.pt .d-btn { transform: none; border: 0; border-radius: 8px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .3), 0 7px 0 rgba(5, 6, 13, .85), 0 12px 16px rgba(0, 0, 0, .35); }
 .D.az.pt .d-btn > * { transform: none; }
-.D.az.pt .d-btn:hover { transform: translateY(-2px); }
-.D.az.pt .d-btn .dsp { font-family: var(--f-titulo); -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); letter-spacing: .02em; }
-.D.az.pt .dsp.ol { font-family: var(--f-titulo); -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
-.D.az.pt .d-lbl { transform: none; border-radius: 999px; font-family: var(--f-titulo); background: rgba(255, 225, 74, .95); }
-.D.az.pt .a-kick { font-family: var(--f-texto); font-weight: 900; color: #ffe14a; }
+.D.az.pt .d-btn:active:not(:disabled) { transform: translateY(5px); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .3), 0 2px 0 rgba(5, 6, 13, .85); }
+.D.az.pt .dsp, .D.az.pt .d-btn .dsp, .D.az.pt .dsp.ol, .D.az.pt-aviso .dsp { font-family: var(--mn-letra); font-style: italic; font-weight: 800; letter-spacing: 0; -webkit-text-stroke: 0; }
+.D.az.pt .dsp.ol { text-shadow: 0 2px 0 rgba(0, 0, 0, .45); }
+.D.az.pt .d-lbl { transform: none; border-radius: 0; font: italic 800 1em/1.1 var(--mn-letra); background: var(--mn-amar); }
+.D.az.pt .a-kick { font: italic 800 19px/1.1 var(--mn-letra); letter-spacing: .01em; color: var(--mn-amar); text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
 .D.az.pt .a-carta { font-family: var(--f-texto); font-weight: 800; }
-.D.az.pt .d-chip { border-radius: 999px; }
+.D.az.pt .d-chip { border: 0; border-radius: 6px; background: var(--mn-tinta); }
+.D.az.pt .d-chip.on { background: var(--mn-amar); }
+
+/* Letrero de la partida: la ronda en amarillo y el juego en tinta, las dos placas inclinadas. */
+.D .pt-banner.lb-banner { align-items: stretch; flex-wrap: nowrap; gap: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; animation: ptLetrero .5s var(--mn-sal) both; }
+@keyframes ptLetrero { from { opacity: 0; translate: -46px 0; } }
+.D .pt-banner > :is(.lb-banner-n, .lb-banner-t, .lb-banner-s) { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 48px; padding: 0 18px; font: italic 800 28px/1 var(--mn-letra); letter-spacing: 0; text-transform: uppercase; text-shadow: none; white-space: nowrap; }
+.D .pt-banner > *::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
+.D .pt-banner > .lb-banner-n { color: var(--mn-tinta); font-variant-numeric: tabular-nums; }
+.D .pt-banner > .lb-banner-n::before { background: var(--mn-amar); }
+.D .pt-banner > .lb-banner-t { color: var(--mn-papel); }
+@media (max-width: 420px) { .D .pt-banner > :is(.lb-banner-n, .lb-banner-t) { min-height: 44px; padding: 0 12px; font-size: 23px; } }
 
 /* Avisos y «Pásale el teléfono» */
 .D.az.pt-aviso .a-scroll { display: flex; }
@@ -91,26 +100,24 @@
   .D .pt-hb img, .D .pt-hb-txt { width: 30px; height: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { .D .pt-hb { transition: none; } }
-.D.az.pt .dsp, .D.az.pt .d-btn .dsp, .D.az.pt-aviso .dsp { font-style: normal; font-family: var(--f-titulo); }
 
 /* ---------- TV (#/tv) con el estilo del lobby ---------- */
 .D.a-tv.az .a-tv-top { justify-content: center; }
-.D.a-tv.az .tv-banner { margin-top: 0; padding: .35em 1.4em .45em; font-size: 1.6em; border-radius: 0 0 22px 22px; }
-.D.a-tv.az .tv-banner .lb-banner-s { font-size: .45em; }
+.D.a-tv.az .tv-banner > :is(.lb-banner-n, .lb-banner-t, .lb-banner-s) { min-height: 1.5em; padding: 0 .62em; font-size: 2.15em; }
+.D.a-tv.az .tv-banner > .lb-banner-s { font-size: 1.1em; min-height: 0; color: var(--mn-papel); }
 .D.a-tv.az .a-tv-marcador { gap: .6em; }
-.D.a-tv.az .tv-ficha { padding: .35em .9em .35em .35em; border-radius: 16px; background: rgba(10, 14, 40, .78); border: 1px solid rgba(255, 255, 255, .14);
-  border-bottom: 4px solid var(--pj, #888); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); list-style: none; }
+.D.a-tv.az .tv-ficha { padding: .35em .9em .35em .35em; border: 0; border-radius: 7px; background: var(--mn-tinta); box-shadow: 0 6px 0 var(--pj, #888);  list-style: none; }
 .D.a-tv.az .tv-ficha .fj-nom { font-size: 1.15em; }
 .D.a-tv.az .tv-ficha .fj-datos b { font-size: 1.25em; }
-.D .tv-pausa { padding: .2em 1em; border-radius: 24px; font: 400 7em/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .05em; color: #ffe14a;
-  background: rgba(10, 14, 40, .85); border: 2px solid rgba(255, 225, 74, .55); text-shadow: 0 6px 0 rgba(0, 0, 0, .45); }
+.D .tv-pausa { padding: .1em .6em; font: italic 800 7.98em/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .05em; color: var(--mn-tinta);
+  background: var(--mn-amar); transform: skewX(var(--mn-inc)); }
 .D.a-tv.az .a-tv-ruleta { display: flex; flex-direction: column; align-items: center; gap: .4em; text-align: center; }
 .D .tv-ruleta-ico { width: 4em; height: auto; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .45)); }
-.D.a-tv.az .a-tv-respaldo button { min-height: 2.6em; padding: .4em 1.1em; border-radius: 14px; cursor: pointer; color: #fff; font: 400 1em/1 var(--f-titulo); text-transform: uppercase;
-  letter-spacing: .03em; background: rgba(10, 14, 40, .85); border: 1px solid rgba(255, 255, 255, .25); }
+.D.a-tv.az .a-tv-respaldo button { min-height: 2.6em; padding: .4em 1.1em; border: 0; border-radius: 6px; cursor: pointer; color: #fff; font: italic 800 1.14em/1 var(--f-titulo); text-transform: uppercase;
+  letter-spacing: 0; background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d; }
 .D.a-tv.az .a-tv-msj.lb-vacio { margin: auto; font-size: 1.3em; }
-.D.a-tv.az .pos li, .D.az.pt .pos li { background: rgba(10, 14, 40, .78); border: 1px solid rgba(255, 255, 255, .14); border-left: 6px solid var(--pj, #888); border-radius: 14px; box-shadow: none; }
-.D.a-tv.az .pos-lugar, .D.az.pt .pos-lugar { font-family: var(--f-titulo); background: var(--pj, #444); color: var(--pj-texto, #fff); border-radius: 10px; }
+.D.a-tv.az .pos li, .D.az.pt .pos li { background: var(--mn-tinta); border: 0; border-radius: 7px; box-shadow: 0 5px 0 var(--pj, #888); }
+.D.a-tv.az .pos-lugar, .D.az.pt .pos-lugar { font-family: var(--f-titulo); background: var(--pj, #444); color: var(--pj-texto, #fff); border-radius: 5px; }
 .D.a-tv.az .pos-pts, .D.az.pt .pos-pts { font-family: var(--f-titulo); color: #ffe14a; }
 
 /* Burbujas de jugador en cada juego (Identidad.tsx): círculo del color que tocó en el lobby, como el fondo del medallón
@@ -119,34 +126,34 @@
   border: 3px solid color-mix(in srgb, var(--pj, #888) 70%, #000) !important; box-shadow: 0 6px 12px rgba(0, 0, 0, .45) !important; }
 .D .ide-burbuja .ide-b-circ::before, .D .ide-burbuja .ide-b-circ::after { display: none !important; }
 .D .ide-burbuja.sel .ide-b-circ { border-color: #ffe14a !important; box-shadow: 0 0 0 4px rgba(255, 225, 74, .45), 0 6px 12px rgba(0, 0, 0, .45) !important; }
-.D .ide-burbuja .ide-b-pn { border-radius: 999px; font-family: var(--f-titulo, "Lilita One"); }
-.D .ide-burbuja .ide-b-nom .dsp { font-family: var(--f-titulo, "Lilita One"); font-style: normal; }
+.D .ide-burbuja .ide-b-pn { border-radius: 999px; font-family: var(--mn-letra, "Barlow Condensed"); }
+.D .ide-burbuja .ide-b-nom .dsp { font-family: var(--mn-letra, "Barlow Condensed"); font-style: normal; }
 /* TV: controles de respaldo abajo a la derecha (no detrás de la banda) y sin los rayos dibujados en las copas */
 .D.a-tv.az .a-tv-respaldo { top: auto !important; bottom: 1em; right: 1em; left: auto !important; transform: none !important; translate: none !important; }
 .D.az.pt .cc::before { display: none; }
-.D.az.pt .d-ban { transform: none; border-radius: 14px; }
-.D.az.pt .d-ban > * { transform: none; }
+/* Título de cada escena de la TV (Cartel): el nombre del juego ya va en el letrero de arriba, aquí solo la instrucción. */
+.D.az.pt .d-ban { background: var(--mn-tinta); border: 0; padding: .3em .9em; transform: skewX(var(--mn-inc)); }
+.D.az.pt .d-ban > * { transform: skewX(calc(var(--mn-inc) * -1)); }
+.D.a-tv.az.pt .d-ban:has(> .sub) > .dsp:not(.sub) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.D.a-tv.az.pt .d-ban > .sub { font-size: 1.5em; color: var(--mn-papel); text-align: center; }
 
-/* Partida con escenario (Elías, 24 nov): la foto del escenario de fondo con un velo para que se lean las tarjetas. */
-.D.pt-esc .a-fondo-esc::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(6, 9, 30, .28), rgba(6, 9, 30, .62)); }
 /* Con pantalla externa (Elías, 24 nov): aviso en los celulares y botón cast arriba. */
-.D .pt-mira { margin: 0; padding: 10px 14px; border-radius: 14px; text-align: center; font: 700 14.5px/1.35 var(--f-texto); color: #c8fff8; background: rgba(10, 60, 70, .55); border: 1px solid rgba(46, 230, 214, .4); }
+.D .pt-mira { margin: 0; padding: 10px 14px; border-radius: 6px; text-align: center; font: 700 14.5px/1.35 var(--f-texto); color: var(--mn-papel); background: var(--mn-tinta); }
 .D .pt-cast { margin-left: auto; }
 .D .lb-cast { flex: none; }
-.D.a-tv.pt-esc .a-fondo-esc::after { background: linear-gradient(180deg, rgba(6, 9, 30, .5), rgba(6, 9, 30, .72)); }
 /* Menú de la partida (☰): en las pantallas sin barra del anfitrión y para quien no es anfitrión. */
 .D .pt-menu { position: fixed; z-index: 70; top: max(10px, env(safe-area-inset-top)); left: 10px; display: grid; gap: 6px; justify-items: start; }
-.D .pt-menu-btn { width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border-radius: 14px; color: #fff; font: 400 22px/1 var(--f-titulo);
-  border: 1px solid rgba(255, 255, 255, .25); background: rgba(10, 14, 40, .78); box-shadow: 0 4px 14px rgba(0, 0, 0, .35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
-.D .pt-menu-caja { display: grid; gap: 6px; min-width: 200px; padding: 8px; border-radius: 16px; background: rgba(10, 14, 40, .94); border: 1px solid rgba(255, 255, 255, .18);
+.D .pt-menu-btn { width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; border: 0; border-radius: 7px; color: #fff; font: italic 800 25px/1 var(--f-titulo);
+  background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d;  }
+.D .pt-menu-caja { display: grid; gap: 6px; min-width: 200px; padding: 8px; border-radius: 9px; background: var(--mn-tinta);
   box-shadow: 0 8px 24px rgba(0, 0, 0, .45); }
-.D .pt-menu-caja button { min-height: 44px; padding: 0 14px; text-align: left; cursor: pointer; border-radius: 12px; color: #fff; font: 800 15px/1.1 var(--f-texto, var(--letra-cuerpo));
-  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .08); }
+.D .pt-menu-caja button { min-height: 44px; padding: 0 14px; text-align: left; cursor: pointer; border: 0; border-radius: 6px; color: #fff; font: 800 15px/1.1 var(--f-texto, var(--letra-cuerpo));
+  background: #262943; }
 .D .pt-menu-caja button.peligro { color: #ff8a94; }
 .D :is(.pt-menu-btn, .pt-menu-caja button):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 /* «Esperando a…» para todos (celular y TV) cuando la espera de la ronda ya venció. */
-.D .es-espera { margin: 0; padding: 8px 14px; border-radius: 14px; text-align: center; color: #fff; background: rgba(10, 14, 40, .78); border: 1px solid rgba(255, 225, 74, .45); font: 700 14px/1.3 var(--f-texto); }
+.D .es-espera { margin: 0; padding: 8px 14px; border-radius: 6px; text-align: center; color: #fff; background: var(--mn-tinta); font: 700 14px/1.3 var(--f-texto); }
 .D .es-espera b { color: var(--yel, #ffe14a); }
 .D .es-espera.caido { background: rgba(120, 18, 36, .92); border-color: #ff8a9a; }
 .D .es-espera.tv { position: fixed; left: 50%; width: max-content; bottom: 4vh; transform: translateX(-50%); z-index: 5; max-width: 80vw; font-size: clamp(20px, 3.4vh, 36px); padding: 1vh 2.4vh; }
@@ -163,19 +170,12 @@
 @media (min-aspect-ratio: 1 / 1) { .D .pt-mesa-img { background-image: var(--mesa-h); } }
 .D .pt-mesa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 8, 24, .3), rgba(5, 8, 24, .08) 45%, rgba(5, 8, 24, .35)); }
 
-/* Paneles de la partida con el vidrio de «¡Todo listo!»; el resultado lleva además la luz turquesa y naranja en el borde. */
-.D.az.pt .d-pnl { border-color: rgba(170, 210, 255, .3); border-radius: 22px;
-  background: linear-gradient(160deg, rgba(52, 72, 128, .72), rgba(12, 16, 44, .86) 52%, rgba(24, 28, 66, .82));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 18px 40px rgba(0, 0, 0, .45); }
+/* El resultado: su título en placa naranja. */
 .D.az.pt .pt-res { position: relative; }
-.D.az.pt .pt-res::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; opacity: .8;
-  background: linear-gradient(125deg, rgba(46, 230, 214, .95), transparent 24%, transparent 72%, rgba(255, 140, 40, .95));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-.D.az.pt .pt-res > .a-kick { align-self: flex-start; margin: -4px 0 0 -4px; padding: 7px 18px 7px 12px; border-left: 4px solid #ff8a1f; color: #fff; font: 400 16px/1 var(--f-titulo);
-  background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .07) 0 6px, transparent 6px 14px), linear-gradient(90deg, rgba(255, 138, 31, .3), transparent 90%); }
+.D.az.pt .pt-res > .a-kick { align-self: flex-start; margin: -4px 0 0; padding: 7px 16px; color: var(--mn-tinta); text-shadow: none; background: var(--mn-amar); }
 /* En la partida el reloj va arriba a la derecha: «Dejar de proyectar» se pasa a la izquierda. */
 .D.a-tv.pt .tv-dejar { right: auto; left: 14px; }
-@media (max-width: 480px) { .D .pt-host > .pt-momento { font-size: 20px; white-space: nowrap; padding: 0 8px; } }
+@media (max-width: 480px) { .D .pt-momento.mn-b.ya { padding: 0 12px 0 8px; gap: 8px; } .D .pt-momento.mn-b.ya > b { font-size: 25px; } .D .pt-momento.mn-b.ya > .mn-f { font-size: 36px; } }
 /* Computadora: las siete herramientas en un renglón. */
 @media (min-width: 640px) { .D .pt-herr.abierto .pt-host-fila { width: max-content; max-width: calc(100vw - 20px); grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(76px, 1fr); } }
 
@@ -185,3 +185,29 @@
 .D .pt-aviso.en-fila > p { flex: 1 1 100%; order: 3; font-size: 13px; }
 .D .pt-aviso.en-fila .pt-fila { flex-wrap: nowrap; }
 .D .pt-aviso.en-fila .pt-fila > button { min-height: 44px; padding: 6px 14px; font-size: 15px; white-space: nowrap; }
+/* Notas sueltas sobre la pared: blancas y con sombra para que se lean en cualquier color. */
+.D.az.pt .pt-juego > :is(.a-nota, .a-suave), .D.az.pt .pt-juego section > :is(.a-nota, .a-suave) { color: #fff; font-weight: 800; text-shadow: 0 1px 3px rgba(5, 6, 13, .9), 0 0 8px rgba(5, 6, 13, .6); }
+/* BotonMando dentro del juego: a lo ancho que le toque; el chico, placa de tinta de 44 px. */
+.D.az.pt .pt-fila { display: flex; flex-wrap: wrap; gap: 10px; }
+.D.az.pt .pt-fila > .mn-b { flex: 1 1 auto; }
+.D.az.pt .pt-juego .mn-b:not(.ya) { min-height: 44px; }
+/* El aviso de cada paso («Elige en secreto») en su placa: sobre la pared de color el amarillo solo no se leía. */
+.D.az.pt .pt-juego .a-kick { position: relative; isolation: isolate; align-self: flex-start; padding: 6px 16px; text-shadow: none; }
+.D.az.pt .pt-juego .a-kick::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
+.D.az.pt .pt-juego .pt-res > .a-kick { transform: none; }
+.D.az.pt .pt-juego .pt-res > .a-kick::before { background: var(--mn-amar); }
+/* Juegos cuya pantalla ya muestra tus puntos: sin tu ficha ni el aviso de la TV, para que todo quepa sin bajar. */
+.D.az.pt .pt-caja:has(.tb-cel, .fi-cel, .nv-cel) > :is(.pt-mia, .pt-mira) { display: none; }
+/* Celular: 👍/👎 van en la esquina de abajo, a la altura de las herramientas, mientras ahí no esté «Siguiente ronda».
+   «Mira la pantalla» solo sale cuando no te toca apretar nada. */
+@media (max-width: 899px) { body:has(.pt-herr, .cm-flotante):not(:has(.pt-host .pt-momento)) .D.az.pt .pt-caja > .vc { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 18px); z-index: 6; margin: 0; } }
+.D.az.pt .pt-caja:has(.pt-juego button:not(:disabled), .pt-juego input) > .pt-mira { display: none; }
+/* Avisos del anfitrión: dos botones chicos, sin ficha, porque ✕ ○ △ □ son de las respuestas. */
+.D .pt-chico { min-height: 44px; padding: 6px 16px; border: 0; border-radius: 6px; cursor: pointer; color: #fff; background: #30345a; font: italic 800 20px/1 var(--mn-letra); white-space: nowrap; }
+.D .pt-chico.si { color: var(--mn-tinta); background: var(--mn-amar); }
+.D .pt-chico:active { transform: translateY(2px); }
+.D .pt-aviso.en-fila .pt-fila > .pt-chico { font-size: 19px; }
+@media (max-width: 480px) { .D .pt-banner > .lb-banner-t.largo { font-size: 18px; white-space: nowrap; } }
+/* Botón bloqueado: placa apagada, sin brillo gris. */
+.D.az.pt .d-btn:disabled:not(.is-carga) { filter: none; color: #a8aecb; background: #262943; box-shadow: 0 5px 0 #05060d; }
+.D.az.pt .d-btn:disabled:not(.is-carga) .dsp { color: inherit; text-shadow: none; }

@@ -127,7 +127,7 @@ function PanelFlotante({ abierto, setAbierto, cuantos, children }: { abierto: bo
   }, [abierto, setAbierto]);
   return <div ref={caja} className={"cm-flotante" + (abierto ? " abierto" : "")}>
     {abierto && <div className="cm-panel">{children}</div>}
-    <button type="button" className="cm-flotante-btn" aria-expanded={abierto} aria-label={abierto ? "Cerrar comodines" : `Comodines (${cuantos})`} onClick={() => setAbierto(!abierto)}>
+    <button type="button" className="cm-flotante-btn" data-b="r1" aria-expanded={abierto} aria-label={abierto ? "Cerrar comodines" : `Comodines (${cuantos})`} onClick={() => setAbierto(!abierto)}>
       <b>{abierto ? "✕" : "⚡"}</b><small>{abierto ? "Ocultar" : "Comodines"}</small>
     </button>
   </div>;

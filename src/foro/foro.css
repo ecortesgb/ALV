@@ -4,3 +4,16 @@
     linear-gradient(#5a2aa0 0, #c93a78 34%, #e8673f 56%, #17194d 68%, #2a1f6e 100%); }
 .fr-foro canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s ease-out; }
 .fr-foro.listo canvas { opacity: 1; }
+
+/* ---------- Partida (FondoPartida.tsx) ----------
+   La pared lleva la escena; el velo oscurece el centro, donde va la tarjeta, y deja vivas las orillas. */
+.D .fp { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #0b0d20; }
+.D .fp::after { content: ""; position: absolute; inset: 0; transition: background .6s; background: radial-gradient(120% 74% at 50% 48%, rgba(9, 10, 26, .62) 0, rgba(9, 10, 26, .4) 52%, rgba(9, 10, 26, .1) 100%), linear-gradient(rgba(9, 10, 26, .5), transparent 20%, transparent 74%, rgba(9, 10, 26, .55)); }
+.D .fp.oscuro::after { background: rgba(9, 10, 26, .72); }
+.fr-foro[data-esc="duelo"] { --a: #2aa8ff; --b: #6b2fc9; --c: #ff3f8e; } .fr-foro[data-esc="pregunta"] { --a: #1f49c9; --b: #6b2fc9; --c: #2a1f6e; } .fr-foro[data-esc="fiesta"] { --a: #6b2fc9; --b: #ff3f8e; --c: #17194d; }
+.fr-foro[data-esc="accion"] { --a: #ffb21f; --b: #ff6a3d; --c: #a81e4c; } .fr-foro[data-esc="nave"] { --a: #0b1440; --b: #2b3252; --c: #5a0f18; } .fr-foro[data-esc="noche"] { --a: #0b1440; --b: #2a1f6e; --c: #0c0d1a; }
+.fr-foro[data-esc="dia"] { --a: #ffd21a; --b: #ff9f5a; --c: #36b24a; } .fr-foro[data-esc="navidad"] { --a: #7a1220; --b: #d3202c; --c: #0c7a3a; } .fr-foro[data-esc="agua"] { --a: #8af0ff; --b: #2aa8ff; --c: #1f49c9; }
+.fr-foro[data-esc="fuego"] { --a: #2a0a08; --b: #7a1408; --c: #ff7a2e; } .fr-foro[data-esc="bosque"] { --a: #8ad8ff; --b: #36b24a; --c: #0c7a3a; } .fr-foro[data-esc="podio"] { --a: #ffd21a; --b: #ff8a2e; --c: #2a1f6e; }
+.fr-foro[data-esc] { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), linear-gradient(var(--a), var(--b) 55%, var(--c)); }
+/* TV: se ve de lejos y la tarjeta trae su propio fondo; la pared puede ir más viva. */
+.D.a-tv .fp::after { background: radial-gradient(70% 60% at 50% 42%, rgba(9, 10, 26, .42) 0, rgba(9, 10, 26, .12) 100%), linear-gradient(rgba(9, 10, 26, .45), transparent 18%); }

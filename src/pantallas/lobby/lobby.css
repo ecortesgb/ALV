@@ -61,13 +61,14 @@
 /* Resultados de la partida que acaba de terminar (23 dic): aviso encima de las cabinas, que en el lobby van fijas a toda la
    pantalla (antes el recuadro quedaba detrás de ellas y no se veía quién ganó). */
 .D .lb-res-velo { z-index: 40; padding: 12px; }
-.D .lb-resultados { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px; width: min(100%, 460px); max-height: 100%; padding: 16px; border-radius: 22px;
-  background: linear-gradient(160deg, #34488a, #141a4f 60%, #1c2158); border: 1px solid rgba(170, 210, 255, .35); box-shadow: 0 22px 50px rgba(0, 0, 0, .55); animation: aEntra 200ms ease-out backwards; }
-.D .lb-res-tit { margin: 0; text-align: center; font: 400 clamp(20px, 3.4vh, 28px)/1.05 var(--f-titulo); text-transform: uppercase; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .4); }
-.D .lb-resultados .pj-celular { min-height: 0; overflow-y: auto; border: 0; padding: 0; background: none; align-content: start; }
-.D .lb-resultados .pos li { color: #fff; background: rgba(10, 14, 40, .6); border: 1px solid rgba(255, 255, 255, .16); border-left: 6px solid var(--pj, #888); box-shadow: none; }
-.D .lb-resultados .pos-pts, .D .lb-resultados .pos-pts small { color: #ffe14a; -webkit-text-stroke: 0; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); font-family: var(--f-titulo); font-style: normal; }
-.D .lb-res-cerrar { justify-self: center; min-width: min(260px, 100%); min-height: 48px; flex: none; }
+.D .lb-resultados { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; width: min(100%, 460px); max-height: 100%; padding: 16px; border-radius: 10px;
+  color: #fff; background: #171931; box-shadow: 0 8px 0 #05060d; animation: aEntra 200ms ease-out backwards; }
+.D .lb-res-tit { position: relative; z-index: 0; justify-self: start; margin: 0; padding: 7px 18px; font: italic 800 clamp(24px, 3.6vh, 32px)/1 var(--mn-letra); text-transform: uppercase; color: var(--mn-tinta); }
+.D .lb-res-tit::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-amar); transform: skewX(var(--mn-inc)); }
+.D .lb-resultados .pj-celular { min-height: 0; overflow-y: auto; border: 0; padding: 0 0 5px; background: none; box-shadow: none; align-content: start; }
+.D .lb-resultados .pj-t { font: italic 800 20px/1 var(--mn-letra); color: #cfd4ea; -webkit-text-stroke: 0; }
+.D .lb-resultados .pos li { color: #fff; background: var(--mn-tinta); border: 0; box-shadow: 0 4px 0 var(--pj, #888); }
+.D .lb-resultados .pos-pts, .D .lb-resultados .pos-pts small { color: var(--mn-amar); -webkit-text-stroke: 0; text-shadow: none; font-family: var(--mn-letra); font-style: italic; font-weight: 800; }
 @media (min-width: 760px) {
   .D .lb-resultados:has(.pos > li:nth-child(5)) { width: min(100%, 860px); }
   .D .lb-resultados:has(.pos > li:nth-child(5)) .pos { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: .6em .9em; }
@@ -773,27 +774,15 @@
 /* También en computadora (Elías): el administrador cierra desde Opciones → Cerrar lobby. */
 .D.az.lb.lbn .lb-atras-anf { display: none; }
 
-/* Pásale el teléfono (Local, Elías, 25 nov): caja de bloques del color del jugador con la flecha amarilla, título en
-   píldora clara, el medallón del HUB, el nombre con la letra del lobby, charola gris y botón en píldora. */
-.D .a-pasa-caja.pasa-n { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; position: relative; gap: clamp(10px, 2dvh, 18px); width: min(92vw, 440px); max-width: none;
-  padding: clamp(18px, 3dvh, 26px) 18px 18px; border: 0; border-radius: 26px; color: #1a1a24;
-  background:
-    linear-gradient(90deg, transparent calc(25% - 1px), rgba(0, 0, 0, .14) calc(25% - 1px) 25%, transparent 25% calc(50% - 1px), rgba(0, 0, 0, .14) calc(50% - 1px) 50%, transparent 50% calc(75% - 1px), rgba(0, 0, 0, .14) calc(75% - 1px) 75%, transparent 75%),
-    linear-gradient(180deg, color-mix(in srgb, var(--pj, #f2b632) 80%, #fff), var(--pj, #f2b632));
-  box-shadow: 0 8px 0 var(--pj-oscuro, #8a6400), 0 20px 40px rgba(0, 0, 0, .55); }
-.D .a-pasa-caja.pasa-n::before { content: ""; position: absolute; left: 50%; top: -20px; translate: -50% 0; width: 34px; height: 24px; background: #f2b632;
-  clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 #1a1a24); }
-.D .pasa-t, .D .pasa-btn { display: block; width: 100%; padding: 12px 16px; border: 0; border-radius: 999px; text-align: center; color: #fff;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pj, #f6dc55) 45%, #fff), color-mix(in srgb, var(--pj, #f6dc55) 70%, #fff));
-  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .12), 0 3px 0 rgba(0, 0, 0, .25);
-  font: italic 400 clamp(19px, 3dvh, 26px)/1.05 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: 1.5px #1a1a24; paint-order: stroke fill; text-shadow: 2px 3px 0 #1a1a24; }
-.D .pasa-nom { color: #fff; font: italic 400 clamp(32px, 6dvh, 48px)/1 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: 2px #1a1a24; paint-order: stroke fill; text-shadow: 3px 4px 0 #1a1a24; }
-.D .pasa-nota { width: 100%; margin: 0; padding: 12px 14px; border-radius: 4px; background: #c3c6c9; color: #1a1a24; font: 800 15px/1.3 var(--f-texto, var(--letra-cuerpo)); text-align: center;
-  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .5), 0 3px 0 rgba(0, 0, 0, .2); }
-.D .pasa-btn { min-height: 58px; cursor: pointer; font-size: clamp(22px, 3.4dvh, 30px); transition: transform .12s; }
-.D .pasa-btn:active { transform: translateY(3px); }
-.D .pasa-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.D .a-pasa-caja.pasa-n .pasa-btn, .D .ns-bloque b { font-family: var(--f-titulo); font-weight: 400; }
+/* Pásale el teléfono (Local): ladrillo del color del jugador con sus botones arriba, medallón y placa amarilla (23 dic). */
+.D .a-pasa-caja.pasa-n { position: relative; gap: clamp(10px, 2dvh, 18px); width: min(92vw, 440px); max-width: none; padding: clamp(18px, 3dvh, 26px) 18px 22px; border: 0; border-radius: 9px; color: #fff;
+  background: linear-gradient(rgba(255, 255, 255, .3) 0 4px, transparent 4px), var(--pj, #f2b632); box-shadow: 0 10px 0 var(--pj-oscuro, #8a6400), 0 26px 34px rgba(0, 0, 0, .5); }
+.D .a-pasa-caja.pasa-n::before { content: ""; position: absolute; left: 6%; right: 6%; bottom: 100%; height: 13px; background: linear-gradient(90deg, transparent 18%, color-mix(in srgb, var(--pj, #f2b632) 72%, #fff) 0 82%, transparent 0) 0 0 / 25% 100%; }
+.D .pasa-t { font: italic 800 clamp(21px, 3.2dvh, 28px)/1.05 var(--mn-letra); text-transform: uppercase; padding: 6px 18px; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
+.D .pasa-nom { max-width: 100%; font: italic 800 clamp(40px, 7.4dvh, 60px)/.95 var(--mn-letra); text-transform: uppercase; overflow-wrap: anywhere; color: var(--pj-texto, #fff); }
+.D .pasa-nota { width: 100%; margin: 0; padding: 10px 14px; border-radius: 6px; background: var(--mn-tinta); color: #fff; font: 800 15px/1.3 var(--f-texto, var(--letra-cuerpo)); text-align: center; }
+/* Blanco: el amarillo de siempre se perdía sobre la pieza del jugador amarillo. */
+.D .pasa-n .mn-b.ya::before { background: var(--mn-papel); }
 
 /* En línea y Físico igual que Local (Elías, 26 nov). «Proyectar» y «Salir» del invitado: botones chicos de placa morada
    como el letrero, fijos en las esquinas de arriba; el letrero siempre al centro. */

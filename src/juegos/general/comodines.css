@@ -1,8 +1,7 @@
 /* Comodines en la partida (Maestro v1.72): botón y lista del celular, efectos de la ronda y la animación de la TV. */
 .cm-caja { margin-top: 10px; }
-.cm-boton { width: 100%; min-height: 48px; padding: 10px 14px; border: 2px solid #ffe3a7; border-radius: 12px; background: linear-gradient(180deg, #ff4fbf, #b02a86); color: #fff; font-size: 1.05rem; cursor: pointer; box-shadow: 0 3px 0 #5a1145; }
-.cm-boton[aria-expanded="true"] { background: linear-gradient(180deg, #b06bff, #6b2fc0); }
-.cm-lista { display: grid; gap: 8px; margin-top: 8px; padding: 10px; border: 2px solid #ffe3a780; border-radius: 12px; background: #1a0f2ee6; }
+.cm-boton { width: 100%; min-height: 48px; padding: 10px 14px; border: 0; border-radius: 8px; background: #0d0e1a; color: #fff; font-size: 1.05rem; cursor: pointer; box-shadow: 0 5px 0 #05060d; }
+.cm-lista { display: grid; gap: 8px; margin-top: 8px; padding: 10px; border-radius: 8px; background: #0d0e1a; }
 .cm-item { display: grid; grid-template-columns: 52px 1fr auto; gap: 10px; align-items: center; }
 .cm-arte { width: 52px; height: 72px; object-fit: cover; border-radius: 6px; border: 2px solid #efc878; }
 .cm-ico { display: grid; place-items: center; font-size: 1.6rem; background: #2a1a48; }
@@ -10,7 +9,7 @@
 .cm-texto b { font-size: 1rem; }
 .cm-texto small { font-size: .82rem; line-height: 1.25; color: #e9dcff; }
 .cm-texto .cm-cuantas { color: #ffd36b; font-weight: 700; }
-.cm-usar { min-width: 84px; min-height: 44px; padding: 6px 12px; border: 2px solid #1d0b33; border-radius: 10px; background: #46d37a; color: #10261a; font-weight: 800; cursor: pointer; display: grid; place-items: center; }
+.cm-usar { min-width: 84px; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 6px; background: #17a34a; color: #fff; font-weight: 800; cursor: pointer; display: grid; place-items: center; }
 .cm-usar small { display: block; font-size: .7rem; font-weight: 700; }
 .cm-comprar { background: #ffd36b; color: #3a2400; }
 .cm-usar:disabled { opacity: .5; cursor: not-allowed; }
@@ -18,15 +17,15 @@
 .cm-aviso { margin: 0; color: #ff9b9b; font-weight: 700; }
 .cm-pie { margin: 0; font-size: .78rem; color: #cbb8f0; }
 .cm-efectos { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
-.cm-efectos li { padding: 4px 10px; border-radius: 999px; background: #2a1a48; border: 1px solid #ffe3a780; color: #fff1c8; font-size: .85rem; font-weight: 700; }
+.cm-efectos li { padding: 5px 10px; border-radius: 5px; background: #0d0e1a; color: #ffd21a; font-size: .85rem; font-weight: 700; }
 .cm-gente { display: flex; flex-wrap: wrap; gap: 8px; }
-.cm-persona { min-height: 44px; padding: 8px 14px; border: 2px solid #ffe3a7; border-radius: 999px; background: #2a1a48; color: #fff; font-weight: 800; cursor: pointer; }
+.cm-persona { min-height: 44px; padding: 8px 14px; border: 0; border-radius: 7px; background: #262943; color: #fff; font-weight: 800; cursor: pointer; }
 .cm-persona:disabled, .cm-volver:disabled { opacity: .5; cursor: not-allowed; }
-.cm-volver { justify-self: start; min-height: 40px; padding: 6px 12px; border: 1px solid #ffe3a780; border-radius: 10px; background: transparent; color: #e9dcff; cursor: pointer; }
+.cm-volver { justify-self: start; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 6px; background: #262943; color: #fff; cursor: pointer; }
 .cm-bloque { margin: 8px 12px 0; }
-.cm-tv-mesero { position: fixed; right: 1em; bottom: 1em; z-index: 30; max-width: 22em; padding: .4em .8em; border: .12em solid #ffe3a7; border-radius: .8em; background: #1a0f2ee6; color: #fff1c8; font-size: 1.1em; pointer-events: none; }
+.cm-tv-mesero { position: fixed; right: 1em; bottom: 1em; z-index: 30; max-width: 22em; padding: .4em .8em; border-radius: .35em; background: #0d0e1a; color: #ffd21a; font-size: 1.1em; pointer-events: none; }
 .cm-caminos { display: grid; gap: 8px; margin-top: 10px; }
-.cm-camino { min-height: 56px; padding: 10px 12px; border: 2px solid #ffe3a7; border-radius: 12px; background: #2a1a48; color: #fff; text-align: left; font-size: 1rem; cursor: pointer; }
+.cm-camino { min-height: 56px; padding: 10px 12px; border: 0; border-radius: 8px; background: #262943; color: #fff; text-align: left; font-size: 1rem; cursor: pointer; }
 
 /* TV: la carta entra girando, su nombre abajo; se va sola. */
 .cm-tv { position: fixed; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: .4em; pointer-events: none; background: radial-gradient(circle at 50% 45%, #ff4fbf40, transparent 60%); animation: cm-tv-velo 3.6s ease both; }
@@ -44,20 +43,20 @@
 .cm-flotante { position: fixed; left: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 35; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-family: "Nunito", "Barlow", system-ui, sans-serif; }
 /* El panel vive en <body> (portal): sin esto salía con letra serif y botones del sistema (auditoría 28 nov). */
 .cm-flotante button { font-family: inherit; }
-.cm-panel-titulo { font-family: "Lilita One", "Bangers", system-ui, sans-serif; font-weight: 400; letter-spacing: .02em; }
+.cm-panel-titulo { font-family: "Barlow Condensed", system-ui, sans-serif; font-style: italic; font-weight: 800; }
 body:has(.pt-herr) .cm-flotante { left: 84px; }
 body:has(.pt-herr.abierto) .cm-flotante:not(.abierto) { visibility: hidden; }
-.cm-flotante-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; height: 64px; cursor: pointer; border-radius: 18px; color: #fff;
-  border: 2px solid #ffe3a7; background: linear-gradient(180deg, #b06bff, #6b2fc0); box-shadow: 0 3px 0 #2e1259, 0 6px 14px #0007; }
+.cm-flotante-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 64px; height: 62px; cursor: pointer; border: 0; border-radius: 8px; color: #fff;
+  background: #0d0e1a; box-shadow: 0 6px 0 #05060d, 0 10px 14px #0006; }
 .cm-flotante-btn b { font-size: 24px; line-height: 1; }
 .cm-flotante-btn small { font: 800 10px/1 system-ui, sans-serif; white-space: nowrap; }
 .cm-flotante-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .cm-panel { position: fixed; left: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 74px); box-sizing: border-box; width: min(560px, calc(100vw - 20px)); max-height: min(68vh, 620px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 10px;
-  padding: 12px; border-radius: 18px; border: 2px solid #ffe3a780; background: #160c29f2; box-shadow: 0 10px 30px #000a; }
-.cm-panel-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: #fff1c8; font-size: 1.05rem; }
+  padding: 12px; border-radius: 10px; background: #0d0e1a; box-shadow: 0 6px 0 #05060d, 0 10px 30px #000a; }
+.cm-panel-titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; color: #ffd21a; font-size: 1.4rem; }
 .cm-panel-titulo small { font-size: .78rem; font-weight: 600; color: #cbb8f0; }
 .cm-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
-.cm-carta { display: grid; gap: 5px; align-content: start; min-width: 0; padding: 6px; border-radius: 12px; background: #2a1a48; border: 1px solid #ffe3a74d; }
+.cm-carta { display: grid; gap: 5px; align-content: start; min-width: 0; padding: 6px; border-radius: 7px; background: #262943; box-shadow: 0 4px 0 #05060d; }
 .cm-carta-img { position: relative; display: block; aspect-ratio: 5 / 6; border-radius: 8px; overflow: hidden; border: 2px solid #efc878; background: #1a0f2e; }
 .cm-carta-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .cm-carta-img .cm-ico { width: 100%; height: 100%; }

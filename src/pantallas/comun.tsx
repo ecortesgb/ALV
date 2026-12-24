@@ -6,6 +6,7 @@ import { FondoALV } from "./Fondos";
 import { BarraRecursos } from "./Recursos";
 import { Escena3D, FotoFigura, apodoDe, semillaDe, type EnEscena, type Momento } from "../app/figura3d";
 import { atras } from "../app/rutas";
+import { BotonMando } from "./azotea/Mando";
 import { varsColor, type ColorJugador } from "../app/colorJugador";
 
 /** ¿Pantalla ancha (laptop o TV)? */
@@ -89,12 +90,12 @@ export function Avisos() {
       {a && <div key={a.n} className="a-aviso" role="status">{a.texto}</div>}
       {p && (
         <div className="a-velo" onClick={() => p.responder(false)}>
-          <div className={"d-pnl a-dialogo" + (p.lobby !== undefined ? " lbn-dlg" : "")} style={p.lobby !== undefined ? varsColor(p.lobby) : undefined} role="alertdialog" aria-modal="true" aria-label={p.titulo} onClick={e => e.stopPropagation()}>
-            <span className="dsp ol a-t2">{p.titulo}</span>
-            {p.texto && <p className="a-suave">{p.texto}</p>}
-            <div className="a-fila">
-              {p.no !== null && <button type="button" className="a-plano" onClick={() => p.responder(false)}>{p.no ?? "Cancelar"}</button>}
-              <button type="button" className={"d-btn " + (p.peligro ? "k-red" : "k-yel")} autoFocus onClick={() => p.responder(true)}><span className="dsp">{p.si}</span></button>
+          <div className="a-preg" style={p.lobby ? varsColor(p.lobby) : undefined} role="alertdialog" aria-modal="true" aria-label={p.titulo} onClick={e => e.stopPropagation()}>
+            <b className="a-preg-t">{p.titulo}</b>
+            {p.texto && <p>{p.texto}</p>}
+            <div className="a-preg-fila">
+              {p.no !== null && <BotonMando b="o" onClick={() => p.responder(false)}>{p.no ?? "Cancelar"}</BotonMando>}
+              <BotonMando b="x" grande className={p.peligro ? "peligro" : ""} autoFocus onClick={() => p.responder(true)}>{p.si}</BotonMando>
             </div>
           </div>
         </div>

@@ -1,6 +1,7 @@
 // ALV Tablero: lo que decide el anfitrión (o quien lleva la partida) desde su celular. «Lo cumplió» en la casilla social,
 // «Tirar por él» si alguien lleva 60 s sin jugar, y el minijuego de cada ronda: abrirlo en ALV PARTY o saltarlo. Al volver
 // del minijuego, su podio (guardado en este aparato por la página del minijuego) se manda una sola vez al motor.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState } from "react";
 import { MAX_JUGADORES_PARTY, salaParty, type AvisoParty, type IdMini } from "../../content/party";
 import { ESPERA_TIRAR_POR, enTurno } from "../../engine/tablero/tablero";
@@ -52,11 +53,11 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
     setCarga(a);
   };
   return <>
-    {!sacar && et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente" && <button type="button" className="pt-momento" onClick={() => void control(pid, "tablero-cumplio")}>Lo cumplió (+5)</button>}
+    {!sacar && et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente" && <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "tablero-cumplio")}>Lo cumplió (+5)</BotonMando>}
     {et.e === "minijuego" && et.mini !== "reloj" && !manual && <>
-      <button type="button" className="pt-momento" onClick={() => abrirMini(et.mini as IdMini)}>Abrir minijuego</button>
-      <button type="button" className="pt-momento sec" onClick={() => setManual([])}>Poner lugares a mano</button>
-      <button type="button" className="pt-momento sec" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: t.ronda })}>Saltar (+2 a todos)</button>
+      <BotonMando b="x" grande className="pt-momento" onClick={() => abrirMini(et.mini as IdMini)}>Abrir minijuego</BotonMando>
+      <BotonMando b="c" className="pt-momento sec" onClick={() => setManual([])}>Poner lugares a mano</BotonMando>
+      <BotonMando b="c" className="pt-momento sec" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: t.ronda })}>Saltar (+2 a todos)</BotonMando>
     </>}
     {et.e === "minijuego" && manual && <div className="tb-manual" role="group" aria-label="Lugares del minijuego">
       <b>Toca en orden de llegada: 1.º, 2.º, 3.º…</b>
@@ -64,19 +65,19 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
         <button key={j} type="button" className={"tb-manual-j" + (i >= 0 ? " puesto" : "")} disabled={i >= 0} onClick={() => setManual([...manual, j])}>{i >= 0 && <span>{i + 1}.º</span>}{nombreJ(j)}</button>
       ); })}</div>
       <div className="tb-manual-fila">
-        <button type="button" className="pt-momento sec" onClick={() => setManual(manual.length ? manual.slice(0, -1) : null)}>{manual.length ? "Deshacer" : "Volver"}</button>
-        <button type="button" className="pt-momento" disabled={manual.length === 0} onClick={() => void control(pid, "tablero-mj-manual", { ronda: t.ronda, podio: podioManual(manual) })}>Guardar lugares</button>
+        <BotonMando b="o" className="pt-momento sec" onClick={() => setManual(manual.length ? manual.slice(0, -1) : null)}>{manual.length ? "Deshacer" : "Volver"}</BotonMando>
+        <BotonMando b="x" grande className="pt-momento" disabled={manual.length === 0} onClick={() => void control(pid, "tablero-mj-manual", { ronda: t.ronda, podio: podioManual(manual) })}>Guardar lugares</BotonMando>
       </div>
     </div>}
     {/* «Para el reloj»: si alguien no para, el anfitrión puede saltarlo (como los otros minijuegos) o sacar a quien se fue. */}
-    {!sacar && tarde && et.e === "minijuego" && et.mini === "reloj" && <button type="button" className="pt-momento sec" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: t.ronda })}>Saltar (+2 a todos)</button>}
-    {!sacar && tarde && et.e !== "minijuego" &&<button type="button" className="pt-momento sec" onClick={() => void control(pid, "tablero-tirar-por")}>Jugar por {nombreJ(enTurno(t))}</button>}
-    {tarde && esperado && !sacar && <button type="button" className="pt-momento sec" onClick={() => setSacar(true)}>Sacar a {nombreJ(esperado)} de la partida</button>}
+    {!sacar && tarde && et.e === "minijuego" && et.mini === "reloj" && <BotonMando b="c" className="pt-momento sec" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: t.ronda })}>Saltar (+2 a todos)</BotonMando>}
+    {!sacar && tarde && et.e !== "minijuego" &&<BotonMando b="c" className="pt-momento sec" onClick={() => void control(pid, "tablero-tirar-por")}>Jugar por {nombreJ(enTurno(t))}</BotonMando>}
+    {tarde && esperado && !sacar && <BotonMando b="c" className="pt-momento sec" onClick={() => setSacar(true)}>Sacar a {nombreJ(esperado)} de la partida</BotonMando>}
     {sacar && esperado && <div className="tb-manual" role="alertdialog" aria-label="Sacar de la partida">
       <b>¿Sacar a {nombreJ(esperado)}? Ya no juega sus turnos, pero conserva su lugar.</b>
       <div className="tb-manual-fila">
-        <button type="button" className="pt-momento sec" onClick={() => setSacar(false)}>No</button>
-        <button type="button" className="pt-momento" onClick={() => { setSacar(false); void control(pid, "tablero-salio", { jugador: esperado }); }}>Sí, sacarlo</button>
+        <BotonMando b="o" className="pt-momento sec" onClick={() => setSacar(false)}>No</BotonMando>
+        <BotonMando b="x" grande className="pt-momento" onClick={() => { setSacar(false); void control(pid, "tablero-salio", { jugador: esperado }); }}>Sí, sacarlo</BotonMando>
       </div>
     </div>}
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={nombre} figura={figura} alCancelar={() => setCarga(null)} />}

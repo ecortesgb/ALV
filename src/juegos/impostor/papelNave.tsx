@@ -1,6 +1,7 @@
 // El impostor en la nave: papeles en la mesa (Elías, 24 nov). Se configura en «Modo de juego» (categorías con imagen);
 // después de la carga, la partida nace con los papeles repartidos: cada quien ve el suyo con la huella y, cuando todos lo
 // vieron, el administrador abre la discusión. Solo leen la vista pública y, en el papel, lo privado de cada quien.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { Icono } from "../../ds";
 import { colorDe, varsColor } from "../../app/colorJugador";
@@ -71,7 +72,7 @@ export function PapelNave({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alD
         {soyAnfitrion ? (
           <>
             {faltan.length > 0 && <small className="ns-nota">Faltan: {faltan.map(id => nombreDe(v, id)).join(", ")}. {local ? "" : "Puedes empezar sin esperar."}</small>}
-            <button type="button" className="ns-bloque ns-discutir" disabled={!!local && faltan.length > 0} onClick={alDiscutir}><b>¡A discutir!</b></button>
+            <BotonMando b="x" grande className="pt-momento ns-bloque ns-discutir" disabled={!!local && faltan.length > 0} onClick={alDiscutir}>¡A discutir!</BotonMando>
           </>
         ) : <p className="ns-espera a-pulso" role="status">El administrador abre la discusión en cuanto todos lo vean.</p>}
       </section>
@@ -113,7 +114,7 @@ export function PapelNave({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alD
         )}
       </LectorHuella>
       <p className="ns-l-ayuda">Hay {total} {total === 1 ? "impostor" : "impostores"} a bordo. Que nadie más vea la pantalla.</p>
-      <button type="button" className="ns-bloque" onClick={alVisto}><b>Ya lo vi</b></button>
+      <BotonMando b="x" grande className="pt-momento ns-bloque" onClick={alVisto}>Ya lo vi</BotonMando>
     </section>
   );
 }

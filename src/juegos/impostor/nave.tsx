@@ -1,6 +1,7 @@
 // El impostor en la nave (Elías, 24 nov): piezas que comparten la TV y el celular.
 // Tablero de votos (tarjetas con la figura de cada quien y un bloque del color de quien votó), la expulsión (la figura
 // sale volando al espacio) y el final con ganadores y castigos. Solo usan la vista pública.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { colorDe, varsColor } from "../../app/colorJugador";
@@ -150,7 +151,7 @@ export function UltimaOportunidad({ v, miembros, modo, yo, elegir }: { v: Public
         <div className="nv-adv-ops" role="radiogroup" aria-label="¿Cuál era la palabra?">
           {a.opciones.map(x => <button key={x} type="button" role="radio" aria-checked={sel === x} className={"dsp" + (sel === x ? " sel" : "")} disabled={enviando || v.pausada} onClick={() => setSel(x)}>{x}</button>)}
         </div>
-        <button type="button" className="lb-listo" disabled={!sel || enviando || v.pausada} onClick={() => void enviar()}>{enviando ? "Enviando…" : "Es esta"}</button>
+        <BotonMando b="x" grande className="pt-momento" disabled={!sel || enviando || v.pausada} onClick={() => void enviar()}>{enviando ? "Enviando…" : "Es esta"}</BotonMando>
       </>}
     </div>
   );

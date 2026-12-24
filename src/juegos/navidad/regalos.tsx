@@ -1,5 +1,6 @@
 // Robo de regalos en la TV y en el celular (Navidad en familia, 22 dic 2026). Lo lleva el anfitrión desde su celular:
 // escribe qué regalo abrió quien está activo, o toca el regalo que roba. Los demás celulares solo miran.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useState, type FormEvent } from "react";
 import { colorDe } from "../../app/colorJugador";
 import { LARGO_DESC, MAX_ROBOS, puedeRobar, type EstadoRegalos } from "../../engine/navidad/regalos";
@@ -73,7 +74,7 @@ export function CelularRegalos({ v, miembros, controlar }: { v: Publico; miembro
           <label className="nv-et" htmlFor="nv-desc">¿Qué regalo abrió {t.activo ? nombreDe(v, t.activo) : ""}?</label>
           <div className="nv-fila">
             <input id="nv-desc" className="nv-campo" value={desc} maxLength={LARGO_DESC} placeholder="Ej. Taza de reno" onChange={e => setDesc(e.target.value)} autoComplete="off" />
-            <button type="submit" className="lb-listo" disabled={!desc.trim()}>Abrir</button>
+            <BotonMando b="x" grande type="submit" className="pt-momento" disabled={!desc.trim()}>Abrir</BotonMando>
           </div>
         </form>
       )}
@@ -89,8 +90,8 @@ export function CelularRegalos({ v, miembros, controlar }: { v: Publico; miembro
       )}
       <Mesa v={v} t={t} miembros={miembros} compacta />
       <div className="nv-pie">
-        {t.etapa === "cambio-final" && <button type="button" className="lb-listo" onClick={() => controlar("navidad-quedarse")}>Se queda con el suyo</button>}
-        {t.historial.length > 0 && <button type="button" className="lb-sec" onClick={() => controlar("navidad-deshacer")}>Deshacer</button>}
+        {t.etapa === "cambio-final" && <BotonMando b="x" grande className="pt-momento" onClick={() => controlar("navidad-quedarse")}>Se queda con el suyo</BotonMando>}
+        {t.historial.length > 0 && <BotonMando b="o" onClick={() => controlar("navidad-deshacer")}>Deshacer</BotonMando>}
       </div>
     </section>
   );

@@ -2,14 +2,14 @@
 .nv-juego, .a-tv .nv-juego { display: flex; }
 .nv-juego { --nv-rojo: #d7263d; --nv-verde: #1f8a4c; --nv-oro: #ffcc33; display: flex; flex-direction: column; align-items: center; gap: .6em; width: 100%; min-height: 0; color: #fff; }
 .nv-titulo { margin: 0; font-size: clamp(1.6rem, 4.6vh, 2.8rem); color: var(--nv-oro); text-shadow: 0 3px 0 rgba(0, 0, 0, .45); }
-.nv-linea { margin: 0; padding: .35em 1em; border-radius: 999px; background: var(--nv-rojo); box-shadow: 0 4px 0 #7d1020; font-size: clamp(1rem, 3vh, 1.6rem); text-align: center; }
+.nv-linea { margin: 0; padding: .35em 1em; border-radius: 6px; background: var(--nv-rojo); box-shadow: 0 4px 0 #7d1020; font-size: clamp(1rem, 3vh, 1.6rem); text-align: center; }
 .nv-nota { margin: 0; text-align: center; }
 .nv-et { font-weight: 800; font-size: .95rem; }
 
 /* Mesa de regalos */
 .nv-mesa { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(11em, 1fr)); gap: .6em; width: min(100%, 72em); }
-.nv-lugar { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55em; align-items: center; padding: .5em .7em; border-radius: 1em;
-  background: rgba(16, 24, 48, .78); border: 3px solid rgba(255, 255, 255, .14); min-width: 0; }
+.nv-lugar { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: .55em; align-items: center; padding: .5em .7em; border-radius: .4em;
+  background: var(--mn-tinta, #0d0e1a); border: 3px solid rgba(255, 255, 255, .14); min-width: 0; }
 .nv-lugar > :first-child { grid-row: 1 / 3; }
 .nv-lugar.activo { border-color: var(--nv-oro); background: rgba(31, 138, 76, .85); transform: scale(1.04); }
 .nv-lugar.congelado .nv-regalo small { color: #9fe4ff; }
@@ -28,10 +28,10 @@
 .nv-cel { gap: .7em; }
 .nv-abrir, .nv-robar { display: flex; flex-direction: column; gap: .4em; width: 100%; }
 .nv-fila { display: flex; gap: .5em; }
-.nv-fila > .lb-listo { flex: none; width: auto; min-width: 0; padding-inline: 1.2em; }
-.nv-campo { flex: 1; min-width: 0; min-height: 44px; padding: 0 .8em; border-radius: .8em; border: 3px solid var(--nv-oro); font: inherit; font-size: 1rem; color: #1b1b2f; background: #fff; }
+.D .nv-fila > .pt-momento.mn-b.ya { flex: none; width: auto; min-width: 0; padding-inline: 1.2em; }
+.nv-campo { flex: 1; min-width: 0; min-height: 44px; padding: 0 .8em; border-radius: .4em; border: 3px solid var(--nv-oro); font: inherit; font-size: 1rem; color: #1b1b2f; background: #fff; }
 .nv-botones { display: grid; grid-template-columns: 1fr 1fr; gap: .45em; }
-.nv-btn { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: .4em .7em; border: 0; border-radius: .8em; cursor: pointer; text-align: left;
+.nv-btn { display: flex; flex-direction: column; align-items: flex-start; min-height: 44px; padding: .4em .7em; border: 0; border-radius: .4em; cursor: pointer; text-align: left;
   background: #fff; color: #1b1b2f; box-shadow: 0 4px 0 rgba(0, 0, 0, .35); font: inherit; min-width: 0; }
 .nv-btn b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .nv-btn small { font-size: .78rem; opacity: .75; }
@@ -48,7 +48,7 @@
 button.nv-cas { cursor: pointer; }
 button.nv-cas:active { transform: translateY(2px); }
 .nv-cas.usada { background: rgba(29, 44, 122, .35); box-shadow: none; }
-.nv-pregunta { display: flex; flex-direction: column; align-items: center; gap: .5em; width: min(100%, 60em); padding: 1em 1.2em; border-radius: 1.2em; background: #1d2c7a; text-align: center; }
+.nv-pregunta { display: flex; flex-direction: column; align-items: center; gap: .5em; width: min(100%, 60em); padding: 1em 1.2em; border-radius: .4em; background: #1d2c7a; text-align: center; }
 .nv-cab { color: var(--nv-oro); font-size: 1rem; }
 .nv-texto { margin: 0; font-size: 1.25rem; line-height: 1.2; }
 .nv-resultado { margin: 0; font-size: 1.3rem; color: var(--nv-oro); }
@@ -59,7 +59,7 @@ button.nv-cas:active { transform: translateY(2px); }
 .nv-pregunta.grande .nv-resultado { font-size: clamp(1.4rem, 5vh, 2.8rem); }
 .nv-pregunta.grande .nv-respuesta { font-size: clamp(1.2rem, 4vh, 2.2rem); }
 .nv-marcador { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: .4em; }
-.nv-marcador li { display: flex; align-items: center; gap: .5em; padding: .3em .8em; border-radius: 999px; background: rgba(16, 24, 48, .8); border: 2px solid transparent; }
+.nv-marcador li { display: flex; align-items: center; gap: .5em; padding: .3em .8em; border-radius: 6px; background: var(--mn-tinta, #0d0e1a); border: 2px solid transparent; }
 .nv-marcador li.elige { border-color: var(--nv-oro); background: var(--nv-verde); }
 .nv-marcador b { color: var(--nv-oro); }
 .nv-cel .nv-cat { font-size: .75rem; min-height: 3em; }
@@ -90,3 +90,13 @@ button.nv-cas:active { transform: translateY(2px); }
 .nv-tv .nv-titulo { line-height: 1.1; }
 .nv-final .nv-marcador li { font-size: clamp(1.4rem, 5vh, 2.6rem); padding: .4em 1.1em; }
 .nv-marcador li .ide-burbuja { margin: 0 .15em 0 -.35em; }
+/* TV (23 dic): sin el marco de la nave (comparte la clase nv-tv) ni el título repetido: las casillas ocupan la pared. */
+.D .nv-juego.nv-tv { background: none; border: 0; box-shadow: none; overflow: visible; }
+.D .nv-juego.nv-tv::before { display: none; }
+.D.a-tv .nv-juego.nv-tv:has(> .nv-tablero) > .nv-titulo { display: none; }
+.D.a-tv .nv-tv .nv-cat { min-height: 3.2em; font-size: clamp(1rem, 2.7vh, 1.7rem); }
+.D.a-tv .nv-tv .nv-cas { height: clamp(36px, 8vh, 6em); font-size: clamp(1.2rem, 4.6vh, 3rem); }
+.D.a-tv .nv-juego.nv-tv:has(> .nv-mesa) > .nv-titulo { display: none; }
+.D.a-tv .nv-tv .nv-quien { font-size: clamp(1.2rem, 3.4vh, 2.2rem); }
+.D.a-tv .nv-tv .nv-regalo b { font-size: clamp(1.1rem, 2.8vh, 1.8rem); } .D.a-tv .nv-tv .nv-regalo small, .D.a-tv .nv-tv .nv-sin { font-size: clamp(1rem, 2.3vh, 1.5rem); }
+.D.a-tv .nv-tv .nv-lugar { padding: 1.5vh 1em; column-gap: .9em; }

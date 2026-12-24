@@ -1,6 +1,6 @@
 // Piezas del estilo de videojuego (aprobado por Elías, 23 dic 2026): fichas ✕ ○ △ □, botones inclinados, «Atrás» y las
 // pestañas del menú con L1/R1. El data-b de cada botón es lo que aprieta el control o el teclado (app/mando.ts).
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { Children, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { ir, type Ruta } from "../../app/rutas";
 import type { SeccionForo } from "../../foro/dibujos";
 import "./mando.css";
@@ -14,7 +14,7 @@ const TRAZO: Record<Simbolo, ReactNode> = {
 export const Ficha = ({ b }: { b: Simbolo }) => <span className={`mn-f ${b}`} aria-hidden="true"><svg viewBox="0 0 24 24">{TRAZO[b]}</svg></span>;
 
 export function BotonMando({ b, children, className = "", grande, ...resto }: { b: Simbolo; children: ReactNode; grande?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button type="button" data-b={b} className={`mn-b${grande ? " ya" : ""} ${className}`.trim()} {...resto}><Ficha b={b} />{typeof children === "string" ? <b>{children}</b> : children}</button>;
+  return <button type="button" data-b={b} className={`mn-b${grande ? " ya" : ""} ${className}`.trim()} {...resto}><Ficha b={b} />{Children.toArray(children).every(c => typeof c !== "object") ? <b>{children}</b> : children}</button>;
 }
 
 /** «Atrás» de todas las cabeceras: ○, Esc o el dedo. */

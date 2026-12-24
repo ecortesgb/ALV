@@ -16,6 +16,7 @@ import { desenlace, nombreDe, type Publico } from "../general/texto";
 import { CartaTurno, claveCarta } from "../general/CartaTurno";
 import { Herramienta } from "./herramienta";
 import { RelojTurno } from "../general/RelojTurno";
+import { Ficha } from "../../pantallas/azotea/Mando";
 import "./verdadReto.css";
 
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
@@ -69,11 +70,11 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
       <section className="vr-elegir a-entra" aria-label="Elige verdad o reto">
         <span className="dsp ol a-t2">¿Verdad o reto?</span>
         <div className="vr-dos">
-          <button type="button" className="vr-opcion verdad" disabled={yaUseVerdad || bloqueado} onClick={() => contestar({ elige: "verdad" })}>
-            <span className="vr-op-ico" aria-hidden="true">🗣️</span><b className="dsp ol">Verdad</b><small>{yaUseVerdad ? "Ya usaste tu verdad" : `Contesta una pregunta · +${VR_PUNTOS.verdad}`}</small>
+          <button type="button" className="vr-opcion verdad" data-b="x" disabled={yaUseVerdad || bloqueado} onClick={() => contestar({ elige: "verdad" })}>
+            <Ficha b="x" /><b className="dsp ol">Verdad</b><small>{yaUseVerdad ? "Ya usaste tu verdad" : `Contesta una pregunta · +${VR_PUNTOS.verdad}`}</small>
           </button>
-          <button type="button" className="vr-opcion reto" disabled={bloqueado} onClick={() => contestar({ elige: "reto" })}>
-            <span className="vr-op-ico" aria-hidden="true">🔥</span><b className="dsp ol">Reto</b><small>Haz una actividad · +{VR_PUNTOS.reto}</small>
+          <button type="button" className="vr-opcion reto" data-b="o" data-firme disabled={bloqueado} onClick={() => contestar({ elige: "reto" })}>
+            <Ficha b="o" /><b className="dsp ol">Reto</b><small>Haz una actividad · +{VR_PUNTOS.reto}</small>
           </button>
         </div>
         <p className="a-nota">Solo puedes elegir Verdad una vez en toda la partida.</p>
@@ -86,8 +87,8 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
         <span className="dsp ol a-t2">{esReto ? "¿Quién pone el reto?" : "¿Quién pone la pregunta?"}</span>
         <p className="a-suave">Para <b>{nombreDe(v, vr.responde)}</b>.</p>
         <div className="vr-dos">
-          <button type="button" className="vr-opcion app" disabled={bloqueado} onClick={() => contestar({ fuente: "app" })}><span className="vr-op-ico" aria-hidden="true">💡</span><b className="dsp ol">Que ALV me dé una</b><small>Sale en la pantalla</small></button>
-          <button type="button" className="vr-opcion voz" disabled={bloqueado} onClick={() => contestar({ fuente: "voz" })}><span className="vr-op-ico" aria-hidden="true">🎤</span><b className="dsp ol">La digo yo</b><small>En voz alta, de mi cabeza</small></button>
+          <button type="button" className="vr-opcion app" data-b="x" disabled={bloqueado} onClick={() => contestar({ fuente: "app" })}><Ficha b="x" /><b className="dsp ol">Que ALV me dé una</b><small>Sale en la pantalla</small></button>
+          <button type="button" className="vr-opcion voz" data-b="c" disabled={bloqueado} onClick={() => contestar({ fuente: "voz" })}><Ficha b="c" /><b className="dsp ol">La digo yo</b><small>En voz alta, de mi cabeza</small></button>
         </div>
       </section>
     ) : <Panel className="vr-espera"><span className={"vr-sello dsp ol " + (esReto ? "reto" : "verdad")}>{esReto ? "Reto" : "Verdad"}</span><p className="a-suave"><b>{nombreDe(v, vr.pregunta)}</b> está preparando {esReto ? "el reto" : "la pregunta"}…</p></Panel>;
@@ -103,8 +104,8 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
         {v.efectos?.caminos ? null : soyPregunta ? <>
           <span className="a-kick">¿Qué hizo {nombreDe(v, vr.responde)}?</span>
           <div className="vr-dos">
-            <button type="button" className="vr-opcion cumplio" disabled={bloqueado} onClick={() => contestar("cumplio")}><span className="vr-op-ico" aria-hidden="true">✅</span><b className="dsp ol">{esReto ? "¡Lo cumplió!" : "¡Respondió!"}</b><small>+{esReto ? VR_PUNTOS.reto : VR_PUNTOS.verdad}</small></button>
-            <button type="button" className="vr-opcion tomo" disabled={bloqueado} onClick={() => contestar("tomo")}><span className="vr-op-ico" aria-hidden="true">🥤</span><b className="dsp ol">Tomó</b><small>+{VR_PUNTOS.tomar} · lo que cada quien quiera</small></button>
+            <button type="button" className="vr-opcion cumplio" data-b="t" disabled={bloqueado} onClick={() => contestar("cumplio")}><Ficha b="t" /><b className="dsp ol">{esReto ? "¡Lo cumplió!" : "¡Respondió!"}</b><small>+{esReto ? VR_PUNTOS.reto : VR_PUNTOS.verdad}</small></button>
+            <button type="button" className="vr-opcion tomo" data-b="c" disabled={bloqueado} onClick={() => contestar("tomo")}><Ficha b="c" /><b className="dsp ol">Tomó</b><small>+{VR_PUNTOS.tomar} · lo que cada quien quiera</small></button>
           </div>
         </> : soyResponde ? <p className="a-suave">{esReto ? "Haz el reto" : "Responde"} o toma algo (lo que tú quieras). <b>{nombreDe(v, vr.pregunta)}</b> califica.</p>
           : <p className="a-suave"><b>{nombreDe(v, vr.pregunta)}</b> califica a <b>{nombreDe(v, vr.responde)}</b>.</p>}

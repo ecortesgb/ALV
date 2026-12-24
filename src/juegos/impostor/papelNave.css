@@ -1,19 +1,19 @@
 /* El impostor en la nave: categorías con imagen (configurador), papeles y anuncio de la discusión (Elías, 24 nov). */
 .D .ns-papel { --oro: #ffc21a; --azul-nave: #2ee6d6; display: grid; gap: .75em; color: #fff; }
-.D .ns-kick { font: 700 .78em/1 var(--f-texto, var(--letra-cuerpo)); letter-spacing: .14em; text-transform: uppercase; color: var(--azul-nave); }
-.D .ns-t2 { font: 400 1.6em/1.05 var(--f-titulo, var(--letra-display)); color: var(--oro, #ffc21a); text-align: center; text-wrap: balance; }
+.D .ns-kick { font: 700 .78em/1 var(--f-texto, var(--letra-cuerpo)); letter-spacing: .04em; color: #fff; }
+.D .ns-t2 { font: italic 800 1.6em/1.05 var(--f-titulo, var(--letra-display)); color: var(--oro, #ffc21a); text-align: center; text-wrap: balance; }
 .D .ns-nota { font: 600 .82em/1.3 var(--f-texto, var(--letra-cuerpo)); color: #aeb9dc; text-align: center; text-wrap: balance; }
 .D .ns-espera { margin: 0; text-align: center; font: 600 1em/1.3 var(--f-texto, var(--letra-cuerpo)); color: #dfe6ff; }
 
 /* Categorías: tarjetas con imagen y etiqueta. */
 .D .ns-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.2em, 1fr)); gap: .45em; }
-.D .ns-cat { display: grid; justify-items: center; align-content: start; gap: .3em; min-width: 0; padding: .4em .3em .5em; border: 0; border-radius: 16px; color: #fff; cursor: pointer;
+.D .ns-cat { display: grid; justify-items: center; align-content: start; gap: .3em; min-width: 0; padding: .4em .3em .5em; border: 0; border-radius: 8px; color: #fff; cursor: pointer;
   background: linear-gradient(180deg, rgba(46, 230, 214, .14), rgba(8, 14, 40, .9)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .14); transition: transform .15s, box-shadow .2s; }
 .D .ns-cat:active { transform: scale(.96); }
 .D .ns-cat.on { box-shadow: inset 0 0 0 3px var(--oro, #ffc21a), 0 0 18px rgba(255, 194, 26, .35); background: linear-gradient(180deg, rgba(255, 194, 26, .22), rgba(8, 14, 40, .92)); }
-.D .ns-cat-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; }
-.D .ns-cat-emoji { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 12px; font-size: 2.2em; background: radial-gradient(circle at 50% 40%, #2b3e74, #0c1638); }
-.D .ns-cat-nom { max-width: 100%; font: 400 .85em/1.05 var(--f-titulo, var(--letra-display)); text-align: center; text-wrap: balance; }
+.D .ns-cat-img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 7px; }
+.D .ns-cat-emoji { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: 7px; font-size: 2.2em; background: radial-gradient(circle at 50% 40%, #2b3e74, #0c1638); }
+.D .ns-cat-nom { max-width: 100%; font: italic 800 .85em/1.05 var(--f-titulo, var(--letra-display)); text-align: center; text-wrap: balance; }
 
 .D .ns-vistos { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; margin: 0; padding: 0; list-style: none; }
 .D .ns-vistos li { opacity: .5; transition: opacity .3s; }
@@ -29,7 +29,7 @@
 .D .ns-anuncio.tv { position: absolute; font-size: 1.6em; }
 .D .ns-anuncio-boton { width: 6em; height: 6em; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #fff3b8, #ffc21a 45%, #a86a00 100%);
   box-shadow: 0 0 0 .5em #232833, 0 0 0 .75em #2ee6d6, 0 0 60px rgba(255, 194, 26, .7); animation: nsHunde .5s ease .25s both; }
-.D .ns-anuncio-t { font: 400 3em/1 var(--f-titulo, var(--letra-display)); color: var(--oro, #ffc21a); animation: nsSale .5s cubic-bezier(.2, 1.4, .4, 1) .45s backwards; }
+.D .ns-anuncio-t { font: italic 800 3em/1 var(--f-titulo, var(--letra-display)); color: var(--oro, #ffc21a); animation: nsSale .5s cubic-bezier(.2, 1.4, .4, 1) .45s backwards; }
 .D .ns-anuncio small { font: 600 1em/1.3 var(--f-texto, var(--letra-cuerpo)); color: #e6ecff; max-width: 22em; }
 @keyframes nsHunde { 40% { scale: 1 .7; } 100% { scale: 1; } }
 @keyframes nsAnuncio { 0% { opacity: 0; } 10% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
@@ -39,12 +39,12 @@
 
 /* Tu papel como desbloquear el celular (Elías, 25 nov): tu burbuja arriba, el lector redondo abajo y «Ya lo vi» con la
    caja de bloques del lobby. Por fuera todo se ve igual para civiles e impostores; el papel sale dentro del círculo. */
-.D .ns-lector-pant { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --ns-b: clamp(72px, 15dvh, 128px); --ns-l: min(74vw, 40dvh, 340px);
+.D .ns-lector-pant { --f-titulo: var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); --ns-b: clamp(72px, 15dvh, 128px); --ns-l: min(74vw, 40dvh, 340px);
   height: 100%; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto auto; align-content: center; justify-items: center; gap: clamp(8px, 1.8dvh, 18px);
   padding: clamp(14px, 3dvh, 28px) 16px clamp(18px, 3dvh, 30px); }
 .D .ns-yo { display: grid; justify-items: center; gap: 8px; }
-.D .ns-yo-nom, .D .ns-l-pide { color: #fff; font: italic 400 clamp(22px, 3.6dvh, 34px)/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .01em;
-  -webkit-text-stroke: 1.5px #1a1a24; paint-order: stroke fill; text-shadow: 2px 3px 0 #1a1a24; }
+.D .ns-yo-nom, .D .ns-l-pide { color: #fff; font: italic 800 clamp(25px, 4.1dvh, 39px)/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .01em;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
 .D .ns-l-pide { font-size: clamp(16px, 2.4dvh, 22px); color: #f6dc55; }
 .D .ns-lector-caja { display: grid; justify-items: center; align-content: center; gap: clamp(8px, 1.6dvh, 14px); min-height: 0; }
 .D .ns-lector { position: relative; display: grid; place-items: center; width: var(--ns-l); aspect-ratio: 1; border-radius: 50%; cursor: pointer; overflow: hidden;
@@ -63,8 +63,8 @@
 .D .ns-l-secreto { position: relative; display: grid; justify-items: center; align-content: center; gap: 3cqw; width: 78%; max-height: 80%; text-align: center; color: #1a1a24; }
 .D .ns-l-secreto:empty { display: none; }
 .D .ns-l-kick { font: 800 5cqw/1 var(--f-texto, var(--letra-cuerpo)); letter-spacing: .14em; text-transform: uppercase; color: #6b6f80; }
-.D .ns-l-pal { max-width: 100%; font: 400 min(17cqw, calc(118cqw / var(--n, 8)))/1 var(--f-titulo); text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; color: #1a1a24; }
-.D .ns-l-imp { font: 400 15cqw/1 var(--f-titulo); text-transform: uppercase; color: #e8343a; text-shadow: 0 3px 0 rgba(0, 0, 0, .15); }
+.D .ns-l-pal { max-width: 100%; font: italic 800 min(19.38cqw, calc(134.52cqw / var(--n, 8)))/1 var(--f-titulo); text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; color: #1a1a24; }
+.D .ns-l-imp { font: italic 800 17.1cqw/1 var(--f-titulo); text-transform: uppercase; color: #e8343a; text-shadow: 0 3px 0 rgba(0, 0, 0, .15); }
 .D .ns-l-det { font: 700 5.6cqw/1.2 var(--f-texto, var(--letra-cuerpo)); color: #3a3e4e; text-wrap: balance; }
 .D .ns-l-det b { color: #1a1a24; font-weight: 900; }
 .D .ns-l-det.chico { font-size: 4.6cqw; color: #6b6f80; }
@@ -72,33 +72,18 @@
 @keyframes nsGira { to { rotate: 1turn; } }
 @keyframes nsRaya { to { top: 74%; } }
 
-/* Botón con la caja de bloques del lobby: caja del color del jugador con la flecha amarilla y la píldora clara. */
-.D .ns-bloque { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; position: relative; display: flex; width: min(100%, 22em); padding: 10px; border: 0; border-radius: 22px; cursor: pointer; color: #fff;
-  background:
-    linear-gradient(90deg, transparent calc(25% - 1px), rgba(0, 0, 0, .14) calc(25% - 1px) 25%, transparent 25% calc(50% - 1px), rgba(0, 0, 0, .14) calc(50% - 1px) 50%, transparent 50% calc(75% - 1px), rgba(0, 0, 0, .14) calc(75% - 1px) 75%, transparent 75%),
-    linear-gradient(180deg, color-mix(in srgb, var(--pj, #6aaa62) 80%, #fff), var(--pj, #6aaa62));
-  box-shadow: 0 7px 0 var(--pj-oscuro, #2f5a2e), 0 14px 24px rgba(0, 0, 0, .45); transition: transform .12s; }
-.D .ns-bloque::before { content: ""; position: absolute; left: 50%; top: -18px; translate: -50% 0; width: 30px; height: 20px; background: #f2b632;
-  clip-path: polygon(0 0, 100% 0, 50% 100%); filter: drop-shadow(0 2px 0 #1a1a24); }
-.D .ns-bloque b { flex: 1; display: grid; place-items: center; min-height: 50px; padding: 6px 14px; border-radius: 999px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--pj, #f6dc55) 45%, #fff), color-mix(in srgb, var(--pj, #f6dc55) 70%, #fff));
-  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .12), 0 3px 0 rgba(0, 0, 0, .25);
-  font: italic 400 clamp(22px, 3.4dvh, 30px)/1 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: 1.5px #1a1a24; paint-order: stroke fill; text-shadow: 2px 3px 0 #1a1a24; }
-.D .ns-bloque:active:not(:disabled) { transform: translateY(3px); }
-.D .ns-bloque:disabled { filter: grayscale(.7) brightness(.8); cursor: not-allowed; }
-.D .ns-bloque:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.D .ns-discutir { --pj: #f2b632; --pj-oscuro: #8a6400; }
+/* «Ya lo vi» y «¡A discutir!»: la placa amarilla de la partida (BotonMando), a su medida. */
+.D .ns-bloque.mn-b.ya { width: min(100%, 22em); }
 @media (prefers-reduced-motion: reduce) { .D .ns-l-anillo, .D .ns-l-raya { animation: none; } }
 .D .ns-lector-pant .ns-bloque, .D .ns-papel.espera .ns-bloque { margin-top: 14px; }
 .D .ns-papel.espera .ns-bloque { justify-self: center; }
-.D .ns-bloque b { font-family: "Lilita One", "Bangers", system-ui, sans-serif; font-weight: 400; }
 /* Espera de papeles con los medallones del HUB y la letra del lobby (Elías, 25 nov) */
-.D .ns-papel.espera { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --ns-v: clamp(64px, 11dvh, 96px); height: 100%; align-content: center; gap: clamp(12px, 2.4dvh, 22px); }
-.D .ns-papel.espera .ns-t2 { color: #fff; font: italic 400 clamp(24px, 4dvh, 36px)/1.05 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: 1.5px #1a1a24; paint-order: stroke fill; text-shadow: 2px 3px 0 #1a1a24; }
+.D .ns-papel.espera { --f-titulo: var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); --ns-v: clamp(64px, 11dvh, 96px); height: 100%; align-content: center; gap: clamp(12px, 2.4dvh, 22px); }
+.D .ns-papel.espera .ns-t2 { color: #fff; font: italic 800 clamp(27px, 4.56dvh, 41px)/1.05 var(--f-titulo); text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
 .D .ns-papel.espera .ns-kick { font-size: 13px; }
 .D .ns-vistos { gap: 14px 18px; }
 .D .ns-vistos li { position: relative; display: grid; justify-items: center; gap: 6px; }
-.D .ns-v-nom { color: #fff; font: italic 400 clamp(14px, 2dvh, 18px)/1 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: 1px #1a1a24; paint-order: stroke fill; text-shadow: 1px 2px 0 #1a1a24; }
+.D .ns-v-nom { color: #fff; font: italic 800 clamp(16px, 2.28dvh, 21px)/1 var(--f-titulo); text-transform: uppercase; text-shadow: 0 2px 0 rgba(0, 0, 0, .55); }
 .D .ns-v-ok { position: absolute; top: -4px; left: -4px; z-index: 3; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #3fe06a; color: #0b1440; font: 900 15px/1 system-ui; box-shadow: 0 0 0 2px #0b1440; }
 .D .ns-papel.espera .ns-nota, .D .ns-papel.espera .ns-espera { font-size: 15px; }
 .D .ns-vistos li { gap: calc(var(--ns-v) * .2); }

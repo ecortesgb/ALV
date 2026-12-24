@@ -39,3 +39,6 @@
 .D .tv-dejar { position: fixed; top: 14px; right: 14px; z-index: 60; opacity: .55; transition: opacity .2s; }
 .D .tv-dejar:hover, .D .tv-dejar:focus-visible { opacity: 1; }
 .D .cs-nota { margin: 0; font: 700 13.5px/1.35 "Nunito", system-ui, sans-serif; color: #c9d4ff; }
+/* Partida y TV (23 dic): placa de tinta como los demás botones. */
+.D.pt .cs-boton, .D.a-tv .tv-dejar { border: 0; border-radius: 7px; color: #f6f7fb; background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d; font: italic 800 17px/1 var(--mn-letra); }
+.D.pt .pt-cast.on { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 4px 0 #a87400; }

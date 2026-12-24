@@ -295,6 +295,8 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
     leer = () => { try { return JSON.parse(localStorage.getItem(clave) ?? "{}") as Record<string, SalaLocal>; } catch { return {}; } };
     const radio = canal && typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(canal) : null;
     if (radio) radio.onmessage = () => oyentes.forEach(f => f());
+    // El mensaje puede llegar a la otra pestaña antes que los datos (la TV se quedaba en el lobby): `storage` avisa ya con ellos.
+    if (radio && typeof window !== "undefined") window.addEventListener?.("storage", e => { if (e.key === clave) oyentes.forEach(f => f()); });
     const guardar = (todo: Record<string, SalaLocal>) => {
       try { localStorage.setItem(clave, JSON.stringify(todo)); } catch { /* sin espacio */ }
       radio?.postMessage(1);

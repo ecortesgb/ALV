@@ -1,5 +1,6 @@
 // Jeopardy navideño en la TV y en el celular (Navidad en familia, 22 dic 2026). El anfitrión toca la casilla que pide
 // quien tiene el turno, lee la pregunta (ve la respuesta solo él) y marca quién acertó o «Nadie». Los demás celulares miran.
+import { BotonMando } from "../../pantallas/azotea/Mando";
 import { colorDe } from "../../app/colorJugador";
 import type { EstadoJeopardy } from "../../engine/navidad/jeopardy";
 import { Burbuja } from "../../pantallas/Identidad";
@@ -97,7 +98,7 @@ export function CelularJeopardy({ v, mi, controlar }: { v: Publico; mi: MiVista;
           </div>
         </div>
       )}
-      {et.e === "visto" && <div className="nv-pie"><button type="button" className="lb-listo" onClick={() => controlar("navidad-seguir")}>Seguir</button></div>}
+      {et.e === "visto" && <div className="nv-pie"><BotonMando b="x" grande className="pt-momento" onClick={() => controlar("navidad-seguir")}>Seguir</BotonMando></div>}
       <Marcador t={t} />
     </section>
   );

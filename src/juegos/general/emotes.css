@@ -10,7 +10,7 @@
 .D .em-vuela { position: absolute; bottom: 6%; display: flex; flex-direction: column; align-items: center; gap: .1em; translate: -50% 0; animation: emSube 2.6s ease-out forwards; }
 .D .em-vuela b img { display: block; width: 4.6em; height: 4.6em; object-fit: contain; }
 .D .em-vuela b { font-size: 1em; line-height: 1; filter: drop-shadow(0 4px 0 rgba(10, 16, 48, .5)); }
-.D .em-vuela small { padding: .1em .6em; font: 800 .9em/1.2 var(--letra-cuerpo); color: #fff; background: var(--em); border: 2px solid var(--tinta); border-radius: var(--radio-pildora); }
+.D .em-vuela small { padding: .1em .6em; font: 800 .9em/1.2 var(--letra-cuerpo); color: #fff; background: var(--em); border: 2px solid var(--tinta); border-radius: 6px; }
 @keyframes emSube { 0% { opacity: 0; transform: translateY(30px) scale(.6); } 15% { opacity: 1; transform: translateY(0) scale(1.1); } 100% { opacity: 0; transform: translateY(-55vh) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .D .em-vuela { animation: emFunde 2.6s linear forwards; } @keyframes emFunde { 80% { opacity: 1; } 100% { opacity: 0; } } }
 /* Celular: las seis en un renglón. */

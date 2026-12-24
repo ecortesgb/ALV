@@ -5,7 +5,7 @@
 .D .tb-cab .nm-tv-t { font-size: 1.9em; }
 
 .D .tb-marcador { position: absolute; z-index: 2; left: .8em; top: 4.6em; display: grid; gap: .3em; margin: 0; padding: 0; list-style: none; max-height: calc(100% - 9em); }
-.D .tb-marcador li { display: flex; align-items: center; gap: .4em; padding: .2em .6em .2em .3em; border-radius: .8em; background: rgba(10, 14, 30, .72); border: 2px solid transparent; }
+.D .tb-marcador li { display: flex; align-items: center; gap: .4em; padding: .2em .6em .2em .3em; border-radius: .4em; background: var(--mn-tinta, #0d0e1a); border: 2px solid transparent; }
 .D .tb-marcador li.turno { border-color: var(--oro, #ffc21a); box-shadow: 0 0 .8em rgba(255, 194, 26, .45); }
 .D .tb-marcador li.fuera { opacity: .45; }
 .D .tb-marcador .fj-datos, .D .tb-podio .fj-datos { display: flex; gap: .6em; font-size: .95em; white-space: nowrap; }
@@ -21,49 +21,49 @@
 
 .D .tb-fin { position: absolute; z-index: 4; inset: 4.6em 8% 4.6em 8%; display: grid; align-content: start; justify-items: center; gap: .8em; padding: 1em 1.4em; overflow: hidden; }
 .D .tb-premios { display: grid; grid-template-columns: 1fr 1fr; gap: .8em; width: 100%; }
-.D .tb-premios > div { display: grid; gap: .1em; justify-items: center; padding: .6em; border-radius: .8em; background: rgba(255, 194, 26, .12); text-align: center; }
+.D .tb-premios > div { display: grid; gap: .1em; justify-items: center; padding: .6em; border-radius: .4em; background: rgba(255, 194, 26, .12); text-align: center; }
 .D .tb-premios b { font-size: 1.3em; }
 .D .tb-podio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .3em 1.2em; margin: 0; padding: 0; list-style: none; width: 100%; }
-.D .tb-podio li { display: flex; align-items: center; gap: .5em; padding: .2em .6em; border-radius: .8em; background: rgba(10, 14, 30, .5); }
+.D .tb-podio li { display: flex; align-items: center; gap: .5em; padding: .2em .6em; border-radius: .4em; background: var(--mn-tinta, #0d0e1a); }
 .D .tb-podio li.l1 { grid-column: 1 / -1; justify-self: center; background: rgba(255, 194, 26, .2); border: 2px solid var(--oro, #ffc21a); }
 
 /* Celular: la ciudad arriba (un poco más de la mitad) y el panel abajo, sin bajar. */
 /* El alto lo deja libre el título de arriba y el botón de herramientas de abajo (medido a 375×812: 60 px y 74 px). */
 .D .tb-cel { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: .5em; height: calc(100dvh - 9rem); min-height: 26em; }
-.D .tb-cel .tb-3d-cel { position: relative; inset: auto; min-height: 12em; border-radius: 1em; overflow: hidden; }
+.D .tb-cel .tb-3d-cel { position: relative; inset: auto; min-height: 12em; border-radius: .4em; overflow: hidden; }
 .D .tb-cel.fin { display: block; }
 .D .tb-cel.fin .tb-fin { position: relative; inset: auto; }
 .D .tb-panel { display: grid; gap: .45em; justify-items: center; padding: .7em .9em; text-align: center; }
 .D .tb-tit { font-size: 1.35em; line-height: 1.1; color: var(--oro, #ffc21a); text-wrap: balance; }
 .D .tb-sub, .D .tb-nota { margin: 0; font-size: .95em; opacity: .9; text-wrap: balance; }
 .D .tb-yo { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; font-size: 1em; }
-.D .tb-obj { padding: .05em .5em; border-radius: 1em; background: rgba(255, 255, 255, .12); font-size: .85em; }
-.D .tb-btn { display: grid; justify-items: center; min-height: 44px; min-width: 8em; padding: .45em 1em; border: 0; border-radius: .9em; background: var(--turq, #2ee6d6); color: #0b1020; font: 700 1em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
+.D .tb-obj { padding: .05em .5em; border-radius: .4em; background: rgba(255, 255, 255, .12); font-size: .85em; }
+.D .tb-btn { display: grid; justify-items: center; min-height: 44px; min-width: 8em; padding: .45em 1em; border: 0; border-radius: .4em; background: #1f63f2; color: #fff; font: 700 1em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
 .D .tb-btn small { font-weight: 500; font-size: .75em; opacity: .8; }
 .D .tb-btn.grande { min-height: 56px; width: 100%; font-size: 1.25em; }
-.D .tb-btn.oro { background: var(--oro, #ffc21a); }
-.D .tb-btn.sec { background: rgba(255, 255, 255, .16); color: inherit; }
+.D .tb-btn.oro { background: var(--mn-amar); color: var(--mn-tinta); }
+.D .tb-btn.sec { background: #262943; color: inherit; }
 .D .tb-btn:disabled { opacity: .45; cursor: default; }
 .D .tb-dos { display: grid; grid-template-columns: 1fr 1fr; gap: .5em; width: 100%; }
 .D .tb-tienda { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; width: 100%; }
 .D .tb-tienda .tb-btn { min-width: 0; padding: .4em .3em; font-size: .9em; }
 .D .tb-personas { display: flex; flex-wrap: wrap; justify-content: center; gap: .3em; }
 .D .tb-persona { min-width: 44px; min-height: 44px; padding: .1em; border: 0; background: none; color: inherit; cursor: pointer; }
-.D .tb-carta-cel { margin: 0; padding: .5em .7em; border-radius: .8em; background: rgba(255, 255, 255, .1); font-size: 1.05em; text-wrap: balance; }
+.D .tb-carta-cel { margin: 0; padding: .5em .7em; border-radius: .4em; background: rgba(255, 255, 255, .1); font-size: 1.05em; text-wrap: balance; }
 .D .tb-reaccion { background: #e0301e; color: #fff; }
 .D .tb-reaccion.ya { background: #18b07a; }
 .D .tb-reloj { margin: 0; font-size: 2.6em; }
 
 /* Configurador: «Opciones del juego» del tablero (mismas piezas que la nave: on-bloque, on-regla). */
 .D .otb-largos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45em; }
-.D .otb-largo { display: grid; gap: .1em; justify-items: center; min-height: 44px; padding: .5em .3em; border: 2px solid rgba(255, 255, 255, .18); border-radius: .9em; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; }
+.D .otb-largo { display: grid; gap: .1em; justify-items: center; min-height: 44px; padding: .5em .3em; border: 2px solid rgba(255, 255, 255, .18); border-radius: .4em; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; }
 .D .otb-largo b { font-size: 1.15em; }
 .D .otb-largo small { font-size: .78em; opacity: .85; }
 .D .otb-largo.si { border-color: var(--oro, #ffc21a); background: rgba(255, 194, 26, .16); }
 .D .otb-nota { margin: .4em 0 0; font-size: .85em; opacity: .85; }
 .D .otb-sub { display: block; margin-top: .6em; font-size: .95em; }
 .D .otb-minis { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .35em; }
-.D .otb-mini { min-height: 44px; padding: .35em .8em; border: 2px solid rgba(255, 255, 255, .18); border-radius: 2em; background: rgba(255, 255, 255, .06); color: inherit; font: 700 .9em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
+.D .otb-mini { min-height: 44px; padding: .35em .8em; border: 2px solid rgba(255, 255, 255, .18); border-radius: .4em; background: rgba(255, 255, 255, .06); color: inherit; font: 700 .9em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
 .D .otb-mini.si { border-color: var(--turq, #2ee6d6); background: rgba(46, 230, 214, .18); }
 /* La nave reparte su bloque de reglas en 6 filas iguales (tiene 6 reglas); el tablero tiene menos: arriba y a su medida. */
 .D.wide .otb .on-reglas-b { grid-template-rows: none; align-content: start; }
@@ -74,10 +74,16 @@
 .tb-ico.grande { width: 2em; height: 2em; vertical-align: -.55em; margin-right: .2em; }
 
 /* Anfitrión: lugares del minijuego a mano y confirmar «Sacar de la partida». */
-.D .tb-manual { display: grid; gap: .5em; width: min(420px, calc(100% - 160px)); margin: 0 auto; padding: .7em; border-radius: 14px; background: rgba(12, 16, 40, .92); color: #fff; text-align: center; }
+.D .tb-manual { display: grid; gap: .5em; width: min(420px, calc(100% - 160px)); margin: 0 auto; padding: .7em; border-radius: 8px; background: var(--mn-tinta, #0d0e1a); color: #fff; text-align: center; }
 .D .tb-manual-fila { display: flex; flex-wrap: wrap; gap: .4em; justify-content: center; }
 .D .tb-manual-fila .pt-momento { width: auto; flex: 1; }
-.D .tb-manual-j { min-height: 44px; padding: .3em .8em; border-radius: 999px; border: 2px solid #fff3; background: #ffffff14; color: #fff; font: inherit; font-weight: 800; }
+.D .tb-manual-j { min-height: 44px; padding: .3em .8em; border-radius: 6px; border: 2px solid #fff3; background: #ffffff14; color: #fff; font: inherit; font-weight: 800; }
 .D .tb-manual-j.puesto { background: #f5c542; color: #1b1440; border-color: #f5c542; }
 .D .tb-manual-j span { margin-right: .3em; }
 @media (max-width: 600px) { .D .tb-manual { width: calc(100% - 168px); } }
+/* Botones de piezas con su ficha del control (23 dic). */
+.D .tb-btn { border-radius: 8px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .25), 0 5px 0 rgba(5, 6, 13, .8); font: italic 800 1.25em/1.05 var(--mn-letra); }
+.D .tb-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 rgba(5, 6, 13, .8); }
+.D .tb-btn small { font: 700 13px/1.2 var(--f-texto); opacity: .9; }
+.D .tb-btn:has(> .mn-f) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1em .5em; }
+.D .tb-btn .mn-f { font-size: 30px; } .D .tb-btn.grande .mn-f { font-size: 38px; } .D .tb-btn.grande { font-size: 1.7em; }

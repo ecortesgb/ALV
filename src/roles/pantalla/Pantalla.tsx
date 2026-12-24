@@ -22,7 +22,7 @@ import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
 import { QrUnirse } from "../../pantallas/lobby/QrUnirse";
 import { FondoCuarto, FondoMesa } from "../../pantallas/lobby/Cuarto";
-import { FondoEscenario } from "../../pantallas/Fondos";
+import { FondoPartida } from "../../foro/FondoPartida";
 import { escucharSalirPantalla, latidosEnSala } from "../../servicios/difusion";
 import { anfitrionCaido } from "../../app/presencia";
 import { ConfigEnVivo, useConfigEnVivo } from "../../pantallas/ConfigEnVivo";
@@ -92,9 +92,8 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nRuleta]);
 
-  // Con el estilo del lobby (Elías, 23 nov): el cuarto de fondo y los componentes de cada juego en vidrio (`az pt`).
-  // En partida, el fondo es el escenario elegido (Elías, 24 nov); en el lobby y las copas, el cuarto.
-  const escPartida = v && v.juegoId !== "copas" && v.escenario ? v.escenario : null;
+  // Estilo de videojuego (Elías, 23 dic): foro de piezas de cada juego atrás y placas de tinta encima (`az pt`).
+  // En partida, la pared la elige foroDePartida (juego, momento y lugar); en el lobby sigue el cuarto.
   // En el lobby, la TV muestra en grande lo que el anfitrión va armando.
   const vivoTv = useConfigEnVivo(s.sala?.id, !v);
   // Dejar de proyectar (Elías, 24 nov): este aparato vuelve a ser normal. También si el anfitrión lo pide desde su celular.
@@ -118,10 +117,10 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     // Una vez por partida terminada.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [idFinal, ganador]);
-  const fondoTv = escPartida ? <FondoEscenario escenario={escPartida} />
+  const fondoTv = v ? <FondoPartida v={v} />
     : fondoGanador ? <div className="d-bg a-fondo-alv a-fondo-tema" aria-hidden="true"><div className="a-fa-capa" style={{ "--arte-g": fondoGanador, "--arte-c": fondoGanador } as React.CSSProperties} /><div className="a-fa-capa" style={{ background: "linear-gradient(180deg, rgba(5,6,12,.55), rgba(5,6,12,.35) 40%, rgba(5,6,12,.7))" }} /></div>
-    : <FondoMesa />;
-  const marco = (hijos: React.ReactNode) => <RaizDS ancho className={"alv a-tv az pt" + (escPartida ? " pt-esc" : "")}>{fondoTv}{hijos}
+    : final ? <FondoPartida escena="podio" /> : <FondoMesa />;
+  const marco = (hijos: React.ReactNode) => <RaizDS ancho className={"alv a-tv az pt"}>{fondoTv}{hijos}
     <button type="button" className="cs-boton on tv-dejar" onClick={dejar} aria-label="Dejar de proyectar"><span aria-hidden="true">✕</span> Dejar de proyectar</button>
     <AvisoLogro tv={s.sala?.id ?? ""} /><TemporadaNavidad /></RaizDS>;
   if (s.error || s.cerrada) return marco(<div className="lb-vacio a-tv-msj"><b>{s.cerrada ? "La sala se cerró" : "No se pudo abrir la pantalla"}</b>{s.error && <p>{s.error}</p>}<button type="button" className="lb-listo" onClick={() => ir("inicio")}>Ir al inicio</button></div>);
