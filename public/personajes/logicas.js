@@ -169,6 +169,77 @@
     }
     return isFinite(fin) ? fin : 0;
   }
-  const api = { clipLimpio, PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
+  /**
+   * Brazos que no atraviesan el cuerpo (Elías, 24 dic). Las animaciones del juego meten la mano en el torso o en la cabeza al
+   * aplaudir, asustarse, dar espadazos… Aquí se busca el punto del antebrazo o la mano que más entró y se gira el brazo entero
+   * desde el hombro, lo justo para sacarlo (hacia el frente, su lado o la espalda, lo que quede más cerca). Medidas de la
+   * minifigura en metros: `s` las pasa a la escala de los puntos. Es continuo: un roce menor que ROCE no mueve nada.
+   * `puntos`: [[x,y,z]…]; `hombro`: [x,y,z]; `torso`: 8 esquinas (arriba: frente izq., frente der., atrás izq., atrás der.; abajo
+   * igual); `memoria`: objeto del brazo, se queda entre cuadros; `cabeza`: { base, eje (unitario) } o null; `lado`: 1 izquierdo, -1 derecho. Devuelve un giro [x,y,z,w] o null.
+   */
+  const ROCE = 0.004, CABEZA_R = 0.053, CABEZA_ALTO = 0.085, GIRO_MAX = 0.9;
+  const resta = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unitario = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const porQ = (q, r) => [q[3] * r[0] + q[0] * r[3] + q[1] * r[2] - q[2] * r[1], q[3] * r[1] - q[0] * r[2] + q[1] * r[3] + q[2] * r[0],
+    q[3] * r[2] + q[0] * r[1] - q[1] * r[0] + q[2] * r[3], q[3] * r[3] - q[0] * r[0] - q[1] * r[1] - q[2] * r[2]];
+  const girar = (q, v) => { const t = cruz(q, v).map(x => 2 * x), u = cruz(q, t); return [v[0] + q[3] * t[0] + u[0], v[1] + q[3] * t[1] + u[1], v[2] + q[3] * t[2] + u[2]]; };
+  function apartarBrazo(puntos, hombro, torso, cabeza, lado, s, memoria) {
+    const centro = [0, 1, 2].map(k => torso.reduce((x, c) => x + c[k], 0) / 8);
+    const cara = (a, b, c) => { let n = unitario(cruz(resta(torso[b], torso[a]), resta(torso[c], torso[a]))); if (punto(n, resta(torso[a], centro)) < 0) n = n.map(x => -x); return { n, d: punto(n, torso[a]) }; };
+    const suyo = lado > 0 ? cara(0, 2, 4) : cara(1, 3, 5), otro = lado > 0 ? cara(1, 3, 5) : cara(0, 2, 4);
+    const salidas = [cara(0, 1, 4), suyo, cara(2, 3, 6)], tapas = [otro, cara(0, 1, 2), cara(4, 5, 6)];
+    // Por dónde sale el brazo entero: por donde el punto que más entró tenga que moverse menos. Una sola elección para la mano y
+    // el antebrazo (si cada uno tira por su lado no sale ninguno), con pesos para que no brinque de una salida a otra. Cuenta
+    // menos la que va a lo largo del brazo: girándolo desde el hombro no se llega.
+    const cuesta = [1e-6, 1e-6, 1e-6];
+    for (const p of puntos) {
+      const a = salidas.map(c => c.d - punto(c.n, p));
+      if (Math.min(...a, ...tapas.map(c => c.d - punto(c.n, p))) <= 0) continue;
+      const u = unitario(resta(p, hombro));
+      a.forEach((x, i) => { cuesta[i] = Math.max(cuesta[i], x / Math.max(0.2, 1 - punto(salidas[i].n, u) ** 2)); });
+    }
+    // `memoria.salida`: por dónde venía saliendo este brazo (partes que suman 1); esa salida se siente más barata y no se cambia por poco.
+    const antes = memoria && memoria.salida, peso = cuesta.map((x, i) => 1 / (x * (antes ? 1.5 - antes[i] : 1)) ** 4);
+    if (memoria) { const suma = peso[0] + peso[1] + peso[2]; memoria.salida = cuesta[0] > 1e-6 ? peso.map(x => x / suma) : null; }
+    let q = [0, 0, 0, 1], movio = false;
+    for (let vuelta = 0; vuelta < 10; vuelta++) {
+      let hondo = ROCE * s, hacia = null, brazo = null;
+      for (const p0 of puntos) {
+        const r = girar(q, resta(p0, hombro)), p = [r[0] + hombro[0], r[1] + hombro[1], r[2] + hombro[2]];
+        const a = salidas.map(c => c.d - punto(c.n, p));
+        let m = Math.min(a[0], a[1], a[2]);
+        for (const c of tapas) if (m > hondo) m = Math.min(m, c.d - punto(c.n, p));
+        if (m > hondo) {
+          hondo = m; brazo = r; hacia = unitario([0, 1, 2].map(k => salidas.reduce((x, c, i) => x + c.n[k] * peso[i], 0)));
+        }
+        if (cabeza) {
+          const v = resta(p, cabeza.base), y = punto(v, cabeza.eje), radial = [0, 1, 2].map(k => v[k] - y * cabeza.eje[k]);
+          const h = Math.min(CABEZA_R * s - Math.hypot(radial[0], radial[1], radial[2]), y + 0.01 * s, CABEZA_ALTO * s - y);
+          if (h > hondo) { hondo = h; brazo = r; hacia = unitario([0, 1, 2].map(k => radial[k] + suyo.n[k] * 0.02 * s)); }
+        }
+      }
+      if (!hacia) break;
+      const o = unitario(brazo), largo = punto(o, brazo), sesgo = punto(hacia, o), lateral = [0, 1, 2].map(k => hacia[k] - sesgo * o[k]);
+      const f2 = Math.max(0.3, punto(lateral, lateral)), falta = (hondo - ROCE * s * 0.9) / f2, d = unitario([0, 1, 2].map(k => o[k] * largo + lateral[k] * falta)), e = cruz(o, d);
+      const g = [e[0], e[1], e[2], 1 + punto(o, d)], l = Math.hypot(g[0], g[1], g[2], g[3]) || 1;
+      q = porQ(g.map(x => x / l), q); movio = true;
+    }
+    if (!movio) return null;
+    if (q[3] < 0) q = q.map(x => -x);
+    const ang = 2 * Math.acos(Math.min(1, q[3]));
+    if (ang > GIRO_MAX) { const f = Math.sin(GIRO_MAX / 2) / Math.sin(ang / 2); q = [q[0] * f, q[1] * f, q[2] * f, Math.cos(GIRO_MAX / 2)]; }
+    return q;
+  }
+  /** Avanza el giro `de` hacia `a` ([x,y,z,w]) sin pasar de `tope` radianes. */
+  function giroHacia(de, a, tope) {
+    let c = de[0] * a[0] + de[1] * a[1] + de[2] * a[2] + de[3] * a[3];
+    const b = c < 0 ? a.map(x => -x) : a; c = Math.min(1, Math.abs(c));
+    const ang = 2 * Math.acos(c);
+    if (ang <= tope || ang < 1e-5) return b.slice();
+    const t = tope / ang, h = ang / 2, k = Math.sin(h), p = Math.sin((1 - t) * h) / k, r = Math.sin(t * h) / k;
+    return de.map((x, i) => x * p + b[i] * r);
+  }
+  const api = { giroHacia, apartarBrazo, clipLimpio, PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.LogicasALV = api;
 })(typeof self !== "undefined" ? self : this);

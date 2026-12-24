@@ -268,6 +268,47 @@
     } catch (_) { return null; }
   }
 
+  // Medidas de la minifigura sobre sus huesos (metros, lado izquierdo; el derecho es el mismo punto con el signo contrario).
+  const MANO = [["Hand", -0.0071, 0.0491, -0.0287], ["Hand", -0.0295, 0.005, 0.0035], ["Hand", -0.0319, 0.0145, -0.0387], ["Hand", -0.0002, 0.0325, 0.0102],
+    ["Hand", -0.0371, 0.0399, -0.0076], ["Hand", 0.0036, 0.0153, -0.0325], ["Hand", -0.0006, -0.0065, -0.0088], ["Hand", -0.0333, 0.0414, -0.0337],
+    ["Hand", -0.0119, 0.0479, -0.0051], ["ForeArm", -0.0138, 0.0018, -0.0136], ["ForeArm", 0.0148, -0.0083, 0.0129], ["ForeArm", 0.0202, 0.0097, -0.0056],
+    ["ForeArm", 0.0032, 0.0157, -0.0213], ["ForeArm", -0.0061, 0.0015, 0.0187], ["ForeArm", -0.0048, -0.0144, 0.0168], ["ForeArm", -0.0064, 0.0205, -0.0196], ["ForeArm", -0.0159, 0.0129, -0.0103]];
+  const APARTA = 5, QUIETO = [0, 0, 0, 1];
+  /** Aparta los brazos que se meten en el torso o la cabeza (L.apartarBrazo). null en los gigantes y en esqueletos distintos. */
+  function brazosFuera(obj, familia) {
+    if (familia === "bigfig") return null;
+    const h = {};
+    for (const n of ["SpineBase", "Head", "LeftShoulder", "RightShoulder", "LeftArm", "RightArm", "LeftForeArm", "RightForeArm", "LeftHand", "RightHand"]) if (!(h[n] = obj.getObjectByName(n))) return null;
+    const v = new T.Vector3(), en = (b, x, y, z) => v.set(x, y, z).applyMatrix4(b.matrixWorld).toArray();
+    const g = new T.Quaternion(), pq = new T.Quaternion(), pi = new T.Quaternion();
+    const lados = [["Left", 1], ["Right", -1]].map(([n, k]) => ({ n, k, hueso: h[n + "Arm"], libre: new T.Quaternion(), puesto: null, giro: null, memoria: {} }));
+    return {
+      /** Antes de que el mezclador escriba: él no vuelve a poner un giro que no cambió, y la corrección se sumaría cada cuadro. */
+      soltar() { for (const l of lados) { if (l.puesto && l.hueso.quaternion.equals(l.puesto)) l.hueso.quaternion.copy(l.libre); l.puesto = null; } },
+      /** `dt` 0: de golpe (primera pose, fotos). Si no, el brazo se aparta a lo más a APARTA rad/s, más lo que él mismo se movió:
+       *  sin tics en un reposo y a tiempo en un golpe. */
+      apartar(dt) {
+        obj.updateMatrixWorld(true);
+        const I = h.LeftShoulder, D = h.RightShoulder, B = h.SpineBase, x = 0.0387, y = 0.0186, z = 0.0377;
+        const torso = [en(I, x, -y, -z), en(D, -x, y, z), en(I, x, -y, z), en(D, -x, y, -z), en(B, 0.0719, 0, 0.0378), en(B, -0.0719, 0, 0.0378), en(B, 0.0719, 0, -0.0378), en(B, -0.0719, 0, -0.0378)];
+        const s = Math.hypot(torso[4][0] - torso[5][0], torso[4][1] - torso[5][1], torso[4][2] - torso[5][2]) / 0.1438;
+        if (!(s > 1e-6)) return;
+        const base = en(h.Head, 0, 0, 0), alto = en(h.Head, 0, 1, 0), l = Math.hypot(alto[0] - base[0], alto[1] - base[1], alto[2] - base[2]) || 1;
+        const cabeza = { base, eje: [0, 1, 2].map(k => (alto[k] - base[k]) / l) };
+        for (const b of lados) {
+          const q = L.apartarBrazo(MANO.map(m => en(h[b.n + m[0]], m[1] * b.k, m[2] * b.k, m[3] * b.k)), en(b.hueso, 0, 0, 0), torso, cabeza, b.k, s, b.memoria);
+          b.hueso.parent.getWorldQuaternion(pq); pi.copy(pq).invert();
+          const meta = pi.multiply(g.fromArray(q || QUIETO)).multiply(pq).toArray(); // el giro, visto desde el hombro
+          b.giro = b.giro && dt > 0 ? L.giroHacia(b.giro, meta, APARTA * dt + 0.6 * b.libre.angleTo(b.hueso.quaternion)) : meta;
+          b.libre.copy(b.hueso.quaternion);
+          if (Math.abs(b.giro[3]) > 0.999999) continue;
+          b.hueso.quaternion.premultiply(g.fromArray(b.giro));
+          b.puesto = b.hueso.quaternion.clone(); b.hueso.updateMatrixWorld(true);
+        }
+      },
+    };
+  }
+
   async function crear(plano) {
     const g = await bajar(plano.glb, plano.carga);
     const obj = T.SkeletonUtils.clone(g.scene);
@@ -276,6 +317,9 @@
     obj.userData.plano = plano;
     const materialesPropios = await ponerPiezas(obj, plano);
     const mixer = new T.AnimationMixer(obj);
+    // Todos los que mueven a la figura (este motor, los minijuegos, la escena) pasan por mixer.update.
+    const brazos = brazosFuera(obj, plano.familia), avanzar = mixer.update.bind(mixer);
+    if (brazos) mixer.update = dt => { brazos.soltar(); const r = avanzar(dt); brazos.apartar(dt); return r; };
     const porNombre = new Map(g.animations.map(c => [c.name, c]));
     const acciones = new Map();
     const accion = nombre => {

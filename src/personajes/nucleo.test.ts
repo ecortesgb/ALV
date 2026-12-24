@@ -168,6 +168,62 @@ describe("lógicas del motor (tools/personajes/logicas.js)", () => {
     expect(R(false, 0, false)).toBe(true);    // sin peso: desde el principio
     expect(R(true, 1, false)).toBe(true);     // la misma que suena (lógica de bucle): como siempre
   });
+  describe("brazos que se meten en el cuerpo", () => {
+    type P = [number, number, number];
+    const { apartarBrazo: A, giroHacia: G } = ctx.LogicasALV as {
+      apartarBrazo(puntos: P[], hombro: P, torso: P[], cabeza: { base: P; eje: P } | null, lado: number, s: number, memoria?: { salida?: number[] | null }): number[] | null;
+      giroHacia(de: number[], a: number[], tope: number): number[];
+    };
+    // Torso de 14 cm de ancho abajo, 8 arriba y 7.5 de fondo, viendo a +z; el brazo izquierdo sale de +x.
+    const torso: P[] = [[0.045, 0.1, 0.037], [-0.045, 0.1, 0.037], [0.045, 0.1, -0.037], [-0.045, 0.1, -0.037], [0.072, 0, 0.037], [-0.072, 0, 0.037], [0.072, 0, -0.037], [-0.072, 0, -0.037]];
+    const hombro: P = [0.065, 0.085, 0], cabeza = { base: [0, 0.12, 0] as P, eje: [0, 1, 0] as P };
+    const girado = (q: number[], p: P): P => {
+      const [x, y, z, w] = q as [number, number, number, number], a = p[0] - hombro[0], b = p[1] - hombro[1], c = p[2] - hombro[2];
+      const tx = 2 * (y * c - z * b), ty = 2 * (z * a - x * c), tz = 2 * (x * b - y * a);
+      return [a + w * tx + y * tz - z * ty + hombro[0], b + w * ty + z * tx - x * tz + hombro[1], c + w * tz + x * ty - y * tx + hombro[2]];
+    };
+    const angulo = (q: number[]) => 2 * Math.acos(Math.min(1, Math.abs(q[3]!)));
+    it("la mano metida en el pecho sale por enfrente y el largo del brazo no cambia", () => {
+      const mano: P = [0.02, 0.04, 0.022], q = A([mano], hombro, torso, cabeza, 1, 1)!, m = girado(q, mano);
+      expect(m[2]).toBeGreaterThan(0.037 - 0.0045);
+      expect(Math.hypot(m[0] - hombro[0], m[1] - hombro[1], m[2] - hombro[2])).toBeCloseTo(Math.hypot(0.045, 0.045, 0.022), 6);
+    });
+    it("la que entró por la espalda sale por la espalda", () => {
+      const mano: P = [0.02, 0.04, -0.022];
+      expect(girado(A([mano], hombro, torso, cabeza, 1, 1)!, mano)[2]).toBeLessThan(-0.037 + 0.0045);
+    });
+    it("la que se mete en la cabeza sale de la cabeza", () => {
+      const mano: P = [0.035, 0.16, 0.02], m = girado(A([mano], hombro, torso, cabeza, 1, 1)!, mano);
+      expect(Math.hypot(m[0], m[2])).toBeGreaterThan(0.053 - 0.0045);
+    });
+    it("no toca la que está afuera ni la que apenas roza", () => {
+      expect(A([[0.02, 0.04, 0.09]], hombro, torso, cabeza, 1, 1)).toBeNull();
+      expect(A([[0.02, 0.04, 0.035]], hombro, torso, cabeza, 1, 1)).toBeNull();
+    });
+    it("nunca gira el brazo más del tope, por hundida que esté la mano", () => {
+      for (const z of [-0.03, -0.01, 0, 0.01, 0.03]) for (const x of [-0.05, 0, 0.05]) {
+        const q = A([[x, 0.03, z]], hombro, torso, cabeza, 1, 1); if (q) expect(angulo(q)).toBeLessThanOrEqual(0.9 + 1e-6);
+      }
+    });
+    it("a media profundidad sigue saliendo por donde venía", () => {
+      const adelante = {}, atras = {};
+      A([[0.02, 0.04, 0.02]], hombro, torso, cabeza, 1, 1, adelante); A([[0.02, 0.04, -0.02]], hombro, torso, cabeza, 1, 1, atras);
+      const medio: P = [0.02, 0.04, 0];
+      expect(girado(A([medio], hombro, torso, cabeza, 1, 1, adelante)!, medio)[2]).toBeGreaterThan(0);
+      expect(girado(A([medio], hombro, torso, cabeza, 1, 1, atras)!, medio)[2]).toBeLessThan(0);
+    });
+    it("el giro avanza sin pasar del tope y llega exacto cuando le alcanza", () => {
+      const meta = [0, Math.sin(0.4), 0, Math.cos(0.4)];
+      expect(angulo(G([0, 0, 0, 1], meta, 0.1))).toBeCloseTo(0.1, 6);
+      expect(G([0, 0, 0, 1], meta, 2)).toEqual(meta);
+      expect(angulo(G([0, 0, 0, 1], meta.map(x => -x), 0.1))).toBeCloseTo(0.1, 6); // el mismo giro con el signo contrario
+    });
+    it("el motor la aplica en cada cuadro, después del mezclador, y la copia publicada es igual", () => {
+      const m = readFileSync("tools/personajes/motor-personajes.js", "utf8");
+      expect(m).toMatch(/brazos\.soltar\(\); const r = avanzar\(dt\); brazos\.apartar\(dt\); return r;/);
+      for (const f of ["logicas.js", "motor-personajes.js"]) expect(readFileSync("public/personajes/" + f, "utf8"), f).toBe(readFileSync("tools/personajes/" + f, "utf8"));
+    });
+  });
   it("el festejo que atraviesa la cabeza se cambia por el limpio, salvo en gigantes o si la figura no lo trae", () => {
     const C = (ctx.LogicasALV as { clipLimpio(c: string | undefined, f: string, t: (n: string) => boolean): string | undefined }).clipLimpio;
     expect(C("CELEBRATION3", "minifig", n => n === "CHEER")).toBe("CHEER");
@@ -430,7 +486,7 @@ describe("motor: repetición, reentrada y retorno automático", () => {
         return this;
       }
     }
-    const obj = { name: "", userData: {}, scale: { setScalar() {} }, position: { y: 0 }, traverse() {}, updateMatrixWorld() {} };
+    const obj = { name: "", userData: {}, scale: { setScalar() {} }, position: { y: 0 }, traverse() {}, updateMatrixWorld() {}, getObjectByName() {} };
     const ctx: Record<string, unknown> = { THREE: {
       GLTFLoader: class {}, SkeletonUtils: { clone: () => obj }, AnimationMixer: Mixer, Vector3: class {}, LoopRepeat: 2, LoopOnce: 1,
       Box3: class { min = { y: 0 }; max = { x: 1 }; setFromObject() { return this; } },
