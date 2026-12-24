@@ -5,7 +5,7 @@
 // configurador. Modo libre (sala de pruebas de los personajes) va aparte, en el botón chico de abajo.
 // Las ilustraciones de Elías van tal cual (628×936, marco y título dibujados; no se les pone texto encima).
 // Sin código de sala (#/modos): entra al lobby como antes hacía «En línea».
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
@@ -20,7 +20,7 @@ import { BotonAtras, BotonMando } from "../azotea/Mando";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./modos.css";
-import { FiestaEnVivo } from "../fiesta-vivo/FiestaEnVivo";
+const FiestaEnVivo = lazy(() => import("../fiesta-vivo/FiestaEnVivo").then(m => ({ default: m.FiestaEnVivo })));
 
 const BASE = import.meta.env.BASE_URL;
 const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -106,7 +106,9 @@ function ElegirModo({ codigo }: { codigo: string }) {
     if (MENOS_MOV) seguir(); else espera.current = setTimeout(seguir, 420);
   };
   const previo = modoElegido();
-  if (fiestaVivo) return <FiestaEnVivo codigo={codigo} alSalir={() => setFiestaVivo(false)} />;
+  if (fiestaVivo) return <Suspense fallback={<Marco clase="az mj a-centro" fondo={<FondoPartida escena="fiesta" />}>
+    <p role="status">Preparando Fiesta en Vivo…</p>
+  </Marco>}><FiestaEnVivo codigo={codigo} alSalir={() => setFiestaVivo(false)} /></Suspense>;
   return (
     <Marco clase="az mj" fondo={<FondoPartida escena={viendo.pared} paso={elegido ? 1 : 0} />}>
       <div className={"mj-caja" + (elegido ? " eligiendo" : "")}>
@@ -115,7 +117,8 @@ function ElegirModo({ codigo }: { codigo: string }) {
           <h1 className="mj-titulo">Elige cómo jugar</h1>
           <BotonMando b="t" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)} aria-label="Modo libre: prueba a los personajes, sin puntos">Modo libre</BotonMando>
         </header>
-        <div style={{display:"flex",justifyContent:"center",padding:"4px 12px"}}><BotonMando b="c" className="mj-libre" onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando></div>
+        <div className="mj-fiesta-vivo"><BotonMando b="c" className="mj-libre" disabled={!!elegido}
+          onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando></div>
         <div className="mj-pista" role="list" data-mando>
           {MODOS.map((m, i) => (
             <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>

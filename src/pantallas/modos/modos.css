@@ -35,3 +35,6 @@
 @media (max-width: 700px) and (max-height: 700px) { .D:not(.wide) .mj-lema { display: none; } }
 @media (max-height: 480px) { .D .mj-top { padding-top: 8px; } .D .mj-titulo { font-size: 25px; padding-block: 7px; } .D .mj-pista { padding-block: 8px 12px; row-gap: 9px; } .D .mj-lema { font-size: 12.5px; padding: 3px 8px; } }
 @media (prefers-reduced-motion: reduce) { .D .mj-hueco { animation: none; } .D .mj-carta { transition: none; } }
+.D .mj-fiesta-vivo { display: flex; justify-content: center; padding: 4px 12px; min-width: 0; }
+.D .mj-fiesta-vivo .mn-b { min-height: 44px; max-width: 100%; }
+.D .mj-fiesta-vivo .mn-b > b { white-space: normal; font-size: clamp(12px, 2vw, 18px); }

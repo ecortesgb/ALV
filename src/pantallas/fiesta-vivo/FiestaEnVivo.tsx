@@ -1,53 +1,145 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { COPA_NAVIDENA, RETOS_FIESTA, retoFiesta, type RetoFiesta } from "../../content/fiestaVivo";
-import { avanzarReloj, crearFiesta, iniciarFiesta, pausarFiesta, rankingFiesta, registrarRonda, segundosFiesta, sortearFiesta, terminarRonda, type Fiesta } from "../../engine/fiestaVivo";
+import { RETOS_FIESTA } from "../../content/fiestaVivo";
+import { sacarFrase } from "../../content/narrador";
+import { avanzarReloj, crearFiesta, pausarFiesta, rankingFiesta, segundosFiesta } from "../../engine/fiestaVivo";
 import { leerNarrador } from "../../app/narrador";
 import { decirVoz } from "../../app/vozNarrador";
-import { Marco, Elenco } from "../comun";
+import { sonar } from "../../app/sonido";
+import { enTemporadaNavidad } from "../../app/temporada";
+import { FondoPartida } from "../../foro/FondoPartida";
+import { Marco } from "../comun";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
-import { Ico } from "../../ds/Ico";
+import { Configurar } from "./Configurar";
+import { Partida } from "./Partida";
+import { PantallaTV } from "./PantallaTV";
+import { DialogoFiesta } from "./DialogoFiesta";
+import { claveFiesta, nuevaFiesta, premiosFiesta, recuperarFiesta, type EstadoFiesta } from "./persistencia";
 import "./fiesta-vivo.css";
-const GRUPOS = { vasos:"Vasos y globos", pelotas:"Pelotas", premios:"Premios", reaccion:"Reacción y equipos" };
-const COLORES=["#ef4855","#4ddba5","#4ca9f7","#ffd33d","#b997fd","#ff9952","#4bd7dd","#f497d0"];
-const narrar=(t:string)=>{if(leerNarrador()!=="apagado") decirVoz(t);};
-function Demo({reto}:{reto:RetoFiesta}){
- return <div className={"fv-demo "+reto.demo} aria-hidden="true"><div className="fv-mesa"/>
- {reto.demo==="rollo"?<><div className="fv-zonas"><i>1</i><i>2</i><i>3</i></div><span className="fv-rollo"/></>:reto.demo==="regalo"?<div className="fv-regalos">{[0,1,2].map(i=><i key={i} style={{background:COLORES[i]}}><Ico id="estrella"/></i>)}</div>:<><div className="fv-vasos">{Array.from({length:reto.demo==="torre"?6:reto.demo==="reaccion"?1:4},(_,i)=><i key={i} style={{background:i%2?"#0ead87":"#e43951"}}/>)}</div>{reto.demo==="pelota"&&<span className="fv-pelota"/>}{reto.demo==="globo"&&<span className="fv-globo"/>}{reto.demo==="reaccion"&&<span className="fv-manos"><Ico id="mano"/><Ico id="mano"/></span>}</>}
- </div>;
+
+function cargar(codigo: string) {
+  try { return recuperarFiesta(sessionStorage.getItem(claveFiesta(codigo))); }
+  catch { return nuevaFiesta(); }
 }
-function Marcador({f}:{f:Fiesta}){const lista=rankingFiesta(f);return <ol className="fv-marcador">{lista.map((j,i)=><li key={j.id}><span className="fv-pos" style={{background:COLORES[Number(j.id)-1]}}>{i>0&&f.puntos[j.id]===f.puntos[lista[i-1]!.id]?"–":i+1}</span><b>{j.nombre}</b><strong>{f.puntos[j.id]} pts</strong></li>)}</ol>;}
-function Pantalla({f,ahora,tv=false,sorpresa=""}:{f:Fiesta;ahora:number;tv?:boolean;sorpresa?:string}){
- const r=retoFiesta(f.retos[f.ronda]!)!, lista=rankingFiesta(f), campeones=lista.filter(j=>f.puntos[j.id]===f.puntos[lista[0]!.id]);
- return <div className="fv-pantalla"><div className="fv-don"><Ico id="megafono" color/> Don ALVur · {f.fase==="final"?"¡Gracias por jugar!":f.fase==="resultado"?"¡Tiempo! ¿Quién ganó?":f.fase==="cuenta"?"¡En sus marcas!":f.fase==="jugar"?"¡A jugar!":f.fase==="pausa"?"Pausa":"¡Siguiente reto!"}</div>
- {f.fase==="final"?<div className="fv-finale"><Ico id="medalla" color/><h1>{campeones.map(j=>j.nombre).join(" y ")}</h1><p>{campeones.length===1?"Campeón de Fiesta en Vivo":"¡Empate en el primer lugar!"}</p><p>Elijan premios en orden del marcador.</p></div>:<>
- <p className="fv-ronda">Reto {f.ronda+1} de {f.retos.length} · {GRUPOS[r.categoria]}</p><h1>{r.nombre}</h1><Demo reto={r}/>
- {["cuenta","jugar","pausa"].includes(f.fase)?<div className={"fv-reloj"+(segundosFiesta(f,ahora)<=10?" urgente":"")}>{segundosFiesta(f,ahora)}<small>{f.fase==="cuenta"?"PREPÁRENSE":f.fase==="pausa"?"EN PAUSA":"SEGUNDOS"}</small></div>:f.fase==="resultado"?<h2>¡Ronda terminada!</h2>:<><h3>Materiales</h3><p>{r.materiales.join(" · ")}</p><h3>Cómo jugar</h3><ol>{r.pasos.map(p=><li key={p}>{p}</li>)}</ol></>}
- <p className="fv-gana"><Ico id="medalla" color/> {r.gana}</p><p className="fv-seguridad"><Ico id="escudo" color/> {r.seguridad}</p></>}
- {tv&&<Marcador f={f}/>}{tv&&sorpresa&&<p className="fv-sorpresa" role="status">Premio: {sorpresa}</p>}</div>;
-}
-export function FiestaEnVivo({codigo,alSalir}:{codigo:string;alSalir:()=>void}){
- const [nombres,setNombres]=useState(["",""]),[retos,setRetos]=useState<string[]>([...COPA_NAVIDENA]),[categoria,setCategoria]=useState("todos");
- const [f,setF]=useState<Fiesta|null>(null),[ahora,setAhora]=useState(Date.now),[podio,setPodio]=useState<string[]>([]),[orden,setOrden]=useState<string[]>([]);
- const [error,setError]=useState(""),[premios,setPremios]=useState("Dulces\nRegalo sorpresa\nVale por elegir el próximo juego"),[sorpresa,setSorpresa]=useState(""),[usados,setUsados]=useState<number[]>([]);
- const [visor,setVisor]=useState<HTMLElement|null>(null);const ventana=useRef<Window|null>(null),anterior=useRef("");
- useEffect(()=>{const t=setInterval(()=>{const n=Date.now();setAhora(n);setF(v=>v?avanzarReloj(v,n):v);if(ventana.current?.closed){ventana.current=null;setVisor(null);}},150);return()=>clearInterval(t);},[]);
- useEffect(()=>()=>ventana.current?.close(),[]);
- useEffect(()=>{if(!f)return;const clave=f.ronda+":"+f.fase;if(clave===anterior.current)return;anterior.current=clave;const frases={preparar:"Siguiente reto: "+retoFiesta(f.retos[f.ronda]!)!.nombre,cuenta:"En sus marcas, listos...",jugar:"¡A jugar!",pausa:"Pausa",resultado:"¡Tiempo! Registren los ganadores.",final:"¡Felicidades! Terminó la copa."};narrar(frases[f.fase]);},[f]);
- const comenzar=()=>{try{setF(crearFiesta(nombres,retos,RETOS_FIESTA));setOrden([]);setPodio([]);setUsados([]);setSorpresa("");setError("");anterior.current="";}catch(e){setError((e as Error).message);}};
- const salir=()=>{if(!f||f.fase==="final"||window.confirm("¿Salir? Se perderá esta partida."))alSalir();};
- const abrirTV=()=>{if(ventana.current&&!ventana.current.closed){ventana.current.focus();return;}const w=window.open("","alv-fiesta-tv-"+codigo,"popup,width=1280,height=800");if(!w){setError("Permite las ventanas emergentes para abrir la TV.");return;}ventana.current=w;const d=w.document;d.title="ALV Fiesta en Vivo · Pantalla";d.body.replaceChildren();d.body.style.margin="0";const base=d.createElement("base");base.href=document.baseURI;d.head.replaceChildren(base);document.head.querySelectorAll("style, link[rel=stylesheet]").forEach(el=>d.head.append(el.cloneNode(true)));const root=d.createElement("main");root.className="D fv-tv";d.body.append(root);setVisor(root);setError("");};
- const registrar=()=>{if(!f)return;setF(registrarRonda(f,podio));setPodio([]);setOrden([]);};
- const girar=()=>{const lista=premios.split("\n").map(p=>p.trim()).filter(Boolean),op=lista.map((_,i)=>i).filter(i=>!usados.includes(i));if(!op.length){setSorpresa("Ya se repartieron todos los premios.");return;}const i=op[Math.floor(Math.random()*op.length)]!;setUsados(u=>[...u,i]);setSorpresa(lista[i]!);};
- return <Marco clase="az fv" fondo={<div className="fv-fondo"/>}><div className="fv-wrap" data-mando>
- <header className="fv-top"><BotonAtras onClick={salir}>Modos</BotonAtras><div><span className="fv-kicker"><Ico id="confeti" color/> ALV FÍSICO</span><h1>Fiesta en Vivo</h1></div><button className="fv-sec" onClick={()=>{if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});else void document.documentElement.requestFullscreen?.().catch(()=>setError("Pantalla completa no disponible."));}}>Pantalla completa</button></header>
- {!f?<div className="fv-config"><section className="fv-panel"><h2>Jugadores o equipos</h2><p>De 2 a 8 participantes. No necesitan celular ni cuenta propia.</p><div className="fv-nombres">{nombres.map((nombre,i)=><label key={i}><span style={{background:COLORES[i]}}>{i+1}</span><input maxLength={24} value={nombre} placeholder={"Jugador "+(i+1)} onChange={e=>setNombres(n=>n.map((v,j)=>j===i?e.target.value:v))} aria-label={"Nombre "+(i+1)}/>{nombres.length>2&&<button onClick={()=>setNombres(n=>n.filter((_,j)=>j!==i))} aria-label={"Quitar "+(i+1)}>×</button>}</label>)}</div><button disabled={nombres.length>=8} onClick={()=>setNombres(n=>[...n,""])}>+ Agregar participante</button><h3>Premios opcionales</h3><textarea aria-label="Premios, uno por línea" value={premios} onChange={e=>setPremios(e.target.value)} rows={4} maxLength={1500}/><p>Marcador local: 3, 2 y 1 puntos por reto. Sin XP ni apuestas.</p></section>
- <section className="fv-panel"><div className="fv-panel-head"><h2>Elige tus retos <small>{retos.length}/20</small></h2><button onClick={()=>setRetos([...COPA_NAVIDENA])}>Copa navideña</button><button onClick={()=>setRetos(RETOS_FIESTA.map(r=>r.id))}>Todos</button><button onClick={()=>setRetos([])}>Limpiar</button></div><div className="fv-filtros">{[["todos","Todos"],...Object.entries(GRUPOS)].map(([id,label])=><button key={id} aria-pressed={categoria===id} onClick={()=>setCategoria(id!)}>{label}</button>)}</div><div className="fv-grid">{RETOS_FIESTA.filter(r=>categoria==="todos"||r.categoria===categoria).map(r=><label key={r.id} className={"fv-card"+(retos.includes(r.id)?" elegido":"")}><Demo reto={r}/><strong>{r.nombre}</strong><small>{r.segundos} s · {GRUPOS[r.categoria]}</small><span>{r.materiales.join(" · ")}</span><input type="checkbox" checked={retos.includes(r.id)} onChange={()=>setRetos(s=>s.includes(r.id)?s.filter(id=>id!==r.id):[...s,r.id])} aria-label={"Seleccionar "+r.nombre}/></label>)}</div><h3>Materiales a preparar</h3><p>{[...new Set(retos.flatMap(id=>retoFiesta(id)?.materiales??[]))].join(" · ")||"Selecciona tus retos."}</p><BotonMando b="x" grande disabled={!retos.length} onClick={comenzar}>¡Comenzar copa!</BotonMando></section></div>:
- <div className="fv-partida"><section className="fv-panel"><Pantalla f={f} ahora={ahora}/><div className="fv-acciones">
- {f.fase==="preparar"&&<><button onClick={()=>setOrden(sortearFiesta(f.jugadores).map(j=>j.nombre))}>Sortear enfrentamientos</button><BotonMando b="x" grande onClick={()=>setF(v=>v&&iniciarFiesta(v,Date.now()))}>Iniciar reto</BotonMando></>}
- {(f.fase==="jugar"||f.fase==="pausa")&&<><BotonMando b="x" onClick={()=>setF(v=>v&&pausarFiesta(v,Date.now()))}>{f.fase==="pausa"?"Continuar":"Pausar"}</BotonMando><button onClick={()=>setF(v=>v&&terminarRonda(v))}>Terminar ronda</button></>}
- {f.fase==="resultado"&&<div className="fv-resultados"><h3>Selecciona primer, segundo y tercer lugar</h3><p>En orden; toca un nombre otra vez para retirarlo. Si fue empate, repitan o registren sin puntos.</p><div>{f.jugadores.map(j=><button key={j.id} aria-pressed={podio.includes(j.id)} disabled={podio.length>=3&&!podio.includes(j.id)} onClick={()=>setPodio(p=>p.includes(j.id)?p.filter(id=>id!==j.id):[...p,j.id])}>{podio.includes(j.id)?(podio.indexOf(j.id)+1)+"º · ":""}{j.nombre}</button>)}</div><BotonMando b="x" grande onClick={registrar}>{podio.length?"Guardar resultado":"Continuar sin puntos"}</BotonMando></div>}
- {f.fase==="final"&&<BotonMando b="x" grande onClick={()=>{ventana.current?.close();ventana.current=null;setVisor(null);setF(null);}}>Otra copa</BotonMando>}</div>{orden.length>0&&f.fase!=="final"&&<div className="fv-resultados"><h3>Enfrentamientos sorteados</h3>{orden.filter((_,i)=>i%2===0).map((j,i)=><p key={j}>{j}{orden[i*2+1]?" vs. "+orden[i*2+1]:" — pasa en espera"}</p>)}</div>}</section>
- <aside className="fv-panel"><div className="fv-panel-head"><h2>Marcador</h2><button onClick={abrirTV}>Abrir TV</button></div><Marcador f={f}/>{f.fase==="final"&&<Elenco gente={rankingFiesta(f).slice(0,3).map(j=>({id:"fiesta-"+j.id}))} momentos={rankingFiesta(f).slice(0,3).filter(j=>f.puntos[j.id]===f.puntos[rankingFiesta(f)[0]!.id]).map(j=>({id:"fiesta-"+j.id,cual:"victoria",n:1}))} alto={180}/>}<h3>Sorteo de premios</h3><p>Elige una sorpresa sin repetirla.</p><button className="fv-premio" onClick={girar}><Ico id="estrella" color/> Sortear premio</button>{sorpresa&&<p className="fv-sorpresa" role="status">{sorpresa}</p>}<h3>Rondas</h3><ol className="fv-lista">{f.retos.map((id,i)=><li key={id}>{retoFiesta(id)?.nombre}<span>{i<f.resultados.length?"Hecho":i===f.ronda?"Ahora":""}</span></li>)}</ol></aside></div>}
- {error&&<p className="fv-error" role="alert">{error}</p>}</div>{visor&&f&&createPortal(<Pantalla f={f} ahora={ahora} tv sorpresa={sorpresa}/>,visor)}</Marco>;
+
+export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () => void }) {
+  const [estado, setEstado] = useState(() => cargar(codigo));
+  const { f, premios, usados, sorpresa, orden, fraseFinal } = estado;
+  const [ahora, setAhora] = useState(Date.now);
+  const [error, setError] = useState("");
+  const [confirmarSalida, setConfirmarSalida] = useState(false);
+  const [visor, setVisor] = useState<HTMLElement | null>(null);
+  const ventana = useRef<Window | null>(null);
+  const anterior = useRef(f ? f.ronda + ":" + f.fase : "");
+  const ultimoTic = useRef("");
+  const cambiar = (c: Partial<EstadoFiesta>) => setEstado(e => ({ ...e, ...c }));
+
+  useEffect(() => {
+    try { sessionStorage.setItem(claveFiesta(codigo), JSON.stringify(estado)); }
+    catch { /* El navegador puede bloquear el almacenamiento. */ }
+  }, [estado, codigo]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      const n = Date.now();
+      setAhora(n);
+      setEstado(v => {
+        if (!v.f) return v;
+        const siguiente = avanzarReloj(v.f, n);
+        return siguiente === v.f ? v : { ...v, f: siguiente };
+      });
+      if (ventana.current?.closed) { ventana.current = null; setVisor(null); }
+    }, 150);
+    return () => clearInterval(t);
+  }, []);
+  useEffect(() => () => ventana.current?.close(), []);
+
+  useEffect(() => {
+    if (!f) return;
+    const clave = f.ronda + ":" + f.fase;
+    if (clave !== anterior.current) {
+      anterior.current = clave;
+      if (f.fase === "resultado") sonar("tiempo");
+      if (f.fase === "final") {
+        const tono = leerNarrador();
+        if (tono !== "apagado") {
+          const lista = rankingFiesta(f);
+          const empate = lista.length > 1 && f.puntos[lista[0]!.id] === f.puntos[lista[1]!.id];
+          const r = sacarFrase(empate ? "empate" : "copa", tono, { nombre: lista[0]!.nombre }, {}, Math.random, enTemporadaNavidad(), 7000);
+          if (r) { decirVoz(r.v); setEstado(e => ({ ...e, fraseFinal: r.texto })); }
+        }
+      }
+    }
+    if (f.fase === "cuenta" || f.fase === "jugar") {
+      const segundos = segundosFiesta(f, ahora), tic = clave + ":" + segundos;
+      if (segundos > 0 && segundos <= (f.fase === "cuenta" ? 3 : 5) && tic !== ultimoTic.current) {
+        ultimoTic.current = tic; sonar("tic");
+      }
+    }
+  }, [f, ahora]);
+
+  const comenzar = () => {
+    try {
+      const nueva = crearFiesta(estado.nombres, estado.retos, RETOS_FIESTA);
+      cambiar({ f: nueva, nombres: nueva.jugadores.map(j => j.nombre), retos: nueva.retos,
+        orden: [], podio: [], usados: [], sorpresa: "", fraseFinal: "" });
+      anterior.current = ""; ultimoTic.current = ""; setError("");
+    } catch (e) { setError((e as Error).message); }
+  };
+  const abrirTV = () => {
+    if (ventana.current && !ventana.current.closed) { ventana.current.focus(); return; }
+    const w = window.open("", "alv-fiesta-tv-" + codigo, "popup,width=1280,height=800");
+    if (!w) { setError("Permite las ventanas emergentes para abrir la TV."); return; }
+    ventana.current = w;
+    const d = w.document;
+    d.title = "ALV Fiesta en Vivo · Pantalla";
+    d.body.replaceChildren(); d.body.style.margin = "0";
+    const base = d.createElement("base"); base.href = document.baseURI; d.head.replaceChildren(base);
+    document.head.querySelectorAll("style, link[rel=stylesheet]").forEach(el => d.head.append(el.cloneNode(true)));
+    const root = d.createElement("main"); root.className = "D fv-tv"; d.body.append(root);
+    setVisor(root); setError("");
+  };
+  const girar = () => {
+    const lista = premiosFiesta(premios), op = lista.map((_,i) => i).filter(i => !usados.includes(i));
+    if (!op.length) { cambiar({ sorpresa: "Ya se repartieron todos los premios." }); return; }
+    const i = op[Math.floor(Math.random()*op.length)]!;
+    cambiar({ usados: [...usados, i], sorpresa: lista[i]! });
+  };
+  const otra = () => {
+    ventana.current?.close(); ventana.current = null; setVisor(null);
+    cambiar({ f: null, paso: 1, usados: [], sorpresa: "", podio: [], orden: [], fraseFinal: "" });
+    anterior.current = ""; ultimoTic.current = "";
+  };
+  const salir = () => {
+    if (f && f.fase !== "final") setConfirmarSalida(true);
+    else alSalir();
+  };
+  const guardarYSalir = () => {
+    // Anclar el tiempo antes de desmontar, sin depender de que se ejecute el efecto de guardado.
+    const pausada = f?.fase === "jugar" ? pausarFiesta(f, Date.now()) : f;
+    try { sessionStorage.setItem(claveFiesta(codigo), JSON.stringify({ ...estado, f: pausada })); }
+    catch { /* almacenamiento no disponible */ }
+    alSalir();
+  };
+
+  return <Marco clase="az fv" fondo={<FondoPartida escena={f?.fase === "final" ? "podio" : "fiesta"} paso={f?.ronda ?? estado.paso} oscuro />}>
+    <div className="fv-wrap" data-mando>
+      <header className="fv-top">
+        <BotonAtras onClick={salir}>Modos</BotonAtras>
+        <h1>Fiesta en Vivo</h1>
+        <button className="fv-sec" onClick={() => {
+          if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
+          else void document.documentElement.requestFullscreen?.().catch(() => setError("Pantalla completa no disponible."));
+        }}>Pantalla completa</button>
+      </header>
+      {f ? <Partida estado={{ ...estado, f }} ahora={ahora} cambiar={cambiar} abrirTV={abrirTV} girar={girar} otra={otra} />
+        : <Configurar estado={estado} cambiar={cambiar} comenzar={comenzar} />}
+      {error && <p className="fv-error" role="alert">{error} <button onClick={() => setError("")}>Cerrar</button></p>}
+      {confirmarSalida && <DialogoFiesta titulo="¿Volver a Modos?" cerrar={() => setConfirmarSalida(false)}>
+        <p>La copa se conservará en esta sala. Podrás continuar al regresar.</p>
+        <BotonMando b="x" onClick={guardarYSalir}>Salir</BotonMando>
+      </DialogoFiesta>}
+    </div>
+    {visor && f && createPortal(<PantallaTV f={f} ahora={ahora} sorpresa={sorpresa} orden={orden} fraseFinal={fraseFinal} />, visor)}
+  </Marco>;
 }
