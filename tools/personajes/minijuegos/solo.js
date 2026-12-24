@@ -3,7 +3,7 @@
 // tarjeta con tu lugar, la XP que dio el servidor y «Otra vez». Las reglas y el juicio son los mismos de siempre.
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
-import { renglon } from "./narrador.js";
+import { callarVoz, explicando, renglon, renglonRegla } from "./narrador.js";
 import { deTu, momentosDelFin } from "/src/content/narrador.ts";
 import "./solo.css";
 
@@ -25,7 +25,9 @@ export function crearSolo(o) {
   const salirVelo = el("button", "so-b", "Salir"); salirVelo.type = "button"; salirVelo.onclick = o.alSalir;
   velo.append(el("b", "", "Llegan tus rivales"), caras, nota, el("p", "so-gira", "Gira el celular para ver el juego más grande."), salirVelo);
   document.body.append(velo);
-  const regla = renglon("regla-" + o.juego); if (regla) nota.after(regla);
+  const regla = renglonRegla(o.juego); if (regla) nota.after(regla);
+  // Mientras explica se puede empezar sin esperarlo.
+  const yaSe = el("button", "so-b si"); yaSe.type = "button"; yaSe.innerHTML = EQUIS + "Ya me la sé"; yaSe.hidden = !explicando(); yaSe.onclick = callarVoz; salirVelo.before(yaSe);
 
   let fin = null, desde = 0, plazo = null;
   const volver = () => {
@@ -62,6 +64,7 @@ export function crearSolo(o) {
     /** Quién va llegando, mientras cargan. */
     carga(problema) {
       caras.replaceChildren(...[...o.jugadores.values()].filter(j => j.id !== YO).map(j => el("span", j.estado === "listo" ? "listo" : "", j.nombre)));
+      yaSe.hidden = !explicando() || !!problema;
       nota.textContent = problema || (o.jugadores.size ? "Preparando la partida…" : "Buscando personajes…");
     },
     fase(f, ranking) {
@@ -72,6 +75,7 @@ export function crearSolo(o) {
     },
     /** Botón del control o del teclado: con la tarjeta puesta, ✕ repite y ○ sale. Devuelve si lo usó. */
     boton(b) {
+      if (!fin && !velo.classList.contains("ido") && explicando() && (b === "a" || b === "start")) { callarVoz(); return true; }
       if (!fin) return false;
       if (performance.now() - desde > 500) { if (b === "a" || b === "start") volver(); else if (b === "b") o.alSalir(); }
       return true;

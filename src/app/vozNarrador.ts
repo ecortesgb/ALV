@@ -1,37 +1,35 @@
-// La voz de Don ALVur: la del propio navegador (gratis, sin llaves y capaz de decir los nombres). Apagada de fábrica, porque
-// las voces «en línea» de Edge y Chrome mandan el texto, con los nombres de los jugadores, a Microsoft o Google.
-// La mejor es la mexicana de Edge («Jorge»). Si el aparato no tiene voz en español, queda el globo.
+// La voz de Don ALVur: frases ya grabadas en public/audio/don-alvur (ver src/content/narradorVoz.ts). Encendida de fábrica:
+// son archivos de la app y no llevan nombres, así que nada de los jugadores sale del aparato. Sigue el volumen de efectos.
 import { useSyncExternalStore } from "react";
-import { duraVoz, elegirVoz } from "../content/narrador";
 import { preferencias } from "./preferencias";
 
 const CLAVE = "alv-narrador-voz";
 const oyentes = new Set<() => void>();
-const sintesis = () => (typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis : null);
 
-export function leerVozNarrador(): boolean { try { return localStorage.getItem(CLAVE) === "si"; } catch { return false; } }
+export function leerVozNarrador(): boolean { try { return localStorage.getItem(CLAVE) !== "no"; } catch { return true; } }
 export function guardarVozNarrador(si: boolean): void {
   try { localStorage.setItem(CLAVE, si ? "si" : "no"); } catch { /* sin almacenamiento */ }
   if (!si) callarVoz();
   oyentes.forEach(f => f());
 }
-const vozDelAparato = () => { const s = sintesis(); return s ? elegirVoz(s.getVoices()) : null; };
-// El navegador entrega sus voces un poco después de cargar.
-sintesis()?.addEventListener?.("voiceschanged", () => oyentes.forEach(f => f()));
-vozDelAparato();
-
 const suscribir = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
-export const useVozNarrador = () => useSyncExternalStore(suscribir, leerVozNarrador, () => false);
-/** Nombre de la voz que se usaría aquí, o "" si no hay ninguna en español. */
-export const useNombreVoz = () => useSyncExternalStore(suscribir, () => vozDelAparato()?.name ?? "", () => "");
+export const useVozNarrador = () => useSyncExternalStore(suscribir, leerVozNarrador, () => true);
+/** ¿Se va a oír? Si no, conviene sacar frases de texto, que son más y llevan nombres. */
+export const suenaVozNarrador = () => { const p = preferencias(); return leerVozNarrador() && p.efectos && p.volumenEfectos > 0; };
 
-export function callarVoz(): void { sintesis()?.cancel(); }
-/** Lo dice, si está encendida y cabe en `ms`. */
-export function decirVoz(texto: string, ms = Infinity): void {
-  const s = sintesis(), pref = preferencias();
-  if (!s || !leerVozNarrador() || !pref.efectos || pref.volumenEfectos <= 0 || duraVoz(texto) > ms) return;
-  const voz = vozDelAparato(); if (!voz) return;
-  const u = new SpeechSynthesisUtterance(texto.replace(/[«»]/g, ""));
-  u.voice = voz; u.lang = voz.lang; u.rate = voz.localService ? 1.15 : 1.3; u.pitch = 0.92; u.volume = Math.min(1, pref.volumenEfectos / 80);
-  s.cancel(); s.speak(u);
+/** Las páginas de los minijuegos viven más adentro que la app: la raíz se saca de su ruta. */
+export function rutaVoz(v: string, pagina = location.pathname, base: string = import.meta.env.BASE_URL): string {
+  const i = pagina.indexOf("/tools/personajes/");
+  return `${i >= 0 ? pagina.slice(0, i + 1) : base}audio/don-alvur/${v}.mp3`;
+}
+// Un solo elemento: al empezar otra frase se corta la anterior, y en iPhone queda desbloqueado para las siguientes.
+let el: HTMLAudioElement | null = null, diciendo = "", tope = 0;
+export function callarVoz(): void { el?.pause(); }
+/** ¿Está explicando el juego? Mientras, la partida espera. Con tope: si el audio no baja, no se queda esperando. */
+export const explicando = () => !!el && !el.paused && !el.ended && diciendo.startsWith("explica-") && Date.now() < tope;
+export function decirVoz(v: string | undefined, segundos = 8): void {
+  if (!v || !suenaVozNarrador() || typeof Audio === "undefined") return;
+  el ??= new Audio(); diciendo = v; tope = Date.now() + segundos * 1000 + 2500;
+  el.src = rutaVoz(v); el.volume = Math.min(1, preferencias().volumenEfectos / 80);
+  void el.play().catch(() => { /* el navegador no deja sonar sin un toque: queda el globo */ });
 }

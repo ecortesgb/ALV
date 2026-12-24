@@ -1,6 +1,6 @@
 # ALV — Amigos Legendarios Verdaderos
 ## Documento Maestro del Producto
-**Versión:** 1.77  
+**Versión:** 1.78  
 **Última actualización:** 24 de diciembre de 2026  
 **Estado:** Documento vivo de producto; decisiones y propuestas identificadas por separado.
 
@@ -70,7 +70,9 @@ El tono admite picardía y humor absurdo, sin convertir la experiencia en una pl
 
 **PROPUESTA (v1.77, construida en local, por revisar):** habla en una esquina con un globo corto, nunca mientras se juega. Solo comenta hechos del marcador; nunca el cuerpo de nadie ni invita a tomar. En Configuración se elige Familiar (de fábrica), Pícaro o Apagado, por aparato.
 
-**PENDIENTE:** la revisión de sus frases, su voz y si aparece fuera de los minijuegos. Su humor sigue los límites de 1.3: albur con respeto, sin humillar a nadie.
+**DECISIÓN (v1.78, Elías, 24 de diciembre):** habla con voz grabada de señor de rancho, dicharachero y burlón con quien pierde, diseñada en ElevenLabs. Su nombre se pronuncia «Don Albúr». Explica con voz cada minijuego y la Copa la primera vez que salen; la partida lo espera y se puede saltar. La burla va sobre cómo jugó la persona, nunca sobre su cuerpo. Las grabaciones no llevan nombres.
+
+**PENDIENTE:** si aparece fuera de los minijuegos. Su humor sigue los límites de 1.3: albur con respeto, sin humillar a nadie.
 
 ## 1.4 Lenguaje de siglas
 
@@ -1808,7 +1810,7 @@ Requisitos:
 - Diseño final: 8 pantallas de alta fidelidad + prototipo HTML navegable, hecho en el paso 1.5 antes del paso 2 (D4, 23.2).
 - Menores de 18: mensaje de bloqueo hasta corregir la fecha. Intensidad: Temperatura (preguntas) y Voltaje (retos), 3 niveles cada uno (v1.52; antes 5 en v1.28), nivel general de la sala por partida (sustituye el termómetro de 4 niveles); Drunk como interruptor aparte. Comodines en todos los juegos, de un solo uso; pasar solo con comodín. Cartas de trago obligatorias con la bebida que cada quien elija; tomar nunca da XP. Modo Avanzado también en celular (v1.26).
 - El lenguaje de la app usa siglas con ingenio.
-- Presentador: ALV-I.A., apodo «Don ALVur» cuando se pone formal; figura elegida y primeros diálogos en los minijuegos; faltan revisar frases, voz y el resto de las pantallas (1.3.1; v1.77).
+- Presentador: ALV-I.A., apodo «Don ALVur» cuando se pone formal; figura elegida y primeros diálogos en los minijuegos; voz grabada y explicación de cada juego; falta el resto de las pantallas (1.3.1; v1.78).
 - ALVerca, FBI y GPS son los escenarios activos.
 - Los cosméticos no otorgan ventajas competitivas.
 - El catálogo son los 14 clásicos de 16.8 y los 7 nuevos del capítulo 16. Se pueden agregar más juegos cuando el usuario lo pida.
@@ -1873,6 +1875,9 @@ Decisiones del usuario del 12 de noviembre de 2026:
 
 ## v1.6
 - Primeros logros (14.2), con ámbito de sesión o histórico (ver DECISIÓN v1.6 en 14.2).
+
+## v1.78
+- 24 dic 2026. Elías aprobó el guion y la voz ranchera de Don ALVur, y pidió que explique con voz cada juego (1.3.1).
 
 ## v1.77
 - 24 dic 2026. Elías eligió la figura de Don ALVur: el presentador de feria. Narra los minijuegos con globo de texto y tres opciones en Configuración (1.3.1).

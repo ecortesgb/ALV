@@ -17,7 +17,7 @@ import { crearSolo, YO } from "./solo.js";
 import { COPA, crearCopa } from "./copa.js";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
-import { crearNarrador } from "./narrador.js";
+import { crearNarrador, explicando } from "./narrador.js";
 
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
@@ -519,7 +519,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (fase !== "lobby") return;
     const todos = [...jugadores.values()], yo = jugadores.get(YO);
     solo.carga(yo && yo.estado === "error" ? "No cargó tu personaje. Sal y vuelve a intentar." : rivalesPuestos && todos.length < 2 ? "No cargaron los rivales. Sal y vuelve a intentar." : "");
-    if (!rivalesPuestos || !yo || todos.length < 2 || todos.some(j => j.estado !== "listo")) return;
+    if (!rivalesPuestos || !yo || todos.length < 2 || todos.some(j => j.estado !== "listo") || explicando()) return;
     const b = document.getElementById("empezar");
     if (b && !b.disabled) b.click();
   }, 250);
@@ -528,7 +528,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   if (esperados > 0 && !copa) setInterval(() => {
     if (autoHecho || fase !== "lobby") return;
     const listos = [...jugadores.values()].filter(j => !j.desconectado && j.estado === "listo").length;
-    if (jugadores.size < esperados || listos < jugadores.size) return;
+    if (jugadores.size < esperados || listos < jugadores.size || narrador?.ocupado()) return; // primero termina de explicar
     const b = document.getElementById("empezar");
     if (b && !b.disabled && !b.classList.contains("oculto")) { autoHecho = true; setTimeout(() => b.click(), 1500); }
   }, 500);

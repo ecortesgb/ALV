@@ -7,7 +7,7 @@ import { colorJugador } from "/src/app/colorJugador.ts";
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
 import { YO } from "./solo.js";
-import { renglon } from "./narrador.js";
+import { callarVoz, explicando, explicar, renglon } from "./narrador.js";
 import "./solo.css";
 import "./copa.css";
 
@@ -57,7 +57,12 @@ export function crearCopa(o) {
   fila.append(listo, botonDe("", "Salir", null, o.alSalir));
   txt.append(cab, marcas(), el("h1", "", m.nombre)); if (ultimo) txt.append(el("p", "co-doble", "¡El último vale doble!"));
   txt.append(lista, quienes, nota, fila); carta.append(foto, txt); document.body.append(carta);
-  const pintarListo = () => { listo.disabled = saltar; listo.lastChild.textContent = saltar ? "Esperando…" : "¡Listo!"; };
+  const pintarListo = () => { if (saltar) callarVoz(); listo.disabled = saltar; listo.lastChild.textContent = saltar ? "Esperando…" : "¡Listo!"; };
+
+  // Don ALVur explica la Copa al empezar y cada juego la primera vez; la partida lo espera, salvo que digan «¡Listo!».
+  const clavesVoz = [...(paso === 0 ? ["copa"] : []), m.id === "plataforma" ? "cuarto" : m.id];
+  const siguienteVoz = () => { while (clavesVoz.length && !saltar && !carta.classList.contains("ido")) { if (explicando()) return; if (explicar(clavesVoz.shift())) return; } clearInterval(relojVoz); };
+  const relojVoz = setInterval(siguienteVoz, 400); siguienteVoz();
 
   // ---------- Después del juego ----------
   let tabla = null, abierta = 0, reloj = null, plazo = null;
@@ -125,6 +130,7 @@ export function crearCopa(o) {
     },
     /** ¿Ya puede empezar? */
     puede(esperados) {
+      if (!saltar && (explicando() || clavesVoz.length)) return false;
       const todos = [...o.jugadores.values()];
       return listoParaEmpezar({ ms: performance.now() - desde, esperados, listos: todos.filter(j => j.estado === "listo" && !j.desconectado).length, cargando: todos.filter(j => j.estado === "cargando").length, saltar });
     },

@@ -2,18 +2,22 @@
 // Comenta hechos del marcador. Nunca habla del cuerpo ni invita a tomar. «p» marca las del tono pícaro y «n» las de temporada navideña.
 // Se escriben sin género para {nombre}: puede ser cualquiera.
 
+import { GRABADAS } from "./narradorVoz";
+
 export type MomentoFin = "gana" | "ultimo" | "empate" | "nadieDigno" | "copa";
 export type MomentoRonda = "remontada" | "punta" | "parejos" | "trampa" | "adelantado" | "nadieDispara" | "todosCaen" | "estrella";
 export type JuegoTv = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "cuarto" | "piso";
 /** Los que hablan de alguien: jugando solo, si ese alguien es quien juega, se le habla de tú. */
 export type MomentoTu = "remontada" | "punta" | "trampa" | "adelantado" | "estrella" | "gana" | "ultimo" | "copa";
-export type Momento = MomentoFin | MomentoRonda | `${MomentoTu}-tu` | `regla-${JuegoTv}`;
-export interface Frase { t: string; p?: true; n?: true }
+export type Momento = MomentoFin | MomentoRonda | `${MomentoTu}-tu` | `regla-${JuegoTv}` | "saludo";
+/** v y d: su audio y lo que dura en segundos, si está grabada. */
+export interface Frase { t: string; p?: true; n?: true; v?: string; d?: number }
 const f = (...t: string[]): Frase[] => t.map(x => ({ t: x }));
 const p = (...t: string[]): Frase[] => t.map(x => ({ t: x, p: true as const }));
 const n = (...t: string[]): Frase[] => t.map(x => ({ t: x, n: true as const }));
 
 export const FRASES: Record<Momento, Frase[]> = {
+  saludo: [],
   // ---------- Reglas: qué hacer, en una línea ----------
   "regla-bala": [...f("Salta cuando llegue la bala. Ni antes ni después, que no es camión para alcanzarla.", "Viene la bala y tú saltas. Como cuando ves la chancla volar.", "Brinca a tiempo. La bala no trae frenos ni seguro."), ...p("Brinca cuando la veas llegar. Ya que pasó, ni para qué."), ...n("Salta la bala como quien esquiva la pregunta: «¿y para cuándo la boda?»")],
   "regla-desenfunda": [...f("Dispara con el ¡YA! Si te adelantas, quedas fuera, como quien aplaude antes de tiempo.", "Quietos hasta el ¡YA! Sí, tú también. Ya te vi el dedo.", "Voy a decir puras mentiras hasta que diga ¡YA!"), ...p("Aguántense hasta el ¡YA! Terminar antes de tiempo aquí se castiga."), ...n("Quietos hasta el ¡YA!, como con la cena: nadie toca nada todavía.")],
@@ -21,7 +25,7 @@ export const FRASES: Record<Momento, Frase[]> = {
   "regla-alto": [...f("En verde corres. En rojo, estatua, como cuando preguntan quién lava los trastes.", "Suelta en rojo. El vigilante ve más que tía en ventana.", "Verde, corre. Rojo, ni parpadees. Amarillo no hay, no somos semáforo."), ...p("En verde le das con todo. En rojo te aguantas, aunque quieras seguir."), ...n("En rojo, quietos como pastorcito de nacimiento.")],
   "regla-paracaidas": [...f("Abre lo más abajo que te atrevas. El piso siempre llega puntual.", "Más cerca del piso, más puntos. En el piso, cero puntos y un chichón.", "Jala el cordón a tiempo. No hay modelo con reversa."), ...p("Mientras más bajo llegues, mejor. Nomás no se te olvide abrir."), ...n("Cae como Santa: con estilo y sin romper el techo.")],
   "regla-cuarto": [...f("Quien se quede arriba gana. Se vale empujar, como en el metro a las siete.", "Empujen con confianza, que aquí nadie levanta actas.", "Cuiden la orilla. Ya saben cómo se pone."), ...p("Pégense, empújense, pero nadie se me caiga antes de tiempo."), ...n("Empujen como si repartieran el último tamal.")],
-  "regla-piso": [...f("Sale un color y corres a una losa igual. Las demás se van sin despedirse.", "Busca tu color y corre. Es como apartar lugar, pero con caída.", "El piso avisa una vez. Más que muchos parientes."), ...p("Encuentra tu lugar rápido, que si dudas te lo ganan."), ...n("Corre a tu color, que esto se cae como esfera con gato en casa.")],
+  "regla-piso": [...f("Sale un color y corres a una losa igual. Las demás se van sin despedirse.", "Busca tu color y corre. Es como apartar lugar, pero con caída.", "El piso avisa una vez y ya. No insiste."), ...p("Encuentra tu lugar rápido, que si dudas te lo ganan."), ...n("Corre a tu color, que esto se cae como esfera con gato en casa.")],
 
   // ---------- Entre rondas: cortas, se leen de un vistazo ----------
   remontada: [...f("¡{nombre} resucitó! Y nosotros ya con las flores.", "{otro}, cuidado: {nombre} viene sin frenos.", "{nombre} se quitó las pesas de los pies.", "{otro}, ya te bajaron del trono. Fue {nombre}.", "¿{nombre} de líder? Revisen el control.", "{nombre} iba de adorno y ya es líder."), ...n("¡Milagro de Navidad! {nombre} va adelante.")],
@@ -34,7 +38,7 @@ export const FRASES: Record<Momento, Frase[]> = {
   estrella: [...f("{nombre}, el paracaídas venía incluido.", "{nombre} revisó el piso. Sí está duro.", "{nombre} aterrizó con toda la cara.", "{nombre} dejó un hoyo. Lo descontamos.", "El piso pregunta por {nombre}. Se conocieron."), ...p("{nombre} esperó tanto que ya para qué abría."), ...n("{nombre} cayó como Santa sin reno.")],
 
   // ---------- Al terminar ----------
-  gana: [...f("¡Ganó {nombre}! Prepárense, lo va a contar hasta en la fila del banco.", "¡{nombre}! Que alguien le quite el control antes de que pida estatua.", "Ganó {nombre}. El premio es presumir. No hay presupuesto para más.", "¡{nombre}! Hoy juega así y mañana no encuentra las llaves.", "Gana {nombre}. Los demás participaron, que también es bonito.", "¡{nombre}! Pido revisión antidopaje del pozole.",
+  gana: [...f("¡Ganó {nombre}! Prepárense, lo va a contar hasta en la fila del banco.", "¡{nombre}! Que alguien le quite el control antes de que pida estatua.", "Ganó {nombre}. El premio es presumir. No hay presupuesto para más.", "¡{nombre}! Hoy juega así y mañana no encuentra las llaves.", "Gana {nombre}. Los demás participaron, que también es bonito.", "¡{nombre}! Que revisen el VAR, porque ni yo me la creo.",
     "Ganó {nombre}. Ya era justo, tantos años practicando en la baraja del tío.", "{nombre} gana y se retira en la cima. Mentira, viene otra.", "¡{nombre}! Con esto ya puede poner «gamer» en su currículum.", "Victoria de {nombre}. Los demás, a revisar si su control tenía pilas."),
     ...p("{nombre} llegó, metió segunda y no soltó la palanca.", "Ganó {nombre}. Los demás se quedaron con las ganas.", "{nombre} se la llevó completa y sin quejarse.", "Así se hace, {nombre}: con maña y sin prisa."),
     ...n("¡Ganó {nombre}! Le toca primera ronda de recalentado.", "¡{nombre}! Su regalo es ganar, así que ya no le compren nada.", "Ganó {nombre}. Los demás lavan los trastes. Yo no hice las reglas. Bueno, sí.")],
@@ -59,20 +63,28 @@ export const FRASES: Record<Momento, Frase[]> = {
   "copa-tu": f("¡La Copa es tuya! Se aceptan reverencias.", "¡Ganaste la Copa! Ya no vas a caber por la puerta.", "¡Copa para ti! Es prestada, y sí le conté las piedritas."),
 };
 
+for (const { m, ...x } of GRABADAS) FRASES[m as Momento].push(x);
+
 /** La versión de tú de un momento, si la tiene. */
 export const deTu = (m: Momento): Momento => (`${m}-tu` in FRASES ? `${m}-tu` as Momento : m);
 
 export type Usadas = Record<string, number[]>;
-/** Saca una frase sin repetir hasta que salgan todas las de ese momento. null si faltan datos para decirla. */
-export function sacarFrase(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, usadas: Usadas, azar: () => number = Math.random, navidad = false): { texto: string; usadas: Usadas } | null {
-  const sirve = FRASES[momento].map((x, i) => ({ ...x, i })).filter(x => (tono === "picaro" || !x.p) && (navidad || !x.n) && (datos.nombre || !x.t.includes("{nombre}")) && (datos.otro || !x.t.includes("{otro}")));
+/** Saca una frase sin repetir hasta que salgan todas las de ese momento. null si faltan datos para decirla.
+ *  `voz`: con la voz encendida, los milisegundos que hay para hablar; busca primero una grabada que quepa (también al hablar de tú). */
+export function sacarFrase(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, usadas: Usadas, azar: () => number = Math.random, navidad = false, voz?: number): { texto: string; usadas: Usadas; v?: string } | null {
+  if (voz !== undefined && momento.endsWith("-tu")) {
+    const r = sacarFrase(momento.slice(0, -3) as Momento, tono, {}, usadas, azar, navidad, voz); if (r?.v) return r;
+  }
+  const todas = FRASES[momento].map((x, i) => ({ ...x, i })).filter(x => (tono === "picaro" || !x.p) && (navidad || !x.n) && (datos.nombre || !x.t.includes("{nombre}")) && (datos.otro || !x.t.includes("{otro}")));
+  const grabadas = voz === undefined ? [] : todas.filter(x => x.v && (x.d ?? 0) * 1000 <= voz), sirve = grabadas.length ? grabadas : todas;
   if (!sirve.length) return null;
   const antes = usadas[momento] ?? [], quedan = sirve.filter(x => !antes.includes(x.i));
   // Se acabaron: vuelve a empezar, pero no con la última que dijo.
   const ultima = antes[antes.length - 1], de = quedan.length ? quedan : sirve.length > 1 ? sirve.filter(x => x.i !== ultima) : sirve;
   const x = de[Math.min(de.length - 1, Math.floor(azar() * de.length))]!;
   const dato = { nombre: datos.nombre ?? "", otro: datos.otro ?? "" };
-  return { texto: x.t.replace(/\{(nombre|otro)\}/g, (_, k: "nombre" | "otro") => dato[k]), usadas: { ...usadas, [momento]: quedan.length ? [...antes, x.i] : [x.i] } };
+  const texto = x.t.replace(/\{(nombre|otro)\}/g, (_, k: "nombre" | "otro") => dato[k]);
+  return { texto: x.v && datos.nombre ? `${datos.nombre}: ${texto}` : texto, v: x.v, usadas: { ...usadas, [momento]: quedan.length ? [...antes, x.i] : [x.i] } };
 }
 
 /** Lo guardado entre un juego y otro no es confiable: solo pasan listas de números de momentos que existen. */
@@ -103,15 +115,3 @@ export function momentosDelFin(ranking: { id: string; lugar: number }[]): { mome
     ...(ranking.length >= 3 && peor > 1 && cola.length === 1 ? [{ momento: "ultimo" as const, id: cola[0]!.id }] : [])];
 }
 
-/** Cuánto tarda la voz en decirlo (medido con Jorge de Edge a 1.3: cada punto cuesta casi un segundo): sirve para no empezar algo que el juego va a cortar. */
-export const duraVoz = (t: string): number => 350 + t.length * 40 + 850 * ((t.match(/[.!?…]+(?=\s)/g) ?? []).length);
-
-/** La mejor voz para él entre las del aparato: México primero, luego América, luego cualquier español; hombre si hay. */
-export function elegirVoz<V extends { name: string; lang: string }>(voces: V[]): V | null {
-  const nota = (v: V) => {
-    const l = v.lang.replace("_", "-").toLowerCase(); if (!l.startsWith("es")) return -1;
-    return (l === "es-mx" ? 40 : /^es-(us|419|co|ar|cl|pe)$/.test(l) ? 20 : 0) + (/natural|neural|online|google/i.test(v.name) ? 10 : 0)
-      + (/jorge|ra[uú]l|pablo|juan|diego|carlos|[aá]lvaro|gonzalo|alonso/i.test(v.name) ? 5 : 0);
-  };
-  return voces.map(v => ({ v, k: nota(v) })).filter(x => x.k >= 0).sort((a, b) => b.k - a.k)[0]?.v ?? null;
-}

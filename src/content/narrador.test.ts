@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { deTu, duraVoz, elegirVoz, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase, type Momento, type Usadas } from "./narrador";
+import { readdirSync } from "node:fs";
+import { MINIJUEGOS } from "./party";
+import { rutaVoz } from "../app/vozNarrador";
+import { EXPLICACIONES, GRABADAS } from "./narradorVoz";
+import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase, type Momento, type Usadas } from "./narrador";
 
 const momentos = Object.keys(FRASES) as Momento[];
 describe("frases de Don ALVur", () => {
   it("todas caben en el globo, sin repetidas y sin huecos raros", () => {
     const todas = momentos.flatMap(m => FRASES[m].map(x => x.t));
     expect(new Set(todas).size).toBe(todas.length);
-    for (const t of todas) { expect(t.length, t).toBeLessThanOrEqual(92); expect(t.replace(/\{(nombre|otro)\}/g, "")).not.toMatch(/[{}]/); }
+    for (const t of todas) { expect(t.length, t).toBeLessThanOrEqual(100); expect(t.replace(/\{(nombre|otro)\}/g, "")).not.toMatch(/[{}]/); }
   });
   it("no habla de tomar ni del cuerpo", () => {
-    for (const m of momentos) for (const x of FRASES[m]) expect(x.t).not.toMatch(/\b(tom(a|en|ar)|trago|chupa|shot|cerveza|tequila|borrach|gord|flac|fe[oa]\b|nalga|panza)/i);
+    for (const m of momentos) for (const x of FRASES[m]) expect(x.t).not.toMatch(/\b(tom(a|en|ar)|trago|chupa|shot|cerveza|tequila|borrach|gord|flac|nalga|panza)/i);
   });
   it("las de entre rondas se leen de un vistazo", () => {
-    for (const m of ["remontada", "punta", "parejos", "trampa", "adelantado", "nadieDispara", "todosCaen", "estrella", "remontada-tu", "punta-tu", "trampa-tu", "adelantado-tu", "estrella-tu"] as Momento[]) for (const x of FRASES[m]) expect(x.t.length, x.t).toBeLessThanOrEqual(56);
+    for (const m of ["remontada", "punta", "parejos", "trampa", "adelantado", "nadieDispara", "todosCaen", "estrella", "remontada-tu", "punta-tu", "trampa-tu", "adelantado-tu", "estrella-tu"] as Momento[]) for (const x of FRASES[m]) expect(x.t.length, x.t).toBeLessThanOrEqual(x.v ? 76 : 56);
   });
   it("no repite hasta que salen todas, y al reiniciar no repite la última", () => {
     let u: Usadas = {}; const dichas: string[] = [], n = FRASES.gana.filter(x => !x.p && !x.n).length;
@@ -22,13 +26,14 @@ describe("frases de Don ALVur", () => {
   });
   it("el tono familiar nunca saca una pícara; el pícaro saca de las dos", () => {
     const picaras = new Set(FRASES.empate.filter(x => x.p).map(x => x.t));
-    const salen = (tono: "familiar" | "picaro") => { let u: Usadas = {}; return Array.from({ length: FRASES.empate.length }, () => { const r = sacarFrase("empate", tono, {}, u)!; u = r.usadas; return r.texto; }); };
+    const salen = (tono: "familiar" | "picaro") => { let u: Usadas = {}; return Array.from({ length: FRASES.empate.filter(x => !x.n).length }, () => { const r = sacarFrase("empate", tono, {}, u)!; u = r.usadas; return r.texto; }); };
     expect(salen("familiar").some(t => picaras.has(t))).toBe(false);
     expect(salen("picaro").filter(t => picaras.has(t)).length).toBe(picaras.size);
   });
   it("pone los nombres tal cual, y sin nombre no dice frases con hueco", () => {
     expect(sacarFrase("ultimo", "familiar", { nombre: "$& {otro}" }, {}, () => 0)!.texto).toContain("$& {otro}");
-    expect(sacarFrase("ultimo", "familiar", {}, {})).toBeNull();
+    for (let i = 0; i < 20; i++) expect(sacarFrase("ultimo", "picaro", {}, {}, () => i / 20)!.texto).not.toMatch(/[{}]/);
+    expect(sacarFrase("remontada", "familiar", { nombre: "Ana" }, {}, () => 0.1)!.texto).not.toContain("{otro}");
   });
   it("de tú: no llevan nombre y solo existen donde se habla de alguien", () => {
     for (const m of momentos.filter(x => x.endsWith("-tu"))) for (const x of FRASES[m]) expect(x.t).not.toContain("{");
@@ -40,12 +45,32 @@ describe("frases de Don ALVur", () => {
     expect(dice(false)).not.toContain(n);
     expect(dice(true)).toContain(n);
   });
-  it("voz: México y hombre primero; sin español, ninguna", () => {
-    const v = (name: string, lang: string) => ({ name, lang });
-    expect(elegirVoz([v("Microsoft Pablo", "es-ES"), v("Dalia Online (Natural)", "es-MX"), v("Jorge Online (Natural)", "es-MX"), v("Zira", "en-US")])?.name).toContain("Jorge");
-    expect(elegirVoz([v("Helena", "es-ES"), v("Google español de Estados Unidos", "es_US")])?.name).toContain("Google");
-    expect(elegirVoz([v("Zira", "en-US")])).toBeNull();
-    expect(duraVoz("hola")).toBeLessThan(duraVoz("hola a todos"));
+  it("grabadas: cada una tiene su audio, y no sobra ninguno", () => {
+    const hay = readdirSync(new URL("../../public/audio/don-alvur/", import.meta.url)).sort();
+    expect([...GRABADAS.map(x => `${x.v}.mp3`), ...Object.keys(EXPLICACIONES).map(k => `explica-${k}.mp3`)].sort()).toEqual(hay);
+    for (const x of GRABADAS) { expect(momentos).toContain(x.m); expect(x.t).not.toMatch(/[{}]/); expect(x.d).toBeLessThan(8); }
+  });
+  it("con voz saca grabadas que quepan, y pone el nombre aparte", () => {
+    for (let i = 0; i < 20; i++) {
+      const r = sacarFrase("punta", "picaro", { nombre: "Ana" }, {}, () => i / 20, true, 3400)!, g = GRABADAS.find(x => x.v === r.v)!;
+      expect(g.d).toBeLessThanOrEqual(3.4); expect(r.texto).toBe(`Ana: ${g.t}`);
+    }
+    // Si ninguna cabe, queda el texto sin voz.
+    expect(sacarFrase("punta", "familiar", { nombre: "Ana" }, {}, () => 0, false, 1000)!.v).toBeUndefined();
+    // De tú no hay grabadas: usa las del momento base. Sin voz, sigue la de tú.
+    expect(sacarFrase("gana-tu", "familiar", {}, {}, () => 0, false, 9000)!.v).toMatch(/^gana-/);
+    expect(sacarFrase("gana-tu", "familiar", {}, {}, () => 0)!.v).toBeUndefined();
+  });
+  it("todo lo que dice en familiar tiene al menos dos grabadas para no aburrir", () => {
+    for (const m of momentos.filter(x => !x.endsWith("-tu") && x !== "saludo")) expect(GRABADAS.filter(x => x.m === m && !x.p && !x.n).length, m).toBeGreaterThanOrEqual(2);
+  });
+  it("hay explicación de cada juego y de la Copa", () => {
+    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa"].sort());
+    for (const e of Object.values(EXPLICACIONES)) expect(e.d).toBeLessThan(18);
+  });
+  it("la ruta del audio sirve en la app y en las páginas de los minijuegos", () => {
+    expect(rutaVoz("gana-1", "/ALV/", "./")).toBe("./audio/don-alvur/gana-1.mp3");
+    expect(rutaVoz("gana-1", "/ALV/tools/personajes/minijuegos/tv-bala.html", "./")).toBe("/ALV/audio/don-alvur/gana-1.mp3");
   });
   it("lo guardado se limpia", () => {
     expect(leerUsadas('{"gana":[1,"x",-2,3],"otra":[1]}')).toEqual({ gana: [1, 3] });

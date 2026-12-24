@@ -4,30 +4,50 @@
 // así no hace falta otro contexto 3D. Las frases viven en src/content/narrador.ts y el tono en src/app/narrador.ts.
 import { leerNarrador } from "/src/app/narrador.ts";
 import { enTemporadaNavidad } from "/src/app/temporada.ts";
-import { callarVoz, decirVoz } from "/src/app/vozNarrador.ts";
+import { callarVoz, decirVoz, explicando, suenaVozNarrador } from "/src/app/vozNarrador.ts";
 import { sonar } from "/src/app/sonido.ts";
 import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase } from "/src/content/narrador.ts";
+import { EXPLICACIONES } from "/src/content/narradorVoz.ts";
+import { MINIJUEGOS } from "/src/content/party.ts";
 import "./narrador.css";
 
-const CLAVE = "alv-narrador-dichas";
+const CLAVE = "alv-narrador-dichas", SALUDO = "alv-narrador-saludo", EXPLICADOS = "alv-narrador-explicados";
 const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** En celular no cabe sin tapar el juego: ahí su frase va dentro de las tarjetas de jugar solo. */
 const chica = matchMedia("(max-width: 700px), (max-height: 480px)");
 const GESTO = { gana: "festejo", copa: "festejo", remontada: "especial", punta: "especial", empate: "derrota", parejos: "derrota", ultimo: "saludo", nadieDigno: "derrota", todosCaen: "derrota", nadieDispara: "derrota", trampa: "derrota", adelantado: "derrota", estrella: "derrota" };
 const el = (tag, clase) => { const e = document.createElement(tag); e.className = clase; return e; };
 
-/** Una frase suya para ponerla en otra pantalla (velo y tarjeta de jugar solo, tabla de la Copa). "" si está apagado. */
-export function dichoDe(momento, datos = {}) {
-  const tono = leerNarrador(); if (tono === "apagado" || !FRASES[momento]) return "";
+/** Una frase suya: { texto, v } (v: su audio), o null si está apagado. `ms`: cuánto puede durar la voz. */
+function dichoDe(momento, datos = {}, ms = Infinity) {
+  const tono = leerNarrador(); if (tono === "apagado" || !FRASES[momento]) return null;
   let usadas = {}; try { usadas = leerUsadas(sessionStorage.getItem(CLAVE)); } catch { /* sin almacenamiento */ }
-  const r = sacarFrase(momento, tono, datos, usadas, Math.random, enTemporadaNavidad()); if (!r) return "";
+  const r = sacarFrase(momento, tono, datos, usadas, Math.random, enTemporadaNavidad(), suenaVozNarrador() ? ms : undefined); if (!r) return null;
   try { sessionStorage.setItem(CLAVE, JSON.stringify(r.usadas)); } catch { /* sin almacenamiento */ }
-  return r.texto;
+  return r;
 }
+const faltaExplicar = clave => {
+  if (!EXPLICACIONES[clave] || leerNarrador() === "apagado" || !suenaVozNarrador()) return false;
+  try { return !(sessionStorage.getItem(EXPLICADOS) || "").split(",").includes(clave); } catch { return false; }
+};
+/** Explica un juego («copa» = la Copa) con su audio, una vez por sesión de este aparato. Devuelve los segundos que dura, o 0 si no toca. */
+export function explicar(clave) {
+  const e = EXPLICACIONES[clave]; if (!faltaExplicar(clave)) return 0;
+  try {
+    const ya = (sessionStorage.getItem(EXPLICADOS) || "").split(",");
+    sessionStorage.setItem(EXPLICADOS, [...ya, clave].filter(Boolean).join(","));
+  } catch { return 0; }
+  decirVoz("explica-" + clave, e.d); return e.d;
+}
+export { callarVoz, explicando };
+const conNombre = t => { const p = el("p", "na-renglon"), b = document.createElement("b"); b.textContent = "Don ALVur"; p.append(b, " ", t); return p; };
+/** En pantalla, mientras explica, va la descripción corta del juego. */
+const enCorto = juego => MINIJUEGOS.find(m => m.id === (juego === "cuarto" ? "plataforma" : juego))?.descripcion || "";
+/** Para el velo de jugar solo: la primera vez explica; después, una de sus reglas. */
+export const renglonRegla = juego => (explicar(juego) ? conNombre(enCorto(juego)) : renglon("regla-" + juego));
 /** Renglón con su nombre para esas pantallas, o null si está apagado. */
 export function renglon(momento, datos) {
-  const t = dichoDe(momento, datos); if (!t) return null; decirVoz(t);
-  const p = el("p", "na-renglon"), b = document.createElement("b"); b.textContent = "Don ALVur"; p.append(b, " ", t); return p;
+  const t = dichoDe(momento, datos); if (!t) return null; decirVoz(t.v); return conNombre(t.texto);
 }
 
 /** Fondo de feria: rayos guinda y oro detrás de él. */
@@ -95,6 +115,8 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
   escena.alCuadro(pintar);
 
   // ---------- Hablar ----------
+  // La voz puede acabar después del globo, ya en la ronda que sigue. En Desenfunda no: taparía el ¡YA!
+  const COLA = juego === "desenfunda" ? 900 : 2200;
   let hablando = false, irse = 0, plazos = [], turno = 0;
   const luego = (ms, fn) => plazos.push(setTimeout(fn, ms));
   function callar() { plazos.forEach(clearTimeout); plazos = []; clearTimeout(irse); if (!hablando) return; hablando = false; caja.classList.remove("dentro"); const mio = ++turno; setTimeout(() => { if (turno === mio) caja.classList.add("oculto"); }, 220); }
@@ -117,19 +139,31 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
   /** Dice algo. ms: cuánto tiempo hay antes de que siga el juego. Devuelve si lo dijo. */
   function decir(momento, datos = {}, ms = 4600) {
     if (chica.matches || document.querySelector(".co-tabla")) return false;
-    const t = dichoDe(momento, datos); if (!t) return false;
+    const t = dichoDe(momento, datos, ms + COLA); if (!t) return false;
+    callarVoz(); decirVoz(t.v); mostrar(momento, t.texto, ms); return true;
+  }
+  function mostrar(momento, dice, ms) {
     preparar(); clearTimeout(irse); turno++; hablando = true;
-    texto.textContent = t; caja.classList.remove("oculto"); caja.classList.toggle("con-figura", listo); acomodar(); void caja.offsetWidth; caja.classList.add("dentro");
+    texto.textContent = dice; caja.classList.remove("oculto"); caja.classList.toggle("con-figura", listo); acomodar(); void caja.offsetWidth; caja.classList.add("dentro");
     if (listo) { f.anim(GESTO[momento.replace("-tu", "")] || "saludo", { mezcla: 0.15, luego: () => f.anim("reposo", { mezcla: 0.3 }) }); if (!QUIETO) setTimeout(() => { if (hablando) brillo = 0; }, 650); }
-    sonar("narrador"); decirVoz(t, ms + 900); // la voz puede acabar poquito después del globo
-    irse = setTimeout(callar, ms); return true;
+    sonar("narrador"); irse = setTimeout(callar, ms);
   }
 
-  let marcador = [], dijoRegla = explicado, fase = "lobby";
+  let marcador = [], dijoRegla = explicado, saludando = false, explico = false, fase = "lobby";
   return {
     preparar, callar, decir: decirDe,
+    /** Está saludando o explicando, o le falta explicar (con la figura en pantalla y voz). */
+    ocupado: () => explicando() || (saludando && !explico) || (!chica.matches && faltaExplicar(juego)),
     /** En el lobby, cuando ya hay alguien con su personaje cargado. */
-    regla(ms = 8000) { if (!dijoRegla && fase !== "fin") dijoRegla = decir("regla-" + juego, {}, ms); },
+    regla(ms = 8000) {
+      if (saludando) return;
+      let saludo = false; try { saludo = fase === "lobby" && !sessionStorage.getItem(SALUDO); sessionStorage.setItem(SALUDO, "1"); } catch { /* sin almacenamiento */ }
+      const ocupar = seg => { saludando = true; setTimeout(() => { saludando = false; }, seg * 1000 + 400); }; // el lobby vuelve a preguntar solo
+      if (saludo && decir("saludo", {}, 7800)) return ocupar(7.8);
+      const seg = fase === "lobby" && !chica.matches ? explicar(juego) : 0;
+      if (seg) { preparar(); mostrar("saludo", enCorto(juego), seg * 1000); explico = dijoRegla = true; return ocupar(seg); }
+      if (!dijoRegla && fase !== "fin") dijoRegla = decir("regla-" + juego, {}, ms);
+    },
     /** Entre rondas. `hecho`: algo que pasó en la ronda y vale más que el marcador ({ momento, id }). */
     ronda(ranking, hecho, ms) {
       const m = hecho || momentoDeRonda(marcador, ranking); marcador = ranking.map(r => ({ id: r.id, puntos: r.puntos }));
@@ -137,7 +171,8 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
     },
     /** `ranking`: función con el resultado; `antes`: momento que manda sobre «gana» (nadie fue digno). */
     fase(f2, ranking) {
-      fase = f2; if (f2 === "juego" || f2 === "lobby") { callar(); callarVoz(); }
+      fase = f2; if (f2 === "juego" || f2 === "lobby") { callar(); if (f2 === "lobby" || juego === "desenfunda") callarVoz(); }
+      if (f2 !== "lobby") { saludando = false; if (explicando()) callarVoz(); }
       if (f2 === "cuenta") { marcador = []; if (!dijoRegla) this.regla(2800); else callar(); }
       if (f2 !== "fin") return;
       callar();
