@@ -9,6 +9,9 @@ export const CREDITOS = {
   derechos: "© 2026 Elías Cortés. Todos los derechos reservados.",
 };
 
+/** Aviso corto de la pantalla de carga (el completo es la sección 6). */
+export const MARCAS_CORTO = "Las marcas y los personajes de terceros son de sus dueños. ALV no está afiliado a ellos.";
+
 export const SECCIONES_TERMINOS: { titulo: string; parrafos: string[] }[] = [
   {
     titulo: "1. Qué es ALV",

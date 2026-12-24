@@ -22,6 +22,11 @@ import { foroMenu, ForoEntrada } from "../foro/ForoMenu";
 import type { SeccionMenu } from "../foro/dibujos";
 import { BotonAtras, BotonMando, type Simbolo } from "./azotea/Mando";
 import { SubPestanas } from "./SeccionMenu";
+import { TemporadaNavidad } from "./navidad/Navidad";
+import { avance } from "./inicio/ladrillos";
+import { PantallaCarga } from "./inicio/PantallaCarga";
+import { PortadaViva, type EstadoViva } from "./inicio/PortadaViva";
+import { telon } from "./inicio/telon";
 import "./entrada.css";
 import type { FiguraV2 } from "../content/personaje";
 import { MedallonNivel } from "./medallon/MedallonNivel";
@@ -106,53 +111,71 @@ function MarcoAcceso({ titulo, foro = "jugar", alVolver, sinPanel, alta, childre
 const ARTE_INICIO = { "--arte-g": urlArte("fondo-carga-1920.webp"), "--arte-c": urlArte("fondo-carga-1100.webp"), "--arte-d": urlArte("fondo-carga-difuso.webp"),
   // Versión vertical para celular (Elías, 28 nov).
   "--arte-m": urlArte("fondo-carga-movil.webp"), "--arte-md": urlArte("fondo-carga-movil-difuso.webp") } as CSSProperties;
-/** Tiempo mínimo de la barra antes de «Presiona para iniciar» (la ruleta sigue girando mientras). */
-const CARGA_MS = 3000;
-
-/**
- * Pantalla de inicio (carga y portada en una): cartel ilustrado con figuras fijas personalizadas (imagen, no 3D en vivo)
- * y el logo con su ruleta de títulos. Mientras `listo` es falso corre la barra; después aparece «Presiona para iniciar».
- * Es un solo componente para que la ruleta no se reinicie al pasar de cargar a la portada.
- */
-function PantallaInicio({ listo, texto, onIniciar }: { listo: boolean; texto: string; onIniciar?: () => void }) {
-  return (
-    <Marco clase="a-inicio az" fondo={<div className="d-bg a-fondo-inicio" aria-hidden="true" style={ARTE_INICIO} />}>
-      <div className="a-inicio-caja">
-        <div className="a-inicio-logo"><LogoALV /></div>
-        <div className="a-inicio-hueco" aria-hidden="true" />
-        <div className="a-inicio-lluvia" aria-hidden="true" />
-        <div className="a-inicio-pie">
-          {listo && onIniciar
-            ? <BotonMando b="x" grande className="a-inicio-boton" onClick={() => { sonar("clic"); onIniciar(); }}>Presiona para iniciar</BotonMando>
-            : <><div className="a-barra a-inicio-barra" aria-hidden="true"><i /></div><p className="a-inicio-estado" role="status">{texto}</p></>}
-          <small className="a-inicio-legal">© 2026 ALV · Solo para mayores de 18</small>
-        </div>
-      </div>
-    </Marco>
-  );
-}
+/** La carga se ve al menos esto (el logo de ladrillos alcanza a armarse) y espera a la azotea en 3D cuando mucho esto otro. */
+const CARGA_MS = 2200, ESPERA_3D_MS = 4500;
+/** Lo que se ve la foto antes de pasar a la azotea en 3D. */
+const FOTO_MS = 1600;
 
 /** Carga: mientras se lee la sesión (con sesión ya abierta pasa directo al HUB). */
 export function Carga({ texto = "Entrando…" }: { texto?: string }) {
-  return <PantallaInicio listo={false} texto={texto} />;
+  return <Marco clase="a-inicio az" fondo={<></>}><PantallaCarga texto={texto} /></Marco>;
 }
 
 /**
- * Inicio: se ve en CADA carga o recarga de ALV (App la quita al terminar). Primero la barra (mínimo CARGA_MS y hasta
- * saber si hay sesión); luego «Presiona para iniciar»: con sesión lleva al HUB, sin sesión a crear cuenta o entrar.
+ * Inicio: se ve en CADA carga o recarga de ALV (App la quita al terminar). Primero la carga con ladrillos y derechos; luego la
+ * portada, que empieza con la foto del patio y pasa a la azotea en 3D si este aparato puede (inicio/PortadaViva.tsx).
+ * «Presiona para iniciar»: con sesión la cámara entra y se pasa al HUB; sin sesión, a crear cuenta o entrar.
  */
 export function Inicio({ fase, alTerminar }: { fase: Fase; alTerminar: () => void }) {
-  const [tiempo, setTiempo] = useState(false), [acceso, setAcceso] = useState(false);
-  useEffect(() => { const t = setTimeout(() => setTiempo(true), CARGA_MS); return () => clearTimeout(t); }, []);
+  const [tiempo, setTiempo] = useState(false), [tope, setTope] = useState(false), [letras, setLetras] = useState(false), [saltar, setSaltar] = useState(false);
+  const [viva, setViva] = useState<EstadoViva>("espera"), [foto, setFoto] = useState(true), [fuera, setFuera] = useState(false);
+  const [acceso, setAcceso] = useState(false), [entra, setEntra] = useState(false);
+  useEffect(() => {
+    const a = setTimeout(() => setTiempo(true), CARGA_MS), b = setTimeout(() => setTope(true), ESPERA_3D_MS);
+    void document.fonts?.ready.then(() => setLetras(true));
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, []);
   // Sin sesión, la pared de la entrada se baja mientras corre la barra.
   useEffect(() => { if (fase === "fuera") precargarForo(); }, [fase]);
   // Mientras se ve la pantalla de carga suena su pista (al primer toque: antes el navegador no deja).
   useEffect(() => { pantallaDeCarga(true); return () => pantallaDeCarga(false); }, []);
   // Entró o creó cuenta desde Acceso: se quita el inicio y manda la ruta (Acceso ya lleva a Personalizar si es nueva).
   useEffect(() => { if (acceso && fase !== "fuera" && fase !== "cargando") alTerminar(); }, [acceso, fase, alTerminar]);
+
+  const sesion = fase !== "cargando", escena = viva === "lista" || viva === "foto";
+  const lista = sesion && (saltar || (tiempo && (escena || tope)));
+  // La carga se desvanece y luego se quita; la foto se queda un momento antes de la azotea.
+  useEffect(() => {
+    if (!lista) return;
+    const a = setTimeout(() => setFuera(true), 480), b = setTimeout(() => setFoto(false), FOTO_MS);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [lista]);
   if (acceso && fase === "fuera") return <Acceso alVolver={() => setAcceso(false)} />;
-  const iniciar = () => { if (fase === "fuera") setAcceso(true); else { ir("inicio"); alTerminar(); } };
-  return <PantallaInicio listo={tiempo && fase !== "cargando"} texto={fase === "cargando" ? "Entrando…" : "Cargando…"} onIniciar={iniciar} />;
+
+  const enVivo = lista && !foto && viva === "lista";
+  const iniciar = () => {
+    if (entra) return;
+    sonar("clic");
+    if (fase === "fuera") { telon(() => setAcceso(true)); return; }
+    setEntra(true);
+    setTimeout(() => telon(() => { ir("inicio"); alTerminar(); }), enVivo ? 420 : 0);
+  };
+  return (
+    <Marco clase={"a-inicio az" + (entra ? " entra" : "")} fondo={<div className="d-bg a-fondo-inicio" aria-hidden="true" style={ARTE_INICIO} />}
+      fijo={!fuera && <PantallaCarga sale={lista} avance={lista ? 1 : avance({ sesion, letras, personajes: viva !== "espera", escena })} texto={!sesion ? "Entrando…" : viva === "preparando" ? "Armando la azotea…" : "Cargando…"}
+        onSaltar={sesion ? () => { sonar("clic"); setSaltar(true); } : undefined} />}>
+      <PortadaViva visible={enVivo} entra={entra} alCambiar={setViva} />
+      {lista && <TemporadaNavidad />}
+      <div className="a-inicio-caja">
+        <div className="a-inicio-logo">{lista && <LogoALV />}</div>
+        <div className="a-inicio-hueco" aria-hidden="true" />
+        <div className="a-inicio-pie">
+          {lista && <BotonMando b="x" grande className="a-inicio-boton" onClick={iniciar}>Presiona para iniciar</BotonMando>}
+          <small className="a-inicio-legal">© 2026 ALV · Solo para mayores de 18</small>
+        </div>
+      </div>
+    </Marco>
+  );
 }
 
 /** Cuenta nueva: a personalizar, salvo que ya tenga figura guardada en la nube. Si no se pudo leer, va al HUB. */

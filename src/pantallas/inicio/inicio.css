@@ -1,0 +1,46 @@
+/* Carga con ladrillos y portada en movimiento (24 dic 2026). */
+.ini-carga { position: fixed; inset: 0; z-index: 20; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; justify-items: center; gap: clamp(8px, 2.4vh, 22px); padding: max(20px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse 70% 60% at 50% 40%, #1b2a6b 0%, #0d1236 55%, #070918 100%); }
+.ini-carga::before { content: ""; position: absolute; inset: 0; opacity: .5; pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, #ffffff12 0 30%, transparent 32%) 0 0 / 46px 46px; -webkit-mask-image: radial-gradient(ellipse at 50% 40%, #000, transparent 75%); mask-image: radial-gradient(ellipse at 50% 40%, #000, transparent 75%); }
+.ini-carga > * { position: relative; }
+.ini-carga.sale { pointer-events: none; animation: iniSale .45s ease-in forwards; }
+@keyframes iniSale { to { opacity: 0; transform: scale(1.06); } }
+.ini-letrero { width: min(760px, 92vw); height: 100%; min-height: 0; }
+.ini-centro { display: grid; justify-items: center; gap: 12px; }
+.ini-bloques { display: flex; gap: 4px; padding: 5px; transform: skewX(-9deg); background: #05060d; box-shadow: 0 0 0 3px #ffffff2e; }
+.ini-bloques i { width: clamp(13px, 3.6vw, 24px); height: 20px; background: #ffffff1f; }
+.ini-bloques i.si { background: #ffd21a; box-shadow: inset 0 4px 0 #fff3a8, inset 0 -4px 0 #d08a00; animation: iniEncaja .25s cubic-bezier(.2, 1.6, .4, 1); }
+.ini-bloques.corre i { animation: iniCorre 1.1s ease-in-out infinite; }
+@keyframes iniEncaja { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes iniCorre { 40% { background: #ffd21a; } }
+.ini-estado { margin: 0; font: italic 800 17px/1 "Barlow Condensed", sans-serif; letter-spacing: .1em; text-transform: uppercase; color: #fff; }
+.ini-saltar { min-height: 48px; }
+.ini-legal { display: grid; gap: 5px; max-width: 46em; text-align: center; font: 500 13px/1.3 "Barlow", sans-serif; color: #c3cbea; }
+.ini-legal b { font-size: 14px; font-weight: 700; color: #fff; }
+
+/* Portada: tu foto primero; encima, la azotea en 3D cuando ya está lista. */
+.ini-viva { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .9s ease; }
+.ini-viva.ya { opacity: 1; }
+.ini-velo { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; background: linear-gradient(180deg, rgba(6, 10, 40, .5), transparent 34%, transparent 74%, rgba(6, 8, 32, .72)); }
+.ini-viva.ya + .ini-velo { opacity: 1; }
+/* El logo y el botón, siempre encima de la escena. */
+.D.a-inicio .a-inicio-caja { position: relative; z-index: 1; }
+/* Al presionar, el logo sube y el botón baja mientras la cámara entra. */
+.a-inicio .a-inicio-logo, .a-inicio .a-inicio-pie { transition: transform .5s cubic-bezier(.6, 0, .9, .4), opacity .4s; }
+.a-inicio.entra .a-inicio-logo { transform: translateY(-60vh); opacity: 0; }
+.a-inicio.entra .a-inicio-pie { transform: translateY(40vh); opacity: 0; pointer-events: none; }
+
+.ini-telon { position: fixed; inset: 0; z-index: 9999; overflow: hidden; pointer-events: none; }
+.ini-telon i { position: absolute; inset: -2px -35vh; transform: translateX(-130%) skewX(-14deg); animation: iniTapa .3s cubic-bezier(.3, .1, .2, 1) forwards; }
+.ini-telon i:nth-child(1) { background: #ffd21a; } .ini-telon i:nth-child(2) { background: #2f7cf0; animation-delay: .04s; } .ini-telon i:nth-child(3) { background: #0d1236; animation-delay: .08s; }
+.ini-telon.fuera i { animation: iniDestapa .34s cubic-bezier(.6, 0, .8, .4) forwards; }
+.ini-telon.fuera i:nth-child(2) { animation-delay: .06s; } .ini-telon.fuera i:nth-child(1) { animation-delay: .12s; }
+@keyframes iniTapa { to { transform: translateX(0) skewX(-14deg); } }
+@keyframes iniDestapa { from { transform: translateX(0) skewX(-14deg); } to { transform: translateX(130%) skewX(-14deg); } }
+
+@media (max-height: 480px) {
+  .ini-carga { gap: 6px; padding-block: 8px; } .ini-centro { grid-template-columns: auto auto; column-gap: 18px; align-items: center; }
+  .ini-bloques { grid-column: 1; } .ini-estado { grid-row: 2; grid-column: 1; } .ini-saltar { grid-column: 2; grid-row: 1 / 3; } .ini-legal { font-size: 12px; } .ini-legal b { font-size: 13px; }
+}
+@media (prefers-reduced-motion: reduce) { .ini-carga *, .ini-carga.sale, .ini-viva, .ini-velo, .a-inicio .a-inicio-logo, .a-inicio .a-inicio-pie { animation: none !important; transition: none !important; } .ini-carga.sale { opacity: 0; } }
