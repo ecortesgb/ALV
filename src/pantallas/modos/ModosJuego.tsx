@@ -20,6 +20,7 @@ import { BotonAtras, BotonMando } from "../azotea/Mando";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./modos.css";
+import { FiestaEnVivo } from "../fiesta-vivo/FiestaEnVivo";
 
 const BASE = import.meta.env.BASE_URL;
 const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -83,6 +84,7 @@ function EntrarLobby() {
 /** Con sala: el administrador elige el modo y sigue a la configuración; «Atrás» regresa al lobby. */
 function ElegirModo({ codigo }: { codigo: string }) {
   const [elegido, setElegido] = useState<IdModo | null>(null);
+  const [fiestaVivo, setFiestaVivo] = useState(false);
   // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
   const ses = useSesion();
   const [salaId, setSalaId] = useState<string>();
@@ -104,6 +106,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
     if (MENOS_MOV) seguir(); else espera.current = setTimeout(seguir, 420);
   };
   const previo = modoElegido();
+  if (fiestaVivo) return <FiestaEnVivo codigo={codigo} alSalir={() => setFiestaVivo(false)} />;
   return (
     <Marco clase="az mj" fondo={<FondoPartida escena={viendo.pared} paso={elegido ? 1 : 0} />}>
       <div className={"mj-caja" + (elegido ? " eligiendo" : "")}>
@@ -112,6 +115,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
           <h1 className="mj-titulo">Elige cómo jugar</h1>
           <BotonMando b="t" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)} aria-label="Modo libre: prueba a los personajes, sin puntos">Modo libre</BotonMando>
         </header>
+        <div style={{display:"flex",justifyContent:"center",padding:"4px 12px"}}><BotonMando b="c" className="mj-libre" onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando></div>
         <div className="mj-pista" role="list" data-mando>
           {MODOS.map((m, i) => (
             <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>
