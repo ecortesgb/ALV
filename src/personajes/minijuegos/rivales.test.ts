@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { avanzar, azarCon, CONFIG_BALA, crearPartida, empezar, llegada, saltar } from "./bala";
 import { colocar, crearCuarto, entrar, mandar, pasoCuarto } from "./cuarto";
 import { alCaer, anotarGolpe, avanzarPlataforma, crearPlataforma, radioEn } from "./plataforma";
-import { crearRival, elegirRivales, errorSalto, golpeMartillo, NIVELES_RIVAL, nivelValido, margenParacaidas, muerdeAmago, pensarVacio, reaccionDisparo, reaccionLuz, SOLO_VACIO, type NivelRival } from "./rivales";
+import { crearRival, elegirRivales, errorSalto, respuestaMartillo, NIVELES_RIVAL, nivelValido, margenParacaidas, muerdeAmago, pensarVacio, reaccionDisparo, reaccionLuz, SOLO_VACIO, type NivelRival } from "./rivales";
 
 const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
-const muestra = (nivel: NivelRival, f: (r: ReturnType<typeof crearRival>, azar: () => number) => number, n = 2000) => {
+const muestra = <V = number>(nivel: NivelRival, f: (r: ReturnType<typeof crearRival>, azar: () => number) => V, n = 2000) => {
   const azar = azarCon(7);
   return Array.from({ length: n }, () => f(crearRival(nivel, azar), azar));
 };
@@ -33,11 +33,13 @@ describe("rivales del juego", () => {
     const cae = (x: NivelRival) => media(muestra(x, (r, a) => (muerdeAmago(r, a) ? 1 : 0), 6000));
     expect(cae("facil")).toBeGreaterThan(cae("dificil")); expect(cae("dificil")).toBeGreaterThan(0); expect(cae("facil")).toBeLessThan(0.25);
   });
-  it("Martillazo: apuntan al centro y el difícil atina más", () => {
-    const pos = (t: number) => { const v = (t / 1300) % 1; return v <= 0.5 ? v * 200 : (1 - v) * 200; };
-    const lejos = (x: NivelRival) => media(muestra(x, (r, a) => Math.abs(pos(golpeMartillo(r, pos, 10_000, a)) - 50), 800));
-    expect(lejos("dificil")).toBeLessThan(lejos("normal")); expect(lejos("normal")).toBeLessThan(lejos("facil")); expect(lejos("facil")).toBeLessThan(25);
-    for (const t of muestra("facil", (r, a) => golpeMartillo(r, pos, 10_000, a), 500)) { expect(t).toBeGreaterThan(10_000); expect(t).toBeLessThan(15_800); }
+  it("Martillazo: el difícil llega más a tiempo, se equivoca menos y casi no cae en las trampas", () => {
+    const todos = ["facil", "normal", "dificil"] as const;
+    const error = todos.map(x => media(muestra(x, (r, a) => respuestaMartillo(r, false, a)).filter(v => v !== null).map(v => Math.abs(v!.error))));
+    const falla = todos.map(x => media(muestra(x, (r, a) => respuestaMartillo(r, false, a)).map(v => (v && v.bien ? 0 : 1))));
+    const cae = todos.map(x => media(muestra(x, (r, a) => respuestaMartillo(r, true, a)).map(v => (v ? 1 : 0))));
+    for (const l of [error, falla, cae]) { expect(l[0]).toBeGreaterThan(l[1]!); expect(l[1]).toBeGreaterThan(l[2]!); }
+    expect(falla[0]).toBeLessThan(0.35); expect(cae[2]).toBeGreaterThan(0);
   });
   it("Paracaídas: el difícil abre más abajo y alguno se estrella", () => {
     const m = (x: NivelRival) => muestra(x, margenParacaidas);

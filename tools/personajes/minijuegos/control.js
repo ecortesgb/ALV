@@ -1,5 +1,6 @@
 // Control del celular (prototipo de Mini-Juegos y cuarto de Físico, zona aparte).
 // Mide el reloj de la TV (ping/pong) y manda cada toque con su hora ya traducida al reloj de la TV.
+import { cruzDeBotones } from "./simbolos.js";
 import { abrirCanal, abrirCanalNube, abrirCanalWs, idDeLlave, ahora as ahoraPc, deLaTv, redDeUrl, urlSala, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
 import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
@@ -201,7 +202,7 @@ const CON_PALANCA = new Set(["cuarto", "piso"]);
 /** La TV pasó a otro juego sin que este celular cambiara de página (Copa ALV): se guarda el mando del anterior. */
 let juegoVisto = null;
 function otroJuego(juego) {
-  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); mandoVisto = false; disparoEnviado = ""; misMovs = []; $("mando").classList.add("oculto"); $("salto").classList.add("oculto"); $("estado").textContent = ""; }
+  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); mandoVisto = false; disparoEnviado = ""; misMovs = []; ["mando", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto")); $("estado").textContent = ""; }
   juegoVisto = juego;
 }
 function estado(d) {
@@ -219,12 +220,12 @@ function estado(d) {
   if (!j) { $("estado").textContent = "Entrando…"; return; }
   document.documentElement.style.setProperty("--yo", j.color);
   $("chip").textContent = `P${j.n + 1} ${j.nombre}`; $("chip").classList.remove("oculto");
-  $("titulo").textContent = d.copa && typeof d.copa.nombre === "string" ? d.copa.nombre.slice(0, 24) : d.juego === "piso" ? "Piso falso" : d.juego === "paracaidas" ? "Paracaídas" : d.juego === "alto" ? "Alto total" : d.juego === "martillazo" ? "Martillazo" : d.juego === "desenfunda" ? "¡Desenfunda!" : d.juego === "bala" ? "Esquiva la bala" : d.ronda ? "ALVacío" : "El cuarto";
+  $("titulo").textContent = d.copa && typeof d.copa.nombre === "string" ? d.copa.nombre.slice(0, 24) : d.juego === "piso" ? "Piso falso" : d.juego === "paracaidas" ? "Paracaídas" : d.juego === "alto" ? "Alto total" : d.juego === "martillazo" ? "Digno" : d.juego === "desenfunda" ? "¡Desenfunda!" : d.juego === "bala" ? "Esquiva la bala" : d.ronda ? "ALVacío" : "El cuarto";
   document.title = $("titulo").textContent + " · control";
-  const letra = d.juego === "martillazo" ? "B" : d.juego === "desenfunda" ? "RT" : "A";
+  const letra = d.juego === "desenfunda" ? "RT" : "A";
   if ($("salto-letra").textContent !== letra) { $("salto-letra").textContent = letra; $("salto-letra").className = "letra " + letra.toLowerCase(); }
-  $("salto-accion").textContent = d.juego === "paracaidas" ? "¡ABRE!" : d.juego === "alto" ? "¡CORRE!" : d.juego === "martillazo" ? "¡GOLPEA!" : d.juego === "desenfunda" ? "¡DISPARA!" : "SALTA";
-  $("salto").classList.toggle("duelo", d.juego === "paracaidas" || d.juego === "alto" || d.juego === "desenfunda" || d.juego === "martillazo");
+  $("salto-accion").textContent = d.juego === "paracaidas" ? "¡ABRE!" : d.juego === "alto" ? "¡CORRE!" : d.juego === "desenfunda" ? "¡DISPARA!" : "SALTA";
+  $("salto").classList.toggle("duelo", d.juego === "paracaidas" || d.juego === "alto" || d.juego === "desenfunda");
   // El anfitrión lo asigna el servidor de sala y la TV lo repite en el estado.
   const anfitrion = d.anfitrionId === yo;
   menuPartida(d, anfitrion);
@@ -253,17 +254,18 @@ function estado(d) {
     return verMando();
   }
   if (d.juego === "fisico") return verFisico(d, j);
-  // Esquiva la bala, Desenfunda y Martillazo comparten botón y reloj. Solo la TV juzga.
+  // Los de un botón comparten botón y reloj; Martillazo cambia ese botón por los cuatro del control. Solo la TV juzga.
   const enJuego = d.fase === "cuenta" || d.fase === "juego";
-  $("salto").classList.toggle("oculto", !enJuego && d.fase !== "fin");
+  const martillo = d.juego === "martillazo";
+  $("salto").classList.toggle("oculto", martillo || !enJuego && d.fase !== "fin");
+  $("cuatro").classList.toggle("oculto", !martillo || !enJuego);
   $("espera").classList.toggle("oculto", enJuego);
   const duelo = d.juego === "desenfunda";
-  const martillo = d.juego === "martillazo";
   const paracaidas = d.juego === "paracaidas";
   const adelantado = duelo && (d.adelantados || []).includes(yo);
-  const tocado = (duelo || martillo || paracaidas) && (d.tocados || []).includes(yo);
-  $("salto").classList.toggle("fuera", d.juego === "alto" ? false : duelo || martillo || paracaidas ? adelantado || tocado || !d.activa || paracaidas && (d.estrellados || []).includes(yo) : !vivo);
-  $("salto-txt").textContent = paracaidas ? textoParacaidas() : martillo ? textoMartillazo() : duelo ? textoDisparo() : vivo ? "Toca cuando llegue la bala" : "Te tumbaron. Mira la TV.";
+  const tocado = (duelo || paracaidas) && (d.tocados || []).includes(yo);
+  $("salto").classList.toggle("fuera", d.juego === "alto" ? false : duelo || paracaidas ? adelantado || tocado || !d.activa || paracaidas && (d.estrellados || []).includes(yo) : !vivo);
+  $("salto-txt").textContent = paracaidas ? textoParacaidas() : duelo ? textoDisparo() : vivo ? "Toca cuando llegue la bala" : "Te tumbaron. Mira la TV.";
   $("empezar").classList.toggle("oculto", !(anfitrion && d.fase === "lobby"));
   $("empezar").disabled = !d.puedeEmpezar;
   $("otra").textContent = copaBoton(d) || "Otra vez";
@@ -283,7 +285,7 @@ function estado(d) {
 function pedirOtro(fallo) {
   if (fallo) fallidos.add(fallo);
   if (elegido === fallo) elegido = null;
-  ["espera", "salto", "mando"].forEach(id => $(id).classList.add("oculto"));
+  ["espera", "salto", "cuatro", "mando"].forEach(id => $(id).classList.add("oculto"));
   mandoVisto = false;
   const u = $("unirse");
   if (!u.dataset.reintento) { u.dataset.reintento = "1"; pintarGrid(); }
@@ -310,7 +312,10 @@ function evento(d) {
   }
   if (ultimo?.juego === "martillazo") {
     if (d.pid !== pid) return;
-    if (d.tipo === "puntaje" && d.id === yo) vibrar(d.perfecto ? [20, 30, 20] : 20);
+    if (d.tipo === "juicio" && d.id === yo && DICE[d.calidad]) {
+      const [t, c] = DICE[d.calidad]; $("cuatro-dice").textContent = t; $("cuatro-dice").style.color = c;
+      vibrar(d.calidad === "perfecto" ? [20, 30, 20] : d.gana ? 20 : [80, 40, 80]);
+    }
     return;
   }
   if (ultimo?.juego === "desenfunda") {
@@ -344,10 +349,19 @@ addEventListener("pointerup", soltarCarrera);
 addEventListener("blur", () => soltarCarrera());
 addEventListener("pagehide", () => soltarCarrera());
 document.addEventListener("visibilitychange", () => { if (document.hidden) soltarCarrera(); });
-function textoMartillazo() {
-  if ((ultimo?.tocados || []).includes(yo) || disparoEnviado === pid && pid) return "Ya golpeaste. Mira la TV.";
-  if (!ultimo?.activa) return "Espera el siguiente intento";
-  return "Mira la barra en la TV. Golpea en el centro";
+// ---------- Digno: los cuatro botones ----------
+const DICE = { perfecto: ["¡Perfecto!", "#7dff9b"], bien: ["¡Bien!", "#ffd21a"], justo: ["Apenas", "#ffb35c"], aguanta: ["¡Aguantaste!", "#7dff9b"], mal: ["Otro botón", "#ff8a90"], pronto: ["A destiempo", "#ff8a90"], nada: ["Se te fue", "#c9d2ff"], trampa: ["¡Era trampa!", "#ff8a90"] };
+$("cruz").innerHTML = cruzDeBotones();
+$("cruz").querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (ultimo?.juego !== "martillazo" || !ultimo.activa || !sincronizado() || !pid) return;
+  canal.enviar("salto", { pid, s: horaTv(), inc: Math.round(reloj.incertidumbre), b: b.dataset.b });
+  vibrar(10); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 110);
+}));
+function pintarCuatro() {
+  if (ultimo?.juego !== "martillazo") return;
+  const listo = sincronizado() && !!ultimo.activa; $("cruz").classList.toggle("espera", !listo);
+  if (!listo) { $("cuatro-dice").style.color = ""; $("cuatro-dice").textContent = !sincronizado() ? "Sincronizando con la TV…" : "Mira la TV: presiona el botón que salga cuando el aro llegue"; }
 }
 function textoParacaidas() {
   if ((ultimo?.estrellados || []).includes(yo)) return "¡Te estrellaste!";
@@ -364,11 +378,11 @@ function textoDisparo() {
 /** Sin reloj confiable no se juega (Codex O4): el botón dice «Sincronizando…» y no manda nada. */
 const sincronizado = () => relojListo(reloj) && reloj.incertidumbre <= MAX_INCERTIDUMBRE;
 function pintarSalto() {
+  pintarCuatro();
   const b = $("salto"), ok = sincronizado();
   b.classList.toggle("espera", !ok);
   if (!ok) $("salto-txt").textContent = "Sincronizando con la TV…";
   else if (ultimo?.juego === "alto") $("salto-txt").textContent = textoAlto();
-  else if (ultimo?.juego === "martillazo") $("salto-txt").textContent = textoMartillazo();
   else if (ultimo?.juego === "paracaidas") $("salto-txt").textContent = textoParacaidas();
   else if (ultimo?.juego === "desenfunda") $("salto-txt").textContent = textoDisparo();
   else if (!b.classList.contains("fuera")) $("salto-txt").textContent = "Toca cuando llegue la bala";
@@ -384,10 +398,10 @@ $("salto").addEventListener("pointerdown", e => {
     $("salto").classList.add("toca"); vibrar(12); return;
   }
   if ($("salto").classList.contains("fuera") || !sincronizado() || !pid) return;
-  if (ultimo?.juego === "desenfunda" || ultimo?.juego === "martillazo" || ultimo?.juego === "paracaidas") {
+  if (ultimo?.juego === "desenfunda" || ultimo?.juego === "paracaidas") {
     if (!ultimo.activa || disparoEnviado === pid) return;
     disparoEnviado = pid;
-    $("salto-txt").textContent = ultimo.juego === "paracaidas" ? "Ya abriste. Mira la TV" : ultimo.juego === "martillazo" ? "Ya golpeaste. Mira la TV." : "Ya disparaste. Mira la TV.";
+    $("salto-txt").textContent = ultimo.juego === "paracaidas" ? "Ya abriste. Mira la TV" : "Ya disparaste. Mira la TV.";
   }
   canal.enviar("salto", { pid, s: horaTv(), inc: Math.round(reloj.incertidumbre) });
   vibrar(12);
@@ -401,7 +415,7 @@ let palanca = { x: 0, z: 0 }, dedo = null, centro = null, mandoVisto = false;
 function verMando() {
   if (mandoVisto) return;
   mandoVisto = true;
-  ["unirse", "espera", "salto"].forEach(id => $(id).classList.add("oculto"));
+  ["unirse", "espera", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto"));
   $("mando").classList.remove("oculto");
   recentrar();
 }
@@ -574,7 +588,7 @@ function verFisico(d, j) {
   ultimoFisico = d;
   if (!fisicoVisto) {
     fisicoVisto = true;
-    ["unirse", "espera", "salto", "mando"].forEach(id => $(id).classList.add("oculto"));
+    ["unirse", "espera", "salto", "cuatro", "mando"].forEach(id => $(id).classList.add("oculto"));
     $("fisico").classList.remove("oculto");
     $("titulo").textContent = "Físico";
     document.querySelectorAll("[data-g]").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); canal.enviar("gesto", { g: b.dataset.g }); vibrar(10); }));

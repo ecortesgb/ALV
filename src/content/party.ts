@@ -33,7 +33,7 @@ export interface Minijuego {
   modalidades?: ModalidadParty[];
 }
 
-export type BotonMando = "a" | "b" | "rt" | "stick";
+export type BotonMando = "a" | "b" | "rt" | "stick" | "equis" | "circulo" | "cuadro" | "triangulo";
 export type ModalidadParty = "solos" | "equipos";
 export const MODALIDADES_PARTY: { id: ModalidadParty; nombre: string; texto: string }[] = [
   { id: "solos", nombre: "Individual", texto: "Cada quien para sí. Gana el último en pie." },
@@ -59,10 +59,10 @@ export const MINIJUEGOS: Minijuego[] = [
     mando: "Salta", tv: "tv-bala.html", categoria: "reflejos", duracion: "1 a 3 min", color: "#f2a900", emoji: "💥",
     portada: "party/bala.webp", botones: ["a"],
     tutorial: ["La bala cruza la pista hacia ti.", "Toca A para saltar justo cuando pase.", "Si te pega, quedas fuera. Gana el último en pie."] },
-  { id: "martillazo", idBase: "mj-martillazo", nombre: "Martillazo", descripcion: "Golpea cuando la barra esté al centro. Más puntos entre más cerca.",
-    mando: "Golpea", tv: "tv-martillazo.html", categoria: "punteria", duracion: "2 min", color: "#1d8fe0", emoji: "🔨",
-    portada: "party/martillazo.webp", botones: ["b"],
-    tutorial: ["Una barra va y viene sobre el bloque.", "Toca B para golpear cuando esté al centro.", "Entre más cerca del centro, más puntos. Gana quien sume más."] },
+  { id: "martillazo", idBase: "mj-martillazo", nombre: "Digno", descripcion: "Solo el digno lo levanta. Presiona el botón correcto justo a tiempo.",
+    mando: "Levanta", tv: "tv-martillazo.html", categoria: "punteria", duracion: "2 min", color: "#1d8fe0", emoji: "🔨",
+    portada: "party/digno.webp", botones: ["equis", "circulo", "cuadro", "triangulo"],
+    tutorial: ["Sale un botón: equis, círculo, cuadro o triángulo.", "Presiona ese mismo cuando el aro llegue al borde. Si te equivocas, el martillo no sube.", "Son 3 rondas, cada vez más rápido. En la última, si sale tachado no lo toques."] },
   { id: "paracaidas", idBase: "mj-paracaidas", nombre: "Paracaídas", descripcion: "Abre el paracaídas lo más cerca del piso sin estrellarte.",
     mando: "Abre", tv: "tv-paracaidas.html", categoria: "punteria", duracion: "2 min", color: "#7b4fd6", emoji: "🪂",
     portada: "party/paracaidas.webp", botones: ["a"],

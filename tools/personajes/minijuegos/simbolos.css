@@ -1,0 +1,18 @@
+/* Los cuatro botones ✕ ○ □ △ en cruz (Martillazo): en el celular y encima del juego. */
+.cruz{--l:clamp(64px,21vw,92px);position:relative;width:calc(var(--l)*2.9);height:calc(var(--l)*2.7);touch-action:none}
+.cruz .bx{position:absolute;display:grid;place-items:center;width:var(--l);height:var(--l);min-width:0;margin:0;padding:0;border:0;border-radius:50%;cursor:pointer;touch-action:none;
+  color:#fff;background:var(--c);box-shadow:0 7px 0 var(--o),inset 0 3px 0 #ffffff55;transform:none}
+.cruz .bx svg{width:52%;height:52%;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.cruz .bx.on{transform:translateY(6px);box-shadow:0 1px 0 var(--o)}
+.bx-a{--c:#1f63f2;--o:#103a9a;left:50%;bottom:7px;translate:-50% 0}
+.bx-b{--c:#e8242f;--o:#8d0f18;right:0;top:50%;translate:0 -53%}
+.bx-x{--c:#ffc400;--o:#a87400;left:0;top:50%;translate:0 -53%}.cruz .bx-x{color:#0d0e1a}
+.bx-y{--c:#17a34a;--o:#0a6330;left:50%;top:0;translate:-50% 0}
+.cruz.espera{filter:saturate(.35) brightness(.7)}
+@media (max-height:480px){.cruz{--l:min(23vh,84px)}}
+/* Encima del juego, en el mismo aparato. */
+.tactil.con-cruz{height:auto!important;justify-content:center;padding:0 0 16px;z-index:9}.tactil.con-cruz[hidden]{display:none}.tactil.con-cruz .cruz{pointer-events:auto;--l:74px}
+.tactil.con-cruz .cruz button.bx{width:var(--l);height:var(--l);min-width:0;margin:0;padding:0;border:0;border-radius:50%;color:#fff;background:var(--c);box-shadow:0 7px 0 var(--o),inset 0 3px 0 #ffffff55;transform:none;opacity:1}
+.tactil.con-cruz .cruz button.bx-x{color:#0d0e1a}.tactil.con-cruz .cruz button.bx.on{transform:translateY(6px);box-shadow:0 1px 0 var(--o)}
+@media (orientation:landscape){.tactil.con-cruz{justify-content:flex-end;padding:0 16px 14px}}
+@media (max-height:480px){.tactil.con-cruz .cruz{--l:62px}}

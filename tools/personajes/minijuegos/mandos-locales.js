@@ -5,7 +5,10 @@
 //
 // Control de Xbox: A, B, X, Y, RT, stick izquierdo y cruceta. Start = «¡Empezar!» / «Otra vez». A para entrar.
 // Teclado, jugador 1: WASD, Espacio (A), F (B), E (RT), Q (X). Jugador 2: flechas, L (A), K (B), O (RT), I (X).
+// Martillazo usa los cuatro botones: WASD o las flechas son la cruz (arriba △, izquierda □, derecha ○, abajo ✕).
 // Enter = «¡Empezar!». El primero en entrar es el anfitrión, como el primer celular.
+
+import { cruzDeBotones } from "./simbolos.js";
 
 /** Teclas de cada lado del teclado (KeyboardEvent.code). */
 const TECLADOS = [
@@ -15,9 +18,11 @@ const TECLADOS = [
 /** Botones del mando estándar (Gamepad API, mapping "standard"). */
 const PAD = { a: 0, b: 1, x: 2, y: 3, rt: 7, start: 9, arriba: 12, abajo: 13, izq: 14, der: 15 };
 /** Juegos de un solo botón: cualquiera de A, B, RT o X cuenta (en el celular es el único botón grande). */
-const UN_BOTON = new Set(["bala", "desenfunda", "martillazo", "paracaidas"]);
+const UN_BOTON = new Set(["bala", "desenfunda", "paracaidas"]);
 /** Juegos de palanca: el cuarto (y ALVacío) y Piso falso. */
 const CON_PALANCA = new Set(["cuarto", "plataforma", "piso"]);
+/** Martillazo: cuenta cuál de los cuatro botones se aprieta; las direcciones valen como la cruz de botones. */
+const CRUZ = { a: "a", b: "b", x: "x", y: "y", abajo: "a", der: "b", izq: "x", arriba: "y" };
 /** Botones del cuarto y de ALVacío, como el mando del celular (control.html data-b). */
 const BOTON_CUARTO = { a: "saltar", b: "golpe", rt: "poder", x: "poder2", y: "festejo" };
 
@@ -47,10 +52,14 @@ export function crearMandosLocales(o) {
     if (!dentro(id)) { if (boton === "a") entrar(id, nombre); return; }
     const e = o.estado();
     if (boton === "start") { o.alEmpezar(); return; }
+    if (o.juego === "martillazo") {
+      if (CRUZ[boton] && e.pid && e.fase === "juego") mandar(id, "salto", { pid: e.pid, s: o.ahora(), inc: 0, b: CRUZ[boton] });
+      return;
+    }
     if (!["a", "b", "rt", "x", "y"].includes(boton)) return;
     if (UN_BOTON.has(o.juego)) {
       if (boton === "y" || !e.pid || e.fase !== "juego" && e.fase !== "cuenta") return;
-      // Desenfunda, Martillazo y Paracaídas: un solo toque por intento, como el celular.
+      // Desenfunda y Paracaídas: un solo toque por intento, como el celular.
       if (o.juego !== "bala") { const s = de(id); if (!e.activa || s.tocado === e.pid) return; s.tocado = e.pid; }
       mandar(id, "salto", { pid: e.pid, s: o.ahora(), inc: 0 });
       return;
@@ -96,7 +105,8 @@ export function crearMandosLocales(o) {
     if (ev.code === "Enter") { if (ev.target && ev.target.tagName === "BUTTON") return; if (o.copa && o.copa.boton("start")) return; if (o.solo) o.solo.boton("start"); else o.alEmpezar(); return; }
     if (o.solo && ev.target && ev.target.tagName === "BUTTON") return; // Espacio sobre un botón enfocado es de ese botón
     for (const t of teclados) {
-      const b = ["a", "b", "rt", "x"].find(k => t[k] === ev.code);
+      const cruz = o.juego === "martillazo" && ["arriba", "abajo", "izq", "der"].find(k => t[k] === ev.code);
+      const b = cruz || ["a", "b", "rt", "x"].find(k => t[k] === ev.code);
       if (b) { ev.preventDefault(); if (o.solo) o.solo.conTeclas(); toque(t.id, t.nombre, b); }
       if ([t.arriba, t.abajo, t.izq, t.der].includes(ev.code)) ev.preventDefault();
     }
@@ -150,13 +160,18 @@ export function crearMandosLocales(o) {
     entrar(id, nombre, personaje);
     const ap = new Set(); let px = 0, pz = 0;
     const capa = document.createElement("div");
-    const palanca = CON_PALANCA.has(o.juego);
-    capa.className = "tactil" + (palanca ? "" : " un-boton");
+    const palanca = CON_PALANCA.has(o.juego), cruz = o.juego === "martillazo";
+    capa.className = "tactil" + (palanca ? "" : cruz ? " con-cruz" : " un-boton");
     // Jugando solo, los botones dicen qué hacen.
-    const VERBO = { bala: "Salta", desenfunda: "Dispara", martillazo: "Golpea", paracaidas: "Abre", alto: "Corre", cuarto: "Salta", piso: "Salta" };
+    const VERBO = { bala: "Salta", desenfunda: "Dispara", paracaidas: "Abre", alto: "Corre", cuarto: "Salta", piso: "Salta" };
     const [la, lb] = o.solo ? [VERBO[o.juego] || "A", "Golpe"] : ["A", "B"];
     capa.innerHTML = (palanca ? '<div class="t-zona"><div class="t-palanca"><i></i></div></div>' : "")
       + '<div class="t-botones">' + (palanca ? `<button type="button" data-b="b">${lb}</button>` : "") + `<button type="button" data-b="a" class="t-a">${la}</button></div>`;
+    if (cruz) {
+      capa.innerHTML = `<div class="cruz">${cruzDeBotones()}</div>`;
+      const cabe = matchMedia("(hover:hover) and (pointer:fine)"), ver = () => { const v = !cabe.matches || !o.solo; document.body.classList.toggle("con-cruz", v); capa.hidden = !v; dispatchEvent(new Event("resize")); };
+      cabe.addEventListener("change", ver); setTimeout(ver);
+    }
     document.body.appendChild(capa);
     const est = document.createElement("style");
     est.textContent = `.tactil{position:fixed;inset:auto 0 0 0;height:42vh;z-index:30;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 22px}
@@ -170,7 +185,7 @@ export function crearMandosLocales(o) {
 .tactil .t-botones{margin-left:auto;display:flex;align-items:flex-end}`;
     document.head.appendChild(est);
     capa.querySelectorAll("button").forEach(b => {
-      b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); ap.add(b.dataset.b); b.classList.add("on"); toque(id, nombre, b.dataset.b); });
+      b.addEventListener("pointerdown", e => { e.preventDefault(); ap.add(b.dataset.b); b.classList.add("on"); toque(id, nombre, b.dataset.b); b.setPointerCapture(e.pointerId); });
       const suelta = () => { ap.delete(b.dataset.b); b.classList.remove("on"); };
       b.addEventListener("pointerup", suelta); b.addEventListener("pointercancel", suelta); b.addEventListener("lostpointercapture", suelta);
     });
@@ -191,16 +206,16 @@ export function crearMandosLocales(o) {
     if (o.solo) {
       tactilAhora = () => aportar(id, ap, px, pz);
       // Un solo botón: vale tocar en cualquier parte de la pantalla.
-      if (!palanca) {
+      if (!palanca && !cruz) {
         const dedos = new Set();
         addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("button,a,.so-fin,.so-velo,.co-carta,.co-tabla,.pausa-tv")) return; dedos.add(e.pointerId); ap.add("a"); toque(id, nombre, "a"); });
         const fuera = e => { if (dedos.delete(e.pointerId) && !dedos.size) ap.delete("a"); };
         addEventListener("pointerup", fuera); addEventListener("pointercancel", fuera);
       }
       const teclas = matchMedia("(hover:hover) and (pointer:fine)").matches;
-      if (teclas || !palanca) {
+      if (teclas || !palanca && !cruz) {
         const ay = document.createElement("div"); ay.className = teclas ? "so-ayuda" : "so-ayuda dedo";
-        ay.textContent = !teclas ? `${o.juego === "alto" ? "Deja apretada" : "Toca"} la pantalla: ${la.toLowerCase()}` : palanca ? "WASD o flechas: moverte · Espacio: salta · F: golpe" : `${o.juego === "alto" ? "Deja apretado Espacio" : "Espacio"} o clic: ${la.toLowerCase()}`;
+        ay.textContent = cruz ? "Flechas o WASD: ↑ triángulo · ← cuadro · → círculo · ↓ equis" : !teclas ? `${o.juego === "alto" ? "Deja apretada" : "Toca"} la pantalla: ${la.toLowerCase()}` : palanca ? "WASD o flechas: moverte · Espacio: salta · F: golpe" : `${o.juego === "alto" ? "Deja apretado Espacio" : "Espacio"} o clic: ${la.toLowerCase()}`;
         document.body.appendChild(ay); if (teclas) o.solo.conTeclas();
       }
     } else (function tactil() { sostener(id, ap, px, pz); requestAnimationFrame(tactil); })();

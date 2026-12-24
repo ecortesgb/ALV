@@ -13,7 +13,7 @@ export const SOLO_VACIO: Partial<ConfigPlataforma> = { encogeDesde: 10, encogeHa
 interface Medidas {
   /** Esquiva la bala: error del salto en la ronda 1 y cuánto crece por ronda (ms). */ salto: number; saltoRonda: number;
   /** ¡Desenfunda!: reacción y su variación (ms); probabilidad de caer en un amago. */ disparo: number; disparoVar: number; amago: number;
-  /** Martillazo: error al golpear (ms). */ martillo: number;
+  /** Martillazo: error al presionar (ms). */ martillo: number;
   /** Paracaídas: con cuánto de sobra abre y su variación (ms); abajo de 0 se estrella. */ abre: number; abreVar: number;
   /** Alto total: arrancar en verde, soltar en rojo y probabilidad de distraerse. */ verde: number; rojo: number; rojoVar: number; distrae: number;
   /** ALVacío: cada cuánto decide (ms), qué tan lejos de la orilla se queda y probabilidad de golpear cuando puede. */ piensa: number; orilla: number; pega: number;
@@ -65,15 +65,12 @@ export function reaccionDisparo(r: Rival, azar: () => number = Math.random): num
 /** ¡Desenfunda!: ¿dispara con este amago? Los atrevidos caen más. */
 export const muerdeAmago = (r: Rival, azar: () => number = Math.random): boolean => azar() < MEDIDAS[r.nivel].amago * (0.6 + 0.8 * r.arrojo);
 
-/** Martillazo: hora a la que golpea. Deja pasar 0 a 3 cruces por el centro (los atrevidos, menos) y se equivoca un poco. */
-export function golpeMartillo(r: Rival, pos: (t: number) => number, desde: number, azar: () => number = Math.random): number {
-  let deja = Math.floor(azar() * (4 - 2 * r.arrojo)), t = desde + 450, antes = pos(t) - 50;
-  for (; t < desde + 5000; t += 4) {
-    const d = pos(t + 4) - 50;
-    if ((antes < 0) !== (d < 0) && deja-- <= 0) break;
-    antes = d;
-  }
-  return Math.max(desde + 200, Math.min(desde + 5700, t + campana(azar) * MEDIDAS[r.nivel].martillo * r.mano));
+/** Martillazo: qué hace con un botón. null = no toca; si no, ms antes o después de su momento y si le atina al botón. */
+export function respuestaMartillo(r: Rival, trampa: boolean, azar: () => number = Math.random): { error: number; bien: boolean } | null {
+  const m = MEDIDAS[r.nivel], seEquivoca = azar() < m.confunde * 0.6 * r.mano;
+  if (trampa) return seEquivoca ? { error: campana(azar) * 60, bien: true } : null;
+  if (azar() < m.confunde * 0.25) return null; // se le fue
+  return { error: 20 + campana(azar) * m.martillo * r.mano, bien: !seEquivoca };
 }
 /** Paracaídas: con cuántos ms de sobra abre (negativo: ya no alcanza y se estrella). */
 export function margenParacaidas(r: Rival, azar: () => number = Math.random): number {

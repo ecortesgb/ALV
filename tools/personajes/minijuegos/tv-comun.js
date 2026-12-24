@@ -72,7 +72,7 @@ export function salirAAlv() {
 }
 
 /** Jugando solo con el celular parado, el botón grande ocupa el borde de abajo: la fila sube estos píxeles. */
-export const libreAbajo = () => (SOLO && innerHeight > innerWidth && !matchMedia("(hover:hover) and (pointer:fine)").matches ? 90 : 0);
+export const libreAbajo = () => (document.body.classList.contains("con-cruz") && innerHeight > innerWidth ? 236 : SOLO && innerHeight > innerWidth && !matchMedia("(hover:hover) and (pointer:fine)").matches ? 90 : 0);
 
 /** Franjas de Física (O4): texto arriba, cabezas + 62 px de etiqueta abajo; pies a 24 px del borde. */
 export function crearEncuadreFranjas(escena, enPartida = () => false) {
@@ -241,7 +241,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
    * Final de todos los minijuegos: torres por lugar, confeti y la cámara con quien ganó. conTorres: false donde los
    * personajes no están en fila (ALVacío y Alto total).
    */
-  function celebrar(ranking, { conTorres = true, tras = 0 } = {}) {
+  function celebrar(ranking, { conTorres = true, tras = 0, aire = 1.5 } = {}) {
     fx.despues(tras, () => {
       if (fase !== "fin") return;
       if (conTorres) levantarTorres(ranking);
@@ -254,7 +254,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
         if (fase !== "fin") return;
         ladoFinal = !SOLO ? [0, 0.08] : innerWidth > innerHeight ? [0.17, 0.09] : [0, -0.17];
         const sube = conTorres ? altoTorre(1) - o.y : 0;
-        camara.acercar(director, [o.x, o.y + sube + (j.alto || 2.7) * 0.5, o.z], { cerca: camara.cercaPara((j.alto || 2.7) * (SOLO && innerHeight > innerWidth ? 2.1 : 1.5), escena.camera.fov, escena.camera.aspect, encuadreDe(escena.camera).d), entra: 0.7, dura: SOLO ? Infinity : 2.4, sale: 0.8, rodeo: 0.22 });
+        camara.acercar(director, [o.x, o.y + sube + (j.alto || 2.7) * 0.5, o.z], { cerca: camara.cercaPara((j.alto || 2.7) * (SOLO && innerHeight > innerWidth ? 1.4 * aire : aire), escena.camera.fov, escena.camera.aspect, encuadreDe(escena.camera).d), entra: 0.7, dura: SOLO ? Infinity : 2.4, sale: 0.8, rodeo: 0.22 });
         jugadores.forEach(x => x.etiqueta.classList.toggle("foco", x === j));
       });
     });

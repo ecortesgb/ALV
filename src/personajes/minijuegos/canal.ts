@@ -73,7 +73,10 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
     case "empezar": return d.modalidad === "solos" || d.modalidad === "equipos" ? { n, modalidad: d.modalidad } : { n };
     case "salto": {
       const pid = txt(d.pid, 20), s = num(d.s), inc = num(d.inc);
-      return pid && s !== null && inc !== null && inc >= 0 ? { n, pid, s, inc } : null;
+      if (!pid || s === null || inc === null || inc < 0) return null;
+      if (d.b === undefined) return { n, pid, s, inc };
+      // b (Martillazo): cuál de los cuatro botones apretó.
+      const b = txt(d.b, 1); return b && "abxy".includes(b) ? { n, pid, s, inc, b } : null;
     }
     case "corre": {
       const pid = txt(d.pid, 20), s = num(d.s), inc = num(d.inc), a = txt(d.a, 10);

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ALV · control</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="simbolos.css">
 <style>
 :root{--noche:#0a1030;--borde:#0a1030;--amarillo:#ffcf2e;--suave:#c9d2ff;--yo:#e8343a;--yo-texto:#fff;--yo-oscuro:#8f1420}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -47,6 +48,9 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 .girar{position:absolute;left:0;right:0;top:4px;text-align:center;color:var(--suave);font-weight:800;font-size:14px}
 .estado{margin-top:10px;font:400 22px/1.1 "Lilita One",sans-serif;text-align:center;min-height:26px}
 .diag{position:fixed;right:8px;bottom:4px;font:700 10px ui-monospace,monospace;color:var(--suave);opacity:.7;white-space:pre;text-align:right}
+.cuatro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;min-height:0}
+.cuatro .cruz{--l:clamp(84px,29vw,132px)}.cuatro b{min-height:1.2em;text-align:center;font:400 clamp(22px,7vw,34px)/1.15 "Lilita One",sans-serif}
+@media (orientation:landscape){.cuatro{flex-direction:row}.cuatro b{flex:1}.cuatro .cruz{flex:none;--l:min(24vh,120px)}}
 /* Mando del cuarto */
 #mando{flex:1;position:relative;margin-top:10px}
 .zona-palanca{position:absolute;left:0;top:0;bottom:0;width:58%}
@@ -148,6 +152,7 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
     <button class="grande oculto" id="volver-tablero">Volver al tablero</button>
   </section>
   <button id="salto" class="oculto"><span id="salto-letra" class="letra">A</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
+  <div id="cuatro" class="cuatro oculto"><b id="cuatro-dice" role="status"></b><div class="cruz" id="cruz"></div></div>
   <div id="mando" class="oculto">
     <div class="girar oculto" id="girar">Gira tu celular para jugar más cómodo ⟳</div>
     <div class="zona-palanca" id="zona"><div class="palanca" id="palanca"><i id="bolita"></i></div></div>
