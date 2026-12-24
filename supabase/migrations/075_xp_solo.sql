@@ -1,5 +1,5 @@
 -- 075 — XP y monedas al jugar solo contra rivales del juego (Elías, 24 dic 2026: «debería poder haber juegos individuales
--- que no dependan de otros para poder jugar solo y seguir sumando»). ESCRITA, SIN APLICAR: espera su «Aplícala».
+-- que no dependan de otros para poder jugar solo y seguir sumando»). Aplicada el 24 dic 2026.
 -- terminar_partida_sala exige una sala y de 2 a 8 personas; esto es aparte y no la toca. Sin tablas nuevas.
 --   · El navegador solo dice qué minijuego, en qué nivel y en qué lugar quedó. Cuánto vale lo decide esta función.
 --   · Como el resultado lo cuenta el propio aparato (no hay otra persona que lo confirme), vale menos que en grupo y tiene
