@@ -1,8 +1,6 @@
 // Aldeanos: «Opciones del juego» del configurador. Mismo estilo que El impostor en la nave (`OpcionesNave`):
 // a la izquierda, cuántos asesinos y qué papeles habrá con los jugadores de ahora; a la derecha, las reglas con interruptores.
-import type { CSSProperties } from "react";
 import { repartoPapeles, type RolAldeano } from "../../engine/aldeanos";
-import { arteNave } from "../impostor/nave";
 import { caraPapel } from "./arte";
 import "../impostor/opcionesNave.css";
 import "./opcionesAldeanos.css";
@@ -40,7 +38,7 @@ export function OpcionesAldeanos(p: OpcionesAldeanosProps) {
   const r = repartoPapeles(Math.max(p.jugadores, MINIMO), p.especiales);
   const aldeanos = Math.max(0, p.jugadores - r.asesinos - r.especiales.length);
   return (
-    <div className="onv oal" style={{ "--espacio": arteNave("espacio") } as CSSProperties}>
+    <div className="onv oal">
       <section className="on-bloque oal-papeles" aria-labelledby="oal-pap">
         <header className="on-cab"><span id="oal-pap" className="on-bt dsp">Papeles</span>
           <span className="on-elegida">{r.asesinos} {r.asesinos === 1 ? "asesino" : "asesinos"}</span></header>

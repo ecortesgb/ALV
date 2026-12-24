@@ -127,7 +127,7 @@ export function ArmarEquipos({ tipo, miembros, grupos, alGrupos, cuantos, alCuan
               {t} equipos<small>{n % t === 0 ? `de ${n / t}` : Array.from({ length: t }, (_, i) => Math.floor(n / t) + (i < n % t ? 1 : 0)).join("+")}</small>
             </button>
           ))}
-          <button type="button" className="eq-chip azar" onClick={() => alGrupos(repartoAzar(tipo, miembros.map(m => m.id), cuantos))}>🎲 Aleatorio</button>
+          <button type="button" className="eq-chip azar" onClick={() => alGrupos(repartoAzar(tipo, miembros.map(m => m.id), cuantos))}>Al azar</button>
         </div>
       </div>
 
@@ -145,7 +145,7 @@ export function ArmarEquipos({ tipo, miembros, grupos, alGrupos, cuantos, alCuan
             <header className="eq-placa-cab">
               <input className="eq-nombre" value={nombreDe(g)} maxLength={20} placeholder={tipo === "parejas" && de(g.id).length === 2 ? de(g.id).map(m => m.nombre).join(" y ") : g.nombre} aria-label={`Nombre de ${g.nombre}`}
                 onChange={e => alNombres({ ...nombres, [g.id]: e.target.value.slice(0, 20) })} />
-              <button type="button" className="eq-dado" onClick={() => sugerir(g.id)} aria-label={`Sugerir nombre para ${g.nombre}`} title="Sugerir nombre">🎲</button>
+              <button type="button" className="eq-dado" onClick={() => sugerir(g.id)} aria-label={`Sugerir nombre para ${g.nombre}`} title="Sugerir nombre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3c5 0 5 10 10 10h3M4 17h3c2 0 3.2-1.6 4.2-3.5M13 9.8C14 8.2 15.2 7 17 7h3M17.5 4L20.5 7l-3 3M17.5 14l3 3-3 3" /></svg></button>
               <span className="eq-cuenta">{de(g.id).length}</span>
             </header>
             <div className="eq-base">

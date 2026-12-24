@@ -55,19 +55,22 @@
 .D .tb-reloj { margin: 0; font-size: 2.6em; }
 
 /* Configurador: «Opciones del juego» del tablero (mismas piezas que la nave: on-bloque, on-regla). */
-.D .otb-largos { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45em; }
-.D .otb-largo { display: grid; gap: .1em; justify-items: center; min-height: 44px; padding: .5em .3em; border: 2px solid rgba(255, 255, 255, .18); border-radius: .4em; background: rgba(255, 255, 255, .06); color: inherit; font: inherit; cursor: pointer; }
-.D .otb-largo b { font-size: 1.15em; }
-.D .otb-largo small { font-size: .78em; opacity: .85; }
-.D .otb-largo.si { border-color: var(--oro, #ffc21a); background: rgba(255, 194, 26, .16); }
-.D .otb-nota { margin: .4em 0 0; font-size: .85em; opacity: .85; }
-.D .otb-sub { display: block; margin-top: .6em; font-size: .95em; }
-.D .otb-minis { display: flex; flex-wrap: wrap; gap: .35em; margin-top: .35em; }
-.D .otb-mini { min-height: 44px; padding: .35em .8em; border: 2px solid rgba(255, 255, 255, .18); border-radius: .4em; background: rgba(255, 255, 255, .06); color: inherit; font: 700 .9em/1.1 var(--f-texto, var(--letra-cuerpo)); cursor: pointer; }
-.D .otb-mini.si { border-color: var(--turq, #2ee6d6); background: rgba(46, 230, 214, .18); }
+.D .otb-largos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.D :is(.otb-largo, .otb-mini) { border: 0; border-radius: 7px; background: #262943; box-shadow: 0 4px 0 #05060d; color: #fff; cursor: pointer; touch-action: manipulation; transition: background .15s, transform .08s, box-shadow .08s; }
+.D .otb-largo { display: grid; align-content: center; justify-items: center; gap: 4px; min-height: 56px; padding: 9px 4px; }
+.D .otb-largo b { font: italic 800 23px/1 var(--mn-letra); }
+.D .otb-largo small { font: 600 13.5px/1.2 var(--f-texto); text-align: center; }
+.D :is(.otb-largo, .otb-mini).si { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 4px 0 #a87400; }
+.D :is(.otb-largo, .otb-mini):active { transform: translateY(4px); box-shadow: none; }
+.D :is(.otb-largo, .otb-mini):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D .otb-nota { margin: 4px 0 0; font: 600 15px/1.35 var(--f-texto); color: #cfd4ea; }
+.D .otb-sub { display: block; margin-top: 8px; font: italic 800 20px/1 var(--mn-letra); }
+.D .otb-minis { display: flex; flex-wrap: wrap; gap: 9px 8px; margin-top: 6px; }
+.D .otb-mini { min-height: 44px; padding: 0 14px; font: italic 800 19px/1 var(--mn-letra); }
 /* La nave reparte su bloque de reglas en 6 filas iguales (tiene 6 reglas); el tablero tiene menos: arriba y a su medida. */
 .D.wide .otb .on-reglas-b { grid-template-rows: none; align-content: start; }
 .D .otb .on-bloque { align-content: start; }
+@media (max-height: 480px) { .D.wide .otb .on-reglas-b { grid-template-columns: minmax(0, 1fr); } .D .otb-sub { margin-top: 0; font-size: 17px; } .D .otb-minis { gap: 7px; margin-top: 0; } .D .otb-mini { padding: 0 10px; font-size: 17px; } }
 
 /* Íconos de Gemini (18 dic) junto al texto: del alto de la letra; «grande» en botones de la tienda y el título de la casilla. */
 .tb-ico { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -.3em; object-fit: contain; }
@@ -87,3 +90,9 @@
 .D .tb-btn small { font: 700 13px/1.2 var(--f-texto); opacity: .9; }
 .D .tb-btn:has(> .mn-f) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .1em .5em; }
 .D .tb-btn .mn-f { font-size: 30px; } .D .tb-btn.grande .mn-f { font-size: 38px; } .D .tb-btn.grande { font-size: 1.7em; }
+/* Celular chico: los minijuegos en tres columnas parejas y la nota en un renglón, para que todo quepa sin bajar. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .D .otb .otb-minis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 6px; margin-top: 2px; } .D .otb .otb-mini { padding: 0 2px; font-size: 16px; }
+  .D .otb .otb-nota { margin: 0; font-size: 13px; } .D .otb .otb-sub { margin-top: 2px; font-size: 18px; }
+  .D .otb .otb-largo { min-height: 50px; padding: 6px 2px; gap: 2px; } .D .otb .otb-largo small { font-size: 12.5px; }
+}

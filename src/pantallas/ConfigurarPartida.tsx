@@ -5,7 +5,7 @@
 // `ConfigurarPartida` recibe los miembros y devuelve la configuración; no habla con la base.
 // `PaginaConfigurar` (#/configurar/código) la envuelve: arranca la partida en la sala y regresa a ella.
 import { guardarUltima, leerUltima } from "../app/ultimaPartida";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../content";
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
 import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS, EMOJI_JUEGO } from "../content/arteJuegos";
@@ -17,7 +17,6 @@ import { GRUPOS_EQUIPOS, JUEGOS_CON_TEMPORIZADOR, armarArranque, armarGrupos, co
 import { adultoPorEjes, cartasPermitidas } from "../engine/filtros";
 import { maxImpostores } from "../engine/partida";
 import type { DefinicionJuego, EscenarioId, Modalidad, OpcionesPartida } from "../engine/types";
-import { Boton } from "../ds";
 import { colorJugador, varsColor } from "../app/colorJugador";
 import { bandosIniciales, parejasIniciales } from "../app/bandos";
 import { generosSala, type Genero } from "../servicios/cuenta";
@@ -25,7 +24,7 @@ import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
-import { entregarCopas, iniciarPartida } from "../roles/pantalla/motor";
+import { iniciarPartida } from "../roles/pantalla/motor";
 import { marcarArranque, useSala } from "../roles/sala";
 import { esLocal, modoLocal } from "../servicios/enlace";
 import { mascaraSalieron, olvidarMazos, salieronDe } from "../app/cartasSalieron";
@@ -41,16 +40,14 @@ import { BotonCast } from "./lobby/Cast";
 import { usePantalla } from "./Sala";
 import { ArteCfg, CartaEscenario, CartaTipo, SinArte, srcArte } from "./TarjetasConfig";
 import { Marco, Vacio, aviso, confirmar } from "./comun";
-import { FondoEscenario } from "./Fondos";
-import { useRecursos } from "./Recursos";
-import { RecursosAzotea, arteHub } from "./azotea/Cabecera";
-import { BotonAtras } from "./azotea/Mando";
+import { arteHub } from "./azotea/Cabecera";
+import { BotonMando } from "./azotea/Mando";
+import { CabConfig, SeguirConfig } from "./CabConfig";
+import { FondoPartida } from "../foro/FondoPartida";
+import { foroDePartida, type SeccionPartida } from "../foro/partida";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 import { nivelYAro, useMiAro, useNivelesSala } from "../servicios/aros";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
-import { EscenarioFondo } from "./azotea/Escenario";
-import { useMomentoAzotea } from "./azotea/HubAzotea";
-import { escenarioActual } from "./azotea/paquetes";
 import "./azotea/azotea.css";
 import "./perfil/perfil.css";
 import "./configurar.css";
@@ -203,13 +200,6 @@ export function cuentaNuevas(miembros: { id: string; nombre: string }[], juego: 
   return { total: pool.length, nuevas: pool.filter(c => !ya.has(c.id)).length, mazos };
 }
 
-const LOBBY = (n: string) => `${import.meta.env.BASE_URL}arte/lobby/${n}.webp`;
-/** Icono de cada sección: el de Elías (`sec-<sección>`) o, mientras llega, uno del HUB o del lobby. */
-const ICONO_SECCION: Record<string, string | undefined> = {
-  tipo: LOBBY("ico-cambiar-figura"), grupos: LOBBY("ico-dar-listo"), juego: arteHub("icono-jugar"), intensidad: arteHub("xp"),
-  opciones: arteHub("ajustes"), escenario: undefined, resumen: LOBBY("ico-listo"),
-};
-
 /** Herramientas del juego físico (se usan durante la partida; aquí solo se presentan). */
 const HERRAMIENTAS_FISICO_CFG = [
   { id: "dados", nombre: "Dados", detalle: "Dos dados con su suma.", icono: "herr-dados" },
@@ -231,7 +221,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alEntregarCopas, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -248,10 +238,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   miembros: MiembroConfig[];
   /** Género de cada quien (para ALVersus). undefined mientras se lee; sin nube, {}. */
   generos?: Record<string, Genero>;
-  /** «Terminar la noche»: entrega las copas de todos los juegos jugados (solo el anfitrión). */
-  alEntregarCopas?: () => void;
-  /** Fondo de la página: en la sección «Escenario» el del escenario elegido (null = Ciudad ALV); fuera de ella, undefined. */
-  alFondo?: (escenario: EscenarioId | null | undefined) => void;
+  /** La pared de piezas del fondo: la del juego que se está viendo o la del lugar elegido, y el paso (cada paso voltea las piezas). */
+  alFondo?: (pared: SeccionPartida, paso: number) => void;
   alIniciar: (c: PartidaConfigurada) => void;
   alCancelar?: () => void;
   iniciando?: boolean;
@@ -260,7 +248,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   inicial?: PartidaConfigurada;
 }) {
   const n = miembros.length;
-  const r = useRecursos();
   const ses = useSesion();
   const niveles = useNivelesSala(salaId ?? null, miembros.map(m => m.id));
   const miAro = useMiAro();
@@ -331,6 +318,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (JUEGOS_NAVIDAD.includes(id) || (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id)))), [modoFisico]);
   const catDe = (id: string) => cats.find(c => c.juegos.includes(id))?.id ?? null;
   const [filtro, setFiltro] = useState<string | null>(null);
+  // El juego que se está viendo en las vitrinas o en su categoría: el fondo cambia con él.
+  const [viendo, setViendo] = useState<string | null>(null);
 
   // Temporizador por turno (herramienta opcional, 6A.11 C6). null: sin tiempo.
   const [temporizador, setTemporizador] = useState<number | null>(inicial?.opciones.temporizador ?? null);
@@ -398,10 +387,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // no pide modo ni escenario.
   const orden = ordenPasos(juego, conGrupos, !esTablero(j) || socialTab);
   const k = Math.max(0, orden.indexOf(sec));
-  // El fondo de la página es la azotea hasta el paso Escenario; desde ahí, el escenario elegido.
-  const kEsc = orden.indexOf("escenario");
-  const fondoEsc = kEsc >= 0 && k >= kEsc ? escenario ?? null : undefined;
-  useEffect(() => { alFondo?.(fondoEsc); }, [fondoEsc, alFondo]);
+  const jv = (sec === "juego" && viendo ? defJuego(viendo) : undefined) ?? j;
+  const pared = foroDePartida({ juegoId: jv?.id ?? "", motor: jv?.motor ?? "", escenario: jv === j ? escenario : undefined });
+  useEffect(() => { alFondo?.(pared, k); }, [pared, k, alFondo]);
   // Un escenario que ya no sirve con el juego (o El impostor, que juega en la nave) se quita.
   useEffect(() => { if (escenario && (sinEscenario(j) || candadoEscenario(escenario, j))) setEscenario(undefined); }, [juego]); // eslint-disable-line react-hooks/exhaustive-deps
   const falta = (s: Seccion): string | null => {
@@ -466,7 +454,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   } else if (sec === "tipo") {
     // Solo los modos que admite el juego elegido (Maestro 6A.12). Tocar uno elige y sigue.
     contenido = (
-      <div className="cfg-tipos" role="radiogroup" aria-label="Modo de juego">
+      <div data-mando className="cfg-tipos" role="radiogroup" aria-label="Modo de juego">
         {MODALIDADES.filter(m => admite(juego, m.id)).map((m, i) => <CartaTipo key={m.id} id={m.id} indice={i} nombre={m.nombre} texto={m.gana} elegida={tipo === m.id} bloqueada={candadoTipo(m.id, n, juego)}
           onClick={() => { setTipo(m.id); setAvanzar(x => x + 1); }} />)}
       </div>
@@ -479,9 +467,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     // Categorías y vitrinas giratorias (Elías, 24 nov). Con candado los juegos que no sirven con quienes están o en el escenario.
     const categoria = cats.find(c => c.id === filtro);
     contenido = categoria
-      ? <Vitrinas categoria={categoria} elegido={juego} candado={d => candadoJuego(d, n) ?? candadoModo(d.id, n)}
+      ? <Vitrinas categoria={categoria} elegido={juego} alMirar={setViendo} candado={d => candadoJuego(d, n) ?? candadoModo(d.id, n)}
           alElegir={id => { if (id !== juego) { setJuego(id); setInstrumento(undefined); } setAvanzar(x => x + 1); }} />
-      : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} />;
+      : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} alMirar={setViendo} />;
   } else if (sec === "intensidad") {
     contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!(j?.motor === "trivia" ? castigoTrivia : esAldeanos(j) ? castigoAld : castigoNave)} />;
   } else if (sec === "opciones") {
@@ -516,14 +504,15 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               </div>
               <p className="a-nota">Durante la partida tú das o quitas puntos y usas estas herramientas cuando quieras; todos ven lo que sale.</p>
             </section> : instrumentos.length > 0 && <section className="a-pila"><span className="cfg-sub dsp ol">¿Con qué se juega?</span>
-              <div className="cfg-temas grandes">
+              <div className="cfg-instr" style={{ "--n": instrumentos.length } as CSSProperties}>
                 {instrumentos.map(x => (
                   <button key={x.id} type="button" className={"cfg-tema" + (inst?.id === x.id ? " on" : "")} aria-pressed={inst?.id === x.id} onClick={() => setInstrumento(x.id)}>
                     <ArteCfg nombre={`herr-${x.id}`} className="cfg-tema-ico" />
-                    <span><b className="dsp">{x.nombre}</b><small>{x.detalle}</small></span>
+                    <b>{x.nombre}</b>
                   </button>
                 ))}
               </div>
+              <p className="a-nota cfg-queda" aria-live="polite">{(inst ?? instrumentos[0]!).detalle}</p>
             </section>}
             {conTemporizador && <section className="a-pila"><span className="cfg-sub dsp ol"><ArteCfg nombre="herr-tiempo" className="cfg-sub-ico" />Temporizador</span>
               <div className="a-fila a-envuelve">{[null, 20, 30, 60, 90].map(x => (
@@ -563,14 +552,15 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               <p className="a-nota">{minoriaBebe ? "Quien quede en la minoría bebe algo: lo que quiera, agua vale. No da puntos." : "La minoría no tiene castigo."}</p>
             </section>}
             {conMazo && <section className="a-pila"><span className="cfg-sub dsp ol">Cartas</span>
-              <div className="a-fila a-envuelve">{([[true, "Solo cartas nuevas"], [false, "Todas"]] as const).map(([x, t]) => (
+              <div className="a-fila a-envuelve">{([[true, "Solo nuevas"], [false, "Todas"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (soloNuevas === x ? " on" : "")} aria-pressed={soloNuevas === x} onClick={() => { setSoloNuevas(x); guardarSoloNuevas(x); }}>{t}</button>
-              ))}</div>
-              <p className="a-nota">{nuevas!.nuevas} de {nuevas!.total} cartas no han salido en este aparato{soloNuevas ? ". Salen primero; cuando se acaben, vuelven las demás." : "."}</p>
-              {nuevas!.nuevas < nuevas!.total && <button type="button" className="cfg-tiempo" onClick={() => void (async () => {
-                if (!(await confirmar({ titulo: "¿Empezar el mazo de cero?", texto: `Las cartas de ${j?.nombre ?? "este juego"} vuelven a contar como nuevas en este aparato.`, si: "Empezar de cero" }))) return;
-                olvidarMazos(nuevas!.mazos); setDeCero(x => x + 1);
-              })()}>Empezar el mazo de cero</button>}
+              ))}
+                {nuevas!.nuevas < nuevas!.total && <button type="button" className="cfg-tiempo cfg-decero" aria-label="Empezar el mazo de cero" onClick={() => void (async () => {
+                  if (!(await confirmar({ titulo: "¿Empezar el mazo de cero?", texto: `Las cartas de ${j?.nombre ?? "este juego"} vuelven a contar como nuevas en este aparato.`, si: "Empezar de cero" }))) return;
+                  olvidarMazos(nuevas!.mazos); setDeCero(x => x + 1);
+                })()}>De cero</button>}
+              </div>
+              <p className="a-nota cfg-queda">{nuevas!.nuevas} de {nuevas!.total} cartas sin salir en este aparato{soloNuevas ? "; salen primero." : "."}</p>
             </section>}
             <section className="a-pila"><span className="cfg-sub dsp ol">{j?.motor === "trivia" ? "Preguntas" : j?.motor === "verdadera" ? "Datos" : j?.motor === "mejor" ? "Preguntas" : "Rondas"}</span><div className="a-fila a-envuelve">{[5, 8, 12].map(x => (
               <button key={x} type="button" className={"cp-num dsp ol" + (rondas === x ? " on" : "")} aria-pressed={rondas === x} onClick={() => setRondas(x)}>{x}</button>
@@ -581,7 +571,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     );
   } else if (sec === "escenario") {
     contenido = (
-      <div className="cfg-escs">
+      <div className="cfg-escs" data-mando>
         <CartaEscenario id="ciudad" nombre="Ciudad ALV" texto="Sin escenario: cartas de cualquier lugar." emoji="🌃" color="#5fb4ff" elegida={!escenario} onClick={() => { setEscenario(undefined); setAvanzar(x => x + 1); }} />
         {ESCENARIOS.filter(e => e.activo && (!e.adulto || adulto)).map(e => (
           // El juego ya está elegido: los escenarios donde no se juega salen con candado y la razón.
@@ -634,8 +624,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       ]),
     ];
     contenido = (
-      <div className="rz">
-        <h2 className="rz-titulo dsp"><span>¡Todo listo!</span><small> – Configuración del juego</small></h2>
+      <div className="rz" data-mando>
         <div className="rz-panel">
           <div className={"rz-col" + (conMazo && j?.motor !== "trivia" && j?.motor !== "verdadera" && j?.motor !== "mejor" ? " con-mazo" : "")}>
             <Casilla titulo="Juego" valor={j?.nombre ?? "—"} detalle={j ? `${gente(j)} jugadores` : undefined} arte={<ArteJuego id={juego} />} alTocar={() => editar("juego")} grande />
@@ -650,7 +639,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
             </div>
           </div>
         </div>
-        {motivo && <p className="a-error rz-motivo" role="alert">{motivo}</p>}
       </div>
     );
   }
@@ -671,27 +659,17 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
 
   return (
     <div className="cfg">
-      <header className="cfg-cab">
-        <div className="cfg-cab-fila">
-          <BotonAtras onClick={atras} aria-label={desdeResumen ? "Volver al resumen" : k <= 0 ? "Volver a la sala" : "Atrás"}>{desdeResumen ? "Resumen" : "Atrás"}</BotonAtras>
-          {alEntregarCopas && k === 0 && !desdeResumen && <button type="button" className="cfg-copas" onClick={alEntregarCopas} aria-label="Entregar copas"><ArteCfg nombre="copas" alterno={arteHub("icono-ranking")} className="cfg-copas-ico" /><span className="cfg-copas-txt">Entregar copas</span></button>}
-          {cabExtra}
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
-        </div>
-        <div className="cfg-cab-titulo" hidden={sec === "resumen"}>
-          <h2 className="pf-tit cfg-titulo" key={sec}><span><ArteCfg nombre={`sec-${sec === "grupos" ? "equipos" : sec === "opciones" ? "herramienta" : sec}`} alterno={ICONO_SECCION[sec]} className="cfg-tit-ico" /><span className="cfg-tit-txt">{TITULO[sec]}</span></span></h2>
-          <ol className="cfg-avance" aria-label={`Paso ${k + 1} de ${orden.length}`}>{orden.map((s, x) => <li key={s} className={x === k ? "on" : x < k ? "hecho" : ""} />)}</ol>
-        </div>
-      </header>
+      <CabConfig paso={k + 1} de={orden.length} titulo={TITULO[sec]} atras={desdeResumen ? "Resumen" : "Atrás"} alAtras={atras}
+        atrasEs={desdeResumen ? "Volver al resumen" : k <= 0 && !filtro ? "Volver a la sala" : "Atrás"}>{cabExtra}</CabConfig>
       <div className="cfg-cuerpo" ref={cuerpo} key={sec}>{contenido}</div>
       {revisando && <RevisarMazo cartas={cartasDelMazo(miembros, juego, rondas, opciones)} quitadas={quitadas}
         alCambiar={q => { setQuitadas(q); guardarQuitadas(q); }} alCerrar={() => setRevisando(false)} />}
       <footer className="cfg-pie">
-        {sec === "tipo" && !conOpcionesPropias(j) && <p className="cfg-pie-info" aria-live="polite"><b className="dsp">{MODALIDADES.find(x => x.id === tipo)!.nombre}:</b> {MODALIDADES.find(x => x.id === tipo)!.gana}</p>}
         {sec === "resumen"
-          ? <BotonPie principal texto={iniciando ? "Iniciando…" : "¡Comenzar!"} sub={motivo ?? `${j?.nombre ?? ""} · ${n} jugadores`} desactivado={!!motivo || !!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : config); }} />
+          ? <SeguirConfig grande texto={iniciando ? "Iniciando…" : "¡Comenzar!"} falta={motivo} desactivado={!!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : config); }} />
+          : sec === "tipo" && soloTocar ? <p className="cz-nota" aria-live="polite">{MODALIDADES.find(x => x.id === tipo)!.gana}</p>
           : soloTocar ? null // tocar la tarjeta ya elige y sigue
-          : <BotonPie listo={desdeResumen} texto={desdeResumen ? "Listo" : "Siguiente"} sub={falta(sec) ?? undefined} desactivado={!!falta(sec)} onClick={siguiente} />}
+          : <SeguirConfig texto={desdeResumen ? "Listo" : "Siguiente"} falta={falta(sec)} onClick={siguiente} />}
       </footer>
     </div>
   );
@@ -706,21 +684,10 @@ function Casilla({ titulo, valor, detalle, img, arte, ico, grande, alTocar }: { 
       <span className="cfg-casilla-img">{img ? <img decoding="async" src={img} alt="" draggable={false} /> : arte ?? <span className="cfg-casilla-ico" aria-hidden="true">{ico}</span>}</span>
       <b className="dsp ol">{valor}</b>
       {detalle && <small>{detalle}</small>}
-      <span className="cfg-cambiar">Cambiar</span>
+      <svg className="cfg-cambiar" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4l8 8-8 8" /></svg>
     </button>
   );
 }
-
-/** Botón del pie: vidrio para avanzar, dorado para iniciar. `sub` dice qué falta. */
-function BotonPie({ texto, sub, principal, listo, desactivado, onClick }: { texto: string; sub?: string; principal?: boolean; listo?: boolean; desactivado?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className={"cfg-sig" + (principal ? " principal" : listo ? " listo" : "")} disabled={desactivado} onClick={onClick}>
-      <span className="cfg-sig-txt"><b>{texto}</b>{sub && <small>{sub}</small>}</span>
-      <span className="cfg-sig-flecha" aria-hidden="true">▶</span>
-    </button>
-  );
-}
-
 
 /**
  * #/configurar/código: el anfitrión configura y arranca la partida de su sala; al iniciar vuelve a la sala.
@@ -730,9 +697,8 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
   const [iniciando, setIniciando] = useState(false);
-  const [fondoEsc, setFondoEsc] = useState<EscenarioId | null | undefined>(undefined);
-  const momento = useMomentoAzotea();
-  const az = escenarioActual();
+  const [fondo, setFondo] = useState<{ pared: SeccionPartida; paso: number }>({ pared: "duelo", paso: 0 });
+  const alFondo = useCallback((pared: SeccionPartida, paso: number) => setFondo({ pared, paso }), []);
   const soyAnfitrion = !!s.sala && s.sala.anfitrionId === ses.uid;
   const [generos, setGeneros] = useState<Record<string, Genero> | undefined>(undefined);
   // Modo por el que se entró (Modos de juego lo deja en la pestaña).
@@ -756,11 +722,12 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   }, [salaId, soyAnfitrion, cuantos]); // eslint-disable-line react-hooks/exhaustive-deps
   const enCurso = !!s.partida && !s.partida.terminada;
   useEffect(() => { if (enCurso && !iniciando) { marcarArranque(codigo); ir("sala", codigo); } }, [enCurso, iniciando, codigo]);
-  // Mientras abre, el mismo fondo de la azotea que la página.
-  const fondoAz = <div className="cfg-fondo"><EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} /></div>;
-  if (s.error) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><Vacio titulo="No se pudo abrir" texto={s.error}><Boton color="amarillo" texto="Volver" icono="back" onClick={() => ir("jugar")} /></Vacio></Marco>;
+  // Un solo Marco para todo: así la pared de piezas no se vuelve a armar cuando llega la sala.
+  const marco = (c: ReactNode, centro = false) => <Marco clase={"az cfg-pagina" + (centro ? " a-centro" : "")} fondo={<FondoPartida escena={fondo.pared} paso={fondo.paso} />}>{c}</Marco>;
+  const volver = (texto: string, a: () => void) => <BotonMando b="x" grande className="cz-seguir" onClick={a}>{texto}</BotonMando>;
+  if (s.error) return marco(<Vacio titulo="No se pudo abrir" texto={s.error}>{volver("Volver", () => ir("jugar"))}</Vacio>, true);
   // El anfitrión espera a los jugadores: con ellos se decide si abre en el resumen o en el paso 1.
-  if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return <Marco clase={`az pf cfg-pagina a-centro m-${momento}`} fondo={fondoAz}><p className="a-suave a-pulso cfg-abriendo" role="status">Preparando la partida…</p></Marco>;
+  if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return marco(<p className="cz-nota a-pulso" role="status">Preparando la partida…</p>, true);
   const sala = s.sala;
   // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
   const delModo = (juego: string) => (modoTablero ? juego === "tablero" : !modoFisico || JUEGOS_FISICO.includes(juego) || JUEGOS_NAVIDAD.includes(juego));
@@ -776,29 +743,12 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     marcarArranque(codigo);
     ir("sala", codigo);
   };
-  // Fin de la noche: se suman todos los juegos terminados y la ceremonia sale en la Pantalla y en cada celular.
-  const copas = async () => {
-    if (!(await confirmar({ titulo: "¿Entregar las copas?", texto: "Se suman los puntos de todos los juegos de la noche y se anuncian los ganadores.", si: "Entregar copas" }))) return;
-    setIniciando(true);
-    const ok = await entregarCopas(sala, s.miembros);
-    setIniciando(false);
-    if (!ok) { aviso("No se pudieron entregar las copas. Intenta otra vez."); return; }
-    sonar("exito");
-    ir("sala", codigo);
-  };
-  return (
-    <Marco clase={`az pf cfg-pagina m-${momento}`} fondo={<div className="cfg-fondo">{fondoEsc !== undefined
-      ? <FondoEscenario escenario={fondoEsc} />
-      : <EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} />}</div>}>
-      {soyAnfitrion
-        ? <ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
-          cabExtra={!salaLocal ? <>
-            <button type="button" className="cfg-cambiar-modo" onClick={() => ir("modos", codigo)} title="Cambiar de modo sin salir del lobby">Cambiar modo</button>
-            <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />
-          </> : undefined} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
-          modoFisico={modoFisico} modoTablero={modoTablero} local={salaLocal}
-          iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alEntregarCopas={() => void copas()} alFondo={setFondoEsc} />
-        : <Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «Iniciar», empieza la partida."><Boton color="amarillo" texto="Volver a la sala" icono="back" onClick={() => ir("sala", codigo)} /></Vacio>}
-    </Marco>
-  );
+  if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
+  return marco(<ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
+    cabExtra={!salaLocal ? <>
+      <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Cambiar de modo sin salir del lobby">Modo</BotonMando>
+      <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />
+    </> : undefined} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
+    modoFisico={modoFisico} modoTablero={modoTablero} local={salaLocal}
+    iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alFondo={alFondo} />);
 }

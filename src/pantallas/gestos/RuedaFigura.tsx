@@ -29,12 +29,14 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [pista, setPista] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    if (!pistaSobre || pistaVista()) return;
+    if (!pistaSobre || pistaVista()) { setPista(null); return; }
     const medir = () => {
       // Ya abrió la rueda: el aviso no vuelve (antes la siguiente medida lo volvía a poner).
       if (pistaVista()) { setPista(null); return; }
       const r = document.querySelector(pistaSobre)?.getBoundingClientRect();
-      setPista(r && r.width > 20 && r.height > 20 ? { x: Math.max(130, Math.min(innerWidth - 130, r.left + r.width / 2)), y: r.top + r.height * 0.72 } : null);
+      // En el celular se desliza a otros jugadores: el aviso es solo sobre tu figura.
+      const seVe = !!r && r.left + r.width / 2 > 0 && r.left + r.width / 2 < innerWidth;
+      setPista(r && seVe && r.width > 20 && r.height > 20 ? { x: Math.max(130, Math.min(innerWidth - 130, r.left + r.width / 2)), y: r.top + r.height * 0.72 } : null);
     };
     // Se mide otra vez un rato: la figura del HUB se acomoda en el pedestal cuando su escena carga.
     const t0 = setTimeout(medir, 1200), t1 = setInterval(medir, 1500);

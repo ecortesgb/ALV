@@ -1,9 +1,7 @@
 // ALV Tablero: «Opciones del juego» del configurador. Mismo estilo que Aldeanos y la nave (`opcionesNave.css`):
 // a la izquierda el largo con su tiempo estimado; a la derecha lo social y los minijuegos que pueden salir.
-import type { CSSProperties } from "react";
 import { MINIS_TABLERO } from "../../engine/tablero/enPartida";
 import { minutosTablero, rondasTablero, type IdMiniTablero, type OpcionesTablero as Opciones } from "../../engine/tablero/tablero";
-import { arteNave } from "../impostor/nave";
 import { nombreMini } from "./logica";
 import "../impostor/opcionesNave.css";
 import "./tablero.css";
@@ -28,7 +26,7 @@ export function OpcionesTablero(p: OpcionesTableroProps) {
     p.alMinijuegos(si ? p.minijuegos.filter(x => x !== m) : MINIS_TABLERO.filter(x => x === m || p.minijuegos.includes(x)));
   };
   return (
-    <div className="onv otb" style={{ "--espacio": arteNave("espacio") } as CSSProperties}>
+    <div className="onv otb">
       <section className="on-bloque" aria-labelledby="otb-largo">
         <header className="on-cab"><span id="otb-largo" className="on-bt dsp">¿Qué tan larga?</span>
           <span className="on-elegida">~{minutosTablero(n, p.largo)} min</span></header>

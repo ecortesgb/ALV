@@ -460,7 +460,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
     <div className={"pz pz-taller" + (comun ? " comun" : " original")}>
       <div className="pz-fondo" aria-hidden="true" />
       <header className="pz-top">
-        {onSalir && <button type="button" className="pz-volver" onClick={salir}><span aria-hidden="true">←</span> Volver</button>}
+        {onSalir && <button type="button" className="pz-volver" data-b="o" onClick={salir}><span aria-hidden="true">←</span> Volver</button>}
         <h1 className="pz-titulo">Crear mi personaje</h1>
         {/* Switch Originales / Común: distinto a todo lo demás, con perilla que se desliza (Elías, 2026-11-26). */}
         <button type="button" role="switch" aria-checked={comun} className="pz-modo" onClick={() => elegirModo(comun ? "original" : "generica")}

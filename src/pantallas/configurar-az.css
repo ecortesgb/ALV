@@ -1,381 +1,230 @@
-/* Configurar partida con el lenguaje del HUB «La Azotea» (ALV_CONFIGURAR_PARTIDA_ESTILO.md).
-   Va encima de configurar.css y solo dentro de la página (raíz «az pf cfg-pagina»): las tarjetas tc- también las usa
-   el personalizador (Modos.tsx) con el estilo de antes. Vidrio oscuro, borde de luz, turquesa para lo elegido y oro
-   para lo principal. Tokens de azotea.css. */
-.D.az.cfg-pagina { --cz-turquesa: #2ee6d6; --cz-oro: #ffc21a; --cz-naranja: #ff8a1f; color: #fff; }
-.D.az.pf.cfg-pagina .a-scroll, .D.az.pf.cfg-pagina.wide .a-scroll { padding: 0; overflow: hidden; }
-
-/* ---------- Fondo: la azotea de la hora (o el escenario elegido), desenfocado y oscurecido ---------- */
-.D .cfg-fondo { position: absolute; inset: 0; overflow: hidden; }
-.D .cfg-fondo > * { filter: blur(9px) saturate(1.05); transform: scale(1.06); }
-.D .cfg-fondo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(7, 10, 28, .45), rgba(7, 10, 28, .7)); }
-
-/* ---------- Cabecera: Atrás, recursos, título con franja y avance ---------- */
+/* Configurar partida con el estilo de videojuego (23 dic 2026): pared de piezas que cambia con el juego, placas de tinta
+   inclinadas y botones ✕ ○ △. Va encima de configurar.css y solo dentro de la página («az cfg-pagina»): las tarjetas tc-
+   también las usa el personalizador con su estilo. Las variables --vidrio… las leen intensidad.css y las opciones. */
+.D.az.cfg-pagina { --cz-placa: #171931; --cz-alta: #262943; --cz-suave: #cfd4ea; --cz-labio: 0 5px 0 #05060d; --cz-amar: var(--mn-amar); color: #fff;
+  --vidrio: var(--cz-placa); --vidrio-borde: transparent; --vidrio-luz: 0 0 0 transparent; --sombra-suave: var(--cz-labio); --texto-2: var(--cz-suave); --oro: #ffd21a; --turq: #ffd21a; --cz-turquesa: #ffd21a; }
+.D.az.cfg-pagina .a-scroll { padding: 0; overflow: hidden; }
 .D.az.cfg-pagina .cfg { font-family: var(--f-texto); }
-.D.az.cfg-pagina .cfg-cab { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: max(var(--az-pad), env(safe-area-inset-top)) var(--az-pad) 6px; }
-.D .cfg-cab-fila { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.D .cfg-cab-titulo { display: flex; align-items: center; gap: 14px; min-width: 0; }
-.D.az.cfg-pagina .cfg-titulo { flex: 1; min-width: 0; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; transform: none;
-  font: 400 clamp(20px, 2vw, 30px)/1 var(--f-titulo); color: #fff; animation: czTitulo .35s cubic-bezier(.2, .8, .2, 1) backwards; }
-@keyframes czTitulo { from { opacity: 0; translate: -14px 0; } }
-.D.az.cfg-pagina .cfg-titulo { flex: 0 1 auto; }
-.D.az.cfg-pagina .cfg-titulo > span:first-child { display: flex; align-items: center; gap: 12px; min-width: 0; padding-right: 48px; }
-.D .cfg-tit-ico { flex: none; width: 1.6em; height: 1.6em; margin: -.3em 0; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45)); }
-.D .cfg-tit-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.D.az.cfg-pagina .cfg-avance { flex: none; display: flex; align-items: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.D.az.cfg-pagina .cfg-avance li { width: 10px; height: 10px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .18); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .4); scale: 1;
-  transition: width .3s cubic-bezier(.2, .8, .2, 1), background .25s, box-shadow .25s; }
-.D.az.cfg-pagina .cfg-avance li.hecho { background: rgba(46, 230, 214, .55); }
-.D.az.cfg-pagina .cfg-avance li.on { width: 28px; background: linear-gradient(90deg, #4ff3e4, var(--cz-turquesa)); box-shadow: 0 0 10px rgba(46, 230, 214, .6); }
-.D.az.cfg-pagina .cfg-copas { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 16px 0 8px; border-radius: 12px; cursor: pointer; color: #ffe9b0;
-  font: 400 17px/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .03em; border: 1px solid rgba(255, 194, 26, .5); box-shadow: var(--vidrio-luz), var(--sombra-suave);
-  background: linear-gradient(180deg, rgba(255, 194, 26, .22), rgba(120, 70, 0, .35)); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .16s, filter .16s; }
-.D .cfg-copas-ico { width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .45)); }
-.D.az.cfg-pagina .cfg-copas:active { transform: scale(.97); }
-@media (hover: hover) and (pointer: fine) { .D.az.cfg-pagina .cfg-copas:hover { filter: brightness(1.12); transform: translateY(-1px); } }
+
+/* La pared va viva; el velo solo oscurece donde hay texto. */
+.D.cfg-pagina .fp::after { background: linear-gradient(rgba(9, 10, 26, .5), rgba(9, 10, 26, .2) 24%, rgba(9, 10, 26, .2) 74%, rgba(9, 10, 26, .55)); }
+
+/* ---------- Cabecera: «Atrás», paso y sección, y lo de la derecha ---------- */
+.D .cz-cab { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px 14px; padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 6px max(18px, env(safe-area-inset-left)); }
+.D .cz-cab > .mn-atras { justify-self: start; }
+.D .cz-tit { display: flex; min-width: 0; margin: 0; font: italic 800 32px/1 var(--mn-letra); text-transform: uppercase; animation: czTit .32s var(--mn-sal) backwards; }
+@keyframes czTit { from { opacity: 0; translate: -26px 0; } }
+.D .cz-tit > span { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 52px; padding: 0 20px; white-space: nowrap; }
+.D .cz-tit > span::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
+.D .cz-tit-n { flex: none; color: var(--mn-tinta); font-variant-numeric: tabular-nums; } .D .cz-tit > .cz-tit-n::before { background: var(--cz-amar); }
+.D .cz-tit-t { min-width: 0; color: var(--mn-papel); }
+.D .cz-der { justify-self: end; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.D .cz-chico { min-height: 48px; padding: 0 18px 0 10px; gap: 9px; } .D .cz-chico > b { font-size: 21px; } .D .cz-chico > .mn-f { font-size: 32px; }
 
 /* ---------- Cuerpo y pie ---------- */
-.D.az.cfg-pagina .cfg-cuerpo { padding: 8px var(--az-pad) 16px; animation: czEntra .3s cubic-bezier(.2, .8, .2, 1) backwards; }
-@keyframes czEntra { from { opacity: 0; translate: 0 10px; } }
-.D.az.cfg-pagina .cfg-pie { gap: 14px; padding: 12px var(--az-pad) max(14px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, transparent, rgba(7, 10, 28, .82) 40%); }
-.D.az.cfg-pagina .cfg-pie-info { font: 600 15px/1.35 var(--f-texto); color: var(--texto-2); }
-.D.az.cfg-pagina .cfg-pie-info b { font: 400 1.15em/1 var(--f-titulo); color: var(--cz-oro); }
-.D .cfg-sig { flex: none; display: inline-flex; align-items: center; gap: 14px; min-height: 58px; max-width: min(100%, 26em); padding: 8px 10px 8px 22px; cursor: pointer; text-align: left; color: #fff;
-  border-radius: 16px; border: 1px solid rgba(46, 230, 214, .55); background: linear-gradient(180deg, rgba(46, 230, 214, .3), rgba(10, 80, 90, .45));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 8px 22px rgba(4, 8, 30, .45), 0 0 18px rgba(46, 230, 214, .18);
-  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .16s cubic-bezier(.2, .8, .2, 1), filter .16s, opacity .2s; }
-.D .cfg-sig-txt { display: grid; gap: 2px; min-width: 0; }
-.D .cfg-sig-txt b { font: 400 22px/1 var(--f-titulo); letter-spacing: .03em; text-transform: uppercase; }
-.D .cfg-sig-txt small { font: 700 13px/1.25 var(--f-texto); color: #d6fffb; }
-.D .cfg-sig-flecha { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; font-size: 15px; background: rgba(255, 255, 255, .16); }
-.D .cfg-sig.listo { border-color: rgba(120, 240, 150, .6); background: linear-gradient(180deg, rgba(80, 220, 120, .34), rgba(15, 90, 45, .45)); }
-.D .cfg-sig.principal { color: #3a2200; border-color: rgba(255, 240, 180, .85); background: linear-gradient(180deg, #ffe680, #ffb000 60%, #f09a00);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -3px 0 rgba(160, 90, 0, .35), 0 10px 26px rgba(255, 176, 0, .35); }
-.D .cfg-sig.principal small { color: #5c3800; }
-.D .cfg-sig.principal .cfg-sig-flecha { background: rgba(255, 255, 255, .4); }
-.D .cfg-sig.principal:not(:disabled) { animation: czBrilla 2.6s ease-in-out infinite; }
-@keyframes czBrilla { 50% { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), inset 0 -3px 0 rgba(160, 90, 0, .35), 0 10px 34px rgba(255, 176, 0, .6); } }
-.D .cfg-sig:active:not(:disabled) { transform: translateY(1px) scale(.98); }
-.D .cfg-sig:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.D .cfg-sig:disabled { cursor: not-allowed; opacity: .55; filter: saturate(.5); }
-@media (hover: hover) and (pointer: fine) { .D .cfg-sig:not(:disabled):hover { transform: translateY(-2px); filter: brightness(1.1); } }
+.D.az.cfg-pagina .cfg-cuerpo { padding: 10px max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left)); scrollbar-width: thin; scrollbar-color: #55597c transparent; animation: czEntra .34s var(--mn-sal) backwards; }
+@keyframes czEntra { from { opacity: 0; translate: 0 22px; } }
+.D.az.cfg-pagina .cfg-pie { justify-content: center; flex-wrap: wrap; gap: 8px 16px; padding: 8px 18px max(16px, env(safe-area-inset-bottom)); background: none; }
+.D.az.cfg-pagina .cfg-pie:empty { padding-top: 0; }
+.D .cz-nota { margin: 0; padding: 7px 14px; border-radius: 5px; background: var(--mn-tinta); color: #fff; font: 700 16px/1.3 var(--f-texto); text-align: center; }
+.D .cz-nota.falta { color: var(--mn-tinta); background: var(--mn-papel); }
+.D .mn-b.ya.cz-seguir { min-height: 60px; padding: 0 34px 0 14px; gap: 13px; } .D .mn-b.ya.cz-seguir > b { font-size: 34px; } .D .mn-b.ya.cz-seguir > .mn-f { font-size: 42px; }
+.D .mn-b.ya.cz-seguir.cz-comenzar { min-height: 74px; padding: 0 46px 0 18px; } .D .mn-b.ya.cz-comenzar > b { font-size: 44px; } .D .mn-b.ya.cz-comenzar > .mn-f { font-size: 52px; }
+.D .mn-b.ya.cz-seguir:disabled { opacity: 1; color: #a9aec8; } .D .mn-b.ya.cz-seguir:disabled::before { background: #32365a; } .D .mn-b.cz-seguir:disabled .mn-f { filter: grayscale(1) brightness(.75); }
 
-/* ---------- Bloques de vidrio y piezas comunes ---------- */
-.D .cfg-vidrio { padding: 16px; border-radius: 20px; background: var(--vidrio); border: 1px solid var(--vidrio-borde); box-shadow: var(--vidrio-luz), var(--sombra-suave);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.D .cfg-kick { font: 800 14px/1.3 var(--f-texto); letter-spacing: .03em; color: #ffe0a8; }
-.D .cfg-chip { min-height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer; color: var(--texto-2); font: 800 14px/1 var(--f-texto);
-  border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); transition: background .2s, color .2s, border-color .2s, transform .15s; }
-.D .cfg-chip.on { color: #062a28; border-color: rgba(160, 255, 245, .8); background: linear-gradient(180deg, #4ff3e4, #12b5a8); box-shadow: 0 0 14px rgba(46, 230, 214, .35); }
-.D .cfg-chip:active { transform: scale(.96); }
-.D .cfg-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.D.az.cfg-pagina .a-nota, .D.az.cfg-pagina .a-suave { color: var(--texto-2); font-family: var(--f-texto); }
-.D.az.cfg-pagina .a-error { padding: 10px 14px; border-radius: 14px; font: 700 14px/1.35 var(--f-texto); color: #ffd0ca; background: rgba(255, 90, 79, .16); border: 1px solid rgba(255, 140, 130, .45); }
-
-/* ---------- Tarjetas (tipo, juego, escenario): borde de luz, sin tinta ni inclinación de cómic ---------- */
-.D.az.cfg-pagina .tc { color: #fff; border: 1px solid rgba(255, 255, 255, .18); border-radius: 18px; background: rgba(10, 16, 48, .7);
-  box-shadow: var(--vidrio-luz), 0 10px 24px rgba(4, 8, 30, .45); }
-.D.az.cfg-pagina .tc-brillo { mix-blend-mode: soft-light; background: radial-gradient(circle at var(--bx) 0%, rgba(255, 255, 255, .4), transparent 55%); }
-.D.az.cfg-pagina .tc:not(.tc-tipo):hover { translate: 0 -3px; border-color: rgba(255, 255, 255, .35); }
-.D.az.cfg-pagina .tc.on, .D.az.cfg-pagina .tc:not(.tc-tipo).on { translate: 0 -4px; border-color: rgba(120, 255, 240, .9);
-  box-shadow: 0 0 0 2px rgba(46, 230, 214, .6), 0 0 30px rgba(46, 230, 214, .35), 0 12px 26px rgba(4, 8, 30, .5); animation: none; }
-.D.az.cfg-pagina .tc.bloq { filter: saturate(.3) brightness(.6); }
-.D.az.cfg-pagina .tc-tipo { border-width: 1px; background: #0b1236; }
-/* Ilustración completa con su marco amarillo: la tarjeta tiene la proporción de la imagen y no se acerca al elegirla */
-.D.az.cfg-pagina .tc-tipo, .D.wide.az.cfg-pagina .tc-tipo { aspect-ratio: 600 / 994; }
+/* ---------- Tarjetas: modo y escenario ---------- */
+.D.az.cfg-pagina .tc { color: #fff; border: 5px solid var(--mn-papel); border-radius: 9px; background: var(--cz-placa); box-shadow: 0 7px 0 #05060d; }
+.D.az.cfg-pagina .tc-brillo { display: none; }
+.D.az.cfg-pagina .tc:not(.tc-tipo):hover { translate: 0 -4px; }
+.D.az.cfg-pagina .tc.on, .D.az.cfg-pagina .tc:not(.tc-tipo).on { translate: 0 -4px; border-color: var(--cz-amar); box-shadow: 0 7px 0 #a87400; animation: none; }
+.D.az.cfg-pagina .tc.bloq { filter: saturate(.3) brightness(.62); }
+.D.az.cfg-pagina .tc:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.D.az.cfg-pagina .tc-tipo, .D.wide.az.cfg-pagina .tc-tipo { aspect-ratio: 600 / 994; background: #0b1236; }
 .D.az.cfg-pagina .tc-tipo img { object-fit: contain; object-position: center; }
 .D.az.cfg-pagina .tc-tipo.on img { scale: 1; }
-.D.az.cfg-pagina .tc-tipo.on { animation: czLatido 2.4s ease-in-out infinite; }
-@keyframes czLatido { 50% { box-shadow: 0 0 0 2px rgba(46, 230, 214, .75), 0 0 46px rgba(46, 230, 214, .5), 0 12px 26px rgba(4, 8, 30, .5); } }
+.D.az.cfg-pagina .cfg-tipos:has(.tc-tipo.on) .tc-tipo:not(.on) img { filter: none; }
+.D.az.cfg-pagina .cfg-tipos { padding-bottom: 8px; }
+.D.az.cfg-pagina.wide .cfg-tipos { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 288px); justify-content: center; }
 .D.az.cfg-pagina .tc-check { width: 42px; height: 42px; border: 0; background: none; color: transparent; }
-.D.az.cfg-pagina .tc-check img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .5)); }
-.D.az.cfg-pagina .tc-tipo-candado, .D.az.cfg-pagina .tc-candado { font: 800 12.5px/1.2 var(--f-texto); letter-spacing: .02em; color: #ffe0a8;
-  background: rgba(7, 10, 28, .82); border: 1px solid rgba(255, 194, 26, .35); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.D.az.cfg-pagina .tc-candado { border-width: 1px 0 0; }
-.D.az.cfg-pagina .tc-sigla { transform: none; padding: .2em .55em; border-radius: 999px; font: 400 13px/1.1 var(--f-titulo); letter-spacing: .04em; color: var(--cz-oro);
-  background: rgba(7, 10, 28, .75); border: 1px solid rgba(255, 194, 26, .4); }
+.D.az.cfg-pagina .tc-check img { width: 100%; height: 100%; object-fit: contain; }
+.D.az.cfg-pagina .tc-tipo-candado, .D.az.cfg-pagina .tc-candado { border-radius: 5px; font: italic 800 18px/1.1 var(--mn-letra); color: #fff; background: var(--mn-tinta); }
 .D.az.cfg-pagina .tc-arte { background: rgba(255, 255, 255, .04); }
-.D.az.cfg-pagina .tc-pie { gap: 5px; padding: 10px 12px 12px; background: linear-gradient(180deg, rgba(18, 26, 70, .9), rgba(8, 12, 36, .95)); }
-.D.az.cfg-pagina .tc-nombre { font: 400 17px/1.05 var(--f-titulo); letter-spacing: .02em; -webkit-text-stroke: 0; text-shadow: none; }
-.D.az.cfg-pagina .tc-datos, .D.az.cfg-pagina .tc-texto { font: 700 12.5px/1.3 var(--f-texto); color: var(--texto-2); }
-/* Sin ilustración: placa de vidrio con el icono de jugar del HUB */
-.D.az.cfg-pagina .cfg-sinarte { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden;
-  background: radial-gradient(circle at 50% 40%, rgba(46, 230, 214, .22), transparent 60%), linear-gradient(180deg, #1a2566, #0b1236); }
-.D.az.cfg-pagina .cfg-sinarte img { width: 46%; max-width: 120px; aspect-ratio: 1; object-fit: contain; opacity: .85; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); animation: none; }
+.D.az.cfg-pagina .tc-pie { align-content: center; gap: 3px; padding: 8px 12px 9px; background: var(--mn-tinta); }
+.D.az.cfg-pagina .tc-nombre { font: italic 800 24px/1 var(--mn-letra); text-transform: uppercase; -webkit-text-stroke: 0; text-shadow: none; }
+.D.az.cfg-pagina .tc.on .tc-nombre { color: var(--cz-amar); }
+.D.az.cfg-pagina .tc-datos, .D.az.cfg-pagina .tc-texto { font: 600 14px/1.25 var(--f-texto); color: var(--cz-suave); }
+.D.az.cfg-pagina .cfg-escs { height: 100%; max-width: 1240px; margin-inline: auto; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 16px; }
+.D.az.cfg-pagina .tc-esc { grid-template-rows: minmax(0, 1fr) auto; }
+.D.az.cfg-pagina .tc-esc .tc-arte { aspect-ratio: auto; min-height: 0; }
+/* Sin ilustración: placa con el emoji o el icono del juego */
+.D.az.cfg-pagina .cfg-sinarte { display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; background: #1f49c9; }
+.D.az.cfg-pagina .cfg-sinarte img { width: 46%; max-width: 120px; aspect-ratio: 1; object-fit: contain; animation: none; }
 .D.az.cfg-pagina .tc-arte .cfg-sinarte { position: absolute; inset: 0; }
-
-/* ---------- Elegir juego ---------- */
-.D.az.cfg-pagina .cfg-destacado { border-radius: 22px; border: 1px solid var(--vidrio-borde); box-shadow: var(--vidrio-luz), var(--sombra-suave), inset 0 0 0 1px color-mix(in srgb, var(--tc) 25%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 18%, rgba(12, 18, 56, .72)), rgba(12, 18, 56, .72) 65%); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.D.az.cfg-pagina.wide .cfg-destacado-arte { max-height: 30vh; }
-.D.az.cfg-pagina .cfg-destacado-arte { border-radius: 16px; border: 1px solid rgba(255, 255, 255, .25); box-shadow: 0 10px 24px rgba(0, 0, 0, .4); }
-.D.az.cfg-pagina .cfg-etq { font: 800 13px/1 var(--f-texto); letter-spacing: .1em; color: var(--cz-turquesa); }
-.D.az.cfg-pagina .cfg-destacado-nombre { font: 400 clamp(28px, 3.4vw, 46px)/1 var(--f-titulo); letter-spacing: .02em; -webkit-text-stroke: 0; text-shadow: 0 3px 12px rgba(0, 0, 0, .5); }
-.D.az.cfg-pagina .cfg-pastilla { font: 800 13px/1 var(--f-texto); background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .16); }
-.D.az.cfg-pagina .cfg-pastilla.dsp { font-family: var(--f-titulo); font-weight: 400; color: var(--cz-oro); }
-.D.az.cfg-pagina .cfg-desc { font: 600 15.5px/1.45 var(--f-texto); color: #e4eaff; }
-.D.az.cfg-pagina .cfg-reglas-btn { font: 800 14px/1.2 var(--f-texto); color: #ffe0a8; }
-/* Pestañas de categoría: selector de vidrio, la elegida en turquesa */
-.D.az.cfg-pagina .tc-filtros { gap: 4px; padding: 4px; border-radius: 14px; background: rgba(7, 10, 28, .5); border: 1px solid rgba(255, 255, 255, .12); justify-self: start; max-width: 100%; }
-.D.az.cfg-pagina .tc-filtro { padding: 9px 16px; border: 0; border-radius: 10px; transform: none; background: none; box-shadow: none; color: var(--texto-2);
-  font: 800 14px/1 var(--f-texto); text-transform: none; letter-spacing: .01em; transition: background .2s, color .2s; }
-.D.az.cfg-pagina .tc-filtro::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 7px; border-radius: 50%; background: var(--f); vertical-align: .1em; opacity: .8; }
-.D.az.cfg-pagina .tc-filtro:hover { color: #fff; background: rgba(255, 255, 255, .07); }
-.D.az.cfg-pagina .tc-filtro.on { color: #062a28; background: linear-gradient(180deg, #4ff3e4, #12b5a8); box-shadow: 0 0 14px rgba(46, 230, 214, .35); }
-.D.az.cfg-pagina .tc-filtro:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.D.az.cfg-pagina .cfg-sinarte-emo { font-size: clamp(40px, 9vh, 84px); line-height: 1; filter: drop-shadow(0 6px 4px rgba(0, 0, 0, .35)); }
 
 /* ---------- Opciones o herramienta ---------- */
-.D.az.cfg-pagina .cfg-opciones-arte { border-radius: 22px; border: 1px solid rgba(255, 255, 255, .22); box-shadow: 0 14px 30px rgba(0, 0, 0, .45); }
-.D.az.cfg-pagina .cfg-cinta { left: 12px; top: 12px; padding: 6px 14px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 12px; transform: none; box-shadow: var(--vidrio-luz);
-  font: 400 20px/1.05 var(--f-titulo); letter-spacing: .02em; background: rgba(7, 10, 28, .72); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.D.az.cfg-pagina .cfg-opciones-lado { padding: 16px; border-radius: 20px; background: var(--vidrio); border: 1px solid var(--vidrio-borde); box-shadow: var(--vidrio-luz), var(--sombra-suave);
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.D.az.cfg-pagina .cfg-sub { display: flex; align-items: center; gap: 8px; font: 400 19px/1.1 var(--f-titulo); letter-spacing: .03em; -webkit-text-stroke: 0; text-shadow: none; color: #fff; }
-.D .cfg-sub-ico { width: 32px; height: 32px; object-fit: contain; }
-.D.az.cfg-pagina .cfg-tema { gap: 12px; min-height: 48px; padding: 10px 14px; border-radius: 14px; color: #fff; font: 800 14.5px/1.2 var(--f-texto);
-  border: 1px solid rgba(255, 255, 255, .16); background: rgba(255, 255, 255, .06); box-shadow: none; transition: background .2s, border-color .2s, box-shadow .2s, transform .15s; }
-.D.az.cfg-pagina .cfg-tema:hover { border-color: rgba(255, 255, 255, .32); }
-.D.az.cfg-pagina .cfg-tema.on { translate: none; color: #fff; border-color: rgba(120, 255, 240, .85); background: linear-gradient(90deg, rgba(46, 230, 214, .26), rgba(46, 230, 214, .08));
-  box-shadow: 0 0 0 1px rgba(46, 230, 214, .4), 0 0 18px rgba(46, 230, 214, .22); }
-.D.az.cfg-pagina .cfg-tema:active { transform: scale(.98); }
-.D.az.cfg-pagina .cfg-tema b { font: 400 17px/1.1 var(--f-titulo); letter-spacing: .02em; text-transform: none; }
-.D.az.cfg-pagina .cfg-tema small { font: 600 13px/1.3 var(--f-texto); color: var(--texto-2); }
-.D .cfg-tema-ico { flex: none; width: 48px; height: 48px; object-fit: contain; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .4)); }
-.D.az.cfg-pagina .cp-num, .D.az.cfg-pagina .cfg-tiempo { display: grid; place-items: center; min-width: 58px; height: 52px; padding: 0 14px; border-radius: 14px; cursor: pointer; color: var(--texto-2);
-  font: 400 22px/1 var(--f-titulo); border: 1px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .06); box-shadow: none; -webkit-text-stroke: 0; text-shadow: none;
-  transition: background .2s, color .2s, border-color .2s, transform .15s; }
-.D.az.cfg-pagina .cfg-tiempo { font: 800 15px/1 var(--f-texto); text-transform: none; }
-.D.az.cfg-pagina .cp-num.on, .D.az.cfg-pagina .cfg-tiempo.on { translate: none; color: #3a2200; border-color: rgba(255, 240, 180, .85); background: linear-gradient(180deg, #ffe680, #ffb000);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 6px 16px rgba(255, 176, 0, .3); }
-.D.az.cfg-pagina .cp-num:active:not(:disabled), .D.az.cfg-pagina .cfg-tiempo:active { transform: scale(.96); }
-.D.az.cfg-pagina .cp-num:disabled { opacity: .3; }
-
-/* ---------- Resumen: casillas de vidrio, oro solo en lo que se cambia ---------- */
-.D.az.cfg-pagina .cfg-tablero { padding: 16px; border: 1px solid rgba(255, 194, 26, .35); border-radius: 24px; background: rgba(8, 12, 40, .55);
-  box-shadow: var(--vidrio-luz), var(--sombra-suave), 0 0 40px rgba(255, 194, 26, .08); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.D.az.cfg-pagina.wide .cfg-tablero { padding: 20px; }
-.D.az.cfg-pagina .cfg-casilla { gap: 6px; padding: 12px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .14); box-shadow: var(--vidrio-luz);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .07), rgba(255, 255, 255, .02)); transition: transform .16s cubic-bezier(.2, .8, .2, 1), border-color .16s, box-shadow .16s; }
-.D.az.cfg-pagina button.cfg-casilla:hover { translate: none; transform: translateY(-2px); border-color: rgba(120, 255, 240, .7); box-shadow: var(--vidrio-luz), 0 0 18px rgba(46, 230, 214, .2); }
-.D.az.cfg-pagina button.cfg-casilla:active { transform: scale(.98); }
-.D.az.cfg-pagina button.cfg-casilla:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.D.az.cfg-pagina .cfg-casilla-t { font: 800 12.5px/1.2 var(--f-texto); letter-spacing: .1em; color: var(--cz-turquesa); }
-.D.az.cfg-pagina .cfg-casilla-img { border: 1px solid rgba(255, 255, 255, .16); border-radius: 12px; background: rgba(0, 0, 0, .25); }
-.D.az.cfg-pagina .cfg-casilla-img { position: relative; }
-.D .cfg-casilla-ico { position: absolute; inset: 0; display: block; }
-.D.az.cfg-pagina .cfg-casilla-ico img { position: absolute; inset: 11% 15%; width: 70%; height: 78%; max-width: none; object-fit: contain; object-position: center; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .45)); }
-.D.az.cfg-pagina .cfg-casilla b { font: 400 18px/1.1 var(--f-titulo); letter-spacing: .02em; -webkit-text-stroke: 0; text-shadow: none; }
-.D.az.cfg-pagina .cfg-casilla small { font: 600 12.5px/1.3 var(--f-texto); color: var(--texto-2); }
-.D.az.cfg-pagina .cfg-cambiar { top: 10px; right: 10px; padding: 4px 10px; font: 800 11.5px/1.1 var(--f-texto); letter-spacing: .04em; color: #ffe0a8;
-  background: rgba(7, 10, 28, .7); border: 1px solid rgba(255, 194, 26, .45); }
-.D.az.cfg-pagina .cfg-reglas-opc { padding: 4px; gap: 4px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid rgba(255, 255, 255, .14); }
-.D.az.cfg-pagina .cfg-reglas-opc button { min-height: 44px; gap: 8px; border: 0; border-radius: 10px; box-shadow: none; background: none; color: var(--texto-2);
-  font: 800 14.5px/1 var(--f-texto); text-transform: none; transition: background .2s, color .2s; }
-.D.az.cfg-pagina .cfg-reglas-opc button img { width: 30px; height: 30px; object-fit: contain; }
-.D.az.cfg-pagina .cfg-reglas-opc button.on { color: #3a2200; background: linear-gradient(180deg, #ffe680, #ffb000); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6); }
-
-/* ---------- Personas, equipos y bandos ---------- */
-.D.az.cfg-pagina .cp-persona { gap: 8px; padding: 3px 14px 3px 3px; background: color-mix(in srgb, var(--pj, #2ee6d6) 16%, rgba(7, 10, 28, .6)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--pj) 80%, transparent); }
-.D.az.cfg-pagina .cp-persona > span:last-child { font: 800 15px/1.1 var(--f-texto); }
-.D.az.cfg-pagina .cp-pn { border: 0; border-radius: 999px; padding: .25em .55em; font: 400 12px/1 var(--f-titulo); }
-.D.az.cfg-pagina .cp-equipo { gap: 8px; padding: 12px; border-radius: 16px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(255, 255, 255, .04); }
-.D.az.cfg-pagina .cp-equipo > .dsp { font: 400 18px/1 var(--f-titulo); letter-spacing: .03em; color: var(--cz-oro); -webkit-text-stroke: 0; text-shadow: none; }
-.D.az.cfg-pagina .cp-mover { transition: transform .15s; }
-.D.az.cfg-pagina .cp-mover:active { transform: scale(.97); }
-.D.az.cfg-pagina .cp-mover.on, .D.az.cfg-pagina .cp-mover:focus-visible { outline: 2px solid var(--cz-turquesa); outline-offset: 2px; }
-.D.az.cfg-pagina .cp-bandos li { padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, .07); }
-
-/* ---------- Celular ---------- */
-.D.az.cfg-pagina:not(.wide) .cfg-cab { gap: 8px; }
-.D.az.cfg-pagina:not(.wide) .cfg-titulo { font-size: 18px; }
-.D.az.cfg-pagina:not(.wide) .cfg-titulo > span:first-child { gap: 8px; padding-right: 20px; }
-.D.az.cfg-pagina:not(.wide) .cfg-cab-titulo { gap: 10px; }
-.D.az.cfg-pagina:not(.wide) .cfg-copas { flex: none; width: 42px; height: 42px; padding: 0; justify-content: center; }
-.D.az.cfg-pagina:not(.wide) .cfg-copas-txt { display: none; }
-.D.az.cfg-pagina:not(.wide) .cfg-copas-ico { width: 30px; height: 30px; }
-.D.az.cfg-pagina:not(.wide) .cfg-cambiar { top: 40px; right: 18px; }
-.D.az.cfg-pagina:not(.wide) .cfg-sig { min-height: 52px; padding-left: 16px; }
-.D.az.cfg-pagina:not(.wide) .cfg-sig-txt b { font-size: 19px; }
-.D.az.cfg-pagina:not(.wide) .cfg-pie-info { font-size: 13px; }
-@media (max-width: 400px) {
-  .D.az.cfg-pagina:not(.wide) .cfg-avance li { width: 8px; height: 8px; }
-  .D.az.cfg-pagina:not(.wide) .cfg-avance li.on { width: 20px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .D.az.cfg-pagina .cfg-titulo, .D.az.cfg-pagina .cfg-cuerpo, .D.az.cfg-pagina .tc-tipo.on, .D .cfg-sig.principal { animation: none !important; }
-  .D.az.cfg-pagina .cfg-avance li, .D .cfg-sig, .D .cfg-chip, .D.az.cfg-pagina .cfg-tema, .D.az.cfg-pagina .cfg-casilla, .D .in-img img { transition: none; }
-}
-
-/* ---------- Resumen «¡Todo listo!» (Elías, 25 nov): título al centro y panel de vidrio con el juego grande ----------
-   Cabe en una pantalla: el panel toma el alto que queda y las imágenes se encogen; nada se baja. */
-.D .cfg-cab-titulo[hidden] { display: none; }
-.D.az.cfg-pagina .cfg-cuerpo:has(> .rz) { display: flex; flex-direction: column; overflow: hidden; padding-top: 0; padding-bottom: 22px; }
-.D .rz { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: clamp(8px, 1.8vh, 18px); width: min(100%, 78em); margin-inline: auto; }
-.D .rz-titulo { margin: 0; text-align: center; font: 400 clamp(24px, 4.6vh, 46px)/1.05 var(--f-titulo); letter-spacing: .01em; text-transform: uppercase; transform: skewX(-8deg);
-  color: #eaf6ff; background: linear-gradient(180deg, #fff 25%, #c4e8ff 62%, #79c4ff); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  text-shadow: none; filter: drop-shadow(0 3px 0 #13285a) drop-shadow(0 0 16px rgba(90, 190, 255, .5)); animation: czTitulo .35s cubic-bezier(.2, .8, .2, 1) backwards; }
-.D .rz-titulo small { font-size: 1em; }
-.D .rz-panel { position: relative; flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: clamp(10px, 1.5vw, 18px);
-  padding: clamp(12px, 1.8vw, 22px); border-radius: 28px; border: 1px solid rgba(170, 210, 255, .3);
-  background: linear-gradient(160deg, rgba(52, 72, 128, .55), rgba(12, 16, 44, .72) 52%, rgba(24, 28, 66, .68));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 22px 50px rgba(0, 0, 0, .5), 0 0 0 7px rgba(10, 14, 40, .35), 0 0 0 8px rgba(170, 210, 255, .12);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-/* Luz en el borde: turquesa arriba a la izquierda, naranja abajo a la derecha */
-.D .rz-panel::before { content: ""; position: absolute; inset: -1px; border-radius: inherit; padding: 2px; pointer-events: none; opacity: .75;
-  background: linear-gradient(125deg, rgba(46, 230, 214, .95), transparent 20%, transparent 72%, rgba(255, 140, 40, .95));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
-/* La barra metálica debajo del panel */
-.D .rz-panel::after { content: ""; position: absolute; left: 16%; right: 16%; bottom: -15px; height: 12px; border-radius: 0 0 16px 16px; pointer-events: none;
-  background: linear-gradient(180deg, #5a6180, #20253a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 6px 14px rgba(0, 0, 0, .5), 0 4px 22px rgba(255, 170, 60, .3); }
-.D.az.cfg-pagina .rz .cfg-casilla { min-height: 0; border-radius: 18px; border-color: rgba(190, 220, 255, .22);
-  background: linear-gradient(180deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)), rgba(8, 12, 36, .45); }
-.D.az.cfg-pagina .rz .cfg-casilla-t { font: 400 clamp(14px, 2.3vh, 20px)/1 var(--f-titulo); letter-spacing: .03em; color: var(--cz-turquesa); text-shadow: 0 0 12px rgba(46, 230, 214, .45); }
-.D.az.cfg-pagina .rz .cfg-casilla-img { height: auto; min-height: 0; border-radius: 14px; border-color: rgba(190, 220, 255, .2); background: rgba(0, 0, 0, .35); box-shadow: inset 0 2px 10px rgba(0, 0, 0, .5); }
-.D.az.cfg-pagina .rz .cfg-cambiar { padding: 6px 12px; font-size: clamp(11px, 1.7vh, 14px); }
-.D.az.cfg-pagina .rz .cfg-cambiar::after { content: " ›"; }
-/* El juego, grande */
-.D.az.cfg-pagina .rz-juego { grid-template-rows: auto minmax(0, 1fr) auto auto; align-content: stretch; gap: clamp(6px, 1.2vh, 12px); padding: clamp(12px, 1.6vw, 18px); }
-.D.az.cfg-pagina .rz-juego .cfg-casilla-img img { object-position: center; }
-.D.az.cfg-pagina .rz-juego b { font-size: clamp(22px, 4vh, 38px); }
-.D.az.cfg-pagina .rz-juego small { font: 700 clamp(14px, 2.4vh, 20px)/1.2 var(--f-texto); }
-/* A la derecha: las casillas chicas y los jugadores */
-.D .rz-lado { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: clamp(10px, 1.5vw, 18px); }
-.D .rz-chicas { min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: clamp(10px, 1.5vw, 16px); }
-.D.az.cfg-pagina .rz-chicas .cfg-casilla { grid-template-rows: auto minmax(0, 1fr) auto auto; align-content: stretch; gap: clamp(4px, .8vh, 8px); }
-.D.az.cfg-pagina .rz-chicas .cfg-casilla-img { min-height: 2.6em; }
-.D.az.cfg-pagina .rz-chicas .cfg-casilla b { font-size: clamp(16px, 2.8vh, 24px); }
-.D.az.cfg-pagina .rz-chicas .cfg-casilla small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: clamp(12px, 1.9vh, 15px); }
-.D.az.cfg-pagina .rz-chicas .cfg-cambiar { padding: 4px 10px; font-size: 0; }
-.D.az.cfg-pagina .rz-chicas .cfg-cambiar::after { content: "›"; font-size: 18px; line-height: 1; }
-.D .rz-doble { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; }
-.D.az.cfg-pagina .rz-doble img { position: absolute; inset: 11% 8%; width: 84%; height: 78%; }
-.D .rz-doble > * { position: relative; }
-.D.az.cfg-pagina .rz-gente { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 12px; cursor: default; padding: clamp(10px, 1.4vw, 16px); }
-.D.az.cfg-pagina .rz-gente .cfg-casilla-t { grid-column: 1 / -1; }
-.D.az.cfg-pagina .rz-gente .cp-jugadores { gap: 8px; }
-.D .rz-editar { min-height: 44px; padding: 0 18px; border-radius: 14px; cursor: pointer; color: #eef4ff; font: 400 clamp(14px, 2vh, 17px)/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .03em;
-  border: 1px solid rgba(220, 230, 255, .4); background: linear-gradient(180deg, #6b7391, #3a405a 55%, #2b3046);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -2px 0 rgba(0, 0, 0, .3), 0 6px 14px rgba(0, 0, 0, .4); transition: transform .15s, filter .15s; }
-.D .rz-editar:active { transform: scale(.96); }
-.D .rz-col { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); gap: 8px; }
-.D .rz-col.con-mazo { grid-template-rows: minmax(0, 1fr) auto; }
-.D .rz-editar:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .D .rz-editar:hover { filter: brightness(1.15); } }
-.D .rz-motivo { margin: 0; text-align: center; }
-/* Celular: todo en una columna; el juego más bajo */
-.D.az.cfg-pagina:not(.wide) .rz-titulo small { display: none; }
-.D.az.cfg-pagina:not(.wide) .rz-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, .9fr) minmax(0, 1.25fr); border-radius: 22px; }
-.D.az.cfg-pagina:not(.wide) .rz-panel::after { bottom: -13px; height: 10px; }
-.D.az.cfg-pagina:not(.wide) .rz-gente { grid-template-columns: minmax(0, 1fr); }
-.D.az.cfg-pagina:not(.wide) .rz-editar { grid-column: 1; justify-self: start; min-height: 38px; }
-@media (prefers-reduced-motion: reduce) { .D .rz-titulo { animation: none; } }
-/* Celular: las casillas chicas en renglón (ícono a la izquierda, texto a la derecha) para que no se aplasten */
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla { grid-template-columns: clamp(44px, 13vw, 64px) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, auto); align-content: center; column-gap: 10px; padding: 10px; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla-t { grid-column: 1 / -1; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla-img { grid-column: 1; grid-row: 2 / 4; align-self: center; aspect-ratio: 1; min-height: 0; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla b, .D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla small { grid-column: 2; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla b { font-size: clamp(15px, 4.4vw, 19px); }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla small { font-size: 12px; }
-.D.az.cfg-pagina:not(.wide) .rz .cfg-cambiar { top: 8px; right: 8px; }
-.D.az.cfg-pagina:not(.wide) .rz-juego .cfg-casilla-img { min-height: 70px; }
-.D.az.cfg-pagina:not(.wide) .rz-panel { grid-template-rows: minmax(0, 1fr) auto; }
-.D.az.cfg-pagina:not(.wide) .rz-lado, .D.az.cfg-pagina:not(.wide) .rz-chicas { grid-template-rows: auto; grid-auto-rows: auto; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla-t { padding-right: 34px; }
-.D.az.cfg-pagina:not(.wide) .rz-gente { position: relative; }
-.D.az.cfg-pagina:not(.wide) .rz-editar { position: absolute; top: 8px; right: 8px; min-height: 30px; padding: 0 10px; border-radius: 10px; font-size: 12px; }
-.D.az.cfg-pagina:not(.wide) .rz-act { display: none; }
-/* Jugadores como en el lobby: la burbuja redonda con la cabina de su color y el nombre abajo */
-.D .rz-gente { --rz-b: clamp(44px, 7.4vh, 64px); }
-.D .rz-burbujas { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 16px; margin: 0; padding: 0 4px; list-style: none; min-width: 0; }
-.D .rz-burbujas .ide-b-nom { font: 400 clamp(13px, 1.9vh, 16px)/1 var(--f-titulo); }
-.D .rz-chicas.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.D.az.cfg-pagina:not(.wide) .rz-chicas.n3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.D.az.cfg-pagina:not(.wide) .rz-chicas.n3 > :last-child { grid-column: 1 / -1; }
-.D.az.cfg-pagina:not(.wide) .rz-gente { --rz-b: 46px; }
-.D.az.cfg-pagina .rz-chicas .cfg-casilla-t { padding-right: 30px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.D.az.cfg-pagina:not(.wide) .rz-juego { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); column-gap: 12px; }
-.D.az.cfg-pagina:not(.wide) .rz-juego .cfg-casilla-t { grid-column: 1 / -1; }
-.D.az.cfg-pagina:not(.wide) .rz-juego .cfg-casilla-img { grid-column: 1; grid-row: 2 / 4; min-height: 72px; }
-.D.az.cfg-pagina:not(.wide) .rz-juego b { grid-column: 2; grid-row: 2; align-self: end; font-size: 21px; }
-.D.az.cfg-pagina:not(.wide) .rz-juego small { grid-column: 2; grid-row: 3; align-self: start; font-size: 14px; }
-.D.az.cfg-pagina .cfg-casilla-ico .rz-doble img { position: static; inset: auto; width: 100%; height: 100%; min-height: 0; padding: 12% 4%; box-sizing: border-box; object-fit: contain; }
-/* Cuatro casillas (juegos con modo y escenario): en renglón, ícono a la izquierda */
-.D.az.cfg-pagina .rz-chicas.n4 .cfg-casilla { grid-template-columns: clamp(48px, 9vh, 84px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; column-gap: 12px; }
-.D.az.cfg-pagina .rz-chicas.n4 .cfg-casilla-t { grid-column: 1 / -1; }
-.D.az.cfg-pagina .rz-chicas.n4 .cfg-casilla-img { grid-column: 1; grid-row: 2 / 4; align-self: center; aspect-ratio: 1; min-height: 0; max-height: 100%; }
-.D.az.cfg-pagina .rz-chicas.n4 .cfg-casilla b { grid-column: 2; grid-row: 2; align-self: end; }
-.D.az.cfg-pagina .rz-chicas.n4 .cfg-casilla small { grid-column: 2; grid-row: 3; align-self: start; }
-/* Jugadores con el medallón del HUB (Elías, 25 nov) y su nombre con la letra del lobby */
-.D .rz-burbujas li { display: grid; justify-items: center; gap: 6px; }
-.D .rz-nom { max-width: calc(var(--rz-b) * 1.3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff;
-  font: italic 400 clamp(13px, 1.9vh, 16px)/1 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: 1px #1a1a24; paint-order: stroke fill; text-shadow: 1px 2px 0 #1a1a24; }
-.D .rz-gente { --rz-b: clamp(54px, 9vh, 76px); }
-.D.az.cfg-pagina:not(.wide) .rz-gente { --rz-b: 54px; }
-
-/* «Cambiar modo» (Maestro v1.67): vuelve a «Elige cómo jugar» sin salir del lobby. Píldora de vidrio junto al botón de proyectar. */
-.D .cfg-cambiar-modo { height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
-  font: 800 14px/1 var(--f-texto); color: #fff; background: rgba(10, 16, 48, .62); border: 1px solid rgba(255, 255, 255, .22);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.D .cfg-cambiar-modo:hover { background: rgba(10, 16, 48, .8); }
-.D .cfg-cambiar-modo:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-@media (max-width: 430px) { .D .cfg-cambiar-modo { height: 36px; padding: 0 10px; font-size: 13px; } }
-
-/* Celular (16 dic): con 5 o más jugadores las tarjetas se encimaban. Jugadores en una sola fila y casillas más bajas,
-   para que la tarjeta del juego (y «Revisar mazo») conserve su lugar. */
-.D.az.cfg-pagina:not(.wide) .rz-gente { --rz-b: min(46px, 9.6vw); --rz-x: 1; padding: 8px 10px; row-gap: 6px; }
-.D.az.cfg-pagina:not(.wide) .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: min(40px, 8.4vw); }
-.D.az.cfg-pagina:not(.wide) .rz-burbujas { flex-wrap: nowrap; justify-content: space-evenly; gap: 3px; min-width: 0; }
-.D.az.cfg-pagina:not(.wide) .rz-nom { max-width: var(--rz-b); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla { padding: 6px 8px; row-gap: 2px; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla b { font-size: clamp(13px, 3.8vw, 17px); line-height: 1.05; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla small { -webkit-line-clamp: 1; font-size: 11.5px; }
-.D.az.cfg-pagina:not(.wide) .rz-mazo { position: static; justify-self: stretch; min-height: 36px; }
-.D.az.cfg-pagina:not(.wide) .rz-juego .cfg-cambiar { padding: 4px 10px; font-size: 0; }
-.D.az.cfg-pagina:not(.wide) .rz-juego .cfg-cambiar::after { content: "›"; font-size: 18px; line-height: 1; }
-.D.az.cfg-pagina:not(.wide) .rz-burbujas li { gap: 12px; }
-.D.az.cfg-pagina:not(.wide) .rz-juego .cfg-casilla-img { min-height: 0; height: 100%; overflow: hidden; }
-.D.az.cfg-pagina:not(.wide) .rz-col.con-mazo .rz-juego { min-height: 0; overflow: hidden; gap: 4px 12px; padding: 8px 12px; }
-
-/* Trivia (16 dic): ocho temas en dos columnas; en celular sin la ilustración para que todo quepa sin bajar. */
-.D.az.cfg-pagina .cfg-temas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.D.az.cfg-pagina .cfg-temas .cfg-tiempo { height: 42px; padding: 0 6px; font-size: 13px; line-height: 1.1; }
-.D.az.cfg-pagina .cfg-temas .cfg-tiempo:not(.on) { opacity: .55; }
-@media (max-width: 700px) {
-  .D.az.cfg-pagina .cfg-trivia .cfg-opciones-arte { display: none; }
-  .D.az.cfg-pagina .cfg-trivia .cfg-opciones-lado { gap: 9px; padding: 12px; }
-  .D.az.cfg-pagina .cfg-trivia .cfg-opciones-lado section { gap: 6px; }
-  .D.az.cfg-pagina .cfg-trivia .cfg-tiempo, .D.az.cfg-pagina .cfg-trivia .cp-num { height: 42px; }
-  .D.az.cfg-pagina .cfg-trivia .a-nota { font-size: 12px; margin: 0; }
-}
-
-/* «Entregar copas»: dorado con franjas, hermano de «Atrás» (Elías, 21 dic). */
-.D.az.cfg-pagina .cfg-copas { color: #3a2200; border-color: rgba(255, 240, 180, .85); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 8px 18px rgba(240, 165, 0, .3);
-  background: repeating-linear-gradient(-55deg, rgba(255, 255, 255, .22) 0 5px, transparent 5px 12px) right / 30% 100% no-repeat, linear-gradient(180deg, #ffe066, #f5a800); }
-/* Computadora: con cuatro grupos de opciones o más van en dos columnas, para que quepan sin bajar (Elías, 21 dic). */
+.D.az.cfg-pagina .cfg-opciones { gap: 18px; } .D.az.cfg-pagina.wide .cfg-opciones { min-height: 100%; align-content: center; align-items: center; }
+.D.az.cfg-pagina .cfg-opciones-arte { border: 6px solid var(--mn-papel); border-radius: 9px; box-shadow: 0 7px 0 #05060d; }
+.D.az.cfg-pagina .cfg-cinta { left: 0; top: 0; bottom: auto; padding: 7px 18px 7px 12px; border: 0; border-radius: 0; box-shadow: none; transform: none; font: italic 800 28px/1 var(--mn-letra); color: var(--mn-tinta); -webkit-text-stroke: 0; text-shadow: none; background: var(--cz-amar); }
+.D.az.cfg-pagina .cfg-opciones-lado { padding: 18px; border-radius: 11px; background: var(--cz-placa); box-shadow: 0 7px 0 #05060d; }
+.D.az.cfg-pagina .cfg-sub { display: flex; align-items: center; gap: 8px; font: italic 800 23px/1 var(--mn-letra); -webkit-text-stroke: 0; text-shadow: none; color: var(--cz-amar); }
+.D .cfg-sub-ico { width: 30px; height: 30px; object-fit: contain; }
+.D.az.cfg-pagina .a-nota, .D.az.cfg-pagina .a-suave { font: 600 15px/1.35 var(--f-texto); color: var(--cz-suave); }
+.D.az.cfg-pagina .a-error { padding: 10px 14px; border-radius: 6px; font: 700 15px/1.35 var(--f-texto); color: #ff8b84; background: var(--mn-tinta); border: 0; }
+/* Todo lo que se elige con un toque: placa apagada, amarilla la elegida */
+.D.az.cfg-pagina :is(.cfg-tema, .cp-num, .cfg-tiempo) { border: 0; border-radius: 7px; color: #fff; background: var(--cz-alta); box-shadow: 0 4px 0 #05060d; -webkit-text-stroke: 0; text-shadow: none; transition: background .15s, color .15s, transform .08s, box-shadow .08s; touch-action: manipulation; }
+.D.az.cfg-pagina :is(.cp-num, .cfg-tiempo) { display: grid; place-items: center; min-width: 52px; height: 48px; padding: 0 12px; font: italic 800 22px/1 var(--mn-letra); text-transform: none; cursor: pointer; }
+.D.az.cfg-pagina .cp-num { font-size: 28px; }
+.D.az.cfg-pagina .cfg-tema { gap: 12px; min-height: 52px; padding: 8px 12px; font: 700 15px/1.2 var(--f-texto); }
+.D.az.cfg-pagina .cfg-tema b { font: italic 800 23px/1 var(--mn-letra); }
+.D.az.cfg-pagina .cfg-tema small { font: 600 14px/1.25 var(--f-texto); color: var(--cz-suave); }
+.D .cfg-tema-ico { flex: none; width: 44px; height: 44px; object-fit: contain; }
+.D.az.cfg-pagina :is(.cfg-tema, .cp-num, .cfg-tiempo).on { translate: none; color: var(--mn-tinta); background: var(--cz-amar); box-shadow: 0 4px 0 #a87400; }
+.D.az.cfg-pagina .cfg-tema.on small { color: #3b3410; }
+.D.az.cfg-pagina button:is(.cfg-tema, .cp-num, .cfg-tiempo):active { transform: translateY(4px); box-shadow: none; }
+.D.az.cfg-pagina :is(.cfg-tema, .cp-num, .cfg-tiempo):focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D.az.cfg-pagina .cp-num:disabled { opacity: .4; }
+@media (hover: hover) and (pointer: fine) { .D.az.cfg-pagina button:is(.cfg-tema, .cp-num, .cfg-tiempo):not(.on):hover { background: #32365a; } }
+.D.az.cfg-pagina .cfg-temas { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.D.az.cfg-pagina .cfg-temas.grandes { grid-template-columns: minmax(0, 1fr); }
+/* Con qué se juega: una ficha por herramienta; abajo, qué hace la elegida. */
+.D .cfg-instr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+.D.az.cfg-pagina .cfg-instr .cfg-tema { display: grid; grid-template-rows: auto 1fr; justify-items: center; align-items: center; gap: 5px; padding: 8px 3px; cursor: pointer; text-align: center; }
+.D.az.cfg-pagina .cfg-instr .cfg-tema b { font-size: 19px; line-height: .95; }
+.D.az.cfg-pagina .cfg-temas .cfg-tiempo { height: 44px; padding: 0 8px; font-size: 19px; }
+/* Computadora: con cuatro grupos de opciones o más, en dos columnas para que quepan sin bajar. */
 .D.az.cfg-pagina.wide .cfg-opciones:not(.cfg-trivia):has(.cfg-opciones-lado > section:nth-of-type(4)) { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); }
 .D.az.cfg-pagina.wide .cfg-opciones:not(.cfg-trivia) .cfg-opciones-lado:has(> section:nth-of-type(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px 20px; }
 .D.az.cfg-pagina.wide .cfg-opciones-lado:has(> section:nth-of-type(4)) > section { gap: 9px; }
-.D.az.cfg-pagina.wide .cfg-opciones-lado:has(> section:nth-of-type(4)) .cfg-temas.grandes { grid-template-columns: minmax(0, 1fr); }
-/* Celular: títulos y nombres de «¡Todo listo!» completos dentro de su tarjeta. */
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla-t { font-size: 14px; letter-spacing: 0; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla { grid-template-columns: clamp(38px, 11vw, 60px) minmax(0, 1fr); column-gap: 8px; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla b { font-size: clamp(13px, 3.9vw, 18px); letter-spacing: 0; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-cambiar { width: 26px; height: 26px; padding: 0; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla .cfg-cambiar { top: 5px; right: 5px; width: 20px; height: 20px; }
-.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-cambiar::after { font-size: 14px; }
-.D.az.cfg-pagina:not(.wide) .rz-panel { grid-template-rows: minmax(0, .66fr) minmax(0, 1.25fr); }
-.D.az.cfg-pagina:not(.wide) .rz-gente .rz-burbujas { margin-top: 12px; }
-/* Juego sin portada: su emoji grande en vez del ícono genérico (22 dic). */
-.D.az.cfg-pagina .cfg-sinarte-emo { font-size: clamp(40px, 9vh, 84px); line-height: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .45)); }
+/* Trivia y Juego físico (mucho que elegir): lo largo a todo lo ancho y lo demás de dos en dos. */
+@media (min-height: 481px) {
+  .D.az.cfg-pagina.wide .cfg-opciones:has(.cfg-opciones-lado .cfg-temas:not(.cfg-instr)) { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); }
+  .D.az.cfg-pagina.wide .cfg-opciones .cfg-opciones-lado:has(.cfg-temas:not(.cfg-instr)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px 20px; }
+  .D.az.cfg-pagina.wide .cfg-opciones-lado > section:has(.cfg-temas:not(.cfg-instr)) { grid-column: 1 / -1; }
+  .D.az.cfg-pagina.wide .cfg-temas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .D.az.cfg-pagina.wide .cfg-temas .cfg-tiempo { padding: 0 4px; font-size: 17px; }
+  .D.az.cfg-pagina.wide .cfg-temas.grandes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .D.az.cfg-pagina.wide .cfg-temas.grandes .cfg-tema { gap: 7px; padding: 6px 8px; } .D.az.cfg-pagina.wide .cfg-temas.grandes small { display: none; }
+  .D.az.cfg-pagina.wide .cfg-temas.grandes b { font-size: 18px; } .D.wide .cfg-temas.grandes .cfg-tema-ico { width: 36px; height: 36px; }
+}
 
-/* Computadora con 5 jugadores o más (23 dic): todos en un solo renglón y «Editar jugadores» junto al título. Antes se
-   acomodaban en tres renglones y aplastaban las casillas de Nivel, Herramienta, Modo y Escenario. */
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) { --rz-b: clamp(46px, 7.4vh, 60px); grid-template-columns: minmax(0, 1fr) auto; }
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: clamp(40px, 3.5vw, 60px); }
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .cfg-casilla-t { grid-column: 1; }
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-editar { grid-column: 2; grid-row: 1; }
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-burbujas { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: space-around; gap: 4px; padding: 6px 0 0; }
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-burbujas li { flex: 1 1 0; min-width: 0; gap: 10px; }
-.D.az.cfg-pagina.wide .rz-gente:has(.rz-burbujas > li:nth-child(5)) .rz-nom { max-width: 100%; }
+.D.az.cfg-pagina.wide .cfg-opciones-lado:has(> section:nth-of-type(4)) .cfg-tiempo { min-width: 44px; padding: 0 8px; font-size: 19px; }
+
+/* ---------- Resumen: placas sueltas sobre la pared ---------- */
+.D.az.cfg-pagina .cfg-cuerpo:has(> .rz) { display: flex; flex-direction: column; overflow: hidden; }
+.D .rz { flex: 1; min-height: 0; display: flex; width: min(100%, 76em); margin-inline: auto; }
+.D .rz-panel { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 18px; padding-bottom: 7px; }
+.D .rz-col { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); gap: 14px; } .D .rz-col.con-mazo { grid-template-rows: minmax(0, 1fr) auto; }
+.D .rz-lado { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; }
+.D .rz-chicas { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 13px; }
+.D .rz-chicas.n4, .D .rz-chicas.n5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.D.az.cfg-pagina .cfg-casilla { min-width: 0; min-height: 0; border: 0; border-radius: 9px; color: #fff; background: var(--cz-placa); box-shadow: 0 6px 0 #05060d; transition: background .15s, transform .08s, box-shadow .08s; }
+.D.az.cfg-pagina button.cfg-casilla:hover { translate: none; background: var(--cz-alta); }
+.D.az.cfg-pagina button.cfg-casilla:active { transform: translateY(6px); box-shadow: none; }
+.D.az.cfg-pagina button.cfg-casilla:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D.az.cfg-pagina .cfg-casilla-t { font: italic 800 18px/1 var(--mn-letra); letter-spacing: 0; color: var(--cz-amar); }
+.D.az.cfg-pagina .cfg-casilla b { min-height: 1em; overflow: hidden; text-overflow: ellipsis; font: italic 800 26px/1 var(--mn-letra); text-transform: uppercase; -webkit-text-stroke: 0; text-shadow: none; }
+.D.az.cfg-pagina .cfg-casilla small { font: 600 14px/1.25 var(--f-texto); color: var(--cz-suave); }
+.D.az.cfg-pagina .cfg-casilla-img { position: relative; height: auto; min-height: 0; border: 0; border-radius: 6px; background: var(--mn-tinta); }
+.D .cfg-casilla-ico { position: absolute; inset: 0; display: grid; place-items: center; }
+.D.az.cfg-pagina .cfg-casilla-ico img { width: 100%; height: 100%; padding: 8%; box-sizing: border-box; object-fit: contain; object-position: center; }
+.D .rz-doble { display: grid; grid-template-columns: 1fr 1fr; width: 100%; height: 100%; min-height: 0; } .D .rz-doble > * { min-width: 0; min-height: 0; }
+.D .cfg-casilla .cfg-cambiar { inset: 50% 12px auto auto; translate: 0 -50%; width: 26px; height: 26px; padding: 0; background: none; fill: none; stroke: #8d93b8; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+/* Chicas: dibujo a la izquierda, texto a la derecha */
+.D.az.cfg-pagina .rz-chicas .cfg-casilla { grid-template-columns: clamp(48px, 9.5vh, 84px) minmax(0, 1fr); grid-template-rows: auto auto auto; align-content: center; gap: 3px 13px; padding: 10px 42px 10px 12px; }
+.D.az.cfg-pagina .rz-chicas .cfg-casilla-img { grid-area: 1 / 1 / 4 / 2; align-self: center; aspect-ratio: 1; }
+.D.az.cfg-pagina .rz-chicas :is(.cfg-casilla-t, b, small) { grid-column: 2; }
+.D.az.cfg-pagina .rz-chicas .cfg-casilla small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.D .rz-chicas .cfg-casilla-img img { object-position: center; }
+.D .rz-chicas .cfg-casilla:has(.rz-doble) { --doble: 1.5; } .D.az.cfg-pagina .rz-chicas .cfg-casilla:has(.rz-doble) { grid-template-columns: calc(clamp(48px, 9.5vh, 84px) * 1.35) minmax(0, 1fr); } .D.az.cfg-pagina .rz-chicas .cfg-casilla-img:has(.rz-doble) { aspect-ratio: 1.35; }
+/* El juego, grande: la portada llena la placa y el nombre va encima */
+.D.az.cfg-pagina .rz-juego { display: block; padding: 0; border: 6px solid var(--mn-papel); overflow: hidden; background: var(--mn-tinta); box-shadow: 0 7px 0 #05060d; }
+.D.az.cfg-pagina button.rz-juego:hover { border-color: var(--cz-amar); }
+.D.az.cfg-pagina .rz-juego .cfg-casilla-img { position: absolute; inset: 0; border-radius: 0; background: none; }
+.D.az.cfg-pagina .rz-juego .cfg-casilla-img img { object-position: center bottom; }
+.D.az.cfg-pagina .rz-juego .cfg-casilla-t { display: none; }
+.D.az.cfg-pagina .rz-juego b, .D.az.cfg-pagina .rz-juego small { position: absolute; left: 0; max-width: calc(100% - 20px); white-space: nowrap; }
+.D.az.cfg-pagina .rz-juego b { top: 0; padding: 6px 22px 6px 14px; font-size: clamp(28px, 3.2vw, 46px); color: var(--mn-tinta); background: var(--cz-amar); clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+.D.az.cfg-pagina .rz-juego small { top: calc(clamp(28px, 3.2vw, 46px) + 12px); padding: 8px 24px 8px 14px; font: 700 15px/18px var(--f-texto); color: #fff; background: var(--mn-tinta); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.D .rz-juego .cfg-cambiar { inset: auto 10px 10px auto; translate: none; width: 40px; height: 40px; padding: 8px; border-radius: 6px; stroke: #fff; background: var(--mn-tinta); }
+.D .rz-editar { min-height: 46px; padding: 0 20px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; font: italic 800 21px/1 var(--mn-letra); text-transform: uppercase; background: var(--cz-alta); box-shadow: 0 4px 0 #05060d; transition: background .15s, transform .08s, box-shadow .08s; }
+.D .rz-col > .rz-editar { background: var(--mn-tinta); }
+.D .rz-editar:active { transform: translateY(4px); box-shadow: none; }
+.D .rz-editar:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) { .D .rz-editar:hover { background: #32365a; } }
+/* Jugadores */
+.D.az.cfg-pagina .rz-gente { --rz-b: clamp(46px, 7.4vh, 62px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; cursor: default; padding: 12px 14px; }
+.D .rz-gente .rz-editar { grid-area: 1 / 2; min-height: 44px; padding: 0 14px; font-size: 18px; }
+.D .rz-burbujas { grid-column: 1 / -1; display: flex; justify-content: space-around; gap: 4px; margin: 0; padding: 4px 0 0; list-style: none; min-width: 0; }
+.D .rz-burbujas li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 10px; }
+.D .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: clamp(40px, 3.5vw, 58px); }
+.D .rz-nom { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #fff; padding-right: .08em; font: italic 800 17px/1.05 var(--mn-letra); text-transform: uppercase; }
+
+/* ---------- Celular parado ---------- */
+.D.az.cfg-pagina:not(.wide) .cz-cab { grid-template-columns: auto minmax(0, 1fr); gap: 9px; padding-inline: 14px; }
+.D:not(.wide) .cz-tit { grid-column: 1 / -1; grid-row: 2; justify-self: center; max-width: 100%; font-size: clamp(22px, 6.7vw, 28px); } .D:not(.wide) .cz-tit > span { min-height: 44px; padding: 0 15px; }
+.D:not(.wide) .cz-chico { min-height: 44px; padding: 0 14px 0 8px; gap: 7px; } .D:not(.wide) .cz-chico > b { font-size: 19px; } .D:not(.wide) .cz-chico > .mn-f { font-size: 29px; }
+.D.az.cfg-pagina:not(.wide) .cfg-cuerpo { padding: 8px 14px 10px; }
+.D.az.cfg-pagina:not(.wide) .cfg-pie { padding: 6px 14px max(14px, env(safe-area-inset-bottom)); }
+.D.az.cfg-pagina:not(.wide) .cz-seguir { width: calc(100% - 14px); justify-content: center; }
+.D:not(.wide) .cz-nota { font-size: 14.5px; }
+.D.az.cfg-pagina:not(.wide) .cfg-tipos { gap: 14px; }
+.D.az.cfg-pagina:not(.wide) .cfg-escs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); gap: 13px 11px; }
+.D.az.cfg-pagina:not(.wide) .tc-esc .tc-texto { display: none; } .D.az.cfg-pagina:not(.wide) .tc-esc.bloq .tc-texto { display: block; }
+.D.az.cfg-pagina:not(.wide) .tc-nombre { font-size: 21px; }
+.D.az.cfg-pagina:not(.wide) .tc { border-width: 4px; }
+.D.az.cfg-pagina:not(.wide) .cfg-opciones { gap: 16px; min-height: 100%; align-content: center; }
+.D.az.cfg-pagina:not(.wide) .cfg-opciones-lado { gap: 12px; padding: 13px; }
+.D.az.cfg-pagina:not(.wide) .cfg-opciones-lado section { gap: 7px; }
+.D.az.cfg-pagina:not(.wide) .cfg-opciones-arte { height: 25vh; min-height: 92px; } .D.az.cfg-pagina:not(.wide) .cfg-opciones:has(.cfg-opciones-lado > section:nth-of-type(3)) .cfg-opciones-arte { height: 15vh; } .D.az.cfg-pagina:not(.wide) .cfg-opciones-img { height: 100%; aspect-ratio: auto; max-height: none; object-position: center 60%; }
+.D.az.cfg-pagina:not(.wide) .cfg-opciones:has(.cfg-opciones-lado > section:nth-of-type(4)) .cfg-opciones-arte, .D.az.cfg-pagina:not(.wide) .cfg-trivia .cfg-opciones-arte { display: none; }
+.D.az.cfg-pagina:not(.wide) .a-nota { margin: 0; font-size: 13.5px; }
+.D.az.cfg-pagina:not(.wide) .cfg-opciones-lado:has(> section:nth-of-type(4)) .a-nota:not(.cfg-queda) { display: none; }
+.D.az.cfg-pagina:not(.wide) .cfg-temas.grandes { grid-template-columns: 1fr 1fr; } .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes .cfg-tema { padding: 6px 9px; } .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes small { display: none; } .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes b { font-size: 18px; } .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes .cfg-tema-ico { width: 36px; height: 36px; }
+.D.az.cfg-pagina:not(.wide) .cfg-instr { gap: 6px; } .D.az.cfg-pagina:not(.wide) .cfg-instr .cfg-tema b { font-size: 16px; } .D:not(.wide) .cfg-instr .cfg-tema-ico { width: 38px; height: 38px; }
+.D.az.cfg-pagina:not(.wide) :is(.cp-num, .cfg-tiempo) { height: 44px; min-width: 48px; padding: 0 8px; font-size: 19px; } .D.az.cfg-pagina:not(.wide) .cp-num { font-size: 25px; }
+.D.az.cfg-pagina:not(.wide) .rz-panel { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(90px, 1fr) auto; gap: 12px; }
+.D.az.cfg-pagina:not(.wide) .rz-lado { grid-template-rows: auto auto; gap: 12px; }
+.D.az.cfg-pagina:not(.wide) .rz-chicas { grid-auto-rows: auto; gap: 10px; }
+.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla { grid-template-columns: 44px minmax(0, 1fr); gap: 2px 10px; padding: 7px 32px 7px 8px; }
+.D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla:has(.rz-doble) { grid-template-columns: 58px minmax(0, 1fr); }
+.D.az.cfg-pagina:not(.wide) .rz-chicas:is(.n4, .n5) .cfg-casilla { grid-template-columns: 38px minmax(0, 1fr); padding: 7px 8px; } .D:not(.wide) .rz-chicas:is(.n4, .n5) .cfg-cambiar { display: none; } .D.az.cfg-pagina:not(.wide) .rz-chicas:is(.n4, .n5) .cfg-casilla:has(.rz-doble) { grid-template-columns: 46px minmax(0, 1fr); }
+.D.az.cfg-pagina:not(.wide) .rz-chicas.n5 > :last-child { grid-column: 1 / -1; }
+.D.az.cfg-pagina:not(.wide) .cfg-casilla-t { font-size: 16px; } .D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla b { font-size: 20px; white-space: nowrap; } .D.az.cfg-pagina:not(.wide) .rz-chicas:is(.n4, .n5) .cfg-casilla b { font-size: 18px; white-space: normal; } .D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla small { -webkit-line-clamp: 1; font-size: 13px; }
+.D.az.cfg-pagina:not(.wide) .rz-juego b { font-size: 28px; } .D.az.cfg-pagina:not(.wide) .rz-juego small { top: 40px; }
+.D.az.cfg-pagina:not(.wide) .rz-gente { --rz-b: min(44px, 9.4vw); padding: 8px 10px; } .D.az.cfg-pagina:not(.wide) .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: min(38px, 8.2vw); }
+.D:not(.wide) .rz-nom { font-size: 14px; } .D:not(.wide) .rz-burbujas li { gap: 8px; }
+.D.az.cfg-pagina:not(.wide) .rz-col { gap: 11px; } .D:not(.wide) .rz-editar { min-height: 44px; font-size: 18px; }
+@media (max-width: 700px) and (max-height: 700px) { .D.az.cfg-pagina:not(.wide) .cfg-opciones .cfg-opciones-arte { display: none; } .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado section { gap: 4px; } .D.az.cfg-pagina:not(.wide) .cfg-tiempo { min-width: 44px; padding: 0 7px; font-size: 17px; } .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado { gap: 9px; padding: 10px; } .D.az.cfg-pagina:not(.wide) .cfg-sub { font-size: 20px; } .D .cfg-sub-ico { width: 22px; height: 22px; } .D.az.cfg-pagina:not(.wide) .rz-chicas .cfg-casilla small { display: none; } .D.az.cfg-pagina:not(.wide) .rz-gente .rz-burbujas { display: none; } }
+/* Celular acostado */
+@media (max-height: 480px) {
+  /* Opciones: sin dibujo y en columnas, solo lo que se toca. */
+  .D.az.cfg-pagina .cfg-opciones .cfg-opciones-arte { display: none; }
+  .D.az.cfg-pagina.wide .cfg-opciones, .D.az.cfg-pagina.wide .cfg-opciones:not(.cfg-trivia):has(.cfg-opciones-lado > section:nth-of-type(4)) { grid-template-columns: minmax(0, 1fr); }
+  .D.az.cfg-pagina.wide .cfg-opciones .cfg-opciones-lado, .D.az.cfg-pagina.wide .cfg-opciones:not(.cfg-trivia) .cfg-opciones-lado:has(> section:nth-of-type(4)) { display: grid; grid-template-columns: repeat(auto-fit, minmax(236px, 1fr)); gap: 9px 18px; padding: 10px 12px; }
+  .D.az.cfg-pagina .cfg-opciones-lado section { gap: 5px; } .D.az.cfg-pagina .cfg-sub { font-size: 18px; } .D .cfg-sub-ico { width: 20px; height: 20px; }
+  .D.az.cfg-pagina .cfg-opciones-lado .a-nota { display: none; }
+  .D.az.cfg-pagina.wide .cfg-opciones-lado .cfg-tiempo, .D.az.cfg-pagina .cp-num { height: 44px; min-width: 40px; padding: 0 7px; font-size: 17px; }
+  .D.az.cfg-pagina .cfg-instr .cfg-tema { min-height: 44px; padding: 4px 2px; } .D.az.cfg-pagina .cfg-instr .cfg-tema b { font-size: 14px; } .D .cfg-instr .cfg-tema-ico { width: 24px; height: 24px; }
+  .D.az.cfg-pagina .cfg-temas.grandes { grid-template-columns: 1fr 1fr; } .D.az.cfg-pagina .cfg-temas.grandes .cfg-tema { min-height: 44px; padding: 3px 8px; } .D.az.cfg-pagina .cfg-temas.grandes small { display: none; } .D.az.cfg-pagina .cfg-temas.grandes b { font-size: 17px; } .D .cfg-temas.grandes .cfg-tema-ico { width: 28px; height: 28px; }
+  .D.az.cfg-pagina .cfg-opciones-lado > section:has(.cfg-temas) { grid-column: 1 / -1; } .D.az.cfg-pagina.wide .cfg-temas:not(.grandes) { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .D.az.cfg-pagina.wide .cfg-temas.grandes { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; } .D.az.cfg-pagina.wide .cfg-temas.grandes .cfg-tema { gap: 5px; padding: 3px 5px; } .D.az.cfg-pagina.wide .cfg-temas.grandes b { font-size: 14px; } .D.wide .cfg-temas.grandes .cfg-tema-ico { width: 22px; height: 22px; }
+  .D .cz-cab { padding-top: 8px; padding-bottom: 2px; } .D .cz-tit { font-size: 24px; } .D .cz-tit > span { min-height: 40px; padding: 0 14px; }
+  .D .cfg-pie .mn-b.ya.cz-seguir { min-height: 46px; } .D .cfg-pie .mn-b.ya.cz-seguir > b { font-size: 27px; } .D .cfg-pie .mn-b.ya.cz-seguir > .mn-f { font-size: 32px; }
+  .D.az.cfg-pagina .rz-chicas .cfg-casilla { padding-block: 4px; row-gap: 0; } .D.az.cfg-pagina .rz-chicas .cfg-casilla b { font-size: 20px; } .D.az.cfg-pagina .rz-chicas .cfg-casilla :is(small, .cfg-casilla-t) { display: none; } .D.az.cfg-pagina .rz-chicas .cfg-casilla { grid-template-columns: 34px minmax(0, 1fr); } .D.az.cfg-pagina .rz-chicas .cfg-casilla-img { width: 34px; height: 34px; }
+  .D.az.cfg-pagina .rz-gente .rz-burbujas { display: none; } .D .rz-panel, .D .rz-lado { gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .D .cz-tit, .D.az.cfg-pagina .cfg-cuerpo, .D.az.cfg-pagina .tc { animation: none !important; } .D.az.cfg-pagina :is(.cfg-tema, .cp-num, .cfg-tiempo, .cfg-casilla), .D .rz-editar { transition: none; } }
+/* Las categorías ya se reparten el alto: que la sombra de abajo no abra un deslizamiento de unos píxeles. */
+.D.az.cfg-pagina .cfg-cuerpo:has(> .vt-cats) { overflow: hidden; }
+.D.az.cfg-pagina .cfg-decero { margin-left: auto; color: var(--cz-suave); }
+/* Celular chico: el nombre de cada opción a la izquierda y sus botones a la derecha, en un renglón. */
+@media (max-width: 700px) and (max-height: 700px) {
+  .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado > section:not(:has(.cfg-temas, .cfg-instr, .cfg-sub-ico, ul)) { display: grid; grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 0 6px; }
+  .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado > section:not(:has(.cfg-temas, .cfg-instr, .cfg-sub-ico, ul)) .a-fila { gap: 5px; }
+  .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado > section:not(:has(.cfg-temas, .cfg-instr, .cfg-sub-ico, ul)) .cfg-sub { font-size: 16px; }
+  .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado > section .cfg-tiempo { padding: 0 6px; font-size: 15.5px; }
+  .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado > section > .a-nota { grid-column: 1 / -1; font-size: 13px; }
+  .D.az.cfg-pagina:not(.wide) .cfg-opciones-lado:has(> section:nth-of-type(4)) .a-nota { display: none; }
+  .D.az.cfg-pagina:not(.wide) .cfg-decero { margin-left: 0; }
+  .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes { gap: 7px; } .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes .cfg-tema { min-height: 46px; padding: 3px 9px; }
+}

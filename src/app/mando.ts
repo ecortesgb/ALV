@@ -61,7 +61,9 @@ function mover(raiz: ParentNode, hacia: BotonMando): boolean {
   const yo = document.activeElement as HTMLElement | null;
   const desde = yo && lista.includes(yo) ? yo : null;
   const i = desde ? vecino(desde.getBoundingClientRect(), lista.map(e => e.getBoundingClientRect()), hacia) : -1;
-  const a = desde ? lista[i] : conBoton(raiz, "x") ?? lista[0];
+  // Primer toque: el ✕ de la pantalla; si no hay, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
+  const menu = lista.filter(e => e.closest("[data-mando]"));
+  const a = desde ? lista[i] : conBoton(raiz, "x") ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista[0];
   a?.focus({ focusVisible: true } as FocusOptions);
   return !!a;
 }

@@ -1,6 +1,6 @@
 // «Revisar mazo» (Elías, 16 dic): el anfitrión ve las cartas que pueden salir y quita las que no quiere para su grupo.
 // Por páginas (sin bajar): se desliza o se usan las flechas. Lo quitado lo recuerda `app/cartasQuitadas.ts`.
-import { BotonAtras } from "./azotea/Mando";
+import { BotonAtras, BotonMando } from "./azotea/Mando";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { leerCalificadas, malasDeTotales, malasLocales, quitarMalas } from "../app/cartasCalificadas";
 import { leerVotosCartas, type TotalCarta } from "../servicios/votosCarta";
@@ -100,7 +100,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
       <header className="rm-cab">
         <div className="rm-fila">
           <BotonAtras onClick={alCerrar} />
-          <h2 className="pf-tit"><span>Revisa el mazo</span></h2>
+          <h2 className="cz-tit"><span className="cz-tit-t">Revisa el mazo</span></h2>
         </div>
         <p aria-live="polite">{nota || `${salen} de ${cartas.length} cartas salen. Toca una para quitarla.`}{anterior && <> <button type="button" className="rm-deshacer" onClick={deshacer}>Deshacer</button></>}</p>
       </header>
@@ -121,14 +121,14 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
       </ul>
       <footer className="rm-pie">
         <div className="rm-pags">
-          <button type="button" onClick={() => mover(-1)} disabled={k === 0} aria-label="Página anterior">‹</button>
+          <button type="button" className="mn-lr" data-b="l1" onClick={() => mover(-1)} disabled={k === 0} aria-label="Página anterior">L1</button>
           <span>{k + 1} / {paginas}</span>
-          <button type="button" onClick={() => mover(1)} disabled={k >= paginas - 1} aria-label="Página siguiente">›</button>
+          <button type="button" className="mn-lr" data-b="r1" onClick={() => mover(1)} disabled={k >= paginas - 1} aria-label="Página siguiente">R1</button>
         </div>
         {totales && <button type="button" className="rm-restaurar" aria-pressed={peoresPrimero} onClick={() => { setPeoresPrimero(!peoresPrimero); setPagina(0); }}>Peor calificadas primero</button>}
         {malas > 0 && <button type="button" className="rm-restaurar" onClick={quitarLasMalas}>Quitar las {VOTO.menos} ({malas})</button>}
         <button type="button" className="rm-restaurar" onClick={restaurar} disabled={salen === cartas.length && quitadas.size === 0}>Restaurar todas</button>
-        <button type="button" className="rm-listo dsp" onClick={alCerrar}>Listo</button>
+        <BotonMando b="x" grande className="cz-seguir rm-listo" onClick={alCerrar}>Listo</BotonMando>
       </footer>
     </div>
   );

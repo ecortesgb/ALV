@@ -1,12 +1,12 @@
-// Lobby estilo fiesta (pedido de Elías del 2026-11-22, referencia LEGO Party): cada quien en su columna de color con su
-// figura en el pedestal. El administrador (anfitrión) siempre es P1 rojo; los demás por orden de entrada y género.
-// Cada jugador solo elige con cuál de sus 3 figuras juega y da «Listo». El administrador además puede sacar a alguien,
-// dar listo por alguien y «Continuar» a la configuración de la partida. Fondo y botones del HUB «La Azotea».
+// Lobby (Elías, 22 nov; estilo de videojuego del 23 dic): cada quien en su columna de piezas, parado en su podio. El
+// administrador (anfitrión) siempre es J1 rojo; los demás por orden de entrada y género. Cada jugador elige con cuál de
+// sus 3 figuras juega y da «¡Listo!». El administrador además puede sacar a alguien, dar listo por alguien y «Continuar» a
+// la configuración de la partida. Los botones van abajo con su ficha: ✕ sigue, □ cambia, △ opciones, ○ sale.
 import { TemporadaNavidad } from "../navidad/Navidad";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
-import { BotonMando } from "../azotea/Mando";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
 import { DatosAcceso, ElegirComoAgregar, EntrarCuenta } from "./AgregarEnAparato";
@@ -22,15 +22,14 @@ import type { Publico } from "../../juegos/general/texto";
 import { nombreJuego } from "../../juegos/general/texto";
 import { PodioJuego } from "../../juegos/general/Copas";
 import { Marco, aviso, confirmar, useAncho } from "../comun";
-import { CUPO_LOBBY, Pedestales, lugaresSala as lugaresTotal, preparados } from "../SalaEspera";
+import { CUPO_LOBBY, Pedestales, foroDeLugares, lugaresLobby, preparados } from "../SalaEspera";
 import "../azotea/azotea.css";
-import "../perfil/perfil.css";
+import "./partida.css";
 import "./lobby.css";
-import { FondoCuarto } from "./Cuarto";
-import { claseLobby, LOBBY_NUEVO } from "./version";
+import { FondoLobby } from "../../foro/FondoLobby";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { useVidaVarios } from "../../app/vidaVarios";
-import { Confeti, NumeroLetrero, useCelebracion } from "../LetreroVivo";
+import { NumeroLetrero, useCelebracion } from "../LetreroVivo";
 
 /** 053: la sala espejo de la nube de un lobby local (una sola vez aunque se pida dos veces). Null si no se pudo. */
 const pidiendoEspejo = new Map<string, Promise<Espejo | null>>();
@@ -52,9 +51,6 @@ export function jugarEnEsteAparato(yo: { id: string; nombre: string; figura: Mie
   void asegurarEspejo(sl);
   ir("sala", sl.codigo);
 }
-
-/** Cabinas por color con pedestal (Elías aprobó el 22 nov; las cápsulas viejas se quitaron el 23 nov). */
-const PRUEBA_ESCENARIOS = true;
 
 export interface PropsLobby {
   sala: SalaV; miembros: Miembro[]; yo: string; soyAnfitrion: boolean; final: Publico | null; red: string;
@@ -106,7 +102,12 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   const verResultados = !!final && resVistos !== finalId;
   const cerrarResultados = () => { setResVistos(finalId); try { sessionStorage.setItem(CLAVE_RESULTADOS, finalId); } catch { /* sin almacenamiento */ } };
   // En línea: «Cambiar figura» abre tus figuras guardadas en un aviso de caja de bloques (igual que en Local, Elías 26 nov).
-  const [verFiguras, setVerFiguras] = useState(false);
+  const [verFiguras, setVerFiguras] = useState(false), [opciones, setOpciones] = useState(false);
+  useEffect(() => {
+    if (!verFiguras && !opciones) return;
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") { setVerFiguras(false); setOpciones(false); } };
+    addEventListener("keydown", f); return () => removeEventListener("keydown", f);
+  }, [verFiguras, opciones]);
   // En celulares (sin pantalla), los demás ven en vivo lo que el anfitrión va armando.
   const vivo = useConfigEnVivo(!soyAnfitrion && !local ? sala.id : undefined, pantalla !== "presente");
   const [vivoMin, setVivoMin] = useState(false);
@@ -117,54 +118,39 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
     else void enlace.listoDe(sala, m.id, !m.listo).then(ok => { if (!ok) aviso("Falta activar esto en el servidor (038)."); refrescar(); });
   };
   const expulsar = async (m: Miembro) => {
-    if (!(await confirmar({ titulo: `¿Sacar a ${m.nombre} del lobby?`, si: "Sacar", peligro: true, ...(LOBBY_NUEVO ? { lobby: colorDe(m.id, miembros.map(x => x.id)) } : {}) }))) return;
+    if (!(await confirmar({ titulo: `¿Sacar a ${m.nombre} del lobby?`, si: "Sacar", peligro: true, lobby: colorDe(m.id, miembros.map(x => x.id)) }))) return;
     const ok = await enlace.expulsar(sala, m.id);
     if (!ok) aviso("Falta activar esto en el servidor (038).");
     refrescar();
   };
 
   const enAparato = () => { const m = miembros.find(x => x.id === yo); jugarEnEsteAparato({ id: yo, nombre: m?.nombre ?? "Jugador", figura: m?.figura ?? null }); };
-  const ico = (n: string) => `${import.meta.env.BASE_URL}arte/lobby/${n}.webp`;
-  // Botones redondos del administrador sobre la cápsula de cada jugador (como X / Y de la referencia).
+  // Botones del administrador sobre cada jugador (como X / Y de la referencia).
+  const puedeFigura = (m: Miembro) => local || sostenidos.de(sala.id).includes(m.id);
   const botonesAdmin = (m: Miembro) => soyAnfitrion && m.id !== yo ? (
-    local ? <span className="lb-redondos">
-      <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img decoding="async" src={ico("ico-cambiar-figura")} alt="" /></button>
-      <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Quitar a ${m.nombre}`} title="Quitar"><img decoding="async" src={ico("ico-sacar")} alt="" /></button>
-    </span> :
-    <span className="lb-redondos">
+    <span className="lb-admin">
       {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
-      {sostenidos.de(sala.id).includes(m.id) && <button type="button" className="lb-redondo" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><img decoding="async" src={ico("ico-cambiar-figura")} alt="" /></button>}
-      <button type="button" className={"lb-redondo" + (m.listo ? " activo" : "")} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><img decoding="async" src={ico("ico-dar-listo")} alt="" /></button>
-      <button type="button" className="lb-redondo peligro" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><img decoding="async" src={ico("ico-sacar")} alt="" /></button>
+      {puedeFigura(m) && <button type="button" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><Trazo d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" /></button>}
+      {!local && <button type="button" className={m.listo ? "si" : ""} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><Trazo d="M4 13l5 5L20 6" /></button>}
+      <button type="button" className="no" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><Trazo d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4" /></button>
     </span>
   ) : null;
-  // Tu selector dentro de tu cápsula: figura y «¡Listo!». Al administrador, además, opciones a un lado y «Continuar»
-  // cuando todos están listos.
-  const miPanel = (m: Miembro) => m.id !== yo ? null : (
-    <div className="lb-panel">
-      {soyAnfitrion && p.todos ? (
-        <>
-          <button type="button" className="lb-continuar" onClick={() => ir(local ? "configurar" : "modos", sala.codigo)}><span>Continuar</span><small>{local ? "Todos listos: arma la partida" : "Todos listos: elige el modo"}</small></button>
-          {/* Con «Continuar» a la vista el administrador también puede quitarse el listo (Elías, 25 nov). */}
-          <button type="button" className="lb-mini lb-quitar-listo" onClick={() => listo(m)}>Ya no estoy listo</button>
-        </>
-      ) : (<>
-        {local ? <button type="button" className="lb-mini" onClick={() => setEditar({ tipo: "figura", m })}>Cambiar figura</button>
-          : <button type="button" className="lb-mini" onClick={() => setVerFiguras(true)}>Cambiar figura</button>}
-        <button type="button" className={"lb-listo" + (m.listo ? " quitar" : "")} onClick={() => listo(m)}>
-          {!m.listo && <img decoding="async" src={ico("ico-listo")} alt="" />}{m.listo ? "Ya no estoy listo" : "¡Listo!"}
-        </button>
-      </>)}
-      {soyAnfitrion && <OpcionesAdmin copando={copando} alCopas={alCopas} alCerrar={alSalir} />}
-    </div>
-  );
+  // Mis botones, abajo y siempre en el mismo lugar.
+  const mio = miembros.find(m => m.id === yo), faltan = p.total - p.listos;
+  const cambiarFigura = () => { if (mio) { if (local) setEditar({ tipo: "figura", m: mio }); else setVerFiguras(true); } };
+  const conOpciones = soyAnfitrion || (!local && !sinAnfitrion);
 
   // «Agregar jugador» en el primer lugar libre (hasta 8). En Local: con cuenta, cuenta existente o sin cuenta.
   // En línea (Elías, 27 nov): crea un personaje rápido que entra a esta sala. Si entra con su UsuarioN en su celular juega ahí;
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
-    ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube || local ? { tipo: "elegir" } : { tipo: "nuevo" })}><b><span>＋</span>Agregar jugador</b></button> : null) : undefined;
+    ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube || local ? { tipo: "elegir" } : { tipo: "nuevo" })}><b>Agregar jugador</b></button> : null) : undefined;
+  // A qué altura pisan las figuras: abajo deja lugar para la placa y mis botones.
+  const pie = ancho ? (innerHeight < 480 ? .57 : .61) : innerHeight < 700 ? .505 : .575;
+  const lugares = lugaresLobby(miembros, !!libreLocal);
+  // Celular: una columna por pantalla; la pared toma el color de quien se está viendo.
+  const [viendo, setViendo] = useState(() => Math.max(0, miembros.findIndex(m => m.id === yo)));
   const guardarPersonaje = (d: DatosPersonaje) => {
     if (editar?.tipo === "nuevo") { if (!modoLocal.agregar(sala, d)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); }
     else if (editar?.tipo === "figura") {
@@ -211,46 +197,48 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   };
 
   return (
-    <Marco clase={"az lb" + claseLobby} fondo={<FondoCuarto />}>
+    <Marco clase="az lb" fondo={<FondoLobby foro={foroDeLugares(lugares, pie, ancho ? undefined : viendo)} fiesta={fiesta} />}>
       <TemporadaNavidad />
       <div className="lb-caja">
+        <Carrusel ancho={ancho} mio={miembros.findIndex(m => m.id === yo)} alVer={setViendo}>
+          <Pedestales miembros={miembros} lugares={lugares} yo={yo} sobre={botonesAdmin} libre={libreLocal} tocar={tocarFigura} vida="lobby" sala={sala.id} />
+        </Carrusel>
         <header className="lb-top">
-          <button type="button" className={"pf-atras" + (soyAnfitrion ? " lb-atras-anf" : "")} onClick={alSalir}><span aria-hidden="true">◀</span>{local ? "Terminar" : soyAnfitrion ? "Cerrar" : "Salir"}</button>
-          <div className={"lb-banner" + (p.todos ? " todos" : "") + (fiesta ? " mov-celebra" : "")} role="status" aria-live="polite">
+          <BotonAtras className="lb-salir" onClick={alSalir}>{local ? "Terminar" : soyAnfitrion ? "Cerrar" : "Salir"}</BotonAtras>
+          <div className={"lb-banner" + (p.todos ? " todos" : "")} role="status" aria-live="polite">
             {/* El número late cuando entra o sale alguien (LetreroVivo, movimiento.css). */}
             <NumeroLetrero valor={miembros.length}>{miembros.length}/{CUPO_LOBBY}</NumeroLetrero>
             <span className="lb-banner-t">{p.todos ? "¡Todos listos!" : `${p.listos} listo${p.listos === 1 ? "" : "s"}`}</span>
-            {local && <small className="lb-banner-s">Modo local · un solo teléfono</small>}
-            {!soyAnfitrion && <small className="lb-banner-s">{!hayAdmin ? "Esperando al administrador" : p.todos ? "El administrador arma la partida" : "Elige tu figura y da ¡Listo!"}</small>}
           </div>
-          {fiesta && <Confeti />}
-          <span className="lb-red">{red === "vivo" ? "" : red === "respaldo" ? "Reconectando…" : "Conectando…"}</span>
-          {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
-          {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
-          {!local && !sinAnfitrion && <button type="button" className="lb-aparato" title="Todos juegan en este aparato y cada cuenta gana sus puntos" onClick={enAparato}>Jugar en este aparato</button>}
+          <div className="lb-top-der">
+            {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
+            {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
+          </div>
+          {red !== "vivo" && <span className="lb-red">{red === "respaldo" ? "Reconectando…" : "Conectando…"}</span>}
         </header>
-
-        {ancho ? (
-          <section className="lb-escenario" style={{ "--lugares": lugaresTotal(miembros.length, local || agregaEnLinea) } as CSSProperties}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" sala={sala.id} />
-          </section>
-        ) : (
-          <Carrusel lugares={lugaresTotal(miembros.length, local || agregaEnLinea)} ids={miembros.map(m => m.id)} yo={yo}>
-            <Pedestales miembros={miembros} yo={yo} className="lb-pedestales" fiesta={{ arriba: botonesAdmin, abajo: miPanel, escenarios: PRUEBA_ESCENARIOS, libre: libreLocal, tocar: tocarFigura }} vida="lobby" sala={sala.id} />
-          </Carrusel>
-        )}
+        <footer className="lb-pie">
+          {!ancho && <div className="lb-puntos" aria-hidden="true">{lugares.map(({ m, c }, i) => <i key={i} className={(i === viendo ? "si " : "") + (m ? (m.listo ? "listo" : "") : "libre")} style={varsColor(c)} />)}</div>}
+          {mio && <div className="lb-botones">
+            {mio.listo ? <BotonMando b="c" className="lb-b2" onClick={() => listo(mio)}>Ya no estoy listo</BotonMando>
+              : <BotonMando b="c" className="lb-b2" onClick={cambiarFigura}>Cambiar figura</BotonMando>}
+            {conOpciones && <BotonMando b="t" className="lb-b3" onClick={() => setOpciones(true)}>Opciones</BotonMando>}
+            {!mio.listo ? <BotonMando b="x" grande className="lb-ya" onClick={() => listo(mio)}>¡Listo!</BotonMando>
+              : soyAnfitrion && p.todos ? <BotonMando b="x" grande className="lb-ya lb-continuar" onClick={() => ir(local ? "configurar" : "modos", sala.codigo)}>Continuar</BotonMando>
+              : <p className="lb-espera">{p.todos ? "El administrador arma la partida" : !hayAdmin ? "Esperando al administrador" : miembros.length < 2 ? "Falta alguien más" : `Falta${faltan === 1 ? "" : "n"} ${faltan}`}</p>}
+          </div>}
+        </footer>
       </div>
-      <RuedaFigura ref={rueda} jugador={yo} figura={miembros.find(m => m.id === yo)?.figura} pistaSobre=".lb-rot.yo .lb-toca" />
+      <RuedaFigura ref={rueda} jugador={yo} figura={miembros.find(m => m.id === yo)?.figura} pistaSobre={sinAnfitrion || vivo || verResultados ? undefined : ".lb-l.yo .lb-toca"} />
       {/* Lobby abierto de otro día, o el anfitrión se fue: no dejar a nadie esperando sin saber qué hacer (auditoría, 23 dic). */}
       {sinAnfitrion && !vivo && (
         <div className="lb-sin-anf" role="status">
           <b>{miembros.find(m => m.anfitrion)?.nombre ?? "El anfitrión"} no está en el lobby</b>
           <p>Si vuelve, sigues aquí. Mientras, pueden jugar todos en este aparato.</p>
-          <button type="button" className="lb-listo" onClick={enAparato}>Jugar en este aparato</button>
+          <BotonMando b="t" onClick={enAparato}>Jugar en este aparato</BotonMando>
         </div>
       )}
       {vivo && <div className={"cv-lobby" + (vivoMin ? " min" : "")} role="button" tabIndex={0} aria-expanded={!vivoMin} onClick={() => setVivoMin(x => !x)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setVivoMin(x => !x); }}><ConfigEnVivo e={vivo} /></div>}
-      {final && !verResultados && <button type="button" className="lb-ver-res" onClick={() => setResVistos(null)}><span aria-hidden="true">🏆</span> Resultados</button>}
+      {final && !verResultados && <button type="button" className="lb-ver-res" onClick={() => setResVistos(null)}><b>Resultados</b></button>}
       {final && verResultados && (
         <div className="a-velo lb-res-velo" onClick={cerrarResultados}>
           <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Resultados de la partida anterior" onClick={e => e.stopPropagation()}>
@@ -260,16 +248,27 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           </section>
         </div>
       )}
+      {opciones && (
+        <div className="a-velo" onClick={() => setOpciones(false)}>
+          <section className="lb-hoja" role="dialog" aria-modal="true" aria-label="Opciones" onClick={e => e.stopPropagation()}>
+            <h2 className="lb-res-tit">Opciones</h2>
+            {!local && !sinAnfitrion && <button type="button" className="lb-op" onClick={enAparato}><b>Jugar en este aparato</b><small>Todos juegan en este aparato y cada cuenta gana sus puntos.</small></button>}
+            {soyAnfitrion && <button type="button" className="lb-op" disabled={copando} onClick={() => { setOpciones(false); alCopas(); }}><b>{copando ? "Entregando…" : "Entregar copas"}</b><small>Termina la sesión y anuncia a los ganadores de la noche.</small></button>}
+            {soyAnfitrion && <button type="button" className="lb-op no" onClick={() => { setOpciones(false); alSalir(); }}><b>{local ? "Terminar sesión" : "Cerrar lobby"}</b><small>Todos salen.</small></button>}
+            <BotonAtras autoFocus onClick={() => setOpciones(false)} />
+          </section>
+        </div>
+      )}
       {verFiguras && (
         <div className="a-velo" onClick={() => setVerFiguras(false)}>
-          <div className="d-pnl a-dialogo lbn-dlg lb-figs-dlg" style={varsColor(colorDe(yo, miembros.map(x => x.id)))} role="dialog" aria-modal="true" aria-label="Tu figura" onClick={e => e.stopPropagation()}>
-            <span className="dsp ol a-t2">Tu figura</span>
-            <ElegirFigura uid={yo} alCambiar={refrescar} bloqueado={!!miembros.find(x => x.id === yo)?.listo} />
-            <div className="a-fila">
-              <button type="button" className="a-plano" onClick={() => ir("personalizar")}>Personalizar</button>
-              <button type="button" className="d-btn k-yel" autoFocus onClick={() => setVerFiguras(false)}><span className="dsp">Cerrar</span></button>
+          <section className="lb-hoja" style={varsColor(colorDe(yo, miembros.map(x => x.id)))} role="dialog" aria-modal="true" aria-label="Tu figura" onClick={e => e.stopPropagation()}>
+            <h2 className="lb-res-tit">Tu figura</h2>
+            <ElegirFigura uid={yo} alCambiar={refrescar} bloqueado={!!mio?.listo} />
+            <div className="lb-hoja-fila">
+              <BotonMando b="c" onClick={() => ir("personalizar")}>Personalizar</BotonMando>
+              <BotonAtras autoFocus onClick={() => setVerFiguras(false)} />
             </div>
-          </div>
+          </section>
         </div>
       )}
       {editar?.tipo === "elegir" && <ElegirComoAgregar conNube={hayNube && modoLocal.esCuenta(sala.anfitrionId)} conBot={local} alCerrar={() => setEditar(null)} alElegir={t => { setErrorRapido(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); setEditar(null); refrescar(); return; } setEditar(t === "sin-cuenta" ? { tipo: "nuevo" } : t === "rapido" ? { tipo: "rapido" } : { tipo: "cuenta" }); }} />}
@@ -283,39 +282,17 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   );
 }
 
-/** Celular: las cabinas en fila, una por pantalla; arranca en la tuya y muestra puntos de posición. */
-function Carrusel({ lugares, ids, yo, children }: { lugares: number; ids: string[]; yo: string; children: ReactNode }) {
+/** Celular: los lugares en fila, uno por pantalla; arranca en el tuyo y avisa cuál se ve. En compu caben todos. */
+function Carrusel({ ancho, mio, alVer, children }: { ancho: boolean; mio: number; alVer: (i: number) => void; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null);
-  const [actual, setActual] = useState(Math.max(0, ids.indexOf(yo)));
-  const mio = ids.indexOf(yo);
-  useEffect(() => { const el = ref.current; if (el && mio >= 0) el.scrollLeft = mio * el.clientWidth; }, [mio]);
-  useEffect(() => {
-    const el = ref.current; if (!el) return;
-    const f = () => setActual(Math.round(el.scrollLeft / Math.max(1, el.clientWidth)));
-    el.addEventListener("scroll", f, { passive: true });
-    return () => el.removeEventListener("scroll", f);
-  }, []);
-  return (<>
-    <section ref={ref} className="lb-escenario lb-carrusel" aria-label="Cabinas del lobby: desliza para ver a los demás">
-      <div className="lb-pista" style={{ "--lugares": lugares } as CSSProperties}>{children}</div>
-    </section>
-    <div className="lb-puntos-cel" aria-hidden="true">{Array.from({ length: lugares }, (_, i) => <i key={i} className={i === actual ? "si" : ""} />)}</div>
-  </>);
-}
-
-/** Opciones del administrador a un lado de su selector: finalizar la sesión con copas y cerrar el lobby (proyectar ya es el botón «cast» de arriba). */
-function OpcionesAdmin({ copando, alCopas, alCerrar }: { copando: boolean; alCopas: () => void; alCerrar: () => void }) {
-  const [abierto, setAbierto] = useState(false);
+  useEffect(() => { const el = ref.current; if (el && !ancho && mio >= 0) { el.scrollLeft = mio * el.clientWidth; alVer(mio); } }, [mio, ancho]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={"lb-opciones" + (abierto ? " abierto" : "")}>
-      <button type="button" className="lb-opc-tab" onClick={() => setAbierto(a => !a)} aria-expanded={abierto}>{abierto ? "Cerrar ›" : "‹ Opciones"}</button>
-      {abierto && <div className="lb-opc-lista">
-        <button type="button" className="lb-sec" disabled={copando} onClick={alCopas}>{copando ? "Entregando…" : "Finalizar sesión"}<small>Entrega las copas</small></button>
-        <button type="button" className="lb-sec peligro" onClick={alCerrar}>Cerrar lobby</button>
-      </div>}
-    </div>
+    <section ref={ref} className={"lb-escenario" + (ancho ? "" : " lb-carrusel")} aria-label={ancho ? "Lugares del lobby" : "Lugares del lobby: desliza para ver a los demás"}
+      onScroll={ancho ? undefined : e => alVer(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>{children}</section>
   );
 }
+
+const Trazo = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 /** Tus 3 figuras guardadas en carrusel con flechas: la elegida es con la que juegas (la misma que en Personalizar). */
 function ElegirFigura({ uid, alCambiar, bloqueado }: { uid: string; alCambiar: () => void; bloqueado: boolean }) {
@@ -328,10 +305,10 @@ function ElegirFigura({ uid, alCambiar, bloqueado }: { uid: string; alCambiar: (
     void enlace.activarCapsula(i + 1).then(alCambiar);
   };
   const paso = (d: number) => { if (llenas.length > 1) elegir(llenas[(pos + d + llenas.length) % llenas.length]!.i); };
-  if (!llenas.length) return <button type="button" className="lb-mini" onClick={() => ir("personalizar")}>Crear tu figura</button>;
+  if (!llenas.length) return <p className="lb-nota">Todavía no guardas ninguna. Hazla en «Personalizar».</p>;
   return (
     <div className={"lb-figs" + (bloqueado ? " bloqueado" : "")} role="group" aria-label="Elige tu figura">
-      <small>Tu figura ({llenas.length}/{N_CAPSULAS})</small>
+      <small>{bloqueado ? "Quita el listo para cambiarla" : `Guardadas ${llenas.length}/${N_CAPSULAS}`}</small>
       <div className="lb-figs-fila">
         <button type="button" className="lb-flecha" onClick={() => paso(-1)} disabled={bloqueado || llenas.length < 2} aria-label="Figura anterior">‹</button>
         {caps.slots.map((c, i) => c && <Miniatura key={i} figura={c.figura} activa={caps.activa === i} nombre={apodoDe(c.figura) ?? (c.nombre || `Figura ${i + 1}`)} onClick={() => elegir(i)} bloqueado={bloqueado} />)}

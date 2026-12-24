@@ -14,7 +14,8 @@ describe("letrero vivo (movimiento de interfaz)", () => {
   it("movimiento.css respeta «reducir movimiento» y no deja bucles en los controles", () => {
     const css = readFileSync(new URL("./movimiento.css", import.meta.url), "utf8");
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
-    expect(css).toMatch(/html\.alv-quieto \.mov-confeti/);
+    // El interruptor de Configuración (alv-quieto) apaga todo con su regla general.
+    expect(readFileSync(new URL("../app/preferencias.css", import.meta.url), "utf8")).toMatch(/html\.alv-quieto \*[^{]*\{[^}]*animation/);
     expect(css).not.toMatch(/infinite/);
     // Solo desplazamiento, escala y opacidad en los keyframes nuevos (nada de rotate).
     const cuadros = css.match(/@keyframes mov[\s\S]*?\}\s*\}/g) ?? [];

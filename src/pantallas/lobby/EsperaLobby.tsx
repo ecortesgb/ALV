@@ -4,15 +4,16 @@ import { useEffect } from "react";
 import { ir } from "../../app/rutas";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
 import { Marco } from "../comun";
-import { CUPO_LOBBY } from "../SalaEspera";
-import { BotonAtras } from "../azotea/Mando";
+import { CUPO_LOBBY, foroDeLugares, lugaresLobby } from "../SalaEspera";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import "../azotea/azotea.css";
-import "../perfil/perfil.css";
 import "./lobby.css";
-import { FondoCuarto } from "./Cuarto";
+import { FondoLobby } from "../../foro/FondoLobby";
 import { jugarEnEsteAparato } from "./Lobby";
 import { useSesion } from "../../app/sesion";
 import { figuraActiva, useCapsulas } from "../../app/figura3d";
+
+const VACIO = foroDeLugares(lugaresLobby([]), .8);
 
 export function EsperaLobby() {
   const info = useLobbyAbierto();
@@ -22,19 +23,19 @@ export function EsperaLobby() {
   const caps = useCapsulas(ses.uid);
   useEffect(() => { if (codigo) ir("sala", codigo); }, [codigo]);
   return (
-    <Marco clase="az lb" fondo={<FondoCuarto />}>
+    <Marco clase="az lb" fondo={<FondoLobby foro={VACIO} />}>
       <div className="lb-caja">
         <header className="lb-top">
           <BotonAtras onClick={() => ir("inicio")} />
           <div className="lb-banner" role="status"><span className="lb-banner-n">0/{CUPO_LOBBY}</span><span className="lb-banner-t">Lobby vacío</span></div>
-          <span />
+          <span className="lb-top-der" />
         </header>
         <div className="lb-vacio">
           <b>Esperando al administrador</b>
           <p>En cuanto abra el lobby entras solo. Sin él no se puede empezar.</p>
           <span className="lb-puntitos" aria-hidden="true"><i /><i /><i /></span>
           {/* 053: sin esperar a nadie: todos juegan en este aparato y cada cuenta gana sus puntos. */}
-          <button type="button" className="lb-aparato" onClick={() => jugarEnEsteAparato({ id: ses.uid, nombre: ses.nombre, figura: figuraActiva(caps) })}>Jugar en este aparato</button>
+          <BotonMando b="x" grande className="pt-momento" onClick={() => jugarEnEsteAparato({ id: ses.uid, nombre: ses.nombre, figura: figuraActiva(caps) })}>Jugar en este aparato</BotonMando>
         </div>
       </div>
     </Marco>

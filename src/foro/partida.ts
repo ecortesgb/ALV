@@ -13,7 +13,7 @@ const DE_MOTOR: Record<string, SeccionPartida> = {
 };
 
 /** La pared de esta partida: los juegos con su propio mundo llevan el suyo; los demás, el lugar elegido o la de su mecánica. */
-export function foroDePartida(v: Pick<Publico, "juegoId" | "motor" | "escenario" | "aldeanos">): SeccionPartida {
+export function foroDePartida(v: { juegoId: string; motor: string; escenario?: Publico["escenario"]; aldeanos?: Publico["aldeanos"] }): SeccionPartida {
   if (v.juegoId === "copas") return "podio";
   if (JUEGOS_NAVIDAD.includes(v.juegoId)) return "navidad";
   if (v.motor === "aldeanos") return v.aldeanos && ["discusion", "votar", "disparo"].includes(v.aldeanos.etapa) ? "dia" : "noche";

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { enlaceSala } from "../../servicios/enlace";
 import { Qr } from "./Cast";
+import { BotonAtras } from "../azotea/Mando";
 import "./qrUnirse.css";
 
 export function QrUnirse({ codigo }: { codigo: string }) {
@@ -11,9 +12,9 @@ export function QrUnirse({ codigo }: { codigo: string }) {
     <aside className="qu" aria-label="Únete con tu celular">
       <Qr texto={enlaceSala(codigo)} etiqueta="Código QR para unirte a la sala" />
       <div className="qu-txt">
-        <b className="dsp">¡Escanea y juega!</b>
+        <b className="qu-tit">¡Escanea y juega!</b>
         <span>Sin registrarte: solo tu nombre</span>
-        <span className="qu-cod">Sala <b className="dsp">{codigo}</b></span>
+        <span className="qu-cod">Sala <b>{codigo}</b></span>
       </div>
     </aside>
   );
@@ -32,11 +33,11 @@ export function BotonInvitar({ codigo }: { codigo: string }) {
     {abierto && createPortal(
       <div className="qu-velo" role="dialog" aria-modal="true" aria-label="Únete con tu celular" onClick={() => setAbierto(false)}>
         <div className="qu-hoja" onClick={e => e.stopPropagation()}>
-          <b className="dsp">¡Escanea y juega!</b>
+          <b className="qu-tit">¡Escanea y juega!</b>
           <Qr texto={enlaceSala(codigo)} etiqueta="Código QR para unirte a la sala" />
           <span>Que escaneen este código con su cámara. Entran solo con su nombre.</span>
-          <span className="qu-cod">Sala <b className="dsp">{codigo}</b></span>
-          <button type="button" className="lb-listo" onClick={() => setAbierto(false)}>Listo</button>
+          <span className="qu-cod">Sala <b>{codigo}</b></span>
+          <BotonAtras autoFocus onClick={() => setAbierto(false)} />
         </div>
       </div>, raiz)}
   </>;

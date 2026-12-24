@@ -26,10 +26,9 @@
 @media (prefers-reduced-motion: reduce) { .D .rg, .D .rg-gajo, .D .rg-sale, .D .rg-gajo.on { animation: none; } .D .rg-gajo { transition: none; } }
 /* Capa de la rueda de gestos del HUB y el Perfil (RuedaFigura.tsx): fija, solo la rueda recibe toques. */
 .D .rg-capa { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
-/* Lo que se toca para abrir la rueda: tu figura en la cabina del lobby y tu ficha en la mesa (invisibles). */
-.D .lb-toca { position: absolute; z-index: 0; left: 12%; right: 12%; top: 20%; bottom: 28%; pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 18px; }
+/* Lo que se toca para abrir la rueda: tu ficha en la mesa (la del lobby está en lobby.css) (invisibles). */
 .D .ms-toca { position: absolute; z-index: 3; inset: 0; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 50%; }
-.D .lb-toca:focus-visible, .D .ms-toca:focus-visible { outline: 3px solid #ffe14a; outline-offset: 2px; }
+.D .ms-toca:focus-visible { outline: 3px solid #ffe14a; outline-offset: 2px; }
 /* Aviso de primera vez sobre tu figura (RuedaFigura.tsx): pastilla chica de vidrio que late suave. */
 .D .rg-pista { position: absolute; margin: 0; translate: -50% -50%; white-space: nowrap; padding: 6px 12px; border-radius: 999px;
   background: rgba(20, 26, 52, .62); border: 1.5px solid rgba(255, 255, 255, .55); color: #fff; font: 700 13px/1.2 var(--f-texto, sans-serif);

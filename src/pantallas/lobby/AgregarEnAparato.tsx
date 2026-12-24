@@ -2,6 +2,7 @@
 // Tres caminos: personaje rápido (cuenta real UsuarioN con contraseña aleatoria), entrar con una cuenta que ya existe,
 // o sin cuenta (como antes: juega pero no gana puntos). Los datos de acceso del personaje rápido se ven UNA sola vez.
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { codigoLegible, type PersonajeRapido } from "../../servicios/aparato";
 
 function Velo({ titulo, alCerrar, children }: { titulo: string; alCerrar?: () => void; children: ReactNode }) {
@@ -13,7 +14,7 @@ function Velo({ titulo, alCerrar, children }: { titulo: string; alCerrar?: () =>
   return (
     <div className="pl-velo" role="dialog" aria-modal="true" aria-label={titulo} onClick={alCerrar}>
       <div className="pl-modal pl-chico" onClick={e => e.stopPropagation()}>
-        <header className="pl-top"><h2 className="pl-tit"><span>{titulo}</span></h2>{alCerrar && <button type="button" className="pl-cerrar" onClick={alCerrar} aria-label="Cerrar">✕</button>}</header>
+        <header className="pl-top"><h2 className="pl-tit">{titulo}</h2>{alCerrar && <BotonAtras onClick={alCerrar} />}</header>
         <div className="pl-pila">{children}</div>
       </div>
     </div>
@@ -37,10 +38,10 @@ export function ElegirComoAgregar({ conNube, conBot, alElegir, alCerrar }: { con
       </>}
       {/* Elías, 27 nov: con servidor ya no hay jugadores sin cuenta; todos generan usuario y contraseña. Sin servidor
           (demostración) es lo único que hay. */}
-      {!conNube && <button type="button" className="pl-opcion pl-opcion-suave" onClick={() => alElegir("sin-cuenta")}>
+      {!conNube && <button type="button" className="pl-opcion" onClick={() => alElegir("sin-cuenta")}>
         <b>Sin cuenta</b><small>Solo para esta sesión. No gana puntos.</small>
       </button>}
-      {conBot && <button type="button" className="pl-opcion pl-opcion-suave" onClick={() => alElegir("bot")}>
+      {conBot && <button type="button" className="pl-opcion" onClick={() => alElegir("bot")}>
         <b>Jugador de prueba</b><small>Contesta solo. Sirve para ver un juego completo sin juntar gente.</small>
       </button>}
     </Velo>
@@ -75,7 +76,7 @@ export function EntrarCuenta({ alEntrar, alCerrar }: { alEntrar: (usuario: strin
         </label>
         <p className="pl-nota">Este aparato no guarda tu contraseña. Ganas tus puntos aunque juegues aquí.</p>
         {error && <p className="pl-error" role="alert">{error}</p>}
-        <button type="submit" className="pl-listo" disabled={ocupado || !usuario.trim() || clave.length < 8}>{ocupado ? "Entrando…" : "Entrar al lobby"}</button>
+        <BotonMando b="x" grande type="submit" className="pt-momento" disabled={ocupado || !usuario.trim() || clave.length < 8}>{ocupado ? "Entrando…" : "Entrar"}</BotonMando>
       </form>
     </Velo>
   );
@@ -95,7 +96,7 @@ export function DatosAcceso({ p, alListo, enLinea }: { p: PersonajeRapido; alLis
       {enLinea && <p className="pl-nota fuerte">Ya está en el lobby. Si entra con estos datos en su celular, juega ahí. Si no, juega en el tuyo: te pide pasarle el celular en su turno.</p>}
       <p className="pl-nota">Con usuario y contraseña entra desde su celular a ver lo que ganó y a cambiar su contraseña. Si la olvida, el código le deja poner una nueva.</p>
       <label className="pl-check"><input type="checkbox" checked={guardado} onChange={e => setGuardado(e.target.checked)} /><span>Ya lo guardé</span></label>
-      <button type="button" className="pl-listo" disabled={!guardado} onClick={alListo}>Listo</button>
+      <BotonMando b="x" grande className="pt-momento" disabled={!guardado} onClick={alListo}>Listo</BotonMando>
     </Velo>
   );
 }

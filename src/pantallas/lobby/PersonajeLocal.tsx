@@ -6,6 +6,7 @@ import type { FiguraV2 } from "../../content/personaje";
 import { PALETA_SALA, varsColor, type ColorJugador } from "../../app/colorJugador";
 import { MedallonNivel } from "../medallon/MedallonNivel";
 import { banderaV3, trajeAlAzar, useEstadoCatalogoV3 } from "../../personajes/integracion";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { ElegirTraje, usePuedeUsar } from "./ElegirTraje";
 
 interface Traje { id: string; nombre: string; mini: string; figura: FiguraV2 }
@@ -61,13 +62,13 @@ function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar
   return (
     <div className="pl-velo" role="dialog" aria-modal="true" aria-label={titulo} onClick={alCerrar}>
       <div className="pl-modal" onClick={e => e.stopPropagation()} style={varsColor(c)}>
-        <header className="pl-top"><h2 className="pl-tit"><span>{titulo}</span></h2><button type="button" className="pl-cerrar" onClick={alCerrar} aria-label="Cerrar">✕</button></header>
+        <header className="pl-top"><h2 className="pl-tit">{titulo}</h2><BotonAtras onClick={alCerrar} /></header>
         <div className="pl-cuerpo">
           <div className="pl-vista">
             <MedallonNivel id={limpio || "nuevo"} figura={figura} tamano="calc(var(--pl-m) * 1.2)" className="pl-medallon" />
             <b className="pl-nombre">{limpio || "Nuevo jugador"}</b>
             <button type="button" className="pl-azar" onClick={() => setTaller(true)}>Elegir personaje</button>
-            <button type="button" className="pl-azar" onClick={azar} disabled={!cat}>🎲 Al azar</button>
+            <button type="button" className="pl-azar" onClick={azar} disabled={!cat}>Al azar</button>
           </div>
           <div className="pl-datos">
             <label className="pl-campo"><span>Nombre</span>
@@ -83,7 +84,7 @@ function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar
             {error && <p className="pl-error" role="alert">{error}</p>}
           </div>
         </div>
-        <button type="button" className="pl-listo" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : rapido ? "Crear personaje" : "Agregar al lobby"}</button>
+        <BotonMando b="x" grande className="pt-momento" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : rapido ? "Crear personaje" : "Agregar"}</BotonMando>
       </div>
     </div>
   );
@@ -106,12 +107,12 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
   return (
     <div className="pl-velo" role="dialog" aria-modal="true" aria-label={titulo} onClick={alCerrar}>
       <div className="pl-modal" onClick={e => e.stopPropagation()} style={varsColor(c)}>
-        <header className="pl-top"><h2 className="pl-tit"><span>{titulo}</span></h2><button type="button" className="pl-cerrar" onClick={alCerrar} aria-label="Cerrar">✕</button></header>
+        <header className="pl-top"><h2 className="pl-tit">{titulo}</h2><BotonAtras onClick={alCerrar} /></header>
         <div className="pl-cuerpo">
           <div className="pl-vista">
             <MedallonNivel id={elegido ?? (limpio || "nuevo")} figura={figura} tamano="calc(var(--pl-m) * 1.2)" className="pl-medallon" />
             <b className="pl-nombre">{soloFigura ? inicial?.nombre ?? "" : limpio || "Nuevo jugador"}</b>
-            <button type="button" className="pl-azar" onClick={azar} disabled={!trajes?.length}>🎲 Al azar</button>
+            <button type="button" className="pl-azar" onClick={azar} disabled={!trajes?.length}>Al azar</button>
           </div>
           <div className="pl-datos">
             {!soloFigura && <>
@@ -137,7 +138,7 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
             </div>
           </div>
         </div>
-        <button type="button" className="pl-listo" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : soloFigura ? "Usar esta figura" : rapido ? "Crear personaje" : "Agregar al lobby"}</button>
+        <BotonMando b="x" grande className="pt-momento" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : soloFigura ? "Usar esta figura" : rapido ? "Crear personaje" : "Agregar"}</BotonMando>
       </div>
     </div>
   );

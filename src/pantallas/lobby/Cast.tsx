@@ -8,6 +8,7 @@ import type { SalaV } from "../../servicios/enlace";
 import { pedirSalirPantalla } from "../../servicios/difusion";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
 import { aviso } from "../comun";
+import { BotonAtras } from "../azotea/Mando";
 import "./cast.css";
 
 /** Enlace que abre la Pantalla de esta sala (en la TV o laptop, con la cuenta del anfitrión). */
@@ -54,7 +55,7 @@ export function BotonCast({ sala, pantalla, className = "" }: { sala: SalaV; pan
       {abierto && (
         <div className="cs-velo" role="dialog" aria-modal="true" aria-label="Dónde se juega" onClick={() => setAbierto(false)}>
           <div className="cs-panel" onClick={e => e.stopPropagation()}>
-            <header className="cs-cab"><b>¿Dónde se juega?</b><button type="button" className="cs-cerrar" onClick={() => setAbierto(false)} aria-label="Cerrar">✕</button></header>
+            <h2 className="lb-res-tit">¿Dónde se juega?</h2>
             {proyectando ? <>
               <p className="cs-estado on"><IconoCast activo />Se está jugando en la <b>pantalla externa</b>. Los celulares solo muestran a cada quien su personaje y lo que le toca hacer.</p>
               <button type="button" className="cs-op peligro" onClick={() => { pedirSalirPantalla(sala.id); setAbierto(false); aviso("La pantalla deja de proyectar. Se juega en los celulares."); }}>
@@ -72,6 +73,7 @@ export function BotonCast({ sala, pantalla, className = "" }: { sala: SalaV; pan
                 <div className="cs-otra-fila"><Qr texto={url} /><div className="cs-url"><code>{url}</code><button type="button" className="cs-copiar" onClick={() => void copiar()}>Copiar enlace</button></div></div>
               </div>
             </>}
+            <BotonAtras autoFocus onClick={() => setAbierto(false)} />
           </div>
         </div>
       )}

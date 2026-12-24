@@ -13,7 +13,6 @@ import { ControlesTablero, useRegresoMinijuego } from "../juegos/tablero/anfitri
 import { enlace, esLocal, modoLocal, type SalaV } from "../servicios/enlace";
 import type { FiguraV2 } from "../content/personaje";
 import type { ColorJugador } from "../app/colorJugador";
-import { LOBBY_NUEVO } from "./lobby/version";
 import { FichaJugador } from "./lobby/Ficha";
 import { AvisoCuarto } from "./lobby/Cuarto";
 import { BotonMando } from "./azotea/Mando";
@@ -270,8 +269,8 @@ export function Sala({ codigo }: { codigo: string }) {
   const nRuleta = v?.ruleta?.n ?? 0;
   useEffect(() => { if (v?.ruleta && nRuleta > 0) aviso(`Ruleta: ${v.jugadores.find(j => j.id === v.ruleta!.jugador)?.nombre ?? ""} · ${v.ruleta.texto}`); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [nRuleta]);
 
-  if (s.error) return <AvisoCuarto titulo="No se pudo entrar" texto={s.error}><button type="button" className="lb-listo" onClick={() => ir("inicio")}>Volver</button></AvisoCuarto>;
-  if (s.cerrada) return <AvisoCuarto titulo="La sala se cerró" texto="El anfitrión terminó la sesión."><button type="button" className="lb-listo" onClick={() => ir("inicio")}>Ir al inicio</button></AvisoCuarto>;
+  if (s.error) return <AvisoCuarto titulo="No se pudo entrar" texto={s.error}><BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Volver</BotonMando></AvisoCuarto>;
+  if (s.cerrada) return <AvisoCuarto titulo="La sala se cerró" texto="El anfitrión terminó la sesión."><BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Ir al inicio</BotonMando></AvisoCuarto>;
   if (!s.sala) return <AvisoCuarto titulo="Entrando al lobby…" />;
   // Auditoría 28 nov: al iniciar, la sala ya no enseña el lobby unos segundos mientras llega la partida.
   if (!v && arrancando(codigo)) return <AvisoCuarto titulo="Empezando la partida…" />;
@@ -279,7 +278,7 @@ export function Sala({ codigo }: { codigo: string }) {
   const sala = s.sala, pid = s.partida?.id ?? "";
 
   const salir = async () => {
-    const caja = LOBBY_NUEVO ? { lobby: colorDe(ses.uid, s.miembros.map(m => m.id)) } : {};
+    const caja = { lobby: colorDe(ses.uid, s.miembros.map(m => m.id)) };
     if (!(await confirmar(local ? { titulo: "¿Terminar la sesión local?", texto: "Todos salen de este aparato. Las cuentas se quedan con sus puntos; los personajes sin cuenta se borran.", si: "Terminar sesión", peligro: true, ...caja }
       : soyAnfitrion ? { titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true, ...caja } : { titulo: "¿Salir de la sala?", si: "Salir", ...caja }))) return;
     await (soyAnfitrion ? enlace.cerrar(sala) : enlace.salir(sala));
@@ -489,7 +488,7 @@ export function Sala({ codigo }: { codigo: string }) {
 
   // ---------- Espera: lobby estilo fiesta (pantallas/lobby/Lobby.tsx) ----------
   // Si el administrador te sacó del lobby, ya no apareces en la lista.
-  if (s.miembros.length > 0 && !s.miembros.some(m => m.id === ses.uid)) return <AvisoCuarto titulo="Saliste del lobby" texto="El administrador te sacó del lobby."><button type="button" className="lb-listo" onClick={() => ir("inicio")}>Ir al inicio</button></AvisoCuarto>;
+  if (s.miembros.length > 0 && !s.miembros.some(m => m.id === ses.uid)) return <AvisoCuarto titulo="Saliste del lobby" texto="El administrador te sacó del lobby."><BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Ir al inicio</BotonMando></AvisoCuarto>;
   const copasNoche = async () => {
     if (!(await confirmar({ titulo: "¿Entregar las copas?", texto: "Se suman los puntos de todos los juegos de la noche y se anuncian los ganadores.", si: "Entregar copas" }))) return;
     setCopando(true);

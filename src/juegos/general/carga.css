@@ -89,3 +89,6 @@
 .D .cg-saltar:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 /* Juego sin ilustración: su emoji grande (22 dic). */
 .D .cg-ilus .cfg-sinarte-emo { font-size: min(30vw, 160px); line-height: 1; filter: drop-shadow(0 8px 14px rgba(0, 0, 0, .5)); }
+/* Con dos botones arriba (ALV Party: Cambiar y Omitir) el nombre no cabe en el celular; ya sale en la tarjeta. */
+.D:not(.wide) .cg-cab:has(.cg-omitir ~ .cg-omitir) { justify-content: space-between; }
+.D:not(.wide) .cg-cab:has(.cg-omitir ~ .cg-omitir) .cg-juego { display: none; }

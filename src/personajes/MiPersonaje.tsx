@@ -186,8 +186,11 @@ export function TallerTrajes({ catalogo, inicial, puedeUsar, piezaComprada, alCo
   const ancho = typeof innerWidth === "number" && innerWidth >= 860;
   return (
     <RaizDS ancho={ancho} className="az" style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 80 }}>
-      <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={inicial} escenaUrl={ESCENA} seccion="trajes"
-        paginaAnterior={null} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
+      {/* Es una ventana sobre el lobby: así Esc y el ○ del control la cierran a ella y no al lobby de atrás. */}
+      <div role="dialog" aria-modal="true" aria-label="Elegir personaje" style={{ position: "absolute", inset: 0 }}>
+        <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={inicial} escenaUrl={ESCENA} seccion="trajes"
+          paginaAnterior={null} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
+      </div>
     </RaizDS>
   );
 }

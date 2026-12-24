@@ -14,14 +14,11 @@ import {
 import { useSala } from "../../roles/sala";
 import { useLatido } from "../../app/latido";
 import { usePantalla } from "../Sala";
-import { ArteCfg, srcArte } from "../TarjetasConfig";
-import { Marco, aviso } from "../comun";
-import { useRecursos } from "../Recursos";
-import { RecursosAzotea } from "../azotea/Cabecera";
-import { BotonAtras } from "../azotea/Mando";
-import { EscenarioFondo } from "../azotea/Escenario";
-import { useMomentoAzotea } from "../azotea/HubAzotea";
-import { escenarioActual } from "../azotea/paquetes";
+import { srcArte } from "../TarjetasConfig";
+import { Marco, Vacio, aviso } from "../comun";
+import { BotonMando } from "../azotea/Mando";
+import { CabConfig } from "../CabConfig";
+import { FondoPartida } from "../../foro/FondoPartida";
 import { CargaParty, EscuchaParty, avisarParty } from "./CargaParty";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
@@ -34,9 +31,6 @@ type Seccion = "juego" | "modo" | "escenario";
 /** Pasos: «Modo de juego» solo si el minijuego se puede jugar solos o por equipos. Al elegir escenario, empieza. */
 const ordenDe = (m?: Minijuego): Seccion[] => ["juego", ...((m?.modalidades?.length ?? 0) > 1 ? ["modo" as const] : []), "escenario"];
 const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", modo: "Modo de juego", escenario: "¿Dónde juegan?" };
-/** Icono de cada paso: los mismos del configurador normal. */
-const ICONO: Record<Seccion, string> = { juego: "sec-juego", modo: "sec-equipos", escenario: "sec-escenario" };
-
 /** Lo último que se configuró en este aparato (para «Otra vez»). */
 const CLAVE = "alv-party-ultima";
 function leerUltima(): Partial<ConfigParty> {
@@ -53,7 +47,7 @@ function Portada({ m }: { m: Minijuego }) {
 function CategoriasParty({ alElegir }: { alElegir: (c: IdCategoria | "todos") => void }) {
   const cats = [{ id: "todos" as const, nombre: "Todos", texto: "Todos los minijuegos en el selector.", color: "#ffcf2e" }, ...CATEGORIAS_PARTY];
   return (
-    <div className="vt-cats" role="list">
+    <div className="vt-cats" data-mando role="list">
       {cats.map((c, i) => {
         const juegos = c.id === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(m => m.categoria === c.id);
         return (
@@ -62,7 +56,7 @@ function CategoriasParty({ alElegir }: { alElegir: (c: IdCategoria | "todos") =>
             <span className="vt-cat-fan" aria-hidden="true">
               {juegos.slice(0, 3).map((m, k, xs) => <span key={m.id} className="vt-cat-carta" style={{ "--k": k - (xs.length - 1) / 2, zIndex: 3 - Math.abs(k - (xs.length - 1) / 2) * 2 } as CSSProperties}><Portada m={m} /></span>)}
             </span>
-            <span className="vt-cat-txt"><b>{c.nombre}</b><small>{juegos.length} {juegos.length === 1 ? "juego" : "juegos"}</small></span>
+            <span className="vt-cat-txt"><b>{c.nombre}</b><small>{juegos.length}</small></span>
           </button>
         );
       })}
@@ -79,7 +73,6 @@ function SelectorParty({ juegos, color, elegido, alElegir }: { juegos: Minijuego
     const f = (e: KeyboardEvent) => {
       if (e.key === "ArrowRight") { e.preventDefault(); girar(1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); girar(-1); }
-      else if (e.key === "Enter") { e.preventDefault(); alElegir(juegos[i]!.id); }
     };
     addEventListener("keydown", f);
     return () => removeEventListener("keydown", f);
@@ -114,9 +107,9 @@ function SelectorParty({ juegos, color, elegido, alElegir }: { juegos: Minijuego
         })}
       </div>
       <div className="vt-mando">
-        <button type="button" className="vt-flecha" onClick={() => girar(-1)} aria-label="Minijuego anterior" disabled={n < 2}>◀</button>
-        <button type="button" className="vt-elegir" onClick={() => alElegir(actual.id)}>{actual.id === elegido ? "¡Jugar este!" : "¡Elegir!"}</button>
-        <button type="button" className="vt-flecha" onClick={() => girar(1)} aria-label="Siguiente minijuego" disabled={n < 2}>▶</button>
+        <button type="button" className="mn-lr" data-b="l1" onClick={() => girar(-1)} aria-label="Minijuego anterior" disabled={n < 2}>L1</button>
+        <BotonMando b="x" grande className="cz-seguir" onClick={() => alElegir(actual.id)}>¡Este!</BotonMando>
+        <button type="button" className="mn-lr" data-b="r1" onClick={() => girar(1)} aria-label="Siguiente minijuego" disabled={n < 2}>R1</button>
       </div>
       <div className="vt-puntos" aria-hidden="true">{juegos.map((m, k) => <i key={m.id} className={k === i ? "on" : ""} />)}</div>
     </div>
@@ -128,16 +121,14 @@ function Opcion({ nombre, texto, color, elegida, alTocar, children }: { nombre: 
   return (
     <button type="button" className={"pt-op" + (elegida ? " on" : "")} style={{ "--pc": color ?? "#ffcf2e" } as CSSProperties} aria-pressed={elegida} onClick={alTocar}>
       {children}
-      <b className="dsp">{nombre}</b>
+      <b>{nombre}</b>
       {texto && <small>{texto}</small>}
-      {elegida && <span className="tc-check" aria-hidden="true">✓</span>}
     </button>
   );
 }
 
 /** El configurador. No habla con la base: devuelve la configuración con `alComenzar`. */
 export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string }) {
-  const r = useRecursos();
   const ultima = useRef(leerUltima()).current;
   const [sec, setSec] = useState<Seccion>("juego");
   const [filtro, setFiltro] = useState<IdCategoria | "todos" | null>(null);
@@ -172,14 +163,14 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
     } else contenido = <CategoriasParty alElegir={setFiltro} />;
   } else if (sec === "modo") {
     contenido = (
-      <div className="pt-ops" role="radiogroup" aria-label="Modo de juego">
+      <div className="pt-ops" data-mando role="radiogroup" aria-label="Modo de juego">
         {MODALIDADES_PARTY.filter(x => m?.modalidades?.includes(x.id)).map(x => <Opcion key={x.id} nombre={x.nombre} texto={x.texto} elegida={modalidad === x.id}
           alTocar={() => { setModalidad(x.id); sonar("clic"); setTimeout(() => siguiente(), 220); }} />)}
       </div>
     );
   } else {
     contenido = (
-      <div className="pt-ops" role="radiogroup" aria-label="Escenario">
+      <div className="pt-ops" data-mando role="radiogroup" aria-label="Escenario">
         {AMBIENTES_PARTY.map(a => <Opcion key={a.id} nombre={a.nombre} texto={a.texto} color={a.color} elegida={ambiente === a.id}
           alTocar={() => { setAmbiente(a.id); sonar("clic"); setTimeout(() => comenzar(a.id), 220); }}>
           <img decoding="async" className="pt-cielo" src={srcArte(a.arte)} alt="" draggable={false} loading="lazy" /></Opcion>)}
@@ -189,20 +180,12 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
 
   return (
     <div className="cfg pt">
-      <header className="cfg-cab">
-        <div className="cfg-cab-fila">
-          <BotonAtras onClick={atras} />
-          <span className="pt-marca dsp">ALV PARTY</span>
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
-        </div>
-        <div className="cfg-cab-titulo">
-          <h2 className="pf-tit cfg-titulo" key={sec + (filtro ?? "")}><span><ArteCfg nombre={ICONO[sec]} className="cfg-tit-ico" /><span className="cfg-tit-txt">{sec === "juego" && filtro && filtro !== "todos" ? CATEGORIAS_PARTY.find(c => c.id === filtro)!.nombre : TITULO[sec]}</span></span></h2>
-          <ol className="cfg-avance" aria-label={`Paso ${k + 1} de ${ORDEN.length}`}>{ORDEN.map((s2, x) => <li key={s2} className={x === k ? "on" : x < k ? "hecho" : ""} />)}</ol>
-        </div>
-      </header>
+      <CabConfig paso={k + 1} de={ORDEN.length} titulo={sec === "juego" && filtro && filtro !== "todos" ? CATEGORIAS_PARTY.find(c => c.id === filtro)!.nombre : TITULO[sec]} alAtras={atras}>
+        <span className="pt-marca">ALV PARTY</span>
+      </CabConfig>
       <div className="cfg-cuerpo" key={sec}>{contenido}</div>
       <footer className="cfg-pie">
-        {sec === "escenario" && <p className="cfg-pie-info" aria-live="polite">{m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{/[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca el escenario y empieza."}</p>}
+        {sec === "escenario" && <p className="cz-nota" aria-live="polite">{m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{/[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca el escenario y empieza."}</p>}
       </footer>
     </div>
   );
@@ -220,11 +203,11 @@ function Unirse({ nombre }: { nombre: string }) {
   };
   return (
     <div className="pt-proy">
-      <h2 className="pf-tit"><span>El anfitrión está eligiendo el minijuego</span></h2>
+      <h2 className="lb-res-tit">El anfitrión elige el minijuego</h2>
       <p className="pt-nota">Cuando empiece, aquí sale cómo se juega y tu celular se vuelve tu mando. Si no pasa, escribe el código de 4 letras que sale en la pantalla.</p>
       <form className="pt-unirse" onSubmit={e => { e.preventDefault(); entrar(); }}>
         <input className="pt-input dsp" value={limpio} onChange={e => setCodigo(e.target.value)} placeholder="ABCD" maxLength={4} autoCapitalize="characters" autoComplete="off" aria-label="Código del minijuego" />
-        <button type="submit" className="cfg-sig principal"><span className="cfg-sig-txt"><b>Entrar</b></span><span className="cfg-sig-flecha" aria-hidden="true">▶</span></button>
+        <BotonMando b="x" type="submit" grande className="cz-seguir">Entrar</BotonMando>
       </form>
     </div>
   );
@@ -234,15 +217,12 @@ function Unirse({ nombre }: { nombre: string }) {
 export function PaginaParty({ codigo }: { codigo: string }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
-  const momento = useMomentoAzotea();
-  const az = escenarioActual();
   const soyAnfitrion = !!s.sala && s.sala.anfitrionId === ses.uid;
   // ¿Se proyecta? Lo decide el lobby: con Pantalla conectada, el juego va ahí y este aparato es mando.
   const pantalla = usePantalla(s.sala, false, !!s.sala);
   const conPantalla = pantalla === "presente";
   useLatido(soyAnfitrion ? s.sala?.id : undefined, ses.uid);
   const [carga, setCarga] = useState<AvisoParty | null>(null);
-  const fondo = <div className="cfg-fondo"><EscenarioFondo ambiente={az.ambientes[momento]} momento={momento} velo={az.velo} /></div>;
   const comenzar = (c: ConfigParty) => {
     // Mandos que se esperan: cada miembro del lobby (sin Pantalla, este aparato muestra el juego y también es mando).
     const esperados = Math.min(MAX_JUGADORES_PARTY, Math.max(1, s.miembros.length || 1));
@@ -252,13 +232,13 @@ export function PaginaParty({ codigo }: { codigo: string }) {
     setCarga(a);
   };
   let cuerpo: ReactNode;
-  if (s.error) cuerpo = <div className="pt-proy"><h2 className="pf-tit"><span>No se pudo abrir</span></h2><p className="pt-nota">{s.error}</p><button type="button" className="pf-atras" onClick={() => ir("jugar")}><span aria-hidden="true">◀</span>Volver</button></div>;
-  else if (!s.sala) cuerpo = <p className="a-suave a-pulso cfg-abriendo" role="status">Preparando ALV PARTY…</p>;
+  if (s.error) cuerpo = <Vacio titulo="No se pudo abrir" texto={s.error}><BotonMando b="x" grande className="cz-seguir" onClick={() => ir("jugar")}>Volver</BotonMando></Vacio>;
+  else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
     <ConfigurarParty alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}
   </>;
-  return <Marco clase={`az pf cfg-pagina m-${momento}`} fondo={fondo}>{cuerpo}</Marco>;
+  return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;
 }

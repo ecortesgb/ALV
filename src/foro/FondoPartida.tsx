@@ -6,9 +6,9 @@ import type { Publico } from "../juegos/general/texto";
 import { Foro, type MandoForo } from "./Foro";
 import { foroDePartida, type SeccionPartida } from "./partida";
 
-export function FondoPartida({ v, escena, oscuro }: { v?: Publico | null; /** Sin partida en curso (resultados). */ escena?: SeccionPartida; /** Pantallas con un secreto: la pared baja la luz. */ oscuro?: boolean }) {
+export function FondoPartida({ v, escena, oscuro, paso = 0 }: { /** Cada vez que cambia, las piezas se voltean (pasos del configurador). */ paso?: number; v?: Publico | null; /** Sin partida en curso (resultados). */ escena?: SeccionPartida; /** Pantallas con un secreto: la pared baja la luz. */ oscuro?: boolean }) {
   const foro = useRef<MandoForo>(null);
-  const esc = escena ?? (v ? foroDePartida(v) : "podio"), ronda = v?.ronda ?? 0;
+  const esc = escena ?? (v ? foroDePartida(v) : "podio"), ronda = v?.ronda ?? paso;
   const antes = useRef({ esc, ronda });
   useEffect(() => {
     const a = antes.current; antes.current = { esc, ronda };

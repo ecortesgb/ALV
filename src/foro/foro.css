@@ -14,6 +14,10 @@
 .fr-foro[data-esc="accion"] { --a: #ffb21f; --b: #ff6a3d; --c: #a81e4c; } .fr-foro[data-esc="nave"] { --a: #0b1440; --b: #2b3252; --c: #5a0f18; } .fr-foro[data-esc="noche"] { --a: #0b1440; --b: #2a1f6e; --c: #0c0d1a; }
 .fr-foro[data-esc="dia"] { --a: #ffd21a; --b: #ff9f5a; --c: #36b24a; } .fr-foro[data-esc="navidad"] { --a: #7a1220; --b: #d3202c; --c: #0c7a3a; } .fr-foro[data-esc="agua"] { --a: #8af0ff; --b: #2aa8ff; --c: #1f49c9; }
 .fr-foro[data-esc="fuego"] { --a: #2a0a08; --b: #7a1408; --c: #ff7a2e; } .fr-foro[data-esc="bosque"] { --a: #8ad8ff; --b: #36b24a; --c: #0c7a3a; } .fr-foro[data-esc="podio"] { --a: #ffd21a; --b: #ff8a2e; --c: #2a1f6e; }
+.fr-foro[data-esc="aviso"] { --a: #1f49c9; --b: #1a2f8a; --c: #17194d; }
 .fr-foro[data-esc] { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), linear-gradient(var(--a), var(--b) 55%, var(--c)); }
 /* TV: se ve de lejos y la tarjeta trae su propio fondo; la pared puede ir más viva. */
 .D.a-tv .fp::after { background: radial-gradient(70% 60% at 50% 42%, rgba(9, 10, 26, .42) 0, rgba(9, 10, 26, .12) 100%), linear-gradient(rgba(9, 10, 26, .45), transparent 18%); }
+/* Lobby: la pared va viva; solo se oscurece arriba (letrero) y abajo (botones). */
+.fr-foro[data-esc="lobby"] { background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), repeating-linear-gradient(90deg, rgba(0, 0, 0, .28) 0 2px, transparent 2px var(--p)), var(--franjas); }
+.D .fp.fp-lobby::after { background: linear-gradient(rgba(9, 10, 26, .72), transparent 20%), linear-gradient(transparent 70%, rgba(9, 10, 26, .82) 96%); }

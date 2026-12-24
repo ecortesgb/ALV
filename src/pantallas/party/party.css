@@ -1,31 +1,30 @@
 /* ALV PARTY (ConfigurarParty.tsx y CargaParty.tsx): lo que no trae el configurador común. Prefijo pt-. */
-.D .pt-marca { margin-inline: auto; font-size: clamp(18px, 3.4vw, 26px); color: #ffcf2e; letter-spacing: .04em; text-shadow: 0 2px 0 #000, 0 0 14px rgba(255, 207, 46, .35); }
+.D .pt-marca { padding: 0 6px; font: italic 800 26px/1 var(--mn-letra); color: var(--mn-amar); text-shadow: 0 3px 0 #05060d; }
 
 /* Portadas (arte de Elías, 800×598): llenan la carta como las de los juegos de mesa. */
 .D .vt-cat-carta .pt-img, .D .vt-cristal .pt-img { object-fit: cover; }
 
-/* Opciones en tarjetas de vidrio. */
-.D .pt-ops { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 14px; width: min(100%, 980px); margin-inline: auto; }
-.D .pt-op { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px; text-align: left; color: #fff; cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, .16); background: radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--pc) 30%, transparent), transparent 70%), rgba(10, 16, 48, .72);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 22px rgba(4, 8, 30, .4); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); transition: transform .18s, border-color .18s; }
-.D .pt-op b { font-size: 20px; line-height: 1.1; }
-.D .pt-op small { font: 700 14px/1.3 "Nunito", system-ui, sans-serif; opacity: .85; }
-.D .pt-op.on { border-color: color-mix(in srgb, var(--pc) 70%, #fff); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 2px color-mix(in srgb, var(--pc) 55%, transparent); }
-.D .pt-op:active { transform: scale(.97); }
-.D .pt-op:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
-.D .pt-op .tc-check { position: absolute; top: 8px; right: 10px; font-size: 22px; color: #ffcf2e; }
-
-/* Escenario: la azotea del HUB en su momento del día. */
-.D .pt-cielo { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid rgba(255, 255, 255, .2); }
+/* Tarjetas de modo y escenario. */
+.D .pt-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-content: center; gap: 18px; width: min(100%, 1060px); min-height: 100%; margin-inline: auto; }
+.D .pt-op { display: flex; flex-direction: column; min-width: 0; padding: 0 0 12px; border: 5px solid var(--mn-papel); border-radius: 9px; overflow: hidden; text-align: left; color: #fff; cursor: pointer; background: var(--mn-tinta); box-shadow: 0 7px 0 #05060d; touch-action: manipulation; transition: transform .12s, box-shadow .12s; }
+.D .pt-op b { padding: 12px 14px 4px; font: italic 800 28px/1 var(--mn-letra); text-transform: uppercase; }
+.D .pt-op small { padding: 0 14px; font: 600 15px/1.35 var(--f-texto); color: #cfd4ea; }
+.D .pt-op.on { border-color: var(--mn-amar); box-shadow: 0 7px 0 #a87400; } .D .pt-op.on b { color: var(--mn-amar); }
+.D .pt-op:active { transform: translateY(7px); box-shadow: none; }
+.D .pt-op:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { .D .pt-op:not(:active):hover { transform: translateY(-4px); } }
+.D .pt-cielo { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 0; object-fit: cover; }
+/* Celular parado: los tres cielos se reparten el alto. */
+.D:not(.wide) .pt-ops { grid-auto-rows: minmax(0, 210px); gap: 14px; height: 100%; min-height: 0; padding-bottom: 7px; }
+.D:not(.wide) .pt-op { min-height: 0; } .D:not(.wide) .pt-cielo { flex: 1; aspect-ratio: auto; height: auto; min-height: 0; }
 
 /* Unirse con código (los que no son anfitrión). */
-.D .pt-proy { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(100%, 560px); margin: auto; padding: 16px; text-align: center; }
-.D .pt-nota { margin: 0; font: 700 15px/1.35 "Nunito", system-ui, sans-serif; color: #dfe6ff; text-align: center; }
-.D .pt-acciones { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.D .pt-unirse { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: stretch; }
-.D .pt-input { width: 7.5ch; padding: 8px 12px; border-radius: 12px; border: 2px solid #ffcf2e; background: rgba(10, 16, 48, .8); color: #fff; font-size: 32px;
-  letter-spacing: .2em; text-align: center; text-transform: uppercase; }
+.D .pt-proy { display: flex; flex-direction: column; align-items: center; gap: 16px; width: min(100% - 28px, 560px); margin: auto; padding: 22px 18px 24px; border-radius: 11px; text-align: center; background: #171931; box-shadow: 0 7px 0 #05060d; }
+.D .pt-nota { margin: 0; font: 600 16px/1.4 var(--f-texto); color: #fff; }
+.D .pt-unirse { display: flex; flex-wrap: wrap; gap: 14px 22px; justify-content: center; align-items: center; }
+.D .pt-input { width: 6.4ch; height: 60px; padding: 0 0 0 .2em; border: 0; border-radius: 7px; color: var(--mn-tinta); background: var(--mn-papel); font: italic 800 36px/1 var(--mn-letra); letter-spacing: .16em; text-align: center; text-transform: uppercase; }
+.D .pt-input::placeholder { color: #8d93b8; } .D .pt-input:focus-visible { outline: 4px solid var(--mn-amar); outline-offset: 2px; }
+.D.az.cfg-pagina:not(.wide) .pt-unirse .cz-seguir { width: auto; }
 
 /* Pantalla de carga (CargaParty.tsx, la misma de los juegos de mesa): encima de todo lo de la página. */
 .D.pt-carga { position: fixed; inset: 0; z-index: 90; }

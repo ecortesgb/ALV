@@ -6,7 +6,7 @@ import { movimientoReducido } from "./preferencias";
 import "../pantallas/movimiento.css";
 
 /** Botones que se comprimen al presionarlos. */
-export const SE_APRIETAN = ".az-reto, .lb-listo, .lb-continuar, .lb-mini, .lb-redondo, .lb-agregar, .lb-flecha, .lb-mini-fig, .pasa-btn, .pl-listo, .mg-b";
+export const SE_APRIETAN = ".az-reto, .lb-agregar, .lb-flecha, .lb-mini-fig, .mg-b";
 
 let instalado = false;
 

@@ -1,6 +1,5 @@
 /* Partida con el estilo del lobby (Elías, 23 nov) y, desde el 23 dic, el de videojuego: foro de piezas
    atrás (foro/FondoPartida.tsx), placas de tinta, letra Barlow Condensed cursiva y fichas ✕ ○ △ □. */
-.D .lb-fondo.oscuro::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 8, 24, .55), rgba(5, 8, 24, .35) 40%, rgba(5, 8, 24, .65)); }
 
 /* ---------- Ficha de jugador: medallón del HUB con el color del lobby (Ficha.tsx) ---------- */
 .D .fj { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
@@ -163,12 +162,6 @@
 .D.a-tv:has(.al-tv) .es-espera.tv { top: 2vh; bottom: auto; left: 50%; max-width: 60vw; }
 /* Un solo teléfono, juegos de risa: quien tenía la carta tapada regresa el teléfono. */
 .D .pt-turno-listo { display: block; width: min(100%, 360px); margin: 0 auto; }
-
-/* ---------- Mesa de juego (Elías, 21 dic): fondo de la partida ---------- */
-.D .pt-mesa { background: #0a1030; }
-.D .pt-mesa-img { position: absolute; inset: 0; background: var(--mesa-v) center bottom / cover no-repeat; }
-@media (min-aspect-ratio: 1 / 1) { .D .pt-mesa-img { background-image: var(--mesa-h); } }
-.D .pt-mesa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(5, 8, 24, .3), rgba(5, 8, 24, .08) 45%, rgba(5, 8, 24, .35)); }
 
 /* El resultado: su título en placa naranja. */
 .D.az.pt .pt-res { position: relative; }

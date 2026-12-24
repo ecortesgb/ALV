@@ -21,7 +21,9 @@ import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
 import { QrUnirse } from "../../pantallas/lobby/QrUnirse";
-import { FondoCuarto, FondoMesa } from "../../pantallas/lobby/Cuarto";
+import { BotonMando } from "../../pantallas/azotea/Mando";
+import { FondoPared } from "../../pantallas/lobby/Cuarto";
+import { FondoLobby } from "../../foro/FondoLobby";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { escucharSalirPantalla, latidosEnSala } from "../../servicios/difusion";
 import { anfitrionCaido } from "../../app/presencia";
@@ -29,9 +31,8 @@ import { ConfigEnVivo, useConfigEnVivo } from "../../pantallas/ConfigEnVivo";
 import { MesaJuego } from "../../pantallas/MesaJuego";
 import "../../pantallas/lobby/cast.css";
 import { colorDe, varsColor } from "../../app/colorJugador";
-import { CUPO_LOBBY, Pedestales, TodosListos, lugaresSala, preparados } from "../../pantallas/SalaEspera";
-import { claseLobby, LOBBY_NUEVO } from "../../pantallas/lobby/version";
-import { Confeti, NumeroLetrero, useCelebracion } from "../../pantallas/LetreroVivo";
+import { CUPO_LOBBY, Pedestales, foroDeLugares, lugaresLobby, preparados } from "../../pantallas/SalaEspera";
+import { NumeroLetrero, useCelebracion } from "../../pantallas/LetreroVivo";
 import "../../pantallas/azotea/azotea.css";
 import "../../pantallas/perfil/perfil.css";
 import "../../pantallas/lobby/lobby.css";
@@ -119,11 +120,11 @@ export function PantallaTv({ codigo }: { codigo: string }) {
   }, [idFinal, ganador]);
   const fondoTv = v ? <FondoPartida v={v} />
     : fondoGanador ? <div className="d-bg a-fondo-alv a-fondo-tema" aria-hidden="true"><div className="a-fa-capa" style={{ "--arte-g": fondoGanador, "--arte-c": fondoGanador } as React.CSSProperties} /><div className="a-fa-capa" style={{ background: "linear-gradient(180deg, rgba(5,6,12,.55), rgba(5,6,12,.35) 40%, rgba(5,6,12,.7))" }} /></div>
-    : final ? <FondoPartida escena="podio" /> : <FondoMesa />;
+    : final ? <FondoPartida escena="podio" /> : <FondoPared />;
   const marco = (hijos: React.ReactNode) => <RaizDS ancho className={"alv a-tv az pt"}>{fondoTv}{hijos}
     <button type="button" className="cs-boton on tv-dejar" onClick={dejar} aria-label="Dejar de proyectar"><span aria-hidden="true">✕</span> Dejar de proyectar</button>
     <AvisoLogro tv={s.sala?.id ?? ""} /><TemporadaNavidad /></RaizDS>;
-  if (s.error || s.cerrada) return marco(<div className="lb-vacio a-tv-msj"><b>{s.cerrada ? "La sala se cerró" : "No se pudo abrir la pantalla"}</b>{s.error && <p>{s.error}</p>}<button type="button" className="lb-listo" onClick={() => ir("inicio")}>Ir al inicio</button></div>);
+  if (s.error || s.cerrada) return marco(<div className="lb-vacio a-tv-msj"><b>{s.cerrada ? "La sala se cerró" : "No se pudo abrir la pantalla"}</b>{s.error && <p>{s.error}</p>}<BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Ir al inicio</BotonMando></div>);
   if (!s.sala) return marco(<div className="lb-vacio a-tv-msj"><b>Abriendo la sala…</b></div>);
   const pid = s.partida?.id ?? "";
   // ALV Tablero: el minijuego de cada ronda se abre igual, con la partida en curso.
@@ -179,30 +180,29 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     </>);
   }
 
-  // Lobby nuevo en la TV (Elías, 26 nov): el mismo cuarto, cabinas, plataformas, J1/J2 y barra de nombres que en los
-  // celulares, sin paneles ni botones. Los resultados de la partida anterior siguen con la vista de siempre.
-  if (!final && LOBBY_NUEVO) {
-    const pr = preparados(s.miembros);
+  // Lobby en la TV: la misma pared de piezas, podios y placas que en los celulares, sin botones.
+  if (!final) {
+    const pr = preparados(s.miembros), lugares = lugaresLobby(ordenados);
+    const conQr = !vivoTv && !!s.sala && !esLocal(s.sala.id) && s.miembros.length < CUPO_LOBBY;
     return (
-      <RaizDS ancho className={"alv a-tv az lb tv-lb" + claseLobby}>
-        <FondoCuarto />
+      <RaizDS ancho className="alv a-tv az lb tv-lb">
+        <FondoLobby foro={foroDeLugares(lugares, .58)} fiesta={fiesta} />
         <div className="a-scroll"><div className="lb-caja">
+          <section className="lb-escenario"><Pedestales miembros={ordenados} lugares={lugares} vida="tv" sala={s.sala?.id} /></section>
           <header className="lb-top">
-            <div className={"lb-banner" + (pr.todos ? " todos" : "") + (fiesta ? " mov-celebra" : "")} role="status" aria-live="polite">
+            <div className={"lb-banner" + (pr.todos ? " todos" : "")} role="status" aria-live="polite">
               <NumeroLetrero valor={s.miembros.length} conocido={s.miembros.length > 0}>{s.miembros.length}/{CUPO_LOBBY}</NumeroLetrero>
               <span className="lb-banner-t">{pr.todos ? "¡Todos listos!" : `${pr.listos} listo${pr.listos === 1 ? "" : "s"}`}</span>
-              <small className="lb-banner-s">{pr.todos ? "El administrador arma la partida" : esLocal(s.sala?.id) ? "Abre ALV en tu celular y toca «¡Jugar!»" : "Escanea el QR con tu celular para unirte"}</small>
             </div>
-            {fiesta && <Confeti />}
             <span className="lb-red"><Conexion red={s.red} /></span>
           </header>
-          <section className="lb-escenario" style={{ "--lugares": lugaresSala(ordenados.length) } as React.CSSProperties}>
-            <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" sala={s.sala?.id} />
-          </section>
         </div></div>
         {vivoTv && <div className="cv-tv"><ConfigEnVivo e={vivoTv} grande /></div>}
         {/* QR para unirse (solo en línea y con lugar): el celular entra con su nombre y elige su personaje. */}
-        {!vivoTv && s.sala && !esLocal(s.sala.id) && s.miembros.length < CUPO_LOBBY && <QrUnirse codigo={s.sala.codigo} />}
+        {!vivoTv && <div className="tv-lb-tira">
+          {conQr && <QrUnirse codigo={s.sala.codigo} />}
+          {(pr.todos || !conQr) && <p className="lb-espera">{pr.todos ? "El administrador arma la partida" : "Abre ALV en tu celular y toca «¡Jugar!»"}</p>}
+        </div>}
         <button type="button" className="cs-boton on tv-dejar" onClick={dejar} aria-label="Dejar de proyectar"><span aria-hidden="true">✕</span> Dejar de proyectar</button>
         <AvisoLogro tv={s.sala?.id ?? ""} />
       </RaizDS>
@@ -214,19 +214,11 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     <header className="a-tv-top">
       <div className="lb-banner pt-banner tv-banner">
         <span className="lb-banner-n">{s.miembros.length}/{CUPO_LOBBY}</span>
-        <span className="lb-banner-t">{final ? `Resultados · ${nombreJuego(final.juegoId)}` : `${s.miembros.filter(m => m.listo).length} listos`}</span>
-        <small className="lb-banner-s">{final ? "Marquen «¡Listo!» para la siguiente" : "Abre ALV en tu celular y toca «¡Jugar!»"}</small>
+        <span className="lb-banner-t">Resultados · {nombreJuego(final.juegoId)}</span>
+        <small className="lb-banner-s">Marquen «¡Listo!» para la siguiente</small>
       </div>
       <Conexion red={s.red} />
     </header>
-    <main className="a-tv-main a-tv-lobby">
-      {final ? <Posiciones v={final} miembros={s.miembros} grande /> : (
-        <div className="a-tv-elenco">
-          <Pedestales miembros={ordenados} className="lb-pedestales" fiesta={{ escenarios: true }} vida="tv" sala={s.sala?.id} />
-          {!s.miembros.length && <span className="dsp ol a-tv-t2">Abre ALV y toca «¡Jugar!» para entrar</span>}
-        </div>
-      )}
-      <TodosListos miembros={s.miembros} />
-    </main>
+    <main className="a-tv-main a-tv-lobby"><Posiciones v={final} miembros={s.miembros} grande /></main>
   </>);
 }

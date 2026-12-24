@@ -1,18 +1,12 @@
-/* QR de la TV del lobby: abajo a la izquierda, sobre el cuarto, sin tapar las cabinas del centro. */
-.D .qu { position: fixed; left: 1.2vw; bottom: 2vh; z-index: 42; /* encima de la nieve */ display: flex; align-items: center; gap: .8em; padding: .6em .9em .6em .6em;
-  border-radius: 18px; background: rgba(10, 16, 48, .82); border: 2px solid rgba(255, 255, 255, .25); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); color: #fff;
-  font-size: clamp(13px, 1.9vh, 20px); }
-.D .qu .cs-qr { width: clamp(96px, 17vh, 170px); height: auto; aspect-ratio: 1; }
-.D .qu-txt { display: flex; flex-direction: column; gap: .25em; max-width: 11em; }
-.D .qu-txt > b { font-size: 1.35em; color: #ffd23f; }
-.D .qu-cod b { letter-spacing: .08em; }
-/* Botón del QR en el celular del anfitrión: debajo del de proyectar (arriba a la derecha). */
-.D .qu-boton { position: fixed; top: 60px; right: max(10px, env(safe-area-inset-right)); z-index: 7; display: grid; place-items: center; width: 44px; height: 44px;
-  border-radius: 999px; border: 2px solid rgba(255, 255, 255, .35); background: rgba(9, 13, 40, .75); color: #fff; cursor: pointer; }
-.D .qu-boton svg { width: 24px; height: 24px; }
-.D .qu-velo { position: fixed; inset: 0; z-index: 45; /* encima de la nieve (40) para escanear bien */ display: grid; place-items: center; padding: 16px; background: rgba(4, 8, 26, .72); }
-.D .qu-hoja { display: flex; flex-direction: column; align-items: center; gap: 12px; width: min(340px, 100%); padding: 20px; border-radius: 22px;
-  background: #fff; color: #1b2a5a; text-align: center; font: 600 15px/1.35 var(--f-texto); }
-.D .qu-hoja > b { font-size: 26px; color: #26407f; }
-.D .qu-hoja .cs-qr { width: min(240px, 70vw); height: auto; aspect-ratio: 1; }
-.D .qu-hoja .lb-listo { width: 100%; }
+/* QR de la TV del lobby, en la tira de abajo (.tv-lb-tira). */
+.D .qu { display: flex; align-items: center; gap: .9em; padding: .6em 1.1em .6em .6em; border-radius: .5em; color: #fff; background: var(--mn-tinta); box-shadow: 0 6px 0 #05060d; font-size: clamp(14px, 1.9vh, 24px); }
+.D .qu .cs-qr { width: clamp(96px, 17vh, 200px); height: auto; aspect-ratio: 1; border-radius: .3em; }
+.D .qu-txt { display: flex; flex-direction: column; gap: .3em; max-width: 12em; font: 700 1em/1.3 var(--f-texto); }
+.D .qu-tit { font: italic 800 1.75em/.95 var(--mn-letra); text-transform: uppercase; color: var(--mn-amar); }
+.D .qu-cod b { font: italic 800 1.4em/1 var(--mn-letra); letter-spacing: .06em; }
+.D .qu-boton { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 7px; color: #fff; background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d; cursor: pointer; }
+.D .qu-boton svg { width: 25px; height: 25px; } .D .qu-boton:active { transform: translateY(4px); box-shadow: none; } .D .qu-boton:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .qu-velo { position: fixed; inset: 0; z-index: 45; /* encima de la nieve (40) para escanear bien */ display: grid; place-items: center; padding: 16px; background: rgba(9, 10, 26, .78); }
+.D .qu-hoja { display: flex; flex-direction: column; align-items: center; gap: clamp(6px, 1.6vh, 12px); width: min(350px, 100%); max-height: 100%; padding: clamp(10px, 2.6vh, 20px) 20px; border-radius: 10px; color: #cfd4ea; background: #171931; box-shadow: 0 8px 0 #05060d; text-align: center; font: 700 15px/1.4 var(--f-texto); }
+.D .qu-hoja > .qu-tit { font-size: 34px; } .D .qu-hoja .qu-cod { color: #fff; }
+.D .qu-hoja .cs-qr { width: min(250px, 70vw, 46vh); height: auto; aspect-ratio: 1; border-radius: 6px; } .D .qu-hoja .mn-atras::before { background: #262943; }

@@ -13,13 +13,10 @@ import { useLobby, useLobbyAbierto } from "../../app/lobby";
 import { hayNube } from "../../servicios/cliente";
 import { soyAdmin } from "../../servicios/admin";
 import { enlace, type SalaV } from "../../servicios/enlace";
-import { Marco, aviso, useAncho } from "../comun";
-import { useRecursos } from "../Recursos";
-import { RecursosAzotea } from "../azotea/Cabecera";
-import { BotonAtras } from "../azotea/Mando";
-import { EscenarioFondo } from "../azotea/Escenario";
-import { useMomentoAzotea } from "../azotea/HubAzotea";
-import { escenarioActual } from "../azotea/paquetes";
+import { FondoPartida } from "../../foro/FondoPartida";
+import type { SeccionPartida } from "../../foro/partida";
+import { Marco, aviso } from "../comun";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./modos.css";
@@ -29,12 +26,12 @@ const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-redu
 
 export type IdModo = "fisico" | "party" | "desmadre" | "tablero";
 /** `arte` null: todavía sin ilustración (sale el sustituto con el nombre y un emoji). */
-interface Modo { id: IdModo; nombre: string; lema: string; arte: string | null; emoji?: string }
+interface Modo { id: IdModo; nombre: string; lema: string; arte: string | null; emoji?: string; /** Pared de piezas que se ve al asomarse a este modo. */ pared: SeccionPartida }
 export const MODOS: Modo[] = [
-  { id: "fisico", nombre: "ALV Físico", lema: "En persona: cartas, dados, palabras y preguntas", arte: "modo-alv-fisico" },
-  { id: "party", nombre: "ALV Party", lema: "Competitivo: Mini-Juegos de reflejos", arte: "modo-alv-party" },
-  { id: "desmadre", nombre: "ALV Desmadre", lema: "En línea: cada quien en su celular", arte: "modo-alv-desmadre" },
-  { id: "tablero", nombre: "ALV Tablero", lema: "El plato fuerte: dado, ciudad, minijuegos y coronas", arte: "modo-tablero" },
+  { id: "fisico", nombre: "ALV Físico", lema: "En persona: cartas, dados, palabras y preguntas", arte: "modo-alv-fisico", pared: "fiesta" },
+  { id: "party", nombre: "ALV Party", lema: "Competitivo: Mini-Juegos de reflejos", arte: "modo-alv-party", pared: "accion" },
+  { id: "desmadre", nombre: "ALV Desmadre", lema: "En línea: cada quien en su celular", arte: "modo-alv-desmadre", pared: "duelo" },
+  { id: "tablero", nombre: "ALV Tablero", lema: "El plato fuerte: dado, ciudad, minijuegos y coronas", arte: "modo-tablero", pared: "noche" },
 ];
 
 /** Modo elegido para esta sala (lo deja la pantalla de modos). Por omisión, En línea. */
@@ -49,8 +46,6 @@ export function ModosJuego({ codigo }: { codigo?: string }) {
 /** Sin sala: «¡Jugar!» lleva directo al lobby. Si hay uno abierto o ya estás en uno, adentro; si no, el administrador lo abre. */
 function EntrarLobby() {
   const s = useSesion();
-  const momento = useMomentoAzotea();
-  const esc = escenarioActual();
   const lobby = useLobby();
   const info = useLobbyAbierto();
   const [sala, setSala] = useState<SalaV | null | undefined>(undefined);
@@ -79,51 +74,24 @@ function EntrarLobby() {
     })();
   }, [sala, info, lobby, espero]);
   return (
-    <Marco clase={`az mj m-${momento}`} fondo={<EscenarioFondo ambiente={esc.ambientes[momento]} momento={momento} velo={esc.velo} />}>
-      <p className="a-suave a-pulso mj-entrando" role="status">Entrando al lobby…</p>
+    <Marco clase="az mj a-centro" fondo={<FondoPartida escena="duelo" />}>
+      <p className="mj-entrando a-pulso" role="status">Entrando al lobby…</p>
     </Marco>
   );
 }
 
 /** Con sala: el administrador elige el modo y sigue a la configuración; «Atrás» regresa al lobby. */
 function ElegirModo({ codigo }: { codigo: string }) {
-  const r = useRecursos();
-  const ancho = useAncho();
-  const momento = useMomentoAzotea();
-  const esc = escenarioActual();
   const [elegido, setElegido] = useState<IdModo | null>(null);
   // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
   const ses = useSesion();
   const [salaId, setSalaId] = useState<string>();
   useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v && x?.codigo === codigo && x.anfitrionId === ses.uid) setSalaId(x.id); }); return () => { v = false; }; }, [codigo, ses.uid]);
   useLatido(salaId, ses.uid);
-  const [actual, setActual] = useState(() => MODOS.findIndex(m => m.id === modoElegido()));
-  const pista = useRef<HTMLDivElement>(null);
+  const [viendo, setViendo] = useState(() => MODOS.find(m => m.id === modoElegido())!);
   // La animación de la carta elegida no debe mandar al configurador si ya se tocó «Lobby» (auditoría 28 nov).
   const espera = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(espera.current), []);
-
-  // Celular: el carrusel arranca centrado en el modo que ya tenía la sala (o En línea).
-  useEffect(() => {
-    if (ancho) return;
-    const el = pista.current?.children[actual] as HTMLElement | undefined;
-    el?.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" as ScrollBehavior });
-  }, [ancho]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Cuál tarjeta está al centro del carrusel (para los puntos).
-  useEffect(() => {
-    const el = pista.current; if (!el || ancho) return;
-    let pend = 0;
-    const f = () => { if (pend) return; pend = requestAnimationFrame(() => {
-      pend = 0;
-      const centro = el.scrollLeft + el.clientWidth / 2;
-      let mejor = 0, dist = Infinity;
-      Array.from(el.children).forEach((c, i) => { const h = c as HTMLElement, d = Math.abs(h.offsetLeft + h.offsetWidth / 2 - centro); if (d < dist) { dist = d; mejor = i; } });
-      setActual(mejor);
-    }); };
-    el.addEventListener("scroll", f, { passive: true });
-    return () => { el.removeEventListener("scroll", f); cancelAnimationFrame(pend); };
-  }, [ancho]);
 
   const entrar = (m: Modo) => {
     if (elegido) return;
@@ -135,24 +103,20 @@ function ElegirModo({ codigo }: { codigo: string }) {
     };
     if (MENOS_MOV) seguir(); else espera.current = setTimeout(seguir, 420);
   };
-  const irA = (i: number) => (pista.current?.children[i] as HTMLElement | undefined)?.scrollIntoView({ inline: "center", block: "nearest", behavior: MENOS_MOV ? "instant" as ScrollBehavior : "smooth" });
-
+  const previo = modoElegido();
   return (
-    <Marco clase={`az mj m-${momento}`} fondo={<EscenarioFondo ambiente={esc.ambientes[momento]} momento={momento} velo={esc.velo} />}>
+    <Marco clase="az mj" fondo={<FondoPartida escena={viendo.pared} paso={elegido ? 1 : 0} />}>
       <div className={"mj-caja" + (elegido ? " eligiendo" : "")}>
         <header className="mj-top">
           <BotonAtras onClick={() => ir("sala", codigo)}>Lobby</BotonAtras>
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
+          <h1 className="mj-titulo">Elige cómo jugar</h1>
+          <BotonMando b="t" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)} aria-label="Modo libre: prueba a los personajes, sin puntos">Modo libre</BotonMando>
         </header>
-
-        <h1 className="mj-titulo"><span>Elige cómo jugar</span></h1>
-
-        <div ref={pista} className="mj-pista" role="list">
+        <div className="mj-pista" role="list" data-mando>
           {MODOS.map((m, i) => (
             <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>
-              <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "")}
-                onClick={() => (ancho || actual === i ? entrar(m) : irA(i))} aria-label={`${m.nombre}. ${m.lema}.`}>
-                <span className="mj-brillo" aria-hidden="true" />
+              <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "") + (previo === m.id ? " ultima" : "")} onClick={() => entrar(m)}
+                onPointerEnter={e => { if (e.pointerType === "mouse") setViendo(m); }} onFocus={() => setViendo(m)} aria-label={`${m.nombre}. ${m.lema}.`}>
                 {m.arte ? <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
                   : <span className="mj-sustituto"><span>{m.nombre}</span><i className="mj-emoji" aria-hidden="true">{m.emoji}</i></span>}
               </button>
@@ -160,15 +124,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
             </div>
           ))}
         </div>
-
-        {!ancho && <div className="mj-puntos" aria-hidden="true">{MODOS.map((m, i) => <button key={m.id} type="button" tabIndex={-1} className={i === actual ? "si" : ""} onClick={() => irA(i)} />)}</div>}
-
-        <button type="button" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)}>
-          <img decoding="async" src={`${BASE}arte/ui/hub/icono-personalizar.webp`} alt="" draggable={false} />
-          <span><b>Modo libre</b><small>Prueba a los personajes, sin puntos</small></span>
-        </button>
       </div>
     </Marco>
   );
 }
-

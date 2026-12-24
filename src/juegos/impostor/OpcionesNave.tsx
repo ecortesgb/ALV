@@ -6,7 +6,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { srcArte } from "../../pantallas/TarjetasConfig";
 import { ArteCategoria, categoriasNave } from "./papelNave";
-import { arteNave } from "./nave";
 import { MIN_BUFON } from "../../engine/partida";
 import "./opcionesNave.css";
 
@@ -33,7 +32,7 @@ export interface OpcionesNaveProps {
 export function OpcionesNave(p: OpcionesNaveProps) {
   const k = Math.min(p.impostores, p.maxImpostores);
   return (
-    <div className="onv" style={{ "--espacio": arteNave("espacio") } as CSSProperties}>
+    <div className="onv">
       <div className="on-izq">
         <CarruselImpostores jugadores={p.jugadores} max={p.maxImpostores} k={k} alCambiar={p.alImpostores} />
         <RuedaCategorias adulto={p.adulto} tema={p.tema} alTema={p.alTema} />

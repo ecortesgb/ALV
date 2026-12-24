@@ -8,6 +8,7 @@ import { useSesion } from "../../app/sesion";
 import { AMBIENTES_PARTY, CATEGORIAS_PARTY, MODALIDADES_PARTY, miniDe, urlsParty, leerAvisoParty, type AvisoParty } from "../../content/party";
 import { PantallaCarga, type TarjetaCarga } from "../../juegos/general/ComoJugar";
 import { personajeDeFigura } from "../../personajes/integracion";
+import { BotonMando } from "../azotea/Mando";
 import { abrirDifusion } from "../../servicios/difusion";
 import "./party.css";
 
@@ -56,7 +57,7 @@ export function CargaParty({ aviso, rol, nombre, figura, alCancelar }: { aviso: 
   const abrir = () => location.assign(destino);
   // En una TV del lobby nadie toca: se abre sola. Si este aparato muestra el juego y nadie toca, también.
   const solo = rol === "tv";
-  const cancelar = alCancelar && <button type="button" className="pf-atras" onClick={alCancelar}><span aria-hidden="true">◀</span>Cambiar</button>;
+  const cancelar = alCancelar && <BotonMando b="t" className="cg-omitir" onClick={alCancelar}>Cambiar</BotonMando>;
   return (
     <div className="D pt-carga">
       <PantallaCarga nombre={m.nombre} color={m.color} tarjetas={tarjetasParty(aviso)} arte={m.portada} modo={rol === "mando" || alCancelar ? "celular" : "tv"}

@@ -1,14 +1,13 @@
-/* Aldeanos: «Opciones del juego». Reusa el vidrio, las reglas y los interruptores de opcionesNave.css; aquí solo la lista de papeles. */
+/* Aldeanos: «Opciones del juego». Reusa las placas, las reglas y los interruptores de opcionesNave.css; aquí solo la lista de papeles. */
 .D .oal-lista { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.D .oal-lista li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border-radius: 14px;
-  background: rgba(255, 255, 255, .05); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); }
-.D .oal-lista li > b { grid-column: 2; font: 400 .95em/1.05 var(--f-titulo, var(--letra-display)); }
-.D .oal-lista li > i { font: 800 .8em/1 var(--f-texto, var(--letra-cuerpo)); font-style: normal; color: var(--oro, #ffc21a); }
-.D .oal-ico { display: block; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: linear-gradient(180deg, #3d5a96, #24356b); box-shadow: 0 0 0 1px rgba(255, 255, 255, .18); }
+.D .oal-lista li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 6px 10px 6px 8px; border-radius: 7px; background: #262943; }
+.D .oal-lista li > b { grid-column: 2; font: italic 800 20px/1 var(--mn-letra); }
+.D .oal-lista li > i { font: italic 800 20px/1 var(--mn-letra); color: var(--mn-amar); }
+.D .oal-ico { display: block; width: 44px; height: 44px; border-radius: 6px; object-fit: cover; background: #1f49c9; }
 .D .oal-txt { display: grid; gap: 1px; min-width: 0; grid-column: 2 / 4; }
-.D .oal-txt b { font: 400 .95em/1.05 var(--f-titulo, var(--letra-display)); }
-.D .oal-txt small { font: 600 .7em/1.25 var(--f-texto, var(--letra-cuerpo)); color: #b9c4e8; }
-.D .oal-aviso { margin: 0; padding: 6px 10px; border-radius: 12px; font: 800 .78em/1.2 var(--f-texto, var(--letra-cuerpo)); color: #ffd1d6; background: rgba(255, 74, 90, .18); }
+.D .oal-txt b { font: italic 800 20px/1 var(--mn-letra); }
+.D .oal-txt small { font: 600 13px/1.25 var(--f-texto); color: #cfd4ea; }
+.D .oal-aviso { margin: 0; padding: 6px 10px; border-radius: 5px; font: 700 14px/1.25 var(--f-texto); color: #fff; background: #c81e28; }
 /* Celular con seis renglones o más (7 u 8 jugadores): Asesino y Aldeano comparten renglón, para que todo quepa sin deslizar. */
 .D:not(.wide) .oal-lista:has(> li:nth-child(6)) { grid-template-columns: 1fr 1fr; gap: 5px 6px; }
 .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li { grid-column: 1 / -1; padding-block: 2px; }
@@ -18,4 +17,19 @@
 .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) .oal-ico { width: 38px; height: 38px; }
 .D.wide .oal-papeles { align-content: start; }
 .D.wide .oal-lista li { padding: 8px 12px 8px 10px; }
-.D.wide .oal-txt small { font-size: .78em; }
+.D.wide .oal-txt small { font-size: 14px; }
+/* Celular chico o acostado: papeles de dos en dos, solo con su nombre (qué hace cada uno sale al repartir los papeles). */
+@media (max-height: 700px) {
+  .D:not(.wide) .oal-lista, .D:not(.wide) .oal-lista:has(> li:nth-child(6)) { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .D:not(.wide) .oal-lista > li, .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li, .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) { grid-column: auto; order: 0; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 7px; padding: 4px 8px 4px 5px; font-size: 1em; }
+  .D:not(.wide) .oal-lista .oal-ico, .D:not(.wide) .oal-lista:has(> li:nth-child(6)) > li:is(:first-child, :last-child) .oal-ico { width: 34px; height: 34px; }
+  .D:not(.wide) .oal-txt small { display: none; } .D:not(.wide) .oal-lista b { font-size: 17px; }
+  .D:not(.wide) .oal .on-reglas-b { grid-template-columns: 1fr 1fr; }
+  .D:not(.wide) .oal .on-regla { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; padding-right: 7px; }
+  .D:not(.wide) .oal .on-reglas-b :is(.on-regla-ico, small) { display: none; } .D:not(.wide) .oal .on-regla-txt b { font-size: 16px; }
+}
+@media (max-height: 480px) {
+  .D.wide .oal-lista { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .D.wide .oal-lista li { grid-template-columns: 34px minmax(0, 1fr) auto; gap: 7px; padding: 3px 7px 3px 5px; }
+  .D.wide .oal-ico { width: 34px; height: 34px; } .D.wide .oal-txt small { display: none; } .D.wide .oal-lista b { font-size: 16px; }
+}
