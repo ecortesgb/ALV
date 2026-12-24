@@ -70,7 +70,7 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
   function quitarLasMalas() {
     const q = quitarMalas(cartas, quitadas, idsMalos);
     const faltan = cartas.filter(c => idsMalos.has(c.id) && !q.has(c.id)).length;
-    setNota(faltan ? `Quedaron ${faltan} 👎 para no pasar de ${MIN_CARTAS} cartas mínimas.` : "");
+    setNota(faltan ? `Quedaron ${faltan} cartas marcadas con «No» para no pasar de ${MIN_CARTAS} cartas mínimas.` : "");
     setAnterior(new Set(quitadas));
     alCambiar(q);
   }

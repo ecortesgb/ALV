@@ -1,5 +1,6 @@
 // Jeopardy navideño en la TV y en el celular (Navidad en familia, 22 dic 2026). El anfitrión toca la casilla que pide
 // quien tiene el turno, lee la pregunta (ve la respuesta solo él) y marca quién acertó o «Nadie». Los demás celulares miran.
+import { Ico } from "../../ds/Ico";
 import { BotonMando } from "../../pantallas/azotea/Mando";
 import { colorDe } from "../../app/colorJugador";
 import type { EstadoJeopardy } from "../../engine/navidad/jeopardy";
@@ -65,7 +66,7 @@ export function TvJeopardy({ v, miembros }: { v: Publico; miembros: Miembro[] })
   const abierta = t.etapa.e === "pregunta" || t.etapa.e === "visto";
   return (
     <section className="nv-juego nv-tv" aria-label="Jeopardy navideño">
-      <h2 className="nv-titulo dsp">🎄 Jeopardy navideño</h2>
+      <h2 className="nv-titulo dsp"><Ico id="arbol" color /> Jeopardy navideño</h2>
       {abierta ? <Pregunta t={t} grande /> : <p className="nv-linea dsp" role="status">{linea(t)}</p>}
       {t.etapa.e === "elegir" && <Tablero t={t} />}
       <div className={t.etapa.e === "final" ? "nv-final" : undefined}><Marcador t={t} v={v} miembros={miembros} /></div>

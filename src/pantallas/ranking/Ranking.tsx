@@ -1,6 +1,7 @@
 // Ranking «salón de campeones» (ALV_PLAN_RANKING_LOGROS.md v2, etapa 1; Maestro v1.54, 14.3), con el estilo de videojuego
 // (tanda 4, 23 dic 2026): podio de ladrillos con las tres figuras y tabla al lado, todo en una pantalla.
 // Datos: ranking_jugadores y ranking_grupos (040). Los Puntos ALV los calcula el servidor.
+import { Ico } from "../../ds/Ico";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { apodoDe, semillaDe, useFoto } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
@@ -315,7 +316,7 @@ function Records({ filtro, yo }: { filtro: FiltroRanking; yo: string }) {
           const r = lista.find(x => x.clave === d.clave);
           return (
             <li key={d.clave} className={"rk-record" + (r?.id === yo ? " yo" : "") + (r ? "" : " libre")} style={{ "--i": i } as CSSProperties}>
-              <span className="rk-record-emoji" aria-hidden="true">{d.emoji}</span>
+              <span className="rk-record-emoji" aria-hidden="true"><Ico id={d.ico} color /></span>
               <b className="rk-record-tit">{d.titulo}</b>
               <small className="rk-record-txt">{d.texto}</small>
               {r ? <span className="rk-record-quien"><Retrato f={r} /><span><b>{r.nombre}{r.id === yo && <em>Tú</em>}</b><small>{num(r.valor)} {d.unidad}</small></span></span>

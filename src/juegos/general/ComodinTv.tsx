@@ -1,5 +1,6 @@
 // Animación especial al usar un comodín (Elías, 27 nov, Maestro v1.72): la figura de quien lo usó hace su movimiento
 // especial (su poder) y en la TV sale la carta con su nombre. Es de adorno: no cambia puntos ni turnos.
+import { Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState } from "react";
 import { aplicarGestoRemoto, personajeDe } from "../../app/animaciones";
 import { comodinPorId } from "../../content/tienda";
@@ -28,7 +29,7 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
     return () => clearTimeout(t);
   }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   // Mesero (Maestro v1.74): queda a la vista en la TV hasta que acaba el juego.
-  const mesero = v.duraderos?.mesero && v.fase !== "terminada" && <p className="cm-tv-mesero dsp">🍹 Mesero: <b>{nombreDe(v, v.duraderos.mesero.jugador)}</b></p>;
+  const mesero = v.duraderos?.mesero && v.fase !== "terminada" && <p className="cm-tv-mesero dsp"><Ico id="vaso" color /> Mesero: <b>{nombreDe(v, v.duraderos.mesero.jugador)}</b></p>;
   if (!activo) return mesero || null;
   // Pista extra en El impostor sale como «secreto»: nadie sabe qué carta fue.
   const c = activo.carta === "secreto" ? null : comodinPorId(activo.carta);
@@ -36,7 +37,7 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
   return (<>{mesero}
     <div className="cm-tv" role="status" aria-live="polite">
       <div className="cm-tv-carta">
-        {c?.arte ? <img decoding="async" src={`${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true">{c?.icono ?? "⚡"}</span>}
+        {c?.arte ? <img decoding="async" src={`${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
       </div>
       <p className="cm-tv-texto dsp ol"><b>{nombreDe(v, activo.jugador)}</b> usó {c?.nombre ?? (activo.carta === "secreto" ? "un comodín secreto" : "un comodín")}{activo.a ? <> {ayuda ? "con" : "contra"} <b>{nombreDe(v, activo.a)}</b></> : null}</p>
       {v.efectos?.bloqueo && v.efectos.bloqueo.de === activo.jugador && <p className="cm-tv-suerte dsp">¡El candado de {nombreDe(v, v.efectos.bloqueo.a)} lo paró!</p>}

@@ -2,6 +2,7 @@
 // Elegir una viñeta pasa la página (animación de hoja); «Atrás» la regresa.
 // Tres modos sobre la misma figura (plan de 3 modos, 2026-11-19): la primera página son las 3 tarjetas (Básico,
 // Personaje original, Avanzado) y los separadores del canto cambian de modo en cualquier momento.
+import { Ico } from "../ds/Ico";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icono } from "../ds";
 import { FiguraViva, apodoDe, type MandoFigura, type ZonaFigura } from "../app/figura3d";
@@ -75,8 +76,8 @@ export const DibujoNombre = () => (
 export const DibujoReto = () => (
   <svg viewBox="0 0 240 90"><g transform="rotate(-6 120 45)"><path d="M120 8l11 24 26 3-19 18 5 26-23-13-23 13 5-26-19-18 26-3z" fill="#ffd23f" stroke="#0a1030" strokeWidth="3.5" strokeLinejoin="round" />
     <text x="120" y="86" textAnchor="middle" fontFamily="Bangers, Impact, sans-serif" fontSize="17" fill="#0a1030">¡GANA PIEZAS!</text></g>
-    <rect x="22" y="26" width="38" height="38" rx="6" fill="#fff" stroke="#0a1030" strokeWidth="3" transform="rotate(-10 41 45)" /><text x="41" y="53" textAnchor="middle" fontSize="20" transform="rotate(-10 41 45)">🔒</text>
-    <rect x="180" y="26" width="38" height="38" rx="6" fill="#fff" stroke="#0a1030" strokeWidth="3" transform="rotate(8 199 45)" /><text x="199" y="53" textAnchor="middle" fontSize="20" transform="rotate(8 199 45)">★</text></svg>
+    <rect x="22" y="26" width="38" height="38" rx="6" fill="#fff" stroke="#0a1030" strokeWidth="3" transform="rotate(-10 41 45)" /><g color="#0a1030" transform="rotate(-10 41 45)"><Ico id="candado" x={30} y={34} width={22} height={22} /></g>
+    <rect x="180" y="26" width="38" height="38" rx="6" fill="#fff" stroke="#0a1030" strokeWidth="3" transform="rotate(8 199 45)" /><g color="#0a1030" transform="rotate(8 199 45)"><Ico id="estrella" x={188} y={34} width={22} height={22} /></g></svg>
 );
 export const DibujoDado = () => (
   <svg viewBox="0 0 120 90"><g transform="rotate(-12 60 45)"><rect x="32" y="17" width="56" height="56" rx="10" fill="#fff" stroke="#0a1030" strokeWidth="3.5" />

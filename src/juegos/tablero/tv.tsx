@@ -1,5 +1,6 @@
 // ALV Tablero en la Pantalla (TV o laptop). Solo la vista pública: la ciudad en 3D a pantalla completa, el marcador a
 // la izquierda (coronas y monedas), arriba lo que pasa, la carta social en grande y, al final, los premios sorpresa y el podio.
+import { Ico } from "../../ds/Ico";
 import { useEffect, useState } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
@@ -43,7 +44,7 @@ export function TvTablero({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
         {marcadorTablero(t).map(f => <li key={f.id} className={(f.fuera ? "fuera " : "") + (f.id === t.orden[t.turno] && !final ? "turno" : "")} style={varsColor(colorDe(f.id, ids))}>
           <b className="tb-lugar dsp">{f.lugar}</b>
           <FichaJugador id={f.id} figura={figura(f.id)} nombre={nombre(f.id)} color={colorDe(f.id, ids)} tamano={mucho ? 40 : 50}>
-            <span className="fj-datos"><span><IcoTb n="corona" /> <b>{f.coronas}</b></span><span><IcoTb n="moneda" /> <b>{f.monedas}</b></span>{f.objetos > 0 && <span>🎒 <b>{f.objetos}</b></span>}</span>
+            <span className="fj-datos"><span><IcoTb n="corona" /> <b>{f.coronas}</b></span><span><IcoTb n="moneda" /> <b>{f.monedas}</b></span>{f.objetos > 0 && <span><Ico id="mochila" color /> <b>{f.objetos}</b></span>}</span>
           </FichaJugador>
         </li>)}
       </ol>

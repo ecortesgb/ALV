@@ -1,5 +1,6 @@
 // Aldeanos: «Opciones del juego» del configurador. Mismo estilo que El impostor en la nave (`OpcionesNave`):
 // a la izquierda, cuántos asesinos y qué papeles habrá con los jugadores de ahora; a la derecha, las reglas con interruptores.
+import { Ico, type IcoId } from "../../ds/Ico";
 import { repartoPapeles, type RolAldeano } from "../../engine/aldeanos";
 import { caraPapel } from "./arte";
 import "../impostor/opcionesNave.css";
@@ -55,13 +56,13 @@ export function OpcionesAldeanos(p: OpcionesAldeanosProps) {
 
       <section className="on-bloque on-reglas-b" aria-labelledby="oal-reglas">
         <header className="on-cab"><span id="oal-reglas" className="on-bt dsp">Reglas</span></header>
-        <Interruptor icono="📣" titulo="Decir el papel al salir" valor={p.revelar} alCambiar={p.alRevelar}
+        <Interruptor icono="megafono" titulo="Decir el papel al salir" valor={p.revelar} alCambiar={p.alRevelar}
           detalle={p.revelar ? "Al morir o salir alguien se sabe qué era" : "Nadie sabe qué era hasta el final"} />
-        <Interruptor icono="🤫" titulo="Votos secretos" valor={p.votos === "secretos"} alCambiar={x => p.alVotos(x ? "secretos" : "visibles")}
+        <Interruptor icono="voto" titulo="Votos secretos" valor={p.votos === "secretos"} alCambiar={x => p.alVotos(x ? "secretos" : "visibles")}
           detalle={p.votos === "secretos" ? "Votos en gris, sin decir de quién" : "Cada voto lleva el color de quien votó"} />
-        <Interruptor icono="🎭" titulo="Papeles especiales" valor={p.especiales} alCambiar={p.alEspeciales}
+        <Interruptor icono="antifaz" titulo="Papeles especiales" valor={p.especiales} alCambiar={p.alEspeciales}
           detalle={p.especiales ? "Detective, Suertudo y otros, según cuántos sean" : "Solo asesinos y aldeanos"} />
-        <Interruptor icono={p.drunk ? "🍹" : "😬"} titulo="Castigo al bando que pierde" valor={p.castigo} alCambiar={p.alCastigo}
+        <Interruptor icono={p.drunk ? "vaso" : "calavera"} titulo="Castigo al bando que pierde" valor={p.castigo} alCambiar={p.alCastigo}
           detalle={p.castigo ? (p.drunk ? "Un trago de lo que tengas (el agua cuenta)" : "Un castigo leve del mazo") : "Solo puntos"} />
       </section>
     </div>
@@ -69,10 +70,10 @@ export function OpcionesAldeanos(p: OpcionesAldeanosProps) {
 }
 
 /** Una regla: icono, título, qué significa lo elegido y un interruptor (mismas clases que El impostor). */
-function Interruptor({ icono, titulo, valor, alCambiar, detalle }: { icono: string; titulo: string; valor: boolean; alCambiar: (v: boolean) => void; detalle: string }) {
+function Interruptor({ icono, titulo, valor, alCambiar, detalle }: { icono: IcoId; titulo: string; valor: boolean; alCambiar: (v: boolean) => void; detalle: string }) {
   return (
     <button type="button" role="switch" aria-checked={valor} className={"on-regla" + (valor ? " si" : "")} onClick={() => alCambiar(!valor)}>
-      <span className="on-regla-ico" aria-hidden="true">{icono}</span>
+      <span className="on-regla-ico" aria-hidden="true"><Ico id={icono} color /></span>
       <span className="on-regla-txt"><b className="dsp">{titulo}</b><small>{detalle}</small></span>
       <span className="on-sw" aria-hidden="true"><i /></span>
     </button>

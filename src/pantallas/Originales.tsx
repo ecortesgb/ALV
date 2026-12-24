@@ -2,6 +2,7 @@
 // - Personaje original («o»): al final, «Ponerme todo» o «Solo el traje».
 // - Avanzado, Piezas originales («a»): además, cada parte del personaje se pone sola (su máscara, su torso, su capa…).
 // Las figuras de los personajes viven en trajes-figura.json y se cargan solo al abrir el catálogo.
+import { Ico } from "../ds/Ico";
 import { useEffect, useState, type CSSProperties } from "react";
 import { tomarPartes } from "../app/cambiosFigura";
 import { capaDe, completar, cuelloDe, vestirCompleto, vestirSoloTraje, type Figura, type Parte } from "../app/editarFigura";
@@ -149,7 +150,7 @@ function FichaPersonaje({ pj, color, t, donde, figura, cambiar }: { pj: Personaj
     }
     sonar("exito"); cambiar(g as unknown as FiguraV2);
   };
-  const candado = (g: Figura) => { const n = faltan(g).length; return n ? ` · 🔒 ${n}` : ""; };
+  const candado = (g: Figura) => { const n = faltan(g).length; return n ? <> · <Ico id="candado" /> {n}</> : null; };
   return <>
     {pj.versiones.length > 1 && (
       <section className="p-bloque">

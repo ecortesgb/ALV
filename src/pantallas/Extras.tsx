@@ -1,5 +1,6 @@
 // Páginas del libro fuera de Apariencia: Objetos, Momentos, Nombre (apodo de la figura), Aleatorio y Retos.
 // Los objetos de personaje (escudo del Capitán) están en «Piezas originales» de Avanzado.
+import { Ico } from "../ds/Ico";
 import { useEffect, useRef, useState } from "react";
 import { FotoFigura, type MandoFigura } from "../app/figura3d";
 import {
@@ -210,7 +211,7 @@ function Aleatorio({ f, poner, mando }: { f: Figura; poner: (g: Figura) => void;
           return (
             <button key={k} type="button" aria-pressed={on} className={"p-opcion p-candado" + (on ? " on" : "")}
               onClick={() => { sonar("clic"); setCandados(c => { const x = new Set(c); if (x.has(k)) x.delete(k); else x.add(k); return x; }); }}>
-              <span aria-hidden="true">{on ? "🔒" : "🔓"}</span> {n}
+              <Ico id={on ? "candado" : "abierto"} /> {n}
             </button>
           );
         })}

@@ -1,6 +1,7 @@
 // Juegos de risa de ALV FÍSICO (content/risa.ts) en la TV y en los celulares. Todo lo de la ronda sale en pantalla: a quién le
 // toca, la carta (tapada, pública, al revés o a la mitad), el cronómetro, cómo se juega, los puntos y el castigo según el lugar.
 // La TV solo usa la vista pública: lo tapado vive en el privado de quien tiene el turno y sale hasta que se destapa.
+import { Ico } from "../../ds/Ico";
 import { useState } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { Cartel } from "../../ds";
@@ -53,14 +54,14 @@ export function CartaRisa({ v, r, mio, grande }: { v: Publico; r: JuegoRisa; mio
   if (r.muestra === "tapada") {
     cuerpo = abierto ? <b className="fi-reto-t">{abierto}</b>
       : mio?.secreto ? <Secreto key={c.id} texto={mio.secreto} etiqueta={r.etiqueta} />
-      : <b className="fi-reto-t ri-oculta">🤫 Solo {nombreDe(v, v.turnoDe ?? "")} la ve en su celular</b>;
+      : <b className="fi-reto-t ri-oculta"><Ico id="oculto" /> Solo {nombreDe(v, v.turnoDe ?? "")} la ve en su celular</b>;
   } else if (r.muestra === "reves") {
     cuerpo = <><b className="fi-reto-t ri-reves">{alReves(c.texto)}</b>{abierto && <p className="ri-resp">Respuesta: {abierto}</p>}</>;
   } else if (r.muestra === "mitad") {
     cuerpo = <><b className="fi-reto-t">{c.texto}</b>{abierto && <p className="ri-resp">…{abierto}</p>}</>;
   } else if (r.muestra === "prohibida") {
     cuerpo = <><b className="fi-reto-t">{c.texto}</b>
-      <p className={abierto ? "ri-resp" : "ri-oculta"}>{abierto ? `Palabra prohibida: ${abierto}` : "🤫 Hay una palabra prohibida. ¡No la digan!"}</p></>;
+      <p className={abierto ? "ri-resp" : "ri-oculta"}>{abierto ? `Palabra prohibida: ${abierto}` : <><Ico id="oculto" /> Hay una palabra prohibida. ¡No la digan!</>}</p></>;
   } else if (r.muestra === "reloj") {
     cuerpo = <><b className="fi-reto-t ri-objetivo">{c.texto}</b><p>Paren su cronómetro en exactamente este tiempo, con los ojos cerrados.</p></>;
   } else if (r.lista) {
@@ -144,7 +145,7 @@ export function RisaCelular({ v, r, yo, mio, soyAdmin, mandar }: { v: Publico; r
       {r.muestra === "reloj" && <><RelojCiego v={v} yo={yo} mandar={mandar} /><TablaReloj v={v} /></>}
       {manda && v.fase === "contestando" && (
         <div className="ri-ctrl" role="group" aria-label="Controles de la ronda">
-          {r.muestra !== "reloj" && <button type="button" className="fi-chip ri-crono" onClick={() => enviar({ herramienta: "cronometro", segundos: Math.max(5, r.segundos) })}>⏱ Cronómetro {r.segundos} s</button>}
+          {r.muestra !== "reloj" && <button type="button" className="fi-chip ri-crono" onClick={() => enviar({ herramienta: "cronometro", segundos: Math.max(5, r.segundos) })}><Ico id="crono" /> Cronómetro {r.segundos} s</button>}
           {siguiente && <button type="button" className="fi-chip" onClick={() => enviar({ otro: true })}>{siguiente}</button>}
           {oculto && !selFisico(v).mostrar && <button type="button" className="fi-chip ri-mostrar" onClick={() => enviar({ mostrar: true })}>Mostrar respuesta a todos</button>}
         </div>

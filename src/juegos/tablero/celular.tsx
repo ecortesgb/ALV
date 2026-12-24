@@ -1,6 +1,7 @@
 // ALV Tablero en el celular: la ciudad arriba y, abajo, lo que me toca hacer (tirar, elegir camino, comprar, elegir
 // rival, aceptar un contacto, el duelo o «Para el reloj»). Fuera de mi turno, a quién se espera y cuánto me falta para una
 // corona. Solo lee la vista pública y manda jugadas como «contestar»; el motor valida todo.
+import { Ico } from "../../ds/Ico";
 import { Ficha } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState } from "react";
 import { colorDe } from "../../app/colorJugador";
@@ -55,8 +56,8 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
     </>;
   } else if (et.e === "moviendo" && mio) {
     if (et.pregunta === "desvio") cuerpo = <div className="tb-dos">
-      <button type="button" className="tb-btn" data-b="x" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 0 })}><Ficha b="x" />⚡ Camino corto<small>más rápido, más rojas</small></button>
-      <button type="button" className="tb-btn oro" data-b="c" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 1 })}><Ficha b="c" />🛍️ Camino largo<small>con tienda</small></button>
+      <button type="button" className="tb-btn" data-b="x" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 0 })}><Ficha b="x" /><Ico id="rayo" /> Camino corto<small>más rápido, más rojas</small></button>
+      <button type="button" className="tb-btn oro" data-b="c" disabled={enviando} onClick={() => jugar({ que: "desvio", i: 1 })}><Ficha b="c" /><Ico id="bolsa" /> Camino largo<small>con tienda</small></button>
     </div>;
     else if (et.pregunta === "corona") cuerpo = <div className="tb-dos">
       <button type="button" className="tb-btn oro" data-b="x" disabled={enviando} onClick={() => jugar({ que: "corona", si: true })}><Ficha b="x" /><IcoTb n="corona" /> Comprar ({PRECIO_CORONA})</button>
@@ -132,6 +133,6 @@ function ParaElReloj({ clave, alParar }: { clave: string; alParar: (ms: number) 
   useEffect(() => { setDesde(null); }, [clave]);
   useEffect(() => { if (desde === null) return; const k = setInterval(() => setAhora(performance.now()), 50); return () => clearInterval(k); }, [desde]);
   const visto = desde !== null ? (ahora - desde) / 1000 : 0;
-  if (desde === null) return <><p className="tb-nota">Detén el cronómetro lo más cerca de 5 segundos. Al segundo se esconde.</p><button type="button" className="tb-btn grande" onClick={() => { const n = performance.now(); setDesde(n); setAhora(n); }}>⏱️ Empezar</button></>;
+  if (desde === null) return <><p className="tb-nota">Detén el cronómetro lo más cerca de 5 segundos. Al segundo se esconde.</p><button type="button" className="tb-btn grande" onClick={() => { const n = performance.now(); setDesde(n); setAhora(n); }}><Ico id="crono" /> Empezar</button></>;
   return <><p className="tb-reloj dsp">{visto < 1 ? visto.toFixed(1) : "?.?"} s</p><button type="button" className="tb-btn grande oro" onClick={() => alParar(msReloj(performance.now() - desde))}>¡Alto!</button></>;
 }

@@ -2,6 +2,7 @@
 // Por equipos, parejas o bandos, cada grupo va de un lado con su nombre y sus puntos. Las fichas reaccionan con lo que
 // pasa en la ronda (solo con la vista pública): brillan cuando es su turno, piensan mientras faltan, saltan al contestar,
 // festejan si sumaron al revelar y se lamentan si no. La usan el celular (modo celulares) y la TV.
+import { Ico } from "../ds/Ico";
 import { useRef, type CSSProperties, type ReactNode } from "react";
 import { colorDe } from "../app/colorJugador";
 import type { FiguraV2 } from "../content/personaje";
@@ -37,18 +38,18 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
     const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "";
     const r = reac[id];
     const estado = estadoDe(v, id, reac);
-    const insignia = { festeja: "🎉", lamenta: "😅", turno: "⭐", listo: "✓", pensando: "💭", fuera: "✖", "": "" }[estado];
+    const insignia = ({ festeja: "confeti", lamenta: "triste", turno: "estrella", listo: "si", pensando: "pensar", fuera: "no", "": "" } as const)[estado];
     return (
       <li key={id} className={"ms-ficha" + (estado ? " " + estado : "") + (id === yo ? " yo" : "")} style={{ "--ms-t": `${t}px` } as CSSProperties} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
         <span className="ms-cuerpo" key={`${id}-${estado}-${v.ronda}`}>
           {modo === "celular" && id === yo && <button type="button" className="ms-toca" aria-label="Gestos de tu figura" onClick={e => rueda.current?.abrir(e.clientX, e.clientY)} />}
           <FichaJugador id={id} figura={miembros.find(m => m.id === id)?.figura} nombre={nombre} color={colorDe(id, ids)} tamano={t} soloCara />
-          {insignia && <span className="ms-insignia" aria-hidden="true">{insignia}</span>}
+          {insignia && <span className="ms-insignia" aria-hidden="true"><Ico id={insignia} color /></span>}
           <GestoFicha id={id} />
           {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
         </span>
         <span className="ms-nom">{nombre}</span>
-        <b className="ms-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small className="ms-cartas" title="Comodines">⚡{v.cartasEnMano[id]}</small>}</b>
+        <b className="ms-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small className="ms-cartas" title="Comodines"><Ico id="rayo" />{v.cartasEnMano[id]}</small>}</b>
       </li>
     );
   };

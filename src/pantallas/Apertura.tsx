@@ -209,7 +209,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     return (
       <span className={"t-carta t-carta-comodin" + (c.especial ? " t-especial" : "")}>
         <span className="t-carta-banda">{c.especial ? "Comodín especial" : "Comodín"}</span>
-        <span className="t-carta-arte"><ComodinIcono id={c.id} alterno={x?.icono ?? "🃏"} /></span>
+        <span className="t-carta-arte"><ComodinIcono id={c.id} alterno={x?.icono} /></span>
         <span className="t-carta-nombre">{x?.nombre ?? c.id}</span>
         <span className="t-carta-efecto">{x?.efecto}</span>
       </span>

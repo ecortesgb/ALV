@@ -1,6 +1,7 @@
 // La herramienta de Verdad o reto, dibujada con lo público de la ronda: dados, cartas de póker, reloj, ruleta o en orden.
 // Decide quién pregunta y quién responde; no cambia el juego (Maestro 6A.3). La usan el celular y la TV.
 // Dados 3D, naipes que se voltean y la botella son las mismas piezas del juego físico (fisico/herramientas.tsx).
+import { Ico, type IcoId } from "../../ds/Ico";
 import { useEffect, useState, type CSSProperties } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { nombreDe, type Publico } from "../general/texto";
@@ -12,7 +13,10 @@ interface Sel { herramienta: string; pregunta: string; responde: string; dados?:
 
 export const NOMBRE_HERRAMIENTA: Record<string, string> = { orden: "En orden", ruleta: "Ruleta", reloj: "Reloj", dados: "Dados", poker: "Cartas de póker" };
 
-const ACCION: Record<string, string> = { dados: "🎲 ¡Lanzar dados!", poker: "🃏 Voltear cartas", reloj: "🕐 ¡Girar el reloj!", ruleta: "🍾 ¡Girar la botella!" };
+const ACCION: Record<string, { ico: IcoId; texto: string }> = {
+  dados: { ico: "dado", texto: "¡Lanzar dados!" }, poker: { ico: "naipe", texto: "Voltear cartas" },
+  reloj: { ico: "reloj", texto: "¡Girar el reloj!" }, ruleta: { ico: "botella", texto: "¡Girar la botella!" },
+};
 /** Entre dado y dado (o carta y carta) para que caigan en cascada. Con 8 jugadores todo termina antes de 2 s. */
 const ESCALON_MS = 80;
 const RELOJ_MS = 1800;
@@ -42,9 +46,9 @@ export function Herramienta({ v, chica, interactiva }: { v: Publico; chica?: boo
         <div className="vr-tapados" aria-hidden="true">
           {s.herramienta === "dados" ? Array.from({ length: n }, (_, i) => <span key={i} className="vr-espera" style={{ "--i": i } as CSSProperties}><Dado3D valor={6} semilla={i} /></span>)
             : s.herramienta === "poker" ? Array.from({ length: n }, (_, i) => <span key={i} className="vr-espera" style={{ "--i": i } as CSSProperties}><Naipe3D carta={{ v: 14, p: 3 }} mini className="tapado" /></span>)
-            : <span className="vr-giro-ico">{s.herramienta === "reloj" ? "🕐" : "🍾"}</span>}
+            : <span className="vr-giro-ico"><Ico id={s.herramienta === "reloj" ? "reloj" : "botella"} color /></span>}
         </div>
-        {interactiva ? <button type="button" className="vr-usar-btn" onClick={usar}>{ACCION[s.herramienta]}</button> : <small className="vr-usar-nota" />}
+        {interactiva ? <button type="button" className="vr-usar-btn" onClick={usar}>{ACCION[s.herramienta] && <><Ico id={ACCION[s.herramienta]!.ico} /> {ACCION[s.herramienta]!.texto}</>}</button> : <small className="vr-usar-nota" />}
       </div>
     );
   }

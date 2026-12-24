@@ -1,0 +1,3 @@
+/* Íconos sólidos (Ico.tsx): miden lo que la letra y se sientan en su renglón. */
+.ico { width: 1.15em; height: 1.15em; flex: none; display: inline-block; vertical-align: -.2em; overflow: visible; }
+.D .on-regla-ico .ico { width: 1.45em; height: 1.45em; }

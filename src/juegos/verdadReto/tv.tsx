@@ -37,7 +37,7 @@ export function TvVerdadReto({ v, miembros }: { v: Publico; miembros: Miembro[] 
         <div className="vr-tv-medio">
           <div className="vr-arriba"><Herramienta v={v} /><RelojTurno v={v} size="5em" /></div>
           {conCarta ? (vr.fuente === "voz"
-            ? <CartaTurno modo="tv" clave={claveCarta(v, "voz")} tono="voz" sello={`${sello} · en voz alta`} texto={`🎤 ${nombreDe(v, vr.pregunta)} lo dice en voz alta`} />
+            ? <CartaTurno modo="tv" clave={claveCarta(v, "voz")} tono="voz" sello={`${sello} · en voz alta`} texto={`${nombreDe(v, vr.pregunta)} lo dice en voz alta`} />
             : <CartaTurno modo="tv" clave={claveCarta(v)} tono={esReto ? "reto" : "verdad"} sello={sello} texto={v.carta?.texto ?? ""} cartaId={v.carta?.id} />
           ) : vr.eleccion ? (
             <div className={"vr-tv-carta" + (esReto ? " reto" : " verdad")} key={`${v.ronda}-${vr.etapa}`}>

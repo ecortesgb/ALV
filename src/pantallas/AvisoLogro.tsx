@@ -7,6 +7,7 @@
 // TV (`tv` = id de la sala): no lee los logros de la cuenta; cada 12 s lee los de todos los miembros (logros_recientes_sala)
 // y los muestra con el nombre de quien lo ganó, arriba al centro y más grande. Tocarlo no navega.
 // Para probarlo sin nube: dispatchEvent(new CustomEvent("alv-logro", { detail: [{ clave: "detective", nombre: "Detective", rareza: "comun" }] }))
+import { Ico } from "../ds/Ico";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ir } from "../app/rutas";
@@ -129,7 +130,7 @@ export function AvisoLogro({ tv }: { tv?: string } = {}) {
         aria-label={`${etiqueta}: ${a.nombre}${a.quien ? `, ${a.quien}` : ""}${esTv ? "" : ". Toca para ver tus logros."}`}>
         <span className="al-circulo">
           <span className="al-anillo" aria-hidden="true" />
-          {a.clave ? <Insignia l={{ clave: a.clave, rareza, ganado: "si" }} /> : <span className="al-mas" aria-hidden="true">★</span>}
+          {a.clave ? <Insignia l={{ clave: a.clave, rareza, ganado: "si" }} /> : <span className="al-mas" aria-hidden="true"><Ico id="estrella" /></span>}
         </span>
         <span className="al-texto">
           <small>{a.quien ? `${a.quien} · ` : ""}{etiqueta}</small>

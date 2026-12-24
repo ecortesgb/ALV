@@ -1,5 +1,6 @@
 // Tienda y recompensas ALV (Maestro v1.48, enfoque A; dirección visual: mockups de Elías del 18 nov).
 // Estilo de videojuego (tanda 4, 23 dic 2026): el sobre va parado en la columna de ladrillos de la pared del menú.
+import { Ico, type IcoId } from "../ds/Ico";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icono } from "../ds";
 import { sonar } from "../app/sonido";
@@ -244,9 +245,11 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
   );
 }
 /** Paquete de momentos (no tiene miniatura). */
-export const Momento = () => <span className="t-mom"><span className="t-mini-ico">💥</span><small>Momentos</small></span>;
-export const ComodinIcono = ({ id, alterno }: { id: string; alterno: string }) =>
-  <span className={"t-mini-ico t-ico-" + id} aria-hidden="true">{id === "turno" ? <Icono id="skip" /> : id === "cambio" ? "↻" : alterno}</span>;
+export const Momento = () => <span className="t-mom"><span className="t-mini-ico"><Ico id="estallido" color /></span><small>Momentos</small></span>;
+/** Símbolos sueltos de los comodines (los que tienen dibujo propio); los demás usan el suyo de texto. */
+const DE_COMODIN: Record<string, IcoId> = { turno: "saltar", cambio: "cambio", escudo: "escudo", candado: "candado", suerte: "brillo", "mano-amiga": "mano", mesero: "vaso", prorroga: "espera", contrarreloj: "crono", "duelo-dados": "dado" };
+export const ComodinIcono = ({ id, alterno }: { id: string; alterno?: string }) =>
+  <span className={"t-mini-ico t-ico-" + id} aria-hidden="true">{DE_COMODIN[id] ? <Ico id={DE_COMODIN[id]!} /> : alterno ?? <Ico id="naipe" />}</span>;
 const formatoTasa = new Intl.NumberFormat("es-MX", { style: "percent", maximumFractionDigits: 2 });
 const porcentaje = (p: number) => p > 0 && p < 0.0001 ? "< 0.01 %" : formatoTasa.format(Math.min(1, Math.max(0, p)));
 

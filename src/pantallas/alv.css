@@ -433,7 +433,7 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 /* «Respiración»: crece un poco y el brillo amarillo sube y baja. */
 .D .mn-b.a-inicio-boton { min-height: 76px; padding: 0 40px 0 22px; animation: aEntraBoton .5s cubic-bezier(.2,1.5,.4,1) backwards, aRespira 2.2s ease-in-out .5s infinite; }
 .D .mn-b.a-inicio-boton::before { box-shadow: 0 6px 0 #a87400, 0 16px 26px rgba(5,6,13,.6); }
-.D .mn-b.a-inicio-boton > b { font-size: clamp(27px, 7.4vw, 42px); } .D .mn-b.a-inicio-boton > .mn-f { font-size: 50px; }
+.D .mn-b.a-inicio-boton > b { font-size: clamp(18px, 7.4vw, 42px); } .D .mn-b.a-inicio-boton > .mn-f { font-size: 50px; }
 @keyframes aRespira { 50% { scale: 1.045; } }
 .D .a-inicio-legal { margin-top: 6px; font: 600 12px/1 "Barlow", sans-serif; color: rgba(255,255,255,.65); letter-spacing: .04em; }
 @keyframes aEntraBoton { from { opacity: 0; transform: skewX(-9deg) scale(.6); } }

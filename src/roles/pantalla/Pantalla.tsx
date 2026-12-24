@@ -1,5 +1,6 @@
 // La Pantalla (#/tv/código): la laptop o TV que todos ven. No juega: corre el motor y dibuja lo público.
 // Sin QR (Elías, 18 nov): quien abre ALV entra al lobby único con «¡Jugar!». Tiene controles de respaldo para quien tiene el control.
+import { Ico } from "../../ds/Ico";
 import { TemporadaNavidad } from "../../pantallas/navidad/Navidad";
 import { useCuentaAtras } from "../../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../../juegos/general/espera";
@@ -159,7 +160,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
           {/* Fichas con la cabina de cada jugador (pantallas/lobby/Ficha.tsx) y sus puntos. */}
           {marcador(v).map(j => <li key={j.id} className="tv-ficha" style={varsColor(colorDe(j.id, v.jugadores.map(x => x.id)))}>
             <FichaJugador id={j.id} figura={s.miembros.find(m => m.id === j.id)?.figura} nombre={j.nombre} color={colorDe(j.id, v.jugadores.map(x => x.id))} tamano={v.jugadores.length > 5 ? 54 : 64}>
-              <span className="fj-datos"><span>🏆 <b>{j.puntos}</b></span>{(v.cartasEnMano[j.id] ?? 0) > 0 && <span>⚡ <b>{v.cartasEnMano[j.id]}</b></span>}</span>
+              <span className="fj-datos"><span><Ico id="trofeo" color /> <b>{j.puntos}</b></span>{(v.cartasEnMano[j.id] ?? 0) > 0 && <span><Ico id="rayo" color /> <b>{v.cartasEnMano[j.id]}</b></span>}</span>
             </FichaJugador>
           </li>)}
         </ul>

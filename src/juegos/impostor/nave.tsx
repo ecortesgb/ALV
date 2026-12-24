@@ -1,6 +1,7 @@
 // El impostor en la nave (Elías, 24 nov): piezas que comparten la TV y el celular.
 // Tablero de votos (tarjetas con la figura de cada quien y un bloque del color de quien votó), la expulsión (la figura
 // sale volando al espacio) y el final con ganadores y castigos. Solo usan la vista pública.
+import { Ico } from "../../ds/Ico";
 import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -199,7 +200,7 @@ export function FinNave({ v, miembros, modo, yo, sinCastigos }: { v: Publico; mi
   const tam = modo === "tv" ? (ganan.length > 5 ? "6em" : "7.5em") : "3.6em";
   return (
     <section className={`nv-fin ${modo} ` + (r.fin === "bufon" ? "bufon" : r.fin === "impostores" ? "rojo" : "salva")} aria-label="Final de la partida">
-      {r.fin === "bufon" ? <span className="nv-fin-arte bufon" aria-hidden="true"><i>🃏</i></span>
+      {r.fin === "bufon" ? <span className="nv-fin-arte bufon" aria-hidden="true"><i><Ico id="naipe" color /></i></span>
         : <span className="nv-fin-arte" style={{ "--arte": arteNave(r.fin === "impostores" ? "nave-ganan-impostores" : "nave-ganan-civiles") } as CSSProperties} aria-hidden="true" />}
       <span className="nv-fin-t dsp ol">{d.titular}</span>
       <ul className="nv-fin-ganan" aria-label="Ganadores">

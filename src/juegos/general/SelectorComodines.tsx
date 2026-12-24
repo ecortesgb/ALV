@@ -1,6 +1,7 @@
 // Comodines en la partida (Elías, 27 nov, Maestro v1.72): un botón abre tu colección con los comodines que sirven en
 // este juego y en este momento. Si tienes copias, «Usar»; si ya gastaste todas pero la descubriste, «Comprar y usar» al
 // precio de reposición; si nunca te salió en un sobre, no se puede. El servidor descuenta o cobra y la jugada llega a la TV.
+import { ConIco, Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { comodinPorId } from "../../content/tienda";
@@ -15,7 +16,7 @@ const arte = (n: string) => `${import.meta.env.BASE_URL}arte/tienda/${n}`;
 /** Lista vieja (mano de la partida): solo la usan partidas guardadas antes de la v1.72. */
 export function SelectorComodinesMano({ cantidad, children }: { cantidad: number; children: ReactNode }) {
   return <details className="a-selector-comodines">
-    <summary>⚡ Comodines ({cantidad})</summary>
+    <summary><Ico id="rayo" /> Comodines ({cantidad})</summary>
     <div className="a-mano" aria-label="Tus comodines">{children}</div>
   </details>;
 }
@@ -93,7 +94,7 @@ export function SelectorComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; 
             return (
               <li key={id} className="cm-carta">
                 <span className="cm-carta-img">
-                  {c?.arte ? <img decoding="async" src={arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true">{c?.icono}</span>}
+                  {c?.arte ? <img decoding="async" src={arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
                   <button type="button" className="cm-info" aria-expanded={info} aria-label={`Qué hace ${c?.nombre ?? id}`}
                     onClick={() => setExplicando(info ? null : id)}>?</button>
                   <span className="cm-copias">{quedan > 0 ? `×${quedan}` : "0"}</span>
@@ -128,7 +129,7 @@ function PanelFlotante({ abierto, setAbierto, cuantos, children }: { abierto: bo
   return <div ref={caja} className={"cm-flotante" + (abierto ? " abierto" : "")}>
     {abierto && <div className="cm-panel">{children}</div>}
     <button type="button" className="cm-flotante-btn" data-b="r1" aria-expanded={abierto} aria-label={abierto ? "Cerrar comodines" : `Comodines (${cuantos})`} onClick={() => setAbierto(!abierto)}>
-      <b>{abierto ? "✕" : "⚡"}</b><small>{abierto ? "Ocultar" : "Comodines"}</small>
+      <b><Ico id={abierto ? "no" : "rayo"} /></b><small>{abierto ? "Ocultar" : "Comodines"}</small>
     </button>
   </div>;
 }
@@ -137,7 +138,7 @@ function PanelFlotante({ abierto, setAbierto, cuantos, children }: { abierto: bo
 export function EfectosComodines({ v, yo, alElegir }: { v: Publico; yo: string; alElegir: (i: 0 | 1) => void }) {
   const ef = v.efectos;
   const duran = avisosDuraderos(v, yo);
-  if (!ef || v.fase !== "contestando") return duran.length ? <ul className="cm-efectos" aria-label="Comodines en juego">{duran.map(c => <li key={c}>{c}</li>)}</ul> : null;
+  if (!ef || v.fase !== "contestando") return duran.length ? <ul className="cm-efectos" aria-label="Comodines en juego">{duran.map(c => <li key={c}><ConIco>{c}</ConIco></li>)}</ul> : null;
   const objetivo = v.verdadReto ? v.verdadReto.responde : v.turnoDe;
   const chips: string[] = [...duran];
   if (ef.suerte) chips.push("✦ " + TEXTO_SUERTE[ef.suerte] + (ef.suerte === "pasa" && ef.pasoA ? ` Ahora le toca a ${nombreDe(v, ef.pasoA)}.` : ""));
@@ -150,7 +151,7 @@ export function EfectosComodines({ v, yo, alElegir }: { v: Publico; yo: string; 
   if (ef.duelo) chips.push(`⚄ Duelo: ${nombreDe(v, ef.duelo.reta)} sacó ${ef.duelo.dados[0]} y ${nombreDe(v, ef.duelo.rival)} sacó ${ef.duelo.dados[1]}. Lo cumple ${nombreDe(v, ef.duelo.pierde)}.`);
   return (
     <>
-      {chips.length > 0 && <ul className="cm-efectos" aria-label="Comodines de esta ronda">{chips.map(c => <li key={c}>{c}</li>)}</ul>}
+      {chips.length > 0 && <ul className="cm-efectos" aria-label="Comodines de esta ronda">{chips.map(c => <li key={c}><ConIco>{c}</ConIco></li>)}</ul>}
       {ef.caminos && (objetivo === yo ? (
         <section className="cm-caminos" aria-label="Dos caminos: elige una carta">
           <span className="a-kick">Dos caminos · elige una</span>

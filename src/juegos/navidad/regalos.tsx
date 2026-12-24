@@ -1,5 +1,6 @@
 // Robo de regalos en la TV y en el celular (Navidad en familia, 22 dic 2026). Lo lleva el anfitrión desde su celular:
 // escribe qué regalo abrió quien está activo, o toca el regalo que roba. Los demás celulares solo miran.
+import { Ico } from "../../ds/Ico";
 import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useState, type FormEvent } from "react";
 import { colorDe } from "../../app/colorJugador";
@@ -11,7 +12,8 @@ import type { Controlar } from "./navidad";
 import "./navidad.css";
 
 const figura = (miembros: Miembro[], id: string) => miembros.find(m => m.id === id)?.figura;
-const candados = (robos: number) => (robos >= MAX_ROBOS ? "❄️ Congelado" : "🔒".repeat(robos));
+/** Un candado por robo; al llegar al máximo, congelado. */
+const Robos = ({ n }: { n: number }) => (n >= MAX_ROBOS ? <><Ico id="copo" /> Congelado</> : <span aria-label={`${n} ${n === 1 ? "robo" : "robos"}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} id="candado" />)}</span>);
 
 /** Qué está pasando, en una línea. */
 export function lineaRegalos(v: Publico, t: EstadoRegalos): string {
@@ -33,8 +35,8 @@ function Mesa({ v, t, miembros, compacta }: { v: Publico; t: EstadoRegalos; miem
           <li key={id} className={"nv-lugar" + (id === t.activo ? " activo" : "") + (r && r.robos >= MAX_ROBOS ? " congelado" : "")}>
             <Burbuja p={{ id, nombre: nombreDe(v, id), figura: figura(miembros, id), color: colorDe(id, ids) }} tamano={compacta ? "2em" : "3.4em"} />
             <span className="nv-quien dsp">{nombreDe(v, id)}</span>
-            {r ? <span className="nv-regalo"><b>{r.desc}</b>{r.robos > 0 && <small>{candados(r.robos)}</small>}</span>
-              : <span className="nv-regalo nv-sin">🎁 Sin abrir</span>}
+            {r ? <span className="nv-regalo"><b>{r.desc}</b>{r.robos > 0 && <small><Robos n={r.robos} /></small>}</span>
+              : <span className="nv-regalo nv-sin"><Ico id="regalo" /> Sin abrir</span>}
           </li>
         );
       })}
@@ -46,7 +48,7 @@ export function TvRegalos({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
   const t = v.navidad as EstadoRegalos;
   return (
     <section className="nv-juego nv-tv" aria-label="Robo de regalos">
-      <h2 className="nv-titulo dsp">🎁 Robo de regalos</h2>
+      <h2 className="nv-titulo dsp"><Ico id="regalo" color /> Robo de regalos</h2>
       <p className="nv-linea dsp" role="status">{lineaRegalos(v, t)}</p>
       <Mesa v={v} t={t} miembros={miembros} />
     </section>
@@ -83,7 +85,7 @@ export function CelularRegalos({ v, miembros, controlar }: { v: Publico; miembro
           <span className="nv-et">{t.etapa === "cambio-final" ? "Cambiar por…" : "…o robar:"}</span>
           <div className="nv-botones">{robables.map(r => (
             <button key={r.id} type="button" className="nv-btn" onClick={() => controlar("navidad-robar", { regalo: r.id })}>
-              <b>{r.desc}</b><small>de {nombreDe(v, r.de)}{r.robos > 0 ? ` · ${candados(r.robos)}` : ""}</small>
+              <b>{r.desc}</b><small>de {nombreDe(v, r.de)}{r.robos > 0 && <> · <Robos n={r.robos} /></>}</small>
             </button>
           ))}</div>
         </div>

@@ -3,6 +3,7 @@
 // (se cambia con las flechas de los lados o deslizando) y abajo una rueda de categorías que se desliza: la del centro
 // resalta y es la elegida. A la derecha, las reglas con interruptores. En celular se apila en ese mismo orden.
 // Todo cabe en una pantalla, sin bajar.
+import { Ico, type IcoId } from "../../ds/Ico";
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { srcArte } from "../../pantallas/TarjetasConfig";
 import { ArteCategoria, categoriasNave } from "./papelNave";
@@ -40,17 +41,17 @@ export function OpcionesNave(p: OpcionesNaveProps) {
 
       <section className="on-bloque on-reglas-b" aria-labelledby="on-reglas">
         <header className="on-cab"><span id="on-reglas" className="on-bt dsp">Reglas</span></header>
-        <Interruptor icono="🤫" titulo="Votos secretos" valor={p.votos === "secretos"} alCambiar={x => p.alVotos(x ? "secretos" : "visibles")}
+        <Interruptor icono="voto" titulo="Votos secretos" valor={p.votos === "secretos"} alCambiar={x => p.alVotos(x ? "secretos" : "visibles")}
           detalle={p.votos === "secretos" ? "Votos en gris, sin decir de quién" : "Cada voto lleva el color de quien votó"} />
-        <Interruptor icono="📣" titulo="Decir si era impostor" valor={p.revelar} alCambiar={p.alRevelar}
+        <Interruptor icono="megafono" titulo="Decir si era impostor" valor={p.revelar} alCambiar={p.alRevelar}
           detalle={p.revelar ? "Al expulsar a alguien se sabe qué era" : "Nadie sabe qué era hasta el final"} />
-        <Interruptor icono="💡" titulo="Pista para el impostor" valor={p.pista} alCambiar={p.alPista}
+        <Interruptor icono="foco" titulo="Pista para el impostor" valor={p.pista} alCambiar={p.alPista}
           detalle={p.pista ? "Ve una palabra que ayuda poquito" : "Solo ve la categoría"} />
-        <Interruptor icono="🎯" titulo="Última oportunidad" valor={p.adivina} alCambiar={p.alAdivina}
+        <Interruptor icono="diana" titulo="Última oportunidad" valor={p.adivina} alCambiar={p.alAdivina}
           detalle={p.adivina ? "El atrapado gana si adivina la palabra" : "Atraparlo lo termina"} />
-        <Interruptor icono="🃏" titulo="El Bufón" valor={p.bufon && p.jugadores >= MIN_BUFON} alCambiar={p.alBufon} apagado={p.jugadores < MIN_BUFON}
+        <Interruptor icono="naipe" titulo="El Bufón" valor={p.bufon && p.jugadores >= MIN_BUFON} alCambiar={p.alBufon} apagado={p.jugadores < MIN_BUFON}
           detalle={p.jugadores < MIN_BUFON ? `Desde ${MIN_BUFON} jugadores` : p.bufon ? "Alguien gana si lo votan" : "Sin Bufón"} />
-        <Interruptor icono={p.drunk ? "🍹" : "😬"} titulo="Castigo al que pierde" valor={p.castigo} alCambiar={p.alCastigo}
+        <Interruptor icono={p.drunk ? "vaso" : "calavera"} titulo="Castigo al que pierde" valor={p.castigo} alCambiar={p.alCastigo}
           detalle={p.castigo ? (p.drunk ? "Un trago de lo que tengas (el agua cuenta)" : "Un castigo leve del mazo") : "Solo puntos"} />
       </section>
     </div>
@@ -86,14 +87,14 @@ function CarruselImpostores({ jugadores, max, k, alCambiar }: { jugadores: numbe
               <button key={x} type="button" role="radio" aria-checked={k === x} disabled={x > max} className={k === x ? "on" : ""}
                 title={x > max ? `Desde ${minimoPara(x)} jugadores` : undefined}
                 aria-label={x > max ? `${x} impostores: desde ${minimoPara(x)} jugadores` : `${x} ${x === 1 ? "impostor" : "impostores"}`} onClick={() => ir(x)}>
-                {x > max ? "🔒" : x}
+                {x > max ? <Ico id="candado" /> : x}
               </button>
             ))}
           </span>
           <span className="on-civiles">+ {civiles} {civiles === 1 ? "civil" : "civiles"}</span>
         </div>
       </div>
-      {bloqueado && <small className="on-nota">🔒 {bloqueado} impostores: desde {minimoPara(bloqueado)} jugadores</small>}
+      {bloqueado && <small className="on-nota"><Ico id="candado" /> {bloqueado} impostores: desde {minimoPara(bloqueado)} jugadores</small>}
     </section>
   );
 }
@@ -157,10 +158,10 @@ function RuedaCategorias({ adulto, tema, alTema }: { adulto: boolean; tema: stri
 }
 
 /** Una regla: icono, título, qué significa lo elegido y un interruptor. */
-function Interruptor({ icono, titulo, valor, alCambiar, detalle, apagado }: { icono: string; titulo: string; valor: boolean; alCambiar: (v: boolean) => void; detalle: string; apagado?: boolean }) {
+function Interruptor({ icono, titulo, valor, alCambiar, detalle, apagado }: { icono: IcoId; titulo: string; valor: boolean; alCambiar: (v: boolean) => void; detalle: string; apagado?: boolean }) {
   return (
     <button type="button" role="switch" aria-checked={valor} className={"on-regla" + (valor ? " si" : "")} disabled={apagado} onClick={() => alCambiar(!valor)}>
-      <span className="on-regla-ico" aria-hidden="true">{icono}</span>
+      <span className="on-regla-ico" aria-hidden="true"><Ico id={icono} color /></span>
       <span className="on-regla-txt"><b className="dsp">{titulo}</b><small>{detalle}</small></span>
       <span className="on-sw" aria-hidden="true"><i /></span>
     </button>

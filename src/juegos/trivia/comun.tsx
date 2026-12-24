@@ -1,4 +1,5 @@
 // Trivia ALV: lo que comparten el celular y la TV. La respuesta correcta solo llega en `revelado`.
+import { Ico } from "../../ds/Ico";
 import { TEMAS_TRIVIA } from "../../content/catalogo";
 import { nombreDe, type Publico } from "../general/texto";
 import { Ficha, type Simbolo } from "../../pantallas/azotea/Mando";
@@ -21,7 +22,7 @@ export function Aciertos({ v, r }: { v: Publico; r: ReveladoTrivia }) {
   if (!r.aciertos.length) return <p className="tr-aciertos">Nadie acertó esta vez.</p>;
   return (
     <ul className="tr-aciertos">{r.aciertos.map(j => (
-      <li key={j}><b>{nombreDe(v, j)}</b><i>{j === r.primero ? "+3 ⚡" : "+2"}</i></li>
+      <li key={j}><b>{nombreDe(v, j)}</b><i>{j === r.primero ? <>+3 <Ico id="rayo" /></> : "+2"}</i></li>
     ))}</ul>
   );
 }

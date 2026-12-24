@@ -2,6 +2,7 @@
 // Quien responde elige Verdad o Reto (Verdad solo una vez). Quien pregunta decide si la app da la carta o la dice en
 // voz alta, y luego califica: cumplió o tomó. Con un comodín, quien responde pasa sin tomar.
 // La carta del turno es la protagonista (CartaTurno): grande, con el color de Verdad o Reto y su nivel.
+import { Ico } from "../../ds/Ico";
 import { useState } from "react";
 import { CARTAS_PODER } from "../../content/catalogo";
 import { VR_PUNTOS } from "../../engine/partida";
@@ -54,7 +55,7 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
     <SelectorComodinesMano key={v.ronda} cantidad={comodines.length}>
       {comodines.map((c, i) => {
         const d = CARTAS_PODER.find(x => x.id === c);
-        return <button key={c + i} type="button" className="vr-comodin" title={d?.efecto} disabled={bloqueado} onClick={() => void enviar("carta", { carta: c })}>{c === "cambio" ? "🔄" : "🛡️"} {d?.nombre ?? c}</button>;
+        return <button key={c + i} type="button" className="vr-comodin" title={d?.efecto} disabled={bloqueado} onClick={() => void enviar("carta", { carta: c })}><Ico id={c === "cambio" ? "cambio" : "escudo"} /> {d?.nombre ?? c}</button>;
       })}
     </SelectorComodinesMano>
   );
@@ -96,7 +97,7 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
     // La carta grande con el color de su tipo. Si la dice quien pregunta, la carta lo anuncia.
     const carta = vr.fuente === "app"
       ? <CartaTurno modo="celular" clave={claveCarta(v)} tono={esReto ? "reto" : "verdad"} sello={esReto ? "Reto" : "Verdad"} texto={v.carta?.texto ?? "Sin carta para este nivel"} cartaId={v.carta?.id} />
-      : <CartaTurno modo="celular" clave={claveCarta(v, "voz")} tono="voz" sello={esReto ? "Reto · en voz alta" : "Verdad · en voz alta"} texto={`🎤 ${nombreDe(v, vr.pregunta)} lo dice en voz alta`} />;
+      : <CartaTurno modo="celular" clave={claveCarta(v, "voz")} tono="voz" sello={esReto ? "Reto · en voz alta" : "Verdad · en voz alta"} texto={`${nombreDe(v, vr.pregunta)} lo dice en voz alta`} />;
     cuerpo = (
       <section className="vr-calificar" aria-label="Calificar">
         <span className="a-kick">{soyResponde ? (esReto ? "¡Tu reto!" : "¡Tu verdad!") : `Para ${nombreDe(v, vr.responde)}`}</span>

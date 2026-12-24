@@ -2,6 +2,7 @@
 // (a) Torneo de la noche: las copas de la sala en la que estás, en vivo (engine/copas.ts con el historial de la sala).
 // (b) Torneos que abre el administrador: tabla por Puntos ALV, tiempo restante y «a N PA de subir».
 // Sin rondas ni llaves (etapa 3 si se piden).
+import { Ico } from "../../ds/Ico";
 import { useEffect, useMemo, useState } from "react";
 import { calcularCopas, esResultado } from "../../engine/copas";
 import { enlace, type SalaV } from "../../servicios/enlace";
@@ -177,7 +178,7 @@ function VotosNoche({ evento, yo, gente }: { evento: string; yo: string; gente: 
           return (
             <div key={v.id} className={"rk-voto" + (abierta === v.id ? " abierta" : "")}>
               <button type="button" className="rk-voto-cab" onClick={() => setAbierta(a => (a === v.id ? null : v.id))} aria-expanded={abierta === v.id}>
-                <span aria-hidden="true">{v.emoji}</span><b>{v.titulo}</b>
+                <Ico id={v.ico} color /><b>{v.titulo}</b>
                 <small>{mio ? `Votaste por ${gente.find(g => g.id === mio)?.nombre ?? "alguien"}` : "Sin votar"}{lider?.nombre ? ` · Va ganando ${lider.nombre}` : ""}</small>
               </button>
               {abierta === v.id && <div className="rk-voto-opciones">{otros.map(g => (

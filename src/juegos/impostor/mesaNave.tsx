@@ -1,6 +1,7 @@
 // El impostor en la nave, celular (Elías, 24 nov): la mesa 3D con las minifiguras sentadas discutiendo y la palabra de
 // cada quien sobre su cabeza; la pizarra para votar, que se abre solo cuando toca votar; y las palabras de las vueltas
 // anteriores para comparar y no repetir. Solo leen la vista pública.
+import { Ico } from "../../ds/Ico";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena, type Momento } from "../../app/figura3d";
@@ -96,7 +97,7 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
           <li className={"nm-fila nadie" + (sel === SALTAR_VOTO ? " sel" : "") + (puedo ? " elegible" : "")}
             {...(puedo ? { role: "radio", tabIndex: 0, "aria-checked": sel === SALTAR_VOTO, onClick: () => alElegir(SALTAR_VOTO),
               onKeyDown: (e: React.KeyboardEvent) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); alElegir(SALTAR_VOTO); } } } : {})}>
-            <span className="nm-nadie-ico" aria-hidden="true">⏭</span>
+            <span className="nm-nadie-ico" aria-hidden="true"><Ico id="saltar" /></span>
             <span className="nm-txt"><span className="nm-nom">Nadie, todavía</span></span>
             {nadieVotos > 0 && <span className="nm-votos"><b>{nadieVotos}</b></span>}
           </li>

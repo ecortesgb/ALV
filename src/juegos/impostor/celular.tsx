@@ -1,6 +1,7 @@
 // El impostor con eliminación en el celular (Maestro v1.44).
 // Arriba: tu figura en su pedestal de color, junto al lector de huella para ver tu palabra.
 // En tu turno: un pizarrón para escribir tu palabra (la dices en voz alta). Al final de la vuelta: votar.
+import { Ico } from "../../ds/Ico";
 import { BotonMando } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState } from "react";
 import { MAX_PISTA, SALTAR_VOTO } from "../../engine/partida";
@@ -153,7 +154,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
         <div className="nv-cel-cab">
           <span className="nv-cel-k">{votando ? (candidatos ? "¡Desempate!" : "¡A votar!") : `Vuelta ${v.ronda}`} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</span>
           <RelojTurno v={v} size="2.4em" />
-          {hayVueltas && <button type="button" className="nm-ver-vueltas" onClick={() => setVerVueltas(true)}>📜 Vueltas</button>}
+          {hayVueltas && <button type="button" className="nm-ver-vueltas" onClick={() => setVerVueltas(true)}><Ico id="lista" /> Vueltas</button>}
         </div>
         {!votando && <HuellaPalabra imp={soyImpostor} bufon={soyBufon} palabra={m.palabra} tema={m.tema ?? v.carta?.texto ?? ""} pista={m.pista} comp={(m.companeros ?? []).map(c => nombreDe(v, c))} />}
         {votando ? <PizarraVotos v={v} miembros={miembros} yo={yo} sel={sel} alElegir={setSel} puedo={enVoto} miVoto={voto}

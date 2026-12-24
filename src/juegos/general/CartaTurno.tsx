@@ -2,6 +2,7 @@
 // con el color de su tipo, su nivel (Temperatura o Voltaje) y si es de trago. Se reparte desde el mazo y se voltea
 // solo cuando sale una carta nueva: al volver a montarse (reconexión, pasar el teléfono) aparece quieta.
 // Solo usa la vista pública y las etiquetas del contenido (que ya es público); el texto va como texto, nunca como HTML.
+import { Ico } from "../../ds/Ico";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../../content";
 import { EJE_DE_MAZO, NIVELES_EJE } from "../../content/catalogo";
@@ -119,8 +120,8 @@ export function CartaTurno({ modo, clave, tono, sello, texto, detalle, cartaId, 
             {children}
             {(pie || et?.trago || et?.contacto) && (
               <footer className="cr-pie">
-                {et?.trago && <span className="cr-chip trago">🥤 Trago: cada quien elige qué tomar</span>}
-                {et?.contacto && <span className="cr-chip contacto">🤝 Contacto: solo con consentimiento</span>}
+                {et?.trago && <span className="cr-chip trago"><Ico id="vaso" /> Trago: cada quien elige qué tomar</span>}
+                {et?.contacto && <span className="cr-chip contacto"><Ico id="corazon" /> Contacto: solo con consentimiento</span>}
                 {pie && <span className="cr-pie-txt">{pie}</span>}
               </footer>
             )}

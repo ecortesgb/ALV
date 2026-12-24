@@ -1,6 +1,7 @@
 // Ranking (migración 040; Maestro v1.54, 14.3). Lee ranking_jugadores y ranking_grupos del servidor.
 // Sin nube (modo demostración) devuelve un ranking de mentira, siempre igual, con la cuenta abierta dentro.
 // Los Puntos ALV los calcula el servidor: aquí solo se leen.
+import type { IcoId } from "../ds/Ico";
 import { useSyncExternalStore } from "react";
 import { cliente, hayNube } from "./cliente";
 import { sesionAhora } from "../app/sesion";
@@ -128,9 +129,9 @@ export async function leerRankingGlobal(): Promise<boolean> {
 
 // ===== Reconocimientos por votación (043, D6) =====
 export type CategoriaVoto = "divertido" | "bromista" | "alma" | "impredecible";
-export const VOTOS: { id: CategoriaVoto; titulo: string; emoji: string }[] = [
-  { id: "divertido", titulo: "Más divertido", emoji: "😂" }, { id: "bromista", titulo: "El bromista", emoji: "🃏" },
-  { id: "alma", titulo: "Alma de la fiesta", emoji: "🎉" }, { id: "impredecible", titulo: "El impredecible de la noche", emoji: "🎲" },
+export const VOTOS: { id: CategoriaVoto; titulo: string; ico: IcoId }[] = [
+  { id: "divertido", titulo: "Más divertido", ico: "risa" }, { id: "bromista", titulo: "El bromista", ico: "naipe" },
+  { id: "alma", titulo: "Alma de la fiesta", ico: "confeti" }, { id: "impredecible", titulo: "El impredecible de la noche", ico: "dado" },
 ];
 export interface FilaVoto { posicion: number; id: string; nombre: string; nivel: number; figura: FiguraV2 | null; votos: number }
 export async function rankingReconocimientos(filtro: FiltroRanking, categoria: CategoriaVoto | null, temporada: boolean): Promise<FilaVoto[] | null> {
@@ -199,15 +200,15 @@ export async function salonDeLaFama(): Promise<FilaSalon[] | null> {
 }
 
 export interface Record_ { clave: string; id: string; nombre: string; figura: FiguraV2 | null; valor: number; mio: number }
-export const RECORDS: { clave: string; titulo: string; emoji: string; texto: string; unidad: string }[] = [
-  { clave: "rey-del-caos", titulo: "Rey del caos", emoji: "🌪️", texto: "Más partidas jugadas", unidad: "partidas" },
-  { clave: "incansable", titulo: "El incansable", emoji: "💪", texto: "Más retos cumplidos", unidad: "retos" },
-  { clave: "sobreviviente", titulo: "El sobreviviente", emoji: "🛡️", texto: "Más rondas jugadas", unidad: "rondas" },
-  { clave: "desafortunado", titulo: "El más desafortunado", emoji: "🌧️", texto: "Más derrotas seguidas", unidad: "seguidas" },
-  { clave: "traicionero", titulo: "El traicionero", emoji: "🗡️", texto: "Más veces impostor", unidad: "veces" },
-  { clave: "bromista", titulo: "El bromista", emoji: "🃏", texto: "Más votos de bromista", unidad: "votos" },
-  { clave: "noctambulo", titulo: "El noctámbulo", emoji: "🦉", texto: "Más partidas de 11 pm a 5 am", unidad: "partidas" },
-  { clave: "fiestero", titulo: "El fiestero", emoji: "🍻", texto: "Más veces que tomó en vez de cumplir (solo con Drunk; no da puntos ni XP)", unidad: "veces" },
+export const RECORDS: { clave: string; titulo: string; ico: IcoId; texto: string; unidad: string }[] = [
+  { clave: "rey-del-caos", titulo: "Rey del caos", ico: "tornado", texto: "Más partidas jugadas", unidad: "partidas" },
+  { clave: "incansable", titulo: "El incansable", ico: "fuerza", texto: "Más retos cumplidos", unidad: "retos" },
+  { clave: "sobreviviente", titulo: "El sobreviviente", ico: "escudo", texto: "Más rondas jugadas", unidad: "rondas" },
+  { clave: "desafortunado", titulo: "El más desafortunado", ico: "lluvia", texto: "Más derrotas seguidas", unidad: "seguidas" },
+  { clave: "traicionero", titulo: "El traicionero", ico: "daga", texto: "Más veces impostor", unidad: "veces" },
+  { clave: "bromista", titulo: "El bromista", ico: "naipe", texto: "Más votos de bromista", unidad: "votos" },
+  { clave: "noctambulo", titulo: "El noctámbulo", ico: "luna", texto: "Más partidas de 11 pm a 5 am", unidad: "partidas" },
+  { clave: "fiestero", titulo: "El fiestero", ico: "vaso", texto: "Más veces que tomó en vez de cumplir (solo con Drunk; no da puntos ni XP)", unidad: "veces" },
 ];
 export async function records(filtro: FiltroRanking): Promise<Record_[] | null> {
   if (!hayNube) return RECORDS.map((r, i) => ({ clave: r.clave, id: `demo-${i}`, nombre: DEMO[i % DEMO.length]!, figura: null, valor: 30 - i * 3, mio: i % 3 }));

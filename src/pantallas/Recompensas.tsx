@@ -3,6 +3,7 @@
 // terminar la partida), muestra: tu figura, «+N XP», la barra del nivel que se llena (y vuelve a empezar al subir de
 // nivel), el próximo premio con candado y, si subiste, una tarjeta por cada premio de nivel desbloqueado.
 // Para probarla sin nube: window.dispatchEvent(new CustomEvent("alv-recompensa", { detail: { antes: 80, despues: 260 } })).
+import { Ico } from "../ds/Ico";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Escena3D, enEscena, figuraActiva, useCapsulas } from "../app/figura3d";
@@ -120,9 +121,9 @@ function PantallaRecompensas({ antes, despues, alCerrar }: Evento & { alCerrar: 
             </div>
             {(
               <div className="rw-prox" title={`Premio en nivel ${prox.nivel}`}>
-                <span aria-hidden="true">🎁</span>
+                <span aria-hidden="true"><Ico id="regalo" color /></span>
                 <span><small>Próximo premio · nivel {prox.nivel}</small><b>Un personaje sorpresa</b></span>
-                <span className="rw-candado" aria-hidden="true">🔒</span>
+                <span className="rw-candado" aria-hidden="true"><Ico id="candado" color /></span>
               </div>
             )}
             {nivel > nivelAntes && <p className="rw-subio dsp ol" key={nivel}>¡Subiste a nivel {nivel}!</p>}

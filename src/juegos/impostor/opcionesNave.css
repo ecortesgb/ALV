@@ -100,3 +100,4 @@
 
 @media (prefers-reduced-motion: reduce) { .D .on-pista, .D .on-cat, .D .on-regla, .D .on-sw, .D .on-sw i { transition: none; } }
 @media (max-height: 480px) { .D.wide .on-reglas-b:not(:has(> .on-regla ~ .on-regla)) { grid-template-columns: minmax(0, 1fr); } }
+.D:not(.wide) .on-bloque:has(.on-barra) .on-flecha { top: 34%; } /* que no tape «+ civiles» */

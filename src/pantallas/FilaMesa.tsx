@@ -1,6 +1,7 @@
 // Fila de personajes 3D de la TV durante los juegos de mesa (Personajes vivos, 22 dic 2026): cada quien con su color,
 // nombre y puntos; da un paso al frente en su turno, saluda al contestar y festeja o se lamenta al revelar. Todo sale de
 // la vista pública. La vida de cada figura la decide la TV para esta fila y no sale a la red.
+import { Ico } from "../ds/Ico";
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { colorDe, varsColor } from "../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena } from "../app/figura3d";
@@ -14,7 +15,7 @@ import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, turno
 
 export interface MiembroFila { id: string; figura?: FiguraV2 | null }
 
-const INSIGNIA = { festeja: "🎉", lamenta: "😅", turno: "⭐", listo: "✓", pensando: "💭", fuera: "✖", "": "" } as const;
+const INSIGNIA = { festeja: "confeti", lamenta: "triste", turno: "estrella", listo: "si", pensando: "pensar", fuera: "no", "": "" } as const;
 
 export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] }) {
   const todos = v.jugadores.map(j => j.id);
@@ -51,12 +52,12 @@ export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] 
             return (
               <li key={id} className={"mf-j" + (estado ? " " + estado : "")} style={varsColor(colorDe(id, todos))} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
                 <span className="mf-arriba">
-                  {INSIGNIA[estado] && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true">{INSIGNIA[estado]}</span>}
+                  {INSIGNIA[estado] !== "" && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true"><Ico id={INSIGNIA[estado]} color /></span>}
                   {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
                   <GestoFicha id={id} />
                 </span>
                 <span className="mf-nom"><NombreJugador nombre={nombre} figura={figuraDe(id)} /></span>
-                <b className="mf-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small title="Comodines">⚡{v.cartasEnMano[id]}</small>}</b>
+                <b className="mf-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small title="Comodines"><Ico id="rayo" />{v.cartasEnMano[id]}</small>}</b>
               </li>
             );
           })}

@@ -1,4 +1,5 @@
 // Piezas con rareza: candado en las cuadrículas y el panel para desbloquear (con XP o ganándola en un reto).
+import { Ico } from "../ds/Ico";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { sonar } from "../app/sonido";
@@ -70,5 +71,5 @@ export function PanelDesbloqueo({ alIrARetos }: { alIrARetos: () => void }) {
 /** Esquina de rareza y candado sobre una miniatura. */
 export function MarcaRareza({ r, bloqueada }: { r: Rareza; bloqueada: boolean }) {
   if (r === "comun") return null;
-  return <span className={"p-rareza r-" + r + (bloqueada ? " bloq" : "")} aria-label={NOMBRE_RAREZA[r] + (bloqueada ? ", bloqueada" : "")}>{bloqueada ? "🔒" : "★"}</span>;
+  return <span className={"p-rareza r-" + r + (bloqueada ? " bloq" : "")} aria-label={NOMBRE_RAREZA[r] + (bloqueada ? ", bloqueada" : "")}><Ico id={bloqueada ? "candado" : "estrella"} /></span>;
 }
