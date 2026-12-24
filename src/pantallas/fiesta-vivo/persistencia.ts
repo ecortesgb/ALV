@@ -89,4 +89,3 @@ export function recuperarFiesta(raw: string | null, ahora = Date.now()): EstadoF
       podio: x.podio, orden: x.orden, usados: x.usados, sorpresa: x.sorpresa, fraseFinal: x.fraseFinal };
   } catch { return nuevaFiesta(); }
 }
-
