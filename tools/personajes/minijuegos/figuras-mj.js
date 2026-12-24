@@ -76,12 +76,12 @@
     const raizNombre = (ficha.huesos && ficha.huesos.raiz) || "Character";
     const porNombre = new Map(g.animations.map(c => [c.name.toUpperCase(), c]));
     const mapa = (ficha.animaciones && ficha.animaciones.mapa) || {};
-    const elegido = {};
+    const elegido = {}, festeja = raiz.LogicasALV.clipLimpio(mapa.victoria, ficha.familia, n => porNombre.has(n));
     const buscar = lista => { for (const n of lista) { if (n && porNombre.has(String(n).toUpperCase())) return porNombre.get(String(n).toUpperCase()); } return null; };
     elegido.reposo = buscar([mapa.reposo, "Idle", "IDLE", "Hammer_Idle", "IDLE2", "idle2", "IDLE1"]);
     Object.keys(CANDIDATOS).forEach(k => {
       if (deFicha[k] && porNombre.has(String(deFicha[k]).toUpperCase())) { elegido[k] = porNombre.get(String(deFicha[k]).toUpperCase()); return; }
-      const extra = k === "festejo" ? [mapa.victoria] : k === "saludo" ? [mapa.saludo] : k === "especial" ? [mapa.especial, mapa.victoria] : k === "derrota" ? [mapa.derrota === "KNOCKEDDOWN" ? null : mapa.derrota] : [];
+      const extra = k === "festejo" ? [festeja] : k === "saludo" ? [mapa.saludo] : k === "especial" ? [mapa.especial, festeja] : k === "derrota" ? [mapa.derrota === "KNOCKEDDOWN" ? null : mapa.derrota] : [];
       elegido[k] = buscar(extra.concat(CANDIDATOS[k]));
     });
     // El motor ya dejó su reposo sonando: lo paramos y desde aquí manda este controlador (mismo mezclador).

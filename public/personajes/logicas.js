@@ -31,6 +31,9 @@
     for (const [re, l] of PISTAS) if (re.test(n)) return l;
     return "reposo";
   }
+  /** Festejo: en CELEBRATION3 un brazo atraviesa la cabeza o el pelo (130 de 232 figuras, medido el 24 dic); con CHEER, ninguna
+   *  de tamaño normal. Los gigantes se quedan con el suyo: a Lagarto le pasa al revés. `tiene(clip)`: si la figura lo trae. */
+  const clipLimpio = (clip, familia, tiene) => (clip === "CELEBRATION3" && familia !== "bigfig" && tiene("CHEER") ? "CHEER" : clip);
   /** Las que se repiten solas (las demás se tocan una vez y vuelven a reposo). */
   const EN_BUCLE = { reposo: true };
   /** Velocidad de un clip del juego: siempre 1, como en el juego (coordinación, 2026-11-26: «lo hacen muy rápido»). La
@@ -166,6 +169,6 @@
     }
     return isFinite(fin) ? fin : 0;
   }
-  const api = { PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
+  const api = { clipLimpio, PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.LogicasALV = api;
 })(typeof self !== "undefined" ? self : this);

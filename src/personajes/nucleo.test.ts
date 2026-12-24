@@ -168,6 +168,25 @@ describe("lógicas del motor (tools/personajes/logicas.js)", () => {
     expect(R(false, 0, false)).toBe(true);    // sin peso: desde el principio
     expect(R(true, 1, false)).toBe(true);     // la misma que suena (lógica de bucle): como siempre
   });
+  it("el festejo que atraviesa la cabeza se cambia por el limpio, salvo en gigantes o si la figura no lo trae", () => {
+    const C = (ctx.LogicasALV as { clipLimpio(c: string | undefined, f: string, t: (n: string) => boolean): string | undefined }).clipLimpio;
+    expect(C("CELEBRATION3", "minifig", n => n === "CHEER")).toBe("CHEER");
+    expect(C("CELEBRATION3", "minifig", () => false)).toBe("CELEBRATION3");
+    expect(C("CELEBRATION3", "bigfig", () => true)).toBe("CELEBRATION3");
+    expect(C("TAUNT1", "minifig", () => true)).toBe("TAUNT1");
+    expect(C(undefined, "minifig", () => true)).toBeUndefined();
+    for (const d of ["tools", "public"]) {
+      expect(readFileSync(d + "/personajes/motor-personajes.js", "utf8"), d).toMatch(/clips\[l\] = L\.clipLimpio\(/);
+      expect(readFileSync(d + "/personajes/minijuegos/figuras-mj.js", "utf8"), d).toMatch(/LogicasALV\.clipLimpio\(mapa\.victoria/);
+    }
+  });
+  it("los dientes sueltos no se dibujan ni vuelven al pegar una cara como pieza", () => {
+    for (const d of ["tools", "public"]) {
+      const js = readFileSync(d + "/personajes/motor-personajes.js", "utf8");
+      expect(js, d).toMatch(/if \(o\.userData\.alvDientes\) \{ o\.visible = false; o\.userData\.alvFuera = true; return; \}/);
+      expect(js, d).toContain("c.visible = !c.userData.alvFuera;");
+    }
+  });
   it("los clips del juego van siempre a velocidad 1, aunque el perfil o el gesto pidan otra (cómico 1.22, tímido 0.82)", () => {
     for (const v of [1.22, 1.15, 0.82, 0.5, 1.6, undefined, NaN]) expect(L.velocidadClip(v)).toBe(1);
     // Las dos escenas que dibujan figuras v3 la usan (app: adaptador de escena.js; galería y «Mi personaje»: escena-personajes.js).

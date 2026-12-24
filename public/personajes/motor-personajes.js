@@ -36,6 +36,9 @@
     scene.traverse(o => { if (o.isMesh && !o.userData.alvOclusor && caras.has(o.userData.part)) o.renderOrder = 2; });
     scene.traverse(o => {
       if (!o.isMesh || o.userData.alvOclusor) return;
+      // Dientes: en las caras del juego solo se ven con la boca abierta, y aquí nunca la abren. Encimados a los labios
+      // parecían colmillos (26 figuras, 24 dic). alvFuera: ni el estudio ni las piezas los vuelven a mostrar.
+      if (o.userData.alvDientes) { o.visible = false; o.userData.alvFuera = true; return; }
       o.castShadow = true; o.receiveShadow = true;
       o.frustumCulled = false; // con huesos la caja de la malla no sigue a la animación
       const c = o.geometry.attributes.color;
@@ -162,7 +165,7 @@
     const propios = [];
     for (const { ran, mallas, tintes, glb } of listas) {
       mallasBase.forEach(m => { if (ran.has(m.userData.slot)) { m.visible = false; m.userData.alvFuera = true; } }); // alvFuera: el estudio no la vuelve a mostrar
-      for (const { c, padre } of mallas) { padre.add(c); c.visible = true; c.userData.pieza = true; c.userData.alvDonante = glb; propios.push(...teñir(c, tintes)); }
+      for (const { c, padre } of mallas) { padre.add(c); c.visible = !c.userData.alvFuera; c.userData.pieza = true; c.userData.alvDonante = glb; propios.push(...teñir(c, tintes)); }
     }
     propios.push(...alisarCabezas(obj, plano.glb));
     return propios;
@@ -281,6 +284,7 @@
       return acciones.get(nombre);
     };
     const clips = { ...(plano.clips || {}) };
+    for (const l of Object.keys(clips)) clips[l] = L.clipLimpio(clips[l], plano.familia, n => porNombre.has(n));
     // Movimientos de otro GLB (personalizador: el gesto de otro personaje o uno genérico de la base). Mismo esqueleto, mismos
     // nombres de hueso: el clip se agrega con otro nombre y la lógica apunta a él. Si no baja o no está, se queda el propio.
     for (const [l, e] of Object.entries(plano.clipsExt || {})) {
