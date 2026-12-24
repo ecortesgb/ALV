@@ -11,6 +11,7 @@ import {
   AMBIENTES_PARTY, CATEGORIAS_PARTY, MAX_JUGADORES_PARTY, MINIJUEGOS, MODALIDADES_PARTY, miniDe, motivoParty, salaParty,
   type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdCategoria, type IdMini, type Minijuego,
 } from "../../content/party";
+import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
 import { useSala } from "../../roles/sala";
 import { useLatido } from "../../app/latido";
 import { usePantalla } from "../Sala";
@@ -27,10 +28,12 @@ import "../configurar-az.css";
 import "../vitrinas.css";
 import "./party.css";
 
-type Seccion = "juego" | "modo" | "escenario";
+type Seccion = "juego" | "modo" | "nivel" | "escenario";
 /** Pasos: «Modo de juego» solo si el minijuego se puede jugar solos o por equipos. Al elegir escenario, empieza. */
 const ordenDe = (m?: Minijuego): Seccion[] => ["juego", ...((m?.modalidades?.length ?? 0) > 1 ? ["modo" as const] : []), "escenario"];
-const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", modo: "Modo de juego", escenario: "¿Dónde juegan?" };
+/** Jugando solo no hay equipos: en su lugar se elige qué tan buenos son los rivales. */
+const ORDEN_SOLO: Seccion[] = ["juego", "nivel", "escenario"];
+const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", modo: "Modo de juego", nivel: "Nivel de los rivales", escenario: "¿Dónde juegan?" };
 /** Lo último que se configuró en este aparato (para «Otra vez»). */
 const CLAVE = "alv-party-ultima";
 function leerUltima(): Partial<ConfigParty> {
@@ -65,7 +68,7 @@ function CategoriasParty({ alElegir }: { alElegir: (c: IdCategoria | "todos") =>
 }
 
 /** Selector giratorio: la vitrina del centro crece; flechas, deslizar, teclado o tocar una de lado. */
-function SelectorParty({ juegos, color, elegido, alElegir }: { juegos: Minijuego[]; color: string; elegido?: IdMini; alElegir: (id: IdMini) => void }) {
+function SelectorParty({ juegos, color, elegido, alElegir, solo }: { solo?: boolean; juegos: Minijuego[]; color: string; elegido?: IdMini; alElegir: (id: IdMini) => void }) {
   const n = juegos.length;
   const [i, setI] = useState(() => Math.max(0, juegos.findIndex(m => m.id === elegido)));
   const girar = (k: number) => { sonar("clic"); setI(x => (((x + k) % n) + n) % n); };
@@ -84,7 +87,7 @@ function SelectorParty({ juegos, color, elegido, alElegir }: { juegos: Minijuego
     <div className="vt" style={{ "--vc": color } as CSSProperties}>
       <div className="vt-cab" key={actual.id} aria-live="polite">
         <b className="vt-nombre">{actual.nombre}</b>
-        <span className="vt-datos"><span>2 a {MAX_JUGADORES_PARTY} jugadores</span><span>{actual.duracion}</span><span>Botón: {actual.mando}</span></span>
+        <span className="vt-datos"><span>{solo ? `Contra ${RIVALES_SOLO} rivales` : `2 a ${MAX_JUGADORES_PARTY} jugadores`}</span><span>{actual.duracion}</span><span>Botón: {actual.mando}</span></span>
         <p className="vt-desc">{actual.descripcion}</p>
       </div>
       <div className="vt-escena"
@@ -128,7 +131,8 @@ function Opcion({ nombre, texto, color, elegida, alTocar, children }: { nombre: 
 }
 
 /** El configurador. No habla con la base: devuelve la configuración con `alComenzar`. */
-export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string }) {
+export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: { alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string;
+  /** Jugar solo: el nivel de los rivales y cómo cambiarlo. */ solo?: { nivel: NivelRival; alNivel: (n: NivelRival) => void } }) {
   const ultima = useRef(leerUltima()).current;
   const [sec, setSec] = useState<Seccion>("juego");
   const [filtro, setFiltro] = useState<IdCategoria | "todos" | null>(null);
@@ -136,12 +140,13 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
   const [ambiente, setAmbiente] = useState<IdAmbiente>(AMBIENTES_PARTY.some(a => a.id === ultima.ambiente) ? ultima.ambiente! : "noche");
   const [modalidad, setModalidad] = useState<ModalidadParty>(ultima.modalidad === "equipos" ? "equipos" : "solos");
   const m = juego ? miniDe(juego) : undefined;
-  const ORDEN = ordenDe(m);
+  const pasos = (x?: Minijuego) => (solo ? ORDEN_SOLO : ordenDe(x));
+  const ORDEN = pasos(m);
   const k = Math.max(0, ORDEN.indexOf(sec));
   const conModo = ORDEN.includes("modo");
 
   const comenzar = (amb: IdAmbiente) => {
-    const c: ConfigParty = { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : {}) };
+    const c: ConfigParty = { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : solo && m?.modalidades ? { modalidad: "solos" as const } : {}) };
     const motivo = motivoParty(c);
     if (motivo) { aviso(motivo); return; }
     guardarUltima(c);
@@ -152,15 +157,23 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
     if (sec === "juego" && filtro) { setFiltro(null); return; }
     if (k <= 0) alCancelar(); else setSec(ORDEN[k - 1]!);
   };
-  const elegirJuego = (id: IdMini) => { setJuego(id); sonar("clic"); setTimeout(() => siguiente(ordenDe(miniDe(id))), 220); };
+  const elegirJuego = (id: IdMini) => { setJuego(id); sonar("clic"); setTimeout(() => siguiente(pasos(miniDe(id))), 220); };
 
   let contenido: ReactNode;
   if (sec === "juego") {
     if (filtro) {
       const cat = CATEGORIAS_PARTY.find(c => c.id === filtro);
       const juegos = filtro === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(x => x.categoria === filtro);
-      contenido = <SelectorParty key={filtro} juegos={juegos} color={cat?.color ?? "#ffcf2e"} elegido={juego} alElegir={elegirJuego} />;
+      contenido = <SelectorParty key={filtro} juegos={juegos} color={cat?.color ?? "#ffcf2e"} elegido={juego} alElegir={elegirJuego} solo={!!solo} />;
     } else contenido = <CategoriasParty alElegir={setFiltro} />;
+  } else if (sec === "nivel" && solo) {
+    contenido = (
+      <div className="pt-ops pt-niveles" data-mando role="radiogroup" aria-label="Dificultad de los rivales">
+        {NIVELES_RIVAL.map((n, i) => <Opcion key={n.id} nombre={n.nombre} texto={n.texto} color={n.color} elegida={solo.nivel === n.id}
+          alTocar={() => { solo.alNivel(n.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}>
+          <span className="pt-nivel" aria-hidden="true">{NIVELES_RIVAL.map((_, k) => <i key={k} className={k <= i ? "on" : ""} />)}</span></Opcion>)}
+      </div>
+    );
   } else if (sec === "modo") {
     contenido = (
       <div className="pt-ops" data-mando role="radiogroup" aria-label="Modo de juego">
@@ -181,7 +194,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota }: { alCom
   return (
     <div className="cfg pt">
       <CabConfig paso={k + 1} de={ORDEN.length} titulo={sec === "juego" && filtro && filtro !== "todos" ? CATEGORIAS_PARTY.find(c => c.id === filtro)!.nombre : TITULO[sec]} alAtras={atras}>
-        <span className="pt-marca">ALV PARTY</span>
+        <span className="pt-marca">{solo ? "Jugar solo" : "ALV PARTY"}</span>
       </CabConfig>
       <div className="cfg-cuerpo" key={sec}>{contenido}</div>
       <footer className="cfg-pie">

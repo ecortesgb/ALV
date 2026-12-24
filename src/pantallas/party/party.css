@@ -13,6 +13,10 @@
 .D .pt-op:active { transform: translateY(7px); box-shadow: none; }
 .D .pt-op:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
 @media (hover: hover) and (pointer: fine) { .D .pt-op:not(:active):hover { transform: translateY(-4px); } }
+/* Jugar solo: dificultad de los rivales, en tres placas. */
+.D .pt-nivel { display: flex; gap: 10px; align-items: end; justify-content: center; padding: 26px 14px 18px; background: color-mix(in srgb, var(--pc) 34%, var(--mn-tinta)); }
+.D .pt-nivel i { width: 46px; height: 30px; border-radius: 4px; background: #ffffff26; } .D .pt-nivel i:nth-child(2) { height: 56px; } .D .pt-nivel i:nth-child(3) { height: 82px; }
+.D .pt-nivel i.on { background: var(--pc); box-shadow: inset 0 -7px 0 #0000003d; }
 .D .pt-cielo { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 0; object-fit: cover; }
 /* Celular parado: los tres cielos se reparten el alto. */
 .D:not(.wide) .pt-ops { grid-auto-rows: minmax(0, 210px); gap: 14px; height: 100%; min-height: 0; padding-bottom: 7px; }
@@ -28,3 +32,4 @@
 
 /* Pantalla de carga (CargaParty.tsx, la misma de los juegos de mesa): encima de todo lo de la página. */
 .D.pt-carga { position: fixed; inset: 0; z-index: 90; }
+.D:not(.wide) .pt-nivel { flex: 1; min-height: 0; padding: 14px; }

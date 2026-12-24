@@ -21,9 +21,11 @@ const BOTON_CUARTO = { a: "saltar", b: "golpe", rt: "poder", x: "poder2", y: "fe
 
 /**
  * @param {{ juego: string, entregar: (id: string, tipo: string, d: object) => void, estado: () => object,
- *   jugadores: Map<string, any>, ahora: () => number, alEmpezar: () => void }} o
+ *   jugadores: Map<string, any>, ahora: () => number, alEmpezar: () => void,
+ *   solo?: { boton: (b: string) => boolean, conTeclas: () => void } | null }} o  — solo: teclado, control y pantalla son la misma persona
  */
 export function crearMandosLocales(o) {
+  const YO = "pc-tactil", teclados = o.solo ? TECLADOS.map(t => Object.assign({}, t, { id: YO })) : TECLADOS;
   const n = new Map(); // id → último número de secuencia
   const mandar = (id, tipo, d = {}) => { const k = (n.get(id) || 0) + 1; n.set(id, k); o.entregar(id, tipo, Object.assign({}, d, { n: k })); };
   const dentro = id => o.jugadores.has(id);
@@ -38,6 +40,7 @@ export function crearMandosLocales(o) {
 
   /** Un botón se acaba de apretar. */
   function toque(id, nombre, boton) {
+    if (o.solo && o.solo.boton(boton)) return;
     if (!dentro(id)) { if (boton === "a") entrar(id, nombre); return; }
     const e = o.estado();
     if (boton === "start") { o.alEmpezar(); return; }
@@ -73,16 +76,25 @@ export function crearMandosLocales(o) {
     }
   }
 
+  // Jugando solo, lo que se apriete en el teclado, el control o la pantalla se junta en un solo mando.
+  let junto = { ap: new Set(), x: 0, z: 0 }, tactilAhora = null;
+  const aportar = (id, ap, x, z) => {
+    if (!o.solo) { sostener(id, ap, x, z); return; }
+    ap.forEach(b => junto.ap.add(b));
+    if (Math.hypot(x, z) > Math.hypot(junto.x, junto.z)) { junto.x = x; junto.z = z; }
+  };
+
   // ---------- Teclado ----------
   const teclas = new Set();
   addEventListener("keydown", ev => {
     if (ev.target && /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
     if (ev.repeat) return;
     teclas.add(ev.code);
-    if (ev.code === "Enter") { o.alEmpezar(); return; }
-    for (const t of TECLADOS) {
+    if (ev.code === "Enter") { if (o.solo) o.solo.boton("start"); else o.alEmpezar(); return; }
+    if (o.solo && ev.target && ev.target.tagName === "BUTTON") return; // Espacio sobre un botón enfocado es de ese botón
+    for (const t of teclados) {
       const b = ["a", "b", "rt", "x"].find(k => t[k] === ev.code);
-      if (b) { ev.preventDefault(); toque(t.id, t.nombre, b); }
+      if (b) { ev.preventDefault(); if (o.solo) o.solo.conTeclas(); toque(t.id, t.nombre, b); }
       if ([t.arriba, t.abajo, t.izq, t.der].includes(ev.code)) ev.preventDefault();
     }
   });
@@ -93,27 +105,32 @@ export function crearMandosLocales(o) {
   const padAntes = new Map(); // índice → Set de botones apretados
   function cuadro() {
     // Teclado: palanca con las 4 direcciones y botones sostenidos.
-    for (const t of TECLADOS) {
+    for (const t of teclados) {
       const ap = new Set(["a", "b", "rt", "x"].filter(k => teclas.has(t[k])));
       const x = (teclas.has(t.der) ? 1 : 0) - (teclas.has(t.izq) ? 1 : 0), z = (teclas.has(t.abajo) ? 1 : 0) - (teclas.has(t.arriba) ? 1 : 0);
       const l = Math.hypot(x, z) || 1;
-      sostener(t.id, ap, x / l, z / l);
+      aportar(t.id, ap, x / l, z / l);
     }
     const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
     pads.forEach((p, i) => {
       if (!p || !p.connected) return;
-      const id = "pc-control" + (i + 1), nombre = "Control " + (i + 1);
+      const id = o.solo ? YO : "pc-control" + (i + 1), nombre = "Control " + (i + 1);
       const ap = new Set(Object.keys(PAD).filter(k => p.buttons[PAD[k]] && (p.buttons[PAD[k]].pressed || p.buttons[PAD[k]].value > 0.5)));
       const antes = padAntes.get(i) || new Set();
-      for (const b of ap) if (!antes.has(b)) toque(id, nombre, b);
+      for (const b of ap) if (!antes.has(b)) { if (o.solo) o.solo.conTeclas(); toque(id, nombre, b); }
       padAntes.set(i, ap);
       // Stick izquierdo con zona muerta; si no, la cruceta.
       let x = p.axes[0] || 0, z = p.axes[1] || 0;
       if (Math.hypot(x, z) < 0.2) { x = (ap.has("der") ? 1 : 0) - (ap.has("izq") ? 1 : 0); z = (ap.has("abajo") ? 1 : 0) - (ap.has("arriba") ? 1 : 0); }
       const l = Math.hypot(x, z);
       if (l > 1) { x /= l; z /= l; }
-      sostener(id, ap, x, z);
+      aportar(id, ap, x, z);
     });
+    if (o.solo) {
+      if (tactilAhora) tactilAhora();
+      const y = junto; junto = { ap: new Set(), x: 0, z: 0 };
+      sostener(YO, y.ap, y.x, y.z);
+    }
     // Los de esta computadora siempre «dan señal» (no se van por falta de pings como un celular).
     o.jugadores.forEach(j => { if (j.id.startsWith("pc-")) j.visto = Date.now(); });
     requestAnimationFrame(cuadro);
@@ -123,17 +140,20 @@ export function crearMandosLocales(o) {
   // ---------- Botones en la pantalla (ALV PARTY sin Pantalla: este aparato muestra el juego y también es mando) ----------
   // ?tactil=1 (lo pone el anfitrión): entra solo con su nombre y personaje, y lleva sus botones encima del juego.
   const q = new URLSearchParams(location.search);
-  if (q.get("tactil") === "1") {
-    const id = "pc-tactil", nombre = (q.get("nombre") || "Yo").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 16) || "Yo";
+  if (o.solo || q.get("tactil") === "1") {
+    const id = YO, nombre = (q.get("nombre") || "Yo").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 16) || "Yo";
     const personaje = /^[a-z0-9-]{1,40}$/.test(q.get("personaje") || "") ? q.get("personaje") : "";
     const pide = setInterval(() => { if (dentro(id)) clearInterval(pide); else entrar(id, nombre, personaje); }, 1500);
     entrar(id, nombre, personaje);
     const ap = new Set(); let px = 0, pz = 0;
     const capa = document.createElement("div");
-    capa.className = "tactil";
     const palanca = o.juego === "cuarto";
+    capa.className = "tactil" + (palanca ? "" : " un-boton");
+    // Jugando solo, los botones dicen qué hacen.
+    const VERBO = { bala: "Salta", desenfunda: "Dispara", martillazo: "Golpea", paracaidas: "Abre", alto: "Corre", cuarto: "Salta" };
+    const [la, lb] = o.solo ? [VERBO[o.juego] || "A", "Golpe"] : ["A", "B"];
     capa.innerHTML = (palanca ? '<div class="t-zona"><div class="t-palanca"><i></i></div></div>' : "")
-      + '<div class="t-botones">' + (palanca ? '<button type="button" data-b="b">B</button>' : "") + '<button type="button" data-b="a" class="t-a">A</button></div>';
+      + '<div class="t-botones">' + (palanca ? `<button type="button" data-b="b">${lb}</button>` : "") + `<button type="button" data-b="a" class="t-a">${la}</button></div>`;
     document.body.appendChild(capa);
     const est = document.createElement("style");
     est.textContent = `.tactil{position:fixed;inset:auto 0 0 0;height:42vh;z-index:30;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 22px}
@@ -165,7 +185,22 @@ export function crearMandosLocales(o) {
       const soltar = e => { if (e.pointerId !== dedo) return; dedo = null; px = 0; pz = 0; bola.style.transform = ""; };
       zona.addEventListener("pointerup", soltar); zona.addEventListener("pointercancel", soltar);
     }
-    (function tactil() { sostener(id, ap, px, pz); requestAnimationFrame(tactil); })();
+    if (o.solo) {
+      tactilAhora = () => aportar(id, ap, px, pz);
+      // Un solo botón: vale tocar en cualquier parte de la pantalla.
+      if (!palanca) {
+        const dedos = new Set();
+        addEventListener("pointerdown", e => { if (e.target.closest && e.target.closest("button,a,.so-fin,.so-velo,.pausa-tv")) return; dedos.add(e.pointerId); ap.add("a"); toque(id, nombre, "a"); });
+        const fuera = e => { if (dedos.delete(e.pointerId) && !dedos.size) ap.delete("a"); };
+        addEventListener("pointerup", fuera); addEventListener("pointercancel", fuera);
+      }
+      const teclas = matchMedia("(hover:hover) and (pointer:fine)").matches;
+      if (teclas || !palanca) {
+        const ay = document.createElement("div"); ay.className = teclas ? "so-ayuda" : "so-ayuda dedo";
+        ay.textContent = !teclas ? `${o.juego === "alto" ? "Deja apretada" : "Toca"} la pantalla: ${la.toLowerCase()}` : palanca ? "WASD o flechas: moverte · Espacio: salta · F: golpe" : `${o.juego === "alto" ? "Deja apretado Espacio" : "Espacio"} o clic: ${la.toLowerCase()}`;
+        document.body.appendChild(ay); if (teclas) o.solo.conTeclas();
+      }
+    } else (function tactil() { sostener(id, ap, px, pz); requestAnimationFrame(tactil); })();
   }
 
   /** Texto de ayuda para el panel de la sala. */

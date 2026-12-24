@@ -1,7 +1,8 @@
 // Alto total: la TV conserva el historial y juzga; el celular solo comunica su pulsación.
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, posicion, ranking, recibir } from "/src/personajes/minijuegos/altoTotal.ts";
-import { crearTV, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
+import { reaccionLuz } from "/src/personajes/minijuegos/rivales.ts";
+import { aTV, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 3 });
@@ -136,7 +137,7 @@ function camara() {
   }
   // Abajo deja libres «Salir» y «Pausa» (658–698 px a 720): la placa del carril de enfrente (38 px, centrada en su pie)
   // se metía detrás de ellos con 8 carriles (ALV Tablero, 18 dic 2026).
-  const izquierda = anchoPlaca() + 16, derecha = W - 12, arriba = franja() + 12, abajo = H - 82;
+  const izquierda = anchoPlaca() + 16, derecha = W - 12, arriba = franja() + 12, abajo = H - 82 - libreAbajo();
   function medir(d) {
     c.clearViewOffset();
     c.position.set(0, Math.sin(angulo) * d, Math.cos(angulo) * d);
@@ -212,7 +213,7 @@ function eventos(evs) {
       $("luz").className = `luz ${ev.color}`;
       $("centro").style.color = ev.color === "verde" ? "#8cf09a" : "#ff4854";
       letrero(ev.color.toUpperCase()); orientar();
-      bots.forEach(b => { b.proximo = ahora() + (ev.color === "verde" ? 180 + Math.random() * 400 : Math.random() < 0.25 ? 480 : 100 + Math.random() * 180); });
+      bots.forEach((b, id) => { b.proximo = ahora() + reaccionLuz(tv.jugadores.get(id).rival, ev.color); });
     } else if (ev.tipo === "atrapado") {
       const j = tv.jugadores.get(ev.id); if (j) { animar(j.figura, "ko"); j.etiqueta.classList.add("ko"); }
       const b = bots.get(ev.id); if (b) b.proximo = partida.jugadores.find(x => x.id === ev.id).koHasta + 80;
@@ -240,14 +241,14 @@ function moverBots(t) {
     if (t >= b.proximo) {
       b.proximo = Infinity;
       if (bloqueado(regla, t)) {
-        b.apretado = false; entrada(j, { a: "suelta", s: t, pid, inc: 0 });
+        b.apretado = false; entrada(j, { a: "suelta", s: aTV(t), pid, inc: 0 });
         b.proximo = t + 180;
       } else {
         const a = partida.color === "verde" ? "aprieta" : "suelta";
-        b.apretado = a === "aprieta"; entrada(j, { a, s: t, pid, inc: 0 }); b.latido = t;
+        b.apretado = a === "aprieta"; entrada(j, { a, s: aTV(t), pid, inc: 0 }); b.latido = t;
       }
     }
-    if (b.apretado && t - b.latido >= 250) { b.latido = t; entrada(j, { a: "latido", s: t, pid, inc: 0 }); }
+    if (b.apretado && t - b.latido >= 250) { b.latido = t; entrada(j, { a: "latido", s: aTV(t), pid, inc: 0 }); }
   }
 }
 setInterval(() => {
@@ -279,10 +280,6 @@ escena.alCuadro(dt => {
   });
   vigilante?.update(dt); placas();
 });
-(async () => {
-  await tv.listo; const lista = tv.disponibles(), n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
-  for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer", "Gus"][i], personaje: lista[i % lista.length] }, true);
-  await ponerVigilante();
-})();
+tv.ponerRivales().then(ponerVigilante);
 acomodar(); botonEmpezar();
 window.__altoTotal = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

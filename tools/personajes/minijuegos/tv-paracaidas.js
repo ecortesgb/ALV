@@ -1,7 +1,8 @@
 // La TV conserva T y juzga. El celular solo manda «abrí a esta hora» en el reloj de la TV.
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { abrir, avanzar, altura, crearPartida, empezar, ranking } from "/src/personajes/minijuegos/paracaidas.ts";
-import { crearEncuadreFranjas, crearTV, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
+import { margenParacaidas } from "/src/personajes/minijuegos/rivales.ts";
+import { crearEncuadreFranjas, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 32, cielo: 0x293b65 });
@@ -93,9 +94,9 @@ function crearPuesto(j, radio) {
 }
 
 /** Cámara frontal: ajusta también profundidad de los domos y 62 px de etiquetas. Exportada para simular O2. */
-export function encuadrarGrupo(camera, limites, anchoPx, altoPx, franjaPx) {
+export function encuadrarGrupo(camera, limites, anchoPx, altoPx, franjaPx, librePx = 0) {
   const tanV = Math.tan(camera.fov * Math.PI / 360), tanH = tanV * anchoPx / altoPx;
-  const arriba = franjaPx + ETIQUETA + 12, abajo = altoPx - 24;
+  const arriba = franjaPx + ETIQUETA + 12, abajo = altoPx - 24 - librePx;
   const h = Math.max(24, abajo - arriba), w = Math.max(24, anchoPx - 48);
   const profundidad = limites.profundidad + 0.5;
   const k = altoPx / (2 * tanV), a = arriba - altoPx / 2, b = abajo - altoPx / 2;
@@ -146,7 +147,7 @@ function dibujar(t) {
   });
   if (!Number.isFinite(limites.minY)) { limites.minY = 0; limites.maxY = 5.5; }
   if (cayendo && piso.g.visible) limites.minY = 0;
-  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja());
+  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja(), libreAbajo());
   // Al separarse en vertical, ensancha la fila para conservar también las placas legibles. El espacio de cada placa
   // nunca pasa de lo que cabe a lo ancho: con 8 (ALV Tablero) 8 × 191 px no cabían en 1280, la cámara se alejaba
   // en cada cuadro y las figuras quedaban diminutas.
@@ -163,7 +164,7 @@ function dibujar(t) {
   limites.minX = Math.min(-6, ...lista.map(j => j.x - (puestos.get(j.id)?.radio || 1.6)));
   limites.maxX = Math.max(6, ...lista.map(j => j.x + (puestos.get(j.id)?.radio || 1.6)));
   piso.g.scale.x = Math.max(1, (limites.maxX - limites.minX + 12) / 74);
-  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja());
+  encuadrarGrupo(escena.camera, limites, innerWidth, innerHeight, franja(), libreAbajo());
   document.documentElement.style.setProperty("--franja-tv", franja() + "px");
   lista.forEach(j => {
     const p = puestos.get(j.id); if (!p || !j.figura) return;
@@ -243,16 +244,10 @@ function eventos(evs) {
   }
   if (evs.length) tv.difundir();
 }
-async function ponerBots() {
-  const n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
-  await tv.listo; const lista = tv.disponibles();
-  for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);
-}
+// Rivales del juego: abren con lo justo según su nivel; si se confían, no alcanza a abrir y se estrellan.
 function bots() {
   fila().filter(j => j.bot).forEach(j => {
-    const p = puestos.get(j.id), u = Math.random();
-    // Algunos no abren; otros completan la apertura después del impacto.
-    p.botEn = u < 0.18 ? null : partida.impacto - partida.cfg.aperturaMs - (u < 0.4 ? -120 : 100 + Math.random() * 1600);
+    puestos.get(j.id).botEn = Math.max(partida.inicioRonda + 500, partida.impacto - partida.cfg.aperturaMs - margenParacaidas(j.rival));
   });
 }
 $("empezar").onclick = () => { if (tv.fase === "fin") aLobby(); else iniciar(); };
@@ -274,5 +269,5 @@ setInterval(() => {
   }
 }, 20);
 escena.alCuadro(dt => { tv.jugadores.forEach(j => j.figura?.update(dt)); dibujar(ahora()); });
-acomodar(); botonEmpezar(); ponerBots();
+acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__paracaidas = { tv, escena, franja, puestos, encuadrarGrupo, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

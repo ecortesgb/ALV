@@ -4,7 +4,8 @@
 // quedan fuera de esta entrega (la plataforma sigue en cuarto.ts, con sus pruebas).
 import { alargar, colocar, crearCuarto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaer, anotarGolpe, avanzarPlataforma, crearPlataforma, radioEn, salioDePartida } from "/src/personajes/minijuegos/plataforma.ts";
-import { crearTV, lanzarEfecto, lucirPoder } from "./tv-comun.js";
+import { pensarVacio, SOLO_VACIO } from "/src/personajes/minijuegos/rivales.ts";
+import { crearTV, lanzarEfecto, lucirPoder, SOLO } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const FORMA = "caja";
@@ -169,7 +170,7 @@ function iniciar(m) {
   if (partida) return;
   if (m === "solos" || m === "equipos") modalidad = m;
   const ids = enPie().map(j => j.id);
-  const p = crearPlataforma(ids, modalidad, reloj);
+  const p = crearPlataforma(ids, modalidad, reloj, SOLO ? SOLO_VACIO : {});
   if (!p) { letrero("Se necesitan 2 o más", true); return; }
   partida = p; ranking = null; numPartida++; pid = `plat-${numPartida}-${Math.random().toString(36).slice(2, 7)}`;
   // Sin paredes: la caja se va y queda la azotea. Nadie vuela; el que cae no vuelve.
@@ -222,6 +223,8 @@ function eventos(evs) {
     else if (ev.tipo === "fuera") {
       const j = tv.jugadores.get(ev.id), por = ev.por && tv.jugadores.get(ev.por);
       if (por) tv.pop(por, "+1 ¡Lo tiraste!", "#8cf09a");
+      // El rival atrevido lo presume, si no tiene a nadie encima.
+      if (por && por.bot && por.rival.arrojo > 0.55 && cuarto.cuerpos.has(por.id) && solosCerca(por)) { mandar(cuarto, por.id, { x: 0, z: 0, festejo: true }); por.piensaEn = reloj + 900; }
       if (j) letrero(`${j.nombre} cayó${por ? ` (lo tiró ${por.nombre})` : ""}`, true);
     } else if (ev.tipo === "ganaRonda") {
       if (!ev.ids.length) letrero("¡Cayeron todos!", true);
@@ -250,21 +253,22 @@ function eventos(evs) {
 }
 $("empezar")?.addEventListener("click", () => { if (!partida) iniciar(); else if (partida.fase === "fin") { aCuarto(); $("empezar").textContent = "ALVacío"; } });
 
-// ---------- Jugadores de prueba (?bots=N): pasean, a veces corren, saltan o golpean ----------
-async function ponerBots() {
-  const n = Math.min(7, Number(q.get("bots")) || 0);
-  await tv.listo;
-  const lista = tv.disponibles();
-  for (let i = 0; i < n; i++) await tv.unir("bot" + (i + 1), { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);
-}
-setInterval(() => {
+// ---------- Rivales del juego (jugar solo, o ?bots=N): en ALVacío pelean de verdad; en el cuarto solo pasean ----------
+const solosCerca = j => { const c = cuarto.cuerpos.get(j.id); return ![...cuarto.cuerpos.values()].some(o => o !== c && !o.cayendo && Math.hypot(o.x - c.x, o.z - c.z) < 4); };
+function moverRivales() {
   tv.jugadores.forEach(j => {
-    if (!j.bot) return;
-    const r = Math.random(), a = Math.random() * Math.PI * 2;
-    const fuerza = r < 0.25 ? 0 : r < 0.75 ? 0.5 : 1;
+    if (!j.bot || !cuarto.cuerpos.has(j.id) || reloj < (j.piensaEn || 0)) return;
+    if (partida) {
+      if (partida.fase !== "ronda" || !partida.vivos.has(j.id)) return;
+      const p = partida, d = pensarVacio(j.rival, j.id, cuarto, p.vivos, otro => p.modalidad === "equipos" && p.equipo[otro] === p.equipo[j.id]);
+      mandar(cuarto, j.id, d.mando); j.piensaEn = reloj + d.esperaMs;
+      return;
+    }
+    const a = Math.random() * Math.PI * 2, r = Math.random(), fuerza = r < 0.25 ? 0 : r < 0.75 ? 0.5 : 1;
     mandar(cuarto, j.id, { x: Math.cos(a) * fuerza, z: Math.sin(a) * fuerza, saltar: Math.random() < 0.15, golpe: Math.random() < 0.25 });
+    j.piensaEn = reloj + 900;
   });
-}, 900);
+}
 
 // ---------- Simulación: pasos fijos de 1/60 s con su propio reloj, aparte del dibujo ----------
 // (sigue corriendo aunque la pestaña de la TV no se vea; si se atrasa mucho, no intenta alcanzar más de 0.25 s)
@@ -276,6 +280,7 @@ setInterval(() => {
   while (resto >= 1000 / 60) {
     resto -= 1000 / 60;
     reloj += 1000 / 60;
+    moverRivales();
     if (partida) {
       if (partida.fase === "ronda") { const r = radioEn(partida, reloj); cuarto.cfg.radio = r; azotea?.setRadio(r); }
       const ev = avanzarPlataforma(partida, reloj);
@@ -308,5 +313,5 @@ escena.alCuadro(dt => {
   tv.etiquetas();
 });
 
-ponerBots();
+tv.ponerRivales();
 window.__cuarto = { tv, cuarto };

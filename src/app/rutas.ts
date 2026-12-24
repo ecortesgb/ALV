@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 export type Ruta =
   | "inicio" | "modos" | "jugar" | "sala" | "tv" | "configurar" | "personalizar" | "editor"
-  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir";
-const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir"];
+  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo";
+const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo"];
 /** Nombres viejos o alternos que siguen funcionando (enlaces guardados y QR ya impresos). */
 const ALIAS: Record<string, Ruta> = {
   hub: "inicio", "hub-prototipo": "inicio", s: "sala", unirse: "sala", mesa: "sala", proyectar: "jugar", lobby: "jugar", juegos: "jugar", catalogo: "jugar", juego: "jugar",

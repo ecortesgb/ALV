@@ -33,7 +33,7 @@ export function useAvisoParty(salaId: string | undefined): [AvisoParty | null, (
 }
 
 /** Tarjetas de la carga: de qué se trata, los 3 pasos (con los botones del mando) y el escenario. */
-export function tarjetasParty(aviso: AvisoParty): TarjetaCarga[] {
+export function tarjetasParty(aviso: Pick<AvisoParty, "juego" | "ambiente" | "modalidad">): TarjetaCarga[] {
   const m = miniDe(aviso.juego)!;
   const cat = CATEGORIAS_PARTY.find(c => c.id === m.categoria);
   const amb = AMBIENTES_PARTY.find(a => a.id === aviso.ambiente);

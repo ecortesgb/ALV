@@ -1,7 +1,8 @@
 // La TV conserva las fases de las barras y calcula el puntaje; el celular solo manda la hora del toque.
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, posicion, ranking, tocar } from "/src/personajes/minijuegos/martillazo.ts";
-import { crearEncuadreFranjas, crearTV, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
+import { golpeMartillo } from "/src/personajes/minijuegos/rivales.ts";
+import { aTV, crearEncuadreFranjas, crearTV, cuando, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -166,7 +167,7 @@ function limpiarPuestos() {
   puestos.clear();
 }
 function crearPuesto(j) {
-  const barra = document.createElement("div"); barra.className = "medidor";
+  const barra = document.createElement("div"); barra.className = j.bot ? "medidor rival" : "medidor";
   barra.setAttribute("aria-label", `Barra de ${j.nombre}: centro 50, zona perfecta 47 a 53`);
   for (const [clase, texto] of [["zona", ""], ["medio", ""], ["aguja", ""], ["tope", "100"], ["base", "0"]]) {
     const d = document.createElement("span"); d.className = clase; d.textContent = texto; barra.appendChild(d);
@@ -216,16 +217,12 @@ function dibujarPuestos(t) {
     }
   });
 }
-async function ponerBots() {
-  const n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
-  await tv.listo; const lista = tv.disponibles();
-  for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);
-}
+// Rivales del juego: ven venir la barra y golpean cerca del centro, con el error de su nivel.
 function bots() {
   const token = pid;
-  fila().filter(j => j.bot).forEach(j => setTimeout(() => {
-    if (partida && tv.fase === "juego" && pid === token) recibirToque(j, { pid: token, s: ahora(), inc: 0 });
-  }, 400 + Math.random() * 2200));
+  fila().filter(j => j.bot).forEach(j => cuando(golpeMartillo(j.rival, t => posicion(partida, j.id, t), ahora()), () => {
+    if (partida && tv.fase === "juego" && pid === token) recibirToque(j, { pid: token, s: aTV(ahora()), inc: 0 });
+  }));
 }
 setInterval(() => {
   const t = ahora();
@@ -245,5 +242,5 @@ escena.alCuadro(dt => {
   tv.jugadores.forEach(j => j.figura?.update(dt));
   tv.etiquetas(); dibujarPuestos(ahora());
 });
-acomodar(); botonEmpezar(); ponerBots();
+acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__martillazo = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

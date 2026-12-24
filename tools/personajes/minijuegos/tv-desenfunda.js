@@ -1,7 +1,8 @@
 // La TV decide el plan, recibe horas del reloj compartido y juzga. El celular solo manda un toque.
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, ranking, tocar } from "/src/personajes/minijuegos/desenfunda.ts";
-import { crearEncuadreFranjas, crearTV, lucirPoder, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
+import { muerdeAmago, reaccionDisparo } from "/src/personajes/minijuegos/rivales.ts";
+import { aTV, crearEncuadreFranjas, crearTV, cuando, lucirPoder, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -114,7 +115,7 @@ function eventos(evs) {
       $("ronda").textContent = ev.ronda;
       fila().forEach(j => { j.fuera = false; j.etiqueta.classList.toggle("fuera", j.desconectado); j.figura?.anim("nervios"); });
       letrero("Quietos…", true);
-    } else if (ev.tipo === "amago") letrero(ev.texto);
+    } else if (ev.tipo === "amago") { letrero(ev.texto); amagoBots(); }
     else if (ev.tipo === "ya") { letrero("¡YA!", false, true); bots(); }
     else if (ev.tipo === "adelantado") {
       const j = tv.jugadores.get(ev.id);
@@ -152,17 +153,17 @@ function eventos(evs) {
   }
   if (evs.length) tv.difundir();
 }
-// Bots: reaccionan cuando se emite el YA; no reciben el plan futuro.
-async function ponerBots() {
-  const n = Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
-  await tv.listo; const lista = tv.disponibles();
-  for (let i = 0; i < n; i++) await tv.unir(`bot${i + 1}`, { nombre: ["Beto", "Caro", "Dani", "Eli", "Fer"][i], personaje: lista[(i + 1) % lista.length] }, true);
+// Rivales del juego: reaccionan cuando ven el ¡YA! (no reciben el plan) y a veces caen en un amago.
+function dispara(j, token) {
+  if (partida && tv.fase === "juego" && pid === token) recibirToque(j, { pid: token, s: aTV(ahora()), inc: 0 });
 }
 function bots() {
   const token = pid;
-  fila().filter(j => j.bot).forEach(j => setTimeout(() => {
-    if (partida && tv.fase === "juego" && pid === token) recibirToque(j, { pid: token, s: ahora(), inc: 0 });
-  }, 180 + Math.random() * 500));
+  fila().filter(j => j.bot).forEach(j => cuando(ahora() + reaccionDisparo(j.rival), () => dispara(j, token)));
+}
+function amagoBots() {
+  const token = pid;
+  fila().filter(j => j.bot && muerdeAmago(j.rival)).forEach(j => cuando(ahora() + 190 + Math.random() * 160, () => { if (partida && !partida.dioYa) dispara(j, token); }));
 }
 setInterval(() => {
   const t = ahora();
@@ -177,5 +178,5 @@ escena.alCuadro(dt => {
   tv.jugadores.forEach(j => j.figura?.update(dt));
   tv.etiquetas();
 });
-acomodar(); botonEmpezar(); ponerBots();
+acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__desenfunda = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

@@ -4,7 +4,8 @@
 // autoridad (D2). Al empezar se congelan participantes, personajes y lugares; quien se va sigue en la fila (O1).
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, llegada, posBala, ranking, saltar, CONFIG_BALA } from "/src/personajes/minijuegos/bala.ts";
-import { crearTV, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
+import { errorSalto } from "/src/personajes/minijuegos/rivales.ts";
+import { crearTV, cuando, ahoraJuego as ahora, aJuego, SOLO } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -160,21 +161,16 @@ function eventos(evs) {
   }
 }
 
-// ---------- Jugadores de prueba (?bots=N): saltan con un error al azar, para probar sin celulares ----------
-const NOMBRES_BOT = ["Beto", "Caro", "Dani", "Eli", "Fer"];
-async function ponerBots() {
-  const n = Math.min(7, Number(q.get("bots")) || 0);
-  await tv.listo;
-  const lista = tv.disponibles();
-  for (let i = 0; i < n; i++) await tv.unir("bot" + (i + 1), { nombre: NOMBRES_BOT[i], personaje: lista[(i + 1) % lista.length] }, true);
-}
+// ---------- Rivales del juego (jugar solo, o ?bots=N para probar): saltan a tiempo o se equivocan según su nivel ----------
 function bots(balasRonda, aire) {
-  partida.jugadores.map(x => tv.jugadores.get(x.id)).filter(j => j && j.bot && partida.vivos.has(j.id)).forEach((j, i) => {
-    const error = 70 + i * 50 + partida.ronda * 18; // se equivocan más con la velocidad
+  // Jugando solo y ya eliminado: se cansan antes, para no esperar un minuto a que terminen.
+  const cansa = SOLO && ![...partida.vivos].some(id => !tv.jugadores.get(id)?.bot) ? 2.2 : 1;
+  const esta = partida;
+  partida.jugadores.map(x => tv.jugadores.get(x.id)).filter(j => j && j.bot && partida.vivos.has(j.id)).forEach(j => {
     const x = partida.jugadores.find(p => p.id === j.id).x;
     balasRonda.forEach(b => {
-      const s = llegada(b, x) - cfg.despegueMs - aire / 2 + (Math.random() * 2 - 1) * error * 2;
-      setTimeout(() => { if (!partida) return; const ok = saltar(partida, j.id, s); if (ok) dibujarSalto(j, ok); }, Math.max(0, s - ahora()));
+      const s = llegada(b, x) - cfg.despegueMs - aire / 2 + errorSalto(j.rival, esta.ronda) * cansa;
+      cuando(s, () => { if (partida !== esta) return; const ok = saltar(partida, j.id, s); if (ok) dibujarSalto(j, ok); });
     });
   });
 }
@@ -220,5 +216,5 @@ escena.alCuadro(dt => {
   tv.etiquetas();
 });
 
-acomodar(); botonEmpezar(); ponerBots();
+acomodar(); botonEmpezar(); tv.ponerRivales();
 window.__bala = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };

@@ -39,6 +39,7 @@ describe("rutas", () => {
     expect(leerRuta("#/modos/../x")).toEqual({ ruta: "modos" });
     expect(leerRuta("#/party/K7PQ2M")).toEqual({ ruta: "party", arg: "K7PQ2M" });
     expect(leerRuta("#/party")).toEqual({ ruta: "jugar" });
+    expect(leerRuta("#/solo")).toEqual({ ruta: "solo" });
   });
 });
 

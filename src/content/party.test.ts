@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AMBIENTES_PARTY, CATEGORIAS_PARTY, MINIJUEGOS, leerAvisoParty, motivoParty, salaParty, urlsParty } from "./party";
+import { AMBIENTES_PARTY, CATEGORIAS_PARTY, MINIJUEGOS, leerAvisoParty, motivoParty, salaParty, urlSolo, urlsParty } from "./party";
 
 const PUBLICO = join(__dirname, "../../public");
 
@@ -95,5 +95,16 @@ describe("ALVacío", () => {
     expect(new URL(u.tv).pathname).toBe("/tools/personajes/minijuegos/tv-plataforma.html");
     expect(new URL(u.tv).searchParams.get("modalidad")).toBe("equipos");
     expect(new URL(urlsParty({ juego: "bala", ambiente: "noche", modalidad: "equipos" }, "ABCD", "https://x.test/").tv).searchParams.has("modalidad")).toBe(false);
+  });
+});
+
+describe("jugar solo", () => {
+  it("abre la TV del minijuego en este aparato, sin sala, con el nivel y el personaje", () => {
+    const u = new URL(urlSolo({ juego: "plataforma", ambiente: "dia", nivel: "dificil" }, "https://alv.test/ALV/", "Un nombre larguísimo de prueba", "hulk"));
+    expect(u.pathname).toBe("/ALV/tools/personajes/minijuegos/tv-plataforma.html");
+    expect(Object.fromEntries(u.searchParams)).toEqual({ solo: "dificil", ambiente: "dia", modo: "party", nombre: "Un nombre larguí", personaje: "hulk" });
+  });
+  it("un personaje raro no viaja en la dirección", () => {
+    expect(new URL(urlSolo({ juego: "bala", ambiente: "noche", nivel: "facil" }, "https://alv.test/", "", "../x")).searchParams.has("personaje")).toBe(false);
   });
 });

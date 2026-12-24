@@ -12,6 +12,8 @@ import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
 import { SETS } from "/src/personajes/sets.ts";
 import { sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
+import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
+import { crearSolo, YO } from "./solo.js";
 
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
@@ -27,6 +29,8 @@ export const NUBE = CANAL === "nube" && !!cliente;
 const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
 export const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
 export const MAX_JUGADORES = 8;
+/** Jugar solo (?solo=facil|normal|dificil): una persona contra rivales del juego, en este aparato y sin sala. */
+export const SOLO = nivelValido(q.get("solo")) ? q.get("solo") : null;
 /** ALV Tablero: el minijuego cierra una ronda del tablero (partida, ronda y código de la sala de ALV a la que se vuelve). */
 export const TABLERO = (() => {
   const partida = q.get("tablero") || "", ronda = Number(q.get("ronda")), codigo = q.get("codigo") || "";
@@ -44,22 +48,38 @@ let pausaDesde = null, enPausa = 0;
 export const ahoraJuego = () => (pausaDesde ?? ahora()) - enPausa;
 /** Hora de un toque (hora de la TV sin pausa) en el reloj del juego. */
 export const aJuego = s => (typeof s === "number" ? s - enPausa : s);
+/** Al revés: del reloj del juego a la hora de la TV (para lo que «aprieta» un rival, que entra como un celular). */
+export const aTV = s => s + enPausa;
+/** Hace algo cuando el reloj del juego llegue a esa hora (en pausa espera). Se olvida al volver al lobby. */
+let citas = [];
+export const cuando = (hora, fn) => { citas.push({ hora, fn }); };
+setInterval(() => {
+  if (!citas.length || pausaDesde !== null) return;
+  const t = ahoraJuego(), ya = citas.filter(c => c.hora <= t);
+  if (!ya.length) return;
+  citas = citas.filter(c => c.hora > t);
+  ya.sort((a, b) => a.hora - b.hora).forEach(c => c.fn());
+}, 10);
 /** A dónde vuelve «Salir»: a la página anterior de ALV si de ahí vino (ALV PARTY, Modos), si no al inicio. */
 export function salirAAlv() {
   const raiz = new URL("../../../", location.href);
   let mismo = false;
   try { mismo = !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; } catch { mismo = false; }
-  if (mismo) history.back(); else location.assign(new URL("#/inicio", raiz).href);
+  if (mismo) history.back(); else location.assign(new URL(SOLO ? "#/solo" : "#/inicio", raiz).href);
 }
+
+/** Jugando solo con el celular parado, el botón grande ocupa el borde de abajo: la fila sube estos píxeles. */
+export const libreAbajo = () => (SOLO && innerHeight > innerWidth && !matchMedia("(hover:hover) and (pointer:fine)").matches ? 90 : 0);
 
 /** Franjas de Física (O4): texto arriba, cabezas + 62 px de etiqueta abajo; pies a 24 px del borde. */
 export function crearEncuadreFranjas(escena) {
   const ETIQUETA = 62, v3 = new THREE.Vector3();
-  function franja() { return Math.round(innerHeight * 0.13 + Math.min(260, innerHeight * 0.36)); }
+  // Jugando solo con el celular acostado los avisos caben en menos: la fila se ve más grande.
+  function franja() { return Math.round(SOLO && innerHeight <= 480 ? innerHeight * 0.36 : innerHeight * 0.13 + Math.min(260, innerHeight * 0.36)); }
   function encuadrar(ancho, alto) {
     // Pies a 70 px del borde: abajo a la izquierda están «Salir» y «Pausa» (658–698 px a 720); con 8 en la fila la
     // figura de la orilla quedaba detrás de ellos (ALV Tablero, 18 dic 2026).
-    const c = escena.camera, H = innerHeight, fondo = H - 70;
+    const c = escena.camera, H = innerHeight, fondo = H - 70 - libreAbajo();
     const tanV = Math.tan((c.fov * Math.PI) / 360), tanH = tanV * c.aspect;
     const yPant = y => { v3.set(0, y, 0).project(c); return ((1 - v3.y) / 2) * H; };
     let d = Math.max(12, (ancho / 2) / tanH);
@@ -161,7 +181,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (j && !j.desconectado && alMensaje) alMensaje(j, m);
   };
   const estadoConexion = document.getElementById("como");
-  const canal = PESTANAS || (CANAL === "nube" && !cliente) ? abrirCanal(sala, "tv", alLlegar, redDeUrl(q))
+  const canal = SOLO || PESTANAS || (CANAL === "nube" && !cliente) ? abrirCanal(sala, "tv", alLlegar, redDeUrl(q))
     : NUBE ? abrirCanalNube(cliente, sala, "tv", alLlegar, redDeUrl(q), abierto => {
       if (estadoConexion) estadoConexion.textContent = abierto ? "" : "Sin conexión: reintentando…";
       if (abierto) mostrarDirecciones([location.host], true);
@@ -176,7 +196,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
    * se toma el primero de la fila (solo pruebas).
    */
   function anfitrionId() {
-    if (!PESTANAS && !NUBE) { const j = jugadores.get(anfitrionServidor); return j && !j.desconectado ? j.id : null; }
+    if (!SOLO && !PESTANAS && !NUBE) { const j = jugadores.get(anfitrionServidor); return j && !j.desconectado ? j.id : null; }
     const vivos = [...jugadores.values()].filter(j => !j.bot && !j.desconectado).sort((a, b) => a.n - b.n);
     return vivos.length ? vivos[0].id : null;
   }
@@ -205,22 +225,24 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     // En partida: solo los que ya estaban (y sin cambiar de personaje).
     if (fase !== "lobby" && !(bot && !ya)) { if (!ya) canal.enviar("lleno", { para: id }); return; }
     const personaje = catalogo.has(d.personaje) ? d.personaje : disponibles()[jugadores.size % Math.max(1, disponibles().length)];
-    const nombre = String(d.nombre || "Jugador").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, 16) || "Jugador";
+    const nombre = String(d.nombre || "Jugador").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, bot ? 24 : 16).trim() || "Jugador";
     let j = ya;
     if (!j) {
       if (jugadores.size >= MAX_JUGADORES) { canal.enviar("lleno", { para: id }); return; }
       const n = [...Array(MAX_JUGADORES).keys()].find(k => ![...jugadores.values()].some(o => o.n === k));
-      j = { id, nombre, personaje: null, n, color: colorJugador(n), figura: null, estado: "cargando", desconectado: false, bot, visto: Date.now() };
+      j = { id, nombre, personaje: null, n, color: colorJugador(n), figura: null, estado: "cargando", desconectado: false, bot, visto: Date.now(), rival: bot ? crearRival(SOLO || "normal") : null };
       jugadores.set(id, j);
       j.etiqueta = document.createElement("div");
       j.etiqueta.className = "etiqueta";
       j.etiqueta.innerHTML = `<div class="placa"></div>`;
+      if (SOLO && bot) j.etiqueta.classList.add("rival");
       capa.appendChild(j.etiqueta);
     }
     j.nombre = nombre;
     j.cuenta = typeof d.cuenta === "string" ? d.cuenta : null;
     const placa = j.etiqueta.querySelector(".placa");
-    placa.textContent = `${j.color.etiqueta} ${nombre}`;
+    placa.textContent = SOLO ? nombre : `${j.color.etiqueta} ${nombre}`;
+    placa.classList.toggle("yo", !!SOLO && id === YO);
     placa.style.background = j.color.base; placa.style.color = j.color.texto;
     if (j.personaje !== personaje || j.estado === "error") { // el mismo después de un error = reintento
       j.personaje = personaje; j.estado = "cargando"; difundir();
@@ -245,12 +267,26 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
         // Sin pedirle al celular que elija (Elías, 28 nov): se intenta con otro personaje, hasta 2 veces.
         j.fallos = (j.fallos || 0) + 1;
         const otros = disponibles().filter(x => x !== personaje && !FALLAR.has(x));
-        if (j.fallos <= 2 && otros.length) { setTimeout(() => unir(id, Object.assign({}, d, { personaje: otros[Math.floor(Math.random() * otros.length)] }), bot), 0); return; }
+        if (j.fallos <= 2 && otros.length) {
+          const otro = otros[Math.floor(Math.random() * otros.length)];
+          setTimeout(() => unir(id, Object.assign({}, d, { personaje: otro }, bot ? { nombre: nombreDe(otro) } : {}), bot), 0); return;
+        }
+        if (SOLO && bot) { borrar(j); return; } // un rival que no carga no detiene la partida
       }
     }
     if (alUnirse) alUnirse(j);
     avisarAnfitrion();
     difundir();
+  }
+
+  const nombreDe = p => String(catalogo.get(p)?.ficha.nombre || p);
+  /** Rivales del juego: los de jugar solo, o ?bots=N para probar sin celulares. Cada uno con el nombre de su personaje. */
+  let rivalesPuestos = false;
+  async function ponerRivales() {
+    await listo;
+    const n = SOLO ? RIVALES_SOLO : Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
+    await Promise.all(elegirRivales(disponibles(), q.get("personaje"), n).map((p, i) => unir("bot" + (i + 1), { nombre: nombreDe(p), personaje: p }, true)));
+    rivalesPuestos = true;
   }
 
   /** Se fue (adiós o sin señal). En el lobby se borra; en partida queda desconectado y sigue en la fila. */
@@ -342,8 +378,19 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   setInterval(difundir, 2000);
 
   // ALV PARTY: con ?jugadores=N la TV empieza sola cuando entraron N y todos cargaron (sin que nadie toque «¡Empezar!»).
-  const esperados = Math.min(MAX_JUGADORES, Number(q.get("jugadores")) || 0);
+  const esperados = SOLO ? 0 : Math.min(MAX_JUGADORES, Number(q.get("jugadores")) || 0);
   let autoHecho = false;
+  // Jugando solo empieza en cuanto cargan todos, también en cada «Otra vez».
+  const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: salirAAlv }) : null;
+  if (solo) setInterval(() => {
+    if (fase !== "lobby") return;
+    const todos = [...jugadores.values()], yo = jugadores.get(YO);
+    solo.carga(yo && yo.estado === "error" ? "No cargó tu personaje. Sal y vuelve a intentar." : rivalesPuestos && todos.length < 2 ? "No cargaron los rivales. Sal y vuelve a intentar." : "");
+    if (!rivalesPuestos || !yo || todos.length < 2 || todos.some(j => j.estado !== "listo")) return;
+    const b = document.getElementById("empezar");
+    if (b && !b.disabled) b.click();
+  }, 250);
+  listo.catch(() => { if (solo) solo.carga("No cargaron los personajes. Revisa tu conexión y vuelve a intentar."); });
   if (esperados > 0) setInterval(() => {
     if (autoHecho || fase !== "lobby") return;
     const listos = [...jugadores.values()].filter(j => !j.desconectado && j.estado === "listo").length;
@@ -354,7 +401,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
 
   // Controles de Xbox y teclado de esta computadora (mandos-locales.js): entran como un celular más.
   const locales = juego === "fisico" ? null : crearMandosLocales({
-    juego, jugadores, ahora,
+    juego, jugadores, ahora, solo,
     entregar: (id, tipo, d) => alLlegar({ de: id, tipo, d }),
     estado: () => Object.assign({ fase }, extra()),
     alEmpezar: () => { const b = document.getElementById("empezar"); if (b && !b.disabled && !b.classList.contains("oculto")) b.click(); },
@@ -398,11 +445,11 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   if (red && (q.get("lat") || q.get("jit"))) red.textContent = `red simulada: ${q.get("lat") || 0} ms ± ${q.get("jit") || 0}`;
 
   return {
-    sala, jugadores, canal, listo, unir, quitar, anfitrionId,
+    sala, jugadores, canal, listo, unir, ponerRivales, quitar, anfitrionId,
     esAnfitrion: j => !!j && j.id === anfitrionId(), difundir, etiquetas, pop, disponibles, limpiarDesconectados, control: control.href,
     /** Todos cargaron su personaje (para dejar empezar; Codex O7). */
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
-    get fase() { return fase; }, set fase(f) { fase = f; if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
+    get fase() { return fase; }, set fase(f) { fase = f; if (f === "lobby") citas = []; if (solo) solo.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     get pausada() { return pausaDesde !== null; }, pausar,
     set extra(f) { extra = f; },
     catalogo: () => catalogo,

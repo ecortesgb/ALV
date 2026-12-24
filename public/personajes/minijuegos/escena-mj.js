@@ -52,6 +52,9 @@
     function bucle(t) {
       const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
       if (!api.pausa) cuadros.forEach(f => f(dt, t));
+      // En un celular parado la cámara se aleja para que quepan todos: la niebla se va con ella o los tapa.
+      const lejos = scene.fog ? camera.position.length() + 12 : 0;
+      if (scene.fog && scene.fog.near < lejos) { scene.fog.near = lejos; scene.fog.far = lejos + 80; }
       renderer.render(scene, camera);
       raiz.requestAnimationFrame(bucle);
     }

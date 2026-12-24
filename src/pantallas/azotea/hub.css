@@ -26,6 +26,7 @@
 .D .hub-jugar h1 { max-width: 8.4em; margin: 0; font: italic 800 72px/.88 var(--mn-letra); letter-spacing: -.005em; text-transform: uppercase; text-wrap: balance; color: var(--mn-papel); text-shadow: 0 3px 0 rgba(13, 14, 26, .9), 0 0 22px rgba(13, 14, 26, .45); }
 .D .hub-jugar p { margin: 0; font: 800 18px/1.2 var(--f-texto); color: var(--mn-papel); text-shadow: 0 1px 3px #0d0e1a, 0 0 12px rgba(13, 14, 26, .8); }
 .D .hub-fila { display: flex; gap: 12px; }
+.D .hub-solo > :first-child { font-size: 34px; flex: none; }
 .D .hub-caras { display: flex; } .D .hub-caras > * { flex: none; width: 34px; height: 34px; border-radius: 50%; margin-left: -9px; overflow: hidden; box-shadow: 0 0 0 2px var(--mn-tinta); } .D .hub-caras > :first-child { margin-left: 0; }
 .D .hub-caras > i { display: grid; place-items: center; background: #3a3f66; color: #fff; font: 800 16px/1 var(--mn-letra); }
 .D .hub-conteo { display: inline-flex; align-items: center; gap: 6px; font: 800 20px/1 var(--mn-letra); font-variant-numeric: tabular-nums; color: #c3c8df; }
@@ -60,7 +61,7 @@
   .D .hub-top .mn-tabs { flex: 1; padding: 0; height: 46px; } .D .hub-top .mn-tabs button { flex: 1 1 auto; height: 46px; padding: 0 clamp(2px, 1.3vw, 5px); font-size: clamp(12px, 4.6vw, 17px); letter-spacing: 0; }
   .D .hj { --hj: 62px; top: calc(var(--arriba) - 4px); left: calc(var(--lado) - 4px); z-index: 5; } .D .hj-datos { width: min(45vw, 230px); margin-left: -18px; padding: 7px 14px 7px 26px; gap: 4px; } .D .hj-datos b { font-size: 19px; } .D .hj-datos small { font-size: 12.5px; gap: 6px; } .D .hj-datos small span:last-child { display: none; } .D .hj-xp i { height: 6px; }
   .D .hub-jugar { left: calc(var(--lado) + 4px); right: calc(var(--der) + 4px); bottom: max(18px, env(safe-area-inset-bottom)); justify-items: stretch; gap: 10px; } .D .hub-jugar h1 { max-width: none; font-size: clamp(40px, 15vw, 84px); } .D .hub-jugar h1.largo { font-size: clamp(28px, 9.6vw, 60px); } .D .hub-jugar p { font-size: 16px; }
-  .D .hub-ya.mn-b.ya { min-height: 80px; justify-content: center; } .D .hub-ya.mn-b.ya > b { font-size: 44px; } .D .hub-fila > .mn-b { flex: 1; justify-content: center; padding: 0 12px; }
+  .D .hub-ya.mn-b.ya { min-height: 80px; justify-content: center; } .D .hub-ya.mn-b.ya > b { font-size: 44px; } .D .hub-fila > .mn-b { flex: 1; justify-content: center; padding: 0 12px; } .D .hub-fila { flex-wrap: wrap; } .D .hub-fila > .hub-solo { flex: 1 0 100%; }
   .D .hub-retos { top: calc(var(--arriba) + 126px); }
 }
 @media (min-width: 700px) and (max-aspect-ratio: 1/1) { .D .hub-jugar { max-width: 520px; margin-inline: auto; } }

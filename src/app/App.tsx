@@ -29,6 +29,7 @@ const Admin = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.
 const PaginaConfigurar = lazy(() => import("../pantallas/ConfigurarPartida").then(m => ({ default: m.PaginaConfigurar })));
 const PaginaParty = lazy(() => import("../pantallas/party/ConfigurarParty").then(m => ({ default: m.PaginaParty })));
 const EsperaLobby = lazy(() => import("../pantallas/lobby/EsperaLobby").then(m => ({ default: m.EsperaLobby })));
+const PaginaSolo = lazy(() => import("../pantallas/party/Solo").then(m => ({ default: m.PaginaSolo })));
 const ModosJuego = lazy(() => import("../pantallas/modos/ModosJuego").then(m => ({ default: m.ModosJuego })));
 const Sala = lazy(() => import("../pantallas/Sala").then(m => ({ default: m.Sala })));
 const Logros = lazy(() => import("../pantallas/logros/Logros").then(m => ({ default: m.Logros })));
@@ -63,7 +64,7 @@ export function App() {
   useEffect(instalarClics, []);
   useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
-  const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party");
+  const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo");
   const terminarInicio = useCallback(() => setInicio(false), []);
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes"].includes(ruta);
@@ -82,6 +83,7 @@ export function App() {
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
     : ruta === "configurar" && arg ? <PaginaConfigurar key={arg} codigo={arg} />
     : ruta === "party" && arg ? <PaginaParty key={arg} codigo={arg} />
+    : ruta === "solo" ? <PaginaSolo />
     : ruta === "elegir" ? <ElegirRapido />
     : ruta === "personalizar" ? <Personalizar />
     : ruta === "editor" ? <Editor />

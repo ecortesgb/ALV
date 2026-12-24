@@ -12,6 +12,7 @@ import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
 import { Icono } from "../../ds";
+import { Ico } from "../../ds/Ico";
 import type { SeccionForo } from "../../foro/dibujos";
 import { foroMenu, sitioMenu } from "../../foro/ForoMenu";
 import { useMiAro } from "../../servicios/aros";
@@ -116,6 +117,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <p>{sub}</p>
           <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar}>¡Jugar!</BotonMando>
           <div className="hub-fila">
+            <button type="button" className="mn-b hub-solo" onClick={() => ir("solo")}><Ico id="control" /><b>Jugar solo</b></button>
             <BotonMando b="t" onClick={abrirGestos}>Gestos</BotonMando>
             <BotonChat mando={mando} />
           </div>

@@ -2,6 +2,8 @@
 // Solo datos. Las reglas viven en src/personajes/minijuegos/*.ts y la TV en tools/personajes/minijuegos/tv-*.html.
 // XP y monedas: las da el servidor con terminar_partida_sala (049) cuando el anfitrión de la sala tiene sesión.
 
+import type { NivelRival } from "./rivales";
+
 export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma";
 
 export interface Minijuego {
@@ -84,6 +86,16 @@ export const AMBIENTES_PARTY: { id: IdAmbiente; nombre: string; texto: string; c
 export const MAX_JUGADORES_PARTY = 8;
 
 export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
+
+/** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
+export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; nivel: NivelRival }
+/** Dirección del minijuego en este aparato contra rivales del juego (tv-comun.js lee ?solo=). */
+export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?: string | null): string {
+  const u = new URL(miniDe(c.juego)!.tv, new URL("tools/personajes/minijuegos/", base));
+  u.search = new URLSearchParams({ solo: c.nivel, ambiente: c.ambiente, modo: "party", ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
+    ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) }).toString();
+  return u.href;
+}
 
 export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; tablero?: DesdeTablero }
 
