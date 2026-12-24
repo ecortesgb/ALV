@@ -6,6 +6,8 @@ import { comprarPersonajes, useTienda } from "../servicios/tienda";
 import { aviso, confirmar } from "./comun";
 import { CartaPersonaje, etiquetaRareza, LOGOS, logo } from "./CartaPersonaje";
 import { BotonMando } from "./azotea/Mando";
+import { conseguidoEnAlbum, filtrarAlbum, type FiltroAlbum } from "./filtroAlbumPersonajes";
+import "./albumPersonajes.css";
 
 const SIN_FAVORITOS = new Set<string>();
 const POR_PAGINA = 12;
@@ -21,7 +23,7 @@ export function LogoSeccion({ id, nombre }: { id: string; nombre: string }) {
 
 export function AlbumPersonajes({ mercado }: { mercado: readonly PersonajeEnVenta[] | null }) {
   const { catalogo, estado, reintentar } = useEstadoCatalogoV3();
-  return <section className="t-album" aria-labelledby="t-album-figuras">
+  return <section className="t-album t-album-figuras" aria-labelledby="t-album-figuras">
     <h2 id="t-album-figuras">Álbum de personajes</h2>
     {catalogo ? <Figuras catalogo={catalogo} mercado={mercado} /> : estado === "cargando"
       ? <p role="status">Cargando personajes…</p>
@@ -39,8 +41,14 @@ function Figuras({ catalogo, mercado }: { catalogo: CatalogoV3; mercado: readonl
   const [sagaElegida, setSaga] = useState<string>();
   const [grupoElegido, setGrupo] = useState<string>();
   const [elegida, setElegida] = useState<Tarjeta | null>(null);
+  const [consulta, setConsulta] = useState("");
+  const [filtro, setFiltro] = useState<FiltroAlbum>("todos");
   const comprando = useRef(false);
   const ofertas = useMemo(() => new Map((mercado ?? []).map(c => [c.id, c])), [mercado]);
+  const filtroEfectivo = mercado ? filtro : "todos";
+  const filtrando = consulta.trim().length > 0 || filtroEfectivo !== "todos";
+  const resultados = useMemo(() => filtrarAlbum(todas, consulta, filtroEfectivo, personajes), [todas, consulta, filtroEfectivo, personajes]);
+  const conseguidas = useMemo(() => todas.filter(t => conseguidoEnAlbum(t, personajes)).length, [todas, personajes]);
   const saga = sagas.find(s => s.id === sagaElegida) ?? sagas[0];
   if (!saga) return <p>El catálogo todavía no tiene personajes listos para el álbum.</p>;
 
@@ -67,21 +75,55 @@ function Figuras({ catalogo, mercado }: { catalogo: CatalogoV3; mercado: readonl
   };
 
   return <>
-    {sagas.length > 1 && <nav className="t-album-nav t-album-sagas" aria-label="Sagas de personajes">
-      {sagas.map(s => <button key={s.id} type="button" aria-pressed={saga.id === s.id}
-        onClick={() => { if (s.id !== saga.id) { setSaga(s.id); setGrupo(undefined); } }}><LogoSeccion id={s.id} nombre={s.nombre} /></button>)}
+    <div className="ap-controles">
+      {mercado ? <div className="ap-progreso">
+        <div><b>Tu colección</b><strong>{conseguidas}<span> / {todas.length}</span></strong></div>
+        <progress value={conseguidas} max={todas.length} aria-label="Progreso de tu colección" />
+      </div> : <div className="ap-progreso ap-previa"><div><b>Catálogo de personajes</b><strong>{todas.length}</strong></div><span>Vista previa</span></div>}
+      <div className="ap-busqueda">
+        <label htmlFor="ap-buscar">Buscar en todas las sagas</label>
+        <div className="ap-campo">
+          <input type="search" id="ap-buscar" value={consulta} maxLength={100} onChange={e => setConsulta(e.target.value)} placeholder="Nombre, saga o número de carta" />
+          {filtrando && <button type="button" onClick={() => { setConsulta(""); setFiltro("todos"); }}>Limpiar</button>}
+        </div>
+      </div>
+      {mercado && <nav className="ap-filtros" aria-label="Filtrar colección">
+        {([ ["todos", "Todas"], ["conseguidos", "Conseguidas"], ["pendientes", "Por conseguir"] ] as const).map(([id, nombre]) =>
+          <button key={id} type="button" aria-pressed={filtroEfectivo === id} onClick={() => setFiltro(id)}>{nombre}</button>)}
+      </nav>}
+    </div>
+    {filtrando ? <>
+      <div className="t-album-cab ap-resultados"><h3>Resultados</h3><p role="status">{resultados.length} {resultados.length === 1 ? "carta" : "cartas"}</p></div>
+      {resultados.length > 0 ? <GrupoFiguras key={`${consulta}/${filtroEfectivo}`} titulo="Resultados de búsqueda" lista={resultados} alElegir={setElegida} ofertas={ofertas} adquiridos={personajes} />
+        : <div className="ap-sin-resultados"><b>No encontramos cartas</b><p>Prueba con otro nombre o cambia el filtro.</p><button type="button" onClick={() => { setConsulta(""); setFiltro("todos"); }}>Ver colección completa</button></div>}
+    </> : <>
+    {sagas.length > 1 && <nav className="ap-sagas" aria-label="Sagas de personajes">
+      {sagas.map(s => {
+        const cartas = todas.filter(t => t.saga === s.id);
+        const reunidas = cartas.filter(t => conseguidoEnAlbum(t, personajes)).length;
+        return <button key={s.id} type="button" aria-pressed={saga.id === s.id}
+          onClick={() => { if (s.id !== saga.id) { setSaga(s.id); setGrupo(undefined); } }}>
+          <span className="ap-saga-logo"><LogoSeccion id={s.id} nombre={s.nombre} /></span>
+          <span className="ap-saga-datos">{mercado ? `${reunidas} / ${cartas.length}` : `${cartas.length} cartas`}</span>
+          {mercado && <progress value={reunidas} max={cartas.length} aria-label={`Progreso de ${s.nombre}`} />}
+        </button>;
+      })}
     </nav>}
     {grupos.length > 1 && <nav className="t-album-nav t-album-grupos" aria-label={`Colecciones de ${saga.nombre}`}>
-      {grupos.map(g => <button key={g.id} type="button" aria-pressed={grupo.id === g.id}
-        onClick={() => setGrupo(g.id)}><LogoSeccion id={g.id} nombre={g.nombre} /></button>)}
+      {grupos.map(g => {
+        const cartas = deSaga.filter(t => t.grupo === g.id);
+        return <button key={g.id} type="button" aria-pressed={grupo.id === g.id}
+          onClick={() => setGrupo(g.id)}><LogoSeccion id={g.id} nombre={g.nombre} /><span className="ap-grupo-cantidad">{mercado ? `${cartas.filter(t => conseguidoEnAlbum(t, personajes)).length}/` : ""}{cartas.length}</span></button>;
+      })}
     </nav>}
     <div className="t-album-cab">
       <h3>{grupo.nombre === saga.nombre ? saga.nombre : `${saga.nombre} · ${grupo.nombre}`}</h3>
-      <p>{mercado ? `${lista.filter(t => rareza(t.id) === "comun" || personajes.has(t.id)).length} de ${lista.length} conseguidas` : `${lista.length} cartas · Vista previa`}</p>
+      <p>{mercado ? `${lista.filter(t => conseguidoEnAlbum(t, personajes)).length} de ${lista.length} conseguidas` : `${lista.length} cartas · Vista previa`}</p>
     </div>
     <FormatosGrupo key={`${saga.id}/${grupo.id}`} lista={lista} alElegir={setElegida} ofertas={ofertas} adquiridos={personajes} />
-    {elegida && <DetallePersonaje key={elegida.id} tarjeta={elegida}
-      oferta={personajes.has(elegida.id) ? undefined : ofertas.get(elegida.id)} conseguida={personajes.has(elegida.id)}
+    </>}
+    {elegida && <DetallePersonaje key={elegida.id} tarjeta={elegida} mercadoDisponible={mercado !== null}
+      oferta={conseguidoEnAlbum(elegida, personajes) ? undefined : ofertas.get(elegida.id)} conseguida={conseguidoEnAlbum(elegida, personajes)}
       alComprar={comprar} alCerrar={() => setElegida(null)} />}
   </>;
 }
@@ -114,8 +156,8 @@ function GrupoFiguras({ titulo, lista, alElegir, ofertas, adquiridos }: ListaFig
       {hojas[hoja]!.map(t => <li className="t-album-ranura" key={t.id}>
         <button type="button" className="t-album-carta" onClick={() => alElegir(t)}
           aria-label={`${t.nombre}, ${etiquetaRareza(t, rareza(t.id))}${t.tamano === "grande" ? ", Bigfig" : ""}${NUMEROS_PERSONAJES[t.id] ? `, número ${NUMEROS_PERSONAJES[t.id]}` : ""}. Ver carta`}>
-          <CartaPersonaje tarjeta={t} nivel={ofertas.get(t.id)?.rareza} conseguida={adquiridos.has(t.id)}
-            precio={adquiridos.has(t.id) ? undefined : ofertas.get(t.id)?.precio} />
+          <CartaPersonaje tarjeta={t} nivel={ofertas.get(t.id)?.rareza} conseguida={conseguidoEnAlbum(t, adquiridos)}
+            precio={conseguidoEnAlbum(t, adquiridos) ? undefined : ofertas.get(t.id)?.precio} />
         </button>
       </li>)}
     </ul>
@@ -128,21 +170,29 @@ function GrupoFiguras({ titulo, lista, alElegir, ofertas, adquiridos }: ListaFig
 }
 
 // Foto fija de la carta (Elías, 28 nov): la vista 3D en vivo salía mal en algunos personajes (Vinícius).
-function DetallePersonaje({ tarjeta, oferta, conseguida, alComprar, alCerrar }: {
-  tarjeta: Tarjeta; oferta?: PersonajeEnVenta; conseguida: boolean;
+function DetallePersonaje({ tarjeta, oferta, conseguida, mercadoDisponible, alComprar, alCerrar }: {
+  tarjeta: Tarjeta; oferta?: PersonajeEnVenta; conseguida: boolean; mercadoDisponible: boolean;
   alComprar: (t: Tarjeta, o: PersonajeEnVenta) => void; alCerrar: () => void;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogo.current?.showModal(); }, []);
-  return <dialog ref={dialogo} className="t-album-detalle" aria-label={tarjeta.nombre}
+  return <dialog ref={dialogo} className="t-album-detalle ap-vitrina" role="dialog" aria-modal="true" aria-label={tarjeta.nombre}
     onClose={alCerrar} onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
-    <div className="t-album-carta">
+    <div className="ap-vitrina-arte"><div className="t-album-carta">
       <CartaPersonaje tarjeta={tarjeta} revelada nivel={oferta?.rareza} precio={oferta?.precio} conseguida={conseguida} />
-    </div>
-    {oferta && <button type="button" className="sm-b si" onClick={() => {
+    </div></div>
+    <div className="ap-vitrina-info">
+      <div className="ap-vitrina-saga"><LogoSeccion id={tarjeta.saga} nombre={nombreSaga(tarjeta.saga)} /></div>
+      <h2>{tarjeta.nombre}</h2>
+      <dl><div><dt>Rareza</dt><dd>{etiquetaRareza(tarjeta, oferta?.rareza ?? rareza(tarjeta.id))}</dd></div>
+        <div><dt>Figura</dt><dd>{tarjeta.tamano === "grande" ? "Bigfig" : "Minifigura"}</dd></div>
+        {NUMEROS_PERSONAJES[tarjeta.id] && <div><dt>Número de carta</dt><dd>#{NUMEROS_PERSONAJES[tarjeta.id]}</dd></div>}</dl>
+      <p className="ap-vitrina-estado" data-conseguida={mercadoDisponible && conseguida}>{!mercadoDisponible ? "Vista previa del catálogo" : conseguida ? "En tu colección" : oferta ? "Disponible para coleccionar" : "No disponible para compra"}</p>
+      {oferta && <button type="button" className="sm-b si" onClick={() => {
       dialogo.current?.close();
       alComprar(tarjeta, oferta);
-    }}>Comprar · {oferta.precio} monedas</button>}
-    <BotonMando b="o" onClick={() => dialogo.current?.close()}>Cerrar</BotonMando>
+      }}>Comprar · {oferta.precio} monedas</button>}
+      <BotonMando b="o" onClick={() => dialogo.current?.close()}>Cerrar</BotonMando>
+    </div>
   </dialog>;
 }

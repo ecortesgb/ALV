@@ -1,0 +1,58 @@
+/* Álbum v5: herramientas locales del catálogo; no modifica el arte de las cartas compartidas. */
+.D .t-album-figuras .ap-controles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 12px 18px; padding: 15px; margin: 0 0 18px; border: 1px solid #ffffff18; border-radius: 10px; background: linear-gradient(145deg, #242742, #141625); }
+.D .t-album-figuras .ap-progreso { display: grid; align-content: center; gap: 8px; min-width: 0; }
+.D .t-album-figuras .ap-progreso > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; }
+.D .t-album-figuras .ap-progreso b { font: 800 18px/1.1 var(--mn-letra); color: var(--mn-papel); }
+.D .t-album-figuras .ap-progreso strong { font: italic 800 24px/1 var(--mn-letra); color: var(--mn-amar); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.D .t-album-figuras .ap-progreso strong span, .D .t-album-figuras .ap-previa > span { font: 700 14px/1.1 var(--f-texto); color: var(--sm-suave); }
+.D .t-album-figuras .ap-progreso progress { display: block; width: 100%; height: 9px; border: 0; border-radius: 6px; overflow: hidden; appearance: none; background: #070914; color: #43dfad; }
+.D .t-album-figuras .ap-progreso progress::-webkit-progress-bar { background: #070914; }
+.D .t-album-figuras .ap-progreso progress::-webkit-progress-value { background: linear-gradient(90deg, #12a998, #6ce5a8); }
+.D .t-album-figuras .ap-progreso progress::-moz-progress-bar { background: #43dfad; }
+.D .t-album-figuras .ap-busqueda { display: grid; gap: 6px; min-width: 0; }
+.D .t-album-figuras .ap-busqueda label { font: 700 13px/1.1 var(--f-texto); color: var(--sm-suave); }
+.D .t-album-figuras .ap-campo { display: flex; gap: 8px; min-width: 0; }
+.D .t-album-figuras .ap-campo input { flex: 1; min-width: 0; width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid #555b7d; border-radius: 6px; background: #0d0e1a; color: #fff; font: 600 15px/1.2 var(--f-texto); }
+.D .t-album-figuras .ap-campo input::placeholder { color: #adb2c8; }
+.D .t-album-figuras :is(.ap-campo button, .ap-filtros button, .ap-sin-resultados button) { min-height: 44px; padding: 8px 12px; border: 1px solid #56607b; border-radius: 6px; background: #242742; color: var(--mn-papel); font: 800 16px/1 var(--mn-letra); cursor: pointer; touch-action: manipulation; }
+.D .t-album-figuras .ap-filtros { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.D .t-album-figuras .ap-filtros button[aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); border-color: var(--mn-amar); }
+.D .t-album-figuras :is(.ap-campo input, .ap-campo button, .ap-filtros button, .ap-sin-resultados button):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .t-album-figuras .ap-sin-resultados { display: grid; justify-items: center; text-align: center; gap: 12px; padding: 26px 12px; border: 1px dashed #ffffff30; border-radius: 8px; }
+.D .t-album-figuras .ap-sin-resultados b { font: italic 800 24px/1 var(--mn-letra); }
+.D .t-album-figuras .ap-sin-resultados p { margin: 0; color: var(--sm-suave); }
+@media (max-width: 699px) { .D .t-album-figuras .ap-controles { grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 11px; margin-bottom: 12px; } .D .t-album-figuras .ap-filtros button { flex: 1 1 auto; padding-inline: 7px; } }
+
+/* El índice muestra el avance de cada saga sin tener que abrirla. */
+.D .t-album-figuras .ap-sagas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 118px), 1fr)); gap: 8px; margin: 0 0 14px; }
+.D .t-album-figuras .ap-sagas button { display: grid; grid-template-rows: 46px auto auto; align-content: center; gap: 6px; min-width: 0; min-height: 88px; padding: 10px; border: 1px solid #414865; border-bottom: 3px solid #414865; border-radius: 9px; background: linear-gradient(155deg, #2c3250, #171b2e); color: var(--mn-papel); cursor: pointer; text-align: center; }
+.D .t-album-figuras .ap-sagas button[aria-pressed="true"] { border-color: var(--mn-amar); background: linear-gradient(155deg, #434972, #222640); box-shadow: inset 0 0 14px #ffca4020; }
+.D .t-album-figuras .ap-sagas button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .t-album-figuras .ap-saga-logo { display: grid; place-items: center; min-width: 0; font: 800 16px/1.05 var(--mn-letra); overflow-wrap: anywhere; }
+.D .t-album-figuras .ap-saga-logo img { display: block; max-width: 100%; max-height: 44px; object-fit: contain; }
+.D .t-album-figuras .ap-saga-datos { font: 700 13px/1.15 var(--f-texto); font-variant-numeric: tabular-nums; color: var(--sm-suave); }
+.D .t-album-figuras .ap-sagas progress { appearance: none; border: 0; width: 100%; height: 5px; border-radius: 4px; overflow: hidden; background: #0b0e1c; color: #58dba6; }
+.D .t-album-figuras .ap-sagas progress::-webkit-progress-bar { background: #0b0e1c; }
+.D .t-album-figuras .ap-sagas progress::-webkit-progress-value { background: #58dba6; }
+.D .t-album-figuras .ap-sagas progress::-moz-progress-bar { background: #58dba6; }
+.D .t-album-figuras .ap-grupo-cantidad { font: 700 12px/1.2 var(--f-texto); padding: 3px 5px; border-radius: 4px; background: #101424; color: #fff; }
+
+/* Vitrina: conserva las ilustraciones y rarezas existentes; da espacio a ficha y acciones. */
+.D .t-album-detalle.ap-vitrina { box-sizing: border-box; width: min(680px, calc(100% - 24px)); max-width: none; max-height: calc(100dvh - 24px); padding: clamp(14px, 2.5vw, 24px); overflow: auto; border: 1px solid #69728d; border-radius: 16px; background: radial-gradient(ellipse at 24% 20%, #3d456c, #20243b 45%, #141726 80%); box-shadow: 0 20px 70px #000b; }
+.D .t-album-detalle.ap-vitrina[open] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: clamp(14px, 3vw, 28px); }
+.D .ap-vitrina::backdrop { background: #060816db; backdrop-filter: blur(5px); }
+.D .ap-vitrina-arte { width: min(100%, 270px, 52dvh); justify-self: center; min-width: 0; }
+.D .ap-vitrina-info { min-width: 0; display: grid; align-content: center; gap: 12px; }
+.D .ap-vitrina-saga { display: flex; align-items: center; font: 800 15px/1.1 var(--mn-letra); color: var(--sm-suave); }
+.D .ap-vitrina-saga img { max-width: 128px; max-height: 38px; object-fit: contain; }
+.D .ap-vitrina-info h2 { margin: 0; font: italic 800 clamp(24px, 4vw, 35px)/1.03 var(--mn-letra); color: #fff; overflow-wrap: anywhere; }
+.D .ap-vitrina-info dl { display: grid; gap: 0; margin: 0; padding: 0; border-block: 1px solid #ffffff25; }
+.D .ap-vitrina-info dl div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 10px; padding: 8px 0; }
+.D .ap-vitrina-info dl div + div { border-top: 1px solid #ffffff14; }
+.D .ap-vitrina-info dt { font: 600 13px/1.15 var(--f-texto); color: #b8bfd6; }
+.D .ap-vitrina-info dd { margin: 0; font: 800 15px/1.15 var(--f-texto); color: #fff; }
+.D .ap-vitrina-estado { margin: 0; padding: 8px 10px; background: #0e1324; border: 1px solid #ffffff24; border-radius: 6px; color: #e3e6f0; font: 700 13px/1.2 var(--f-texto); }
+.D .ap-vitrina-estado[data-conseguida="true"] { background: #123a33; border-color: #59d8a4; color: #a6f5ce; }
+.D .ap-vitrina-info button { width: 100%; justify-content: center; }
+@media (max-width: 540px) and (orientation: portrait) { .D .t-album-figuras .ap-sagas { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .D .t-album-figuras .ap-sagas button { padding: 7px 5px; min-height: 76px; grid-template-rows: 35px auto auto; } .D .t-album-figuras .ap-saga-logo img { max-height: 34px; } .D .t-album-detalle.ap-vitrina[open] { grid-template-columns: minmax(0, 1fr); gap: 14px; } .D .ap-vitrina-arte { width: min(178px, 100%, 36dvh); } .D .ap-vitrina-info { gap: 8px; } }
+@media (max-height: 480px) and (orientation: landscape) { .D .t-album-detalle.ap-vitrina { padding: 12px; } .D .ap-vitrina-info { gap: 6px; } .D .ap-vitrina-info dl div { padding: 4px 0; } .D .ap-vitrina-saga img { max-height: 26px; } }
