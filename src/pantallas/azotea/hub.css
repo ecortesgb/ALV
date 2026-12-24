@@ -1,5 +1,5 @@
 /* Inicio con el foro de piezas (HubAzotea.tsx, 23 dic 2026). Todo cabe en una pantalla: la figura al centro la pone el foro. */
-.D.az.hub { background: #07070f; }
+.D.az.hub { background: none; }
 .D.az.hub .a-scroll { padding: 0; overflow: hidden; }
 .D .hub-caja { position: relative; flex: 1; min-height: 100%; --lado: max(32px, env(safe-area-inset-left)); --der: max(32px, env(safe-area-inset-right)); }
 .D .hub-caja > .az-figura { z-index: 1; will-change: transform; }

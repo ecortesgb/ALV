@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { calidadAzotea, movimientoReducido } from "../app/preferencias";
 import type { ForoLobby } from "./lobby";
 import type { Escena, MotorForo, PuntoPodio } from "./motor";
+import type { VistaForo } from "./vista";
 import "./foro.css";
 
 const TRES = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -23,6 +24,7 @@ const estimado = (): PuntoPodio => { const v = innerHeight > innerWidth; return 
 export interface MandoForo {
   ir(s: Escena, x?: number, y?: number): void;
   ola(): void;
+  vista(v: VistaForo): void;
   fiesta(): void;
   /** Avisa dónde van los pies de la figura cada vez que se mueven. */ alPodio(f: (p: PuntoPodio) => void): () => void;
 }
@@ -34,13 +36,16 @@ export const Foro = forwardRef<MandoForo, { pausa?: boolean; /** Fondo de la par
   const pausaRef = useRef(pausa); pausaRef.current = pausa;
   const deQue = useRef(partida); deQue.current = partida;
   const salon = useRef(lobby); salon.current = lobby;
+  // Lo que se pidió antes de que llegara three.js: así abre directo en la sección (al entrar por su dirección).
+  const pedido = useRef<{ esc?: Escena; vista?: VistaForo }>({});
   useEffect(() => {
     const caja = lienzo.current; if (!caja) return;
     let vivo = true;
     const tactil = matchMedia("(pointer: coarse)").matches;
     void Promise.all([cargarTres(), import("./motor")]).then(([T, m]) => {
       if (!vivo) return;
-      const f = m.crearForo(T, caja, { calidad: calidadAzotea(tactil), tactil, quieto: movimientoReducido(), partida: !!deQue.current || !!salon.current, inicial: deQue.current, lobby: salon.current });
+      const f = m.crearForo(T, caja, { calidad: calidadAzotea(tactil), tactil, quieto: movimientoReducido(), partida: !!deQue.current || !!salon.current, inicial: deQue.current ?? pedido.current.esc, lobby: salon.current });
+      if (pedido.current.vista) f.vista(pedido.current.vista);
       motor.current = f; f.alPodio(p => oyentes.current.forEach(o => o(p))); f.pausa(pausaRef.current); setListo(true);
     }).catch(e => console.warn("foro:", e));
     return () => { vivo = false; motor.current?.destruir(); motor.current = null; };
@@ -49,7 +54,8 @@ export const Foro = forwardRef<MandoForo, { pausa?: boolean; /** Fondo de la par
   const claveSalon = JSON.stringify(lobby);
   useEffect(() => { if (salon.current) motor.current?.lobby(salon.current); }, [claveSalon]);
   useImperativeHandle(mando, () => ({
-    ir: (s, x, y) => motor.current?.ir(s, x, y),
+    ir: (s, x, y) => { pedido.current.esc = s; motor.current?.ir(s, x, y); },
+    vista: v => { pedido.current.vista = v; motor.current?.vista(v); },
     ola: () => motor.current?.ola(),
     fiesta: () => motor.current?.fiesta(),
     alPodio(f) { oyentes.current.add(f); if (motor.current) motor.current.alPodio(f)(); else f(estimado()); return () => { oyentes.current.delete(f); }; },

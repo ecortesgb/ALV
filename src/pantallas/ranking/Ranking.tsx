@@ -1,24 +1,17 @@
-// Ranking «salón de campeones» (ALV_PLAN_RANKING_LOGROS.md v2, etapa 1; Maestro v1.54, 14.3).
-// Mismo lenguaje que el HUB «La Azotea» y el Perfil: fondo de la azotea por hora, Atrás, recursos, vidrio oscuro.
+// Ranking «salón de campeones» (ALV_PLAN_RANKING_LOGROS.md v2, etapa 1; Maestro v1.54, 14.3), con el estilo de videojuego
+// (tanda 4, 23 dic 2026): podio de ladrillos con las tres figuras y tabla al lado, todo en una pantalla.
 // Datos: ranking_jugadores y ranking_grupos (040). Los Puntos ALV los calcula el servidor.
-// Trofeos, medallas y podio son imágenes de Elías (public/arte/ui/ranking/*.webp); mientras no llegan se usa el icono
-// de puntos del HUB y el podio va sin ilustración. Posiciones, nombres y números son interfaz.
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { apodoDe, semillaDe, useFoto } from "../../app/figura3d";
-import { atras } from "../../app/rutas";
+import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { tituloPorNivel } from "../../engine/economia";
 import { CATEGORIAS, RECORDS, VOTOS, fijarOcultarBebidas, leerOcultarBebidas, records, salonDeLaFama, type FilaSalon, type Record_, misGrupos, nombrarGrupo, rankingReconocimientos, type CategoriaVoto, type FilaVoto, type MiGrupo, fijarRankingGlobal, leerRankingGlobal, ordenarPor, rankingGrupos, rankingJugadores, cargarMisPuntos,
   type Categoria, type FilaGrupo, type FilaJugador, type FiltroRanking } from "../../servicios/ranking";
 import { hayNube } from "../../servicios/cliente";
-import { Marco, aviso, useAncho } from "../comun";
-import { useRecursos } from "../Recursos";
-import { RecursosAzotea, arteHub } from "../azotea/Cabecera";
-import { BotonAtras, PestanasMenu } from "../azotea/Mando";
-import { FondoSeccion, type OpcionFondo } from "../FondoSeccion";
-import { useMomentoAzotea } from "../azotea/HubAzotea";
-import "../azotea/azotea.css";
-import "../perfil/perfil.css";
+import { aviso, useAncho } from "../comun";
+import { SeccionMenu, SubPestanas } from "../SeccionMenu";
+import { BotonMando } from "../azotea/Mando";
 import { Torneos } from "./Torneos";
 import "./ranking.css";
 
@@ -27,19 +20,13 @@ const num = (n: number) => Math.max(0, Math.round(n)).toLocaleString("es-MX");
 const MES = () => new Date().toLocaleDateString("es-MX", { month: "long", timeZone: "America/Mexico_City" });
 
 type Pestana = "general" | "individual" | "parejas" | "equipos" | "torneos" | "records" | "salon";
-const PESTANAS: { id: Pestana; titulo: string; pronto?: string }[] = [
-  { id: "general", titulo: "General" }, { id: "individual", titulo: "Individual" }, { id: "parejas", titulo: "Parejas" },
-  { id: "equipos", titulo: "Equipos" }, { id: "torneos", titulo: "Torneos" }, { id: "records", titulo: "Récords" }, { id: "salon", titulo: "Salón de la Fama" },
+const PESTANAS: { id: Pestana; texto: string; largo?: string }[] = [
+  { id: "general", texto: "General" }, { id: "individual", texto: "Individual" }, { id: "parejas", texto: "Parejas" },
+  { id: "equipos", texto: "Equipos" }, { id: "torneos", texto: "Torneos" }, { id: "records", texto: "Récords" }, { id: "salon", texto: "La Fama", largo: "Salón de la Fama" },
 ];
 
 // Arte de Elías con respaldo: si la imagen no existe, se usa la otra (o nada).
 const faltan = new Set<string>();
-// Fondo de ceremonia (Elías, 2026-11-23). PRUEBA: ?fondo=publico muestra la versión con público.
-const FONDOS_RANKING: OpcionFondo[] = [
-  { clave: "ceremonia", archivo: "rk-ceremonia", foco: "50% 40%" },
-  { clave: "publico", archivo: "rk-ceremonia-publico", foco: "50% 35%" },
-];
-
 export function Arte({ nombre, alterno, className = "" }: { nombre: string; alterno?: string; className?: string }) {
   const [falta, setFalta] = useState(() => faltan.has(nombre));
   if (falta && !alterno) return null;
@@ -57,13 +44,11 @@ function guardarPrevias(clave: string, pos: Record<string, number>) { try { loca
 
 export function Ranking() {
   const s = useSesion();
-  const r = useRecursos();
   const ancho = useAncho();
-  const momento = useMomentoAzotea();
   const [pestana, setPestana] = useState<Pestana>("general");
   const [filtro, setFiltro] = useState<FiltroRanking>("amigos");
   const [temporada, setTemporada] = useState(true);
-  const [cat, setCat] = useState<Categoria>("puntos");
+  const [cat, setCat] = useState<Categoria>("victorias");
   const [voto, setVoto] = useState<CategoriaVoto | null>(null);
   const [jugadores, setJugadores] = useState<FilaJugador[] | null | undefined>(undefined);
   const [grupos, setGrupos] = useState<FilaGrupo[] | null | undefined>(undefined);
@@ -91,112 +76,89 @@ export function Ranking() {
   };
 
   const etiquetaTemporada = temporada ? `Temporada de ${MES()}` : "Histórico";
+  // Con quién y de cuándo: van dentro del panel, arriba de la tabla.
+  const filtros = (
+    <div className="rk-filtros">
+      <SubPestanas chico etiqueta="Con quién comparar" valor={filtro} alElegir={setFiltro} opciones={[{ id: "amigos", texto: "Amigos", largo: "Amigos Legendarios Verdaderos" }, { id: "global", texto: "Global" }]} />
+      {pestana !== "records" && <SubPestanas chico etiqueta="Periodo" valor={temporada ? "t" : "h"} alElegir={v => setTemporada(v === "t")} opciones={[{ id: "t", texto: "Temporada" }, { id: "h", texto: "Histórico" }]} />}
+    </div>
+  );
+  const pie = filtro === "global" && enGlobal !== null && (
+    <p className="rk-privacidad">
+      {enGlobal ? "Apareces en el ranking Global." : "No apareces en el Global; solo te ven tus Amigos Legendarios Verdaderos."}
+      <button type="button" className="sm-b" onClick={() => void alternarGlobal()}>{enGlobal ? "Ocultarme" : "Aparecer"}</button>
+    </p>
+  );
+  const categorias = pestana === "individual" && (
+    <SubPestanas chico etiqueta="Categoría" valor={voto ?? cat} opciones={[...CATEGORIAS, ...VOTOS].map(c => ({ id: c.id as Categoria | CategoriaVoto, texto: c.titulo }))}
+      alElegir={c => { const v = VOTOS.find(x => x.id === c); if (v) setVoto(v.id); else { setCat(c as Categoria); setVoto(null); } }} />
+  );
   return (
-    <Marco clase={`az pf rk m-${momento}`} fondo={<FondoSeccion opciones={FONDOS_RANKING} velo={.5} />}>
-      <div className="rk-caja">
-        <header className="pf-top rk-top">
-          <BotonAtras onClick={atras} />
-          <PestanasMenu className="en-cab" activa="ranking" />
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
-        </header>
-
-        <h1 className="rk-titulo"><span>Salón de campeones</span></h1>
-
-        <nav className="rk-pestanas" aria-label="Secciones del ranking">
-          {PESTANAS.map(p => (
-            <button key={p.id} type="button" className={"rk-pest" + (pestana === p.id ? " si" : "") + (p.pronto ? " pronto" : "")}
-              aria-pressed={pestana === p.id} onClick={() => setPestana(p.id)}>
-              <Arte nombre={`tab-${p.id}`} className="rk-pest-ico" />
-              <span>{p.titulo}</span>
-              {p.pronto && <small>{p.pronto}</small>}
-            </button>
-          ))}
-        </nav>
-
-        {!PESTANAS.find(p => p.id === pestana)!.pronto && pestana !== "torneos" && pestana !== "salon" && (
-          <div className="rk-filtros">
-            <div className="rk-seg" role="group" aria-label="Con quién comparar">
-              <button type="button" className={filtro === "amigos" ? "si" : ""} aria-pressed={filtro === "amigos"} onClick={() => setFiltro("amigos")}>Amigos Legendarios Verdaderos</button>
-              <button type="button" className={filtro === "global" ? "si" : ""} aria-pressed={filtro === "global"} onClick={() => setFiltro("global")}>Global</button>
-            </div>
-            {pestana !== "records" && <div className="rk-seg" role="group" aria-label="Periodo">
-              <button type="button" className={temporada ? "si" : ""} aria-pressed={temporada} onClick={() => setTemporada(true)}>Temporada</button>
-              <button type="button" className={!temporada ? "si" : ""} aria-pressed={!temporada} onClick={() => setTemporada(false)}>Histórico</button>
-            </div>}
-          </div>
-        )}
-
-        {pestana === "individual" && (
-          <div className="rk-cats rk-votos" role="group" aria-label="Reconocimientos de los amigos">
-            {VOTOS.map(v => <button key={v.id} type="button" className={voto === v.id ? "si" : ""} aria-pressed={voto === v.id} onClick={() => setVoto(x => (x === v.id ? null : v.id))}>{v.emoji} {v.titulo}</button>)}
-          </div>
-        )}
-        {pestana === "individual" && voto && <Reconocimientos categoria={voto} filtro={filtro} temporada={temporada} yo={s.uid} etiqueta={etiquetaTemporada} />}
-        {(pestana === "general" || (pestana === "individual" && !voto)) && (
-          <Jugadores filas={jugadores} cat={pestana === "general" ? "puntos" : cat} conCategorias={pestana === "individual"} alCat={c => { setCat(c); setVoto(null); }}
+    <SeccionMenu clase="rk" activa="ranking" titulo="Salón de campeones" subs={<SubPestanas etiqueta="Secciones del ranking" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}>
+      {pestana === "individual" && voto
+        ? <Reconocimientos categoria={voto} filtro={filtro} temporada={temporada} yo={s.uid} etiqueta={etiquetaTemporada} arriba={<>{filtros}{categorias}</>} pie={pie} />
+        : (pestana === "general" || pestana === "individual") && (
+          <Jugadores key={pestana} filas={jugadores} cat={pestana === "general" ? "puntos" : cat} arriba={<>{filtros}{categorias}</>} pie={pie}
             yo={s.uid} vista={`${pestana}-${pestana === "general" ? "puntos" : cat}-${filtro}-${temporada ? "t" : "h"}`} etiqueta={etiquetaTemporada} ancho={ancho} />
         )}
-        {(pestana === "parejas" || pestana === "equipos") && <><Grupos filas={grupos} modalidad={pestana} yo={s.uid} etiqueta={etiquetaTemporada} />
-          <MisGrupos modalidad={pestana} alGuardar={() => void rankingGrupos(pestana, filtro, temporada).then(setGrupos)} /></>}
-        {pestana === "torneos" && (
-          <Torneos yo={s.uid} admin={s.admin || !hayNube} />
-        )}
-        {pestana === "records" && <Records filtro={filtro} yo={s.uid} />}
-        {pestana === "salon" && <Salon />}
-
-        {filtro === "global" && enGlobal !== null && !PESTANAS.find(p => p.id === pestana)!.pronto && pestana !== "torneos" && pestana !== "salon" && (
-          <p className="rk-privacidad">
-            {enGlobal ? "Apareces en el ranking Global." : "No apareces en el Global; solo te ven tus Amigos Legendarios Verdaderos."}
-            <button type="button" onClick={() => void alternarGlobal()}>{enGlobal ? "Ocultarme" : "Aparecer"}</button>
-          </p>
-        )}
-      </div>
-    </Marco>
+      {(pestana === "parejas" || pestana === "equipos") && <div className="sm-cuerpo rk-angosto"><Grupos filas={grupos} modalidad={pestana} yo={s.uid} etiqueta={etiquetaTemporada} arriba={filtros} pie={pie} />
+        <MisGrupos key={pestana} modalidad={pestana} alGuardar={() => void rankingGrupos(pestana, filtro, temporada).then(setGrupos)} /></div>}
+      {pestana === "torneos" && <div className="sm-cuerpo rk-angosto"><Torneos yo={s.uid} admin={s.admin || !hayNube} /></div>}
+      {pestana === "records" && <div className="sm-cuerpo">{filtros}<Records filtro={filtro} yo={s.uid} />{pie}</div>}
+      {pestana === "salon" && <div className="sm-cuerpo rk-angosto"><Salon /></div>}
+    </SeccionMenu>
   );
 }
 
+/** Fila lista para el podio y la tabla. */
+type ConLugar = FilaJugador & { lugar: number; valor: number };
 
-/** Ranking individual: podio con los tres primeros y la tabla. */
-function Jugadores({ filas, cat, conCategorias, alCat, yo, vista, etiqueta, ancho }: {
-  filas: FilaJugador[] | null | undefined; cat: Categoria; conCategorias: boolean; alCat: (c: Categoria) => void;
-  yo: string; vista: string; etiqueta: string; ancho: boolean;
+/** Podio de ladrillos y, al lado, la tabla con sus filtros. `filas` ya viene ordenado; undefined: cargando; null: sin conexión. */
+function Tablero({ filas, titulo, etiqueta, unidad, yo, arriba, pie, vacio, previas = {}, tope = 20 }: {
+  filas: ConLugar[] | null | undefined; titulo: string; etiqueta: string; unidad: string | ((n: number) => string); yo: string; arriba: ReactNode; pie: ReactNode; vacio: string; previas?: Record<string, number>; tope?: number;
 }) {
-  const orden = useMemo(() => (filas ? ordenarPor(filas, cat) : []), [filas, cat]);
-  const def = CATEGORIAS.find(c => c.id === cat)!;
-  const clave = claveVista(yo, vista);
-  const [previas] = useState(() => leerPrevias(clave));
-  useEffect(() => { if (orden.length) guardarPrevias(clave, Object.fromEntries(orden.map(f => [f.id, f.lugar]))); }, [orden, clave]);
-
-  const conValor = orden.filter(f => f.valor > 0);
-  const mia = orden.find(f => f.id === yo);
-  const visibles = orden.slice(0, ancho ? 20 : 15);
-  const miaFuera = mia && !visibles.some(f => f.id === yo);
-
+  const lista = useRef<HTMLOListElement>(null);
+  const suman = (filas ?? []).filter(f => f.valor > 0), mia = filas?.find(f => f.id === yo), visibles = (filas ?? []).slice(0, tope);
+  const miaFuera = mia && !visibles.includes(mia), de = (n: number) => typeof unidad === "string" ? unidad : unidad(n);
+  // La tabla abre donde estás tú; los tres primeros ya se ven en el podio.
+  useEffect(() => {
+    const l = lista.current, f = l?.querySelector<HTMLElement>(".rk-fila.yo"); if (l && f) l.scrollTop = Math.max(0, f.offsetTop - l.clientHeight / 2 + f.offsetHeight / 2);
+  }, [filas]);
+  const nota = filas === undefined ? "Leyendo el ranking…" : filas === null ? "No se pudo leer el ranking. Revisa tu conexión." : null;
   return (
-    <>
-      {conCategorias && (
-        <div className="rk-cats" role="group" aria-label="Categoría">
-          {CATEGORIAS.map(c => <button key={c.id} type="button" className={c.id === cat ? "si" : ""} aria-pressed={c.id === cat} onClick={() => alCat(c.id)}>{c.titulo}</button>)}
+    <div className="rk-dos">
+      {suman.length ? <Podio filas={suman.slice(0, 3)} unidad={de} yo={yo} /> : (
+        <div className="rk-podio-libre">
+          {nota ? <p className="sm-aviso" role="status">{nota}</p> : <><b>El primer lugar está libre</b><BotonMando b="x" grande onClick={() => ir("modos")}>¡Jugar!</BotonMando></>}
         </div>
       )}
-      {filas === undefined ? <p className="rk-cargando" role="status">Leyendo el ranking…</p>
-        : filas === null ? <p className="rk-cargando" role="status">No se pudo leer el ranking. Revisa tu conexión.</p>
-        : !conValor.length ? (
-          <section className="pf-bloque rk-vacio"><p className="pf-suave">Todavía nadie suma en «{def.titulo}» ({etiqueta.toLowerCase()}). El primer lugar está libre: termina una partida.</p></section>
-        ) : (
-          <>
-            <Podio filas={conValor.slice(0, 3)} unidad={def.unidad} yo={yo} />
-            <section className="pf-bloque rk-tabla-caja" aria-label={`${def.titulo}, ${etiqueta}`}>
-              <h2 className="pf-tit"><span>{def.titulo}</span><small className="rk-periodo">{etiqueta}</small></h2>
-              <ol className="rk-tabla">
-                {visibles.map(f => <Fila key={f.id} f={f} unidad={def.unidad} yo={yo} antes={previas[f.id]} />)}
-                {miaFuera && <><li className="rk-salto" aria-hidden="true">···</li><Fila f={mia} unidad={def.unidad} yo={yo} antes={previas[mia.id]} /></>}
-              </ol>
-            </section>
-          </>
-        )}
-    </>
+      <section className="pf-bloque rk-tabla-caja" aria-label={`${titulo}, ${etiqueta}`}>
+        {arriba}
+        <h2 className="pf-tit"><span>{titulo}</span><small className="rk-periodo">{etiqueta}</small></h2>
+        {suman.length ? (
+          <ol ref={lista} className="rk-tabla sm-desliza">
+            {visibles.map(f => <Fila key={f.id} f={f} unidad={de(f.valor)} yo={yo} antes={previas[f.id]} />)}
+            {miaFuera && <><li className="rk-salto" aria-hidden="true">···</li><Fila f={mia} unidad={de(mia.valor)} yo={yo} antes={previas[mia.id]} /></>}
+          </ol>
+        ) : <p className="pf-suave rk-vacio">{nota ? "" : vacio}</p>}
+        {pie}
+      </section>
+    </div>
   );
+}
+
+/** Ranking de jugadores por una categoría. */
+function Jugadores({ filas, cat, yo, vista, etiqueta, ancho, arriba, pie }: {
+  filas: FilaJugador[] | null | undefined; cat: Categoria; yo: string; vista: string; etiqueta: string; ancho: boolean; arriba: ReactNode; pie: ReactNode;
+}) {
+  const orden = useMemo(() => (filas ? ordenarPor(filas, cat) : filas), [filas, cat]);
+  const def = CATEGORIAS.find(c => c.id === cat)!;
+  const clave = claveVista(yo, vista);
+  // Lo de la visita anterior a esta misma tabla; se lee antes de guardar lo de hoy.
+  const previas = useMemo(() => leerPrevias(clave), [clave]);
+  useEffect(() => { if (orden?.length) guardarPrevias(clave, Object.fromEntries(orden.map(f => [f.id, f.lugar]))); }, [orden, clave]);
+  return <Tablero filas={orden} titulo={def.titulo} etiqueta={etiqueta} unidad={def.unidad} yo={yo} arriba={arriba} pie={pie} previas={previas} tope={ancho ? 20 : 15}
+    vacio={`Todavía nadie suma en «${def.titulo}» (${etiqueta.toLowerCase()}). Termina una partida y estrena la tabla.`} />;
 }
 
 function Retrato({ f, grande }: { f: Pick<FilaJugador, "id" | "figura">; grande?: boolean }) {
@@ -204,23 +166,22 @@ function Retrato({ f, grande }: { f: Pick<FilaJugador, "id" | "figura">; grande?
   return <span className={grande ? "rk-cuerpo" : "rk-retrato"}>{url ? <img decoding="async" src={url} alt="" draggable={false} /> : <span className="rk-sin-foto" />}</span>;
 }
 
-export function Podio({ filas, unidad, yo }: { filas: (FilaJugador & { lugar: number; valor: number })[]; unidad: string; yo: string }) {
+/** Tres columnas de ladrillos con las figuras paradas encima. */
+export function Podio({ filas, unidad, yo }: { filas: ConLugar[]; unidad: string | ((n: number) => string); yo: string }) {
   // Orden visual: 2.º, 1.º, 3.º
   const lugares = [filas[1], filas[0], filas[2]];
   return (
     <section className="rk-podio" aria-label="Podio">
-      <Arte nombre="podio" className="rk-podio-img" />
       {lugares.map((f, i) => {
         const puesto = i === 1 ? 1 : i === 0 ? 2 : 3;
         if (!f) return <span key={i} className={`rk-escalon p${puesto} vacio`} />;
         return (
-          <div key={f.id} className={`rk-escalon p${puesto}` + (f.id === yo ? " yo" : "")} style={{ "--i": i } as CSSProperties}>
-            {puesto === 1 && <span className="rk-rayos" aria-hidden="true" />}
+          <div key={f.id} className={`rk-escalon p${puesto}` + (f.id === yo ? " yo" : "")}>
             <Retrato f={f} grande />
             <div className="rk-placa">
-              <Arte nombre={MEDALLA[f.lugar - 1] ?? "medalla-bronce"} alterno={arteHub("puntos")} className="rk-medalla" />
               <b>{apodoDe(f.figura) ?? f.nombre}</b>
-              <small>{num(f.valor)} {unidad}</small>
+              <small>{num(f.valor)} {typeof unidad === "string" ? unidad : unidad(f.valor)}</small>
+              <span className="rk-puesto" aria-label={`Lugar ${f.lugar}`}>{f.lugar}</span>
             </div>
           </div>
         );
@@ -234,32 +195,32 @@ export function Fila({ f, unidad, yo, antes }: { f: FilaJugador & { lugar: numbe
   const apodo = apodoDe(f.figura);
   return (
     <li className={"rk-fila" + (f.id === yo ? " yo" : "") + (f.lugar <= 3 && f.valor > 0 ? ` top${f.lugar}` : "")}>
-      <span className="rk-pos">{f.lugar <= 3 && f.valor > 0 ? <Arte nombre={MEDALLA[f.lugar - 1]!} alterno={arteHub("puntos")} className="rk-medalla-chica" /> : null}<b>{f.lugar}</b></span>
+      <b className="rk-pos">{f.lugar}</b>
       <span className={"rk-marco" + (f.rareza_titulo ? ` r-${f.rareza_titulo}` : "")}><Retrato f={f} /></span>
       <span className="rk-nombre">
         <b>{apodo ?? f.nombre}{f.id === yo && <em>Tú</em>}</b>
         <small>{apodo ? `@${f.nombre} · ` : ""}Niv. {f.nivel} · {f.titulo ? <i className={`rk-tlogro r-${f.rareza_titulo ?? "comun"}`}>{f.titulo}</i> : tituloPorNivel(f.nivel)}</small>
       </span>
       {cambio !== 0 && <span className={"rk-cambio " + (cambio > 0 ? "sube" : "baja")} aria-label={cambio > 0 ? `Subió ${cambio}` : `Bajó ${-cambio}`}>
-        <Arte nombre={cambio > 0 ? "flecha-sube" : "flecha-baja"} className="rk-flecha" /><span aria-hidden="true">{cambio > 0 ? "▲" : "▼"}{Math.abs(cambio)}</span>
+        <i aria-hidden="true" />{Math.abs(cambio)}
       </span>}
       <span className="rk-valor"><b>{num(f.valor)}</b><small>{unidad}</small></span>
     </li>
   );
 }
 
-function Grupos({ filas, modalidad, yo, etiqueta }: { filas: FilaGrupo[] | null | undefined; modalidad: "parejas" | "equipos"; yo: string; etiqueta: string }) {
-  if (filas === undefined) return <p className="rk-cargando" role="status">Leyendo el ranking…</p>;
-  if (filas === null) return <p className="rk-cargando" role="status">No se pudo leer el ranking. Revisa tu conexión.</p>;
+function Grupos({ filas, modalidad, yo, etiqueta, arriba, pie }: { filas: FilaGrupo[] | null | undefined; modalidad: "parejas" | "equipos"; yo: string; etiqueta: string; arriba: ReactNode; pie: ReactNode }) {
   const titulo = modalidad === "parejas" ? "Mejores parejas" : "Mejores equipos";
-  if (!filas.length) return <section className="pf-bloque rk-vacio"><p className="pf-suave">Todavía no hay {modalidad} con partidas ({etiqueta.toLowerCase()}). Jueguen una partida {modalidad === "parejas" ? "en parejas" : "por equipos"} para estrenar esta tabla.</p></section>;
+  const nota = filas === undefined ? "Leyendo el ranking…" : filas === null ? "No se pudo leer el ranking. Revisa tu conexión." : filas.length ? null
+    : `Todavía no hay ${modalidad} con partidas (${etiqueta.toLowerCase()}). Jueguen una partida ${modalidad === "parejas" ? "en parejas" : "por equipos"} para estrenar esta tabla.`;
   return (
     <section className="pf-bloque rk-tabla-caja" aria-label={`${titulo}, ${etiqueta}`}>
+      {arriba}
       <h2 className="pf-tit"><span>{titulo}</span><small className="rk-periodo">{etiqueta}</small></h2>
-      <ol className="rk-tabla">
-        {filas.map(g => (
+      {nota ? <p className="pf-suave rk-vacio" role="status">{nota}</p> : <ol className="rk-tabla">
+        {(filas ?? []).map(g => (
           <li key={g.integrantes.join("+")} className={"rk-fila grupo" + (g.integrantes.includes(yo) ? " yo" : "") + (g.posicion <= 3 ? ` top${g.posicion}` : "")}>
-            <span className="rk-pos">{g.posicion <= 3 ? <Arte nombre={MEDALLA[g.posicion - 1]!} alterno={arteHub("puntos")} className="rk-medalla-chica" /> : null}<b>{g.posicion}</b></span>
+            <b className="rk-pos">{g.posicion}</b>
             {g.emoji ? <span className="rk-emoji" style={{ borderColor: g.color ?? undefined }} aria-hidden="true">{g.emoji}</span> : null}
             <span className="rk-nombre">
               <b style={g.color ? { color: g.color } : undefined}>{g.nombre_grupo ?? g.nombres.join(" + ")}</b>
@@ -269,26 +230,23 @@ function Grupos({ filas, modalidad, yo, etiqueta }: { filas: FilaGrupo[] | null 
             <span className="rk-valor"><b>{num(g.puntos_alv)}</b><small>PA</small></span>
           </li>
         ))}
-      </ol>
+      </ol>}
+      {pie}
     </section>
   );
 }
 
 /** Ranking por votos de la noche (043, D6). */
-function Reconocimientos({ categoria, filtro, temporada, yo, etiqueta }: { categoria: CategoriaVoto; filtro: FiltroRanking; temporada: boolean; yo: string; etiqueta: string }) {
-  const [filas, setFilas] = useState<FilaVoto[] | null | undefined>(undefined);
-  useEffect(() => { let v = true; setFilas(undefined); void rankingReconocimientos(filtro, categoria, temporada).then(f => { if (v) setFilas(f); }); return () => { v = false; }; }, [categoria, filtro, temporada]);
+function Reconocimientos({ categoria, filtro, temporada, yo, etiqueta, arriba, pie }: { categoria: CategoriaVoto; filtro: FiltroRanking; temporada: boolean; yo: string; etiqueta: string; arriba: ReactNode; pie: ReactNode }) {
+  const [filas, setFilas] = useState<ConLugar[] | null | undefined>(undefined);
+  useEffect(() => {
+    let v = true; setFilas(undefined);
+    void rankingReconocimientos(filtro, categoria, temporada).then((fs: FilaVoto[] | null) => { if (v) setFilas(fs && fs.map(f => ({ ...f, lugar: f.posicion, valor: f.votos, puntos_alv: 0, victorias: 0, partidas: 0, mvp: 0, racha: 0, juegos: 0, victorias_azar: 0, victorias_deduccion: 0 }))); });
+    return () => { v = false; };
+  }, [categoria, filtro, temporada]);
   const def = VOTOS.find(v => v.id === categoria)!;
-  if (filas === undefined) return <p className="rk-cargando" role="status">Contando votos…</p>;
-  if (filas === null) return <p className="rk-cargando" role="status">No se pudo leer. Revisa tu conexión.</p>;
-  if (!filas.length) return <section className="pf-bloque rk-vacio"><p className="pf-suave">Todavía nadie recibe votos de «{def.titulo}». Se vota al final de cada noche, en la pestaña Torneos.</p></section>;
-  const conLugar = filas.map(f => ({ ...f, lugar: f.posicion, valor: f.votos, puntos_alv: 0, victorias: 0, partidas: 0, mvp: 0, racha: 0, juegos: 0, victorias_azar: 0, victorias_deduccion: 0 }));
-  return (
-    <section className="pf-bloque rk-tabla-caja" aria-label={`${def.titulo}, ${etiqueta}`}>
-      <h2 className="pf-tit"><span>{def.emoji} {def.titulo}</span><small className="rk-periodo">{etiqueta}</small></h2>
-      <ol className="rk-tabla">{conLugar.map(f => <Fila key={f.id} f={f} unidad={f.votos === 1 ? "voto" : "votos"} yo={yo} />)}</ol>
-    </section>
-  );
+  return <Tablero filas={filas} titulo={def.titulo} etiqueta={etiqueta} unidad={n => (n === 1 ? "voto" : "votos")} yo={yo} arriba={arriba} pie={pie}
+    vacio={`Todavía nadie recibe votos de «${def.titulo}». Se vota al final de cada noche, en la pestaña Torneos.`} />;
 }
 
 const COLORES = ["#ff3b6b", "#ffc21a", "#2ee6d6", "#4f8dff", "#a35cff", "#7ff7a0", "#ff8a1f", "#ffffff"];
@@ -319,14 +277,14 @@ function MisGrupos({ modalidad, alGuardar }: { modalidad: "parejas" | "equipos";
                 <input value={nombre} maxLength={30} onChange={e => setNombre(e.target.value)} placeholder="Nombre" aria-label="Nombre" />
                 <div className="rk-paleta" role="group" aria-label="Color">{COLORES.map(c => <button key={c} type="button" className={c === color ? "si" : ""} style={{ background: c }} aria-label={c} onClick={() => setColor(c)} />)}</div>
                 <div className="rk-paleta emojis" role="group" aria-label="Emoji">{EMOJIS.map(e => <button key={e} type="button" className={e === emoji ? "si" : ""} onClick={() => setEmoji(e)}>{e}</button>)}</div>
-                <div className="rk-nuevo-acciones"><button type="button" className="rk-cancelar" onClick={() => setEditando(null)}>Cancelar</button>
-                  <button type="button" className="rk-abrir" disabled={nombre.trim().length < 2} onClick={() => void guardar(g)}>Guardar</button></div>
+                <div className="rk-nuevo-acciones"><button type="button" className="sm-b" onClick={() => setEditando(null)}>Cancelar</button>
+                  <button type="button" className="sm-b si" disabled={nombre.trim().length < 2} onClick={() => void guardar(g)}>Guardar</button></div>
               </div>
             ) : (
               <button type="button" className="rk-migrupo" onClick={() => abrir(g)}>
                 <span className="rk-emoji" style={{ borderColor: g.color ?? undefined }} aria-hidden="true">{g.emoji ?? "＋"}</span>
                 <span className="rk-nombre"><b style={g.color ? { color: g.color } : undefined}>{g.nombre ?? "Sin nombre"}</b><small>{g.integrantes.join(" + ")} · {g.partidas} partidas</small></span>
-                <span className="rk-editar">✎</span>
+                <span className="rk-editar">Editar</span>
               </button>
             )}
           </li>
@@ -348,8 +306,8 @@ function Records({ filtro, yo }: { filtro: FiltroRanking; yo: string }) {
     if (await fijarOcultarBebidas(nuevo)) { setOculto(nuevo); aviso(nuevo ? "Tu estadística de bebidas ya no se muestra." : "Tu estadística de bebidas se vuelve a mostrar."); void cargar(); }
     else aviso("No se pudo cambiar.");
   };
-  if (lista === undefined) return <p className="rk-cargando" role="status">Buscando récords…</p>;
-  if (lista === null) return <p className="rk-cargando" role="status">No se pudieron leer los récords.</p>;
+  if (lista === undefined) return <p className="sm-aviso" role="status">Buscando récords…</p>;
+  if (lista === null) return <p className="sm-aviso" role="status">No se pudieron leer los récords.</p>;
   return (
     <>
       <ul className="rk-records">
@@ -368,7 +326,7 @@ function Records({ filtro, yo }: { filtro: FiltroRanking; yo: string }) {
         })}
       </ul>
       {oculto !== null && <p className="rk-privacidad">{oculto ? "Tu estadística de bebidas está oculta." : "Tu estadística de bebidas se muestra en «El fiestero»."}
-        <button type="button" onClick={() => void alternar()}>{oculto ? "Mostrarla" : "Ocultarla"}</button></p>}
+        <button type="button" className="sm-b" onClick={() => void alternar()}>{oculto ? "Mostrarla" : "Ocultarla"}</button></p>}
     </>
   );
 }
@@ -380,9 +338,9 @@ const mesTexto = (e: string) => { const [a, m] = e.split("-"); return `${MESES[N
 function Salon() {
   const [lista, setLista] = useState<FilaSalon[] | null | undefined>(undefined);
   useEffect(() => { void salonDeLaFama().then(setLista); }, []);
-  if (lista === undefined) return <p className="rk-cargando" role="status">Abriendo el Salón de la Fama…</p>;
-  if (lista === null) return <p className="rk-cargando" role="status">No se pudo leer el Salón de la Fama.</p>;
-  if (!lista.length) return <section className="pf-bloque rk-vacio"><p className="pf-suave">El Salón de la Fama se llena al cerrar cada mes y cada torneo. El primer campeón de temporada se corona el día 1 del próximo mes.</p></section>;
+  if (lista === undefined) return <p className="sm-aviso" role="status">Abriendo el Salón de la Fama…</p>;
+  if (lista === null) return <p className="sm-aviso" role="status">No se pudo leer el Salón de la Fama.</p>;
+  if (!lista.length) return <section className="pf-bloque rk-hueco"><p className="pf-suave">El Salón de la Fama se llena al cerrar cada mes y cada torneo. El primer campeón de temporada se corona el día 1 del próximo mes.</p></section>;
   const meses = [...new Set(lista.filter(x => x.tipo !== "torneo").map(x => x.etiqueta))];
   const torneos = lista.filter(x => x.tipo === "torneo");
   return (
@@ -397,7 +355,7 @@ function Salon() {
             {podio.length > 0 && <Podio filas={podio.map((x, i) => ({ posicion: x.posicion, lugar: x.posicion, valor: x.valor, id: `${m}-${i}`, nombre: x.nombres[0] ?? "", nivel: 1, figura: x.figura,
               puntos_alv: x.valor, victorias: 0, partidas: 0, mvp: 0, racha: 0, juegos: 0, victorias_azar: 0, victorias_deduccion: 0 }))} unidad="PA" yo="" />}
             {grupos.length > 0 && <ul className="rk-salon-grupos">{grupos.map((g, i) => (
-              <li key={i}><span aria-hidden="true">{g.tipo === "pareja" ? "💞" : "🛡️"}</span><b>{g.tipo === "pareja" ? "Mejor pareja" : "Mejor equipo"}</b><small>{g.nombres.join(" + ")} · {num(g.valor)} PA</small></li>
+              <li key={i}><b>{g.tipo === "pareja" ? "Mejor pareja" : "Mejor equipo"}</b><small>{g.nombres.join(" + ")} · {num(g.valor)} PA</small></li>
             ))}</ul>}
           </section>
         );
@@ -406,7 +364,7 @@ function Salon() {
         <section className="pf-bloque rk-salon" aria-label="Campeones de torneos">
           <h2 className="pf-tit"><span>Campeones de torneos</span></h2>
           <ul className="rk-salon-grupos">{torneos.map((t, i) => (
-            <li key={i}><span aria-hidden="true">🏆</span><b>{t.etiqueta}</b><small>{t.nombres.join(", ")} · {num(t.valor)} PA</small></li>
+            <li key={i}><b>{t.etiqueta}</b><small>{t.nombres.join(", ")} · {num(t.valor)} PA</small></li>
           ))}</ul>
         </section>
       )}

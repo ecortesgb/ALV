@@ -5,7 +5,7 @@ import { banderaV3, categorias, nombreSaga, paginas, tarjetas, useEstadoCatalogo
 import { comprarPersonajes, useTienda } from "../servicios/tienda";
 import { aviso, confirmar } from "./comun";
 import { CartaPersonaje, etiquetaRareza, LOGOS, logo } from "./CartaPersonaje";
-import "./album-personajes.css";
+import { BotonMando } from "./azotea/Mando";
 
 const SIN_FAVORITOS = new Set<string>();
 const POR_PAGINA = 12;
@@ -27,7 +27,7 @@ export function AlbumPersonajes({ mercado }: { mercado: readonly PersonajeEnVent
       ? <p role="status">Cargando personajes…</p>
       : <div className="t-album-vacio">
         <p>El catálogo de personajes todavía no está disponible en esta sesión.</p>
-        {banderaV3() && <button type="button" className="t-ap-todas" onClick={reintentar}>Reintentar</button>}
+        {banderaV3() && <button type="button" className="sm-b si" onClick={reintentar}>Reintentar</button>}
       </div>}
   </section>;
 }
@@ -139,10 +139,10 @@ function DetallePersonaje({ tarjeta, oferta, conseguida, alComprar, alCerrar }: 
     <div className="t-album-carta">
       <CartaPersonaje tarjeta={tarjeta} revelada nivel={oferta?.rareza} precio={oferta?.precio} conseguida={conseguida} />
     </div>
-    {oferta && <button type="button" className="t-ap-todas" onClick={() => {
+    {oferta && <button type="button" className="sm-b si" onClick={() => {
       dialogo.current?.close();
       alComprar(tarjeta, oferta);
     }}>Comprar · {oferta.precio} monedas</button>}
-    <button type="button" className="t-ap-todas" onClick={() => dialogo.current?.close()}>Cerrar carta</button>
+    <BotonMando b="o" onClick={() => dialogo.current?.close()}>Cerrar</BotonMando>
   </dialog>;
 }

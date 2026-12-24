@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { ALTO, ANCHO, DIBUJO, LUZ, PISO, engrane } from "./dibujos";
+import { ENCUADRE, foroDeRuta } from "./vista";
+
+describe("pared del menú", () => {
+  it("cada pantalla del menú tiene su dibujo; las que traen fondo propio la duermen", () => {
+    expect(foroDeRuta("ranking")).toEqual({ seccion: "ranking", vista: "seccion" });
+    expect(foroDeRuta("inicio")).toEqual({ seccion: "jugar", vista: "inicio" });
+    expect(foroDeRuta("admin")).toEqual(foroDeRuta("ajustes"));
+    for (const r of ["modos", "sala", "tv", "personalizar"] as const) expect(foroDeRuta(r)).toBeNull();
+    // El mismo objeto siempre: es lo que evita repetir la ola en cada dibujo de React.
+    expect(foroDeRuta("logros")).toBe(foroDeRuta("logros"));
+  });
+  it("la columna solo se hunde donde no hay figura", () => {
+    for (const v of ["ancho", "alto"] as const) {
+      expect(ENCUADRE.seccion[v].columna).toBe(0); expect(ENCUADRE.inicio[v].columna).toBe(1); expect(ENCUADRE.perfil[v].columna).toBe(1);
+    }
+  });
+  it("los engranes de la configuración pintan toda la pared con colores válidos", () => {
+    let conEngrane = 0;
+    for (const t of [0, 3.7, 812]) for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
+      const [c, sale] = DIBUJO.ajustes(x, y, t);
+      expect(c.every(v => v >= 0 && v <= 1)).toBe(true); expect(sale > -.3 && sale < .8).toBe(true);
+      if (sale > .2) conEngrane++;
+    }
+    expect(conEngrane).toBeGreaterThan(900);
+    expect(PISO.ajustes).toHaveLength(2); expect(LUZ.ajustes).toHaveLength(2);
+    expect([engrane(0, 0, 8, 8, 0), engrane(4, 0, 8, 8, 0), engrane(7.5, 0, 8, 8, 0), engrane(20, 0, 8, 8, 0)]).toEqual([0, 1, 2, 0]);
+  });
+});

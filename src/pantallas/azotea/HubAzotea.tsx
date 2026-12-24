@@ -13,8 +13,7 @@ import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
 import { Icono } from "../../ds";
 import type { SeccionForo } from "../../foro/dibujos";
-import { Foro, type MandoForo } from "../../foro/Foro";
-import type { PuntoPodio } from "../../foro/motor";
+import { foroMenu, sitioMenu } from "../../foro/ForoMenu";
 import { useMiAro } from "../../servicios/aros";
 import { enlace, type SalaV } from "../../servicios/enlace";
 import { Marco, Retrato } from "../comun";
@@ -59,7 +58,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   const f = figuraActiva(useCapsulas(s.uid));
   // Vida automática de tu figura según su personalidad (etapa 3): la decide este aparato.
   useVidaPropia({ activo: !oculto, jugador: s.uid, figura: f, contexto: "hub" });
-  const mando = useRef<MandoAzotea>(null), foro = useRef<MandoForo>(null), rueda = useRef<MandoRueda>(null);
+  const mando = useRef<MandoAzotea>(null), rueda = useRef<MandoRueda>(null);
   const vivo = useHubVivo();
 
   const [sala, setSala] = useState<SalaV | null>(null);
@@ -74,13 +73,15 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   useEffect(() => { if (oculto) abrirChat(false); }, [oculto]);
 
   // Asomarse a una pestaña voltea la pared a esa sección y tu figura reacciona; al salir, la pared regresa.
-  const regreso = useRef(0);
-  const volver = () => { foro.current?.ir("jugar"); mando.current?.mirarA(null); mando.current?.accion(null); };
+  // Escondido ya no manda en la pared: es de la sección que se está viendo (ForoMenu.tsx).
+  const regreso = useRef(0), fuera = useRef(oculto); fuera.current = oculto;
+  const volver = () => { if (fuera.current) return; foroMenu.current?.ir("jugar"); mando.current?.mirarA(null); mando.current?.accion(null); };
   const asomar = (sec: SeccionForo | null, caja?: DOMRect) => {
     clearTimeout(regreso.current);
+    if (fuera.current) return;
     if (!sec || !caja) { regreso.current = window.setTimeout(volver, 250); return; }
     const x = caja.left + caja.width / 2, y = caja.top + caja.height / 2;
-    foro.current?.ir(sec, x, y); mando.current?.mirarA({ x, y }); mando.current?.accion(REACCION[sec]);
+    foroMenu.current?.ir(sec, x, y); mando.current?.mirarA({ x, y }); mando.current?.accion(REACCION[sec]);
   };
   useEffect(() => { if (!oculto) volver(); return () => clearTimeout(regreso.current); }, [oculto]);
 
@@ -89,7 +90,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   const jugar = () => {
     if (sale) return;
     if (movimientoReducido()) { ir("modos"); return; }
-    setSale(true); foro.current?.fiesta(); mando.current?.accion("listo");
+    setSale(true); foroMenu.current?.fiesta(); mando.current?.accion("listo");
     setTimeout(() => { setSale(false); ir("modos"); }, 430);
   };
   const [titulo, sub] = sala ? ["Tu lobby sigue abierto", "Entra y sigue donde se quedaron"] : lobby ? ["Hay un lobby abierto", "Tus amigos ya te esperan"] : ["Arma la fiesta", "Local, en línea o físico"];
@@ -99,10 +100,10 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   };
 
   return (
-    <Marco clase="az hub" fondo={<Foro ref={foro} pausa={quieto} />}>
+    <Marco clase="az hub" fondo={<></>}>
       <TemporadaNavidad />
       <div className={"hub-caja" + (oculto ? "" : " entra")} data-mando>
-        <EscenaAzotea ref={mando} id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={escenarioActual().plataforma} vida="hub" sitio={foroSitio(foro)} onToque={(x, y) => rueda.current?.abrir(x, y)} />
+        <EscenaAzotea ref={mando} id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={escenarioActual().plataforma} vida="hub" sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
         <RuedaFigura ref={rueda} jugador={s.uid} figura={f} pistaSobre=".hub .az-figura" />
         <header className="hub-top">
           <PestanasMenu activa="jugar" alAsomar={asomar} />
@@ -124,8 +125,6 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     </Marco>
   );
 }
-
-const foroSitio = (foro: React.RefObject<MandoForo>) => (f: (p: PuntoPodio) => void) => foro.current?.alPodio(f) ?? (() => {});
 
 /** Chat: quién está en línea (caras con punto verde) y mensajes sin leer. Abre el chat que ya existe. */
 function BotonChat({ mando }: { mando: React.RefObject<MandoAzotea> }) {

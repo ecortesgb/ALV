@@ -1,5 +1,5 @@
 // Tienda y recompensas ALV (Maestro v1.48, enfoque A; dirección visual: mockups de Elías del 18 nov).
-// Etapa 1: pestañas Sobres y Colección y la apertura completa, en la demostración sin nube.
+// Estilo de videojuego (tanda 4, 23 dic 2026): el sobre va parado en la columna de ladrillos de la pared del menú.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icono } from "../ds";
 import { sonar } from "../app/sonido";
@@ -14,19 +14,19 @@ import { ORDEN, type Apertura } from "../engine/sobresTienda";
 import { usePiezas } from "../servicios/piezas";
 import { abrirAlv, cargarTienda, marcarVistas, reponerComodin, useTienda } from "../servicios/tienda";
 import { Apertura as VistaApertura, CartaFrente } from "./Apertura";
-import { aviso, confirmar, Marco, urlArte } from "./comun";
+import { aviso, confirmar } from "./comun";
 import { infoPieza } from "./Desbloqueo";
 import { miniatura } from "./Libro";
 import { AlbumPersonajes } from "./AlbumPersonajes";
 import { AlbumAccesorios } from "./AlbumAccesorios";
-import { useRecursos } from "./Recursos";
-import { arteHub, RecursosAzotea } from "./azotea/Cabecera";
-import { BotonAtras, PestanasMenu } from "./azotea/Mando";
-import { useMomentoAzotea } from "./azotea/HubAzotea";
+import { SeccionMenu, SubPestanas } from "./SeccionMenu";
+import { arteHub } from "./azotea/Cabecera";
+import { BotonMando } from "./azotea/Mando";
+import { foroMenu, sitioMenu } from "../foro/ForoMenu";
 import { ArosTienda } from "./medallon/Aros";
 import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
-import "./perfil/perfil.css";
 import "./tienda.css";
+import "./tienda-vitrina.css";
 
 type Pestana = "sobres" | "coleccion" | "aros";
 const PESTANAS: { id: Pestana; nombre: string }[] = [
@@ -40,9 +40,6 @@ export const srcArte = (n: string) => `${import.meta.env.BASE_URL}arte/${n}`;
 const MONEDA = <img decoding="async" className="t-moneda" src={arteHub("moneda")} alt="" />;
 
 export function Tienda() {
-  const { puntos } = useRecursos();
-  const momento = useMomentoAzotea();
-  const fondo = urlArte("tienda/tienda-" + momento + ".webp");
   const t = useTienda();
   const catalogo = useCatalogoV3();
   const personajes = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo) : []).map(x => [x.id, x])), [catalogo]);
@@ -51,45 +48,26 @@ export function Tienda() {
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [album, setAlbum] = useState<Album>("Cartas");
   const [abierto, setAbierto] = useState<{ sobre: SobreVisual; apertura: Apertura; deEspaldas: boolean } | null>(null);
-  const contenido = useRef<HTMLDivElement>(null);
   useEffect(() => { void cargarTienda(); try { sessionStorage.removeItem(CLAVE_PESTANA_TIENDA); } catch { /* nada */ } }, []);
-  useEffect(() => {
-    if (contenido.current) contenido.current.inert = !!abierto;
-  }, [abierto]);
+  // Con un sobre en exhibición la cámara enseña la columna; en lo demás (y al abrirlo) queda solo la pared.
+  const enColumna = pestana === "sobres" && !abierto;
+  useEffect(() => { foroMenu.current?.vista(enColumna ? "vitrina" : "seccion"); }, [enColumna]);
   const cambiar = (p: Pestana) => { if (pestana === "coleccion") marcarVistas(); sonar("clic"); setPestana(p); };
 
   return (
-    <Marco clase="az t-tienda" fondo={<div className="t-fondo" aria-hidden="true" style={{ "--t-fondo": fondo } as CSSProperties} />}>
-      <div className="t-raiz" ref={contenido} style={{ "--t-fondo": fondo } as CSSProperties}>
-        <header className="t-cab">
-          <BotonAtras className="t-atras" onClick={() => ir("inicio")} aria-label="Regresar al inicio" />
-          <PestanasMenu className="en-cab" activa="tienda" />
-          <h1 className="t-titulo">Tienda</h1>
-          <RecursosAzotea monedas={t.monedas} puntos={puntos} enTienda />
-        </header>
-        <nav className="t-pestanas" aria-label="Secciones de la tienda">
-          {PESTANAS.map(p => (
-            <button key={p.id} type="button" aria-pressed={pestana === p.id}
-              className={"t-pestana" + (pestana === p.id ? " t-on" : "")} onClick={() => cambiar(p.id)}>
-              {p.nombre}{p.id === "coleccion" && t.nuevas.size > 0 && <i className="t-punto" aria-label="nuevo" />}
-            </button>
-          ))}
-        </nav>
-
-        <section className="t-panel">
-          {pestana === "sobres" && <Sobres mercado={mercado} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />}
-          {pestana === "aros" && <ArosTienda />}
-          {pestana === "coleccion" && <Coleccion mercado={mercado} personajes={personajes} album={album} setAlbum={setAlbum} />}
-        </section>
-        {t.demo && <p className="t-demo">Prueba local con monedas de demostración.</p>}
-      </div>
-      {abierto && <VistaApertura sobre={abierto.sobre} apertura={abierto.apertura} fondo={fondo} deEspaldas={abierto.deEspaldas} personajes={personajes}
+    <SeccionMenu clase={"t-tienda" + (abierto ? " t-abriendo" : "")} activa="tienda" titulo="Tienda" enTienda alAtras={() => ir("inicio")}
+      subs={<SubPestanas etiqueta="Secciones de la tienda" valor={pestana} alElegir={cambiar} opciones={PESTANAS.map(p => ({ id: p.id, texto: p.nombre, punto: p.id === "coleccion" && t.nuevas.size > 0 }))} />}
+      extra={t.demo && <p className="t-demo">Monedas de prueba</p>}
+      fijo={abierto && <VistaApertura sobre={abierto.sobre} apertura={abierto.apertura} deEspaldas={abierto.deEspaldas} personajes={personajes}
         alOtro={() => setAbierto(null)} alColeccion={() => {
           const tipos = abierto.apertura.cartas.map(c => c.tipo);
           setAlbum(tipos.includes("personaje") ? "Personajes" : tipos.includes("accesorio") ? "Accesorios" : "Cartas");
           setAbierto(null); setPestana("coleccion");
-        }} />}
-    </Marco>
+        }} />}>
+      {pestana === "sobres" && <Sobres mercado={mercado} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />}
+      {pestana === "aros" && <div className="sm-cuerpo"><ArosTienda /></div>}
+      {pestana === "coleccion" && <Coleccion mercado={mercado} personajes={personajes} album={album} setAlbum={setAlbum} />}
+    </SeccionMenu>
   );
 }
 
@@ -169,23 +147,19 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
   const total = s.pesos.rara + s.pesos.epica + s.pesos.legendaria;
   const conRareza = s.ranuras.some(r => r !== "comodin");
 
+  // El sobre sigue el punto de la columna mientras la cámara viaja.
+  const zona = useRef<HTMLDivElement>(null);
+  useEffect(() => sitioMenu(p => {
+    const z = zona.current; if (!z) return;
+    // Nunca tapa las pestañas: si el hueco es bajo, el sobre se achica.
+    const hueco = p.y - (z.parentElement?.getBoundingClientRect().top ?? 0) - 4;
+    z.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`; z.style.setProperty("--alto", `${Math.max(90, Math.min(p.alto * 1.12, hueco)).toFixed(1)}px`);
+  }), []);
+
   return (
-    <>
-    <nav className="t-categorias" aria-label="Tipos de sobres">
-      {CATEGORIAS.map(c => <button key={c} type="button" disabled={ocupado} aria-pressed={c === categoria}
-        onClick={() => elegir(c, 0)}>{c}</button>)}
-    </nav>
-    <div className="t-sobres" style={{ ["--c" as string]: v.color }}>
-      <div className="t-escaparate">
+    <div className="t-sobres">
+      <div ref={zona} className="t-escaparate">
         <div className="t-sobre-zona">
-          {!prototipo && t.activa ? (
-            <button type="button" className="t-precio t-precio-comprar" disabled={ocupado}
-              aria-label={`Comprar ${v.nombre} por ${precio} monedas`} onClick={() => void comprar()}>
-              Comprar <span>{MONEDA} {precio}</span>
-            </button>
-          ) : (
-            <p className="t-precio">{prototipo ? "Vista previa" : "Compra no disponible"}</p>
-          )}
           <button type="button" className="t-sobre-elige" disabled={ocupado}
             aria-label={`Girar ${v.nombre} ${deEspaldas ? "al frente" : "al reverso"}`}
             onClick={e => {
@@ -227,24 +201,24 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
             </span>
           </button>
           {lista.length > 1 && <>
-            <button type="button" className="t-flecha t-izq" disabled={ocupado} onClick={() => mover(-1)} aria-label="Sobre anterior">‹</button>
-            <button type="button" className="t-flecha t-der" disabled={ocupado} onClick={() => mover(1)} aria-label="Sobre siguiente">›</button>
+            <button type="button" className="t-flecha t-izq" disabled={ocupado} onClick={() => mover(-1)} aria-label="Sobre anterior"><i /></button>
+            <button type="button" className="t-flecha t-der" disabled={ocupado} onClick={() => mover(1)} aria-label="Sobre siguiente"><i /></button>
           </>}
         </div>
       </div>
 
-      <div className="t-lado">
-        <div className="t-contenido">
+      <section className="pf-bloque t-lado" aria-label="Sobre elegido">
+        <SubPestanas chico etiqueta="Tipos de sobres" valor={categoria} desactivado={ocupado} opciones={CATEGORIAS.map(c => ({ id: c, texto: c }))} alElegir={c => elegir(c, 0)} />
+        <div className="t-ficha sm-desliza" key={categoria + i}>
           <h2>{v.nombre}</h2>
+          <p className="t-cartas">{s.ranuras.map((r, k) => <span key={k}>{NOMBRE_RANURA[r]}</span>)}</p>
           <p className="t-frase">{v.frase}</p>
-          <p className="t-edicion">{s.ranuras.length === 1 ? "1 carta" : s.ranuras.length + " cartas"}: {s.ranuras.map(r => NOMBRE_RANURA[r]).join(" + ")}</p>
-        </div>
-        <p className="t-edicion">Toca o arrastra el sobre para girarlo{lista.length > 1 && ` · ${i + 1} de ${lista.length}`}</p>
-        {prototipo && <p className="t-precio-toque">Próximamente</p>}
-        {ocupado && <p className="t-precio-toque" role="status">Un momento…</p>}
-        {!prototipo && t.activa && !ocupado && !alcanza && <p className="t-precio-toque">Te faltan {precio - t.monedas} monedas</p>}
+          {lista.length > 1 && <div className="t-minis" role="group" aria-label={`Sobres de ${categoria}`}>
+            {lista.map((x, k) => <button key={x.arte} type="button" disabled={ocupado} aria-pressed={k === i} aria-label={x.nombre} onClick={() => elegir(categoria, k)}>
+              <img decoding="async" src={srcArte("tienda/" + x.arte)} alt="" draggable={false} /></button>)}
+          </div>}
         <details key={categoria + i} className="t-contenido-posible">
-          <summary>Contenido posible y probabilidades</summary>
+          <summary>Probabilidades</summary>
           <ul className="t-tasas" aria-label="Probabilidades">
             {s.ranuras.includes("cualquiera") && <li><span><b>Tipo de carta</b><small>Cada carta al azar</small></span>
               <strong>Personaje {porcentaje(PROB_CUALQUIERA.personaje)} · Accesorio {porcentaje(PROB_CUALQUIERA.accesorio)} · Comodín {porcentaje(PROB_CUALQUIERA.comodin)}</strong></li>}
@@ -257,10 +231,16 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
           <p className="t-tasas-nota">Personajes de todas las sagas. Nunca te sale un personaje o accesorio que ya tienes; si ya no quedan, sale el siguiente tipo de carta.
             {!prototipo && ` Te faltan ${quedan.personajes} personajes y ${quedan.accesorios} accesorios.`}</p>
           <p className="t-tasas-nota">Comodines: puedes recibir repetidos. Desde {TOPE_COMODIN} copias, otro igual se cambia por {MONEDAS_SI_TOPE} monedas.</p>
-        </details>
-      </div>
+          </details>
+        </div>
+        <div className="t-pagar">
+          {prototipo || !t.activa ? <p className="t-precio-toque">{prototipo ? "Vista previa · Próximamente" : "Compra no disponible"}</p>
+            : <BotonMando b="x" grande disabled={ocupado} aria-label={`Comprar ${v.nombre} por ${precio} monedas`} onClick={() => void comprar()}>
+              <b>{ocupado ? "Un momento…" : "Comprar"}</b><span className="t-precio">{MONEDA}{precio}</span></BotonMando>}
+          {!prototipo && t.activa && !ocupado && !alcanza && <p className="t-precio-toque">Te faltan {precio - t.monedas} monedas</p>}
+        </div>
+      </section>
     </div>
-    </>
   );
 }
 /** Paquete de momentos (no tiene miniatura). */
@@ -275,11 +255,10 @@ type Album = "Cartas" | "Personajes" | "Accesorios";
 function Coleccion({ mercado, personajes, album, setAlbum }: { mercado: readonly PersonajeEnVenta[] | null; personajes: ReadonlyMap<string, Tarjeta>;
   album: Album; setAlbum: (a: Album) => void }) {
   return <div className="t-coleccion">
-    <nav className="t-album-nav" aria-label="Álbumes de colección">
-      {(["Cartas", "Personajes", "Accesorios"] as const).map(nombre => <button key={nombre} type="button"
-        aria-pressed={album === nombre} onClick={() => { sonar("tic"); setAlbum(nombre); }}>{nombre}</button>)}
-    </nav>
+    <SubPestanas chico etiqueta="Álbumes de colección" valor={album} opciones={(["Cartas", "Personajes", "Accesorios"] as const).map(a => ({ id: a, texto: a }))} alElegir={a => { sonar("tic"); setAlbum(a); }} />
+    <div className="t-hojas sm-desliza" key={album}>
     {album === "Cartas" ? <AlbumCartas /> : album === "Personajes" ? <AlbumPersonajes mercado={mercado} /> : <AlbumAccesorios personajes={personajes} />}
+    </div>
   </div>;
 }
 
@@ -337,7 +316,7 @@ function AlbumCartas() {
                   aria-label={c.nombre + (copias ? ", " + copias + (copias === 1 ? " copia" : " copias") : ", por conseguir") + ". Ver carta"}>
                   <CartaFrente c={{ tipo: "comodin", id: c.id, especial: c.especial }} />
                   {copias ? <span className="t-album-copias" aria-hidden="true">×{copias}</span>
-                    : <span className="t-album-candado" aria-hidden="true">🔒{t.preciosReposicion[c.id] ? ` ${t.preciosReposicion[c.id]}` : ""}</span>}
+                    : <span className="t-album-candado" aria-hidden="true">{t.preciosReposicion[c.id] ? <>{MONEDA}{t.preciosReposicion[c.id]}</> : <Icono id="lock" />}</span>}
                 </button>
               </li>
             );
@@ -350,8 +329,8 @@ function AlbumCartas() {
           <CartaFrente c={{ tipo: "comodin", id: seleccion.id, especial: seleccion.especial }} />
           {<span className="t-album-copias" aria-label={(t.comodines[seleccion.id] ?? 0) + " copias"}>×{t.comodines[seleccion.id] ?? 0}</span>}
         </div>
-        {precioReposicion && <button type="button" className="t-ap-todas" disabled={reponiendo} onClick={() => void reponer(seleccion, precioReposicion)}>Comprar · {precioReposicion} {MONEDA}<span className="t-solo-lector"> monedas</span></button>}
-        <button type="button" className="t-ap-todas" onClick={() => detalle.current?.close()}>Cerrar carta</button>
+        {precioReposicion && <button type="button" className="sm-b si" disabled={reponiendo} onClick={() => void reponer(seleccion, precioReposicion)}>Comprar · {precioReposicion} {MONEDA}<span className="t-solo-lector"> monedas</span></button>}
+        <BotonMando b="o" onClick={() => detalle.current?.close()}>Cerrar</BotonMando>
       </dialog>}
 
       {!p.activo && <p className="t-frase">Las piezas están disponibles en el personalizador.</p>}
@@ -368,7 +347,7 @@ function AlbumCartas() {
                 return (
                   <div key={x.id} className={"t-mini r-" + x.rareza + (mia ? "" : " t-falta")} title={mia ? info.nombre : `${info.nombre}: sale en sobres`}>
                     {info.mini ? <img decoding="async" src={miniatura(info.mini)} alt="" loading="lazy" /> : <Momento />}
-                    {!mia && <span className="t-candado" aria-label="Te falta">🔒</span>}
+                    {!mia && <span className="t-candado" role="img" aria-label="Te falta"><Icono id="lock" /></span>}
                     {t.nuevas.has(x.id) && <i className="t-punto" aria-label="nuevo" />}
                   </div>
                 );

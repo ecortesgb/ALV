@@ -9,7 +9,7 @@ import { comprarAccesorio, useTienda } from "../servicios/tienda";
 import { LogoSeccion } from "./AlbumPersonajes";
 import { CartaPersonaje } from "./CartaPersonaje";
 import { aviso, confirmar } from "./comun";
-import "./album-personajes.css";
+import { BotonMando } from "./azotea/Mando";
 
 const POR_PAGINA = 12;
 
@@ -83,7 +83,7 @@ function Detalle({ a, tarjeta, mia, alComprar, alCerrar }: {
     <div className="t-album-carta">
       <CartaPersonaje tarjeta={tarjeta} nivel={a.rareza} accesorio={a.parte} conseguida={mia} revelada />
     </div>
-    {!mia && <button type="button" className="t-ap-todas" onClick={() => { dialogo.current?.close(); alComprar(a); }}>Comprar · {a.precio} monedas</button>}
-    <button type="button" className="t-ap-todas" onClick={() => dialogo.current?.close()}>Cerrar carta</button>
+    {!mia && <button type="button" className="sm-b si" onClick={() => { dialogo.current?.close(); alComprar(a); }}>Comprar · {a.precio} monedas</button>}
+    <BotonMando b="o" onClick={() => dialogo.current?.close()}>Cerrar</BotonMando>
   </dialog>;
 }

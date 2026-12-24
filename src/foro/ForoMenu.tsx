@@ -1,0 +1,33 @@
+// La pared de piezas del menú. Hay una sola para el inicio, la tienda, el ranking, los logros, el perfil y la configuración
+// (tanda 4, 23 dic 2026): al cambiar de sección las piezas se voltean desde donde tocaste y la cámara viaja, sin volver a
+// cargar nada. Vive en App.tsx, detrás de todas las pantallas; las que traen su propio fondo la dejan dormida.
+import { useEffect, useRef } from "react";
+import { useHubVivo } from "../app/hubVivo";
+import type { Ruta } from "../app/rutas";
+import { Foro, type MandoForo } from "./Foro";
+import { foroDeRuta } from "./vista";
+
+/** La pared montada ahora (null si no hay). El inicio la voltea al asomarse a una pestaña. */
+export const foroMenu: { current: MandoForo | null } = { current: null };
+
+export function ForoMenu({ ruta }: { ruta: Ruta }) {
+  const chat = useHubVivo().abierto, destino = foroDeRuta(ruta), toque = useRef({ x: 0, y: 0, t: -9999 });
+  useEffect(() => {
+    const f = (e: PointerEvent) => { toque.current = { x: e.clientX, y: e.clientY, t: performance.now() }; };
+    addEventListener("pointerdown", f, { capture: true, passive: true }); return () => removeEventListener("pointerdown", f, { capture: true });
+  }, []);
+  useEffect(() => {
+    if (!destino) return;
+    const t = toque.current, reciente = performance.now() - t.t < 900;
+    foroMenu.current?.vista(destino.vista);
+    if (reciente) foroMenu.current?.ir(destino.seccion, t.x, t.y); else foroMenu.current?.ir(destino.seccion);
+  }, [destino]);
+  return (
+    <div className={"fm v-" + (destino?.vista ?? "nada")} aria-hidden="true">
+      <Foro ref={m => { foroMenu.current = m; }} pausa={!destino || (ruta === "inicio" && chat)} />
+    </div>
+  );
+}
+
+/** Para las figuras paradas en la columna (inicio y perfil): les dice dónde van los pies. */
+export const sitioMenu: MandoForo["alPodio"] = f => foroMenu.current?.alPodio(f) ?? (() => {});

@@ -55,7 +55,7 @@ export function ArosTienda() {
               <b className="ar-nombre">{NOMBRE_SAGA[a]}</b>
               {mio
                 ? <span className="ar-tuyo">Tuyo</span>
-                : <button type="button" className="ar-comprar" onClick={() => void comprar(a)} aria-label={`Comprar el aro ${NOMBRE_SAGA[a]} por ${e.precio} monedas`}>
+                : <button type="button" className="sm-b si ar-comprar" onClick={() => void comprar(a)} aria-label={`Comprar el aro ${NOMBRE_SAGA[a]} por ${e.precio} monedas`}>
                     <img decoding="async" src={arteHub("moneda")} alt="" draggable={false} />{e.precio}
                   </button>}
             </li>

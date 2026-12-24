@@ -17,6 +17,8 @@ import { infoPieza } from "./Desbloqueo";
 import { miniatura } from "./Libro";
 import { ComodinIcono, Momento, srcArte } from "./Tienda";
 import { arteHub } from "./azotea/Cabecera";
+import { BotonMando } from "./azotea/Mando";
+import { foroMenu } from "../foro/ForoMenu";
 import { CartaPersonaje } from "./CartaPersonaje";
 import type { Tarjeta } from "../personajes/integracion";
 import { accesorioPorId, NOMBRE_PARTE } from "../content/accesoriosTienda";
@@ -28,7 +30,7 @@ const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv.webp`;
 /** Tarjeta que ilustra la carta: el personaje, o el dueño del traje en una carta de accesorio. */
 export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta>) =>
   c.tipo === "personaje" ? personajes.get(c.id) : c.tipo === "accesorio" ? personajes.get(accesorioPorId(c.id)?.donante ?? c.id.split("--")[0]!) : undefined;
-export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; fondo: string; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
+export function Apertura({ sobre, apertura, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
   const [fase, setFase] = useState<Fase>("rasgar");
   const [revelada, setRevelada] = useState(false);
   const [sobreDeEspaldas, setSobreDeEspaldas] = useState(deEspaldas);
@@ -39,7 +41,8 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
   const deslizoCarta = useRef(false);
   const dialogo = useRef<HTMLDivElement>(null);
   const n = apertura.cartas.length, mejor = apertura.mejor;
-  useEffect(() => { dialogo.current?.focus(); }, [fase]);
+  // El ✕ queda listo en cada paso; Enter y el control lo aprietan.
+  useEffect(() => { (dialogo.current?.querySelector<HTMLElement>("[data-b=x]:not(:disabled)") ?? dialogo.current)?.focus(); }, [fase]);
 
   // El sello se separa primero. El mazo sale por detrás del cuerpo del sobre.
   useEffect(() => {
@@ -49,7 +52,7 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
       setRevelada(!sobreDeEspaldas);
       setFase(n ? "cartas" : "resumen");
     }, reduce ? 0 : 1000);
-    const luz = reduce ? undefined : setTimeout(() => { sonar(mejor); vibrar(40); }, 240);
+    const luz = reduce ? undefined : setTimeout(() => { sonar(mejor); vibrar(40); foroMenu.current?.fiesta(); }, 240);
     return () => { clearTimeout(id); clearTimeout(luz); };
   }, [fase, mejor, n, sobreDeEspaldas]);
 
@@ -72,7 +75,7 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
   return createPortal(
     <RaizDS className="az a-capa t-tienda t-ap-raiz">
     <div ref={dialogo} tabIndex={-1} className={`t-ap t-fase-${fase} t-luz-${mejor}`} role="dialog" aria-modal="true" aria-label={`Abriendo ${sobre.nombre}`}
-      style={{ "--c": sobre.color, "--t-fondo": fondo } as CSSProperties}>
+      style={{ "--c": sobre.color } as CSSProperties}>
       <div className="t-ap-rayos" aria-hidden="true" />
       {mejor === "legendaria" && fase === "extraer" && <Confeti />}
 
@@ -109,9 +112,12 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
             onLostPointerCapture={() => { arrastre.current = null; }} />}
           </div>
           <p className="t-ap-texto t-sfx">
-            {!corte ? "Toca para girar · Desliza para rasgar" : "¡Sobre abierto!"}
+            {!corte ? "Desliza para rasgar" : "¡Sobre abierto!"}
           </p>
-          <button type="button" className="t-ap-todas t-ap-saltar" onClick={() => setFase("resumen")}>Ver resultado</button>
+          <div className="t-ap-mandos">
+            <BotonMando b="o" onClick={() => setFase("resumen")}>Saltar</BotonMando>
+            <BotonMando b="x" grande disabled={!!corte} onClick={rasgar}>Abrir</BotonMando>
+          </div>
         </div>
       )}
 
@@ -135,7 +141,10 @@ export function Apertura({ sobre, apertura, fondo, deEspaldas = false, personaje
               <span className="t-cara t-frente" aria-hidden={!revelada} data-revelado={revelada ? destelloDe(carta, personaje) : undefined}><CartaFrente c={carta} personaje={personaje} /></span>
             </span>
           </button>
-          <p className="t-ap-instruccion">{revelada ? "Desliza para " + (vistas + 1 === n ? "ver el resumen" : "pasar de carta") : "Toca la carta para voltearla"}</p>
+          <div className="t-ap-mandos">
+            <BotonMando b="o" onClick={() => setFase("resumen")}>Saltar</BotonMando>
+            <BotonMando b="x" grande onClick={siguiente}>{!revelada ? "Voltear" : vistas + 1 === n ? "Ver todo" : "Siguiente"}</BotonMando>
+          </div>
         </div>
       )}
 
@@ -254,9 +263,9 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
           ))}
         </div>
         <div className="t-ap-botones">
-          {elegida && <button type="button" className="t-comprar t-chico" disabled={puestas.has(elegida)} onClick={poner}>{puestas.has(elegida) ? "¡Ya la traes!" : "Ponérmelo"}</button>}
-          <button type="button" className="t-boton-azul" onClick={alOtro}>Guardar y volver</button>
-          <button type="button" className="t-boton-azul" onClick={alColeccion}>Ver colección</button>
+          <BotonMando b="o" onClick={alOtro}>Volver</BotonMando>
+          <BotonMando b="c" onClick={alColeccion}>Colección</BotonMando>
+          {elegida && <BotonMando b="x" grande disabled={puestas.has(elegida)} onClick={poner}>{puestas.has(elegida) ? "Puesta" : "Ponérmelo"}</BotonMando>}
         </div>
       </div>
     </div>

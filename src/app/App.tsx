@@ -16,6 +16,8 @@ import { instalarMando } from "./mando";
 import { instalarClics } from "./sonido";
 import { useRuta } from "./rutas";
 import { TemaMusical } from "./TemaMusical";
+import { ForoMenu } from "../foro/ForoMenu";
+import { foroDeRuta } from "../foro/vista";
 import { precargarHub } from "./precarga";
 
 /** Página interna del Design System (sin enlace en la app): se carga aparte. */
@@ -102,5 +104,7 @@ export function App() {
       <HubAzotea oculto={!enHub} />
     </div>
   ) : null;
-  return <>{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && <TemaMusical />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
+  // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
+  const pared = fase === "dentro" && !inicio && !sinFigura && (foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={ruta} /> : null;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && <TemaMusical />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
 }

@@ -7,7 +7,8 @@ import { calcularCopas, esResultado } from "../../engine/copas";
 import { enlace, type SalaV } from "../../servicios/enlace";
 import { VOTOS, votarNoche, votosDeLaNoche, type CategoriaVoto, type ConteoVoto, type FilaJugador } from "../../servicios/ranking";
 import { cancelarTorneo, crearTorneo, cuentaRegresiva, tablaTorneo, torneosVigentes, type FilaTorneo, type ModalidadTorneo, type Torneo } from "../../servicios/torneos";
-import { aviso } from "../comun";
+import { aviso, confirmar } from "../comun";
+import { SubPestanas } from "../SeccionMenu";
 import { arteHub } from "../azotea/Cabecera";
 import { Arte, Fila, Podio } from "./Ranking";
 
@@ -25,9 +26,9 @@ export function Torneos({ yo, admin }: { yo: string; admin: boolean }) {
   return (
     <>
       <TorneoNoche yo={yo} />
-      {lista === undefined ? <p className="rk-cargando" role="status">Buscando torneos…</p>
-        : lista === null ? <p className="rk-cargando" role="status">No se pudieron leer los torneos. Revisa tu conexión.</p>
-        : !lista.length ? <section className="pf-bloque rk-vacio"><p className="pf-suave">No hay torneos abiertos. {admin ? "Abre uno abajo." : "Cuando el administrador abra uno, aparece aquí."}</p></section>
+      {lista === undefined ? <p className="sm-aviso" role="status">Buscando torneos…</p>
+        : lista === null ? <p className="sm-aviso" role="status">No se pudieron leer los torneos. Revisa tu conexión.</p>
+        : !lista.length ? <section className="pf-bloque rk-hueco"><p className="pf-suave">No hay torneos abiertos. {admin ? "Abre uno abajo." : "Cuando el administrador abra uno, aparece aquí."}</p></section>
         : lista.map(t => (
           <TarjetaTorneo key={t.id} t={t} yo={yo} admin={admin} abierto={abierto === t.id} alAbrir={() => setAbierto(a => (a === t.id ? null : t.id))}
             alCancelar={async () => { if (await cancelarTorneo(t.id)) { aviso("Torneo cancelado."); void cargar(); } else aviso("No se pudo cancelar."); }} />
@@ -93,8 +94,8 @@ function TarjetaTorneo({ t, yo, admin, abierto, alAbrir, alCancelar }: { t: Torn
       </button>
       {t.estado === "terminado" && t.campeones?.length ? <p className="rk-campeones">{t.campeones.length > 1 ? "Campeones" : "Campeón"}: <b>{t.campeones.join(", ")}</b></p> : null}
       {abierto && (
-        tabla === undefined ? <p className="rk-cargando" role="status">Leyendo la tabla…</p>
-          : tabla === null ? <p className="rk-cargando">No se pudo leer la tabla.</p>
+        tabla === undefined ? <p className="sm-aviso" role="status">Leyendo la tabla…</p>
+          : tabla === null ? <p className="sm-aviso">No se pudo leer la tabla.</p>
           : !filas.length ? <p className="pf-suave">Todavía nadie suma. Cada partida terminada {t.modalidad === "todas" ? "" : `en ${MODALIDAD[t.modalidad].toLowerCase()} `}cuenta.</p>
           : <>
               {t.estado === "activo" && mia && (mia.lugar === 1 ? <p className="rk-subir lider">Vas en primer lugar. ¡Que no te alcancen!</p>
@@ -105,7 +106,7 @@ function TarjetaTorneo({ t, yo, admin, abierto, alAbrir, alCancelar }: { t: Torn
               </ol>
             </>
       )}
-      {admin && t.estado !== "terminado" && <button type="button" className="rk-cancelar" onClick={() => { if (confirm(`¿Cancelar «${t.nombre}»? Desaparece para todos.`)) alCancelar(); }}>Cancelar torneo</button>}
+      {admin && t.estado !== "terminado" && <button type="button" className="sm-b" onClick={() => void confirmar({ titulo: `¿Cancelar «${t.nombre}»?`, texto: "Desaparece para todos.", si: "Cancelar torneo", no: "Dejarlo", peligro: true }).then(si => { if (si) alCancelar(); })}>Cancelar torneo</button>}
     </section>
   );
 }
@@ -135,22 +136,19 @@ function NuevoTorneo({ alCrear }: { alCrear: () => void }) {
     aviso(`Torneo «${nombre.trim()}» abierto.`);
     setNombre(""); setPremio(""); setAbierto(false); alCrear();
   };
-  if (!abierto) return <button type="button" className="rk-nuevo-boton" onClick={() => setAbierto(true)}>+ Abrir un torneo</button>;
+  if (!abierto) return <button type="button" className="sm-b" onClick={() => setAbierto(true)}>+ Abrir un torneo</button>;
   return (
     <section className="pf-bloque rk-nuevo" aria-label="Abrir un torneo">
       <h2 className="pf-tit"><span>Abrir un torneo</span><span className="pf-pronto">Solo administrador</span></h2>
       <label>Nombre<input value={nombre} maxLength={60} onChange={e => setNombre(e.target.value)} placeholder="ALV Champions" /></label>
       <label>Cuentan las partidas de<select value={modalidad} onChange={e => setModalidad(e.target.value as ModalidadTorneo)}>
         {(Object.keys(MODALIDAD) as ModalidadTorneo[]).map(m => <option key={m} value={m}>{MODALIDAD[m]}</option>)}</select></label>
-      <div className="rk-seg" role="group" aria-label="Duración">
-        {([["hoy", "Hasta hoy"], ["semana", "7 días"], ["mes", "Fin de mes"]] as const).map(([v, t]) => (
-          <button key={v} type="button" className={duracion === v ? "si" : ""} aria-pressed={duracion === v} onClick={() => setDuracion(v)}>{t}</button>))}
-      </div>
+      <SubPestanas chico etiqueta="Duración" valor={duracion} alElegir={setDuracion} opciones={[{ id: "hoy", texto: "Hasta hoy" }, { id: "semana", texto: "7 días" }, { id: "mes", texto: "Fin de mes" }]} />
       <label>Premio (texto, opcional)<input value={premio} maxLength={80} onChange={e => setPremio(e.target.value)} placeholder="Insignia de campeón" /></label>
       <p className="rk-nota">Empieza ahora. Suma los Puntos ALV de cada partida terminada hasta el final. Al terminar, quien tenga más gana el logro «Campeón».</p>
       <div className="rk-nuevo-acciones">
-        <button type="button" className="rk-cancelar" onClick={() => setAbierto(false)}>Cancelar</button>
-        <button type="button" className="rk-abrir" disabled={enviando || nombre.trim().length < 3} onClick={() => void enviar()}>{enviando ? "Abriendo…" : "Abrir torneo"}</button>
+        <button type="button" className="sm-b" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button type="button" className="sm-b si" disabled={enviando || nombre.trim().length < 3} onClick={() => void enviar()}>{enviando ? "Abriendo…" : "Abrir torneo"}</button>
       </div>
     </section>
   );

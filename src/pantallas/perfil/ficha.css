@@ -1,0 +1,50 @@
+/* Perfil (Perfil.tsx): la figura en la columna de la pared, a la izquierda, y sus paneles a la derecha. La raíz lleva «az sm pfj». */
+.D.pfj .sm-caja { position: relative; z-index: 2; pointer-events: none; } .D.pfj :is(.sm-top, .sm-subs, .pf-yo, .pf-lado) { pointer-events: auto; }
+.D .pf-dos { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); gap: clamp(14px, 3vw, 44px); }
+.D .pf-lado { min-height: 0; animation: smEntraDer .42s var(--mn-sal) backwards; padding-right: 4px; }
+.D .pf-yo { align-self: end; justify-self: center; position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 8px 20px 10px 22px; animation: smSube .45s .1s var(--mn-sal) backwards; }
+.D .pf-yo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); box-shadow: 0 5px 0 #05060d; }
+.D .pf-nivel { flex: none; display: grid; justify-items: center; gap: 1px; padding: 5px 12px 6px; color: var(--mn-tinta); background: var(--mn-amar); transform: skewX(var(--mn-inc)); font-family: var(--mn-letra); }
+.D .pf-nivel > * { transform: skewX(calc(var(--mn-inc) * -1)); } .D .pf-nivel small { font: 800 13px/1 var(--mn-letra); text-transform: uppercase; } .D .pf-nivel b { font: italic 800 34px/.85 var(--mn-letra); }
+.D .pf-nombres { min-width: 0; display: flex; flex-direction: column; gap: 3px; } .D .pf-nombres b { font: italic 800 clamp(26px, 2.6vw, 38px)/.95 var(--mn-letra); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.D .pf-nombres small { font: 700 14px/1.2 var(--f-texto); color: var(--sm-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.D .pf-yo .mn-b { flex: none; } .D .pf-yo .mn-b::before { background: var(--sm-alta); }
+
+.D.az.sm.pfj .pf-tit { justify-content: space-between; } .D.az.sm.pfj .pf-tit > span:first-child { flex: 0 1 auto; }
+.D .pf-falta { font: 700 14px/1.2 var(--f-texto); font-style: normal; text-transform: none; color: var(--sm-suave); text-align: right; } .D .pf-falta b { color: #fff; }
+.D .pf-barra { display: block; height: 22px; overflow: hidden; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); margin-inline: 3px; } .D .pf-barra i { display: block; height: 100%; min-width: 6px; background: var(--mn-amar); transform-origin: 0 50%; animation: pfLlena .8s .2s var(--mn-sal) backwards; }
+@keyframes pfLlena { from { transform: scaleX(0); } }
+.D .pf-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .D .pf-cifras span { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 9px 13px; border-radius: 6px; background: var(--sm-alta); }
+.D .pf-cifras b { font: italic 800 28px/1 var(--mn-letra); } .D .pf-cifras small { font: 700 14px/1.2 var(--f-texto); color: var(--sm-suave); }
+.D .pf-stats { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.D .pf-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px 10px; border-radius: 8px; text-align: center; background: var(--sm-placa); box-shadow: 0 5px 0 #05060d; }
+.D .pf-stat img { width: 50px; height: 50px; object-fit: contain; } .D .pf-stat b { font: italic 800 28px/1 var(--mn-letra); } .D .pf-stat small { font: 700 13px/1.2 var(--f-texto); color: var(--sm-suave); }
+.D .pf-movs { list-style: none; margin: 0; padding: 0; } .D .pf-movs li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; border-top: 2px solid var(--sm-alta); font: 700 15px/1.25 var(--f-texto); color: var(--sm-suave); } .D .pf-movs li:first-child { border-top: 0; padding-top: 0; }
+.D .pf-movs li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .pf-movs b { flex: none; font: italic 800 20px/1 var(--mn-letra); } .D .pf-movs b.mas { color: #5fe88a; } .D .pf-movs b.menos { color: #ff8b84; }
+
+.D .pf-favs, .D .pf-logros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.D .pf-fav { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 7px 7px 9px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: var(--sm-alta); box-shadow: 0 4px 0 #05060d; transition: transform .08s, background .15s; }
+.D .pf-fav:active { transform: translateY(4px); box-shadow: none; } .D .pf-fav.activa { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 4px 0 #a87400; }
+.D .pf-fav-foto { width: 100%; height: clamp(76px, 15vh, 128px); border-radius: 5px; overflow: hidden; display: grid; place-items: center; background: #3a4068; } .D .pf-fav-foto img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.D .pf-fav.vacio .pf-fav-foto { background: var(--mn-tinta); } .D .pf-mas { font: 800 44px/1 var(--mn-letra); color: var(--sm-suave); }
+.D .pf-fav small { max-width: 100%; font: 800 18px/1.05 var(--mn-letra); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.D .pf-sello { position: absolute; top: 3px; left: 3px; padding: 3px 7px; font: 800 14px/1 var(--mn-letra); font-style: normal; text-transform: uppercase; color: var(--mn-papel); background: var(--mn-tinta); }
+.D .pf-cargando { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--sm-alta); border-top-color: var(--mn-amar); animation: pfGira .9s linear infinite; } @keyframes pfGira { to { transform: rotate(1turn); } }
+.D .pf-logro { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 5px; border-radius: 6px; text-align: center; background: var(--sm-alta); } .D .pf-logro .lg-insignia, .D .pf-hueco { width: 66px; height: 66px; }
+.D .pf-logro small { font: 800 16px/1.05 var(--mn-letra); } .D .pf-logro.vacio small { color: var(--sm-suave); } .D .pf-hueco { border-radius: 50%; background: var(--mn-tinta); }
+.D.az.pfj .ar-elegir { padding: 14px 16px 12px; border-radius: 9px; background: var(--sm-placa); box-shadow: 0 6px 0 #05060d; }
+.D.az.pfj .ar-elegir h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font: italic 800 25px/1 var(--mn-letra); text-transform: uppercase; } .D.az.pfj .ar-elegir h3 small { font: 700 14px/1.2 var(--f-texto); text-transform: none; color: var(--sm-suave); }
+
+.D .pf-tarjeta { display: flex; align-items: center; gap: 18px; }
+.D .pf-carta { position: relative; flex: none; width: 122px; height: 164px; overflow: hidden; border-radius: 7px; transform: rotate(-4deg); background: #2f63e0; border: 4px solid var(--mn-amar); margin: 4px 6px; }
+.D .pf-carta-foto { position: absolute; inset: 5px 4px 48px; display: grid; place-items: end center; } .D .pf-carta-foto img { height: 100%; width: auto; max-width: 100%; object-fit: contain; }
+.D .pf-carta-pie { position: absolute; inset: auto 0 0; height: 48px; display: grid; align-content: center; gap: 2px; text-align: center; background: var(--mn-tinta); } .D .pf-carta-pie b { font: italic 800 17px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .D .pf-carta-pie small { font: 700 12px/1.05 var(--mn-letra); color: var(--mn-amar); }
+
+@media (max-aspect-ratio: 1/1) { .D .pf-dos { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, .92fr) minmax(0, 1fr); gap: 12px; } }
+@media (max-width: 699px) {
+  .D .pf-yo { gap: 10px; padding: 7px 12px 8px 14px; } .D .pf-nombres b { font-size: 25px; } .D .pf-nombres small { font-size: 13px; max-width: 38vw; } .D .pf-nivel b { font-size: 28px; }
+  .D .pf-stat img { width: 38px; height: 38px; } .D .pf-stat b { font-size: 23px; } .D .pf-stats { gap: 6px; } .D .pf-cifras b { font-size: 24px; }
+}
+@media (max-height: 480px) { .D .pf-yo { gap: 10px; padding: 6px 12px 7px 14px; } .D .pf-nombres b { font-size: 23px; } .D .pf-nombres small { font-size: 13px; } .D .pf-nivel b { font-size: 26px; } .D .pf-stat { padding: 5px 4px 6px; } .D .pf-stat img { width: 34px; height: 34px; } }
+.alv-quieto .D.pfj * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .D.pfj * { animation: none; } }

@@ -2,12 +2,13 @@
 // sección, faros, contraluces y una columna de ladrillos donde se para tu figura. La figura sigue siendo la escena de
 // siempre (minifig/escena.html), encima y transparente: aquí se le dice dónde van sus pies y se dibuja su sombra.
 // three.js r128 llega como script global (el mismo archivo que usa la figura), por eso va sin tipos.
-import { ALTO, ANCHO, DIBUJO as DEL_MENU, K, LUZ as LUZ_MENU, PISO as PISO_MENU, azar, lineal, mezclar, type SeccionForo, type Tono } from "./dibujos";
+import { ALTO, ANCHO, DIBUJO as DEL_MENU, K, LUZ as LUZ_MENU, PISO as PISO_MENU, azar, lineal, mezclar, type SeccionMenu, type Tono } from "./dibujos";
 import { DIBUJO_PARTIDA, LUZ_PARTIDA, PISO_PARTIDA } from "./dibujosPartida";
 import { columnaEn, escalaFigura, paredLobby, queCambio, type ForoLobby } from "./lobby";
 import type { SeccionPartida } from "./partida";
+import { ENCUADRE, type VistaForo } from "./vista";
 
-export type Escena = SeccionForo | SeccionPartida;
+export type Escena = SeccionMenu | SeccionPartida;
 const DIBUJO = { ...DEL_MENU, ...DIBUJO_PARTIDA }, LUZ = { ...LUZ_MENU, ...LUZ_PARTIDA }, PISO = { ...PISO_MENU, ...PISO_PARTIDA };
 const LUZ_LOBBY = ["#ffe2b8", "#9fc0ff"] as const;
 
@@ -24,6 +25,8 @@ export interface MotorForo {
   ola(x?: number, y?: number): void;
   /** Lobby: llegó, se fue o dio listo alguien. Solo se voltea su columna. */
   lobby(e: ForoLobby): void;
+  /** Menú: la cámara viaja al encuadre del inicio, de una sección o del perfil (vista.ts). */
+  vista(v: VistaForo): void;
   /** Brinco de cámara y lluvia de piezas. */
   fiesta(): void;
   pausa(si: boolean): void;
@@ -93,8 +96,9 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     ladr.count = n; tapas.count = n * 4;
   }
   // Silueta invisible que solo hace la sombra de la figura en el piso, la columna y la pared.
+  const silueta = new T.Group();
   if (!op.partida) {
-    const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), g = new T.Group();
+    const m = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), g = silueta;
     const pon = (geo: unknown, x: number, y: number, rz = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, 0); o.rotation.z = rz; o.castShadow = true; g.add(o); };
     pon(new T.BoxGeometry(.5, .95, .5), -.27, .48); pon(new T.BoxGeometry(.5, .95, .5), .27, .48); pon(new T.CylinderGeometry(.42, .62, .85, 4).rotateY(Math.PI / 4), 0, 1.36);
     pon(new T.BoxGeometry(.24, .85, .3), -.72, 1.3, -.28); pon(new T.BoxGeometry(.24, .85, .3), .72, 1.3, .28); pon(new T.CylinderGeometry(.4, .4, .75, 18), 0, 2.2);
@@ -123,6 +127,9 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     const cols = [K.amar, K.rosa, K.cian, K.blanco, K.azul];
     for (let i = 0; i < n; i++) { const b = vuela[sigVuela++ % N_VUELAN]!, a = Math.random() * 6.28, f = 2 + Math.random() * 4; b.v = 2.4 + Math.random(); b.p.set(x, y, z); b.d.set(Math.cos(a) * f, 4 + Math.random() * 6, Math.sin(a) * f * .7 + 1.2); b.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6); b.c = cols[i % cols.length]!; }
   };
+  // Encuadre del menú: lo que se ve ahora y a dónde va. En una sección la columna se hunde y la pared baja su ritmo.
+  let vista: VistaForo = "inicio", llego = 0; const enc = { ...ENCUADRE.inicio.ancho }; let encListo = false;
+  const enMenu = !op.partida && !op.lobby, calma = () => op.partida || (enMenu && vista !== "inicio" && ahora - llego > 1.4);
   const raton = { x: 0, y: 0, sx: 0, sy: 0 };
   const mover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; raton.x = e.clientX / innerWidth * 2 - 1; raton.y = e.clientY / innerHeight * 2 - 1; };
   if (!op.quieto && !op.tactil) addEventListener("pointermove", mover, { passive: true });
@@ -210,9 +217,17 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
       // La figura queda parada justo a la altura que pide la pantalla (salon.pie).
       const y = (1 - V.set(0, pieLobby(), PODIO.z).project(cam).y) / 2; cam.setViewOffset(an, al, 0, (y - salon.pie) * al, an, al);
     } else if (op.partida) { cam.position.y += .9; cam.position.z = 12.6 * (vert ? 1.5 : lej * 1.08); cam.lookAt(0, vert ? 5 : 4.1, 0); cam.clearViewOffset(); }
-    else { cam.lookAt(0, 3.05, 0); cam.setViewOffset(an, al, vert ? 0 : -.1 * an, vert ? .15 * al : -.02 * al, an, al); }
+    else {
+      const meta = ENCUADRE[vista][vert ? "alto" : "ancho"], ya = op.quieto || !encListo; encListo = true;
+      for (const k of Object.keys(enc) as (keyof typeof enc)[]) enc[k] = ya ? meta[k] : suave(enc[k], meta[k], 5, dt);
+      cam.position.y += enc.sube; cam.position.z *= enc.lejos; cam.lookAt(0, enc.mira, 0);
+      // Sin pasarse de la orilla de la pared en pantallas muy anchas.
+      const tope = Math.max(.1, 15.2 / (2 * Math.tan(17 * Math.PI / 180) * (cam.position.z - Z0) * cam.aspect) - .5);
+      cam.setViewOffset(an, al, Math.min(enc.x, tope) * an, enc.y * al, an, al);
+      const hunde = (enc.columna - 1) * 1.5; ladr.position.y = tapas.position.y = hunde; silueta.position.y = PODIO.y + hunde; silueta.visible = enc.columna > .5 && vista !== "vitrina";
+    }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
-    if (op.partida && !salon) return;
+    if ((op.partida && !salon) || (enMenu && vista === "seccion")) return;
     const base = salon ? pieLobby() : PODIO.y;
     V.set(PODIO.x, base, PODIO.z).project(cam); const x = x0 + (V.x + 1) / 2 * an, y = y0 + (1 - V.y) / 2 * al;
     V.set(PODIO.x, base + ALTO_FIGURA * (salon ? ladoFig : 1), PODIO.z).project(cam); const alto = y - (y0 + (1 - V.y) / 2 * al);
@@ -226,7 +241,7 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     // El lobby pinta según lo que se ve: primero la cámara.
     if (salon) { camara(dt); if (rehacer || volteando || edad < 3) { pintarPodios(); if (rehacer) edadPiso = 0; } rehacer = false; }
     // En reposo la pared se redibuja menos veces: el movimiento es lento y así el celular no se calienta.
-    const toca = volteando || op.partida || vueltas % (pobre ? 3 : 2) === 0;
+    const toca = volteando || calma() || vueltas % (pobre ? 3 : 2) === 0;
     if (toca) { pintarPared(ahora, edad); R.shadowMap.needsUpdate = true; }
     if (volteando || edadPiso < 2.4) pintarPiso(edad); edadPiso = edad;
     const hay = lluvia = pintarVuelan(dt); if (hay) R.shadowMap.needsUpdate = true;
@@ -249,7 +264,7 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   function vuelta(n: number) {
     if (muerto || pausado) return;
     const real = (n - antes) / 1000; antes = n; vigilar(real); acumulado += real;
-    const espera = ahora - cambio < 2.4 || lluvia ? 0 : nivel === 2 ? .1 : op.partida ? (pobre ? .083 : .033) : 0;
+    const espera = ahora - cambio < 2.4 || lluvia ? 0 : nivel === 2 ? .1 : calma() ? (pobre ? .083 : .033) : 0;
     if (acumulado >= espera) { paso(Math.min(.05, Math.max(.001, acumulado))); acumulado = 0; }
     pedir();
   }
@@ -273,7 +288,8 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
       desde(((donde + .5) / e.lugares.length) * innerWidth, innerHeight * .4);
       if (typeof brinca === "number" && brinca >= 0) estallar((brinca + .5 - e.lugares.length / 2) * anchoCol, 1.6, PODIO.z + .8, 14);
     },
-    fiesta() { sacude = 1; const d = op.partida ? (al > an ? 1.6 : 5) : 2.6; estallar(-d, 2, 2, 24); estallar(d, 2, 2, 24); },
+    vista(v) { if (v === vista) return; vista = v; llego = ahora; },
+    fiesta() { sacude = 1; const d = op.partida || vista === "seccion" ? (al > an ? 1.6 : 5) : 2.6; estallar(-d, 2, 2, 24); estallar(d, 2, 2, 24); },
     pausa(si) { if (si === pausado) return; pausado = si; if (si) parar(); else visible(); },
     alPodio(f) { oyentes.add(f); if (ultimo) f(ultimo); return () => { oyentes.delete(f); }; },
     destruir() {

@@ -2,6 +2,8 @@
 // otra escena en cada sección. Aquí solo hay cuentas (color, cuánto sale la pieza y si trae poste); el 3D va en motor.ts.
 
 export type SeccionForo = "jugar" | "personaje" | "tienda" | "ranking" | "logros";
+/** Las del menú con pared propia: las pestañas y la configuración. */
+export type SeccionMenu = SeccionForo | "ajustes";
 export const SECCIONES_FORO: readonly SeccionForo[] = ["jugar", "personaje", "tienda", "ranking", "logros"];
 
 /** Piezas a lo ancho y a lo alto de la pared. */
@@ -50,7 +52,13 @@ export function bordeEstrella(ang: number, fuera: number, dentro: number): numbe
   return fuera * dentro * Math.sin(paso) / (fuera * Math.sin(t) + dentro * Math.sin(paso - t));
 }
 
-export const DIBUJO: Record<SeccionForo, (x: number, y: number, t: number) => Pieza> = {
+/** Engrane de piezas: 1 adentro, 2 en la orilla, 0 fuera. */
+export function engrane(dx: number, dy: number, r: number, dientes: number, giro: number): 0 | 1 | 2 {
+  const d = Math.hypot(dx, dy), fuera = Math.cos((Math.atan2(dy, dx) + giro) * dientes) > 0 ? r * 1.22 : r;
+  return d > fuera || d < r * .34 ? 0 : d > r * .84 ? 2 : 1;
+}
+
+export const DIBUJO: Record<SeccionMenu, (x: number, y: number, t: number) => Pieza> = {
   // Letrero ALV de piezas sobre un atardecer y la ciudad con ventanas que prenden y apagan.
   jugar(x, y, t) {
     if (esLetra(x, y)) return [mezclar(K.oro, K.amar, Math.min(1, (y - 7) / 7)), .62 + .1 * Math.sin(t * 2 - x * .22), true];
@@ -89,13 +97,20 @@ export const DIBUJO: Record<SeccionForo, (x: number, y: number, t: number) => Pi
     const raya = !!(Math.floor((a - t * .12) / (Math.PI / 10)) & 1);
     return [mezclar(raya ? K.turq : K.verde, K.negro, .25 + Math.min(.55, d / 48)), raya ? .16 : .03, raya && azar(x, y) > .9];
   },
+  // Engranes que giran uno contra otro.
+  ajustes(x, y, t) {
+    const g = [engrane(x - 14, y - 12, 8.6, 9, t * .22), engrane(x - 32.2, y - 17.5, 6.6, 7, -t * .283 + .3), engrane(x - 47, y - 9.5, 7.8, 8, t * .24)];
+    const i = g.findIndex(Boolean);
+    if (i < 0) return [mezclar(K.marino, K.negro, .35 + .3 * azar(x, y)), .03 * Math.sin(t * .8 + x * .4), azar(x, y) > .94];
+    return [mezclar([K.cian, K.amar, K.coral][i]!, K.negro, g[i] === 2 ? 0 : .3), g[i] === 2 ? .46 : .3, g[i] === 2];
+  },
 };
 
 /** Los dos colores del piso de cada sección. */
-export const PISO: Record<SeccionForo, readonly [Tono, Tono]> = {
-  jugar: [K.noche, K.viole], personaje: [K.negro, K.azul], tienda: [K.viole, K.rosa], ranking: [K.marino, K.azul], logros: [K.negro, K.turq],
+export const PISO: Record<SeccionMenu, readonly [Tono, Tono]> = {
+  jugar: [K.noche, K.viole], personaje: [K.negro, K.azul], tienda: [K.viole, K.rosa], ranking: [K.marino, K.azul], logros: [K.negro, K.turq], ajustes: [K.negro, K.marino],
 };
 /** Contraluces de cada sección (izquierda y derecha). */
-export const LUZ: Record<SeccionForo, readonly [string, string]> = {
-  jugar: ["#ff3f8e", "#ffb23e"], personaje: ["#2aa8ff", "#ffffff"], tienda: ["#ff3f8e", "#ffcf12"], ranking: ["#2aa8ff", "#12e8c8"], logros: ["#ffcf12", "#12e8c8"],
+export const LUZ: Record<SeccionMenu, readonly [string, string]> = {
+  jugar: ["#ff3f8e", "#ffb23e"], personaje: ["#2aa8ff", "#ffffff"], tienda: ["#ff3f8e", "#ffcf12"], ranking: ["#2aa8ff", "#12e8c8"], logros: ["#ffcf12", "#12e8c8"], ajustes: ["#2aa8ff", "#ffb23e"],
 };

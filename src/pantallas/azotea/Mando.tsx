@@ -1,7 +1,7 @@
 // Piezas del estilo de videojuego (aprobado por Elías, 23 dic 2026): fichas ✕ ○ △ □, botones inclinados, «Atrás» y las
 // pestañas del menú con L1/R1. El data-b de cada botón es lo que aprieta el control o el teclado (app/mando.ts).
 import { Children, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { ir, type Ruta } from "../../app/rutas";
+import { href, ir, type Ruta } from "../../app/rutas";
 import type { SeccionForo } from "../../foro/dibujos";
 import "./mando.css";
 
@@ -31,7 +31,9 @@ export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: Se
   alAsomar?: (s: SeccionForo | null, caja?: DOMRect) => void }) {
   const nav = useRef<HTMLElement>(null), marca = useRef<HTMLSpanElement>(null);
   const n = PESTANAS.findIndex(p => p.id === activa);
-  const paso = (d: number) => ir(PESTANAS[((n < 0 ? 0 : n) + d + PESTANAS.length) % PESTANAS.length]!.ruta);
+  // Pasar de una sección a otra no se acumula: «Atrás» regresa de una vez a donde estabas antes de entrar al menú.
+  const cambia = (r: Ruta) => { if (activa && activa !== "jugar") location.replace(href(r)); else ir(r); };
+  const paso = (d: number) => cambia(PESTANAS[((n < 0 ? 0 : n) + d + PESTANAS.length) % PESTANAS.length]!.ruta);
   const medir = () => {
     const b = nav.current?.querySelector<HTMLElement>("[aria-current]"), m = marca.current; if (!m) return;
     m.style.width = b ? `${b.offsetWidth}px` : "0"; if (b) m.style.transform = `translateX(${b.offsetLeft}px)`;
@@ -49,7 +51,7 @@ export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: Se
       <nav ref={nav} className="mn-tabs" aria-label="Secciones" onPointerLeave={() => alAsomar?.(null)}>
         <span ref={marca} className="mn-marca" aria-hidden="true" />
         {PESTANAS.map((p, i) => (
-          <button key={p.id} type="button" style={{ "--i": i } as CSSProperties} aria-current={p.id === activa ? "page" : undefined} onClick={() => ir(p.ruta)}
+          <button key={p.id} type="button" style={{ "--i": i } as CSSProperties} aria-current={p.id === activa ? "page" : undefined} onClick={() => cambia(p.ruta)}
             onPointerEnter={e => { if (e.pointerType === "mouse") asoma(p.id, e.currentTarget); }}
             onFocus={e => { if (e.currentTarget.matches(":focus-visible")) asoma(p.id, e.currentTarget); }} onBlur={() => alAsomar?.(null)}>{p.texto}</button>
         ))}

@@ -1,4 +1,4 @@
-// Configuración (ALV_PLAN_CONFIGURACION.md, etapa 1, aprobada por Elías el 2026-11-22) con el lenguaje del HUB «La Azotea».
+// Configuración (ALV_PLAN_CONFIGURACION.md, etapa 1, aprobada por Elías el 2026-11-22) con el estilo de videojuego (tanda 4, 23 dic 2026).
 // Mi cuenta · Mi experiencia · Administración (solo administradores; el servidor valida cada función) · Acerca de ALV.
 // Las preferencias se aplican al momento en este aparato (app/preferencias.ts) y, con sesión, se guardan en la cuenta
 // (migración 039, servicios/preferencias.ts). Nombre visible y borrar cuentas también son de la 039. Sin botones que no hagan nada.
@@ -16,92 +16,40 @@ import { adminAjustarXp, adminBorrarCuenta, adminBorrarInvitados, adminJugadores
 import { hayNube } from "../../servicios/cliente";
 import { cambiarClaveConActual, cambiarUsuario, esNickInvitado, nickValido, salir, salirDeTodos, ultimoInicio } from "../../servicios/cuenta";
 import { borrarMiCuenta, cambiarNombreVisible, nombreDeUsuario } from "../../servicios/preferencias";
-import { Marco, aviso, confirmar, useAncho } from "../comun";
+import { aviso, confirmar } from "../comun";
 import { useRecursos } from "../Recursos";
-import { RecursosAzotea, arteHub } from "../azotea/Cabecera";
-import { BotonAtras } from "../azotea/Mando";
-import { EscenarioFondo } from "../azotea/Escenario";
-import { useMomentoAzotea } from "../azotea/HubAzotea";
-import { escenarioActual } from "../azotea/paquetes";
+import { BotonMando } from "../azotea/Mando";
+import { SeccionMenu, SubPestanas } from "../SeccionMenu";
 import { Deslizador, Fila, Interruptor, Segmentado } from "./controles";
-import "../azotea/azotea.css";
-import "../perfil/perfil.css";
 import "./config.css";
 
 export type Categoria = "cuenta" | "experiencia" | "admin" | "acerca";
-const BASE = import.meta.env.BASE_URL;
-
-interface InfoCategoria { id: Categoria; titulo: string; sub: string; arte: string; alterno?: string }
 
 export function Configuracion({ forzar }: { forzar?: Categoria }) {
   const s = useSesion();
-  const r = useRecursos();
-  const ancho = useAncho();
   const ruta = useRuta();
-  const momento = useMomentoAzotea();
-  const esc = escenarioActual();
-  const categorias: InfoCategoria[] = [
-    { id: "cuenta", titulo: "Mi cuenta", sub: "Perfil, contraseña y seguridad", arte: "cfg-cuenta", alterno: arteHub("icono-personalizar") },
-    { id: "experiencia", titulo: "Mi experiencia", sub: "Sonido, vibración, animaciones y pantalla", arte: "cfg-experiencia", alterno: arteHub("ajustes") },
-    ...(s.admin ? [{ id: "admin" as const, titulo: "Administración", sub: "Cuentas, XP y contraseñas", arte: "cfg-juego", alterno: `${BASE}arte/lobby/ico-corona.webp` }] : []),
-    { id: "acerca", titulo: "Acerca de ALV", sub: "Versión, términos y privacidad", arte: "cfg-acerca" },
+  const categorias: { id: Categoria; texto: string }[] = [
+    { id: "cuenta", texto: "Mi cuenta" }, { id: "experiencia", texto: "Mi experiencia" },
+    ...(s.admin ? [{ id: "admin" as const, texto: "Administración" }] : []), { id: "acerca", texto: "Acerca de ALV" },
   ];
   const pedida = (forzar ?? ruta.arg) as Categoria | undefined;
-  const valida = categorias.some(c => c.id === pedida) ? pedida : undefined;
-  // En computadora siempre hay una categoría abierta; en celular, sin categoría se ve la lista.
-  const abierta: Categoria | undefined = valida ?? (ancho ? "cuenta" : undefined);
-  const info = categorias.find(c => c.id === abierta);
+  const abierta = categorias.find(c => c.id === pedida)?.id ?? "cuenta";
   // Cambiar de categoría reemplaza la página en el historial: «Atrás» regresa de una vez a donde estabas (no recorre cada toque).
-  const abrir = (c?: Categoria) => location.replace(href("ajustes", c));
-  const volver = () => { if (!ancho && abierta && !forzar) abrir(); else atras(); };
+  const abrir = (c: Categoria) => location.replace(href("ajustes", c));
 
   return (
-    <Marco clase={`az pf cf m-${momento}`} fondo={<div className="cf-fondo"><EscenarioFondo ambiente={esc.ambientes[momento]} momento={momento} velo={esc.velo} /></div>}>
-      <div className="cf-caja">
-        <header className="pf-top cf-top">
-          <BotonAtras onClick={volver} />
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
-        </header>
-
-        <h1 className="pf-tit cf-titulo"><span>{!ancho && info ? info.titulo : "Configuración"}</span></h1>
-
-        <div className={"cf-cuerpo" + (ancho ? " dos" : "")}>
-          {(ancho || !abierta) && (
-            <nav className="cf-nav" aria-label="Categorías">
-              {categorias.map(c => (
-                <button key={c.id} type="button" className={"cf-cat" + (c.id === abierta && ancho ? " on" : "")} aria-current={c.id === abierta && ancho ? "page" : undefined}
-                  onClick={() => abrir(c.id)}>
-                  <span className="cf-cat-ico"><Arte nombre={c.arte} alterno={c.alterno} /></span>
-                  <span className="cf-cat-txt"><b>{c.titulo}</b><small>{c.sub}</small></span>
-                  <span className="cf-cat-flecha" aria-hidden="true">›</span>
-                </button>
-              ))}
-            </nav>
-          )}
-          {abierta && (
-            <section className="cf-panel" aria-label={info?.titulo} key={abierta}>
-              {abierta === "cuenta" && <PanelCuenta />}
-              {abierta === "experiencia" && <PanelExperiencia />}
-              {abierta === "admin" && <PanelAdmin />}
-              {abierta === "acerca" && <PanelAcerca />}
-            </section>
-          )}
-        </div>
-      </div>
-    </Marco>
+    <SeccionMenu clase="cf" titulo="Configuración" alAtras={atras} subs={<SubPestanas etiqueta="Categorías" valor={abierta} opciones={categorias} alElegir={abrir} />}>
+      <div className="sm-cuerpo" key={abierta}><section className="cf-panel" aria-label={categorias.find(c => c.id === abierta)?.texto}>
+        {abierta === "cuenta" && <PanelCuenta />}
+        {abierta === "experiencia" && <PanelExperiencia />}
+        {abierta === "admin" && <PanelAdmin />}
+        {abierta === "acerca" && <PanelAcerca />}
+      </section></div>
+    </SeccionMenu>
   );
 }
 
 // ---------- Piezas comunes ----------
-
-/** Iconos: primero el arte de Elías (public/arte/ui/config/<nombre>.webp); mientras no llega, el alterno o nada. */
-const faltan = new Set<string>();
-function Arte({ nombre, alterno }: { nombre: string; alterno?: string }) {
-  const [falta, setFalta] = useState(() => faltan.has(nombre));
-  if (falta && !alterno) return null;
-  return <img decoding="async" src={falta ? alterno : `${BASE}arte/ui/config/${nombre}.webp`} alt="" draggable={false}
-    onError={() => { if (!falta) { faltan.add(nombre); setFalta(true); } }} />;
-}
 
 function RetratoCuenta() {
   const s = useSesion();
@@ -121,7 +69,7 @@ function Bloque({ titulo, children, nota }: { titulo: string; children: ReactNod
 }
 
 function Boton({ children, onClick, tipo = "normal", desactivado, submit }: { children: ReactNode; onClick?: () => void; tipo?: "normal" | "peligro" | "principal"; desactivado?: boolean; submit?: boolean }) {
-  return <button type={submit ? "submit" : "button"} className={`cf-boton ${tipo}`} onClick={onClick} disabled={desactivado}>{children}</button>;
+  return <button type={submit ? "submit" : "button"} className={`sm-b cf-boton${tipo === "principal" ? " si" : tipo === "peligro" ? " rojo" : ""}`} onClick={onClick} disabled={desactivado}>{children}</button>;
 }
 
 function CampoClave({ etiqueta, valor, alCambiar, auto }: { etiqueta: string; valor: string; alCambiar: (v: string) => void; auto: string }) {
@@ -169,7 +117,7 @@ function PanelCuenta() {
           <b>{apodo ?? s.nombre}</b>
           <small>@{s.nombre} · Nivel {r.nivel} · {tituloPorNivel(r.nivel)}{s.invitado ? " · Prueba" : ""}</small>
         </span>
-        <Boton onClick={() => ir("perfil")}>Ver perfil</Boton>
+        <BotonMando b="t" onClick={() => ir("perfil")}>Ver perfil</BotonMando>
       </div>
 
       {!hayNube ? (
@@ -338,7 +286,7 @@ function PanelExperiencia() {
         <Fila titulo="Temporada navideña" ayuda="Del 1 de diciembre al 6 de enero: nieve, focos y los juegos de «Navidad en familia»."
           control={<Interruptor valor={temporada === "auto"} alCambiar={v => guardarTemporada(v ? "auto" : "apagada")} etiqueta="Temporada navideña" />} />
       </Bloque>
-      <Bloque titulo="Sonido">
+      <Bloque titulo={hayVibracion() ? "Sonido y vibración" : "Sonido"}>
         <Fila titulo="Efectos de sonido" ayuda="Clics, cartas, tiempo y premios." control={<Interruptor valor={p.efectos} alCambiar={fijarEfectos} etiqueta="Efectos de sonido" />} />
         <Fila titulo="Volumen de efectos" control={<Deslizador valor={vol} desactivado={!p.efectos} etiqueta="Volumen de efectos"
           alCambiar={setVol} alSoltar={fijarVolumenEfectos} />} />
@@ -347,13 +295,8 @@ function PanelExperiencia() {
           <Fila titulo="Volumen de música" control={<Deslizador valor={volM} desactivado={!p.musica} etiqueta="Volumen de música"
             alCambiar={v => { setVolM(v); cambiarPreferencias({ volumenMusica: v }); }} />} />
         </>}
+        {hayVibracion() && <Fila titulo="Vibrar" ayuda="En tu turno, al revelar, cuando se acaba el tiempo y al abrir sobres." control={<Interruptor valor={p.vibracion} alCambiar={v => cambiarPreferencias({ vibracion: v })} etiqueta="Vibración" />} />}
       </Bloque>
-
-      {hayVibracion() && (
-        <Bloque titulo="Vibración">
-          <Fila titulo="Vibrar" ayuda="En tu turno, al revelar, cuando se acaba el tiempo y al abrir sobres." control={<Interruptor valor={p.vibracion} alCambiar={v => cambiarPreferencias({ vibracion: v })} etiqueta="Vibración" />} />
-        </Bloque>
-      )}
 
       <Bloque titulo="Movimiento y gráficos">
         <Fila titulo="Animaciones" ayuda={sistemaQuieto ? "Tu aparato pide menos movimiento: se reducen aunque esto esté encendido." : "Apágalas si te marean o para ahorrar batería."}

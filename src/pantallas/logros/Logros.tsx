@@ -1,32 +1,27 @@
 // Logros «vitrina de colección» (ALV_PLAN_RANKING_LOGROS.md v2, etapa 1; Maestro v1.54, 14.3).
-// Mismo lenguaje que el HUB «La Azotea» y el Perfil, con otro diseño que el Ranking: repisas, insignias y avance.
+// Con el estilo de videojuego (tanda 4, 23 dic 2026): tarjetas con el color de su rareza sobre la pared de piezas.
 // Datos: mi_progreso_logros (042). Los logros no dan XP (D0): la recompensa es la insignia.
 // Insignias y dibujos son imágenes de Elías (public/arte/ui/logros/*.webp); mientras no llegan, el icono de Logros del HUB.
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { atras } from "../../app/rutas";
 import { refrescarSesion, useSesion } from "../../app/sesion";
 import { JUEGOS } from "../../content/catalogo";
 import { MINIJUEGOS } from "../../content/party";
 import { ORDEN_RAREZA, RAREZA_TEXTO } from "../../content/logros";
 import { destacarLogro, miProgresoLogros, misObjetivos, reclamarObjetivo, usarTitulo, type FilaLogro, type Objetivo } from "../../servicios/logros";
-import { Marco, aviso } from "../comun";
-import { useRecursos } from "../Recursos";
-import { RecursosAzotea, arteHub } from "../azotea/Cabecera";
-import { BotonAtras, PestanasMenu } from "../azotea/Mando";
-import { FondoSeccion, type OpcionFondo } from "../FondoSeccion";
-import { useMomentoAzotea } from "../azotea/HubAzotea";
-import "../azotea/azotea.css";
-import "../perfil/perfil.css";
+import { aviso } from "../comun";
+import { SeccionMenu, SubPestanas } from "../SeccionMenu";
+import { arteHub } from "../azotea/Cabecera";
+import { BotonMando } from "../azotea/Mando";
 import "./logros.css";
 
 const BASE = import.meta.env.BASE_URL;
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-MX", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
 
 type Pestana = "coleccion" | "ocultos" | "minijuego" | "colectivos" | "objetivos" | "recompensas";
-const PESTANAS: { id: Pestana; titulo: string; pronto?: boolean }[] = [
-  { id: "coleccion", titulo: "Mi colección" }, { id: "ocultos", titulo: "Ocultos" }, { id: "minijuego", titulo: "Por minijuego" },
-  { id: "colectivos", titulo: "Colectivos" }, { id: "objetivos", titulo: "Objetivos" }, { id: "recompensas", titulo: "Recompensas" },
+const PESTANAS: { id: Pestana; texto: string }[] = [
+  { id: "coleccion", texto: "Colección" }, { id: "objetivos", texto: "Objetivos" }, { id: "minijuego", texto: "Por juego" },
+  { id: "colectivos", texto: "Con amigos" }, { id: "ocultos", texto: "Ocultos" }, { id: "recompensas", texto: "Recompensas" },
 ];
 
 const faltan = new Set<string>();
@@ -38,13 +33,6 @@ function Arte({ nombre, alterno, className = "" }: { nombre: string; alterno?: s
 }
 
 /** La insignia: marco por rareza (o bloqueado) y el dibujo del logro encima. */
-// Fondos del salón de logros (Elías, 2026-11-23). PRUEBA: ?fondo=galeria | muro para comparar; el salón con vitrinas quedó por omisión.
-const FONDOS_LOGROS: OpcionFondo[] = [
-  { clave: "salon", archivo: "lg-salon", foco: "50% 45%" },
-  { clave: "galeria", archivo: "lg-galeria", foco: "60% 50%" },
-  { clave: "muro", archivo: "lg-muro", foco: "50% 40%" },
-];
-
 export function Insignia({ l, grande }: { l: Pick<FilaLogro, "clave" | "rareza" | "ganado"> & { oculto?: boolean }; grande?: boolean }) {
   const ganado = !!l.ganado, secreto = !!l.oculto && !ganado;
   return (
@@ -57,8 +45,6 @@ export function Insignia({ l, grande }: { l: Pick<FilaLogro, "clave" | "rareza" 
 
 export function Logros() {
   const s = useSesion();
-  const r = useRecursos();
-  const momento = useMomentoAzotea();
   const [pestana, setPestana] = useState<Pestana>("coleccion");
   const [lista, setLista] = useState<FilaLogro[] | null | undefined>(undefined);
   const [abierto, setAbierto] = useState<FilaLogro | null>(null);
@@ -82,36 +68,16 @@ export function Logros() {
   };
 
   return (
-    <Marco clase={`az pf lg m-${momento}`} fondo={<FondoSeccion opciones={FONDOS_LOGROS} velo={.5} />}>
-      <div className="lg-caja">
-        <header className="pf-top lg-top">
-          <BotonAtras onClick={atras} />
-          <PestanasMenu className="en-cab" activa="logros" />
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
-        </header>
-
-        <div className="lg-cabeza">
-          <h1 className="lg-titulo"><span>Tu vitrina</span></h1>
-          {lista && (
-            <div className="lg-total" aria-label={`${ganados.length} de ${todos.length} logros`}>
-              <b>{ganados.length}</b><small>de {todos.length}</small>
-              <span className="lg-barra"><i style={{ width: `${todos.length ? Math.round((100 * ganados.length) / todos.length) : 0}%` }} /></span>
-            </div>
-          )}
+    <SeccionMenu clase="lg" activa="logros" titulo="Tu vitrina" subs={<SubPestanas etiqueta="Secciones de logros" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}
+      extra={lista && (
+        <div className="lg-total" role="img" aria-label={`${ganados.length} de ${todos.length} logros`}>
+          <b>{ganados.length}</b><small>/ {todos.length}</small>
+          <span className="lg-barra"><i style={{ width: `${todos.length ? Math.round((100 * ganados.length) / todos.length) : 0}%` }} /></span>
         </div>
-
-        <nav className="lg-pestanas" aria-label="Secciones de logros">
-          {PESTANAS.map(p => (
-            <button key={p.id} type="button" className={"lg-pest" + (pestana === p.id ? " si" : "") + (p.pronto ? " pronto" : "")} aria-pressed={pestana === p.id} onClick={() => setPestana(p.id)}>
-              <Arte nombre={`tab-${p.id}`} className="lg-pest-ico" />
-              <span>{p.titulo}</span>
-              {p.pronto && <small>Próximamente</small>}
-            </button>
-          ))}
-        </nav>
-
-        {lista === undefined ? <p className="lg-cargando" role="status">Abriendo la vitrina…</p>
-          : lista === null ? <p className="lg-cargando" role="status">No se pudo leer tu colección. Revisa tu conexión.</p>
+      )}>
+      <div className="sm-cuerpo" key={pestana}>
+        {lista === undefined ? <p className="sm-aviso" role="status">Abriendo la vitrina…</p>
+          : lista === null ? <p className="sm-aviso" role="status">No se pudo leer tu colección. Revisa tu conexión.</p>
           : pestana === "coleccion" ? <>
               <Repisa titulo="Todos tus logros" logros={ordenar(visibles.filter(l => l.categoria === "coleccion"))} alAbrir={setAbierto} />
               <Repisa titulo="Tu camino" logros={ordenar(visibles.filter(l => l.categoria === "progresion"))} alAbrir={setAbierto} />
@@ -120,11 +86,10 @@ export function Logros() {
           : pestana === "objetivos" ? <Objetivos />
           : pestana === "colectivos" ? <Repisa titulo="Con tus amigos" logros={ordenar(visibles.filter(l => l.categoria === "colectivo"))} alAbrir={setAbierto} />
           : pestana === "minijuego" ? <PorJuego logros={visibles.filter(l => l.categoria === "minijuego")} alAbrir={setAbierto} />
-          : pestana === "recompensas" ? <Recompensas ganados={ganados} destacados={destacados} alAbrir={setAbierto} alTitulo={async c => { if (await usarTitulo(c)) { aviso(c ? "Título puesto." : "Quitaste tu título."); void cargar(); } else aviso("No se pudo cambiar."); }} />
-          : null}
+          : <Recompensas ganados={ganados} destacados={destacados} alAbrir={setAbierto} alTitulo={async c => { if (await usarTitulo(c)) { aviso(c ? "Título puesto." : "Quitaste tu título."); void cargar(); } else aviso("No se pudo cambiar."); }} />}
       </div>
       {abierto && <Detalle l={abierto} alCerrar={() => setAbierto(null)} alDestacar={() => void destacar(abierto)} />}
-    </Marco>
+    </SeccionMenu>
   );
 }
 
@@ -142,7 +107,7 @@ function Repisa({ titulo, logros, alAbrir }: { titulo: string; logros: FilaLogro
       <ul className="lg-rejilla">
         {logros.map((l, i) => (
           <li key={l.clave} style={{ "--i": i } as CSSProperties}>
-            <button type="button" className={"lg-carta" + (l.ganado ? " ganado" : "")} onClick={() => alAbrir(l)}
+            <button type="button" className={`lg-carta r-${l.rareza}` + (l.ganado ? " ganado" : "")} onClick={() => alAbrir(l)}
               aria-label={`${l.nombre ?? "Logro secreto"}. ${l.ganado ? "Ganado" : `${l.va} de ${l.meta}`}. ${RAREZA_TEXTO[l.rareza]}.`}>
               <Insignia l={l} />
               <b>{l.nombre ?? "???"}</b>
@@ -212,8 +177,8 @@ function Objetivos() {
     void refrescarSesion();
     void cargar();
   };
-  if (lista === undefined) return <p className="lg-cargando" role="status">Leyendo tus objetivos…</p>;
-  if (lista === null) return <p className="lg-cargando" role="status">No se pudieron leer tus objetivos.</p>;
+  if (lista === undefined) return <p className="sm-aviso" role="status">Leyendo tus objetivos…</p>;
+  if (lista === null) return <p className="sm-aviso" role="status">No se pudieron leer tus objetivos.</p>;
   const grupo = (periodo: "dia" | "semana", titulo: string) => {
     const xs = lista.filter(o => o.periodo === periodo);
     if (!xs.length) return null;
@@ -228,8 +193,8 @@ function Objetivos() {
                 <span className="lg-obj-txt"><b>{o.nombre}</b>
                   <span className="lg-avance"><span className="lg-barra"><i style={{ width: `${Math.round((100 * o.va) / o.meta)}%` }} /></span><small>{o.va}/{o.meta}</small></span></span>
                 <span className="lg-obj-xp">+{o.xp} XP</span>
-                {o.reclamado ? <span className="lg-obj-ok">✓ Cobrado</span>
-                  : <button type="button" className="lg-obj-cobrar" disabled={!listo || cobrando === o.clave} onClick={() => void cobrar(o)}>{cobrando === o.clave ? "…" : "Cobrar"}</button>}
+                {o.reclamado ? <span className="lg-obj-ok">Cobrado</span>
+                  : <button type="button" className="sm-b si" disabled={!listo || cobrando === o.clave} onClick={() => void cobrar(o)}>{cobrando === o.clave ? "…" : "Cobrar"}</button>}
               </li>
             );
           })}
@@ -237,7 +202,7 @@ function Objetivos() {
       </section>
     );
   };
-  return <>{grupo("dia", "Objetivos de hoy")}{grupo("semana", "Objetivos de la semana")}
+  return <><div className="lg-dos">{grupo("dia", "Objetivos de hoy")}{grupo("semana", "Objetivos de la semana")}</div>
     <p className="lg-nota">La XP de los objetivos cuenta dentro del tope de 600 XP al día. Completar 10 objetivos te da el logro «Constante».</p></>;
 }
 
@@ -247,14 +212,11 @@ const restante = (iso: string) => {
 };
 
 function Detalle({ l, alCerrar, alDestacar }: { l: FilaLogro; alCerrar: () => void; alDestacar: () => void }) {
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape") alCerrar(); };
-    addEventListener("keydown", f); return () => removeEventListener("keydown", f);
-  }, [alCerrar]);
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => { caja.current?.querySelector<HTMLElement>(".lg-botones button:last-child")?.focus(); }, []);
   return createPortal(
     <div className="D az lg-capa" role="dialog" aria-modal="true" aria-label={l.nombre ?? "Logro"} onClick={alCerrar}>
-      <div className={`lg-detalle r-${l.rareza}`} onClick={e => e.stopPropagation()}>
-        <button type="button" className="lg-cerrar" onClick={alCerrar} aria-label="Cerrar">✕</button>
+      <div ref={caja} className={`lg-detalle r-${l.rareza}`} onClick={e => e.stopPropagation()}>
         <Insignia l={l} grande />
         <span className={`lg-rareza r-${l.rareza}`}>{RAREZA_TEXTO[l.rareza]}</span>
         <h2>{l.nombre ?? "Logro secreto"}</h2>
@@ -262,7 +224,10 @@ function Detalle({ l, alCerrar, alDestacar }: { l: FilaLogro; alCerrar: () => vo
         {l.ganado ? <p className="lg-ganado">Ganado el {fecha(l.ganado)}</p>
           : <div className="lg-avance grande"><span className="lg-barra"><i style={{ width: `${Math.round((100 * l.va) / l.meta)}%` }} /></span><small>{l.va} de {l.meta}</small></div>}
         <p className="lg-premio">Recompensa: <b>{l.recompensa ?? "Insignia"}</b></p>
-        {l.ganado && <button type="button" className="lg-boton" onClick={alDestacar}>{l.destacado ? "Quitar de destacados" : "★ Destacar en mi perfil"}</button>}
+        <div className="lg-botones">
+          <BotonMando b="o" onClick={alCerrar}>Cerrar</BotonMando>
+          {l.ganado && <BotonMando b="x" grande onClick={alDestacar}>{l.destacado ? "Quitar del perfil" : "Destacar"}</BotonMando>}
+        </div>
       </div>
     </div>,
     document.body,
