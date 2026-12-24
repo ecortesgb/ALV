@@ -65,7 +65,8 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
         if (tono !== "apagado") {
           const lista = rankingFiesta(f);
           const empate = lista.length > 1 && f.puntos[lista[0]!.id] === f.puntos[lista[1]!.id];
-          const r = sacarFrase(empate ? "empate" : "copa", tono, { nombre: lista[0]!.nombre }, {}, Math.random, enTemporadaNavidad(), 7000);
+          const r = sacarFrase(empate ? "empate" : "copa", tono, empate ? {} : { nombre: lista[0]!.nombre },
+            {}, Math.random, enTemporadaNavidad(), 7000);
           if (r) { decirVoz(r.v); setEstado(e => ({ ...e, fraseFinal: r.texto })); }
         }
       }

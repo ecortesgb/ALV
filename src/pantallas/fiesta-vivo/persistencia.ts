@@ -57,6 +57,8 @@ function validarPartida(x: unknown, ahora: number): Fiesta | null {
   if (x.restante > RETOS_FIESTA.reduce((m,r) => Math.max(m, r.segundos * 1000), 0)) return null;
   const f: Fiesta = { ...base, ronda: x.ronda, fase: x.fase as Fiesta["fase"],
     hasta: x.hasta, restante: x.restante, puntos, resultados: x.resultados as string[][] };
+  // Si el reloj venció mientras la página estuvo cerrada, repetir solo esa ronda.
+  if (f.fase === "jugar" && f.hasta <= ahora) return { ...f, fase: "preparar", hasta: 0, restante: 0 };
   // Nunca reanudar un cronómetro sin que el anfitrión lo solicite.
   if (f.fase === "jugar" || f.fase === "cuenta") return {
     ...f, fase: "pausa", restante: f.fase === "cuenta" ? duracion : Math.min(duracion, Math.max(0, f.hasta - ahora)),

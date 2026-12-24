@@ -104,9 +104,37 @@
 .fv-dialogo { width: min(520px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 18px; border: 1px solid #69728d; border-radius: 10px; color: white; background: #182238; overflow: auto; }
 .fv-dialogo::backdrop { background: #080b16c9; }
 .fv-dialogo-cuerpo { margin: 8px 0; font-size: 14px; }
-.fv-tv { min-height: 100dvh; background: radial-gradient(ellipse at 80% 0,#234c52,#10182d 60%); color: #fff; padding: clamp(12px,3vw,36px); font-family: var(--f-texto,system-ui); box-sizing: border-box; }
-.fv-tv-contenido { max-width: 1100px; margin: auto; }
-.fv-tv .fv-marcador { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.fv-tv {
+  --fv-tv-pad: clamp(12px, 2vw, 28px);
+  --fv-tv-texto: clamp(16px, 1.75vw, 28px);
+  min-height: 100dvh; background: radial-gradient(ellipse at 80% 0,#234c52,#10182d 60%);
+  color: #fff; padding: var(--fv-tv-pad); font-family: var(--f-texto,system-ui); box-sizing: border-box;
+}
+.fv-tv-contenido {
+  max-width: 1560px; min-height: calc(100dvh - 2 * var(--fv-tv-pad)); margin: auto;
+  display: flex; flex-direction: column; gap: clamp(8px, 1.25dvh, 16px);
+}
+/* El área del reto ocupa el alto restante; enfrentamientos, marcador y premio conservan sus filas. */
+.fv-tv-contenido > .fv-pantalla {
+  flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; gap: 6px;
+}
+.fv-tv .fv-finale { align-items: center; }
+.fv-tv .fv-ronda { font-size: clamp(15px, 1.4vw, 20px); }
+.fv-tv .fv-pantalla p:not(.fv-ronda), .fv-tv .fv-pantalla ol, .fv-tv .fv-enfrenta p {
+  font-size: var(--fv-tv-texto); line-height: 1.25; margin: 3px 0; overflow-wrap: anywhere;
+}
+.fv-tv .fv-pantalla h3, .fv-tv .fv-enfrenta h3 { font-size: clamp(17px, 1.9vw, 29px); margin: 5px 0 3px; }
+.fv-tv .fv-pantalla ol { padding-left: 1.45em; }
+.fv-tv .fv-seguridad { font-size: clamp(15px, 1.35vw, 22px) !important; }
+.fv-tv .fv-instrucciones { gap: clamp(12px, 2vw, 24px); }
+.fv-tv .fv-instrucciones .fv-demo { height: clamp(100px, 24dvh, 200px); }
+.fv-tv .fv-enfrenta > div { gap: 6px; }
+.fv-tv .fv-enfrenta p { margin: 0; padding: 5px 9px; }
+.fv-tv .fv-marcador { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; margin: 0; }
+.fv-tv .fv-marcador li { gap: 7px; min-height: 44px; padding: 6px; }
+.fv-tv .fv-marcador li b, .fv-tv .fv-marcador strong { font-size: var(--fv-tv-texto); line-height: 1.15; }
+.fv-tv .fv-pos { width: 31px; height: 31px; font-size: 17px; }
+.fv-tv .fv-sorpresa { margin: 0; padding: 6px 10px; font-size: var(--fv-tv-texto); }
 @media (max-width: 800px) {
   .fv-partida { grid-template: "tabs" auto "reto" minmax(0,1fr) "acciones" auto / minmax(0,1fr); }
   .fv-tabs { grid-area: tabs; display: flex; }

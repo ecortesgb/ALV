@@ -32,6 +32,16 @@ describe("persistencia de Fiesta en Vivo", () => {
     expect(cuenta.f?.fase).toBe("pausa");
     expect(cuenta.f?.restante).toBe(60000);
   });
+  it.each([0, 1000])("al recargar con el tiempo vencido (%i ms), permite repetir solo el reto actual", demora => {
+    const retos = ["pong", "derriba"];
+    let f = crearFiesta(["Ana", "Luis"], retos, RETOS_FIESTA);
+    f = registrarRonda(terminarRonda(avanzarReloj(iniciarFiesta(f, 0), 3000)), ["1"]);
+    f = avanzarReloj(iniciarFiesta(f, 100000), 103000);
+    const estado = { ...activa(), retos, f, usados: [0], sorpresa: "Dulces" };
+    const res = recuperarFiesta(JSON.stringify(estado), f.hasta + demora);
+    expect(res).toEqual({ ...estado, f: { ...f, fase: "preparar", hasta: 0, restante: 0 } });
+    expect(iniciarFiesta(res.f!, f.hasta + demora).fase).toBe("cuenta");
+  });
   it("conserva un empate en primer lugar", () => {
     const e = activa();
     const f = registrarRonda(terminarRonda(avanzarReloj(iniciarFiesta(e.f, 0), 3000)), []);
@@ -41,9 +51,10 @@ describe("persistencia de Fiesta en Vivo", () => {
   });
   it("la voz de copa y empate corresponde a una grabación existente", () => {
     for (const momento of ["copa", "empate"] as const) {
-      const r = sacarFrase(momento, "familiar", { nombre: "Ana" }, {}, () => 0, true, 7000);
+      const r = sacarFrase(momento, "familiar", momento === "empate" ? {} : { nombre: "Ana" }, {}, () => 0, true, 7000);
       expect(r?.v).toBeTruthy();
       expect(GRABADAS.some(g => g.m === momento && g.v === r?.v)).toBe(true);
+      if (momento === "empate") expect(r?.texto).not.toContain("Ana");
     }
   });
 });
