@@ -77,3 +77,46 @@
 /* La guirnalda de Navidad cuelga detrás de la cabecera. */
 .D.hub .nv-guirnalda { z-index: 2; }
 .D .hub-retos .az-reto.plegado { overflow: visible; }
+
+/* HUB v5: contraste local, una acción central clara y controles compactos. La escena sigue siendo protagonista. */
+.D .hub-jugar { isolation: isolate; max-width: calc(100% - var(--lado) - var(--der) - 24px); }
+.D .hub-jugar::before { content: ""; position: absolute; inset: -32px -52px -28px -32px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at 20% 60%, rgba(8, 10, 23, .8), rgba(8, 10, 23, .38) 47%, transparent 75%); }
+.D .hub-jugar h1 { font-size: clamp(44px, 5.3vw, 76px); max-width: 7.8em; }
+.D .hub-sub { display: flex; align-items: center; gap: 8px; }
+.D .hub-sub.lobby-activo::before { content: ""; flex: none; width: 10px; height: 10px; background: #50e6a2; border-radius: 50%; box-shadow: 0 0 12px #50e6a2; }
+.D .hub-ya.mn-b.ya { min-height: 78px; padding: 0 30px 0 16px; gap: 12px; }
+.D .hub-ya.mn-b.ya > b { font-size: clamp(30px, 3.2vw, 46px); }
+.D .hub-ya.mn-b.ya > .mn-f { font-size: 50px; }
+.D .hub-ya.mn-b.ya.carga:disabled { opacity: 1; cursor: progress; }
+.D .hub-fila { gap: 9px; }
+.D .hub-fila > .mn-b { min-height: 48px; padding: 0 16px 0 10px; }
+.D .hub-fila > .mn-b > b { font-size: 20px; }
+.D .hub-fila > .mn-b > .mn-f, .D .hub-solo > :first-child { font-size: 30px; }
+@media (max-width: 700px) and (max-aspect-ratio: 1/1) {
+  .D .hub-jugar { max-width: none; gap: 8px; }
+  .D .hub-jugar::before { inset: -22px -18px -20px; background: linear-gradient(0deg, rgba(8, 10, 23, .88), rgba(8, 10, 23, .58) 55%, transparent); }
+  .D .hub-jugar h1 { max-width: none; font-size: clamp(35px, 10vw, 58px); }
+  .D .hub-ya.mn-b.ya { min-height: 66px; padding: 0 18px; }
+  .D .hub-ya.mn-b.ya > b { font-size: clamp(30px, 8vw, 42px); }
+  .D .hub-ya.mn-b.ya > .mn-f { font-size: 42px; }
+  .D .hub-fila { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); gap: 8px; }
+  .D .hub-fila > .hub-solo { grid-column: 1 / -1; }
+  .D .hub-fila > .mn-b { min-width: 0; padding: 0 12px; justify-content: center; }
+  .D .hub-fila > .mn-b > b { font-size: 20px; }
+  .D .hub-fila > .hub-chat { gap: 5px; padding-inline: 7px; }
+  .D .hub-chat > .mn-f { font-size: 26px; }
+  .D .hub-chat .hub-caras > * { width: 24px; height: 24px; margin-left: -7px; }
+  .D .hub-chat .hub-caras > :first-child { margin-left: 0; }
+  .D .hub-chat .hub-caras > :nth-child(n+3) { display: none; }
+  .D .hub-chat .hub-conteo { gap: 4px; font-size: 16px; }
+  .D .hub-chat .hub-conteo i { width: 8px; height: 8px; }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .D .hub-jugar h1 { font-size: 36px; }
+  .D .hub-ya.mn-b.ya { min-height: 58px; }
+  .D .hub-ya.mn-b.ya > b { font-size: 30px; }
+  .D .hub-ya.mn-b.ya > .mn-f { font-size: 38px; }
+  .D .hub-jugar::before { inset: -16px -22px -14px -18px; }
+}
+
+@media (max-width: 359px) and (orientation: portrait) { .D .hub-chat .hub-caras > :nth-child(n+2) { display: none; } }

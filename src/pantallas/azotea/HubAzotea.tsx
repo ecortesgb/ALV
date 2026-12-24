@@ -88,13 +88,20 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
 
   // «¡Jugar!» siempre abre Modos de juego (Elías, 22 nov). Las piezas brincan mientras el botón se llena.
   const [sale, setSale] = useState(false);
+  const salida = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => {
+    if (oculto) { clearTimeout(salida.current); setSale(false); }
+    return () => clearTimeout(salida.current);
+  }, [oculto]);
   const jugar = () => {
     if (sale) return;
     if (movimientoReducido()) { ir("modos"); return; }
     setSale(true); foroMenu.current?.fiesta(); mando.current?.accion("listo");
-    setTimeout(() => { setSale(false); ir("modos"); }, 430);
+    salida.current = setTimeout(() => { setSale(false); ir("modos"); }, 430);
   };
-  const [titulo, sub] = sala ? ["Tu lobby sigue abierto", "Entra y sigue donde se quedaron"] : lobby ? ["Hay un lobby abierto", "Tus amigos ya te esperan"] : ["Arma la fiesta", "Local, en línea o físico"];
+  const hayLobby = Boolean(sala || lobby);
+  const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : "Con amigos: local, en línea o físico";
+  const accion = sala ? "Volver al lobby" : lobby ? "Unirme al lobby" : "¡Jugar!";
   const abrirGestos = () => {
     const c = document.querySelector(".hub .az-figura")?.getBoundingClientRect();
     if (c) rueda.current?.abrir(c.left + c.width / 2, c.top + c.height * .55);
@@ -113,11 +120,11 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
         <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} aro={miAro} />
         {!modoCorteV3() && <div className="hub-retos"><Boleto compacto /></div>}
         <section className="hub-jugar" aria-label="Jugar">
-          <h1 className={titulo!.length > 16 ? "largo" : undefined}>{titulo}</h1>
-          <p>{sub}</p>
-          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar}>¡Jugar!</BotonMando>
+          <h1>Arma la fiesta</h1>
+          <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
+          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar} disabled={sale} aria-busy={sale}>{accion}</BotonMando>
           <div className="hub-fila">
-            <button type="button" className="mn-b hub-solo" onClick={() => ir("solo")}><Ico id="control" /><b>Jugar solo</b></button>
+            <button type="button" className="mn-b hub-solo" onClick={() => ir("solo")} disabled={sale}><Ico id="control" /><b>Jugar solo</b></button>
             <BotonMando b="t" onClick={abrirGestos}>Gestos</BotonMando>
             <BotonChat mando={mando} />
           </div>
