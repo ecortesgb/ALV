@@ -77,7 +77,7 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
   return (
     <div className="rg-capa">
       {pos && <RuedaAnimaciones figura={figura} jugador={jugador} x={pos.x} y={pos.y} onAccion={accion} onCerrar={cerrar} />}
-      {!pos && pista && <p className="rg-pista" style={{ left: pista.x, top: pista.y }} aria-hidden="true">Toca a tu personaje para animarlo</p>}
+      {!pos && pista && <p className="rg-pista" style={{ left: `clamp(148px, ${pista.x}px, calc(100% - 148px))`, top: pista.y }} aria-hidden="true">Toca a tu personaje para animarlo</p>}
     </div>
   );
 });

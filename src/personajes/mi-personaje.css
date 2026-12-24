@@ -1,106 +1,31 @@
-/* «Mi personaje» (fase 5): misma tipografía y tokens que la galería y el constructor (Lilita One + Nunito, A2). Cabe en
-   una pantalla, sin bajar, en computadora y en celular. */
-.D .mp-inicio {
-  --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --f-texto: "Nunito", "Barlow", system-ui, sans-serif;
-  position: absolute; inset: 0; color: #fff; font: var(--cuerpo); font-family: var(--f-texto);
-  display: grid; gap: 12px; padding: 12px 14px 14px; align-content: center; justify-items: center;
-  grid-template-rows: auto auto auto;
-}
-.D .mp-inicio .dsp, .D .mp-inicio .d-btn { font-family: var(--f-titulo); font-weight: 400; font-style: normal; letter-spacing: .02em; line-height: 1; }
-.D .mp-top { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 900px; }
-.D .mp-titulo { margin: 0; font-size: clamp(28px, 4.4vw, 44px); color: var(--yel); transform: rotate(-2deg); }
-.D .mp-atras { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 14px; cursor: pointer;
-  border: 2.5px solid var(--ink); background: #e2e6f0; color: var(--ink); font: 900 30px/1 var(--f-texto); box-shadow: 0 .16em 0 var(--ink); }
-.D .mp-atras:active { transform: translateY(2px); box-shadow: 0 .06em 0 var(--ink); }
-.D .mp-cargando { margin: 0; color: var(--mut); }
-.D .mp-sin { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; max-width: 900px; text-align: center; }
-.D .mp-sin p { margin: 0; color: #fff; font-weight: 800; }
-
-.D .mp-opciones { display: grid; gap: 12px; width: 100%; max-width: 900px; grid-template-columns: 1fr; }
-@media (min-width: 860px) { .D .mp-opciones { grid-template-columns: 1fr 1fr; gap: 16px; } }
-.D .mp-opcion { padding: 16px 18px; display: grid; gap: 8px; justify-items: start; color: #fff; }
-.D .mp-opcion h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); }
-.D .mp-opcion p { margin: 0; color: var(--mut); }
-
-.D .mp-coleccion { width: 100%; max-width: 900px; display: grid; gap: 8px; justify-items: center; }
-.D .mp-sub { margin: 0; font-size: clamp(20px, 2.6vw, 26px); color: #fff; }
-.D .mp-espacios { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: 100%; max-width: 520px; }
-.D .mp-espacio { position: relative; display: grid; justify-items: center; align-content: end; gap: 6px; min-height: 44px; aspect-ratio: 3 / 3.4;
-  padding: 8px 6px; cursor: pointer; color: #fff; overflow: hidden; }
-.D .mp-espacio img { position: absolute; inset: 6px 6px 30px; width: calc(100% - 12px); height: calc(100% - 36px); object-fit: contain; }
-.D .mp-espacio small { position: relative; font: 800 13px/1.1 var(--f-texto); text-align: center; overflow-wrap: anywhere; }
-.D .mp-espacio.on { outline: 4px solid var(--yel); outline-offset: 2px; }
-.D .mp-espacio.on small { color: var(--ink); background: var(--yel); padding: 2px 8px; border-radius: 99px; }
-.D .mp-espacio.elegido { outline: 3px dashed #fff; outline-offset: 2px; }
-.D .mp-espacio:disabled { cursor: default; opacity: .7; }
-.D .mp-mas { position: absolute; inset: 0 0 28px; display: grid; place-items: center; font-size: 44px; color: var(--mut); }
-.D .mp-nota { margin: 0; color: var(--mut); font-size: 14px; text-align: center; }
-
-.D .mp-aviso { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); z-index: 9; max-width: calc(100% - 32px);
-  background: var(--yel); color: var(--ink); font: 800 16px/1.2 var(--f-texto); padding: 10px 16px; border-radius: 99px;
-  border: 2.5px solid var(--ink); box-shadow: 0 .2em 0 var(--ink); text-align: center; }
-@media (prefers-reduced-motion: reduce) { .D .mp-atras:active { transform: none; } }
-
-/* Entrada con el mueble «Mi colección» (arte de Elías, 2026-11-26): los 3 personajes parados en sus nichos. Las posiciones
-   están en % del arte (982 × 666): nichos de 22.5 % a 76.6 % de alto y placas al 86 %. */
-.D .mp-cuarto { align-content: stretch; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 10px;
-  background: radial-gradient(ellipse at 50% 35%, #7a4630, #3d1f16 70%, #24120d); }
-.D .mp-cuarto .mp-top { max-width: 1100px; }
-.D .mp-mueble { position: relative; align-self: center; width: min(100%, 1100px, calc((100dvh - 220px) * 1.4745)); aspect-ratio: 982 / 666;
-  background: var(--mueble) center / 100% 100% no-repeat; border-radius: 6px; box-shadow: 0 18px 40px rgba(0, 0, 0, .55); }
-.D .mp-nicho { position: absolute; left: var(--x); top: 22.5%; width: 28.5%; height: 69%; transform: translateX(-50%); }
-.D .mp-nicho-toca { position: absolute; left: 0; right: 0; top: 0; height: 78.5%; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
-.D .mp-nicho-toca:focus-visible { outline: 3px solid var(--yel); outline-offset: -3px; }
-.D .mp-nicho-toca img { position: absolute; left: 50%; bottom: -3%; height: 104%; width: auto; max-width: 112%; transform: translateX(-50%); object-fit: contain;
-  filter: drop-shadow(0 6px 6px rgba(0, 0, 0, .45)); transition: transform .2s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
-.D .mp-nicho-toca:hover img { transform: translateX(-50%) translateY(-3%) scale(1.03); }
-.D .mp-nicho .mp-mas { inset: 0; color: #f3d9a4; }
-/* En juego: luz cálida en el nicho; elegido (vacío): borde punteado brillante. */
-.D .mp-nicho.on .mp-nicho-toca { box-shadow: inset 0 0 0 3px var(--yel), inset 0 0 40px rgba(255, 210, 63, .45); }
-.D .mp-nicho.elegido .mp-nicho-toca { box-shadow: inset 0 0 0 3px #fff, inset 0 0 40px rgba(255, 255, 255, .35); }
-.D .mp-nicho.vacio:not(.elegido) .mp-nicho-toca:hover { box-shadow: inset 0 0 40px rgba(255, 210, 63, .35); }
-/* La placa de madera tapa «Vacío» del arte con el nombre de la figura. */
-.D .mp-placa { position: absolute; left: 50%; top: 92%; width: 56%; height: 10.8%; transform: translate(-50%, -50%); display: grid; place-items: center; padding: 0 6px;
-  border-radius: 6px; background: linear-gradient(#7b4a2c, #5e3620); box-shadow: inset 0 0 0 2px #4a2915, inset 0 2px 3px rgba(255, 255, 255, .15);
-  color: #f3dcb6; font: 800 clamp(11px, 1.6vw, 18px)/1 var(--f-texto); letter-spacing: -.01em; text-shadow: 0 -1px 0 rgba(0, 0, 0, .55); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.D .mp-en-juego { position: absolute; z-index: 3; left: 50%; top: 4%; transform: translateX(-50%); padding: 3px 9px; border-radius: 99px; background: var(--yel); color: var(--ink);
-  border: 2px solid var(--ink); font: 800 clamp(9px, 1.1vw, 13px)/1 var(--f-texto); white-space: nowrap; pointer-events: none; }
-.D .mp-nicho-menu { position: absolute; left: 50%; top: 39%; transform: translate(-50%, -50%); display: grid; gap: 6px; width: max-content; }
-.D .mp-acciones { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; }
-.D .mp-cuarto .mp-nota { color: #f0d9b5; }
-@media (max-width: 859px) {
-  .D .mp-cuarto { padding-left: 10px; padding-right: 10px; align-content: center; grid-template-rows: auto auto auto auto; gap: 18px; }
-  .D .mp-cuarto .mp-top { position: absolute; top: 12px; left: 10px; right: 10px; width: auto; }
-  .D .mp-mueble { width: 100%; }
-  .D .mp-nicho-menu .d-btn { font-size: 12px; }
-}
-
-/* Estrella: elegir el personaje principal sin entrar al taller (Elías, 2026-11-27). */
-.D .mp-estrella { position: absolute; right: 4%; top: 3%; z-index: 3; width: clamp(30px, 3.4vw, 44px); height: clamp(30px, 3.4vw, 44px); padding: 0;
-  border-radius: 50%; border: 2.5px solid var(--ink); background: rgba(255, 250, 235, .92); color: var(--ink); font-size: clamp(18px, 2.2vw, 28px);
-  line-height: 1; cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
-.D .mp-estrella.on { background: var(--yel); cursor: default; }
-.D .mp-estrella:not(.on):hover { transform: translateY(-2px); }
-.D .mp-estrella:focus-visible { outline: 3px solid var(--yel); outline-offset: 2px; }
-/* Foto de tarjeta (figuras LDraw): a la escala de una minifigura del estudio, con los pies abajo. */
-.D .mp-nicho-toca img.mp-foto-tarjeta { height: 92%; bottom: 0; }
-
-/* Barra de arriba igual que Perfil y Tienda, y vitrina más grande (Elías, 21 dic). */
-.D.mp { --az-pad: clamp(12px, 1.6vw, 26px); --pf-naranja: #ff8a1f; }
-.D .mp-cuarto { grid-template-rows: auto auto minmax(0, 1fr) auto; padding: max(var(--az-pad), env(safe-area-inset-top)) var(--az-pad) 14px; }
-.D .mp-cuarto .mp-top { position: static; width: 100%; max-width: none; justify-content: space-between; }
-.D .mp-cuarto .mp-tit { justify-self: center; font-family: var(--f-titulo); font-size: clamp(22px, 2.2vw, 34px); color: #fff; }
-.D .mp-cuarto .mp-tit > span { padding: 9px 40px 9px 18px; }
-.D .mp-pasa { width: 100%; min-height: 0; display: grid; place-items: center; }
-.D .mp-mueble { width: min(100%, 1240px, calc((100dvh - 215px) * 1.4745)); }
-@media (max-width: 859px) {
-  .D .mp-cuarto { align-content: stretch; gap: 12px; }
-  .D .mp-cuarto .pf-atras { height: 42px; padding: 0 12px; font-size: 17px; }
-  .D .mp-pasa { width: calc(100% + var(--az-pad) * 2); place-items: center start; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: none; }
-  .D .mp-pasa::-webkit-scrollbar { display: none; }
-  .D .mp-mueble { width: max(100vw, min(calc((100dvh - 250px) * 1.4745), 215vw)); }
-  .D .mp-nicho { scroll-snap-align: center; }
-  .D .mp-placa { font-size: 16px; }
-  .D .mp-en-juego { font-size: 13px; }
-  .D .mp-estrella { width: 44px; height: 44px; font-size: 26px; }
-}
+/* «Tus figuras» (MiPersonaje.tsx): los 3 espacios en pedestales de ladrillo sobre la pared del menú. El que está en juego va en
+   amarillo y más alto. La raíz lleva «mp az sm»; cabecera, título y botones vienen de pantallas/seccion.css. */
+.D.mp { z-index: 1; }
+.D .mp-inicio { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--sm-gap); max-width: 1544px; margin-inline: auto;
+  padding: max(clamp(10px, 2.4vh, 20px), env(safe-area-inset-top)) max(var(--sm-x), env(safe-area-inset-right)) max(clamp(8px, 2.2vh, 18px), env(safe-area-inset-bottom)) max(var(--sm-x), env(safe-area-inset-left)); }
+.D .mp-fila { flex: 1 1 0; min-height: 0; width: 100%; max-width: 940px; align-self: center; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, 2vw, 30px); }
+.D .mp-lugar { --c: #dfe4f2; --t: var(--mn-tinta); --alto: 27%; min-width: 0; min-height: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.D .mp-lugar.on { --c: #ffcf12; --alto: 34%; } .D .mp-lugar.vacio { --c: #3a4170; --t: #fff; --alto: 22%; }
+.D .mp-figura { container-type: size; position: relative; z-index: 1; flex: 1 1 0; min-height: 0; margin-bottom: -4px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: mpCae .5s calc(.12s + var(--i) * 80ms) var(--mn-sal) backwards; }
+@keyframes mpCae { from { opacity: 0; translate: 0 -40px; } }
+.D .mp-figura img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: calc(var(--s, 1) * min(100cqh, 185cqw)); width: auto; max-width: none; max-height: none; pointer-events: none; filter: drop-shadow(0 7px 6px rgba(5, 6, 13, .55)); transform-origin: 50% 100%; transition: transform .22s var(--mn-sal); }
+/* Foto de tarjeta (figuras LDraw): a la escala de una minifigura del estudio. */
+.D .mp-figura img.mp-foto-tarjeta { height: calc(.88 * min(100cqh, 185cqw)); }
+.D .mp-figura:active img { transform: scale(.97); } .D .mp-figura:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 8px; }
+@media (hover: hover) and (pointer: fine) { .D .mp-figura:hover img { transform: scale(1.04); } .D .mp-figura:hover .mp-mas { background: var(--sm-alta); } }
+.D .mp-mas { position: absolute; left: 50%; bottom: 14%; translate: -50% 0; width: clamp(64px, 9vw, 104px); height: clamp(64px, 9vw, 104px); padding: 20px; border-radius: 12px; background: var(--mn-tinta); box-shadow: 0 5px 0 #05060d; fill: none; stroke: var(--mn-amar); stroke-width: 3.4; stroke-linecap: round; transition: background .15s; }
+.D .mp-espera { position: absolute; left: 50%; bottom: 30%; width: 46px; height: 46px; margin-left: -23px; border-radius: 50%; border: 5px solid rgba(255, 255, 255, .25); border-top-color: var(--mn-amar); animation: mpGira .8s linear infinite; } @keyframes mpGira { to { transform: rotate(1turn); } }
+.D .mp-pedestal { position: relative; flex: 0 0 var(--alto); min-height: 104px; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 14px 8px 8px; color: var(--t); text-align: center; border-radius: 3px 3px 0 0; transform-origin: 50% 100%;
+  background: repeating-linear-gradient(rgba(255, 255, 255, .22) 0 2px, transparent 2px 33px, rgba(13, 14, 26, .26) 33px 36px), linear-gradient(90deg, rgba(255, 255, 255, .2), transparent 18% 78%, rgba(13, 14, 26, .26)), var(--c); animation: mpCrece .45s calc(var(--i) * 80ms) var(--mn-sal) backwards; }
+@keyframes mpCrece { from { transform: scaleY(0); } }
+.D .mp-pedestal::before { content: ""; position: absolute; left: 4%; right: 4%; bottom: 100%; height: 7px; background: repeating-linear-gradient(90deg, transparent 0 4%, var(--c) 4% 21%, transparent 21% 25%); filter: brightness(1.12); }
+.D .mp-pedestal > b { flex: none; max-width: 100%; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; font: italic 800 clamp(19px, 2.3vw, 32px)/1 var(--mn-letra); text-transform: uppercase; }
+.D .mp-en { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; color: var(--mn-amar); background: var(--mn-tinta); font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; }
+.D .mp-pie { flex: none; display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 70px; } .D .mp-pie .sm-aviso { margin: 0; } .D .mp-pie .mn-b.ya { min-height: 70px; padding: 0 40px 0 18px; gap: 14px; } .D .mp-pie .mn-b.ya > b { font-size: 40px; } .D .mp-pie .mn-b.ya > .mn-f { font-size: 48px; }
+.D .mp-aviso { position: absolute; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); translate: -50% 0; z-index: 30; width: max-content; max-width: calc(100vw - 32px); padding: 12px 20px; color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 5px 0 #05060d; font: 800 20px/1.15 var(--mn-letra); text-align: center; animation: smSube .3s var(--mn-sal) backwards; }
+@media (max-width: 699px) { .D .mp-lugar { --alto: 25%; } .D .mp-lugar.on { --alto: 30%; } .D .mp-lugar.vacio { --alto: 21%; } .D .mp-pedestal { padding-inline: 5px; } .D .mp-pedestal .sm-b { padding: 0 14px; } .D .mp-en { padding: 0 9px; font-size: 18px; } .D .mp-pie .mn-b.ya { min-height: 60px; } .D .mp-pie .mn-b.ya > b { font-size: 34px; } .D .mp-pie .mn-b.ya > .mn-f { font-size: 42px; } }
+/* Acostado: los botones van a un lado para que las figuras usen todo el alto. */
+@media (max-height: 480px) { .D .mp-inicio { display: grid; grid-template: "top top" auto "fila pie" minmax(0, 1fr) / minmax(0, 1fr) auto; } .D .mp-inicio > .sm-top { grid-area: top; } .D .mp-inicio > .sm-cab { display: none; } .D .mp-fila { grid-area: fila; place-self: stretch center; } .D .mp-pie { grid-area: pie; flex-direction: column-reverse; justify-content: flex-end; align-items: flex-end; align-self: end; max-width: 230px; }
+  .D .mp-pedestal { min-height: 92px; gap: 6px; padding-top: 9px; } .D .mp-pedestal > b { font-size: 19px; -webkit-line-clamp: 1; } .D .mp-pie .mn-b.ya { min-height: 56px; padding: 0 26px 0 14px; } .D .mp-pie .mn-b.ya > b { font-size: 29px; } .D .mp-pie .mn-b.ya > .mn-f { font-size: 36px; } }
+.alv-quieto .D.mp * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .D.mp * { animation: none; transition: none; } }

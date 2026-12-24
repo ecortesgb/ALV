@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { useHubVivo } from "../app/hubVivo";
 import type { Ruta } from "../app/rutas";
 import { Foro, type MandoForo } from "./Foro";
-import { foroDeRuta } from "./vista";
+import { foroDeRuta, type VistaForo } from "./vista";
 
 /** La pared montada ahora (null si no hay). El inicio la voltea al asomarse a una pestaña. */
 export const foroMenu: { current: MandoForo | null } = { current: null };
@@ -31,3 +31,9 @@ export function ForoMenu({ ruta }: { ruta: Ruta }) {
 
 /** Para las figuras paradas en la columna (inicio y perfil): les dice dónde van los pies. */
 export const sitioMenu: MandoForo["alPodio"] = f => foroMenu.current?.alPodio(f) ?? (() => {});
+
+/** Cambia el encuadre dentro de una misma pantalla (el editor de figuras sube la columna) y el velo que lo acompaña. */
+export function vistaMenu(v: VistaForo): void {
+  foroMenu.current?.vista(v);
+  const fm = document.querySelector(".fm"); if (fm) fm.className = "fm v-" + v;
+}

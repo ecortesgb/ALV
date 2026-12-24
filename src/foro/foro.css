@@ -29,6 +29,6 @@
 .fm::before, .fm::after { content: ""; position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity .5s; }
 .fm::before { background: radial-gradient(110% 80% at 50% 52%, rgba(9, 10, 26, .52) 0, rgba(9, 10, 26, .34) 60%, rgba(9, 10, 26, .12) 100%), linear-gradient(rgba(9, 10, 26, .5), transparent 22%); }
 .fm::after { background: linear-gradient(90deg, transparent 24%, rgba(9, 10, 26, .62) 52%); }
-.fm.v-seccion::before, .fm:is(.v-perfil, .v-vitrina)::after { opacity: 1; }
+.fm.v-taller::after { opacity: .8; } .fm.v-seccion::before, .fm:is(.v-perfil, .v-vitrina)::after { opacity: 1; }
 @media (max-aspect-ratio: 1/1) { .fm::after { background: linear-gradient(transparent 26%, rgba(9, 10, 26, .66) 50%); } }
 @media (prefers-reduced-motion: reduce) { .fm::before, .fm::after { transition: none; } }

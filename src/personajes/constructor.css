@@ -1,289 +1,141 @@
-/* «Crear mi personaje», segunda vuelta (Elías, 2026-11-26, referencia «Taller de personajes»): secciones en barra lateral
-   neutra (solo la activa lleva su color), figura al centro con controles (girar, acercar, gestos) y tocable por partes,
-   opciones a la derecha con una sola capa de pestañas, chips discretos y una selección que se nota. El switch
-   Originales / Común cambia el fondo: cómic con las originales, clóset con las comunes. Cabe sin bajar. */
-.D .pz {
-  --tinta: #1a1f3a; --papel: #f6eedb; --borde: #e3d8c2; --suave: #fffaf0; --acento: #ffc21a; --acento-osc: #c98a00;
-  position: absolute; inset: 0; overflow: hidden; color: var(--tinta); font-family: var(--f-texto);
-  display: grid; gap: 8px; padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
-  grid-template-columns: 64px minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, .82fr) minmax(0, 1.18fr) auto;
-  grid-template-areas: "top top" "escena escena" "nav panel" "pie pie";
-}
-@media (min-width: 860px) {
-  .D .pz {
-    padding: 14px 20px 14px; gap: 14px 18px;
-    grid-template-columns: 196px minmax(0, 1fr) minmax(400px, .9fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: "top top top" "nav escena panel" "pie pie pie";
-  }
-}
-.D .pz > :not(.pz-fondo):not(.pz-volteo):not(.pz-confirma) { position: relative; }
-/* Fondo de la página: papel de cómic con las originales; madera clara con las comunes. */
-.D .pz-fondo { position: absolute; inset: 0; transition: background-color .4s;
-  background: radial-gradient(circle, rgba(10, 16, 48, .07) 1px, transparent 1.4px) 0 0 / 7px 7px, var(--papel); }
-.D .pz.comun .pz-fondo { background: repeating-linear-gradient(90deg, rgba(120, 72, 36, .05) 0 2px, transparent 2px 46px), #efe3cf; }
+/* Editor de figuras (Constructor.tsx) con el estilo de videojuego (tanda 5, 23 dic 2026): secciones a la izquierda, tu
+   figura parada en la columna de la pared y las opciones en un panel de tinta. Cabe sin bajar en todos los tamaños.
+   --fx, --fy: dónde van los pies de la figura; --fh: alto de su caja (los pone Constructor.tsx). */
+.D .pz { position: absolute; inset: 0; z-index: 1; overflow: hidden; color: var(--mn-papel); font-family: var(--f-texto); display: grid; gap: var(--sm-gap) clamp(8px, 1.4vw, 18px);
+  padding: max(clamp(10px, 2.4vh, 20px), env(safe-area-inset-top)) max(var(--sm-x), env(safe-area-inset-right)) max(clamp(8px, 2.2vh, 18px), env(safe-area-inset-bottom)) max(var(--sm-x), env(safe-area-inset-left));
+  grid-template: "top top top" auto "nav escena panel" minmax(0, 1fr) "pie pie pie" auto / clamp(128px, 14.5vw, 196px) minmax(0, 1fr) min(41vw, 760px); }
+.D .pz > * { position: relative; z-index: 2; min-width: 0; }
+.D .pz-trazo { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* Barra de arriba: Volver, título y el switch */
-.D .pz-top { grid-area: top; display: flex; align-items: center; gap: 12px; min-width: 0; animation: azBaja .45s cubic-bezier(.2, .8, .2, 1) both; }
-.D .pz-volver { flex: none; min-height: 40px; padding: 0 14px; border-radius: 12px; border: 2px solid var(--borde); background: #fff; color: var(--tinta); cursor: pointer;
-  font: 800 15px/1 var(--f-texto); box-shadow: 0 3px 0 var(--borde); }
-.D .pz-volver:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--borde); }
-.D .pz-titulo { margin: 0; min-width: 0; flex: 1; font: 400 clamp(18px, 2.2vw, 32px)/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .02em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Sobre el lobby no hay pared del menú: trae su muro y su pedestal. */
+.D .pz > .pz-fondo { position: absolute; inset: 0; z-index: 0; } .D .pz-fondo::after { content: ""; position: absolute; inset: 0; background: rgba(9, 10, 26, .42); }
+.D .pz > .pz-base { position: absolute; z-index: 1; left: calc(var(--fx, 40%) - var(--fh, 300px) * .27); top: var(--fy, 70%); width: calc(var(--fh, 300px) * .54); height: 100%; border-radius: 3px 3px 0 0;
+  background: repeating-linear-gradient(rgba(255, 255, 255, .5) 0 2px, transparent 2px 33px, rgba(13, 14, 26, .26) 33px 36px), linear-gradient(90deg, rgba(255, 255, 255, .3), transparent 20% 76%, rgba(13, 14, 26, .3)), #dfe4f2; }
+.D .pz.cerca > .pz-base { opacity: 0; }
 
-/* Switch Originales / Común: el único control de su tipo (pastilla grande con perilla que se desliza y cambia de color),
-   para que se vea que existe y se sienta vivo. */
-.D .pz-modo { position: relative; flex: none; width: 236px; height: 46px; padding: 0; border-radius: 999px; cursor: pointer; overflow: hidden;
-  border: 3px solid var(--tinta); box-shadow: 0 4px 0 var(--tinta), 0 0 0 0 rgba(255, 194, 26, .6);
-  background: repeating-linear-gradient(-45deg, #ff5b3a 0 10px, #ff7a3a 10px 20px); transition: background .35s; animation: pzModoLlama 2.4s ease-out 1s 2; }
-.D .pz.comun .pz-modo { background: repeating-linear-gradient(90deg, #a06a3e 0 22px, #8d5b33 22px 24px); }
-@keyframes pzModoLlama { 0% { box-shadow: 0 4px 0 var(--tinta), 0 0 0 0 rgba(255, 194, 26, .7); } 70% { box-shadow: 0 4px 0 var(--tinta), 0 0 0 14px rgba(255, 194, 26, 0); } 100% { box-shadow: 0 4px 0 var(--tinta), 0 0 0 0 rgba(255, 194, 26, 0); } }
-.D .pz-modo-txt { position: absolute; top: 0; bottom: 0; width: 50%; display: grid; place-items: center; color: #fff; font: 400 14px/1 var(--f-titulo);
-  text-transform: uppercase; letter-spacing: .03em; text-shadow: 0 2px 0 rgba(0, 0, 0, .35); }
-.D .pz-modo-txt.izq { left: 0; } .D .pz-modo-txt.der { right: 0; }
-.D .pz-modo-perilla { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); display: grid; place-items: center; border-radius: 999px;
-  background: linear-gradient(#fff4b0, var(--acento)); color: var(--tinta); border: 2px solid var(--tinta); font: 400 15px/1 var(--f-titulo); text-transform: uppercase;
-  transition: left .32s cubic-bezier(.34, 1.56, .64, 1), background .3s; }
-.D .pz.comun .pz-modo-perilla { left: 50%; background: linear-gradient(#fff, #e8dcc8); }
-.D .pz-modo:hover .pz-modo-perilla { filter: brightness(1.05); }
-.D .pz-modo:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; }
-@media (max-width: 859px) {
-  .D .pz-top { gap: 8px; }
-  .D .pz-volver { min-height: 38px; padding: 0 10px; font-size: 13px; }
-  .D .pz-titulo { font-size: 16px; }
-  .D .pz-modo { width: 176px; height: 40px; }
-  .D .pz-modo-txt { font-size: 11.5px; } .D .pz-modo-perilla { font-size: 12.5px; }
-}
+/* ---------- La figura ---------- */
+.D .pz > .pz-toca { position: absolute; z-index: 1; left: calc(var(--fx, 40%) - var(--fh, 300px) * .7); top: calc(var(--fy, 70%) - var(--fh, 300px) * .925); width: calc(var(--fh, 300px) * 1.4); height: var(--fh, 300px); outline: 0; }
+.D .pz-vista, .D .pz-vista iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: none; }
+.D .pz.cerca .pz-vista { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.D .pz-vista .gal-cargando { position: absolute; left: 50%; top: 46%; translate: -50% -50%; padding: 8px 14px; background: var(--mn-tinta); color: var(--mn-papel); font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; }
+.D .pz-toca:focus-visible::after { content: ""; position: absolute; inset: 4% 22%; border: 3px solid #fff; border-radius: 8px; pointer-events: none; }
+.D .pz-escena { grid-area: escena; min-height: 0; pointer-events: none; } .D .pz-escena > * { pointer-events: auto; }
+.D .pz-escena .rg.rg-fija { --tam: clamp(112px, 12vw, 150px); }
+.D .pz-controles { position: absolute; left: 0; bottom: 0; display: flex; flex-direction: column; gap: 5px; }
+.D .pz-controles button { width: 48px; height: 48px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d; touch-action: manipulation; transition: transform .08s, box-shadow .08s; }
+.D .pz-controles button:active { transform: translateY(4px); box-shadow: none; } .D .pz-controles button[aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 4px 0 #a87400; }
+.D .pz-pista { position: absolute; left: 50%; bottom: 6px; translate: -50% 0; margin: 0; padding: 7px 14px; white-space: nowrap; background: var(--mn-tinta); font: italic 800 18px/1 var(--mn-letra); pointer-events: none !important; animation: smSube .4s .8s var(--mn-sal) backwards, pzSeVa .4s 6s forwards; } @keyframes pzSeVa { to { opacity: 0; } }
+.D .pz-aviso { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; z-index: 3; width: max-content; max-width: 100%; padding: 10px 16px; color: #fff; background: #c41c27; font: 800 18px/1.1 var(--mn-letra); text-align: center; animation: smSube .25s var(--mn-sal) backwards; }
 
-/* Secciones: barra lateral neutra; solo la activa con su color (Elías: menos colores a la vez). */
-.D .pz-nav { grid-area: nav; display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.D .pz-sec { position: relative; flex: 1 1 0; max-height: 72px; min-height: 0; display: flex; align-items: center; gap: 10px; padding: 6px 12px; cursor: pointer;
-  border-radius: 14px; border: 2px solid var(--borde); background: var(--suave); color: var(--tinta); box-shadow: 0 3px 0 var(--borde);
-  transition: background .2s, transform .15s, box-shadow .2s; animation: pzEntraSec .22s cubic-bezier(.2, .8, .2, 1) both; }
-.D .pz-sec:nth-child(2) { animation-delay: 25ms; } .D .pz-sec:nth-child(3) { animation-delay: 50ms; } .D .pz-sec:nth-child(4) { animation-delay: 75ms; }
-.D .pz-sec:nth-child(5) { animation-delay: 100ms; } .D .pz-sec:nth-child(6) { animation-delay: 125ms; }
-@keyframes pzEntraSec { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
-.D .pz-sec:hover { transform: translateX(2px); }
-.D .pz-sec .az-ico, .D .pz-sec .pz-ico-vacio { width: 34px; height: 34px; flex: none; filter: grayscale(.85) opacity(.75); transition: filter .2s; }
-/* El título se achica lo justo para caber en el botón (Elías, 2026-11-27: «Transformación» se salía). --n = letras. */
-.D .pz-sec { container-type: inline-size; }
-.D .pz-sec-txt { font: 400 min(18px, calc((100cqi - 46px) / (var(--n, 8) * .7)))/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.D .pz-sec.on { background: linear-gradient(var(--c1), var(--c2)); border-color: var(--lab); color: #fff; box-shadow: 0 4px 0 var(--lab); }
-.D .pz-sec.on .pz-sec-txt { text-shadow: 0 2px 0 rgba(0, 0, 0, .25); }
-.D .pz-sec.on .az-ico { filter: none; }
-.D .pz-sec.marca { animation: pzMarca .6s ease-out; }
-@keyframes pzMarca { 30% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(255, 194, 26, .55), 0 4px 0 var(--lab); } }
-.D .pz-palomita { position: absolute; right: -6px; top: -7px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%;
-  background: #22a447; color: #fff; border: 2.5px solid #fff; font: 900 12px/1 var(--f-texto); font-style: normal; box-shadow: 0 2px 4px rgba(0, 0, 0, .25); }
-.D .pz-ico-vacio { display: block; border-radius: 10px; border: 2px dashed var(--borde); }
-@media (max-width: 859px) {
-  .D .pz-nav { gap: 5px; }
-  .D .pz-sec { flex-direction: column; justify-content: center; gap: 2px; padding: 3px 2px; border-radius: 12px; max-height: none; }
-  .D .pz-sec .az-ico, .D .pz-sec .pz-ico-vacio { width: 24px; height: 24px; }
-  .D .pz-sec-txt { font-size: min(8.5px, calc((100cqi - 6px) / (var(--n, 8) * .66))); letter-spacing: 0; max-width: 100%; }
-  .D .pz-palomita { width: 16px; height: 16px; font-size: 9px; right: -4px; top: -5px; border-width: 2px; }
-}
+/* ---------- Arriba y abajo ---------- */
+.D .pz-top { grid-area: top; display: flex; align-items: center; gap: 12px clamp(12px, 2vw, 26px); } .D .pz-titulo { flex: 1; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; } .D .pz-top .sm-subs { flex: none; }
+.D .pz-pie { grid-area: pie; display: flex; align-items: center; gap: 10px; } .D .pz-pie .mn-b:not(.ya) { min-height: 52px; }
+.D .pz-restablecer { min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--mn-papel); cursor: pointer; font: 800 19px/1 var(--mn-letra); text-decoration: underline; text-underline-offset: 4px; text-shadow: 0 1px 3px #05060d; }
+.D .pz-restablecer:disabled { visibility: hidden; }
+.D .pz-guardar.mn-b.ya { margin-left: auto; min-height: 64px; padding: 0 34px 0 16px; gap: 13px; } .D .pz-guardar.mn-b.ya > b { font-size: 36px; } .D .pz-guardar.mn-b.ya > .mn-f { font-size: 44px; }
+.D .pz-guardar.mn-b.ya:disabled { opacity: 1; color: #a9aec8; } .D .pz-guardar.mn-b.ya:disabled::before { background: var(--sm-alta); } .D .pz-guardar:disabled .mn-f { filter: grayscale(1); opacity: .6; }
 
-/* La figura: viñeta con el fondo del modo (cómic o clóset, se cruzan al cambiar) y controles abajo */
-.D .pz-escena { grid-area: escena; position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; border-radius: 18px; overflow: hidden;
-  border: 3px solid var(--tinta); box-shadow: 0 6px 0 rgba(26, 31, 58, .18); }
-.D .pz-escena-fondo { position: absolute; inset: 0; transition: opacity .45s, transform .6s; }
-.D .pz-escena-fondo.comic { background: var(--arte-h, none) center / cover no-repeat,
-  radial-gradient(circle, rgba(150, 60, 0, .35) 1.3px, transparent 1.8px) 0 0 / 9px 9px,
-  repeating-conic-gradient(from 0deg at 50% 55%, #ffd23f 0 4deg, #ffb000 4deg 8deg); }
-@media (min-width: 860px) { .D .pz-escena-fondo.comic { background-image: var(--arte-v, none), radial-gradient(circle, rgba(150, 60, 0, .35) 1.3px, transparent 1.8px), repeating-conic-gradient(from 0deg at 50% 58%, #ffd23f 0 4deg, #ffb000 4deg 8deg); } }
-.D .pz-escena-fondo.closet { background: center 70% / cover no-repeat #c9b693; opacity: 0; transform: scale(1.04); }
-.D .pz.comun .pz-escena-fondo.closet { opacity: 1; transform: none; }
-.D .pz.comun .pz-escena-fondo.comic { opacity: 0; }
-.D .pz.comun .pz-escena { border-color: #6b4423; }
-.D .pz-etiqueta { position: absolute; z-index: 2; left: 10px; top: 10px; margin: 0; padding: 5px 10px; background: var(--acento); color: var(--tinta);
-  border: 2.5px solid var(--tinta); box-shadow: 3px 3px 0 var(--tinta); font: 400 12px/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .02em; transform: rotate(-2deg); }
-.D .pz.comun .pz-etiqueta { background: #fff; border-color: #6b4423; box-shadow: 3px 3px 0 #6b4423; color: #4a2c14; }
-.D .pz-toca { position: relative; min-height: 0; outline: none; }
-.D .pz-toca:focus-visible { box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--tinta); }
-.D .pz-vista { position: absolute; inset: 0; }
-.D .pz-vista iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
-.D .pz-vista .gal-cargando { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font: 400 16px var(--f-titulo); color: var(--tinta); }
-@media (min-width: 860px) { .D .pz-toca { margin-top: 40px; } .D .pz-etiqueta { font-size: 14px; left: 14px; top: 14px; } }
-@media (max-width: 859px) { .D .pz-toca { margin-top: 26px; } }
-.D .pz-pista { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); z-index: 2; margin: 0; padding: 6px 12px; border-radius: 999px; white-space: nowrap;
-  background: rgba(26, 31, 58, .85); color: #fff; font: 400 12px/1 var(--f-titulo); text-transform: uppercase; letter-spacing: .03em; pointer-events: none; animation: pzPista .3s ease-out .8s both; }
-@keyframes pzPista { from { opacity: 0; transform: translate(-50%, 6px); } to { opacity: 1; transform: translateX(-50%); } }
-.D .pz-controles { position: relative; z-index: 2; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 8px; }
-.D .pz-grupo-ctl { display: flex; border-radius: 14px; background: rgba(255, 255, 255, .92); border: 2px solid var(--borde); box-shadow: 0 3px 0 rgba(0, 0, 0, .15); overflow: hidden; }
-.D .pz-grupo-ctl button { width: 46px; height: 40px; border: 0; background: none; color: var(--tinta); cursor: pointer; font: 900 20px/1 var(--f-texto); }
-.D .pz-grupo-ctl button + button { border-left: 2px solid var(--borde); }
-.D .pz-grupo-ctl button:disabled { opacity: .3; cursor: default; }
-.D .pz-grupo-ctl button:not(:disabled):active { background: #f1e8d6; }
-.D .pz-gestos { height: 44px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--tinta); background: linear-gradient(#fff4b0, var(--acento)); color: var(--tinta);
-  cursor: pointer; font: 400 15px/1 var(--f-titulo); text-transform: uppercase; box-shadow: 0 3px 0 var(--tinta); }
-.D .pz-gestos:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--tinta); }
-@media (max-width: 859px) {
-  /* Celular: los controles abajo a la izquierda; el círculo de animaciones va arriba a la derecha y no se enciman. */
-  .D .pz-controles { position: absolute; left: 6px; top: 32px; bottom: 6px; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; }
-  .D .pz-grupo-ctl { flex-direction: column; }
-  .D .pz-grupo-ctl button { width: 40px; height: 36px; font-size: 17px; }
-  .D .pz-grupo-ctl button + button { border-left: 0; border-top: 2px solid var(--borde); }
-  .D .pz-gestos { height: 38px; padding: 0 8px; font-size: 11px; }
-  .D .pz-escena { grid-template-rows: minmax(0, 1fr); }
-  .D .pz-pista { bottom: 8px; font-size: 11px; }
-}
+/* ---------- Secciones ---------- */
+.D .pz-nav { grid-area: nav; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / 1fr 1fr; gap: 10px 8px; } .D .pz-nav .mn-lr { width: 100%; }
+.D .pz-secs { grid-column: 1 / -1; min-height: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
+.D .pz-sec { position: relative; isolation: isolate; flex: 1 1 0; min-height: 44px; max-height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 10px 0 14px; border: 0; background: none; cursor: pointer; color: var(--sm-suave);
+  touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: translate .2s var(--mn-sal), color .15s; animation: smLado .4s calc(var(--i) * 28ms) var(--mn-sal) backwards; }
+.D .pz-sec::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(-5deg); transition: background .15s; }
+.D .pz-sec .az-ico, .D .pz-sec .pz-ico-vacio { width: 36px; height: 36px; flex: none; object-fit: contain; }
+.D .pz-sec-txt { font: italic 800 21px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; }
+.D .pz-sec.on { color: var(--mn-tinta); translate: 8px 0; } .D .pz-sec.on::before { background: var(--mn-amar); }
+.D .pz-sec:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .pz-sec.marca::before { animation: pzMarca .6s ease-out; } @keyframes pzMarca { 30% { background: #fff; } }
+.D .pz-palomita { position: absolute; top: 5px; right: 6px; width: 11px; height: 11px; border-radius: 50%; background: #3fe06a; box-shadow: 0 0 0 2px var(--mn-tinta); }
+@media (hover: hover) and (pointer: fine) { .D .pz-sec:not(.on):hover { color: #fff; } .D .pz-sec:not(.on):hover::before { background: var(--sm-alta); } .D .pz-controles button:not([aria-pressed="true"]):hover { background: var(--sm-alta); } }
 
-/* Panel de opciones: encabezado útil, pestañas subrayadas, chips discretos y la rejilla */
-.D .pz-panel { grid-area: panel; position: relative; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 10px;
-  border-radius: 18px; background: #fffdf7; border: 2px solid var(--borde); box-shadow: 0 6px 18px rgba(80, 60, 20, .12); perspective: 1600px; }
-.D .pz-cab { display: flex; align-items: center; gap: 12px; }
-.D .pz-cab .az-ico, .D .pz-cab .pz-ico-vacio { width: 44px; height: 44px; flex: none; }
-.D .pz-cab h2 { margin: 0; font: 400 26px/1 var(--f-titulo); text-transform: uppercase; color: var(--tinta); }
-.D .pz-cab p { margin: 3px 0 0; font: 700 13px/1.2 var(--f-texto); color: #6b6f86; }
-.D .pz-subs { display: flex; border-bottom: 2px solid var(--borde); }
-.D .pz-sub { position: relative; flex: 1; min-height: 40px; border: 0; background: none; color: #6b6f86; cursor: pointer; font: 800 16px/1 var(--f-texto); }
-.D .pz-sub.on { color: var(--tinta); }
-.D .pz-sub.on::after { content: ""; position: absolute; left: 10%; right: 10%; bottom: -2px; height: 4px; border-radius: 4px; background: var(--pj, var(--acento)); animation: pzSubraya .25s ease-out; }
-@keyframes pzSubraya { from { transform: scaleX(.3); } to { transform: none; } }
-.D .pz-filtros { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; }
-/* Sagas: primer nivel, renglón completo y más marcado; los grupos de la saga van debajo. */
-.D .pz-sagas { flex-basis: 100%; }
-.D .pz-sagas .pz-chip { font-weight: 900; border-width: 2px; }
-.D .pz-sagas .pz-chip.on { background: var(--pj, var(--tinta)); border-color: var(--tinta); color: #fff; box-shadow: 0 2px 0 var(--tinta); }
-.D .pz-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto; }
-.D .pz-chips::-webkit-scrollbar { display: none; }
-.D .pz-chip { flex: none; min-height: 30px; padding: 0 12px; border-radius: 999px; border: 1.5px solid var(--borde); background: transparent; color: #4a4f68; cursor: pointer;
-  font: 700 12.5px/1 var(--f-texto); white-space: nowrap; }
-.D .pz-chip.on { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-.D .pz-colores { display: flex; align-items: center; gap: 0 2px; }
-.D .pz-color { position: relative; width: 38px; height: 40px; padding: 0; border: 0; background: none; cursor: pointer; }
-.D .pz-color::before { content: ""; position: absolute; inset: 8px 5px; border-radius: 50%; background: var(--c); border: 2px solid rgba(26, 31, 58, .5); }
-.D .pz-color.on::before { border-color: var(--tinta); box-shadow: 0 0 0 3px var(--acento); }
-.D .pz-color:focus-visible { outline: none; }
-.D .pz-color:focus-visible::before { outline: 3px solid var(--tinta); outline-offset: 2px; }
+/* ---------- Panel ---------- */
+.D .pz-panel { grid-area: panel; min-height: 0; display: flex; flex-direction: column; gap: 9px; padding: 13px 14px 12px; border-radius: 9px; background: var(--sm-placa); box-shadow: 0 6px 0 #05060d; animation: smEntraDer .42s var(--mn-sal) backwards; }
+.D .pz-panel > * { flex: none; min-width: 0; }
+.D .pz-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .D .pz-cab h2 { margin: 0; font: italic 800 30px/1 var(--mn-letra); text-transform: uppercase; } .D .pz-cab p { margin: 0; font: 700 15px/1.2 var(--f-texto); color: var(--sm-suave); }
+.D .pz-filtros { display: flex; flex-direction: column; gap: 7px; }
+.D .pz-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; } .D .pz-chips::-webkit-scrollbar { display: none; }
+.D .pz-chip { flex: none; min-height: 44px; display: inline-grid; place-items: center; padding: 0 14px; border: 0; border-radius: 6px; cursor: pointer; color: #fff; background: var(--sm-alta); font: 800 18px/1 var(--mn-letra); white-space: nowrap; touch-action: manipulation; }
+.D .pz-chip.on { color: var(--mn-tinta); background: var(--mn-papel); }
+.D .pz-chip-logo { padding: 0 11px; background: var(--mn-tinta); } .D .pz-chip-logo.on { background: var(--mn-tinta); box-shadow: inset 0 0 0 3px var(--mn-amar); }
+.D .pz-chip-logo img { display: block; height: 24px; width: auto; max-width: 90px; object-fit: contain; pointer-events: none; }
+.D .pz-chip:focus-visible, .D .pz-pieza:focus-visible, .D .pz-controles button:focus-visible, .D .pz-paginas button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; } .D .pz-chip:focus-visible { outline-offset: -3px; }
+.D .pz-colores { display: flex; overflow-x: auto; scrollbar-width: none; }
+.D .pz-color { position: relative; flex: none; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.D .pz-color::before { content: ""; position: absolute; inset: 6px; border-radius: 6px; background: var(--c); box-shadow: inset 0 3px 0 rgba(255, 255, 255, .28), 0 3px 0 #05060d; }
+.D .pz-color.on::after, .D .pz-color:focus-visible::after { content: ""; position: absolute; inset: 2px; border: 3px solid var(--mn-amar); border-radius: 9px; } .D .pz-color:focus-visible { outline: 0; } .D .pz-color:focus-visible::after { border-color: #fff; }
+.D .pz-color-original::before, .D .pz-color-muestra.original { background: conic-gradient(#f2cd37 0 25%, #c91a09 0 50%, #0055bf 0 75%, #237841 0); }
 
-.D .pz-rejilla { flex: 1 1 0; min-height: 0; display: grid; gap: 10px; padding: 4px; touch-action: pan-y; user-select: none; }
-.D .pz-pieza { position: relative; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; padding: 6px 4px 5px; cursor: pointer; border-radius: 14px;
-  border: 2px solid #ece3d1; background: radial-gradient(ellipse at 50% 35%, #fff, #f3ecdf); color: var(--tinta);
-  transition: transform .16s cubic-bezier(.34, 1.56, .64, 1), box-shadow .2s, border-color .2s, background .2s; }
-.D .pz-pieza:hover { transform: translateY(-2px); border-color: #d9ccb3; }
-/* Elegida: crece, brilla, borde amarillo de bloque y palomita que salta (Elías: que se sienta como recompensa). */
-.D .pz-pieza.on { z-index: 1; transform: scale(1.06); border: 3px solid var(--acento); background: radial-gradient(ellipse at 50% 35%, #fffbe6, #ffeeb0);
-  box-shadow: 0 0 0 3px rgba(255, 194, 26, .35), 0 8px 18px rgba(201, 138, 0, .35); animation: pzElegida .35s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes pzElegida { from { transform: scale(.94); } 60% { transform: scale(1.1); } to { transform: scale(1.06); } }
-.D .pz-check { position: absolute; right: -7px; top: -7px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; font-style: normal;
-  background: var(--tinta); color: #fff; border: 2.5px solid #fff; font: 900 13px/1 var(--f-texto); animation: pzCheck .4s cubic-bezier(.34, 1.56, .64, 1) .05s both; }
-@keyframes pzCheck { from { transform: scale(0) rotate(-40deg); } to { transform: none; } }
-.D .pz-pieza:not(.pz-carta) img { width: 100%; height: 100%; object-fit: contain; min-height: 0; pointer-events: none; }
-/* Nombre legible (Elías, 2026-11-26): más grande y en dos renglones antes de cortarse. */
-.D .pz-pieza > span:not(.pz-sin):not(.pz-espera):not(.t-carta) { font: 800 14px/1.12 var(--f-texto); text-align: center; padding-top: 4px; overflow: hidden;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: break-word; hyphens: auto; }
-/* Mientras llega la foto de la pieza se ve la del personaje del que sale, un poco apagada. */
-.D .pz-pieza img.provisional { opacity: .55; filter: saturate(.6); }
-/* Bloqueado: bien oscuro, para distinguirlo de un vistazo (Elías, 2026-11-27: «me perdí en saber cuál es bloqueado»). */
-.D .pz-pieza[data-bloqueado] { background: #d9d4cc; }
-.D .pz-pieza[data-bloqueado] img { filter: brightness(.32) saturate(.2); }
-.D .pz-pieza[data-bloqueado] > span:not(.t-carta) { opacity: .55; }
-.D .pz-pieza.pz-carta[data-bloqueado] { background: none; }
+.D .pz-rejilla { position: relative; flex: 1 1 0 !important; min-height: 0; display: grid; gap: 8px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.D .pz-pieza { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto auto; padding: 6px 4px 7px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: radial-gradient(ellipse at 50% 34%, #59618f, var(--sm-alta) 74%);
+  touch-action: manipulation; transition: scale .16s var(--mn-sal), background .15s; }
+.D .pz-pieza:active { scale: .95; }
+.D .pz-pieza.on { z-index: 1; color: var(--mn-tinta); background: var(--mn-amar); animation: pzElegida .32s var(--mn-sal); } @keyframes pzElegida { 40% { scale: 1.09; } }
+.D .pz-pieza:not(.pz-carta) img { width: 100%; height: 100%; min-height: 0; object-fit: contain; pointer-events: none; }
+.D .pz-pieza > span:not(.pz-sin):not(.pz-espera):not(.pz-color-muestra):not(.t-carta) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: break-word; padding-top: 3px; font: 800 17px/1.02 var(--mn-letra); text-align: center; }
+.D .pz-mov-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1.15 var(--f-texto); text-align: center; color: var(--sm-suave); } .D .pz-pieza.on .pz-mov-sub { color: #3b3000; }
+.D .pz-check { position: absolute; right: 4px; top: 4px; z-index: 3; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; color: var(--mn-amar); background: var(--mn-tinta); animation: pzCheck .3s .05s var(--mn-sal) backwards; }
+.D .pz-check .pz-trazo { width: 17px; height: 17px; stroke-width: 4; } @keyframes pzCheck { from { scale: 0; } }
+/* Bloqueado: bien oscuro, para distinguirlo de un vistazo (Elías, 2026-11-27). */
+.D .pz-pieza[data-bloqueado] { background: #10111f; } .D .pz-pieza[data-bloqueado] img { filter: brightness(.4) saturate(.2); } .D .pz-pieza[data-bloqueado] > span:not(.t-carta) { color: #a9aec8; }
 .D .pz-pieza.pz-carta[data-bloqueado] .t-carta { filter: brightness(.36) saturate(.2); }
-.D .pz-candado { position: absolute; top: 4px; right: 5px; z-index: 3; font-style: normal; font-size: 18px; filter: drop-shadow(0 1px 2px #000a); }
+.D .pz-candado { position: absolute; top: 4px; right: 4px; z-index: 3; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; background: var(--mn-tinta); } .D .pz-candado > * { width: 18px; height: 18px; }
 .D .pz-mov-ico { width: 58%; height: 100%; min-height: 0; place-self: center; }
-.D .pz-mov-sub { font: 700 10px/1.1 var(--f-texto); text-align: center; color: #8a8ea3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.D .pz-espera { width: 34%; aspect-ratio: 1; place-self: center; border-radius: 50%; border: 4px solid #eadfca; border-top-color: var(--acento); animation: pzGira .8s linear infinite; }
-@keyframes pzGira { to { transform: rotate(360deg); } }
-.D .pz-sin { display: grid; place-items: center; font: 400 28px var(--f-titulo); color: #b9ae98; }
-.D .pz-vacio { grid-column: 1 / -1; align-self: center; text-align: center; color: #6b6f86; margin: 0; font-weight: 700; }
-.D .pz-paginas { display: flex; align-items: center; justify-content: center; gap: 4px; }
-.D .pz-flecha { position: relative; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--tinta); font: 900 20px/1 var(--f-texto); cursor: pointer; }
-.D .pz-flecha::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2px solid var(--borde); background: #fff; z-index: 0; }
-.D .pz-flecha-t { position: relative; z-index: 1; }
-.D .pz-flecha:disabled { opacity: .35; cursor: default; }
-.D .pz-puntos { display: flex; gap: 6px; }
-.D .pz-puntos i { width: 8px; height: 6px; border-radius: 99px; background: #e3d8c2; }
-.D .pz-puntos i.on { width: 20px; background: var(--acento); }
-@media (max-width: 859px) {
-  .D .pz-panel { padding: 8px 8px 4px; gap: 6px; border-radius: 14px; }
-  .D .pz-cab .az-ico, .D .pz-cab .pz-ico-vacio { display: none; }
-  .D .pz-cab h2 { font-size: 18px; } .D .pz-cab p { font-size: 11px; margin-top: 1px; }
-  .D .pz-sub { min-height: 32px; font-size: 13px; }
-  .D .pz-rejilla { gap: 7px; }
-  .D .pz-pieza > span:not(.pz-sin):not(.pz-espera):not(.t-carta) { font-size: 12.5px; }
-  .D .pz-color { width: 32px; height: 34px; }
-  .D .pz-flecha { width: 36px; height: 36px; }
+.D .pz-espera { width: 34%; aspect-ratio: 1; place-self: center; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .2); border-top-color: var(--mn-amar); animation: pzGira .8s linear infinite; } @keyframes pzGira { to { transform: rotate(1turn); } }
+.D .pz-sin { display: grid; place-items: center; font: 800 28px/1 var(--mn-letra); color: #a9aec8; } .D .pz-sin .pz-trazo { width: 40px; height: 40px; }
+.D .pz-color-muestra { align-self: center; justify-self: center; height: 76%; max-width: 78%; aspect-ratio: 1; border-radius: 22%; background: var(--c); box-shadow: inset 0 5px 0 rgba(255, 255, 255, .28), 0 4px 0 #05060d; }
+.D .pz-vacio { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 90%; max-width: 34ch; margin: 0; text-align: center; font: 700 17px/1.35 var(--f-texto); color: var(--sm-suave); }
+/* Trajes en carta 5:7 (el diseño del Álbum): el ancho sale de la casilla, sin depender de la hoja de la tienda. */
+.D .pz-pieza.pz-carta { grid-template-rows: minmax(0, 1fr); place-items: center; padding: 0; background: none; container-type: size; }
+.D .pz-pieza.pz-carta .t-carta { position: relative; box-sizing: border-box; display: grid; width: min(100cqw, 100cqh * 5 / 7); height: auto; max-height: none; aspect-ratio: 5 / 7; overflow: hidden; text-align: start; }
+.D .pz-pieza.pz-carta.on .t-carta { outline: 4px solid var(--mn-amar); outline-offset: 0; }
+.D .pz-pieza.pz-carta .t-personaje-nombre { display: block; align-self: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.D .pz-pieza.pz-carta .pz-mov-sub { position: absolute; left: 50%; bottom: 33%; z-index: 2; translate: -50% 0; padding: 3px 7px; color: var(--mn-tinta); background: var(--mn-amar); font: 800 14px/1 var(--mn-letra); }
+.D .pz-rejilla.pasa-sig > * { animation: pzPasa .2s var(--mn-sal) backwards; --de: 26px; } .D .pz-rejilla.pasa-ant > * { animation: pzPasa .2s var(--mn-sal) backwards; --de: -26px; } @keyframes pzPasa { from { opacity: 0; translate: var(--de) 0; } }
+
+.D .pz-paginas { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.D .pz-paginas button { width: 52px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; cursor: pointer; color: #fff; background: var(--sm-hover); box-shadow: 0 4px 0 #05060d; touch-action: manipulation; }
+.D .pz-paginas button:active:not(:disabled) { transform: translateY(4px); box-shadow: none; } .D .pz-paginas button:disabled { opacity: .35; cursor: default; }
+.D .pz-paginas > span { position: relative; flex: 1; max-width: 220px; height: 24px; display: grid; place-items: center; overflow: hidden; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
+.D .pz-paginas i { position: absolute; inset: 0 auto 0 0; background: #434a7c; transition: width .25s var(--mn-sal); } .D .pz-paginas b { position: relative; font: 800 17px/1 var(--mn-letra); transform: skewX(calc(var(--mn-inc) * -1)); }
+
+/* ---------- Salir sin guardar ---------- */
+.D .pz > .pz-confirma { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(7, 8, 18, .74); }
+.D .pz-confirma-caja { width: min(430px, 100%); display: flex; flex-direction: column; gap: 10px; padding: 22px 24px 24px; border-radius: 9px; background: var(--sm-placa); box-shadow: 0 7px 0 #05060d; animation: smSube .28s var(--mn-sal) backwards; }
+.D .pz-confirma-caja h3 { margin: 0; font: italic 800 32px/1 var(--mn-letra); text-transform: uppercase; } .D .pz-confirma-caja p { margin: 0 0 8px; font: 700 17px/1.35 var(--f-texto); color: var(--sm-suave); }
+.D .pz-confirma-caja .mn-b { margin-inline: 5px; } .D .pz-confirma-caja .mn-b::before { background: var(--sm-alta); } .D .pz-confirma-caja .mn-b.si { color: var(--mn-tinta); } .D .pz-confirma-caja .mn-b.si::before { background: var(--mn-amar); }
+
+/* ---------- Tamaños ---------- */
+@media (max-width: 1100px) { .D .pz-sec { gap: 7px; padding: 0 6px 0 10px; } .D .pz-sec .az-ico, .D .pz-sec .pz-ico-vacio { width: 30px; height: 30px; } .D .pz-sec-txt { font-size: 18px; } }
+/* De pie: figura arriba, secciones en una tira que se desliza y el panel abajo. */
+@media (max-aspect-ratio: 1/1) {
+  .D .pz > .pz-base { height: 22%; }
+  .D .pz { grid-template: "top" auto "escena" minmax(0, .74fr) "nav" auto "panel" minmax(0, 1.26fr) "pie" auto / minmax(0, 1fr); }
+  .D .pz-nav { display: block; margin-inline: calc(var(--sm-x) * -1); } .D .pz-nav .mn-lr { display: none; }
+  .D .pz-secs { flex-direction: row; gap: 4px; overflow-x: auto; padding: 0 calc(var(--sm-x) + 4px); scrollbar-width: none; overscroll-behavior-x: contain; } .D .pz-secs::-webkit-scrollbar { display: none; }
+  .D .pz-sec { flex: 1 0 auto; height: 48px; padding: 0 14px 0 10px; } .D .pz-sec::before { transform: skewX(var(--mn-inc)); } .D .pz-sec.on { translate: none; }
 }
-
-/* Vuelta de hoja al cambiar de sección (como el libro del personalizador anterior). */
-
-
-/* Barra de abajo: deshacer, rehacer, Restablecer y Guardar personaje */
-.D .pz-pie { grid-area: pie; display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 2px solid var(--borde); }
-.D .pz-redondo { width: 44px; height: 44px; flex: none; border-radius: 12px; border: 2px solid var(--borde); background: #fff; color: var(--tinta); cursor: pointer;
-  font: 900 20px/1 var(--f-texto); box-shadow: 0 3px 0 var(--borde); }
-.D .pz-redondo:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--borde); }
-.D .pz-restablecer { min-height: 44px; padding: 0 8px; border: 0; background: none; color: #4a4f68; cursor: pointer; font: 800 15px/1 var(--f-texto); }
-.D .pz-redondo:disabled, .D .pz-restablecer:disabled { opacity: .4; cursor: default; box-shadow: none; }
-.D .pz-guardar { margin-left: auto; min-height: 50px; padding: 0 26px; border-radius: 14px; border: 2.5px solid var(--tinta); cursor: pointer;
-  background: linear-gradient(#fff09a, var(--acento)); color: var(--tinta); box-shadow: 0 4px 0 var(--tinta); font: 400 20px/1 var(--f-titulo); text-transform: uppercase; }
-.D .pz-guardar:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--tinta); }
-/* Apagado (la figura aún se arma): gris a opacidad completa, sin respuesta al cursor (Codex r3, D1 A). */
-.D .pz-guardar:disabled { background: #d9d6cf; color: #8b8880; border-color: #a9a59c; box-shadow: 0 4px 0 #a9a59c; pointer-events: none; }
-.D .pz-guardar.guarda { animation: pzGuarda .18s cubic-bezier(.34, 1.56, .64, 1); }
-@keyframes pzGuarda { 40% { transform: scale(.94); } to { transform: none; } }
-@media (max-width: 859px) { .D .pz-largo { display: none; } .D .pz-titulo { visibility: hidden; } .D .pz-guardar { white-space: nowrap; } .D .pz-pie { padding-top: 6px; } .D .pz-guardar { padding: 0 16px; font-size: 16px; min-height: 46px; } .D .pz-restablecer { font-size: 13px; } }
-
-.D .pz-aviso { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); z-index: 3; padding: 8px 14px; border-radius: 12px; border: 2.5px solid var(--tinta);
-  background: #ff3b5c; color: #fff; font: 400 15px/1 var(--f-titulo); box-shadow: 0 4px 0 var(--tinta); white-space: nowrap; }
-/* Cambio de página de la rejilla: entra 12 px desde el lado elegido con fundido, 170 ms (Codex E5.2). */
-.D .pz-rejilla.pasa-sig > * { animation: pzPasaSig .17s ease-out both; }
-.D .pz-rejilla.pasa-ant > * { animation: pzPasaAnt .17s ease-out both; }
-@keyframes pzPasaSig { from { opacity: 0; transform: translateX(12px); } to { opacity: 1; transform: none; } }
-@keyframes pzPasaAnt { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
-
-/* Entrada (Elías, 2026-11-26: «se ve mal como puerta»): una viñeta de acción del cómic tapa la pantalla y se cierra en un
-   círculo hacia el centro, como el iris de las caricaturas; al salir, el círculo se abre y cubre todo. */
-.D .pz-volteo { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
-.D .pz-volteo.sale { pointer-events: auto; }
-.D .pz-hoja { position: absolute; inset: 0; background: center / cover no-repeat #ffc21a; }
-.D .pz-hoja::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, transparent 35%, rgba(26, 31, 58, .55)); }
-.D .pz-volteo.entra .pz-hoja { animation: pzIris .55s cubic-bezier(.6, 0, .4, 1) .08s both; }
-.D .pz-volteo.sale .pz-hoja { animation: pzIris .45s cubic-bezier(.6, 0, .4, 1) reverse both; }
-@keyframes pzIris { from { clip-path: circle(75% at 50% 50%); } to { clip-path: circle(0% at 50% 50%); } }
-
-@media (prefers-reduced-motion: reduce) {
-  .D .pz-top, .D .pz-sec, .D .pz-pista, .D .pz-rejilla > *, .D .pz-guardar.guarda, .D .pz-espera, .D .pz-pieza.on, .D .pz-check, .D .pz-modo, .D .pz-sec.marca { animation: none; }
-  .D .pz .pz-volteo { display: none; }
-  .D .pz-modo-perilla, .D .pz-escena-fondo { transition: none; }
+@media (max-width: 699px) {
+  .D .pz-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .D .pz-top { justify-content: space-between; }
+  .D .pz-cab { display: none; } .D .pz-panel { gap: 7px; padding: 10px 10px 11px; }
+  .D .pz-filtros { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 14px; } .D .pz-filtros > * { overflow: visible; flex: none; } .D .pz-filtros::-webkit-scrollbar { display: none; }
+  .D .pz-pie .mn-b:not(.ya) { padding: 0 11px; } .D .pz-pie .mn-b:not(.ya) > b, .D .pz-restablecer { display: none; }
+  .D .pz-guardar.mn-b.ya { min-height: 56px; } .D .pz-guardar.mn-b.ya > b { font-size: 31px; } .D .pz-guardar.mn-b.ya > .mn-f { font-size: 38px; }
 }
-/* «Color original»: quita el tinte elegido (Elías, 2026-11-26). */
-.D .pz-color-original::before { background: conic-gradient(#f2cd37 0 25%, #c91a09 0 50%, #0055bf 0 75%, #237841 0); }
-.D .pz-color-original::after { content: "↺"; position: absolute; inset: 0; display: grid; place-items: center; font: 900 14px/1 var(--f-texto); color: #fff; text-shadow: 0 1px 2px #000; }
-
-/* Volver de las versiones de un personaje (Trajes). */
-.pz-pieza .pz-volver { font-size: 44px; font-weight: 800; line-height: 1; }
-
-/* Confirmar salir sin guardar. */
-.D .pz-confirma { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(12, 16, 30, .55); }
-.D .pz-confirma-caja { width: min(420px, 100%); padding: 22px 22px 18px; border-radius: 18px; border: 3px solid var(--tinta); background: #fffaf0;
-  box-shadow: 0 6px 0 var(--tinta); color: var(--tinta); text-align: center; }
-.D .pz-confirma-caja h3 { margin: 0 0 6px; font-family: var(--f-dsp, inherit); font-size: 24px; }
-.D .pz-confirma-caja p { margin: 0 0 16px; font-size: 16px; }
-.D .pz-confirma-botones { display: flex; flex-direction: column; gap: 10px; }
-.D .pz-confirma-botones button { width: 100%; justify-content: center; }
-/* Piel: muestra de color en la rejilla (ronda 5). */
-.D .pz-color-muestra { display: block; width: 62%; aspect-ratio: 1; margin: 8% auto 4%; border-radius: 50%; background: var(--c); border: 3px solid var(--tinta); }
-.D .pz-color-muestra.original { background: conic-gradient(#f2cd37 0 25%, #c91a09 0 50%, #0055bf 0 75%, #237841 0); }
-/* Trajes en carta (diseño del Álbum de personajes, Elías 2026-11-27): la carta llena la casilla en 5:7. */
-/* La carta mide 5:7 siempre: el ancho sale de la casilla (container query), sin depender del alto de la hoja de la tienda
-   (tienda.css pone .t-carta { height: 100% } y, si ya se cargó, estiraba unas cartas y otras no). */
-.D .pz-pieza.pz-carta { grid-template-rows: minmax(0, 1fr); padding: 2px; background: none; border-color: transparent; box-shadow: none; display: grid; place-items: center; container-type: size; }
-.D .pz-pieza.pz-carta .t-carta { position: relative; box-sizing: border-box; width: min(100cqw, 100cqh * 5 / 7); height: auto; max-height: none; aspect-ratio: 5 / 7; overflow: hidden; }
-.D .pz-pieza.pz-carta.on .t-carta { outline: 3px solid var(--acento, #ffd23f); outline-offset: 1px; }
-.D .pz-pieza.pz-carta .pz-mov-sub { position: absolute; left: 50%; bottom: 30%; font-size: 10px; transform: translateX(-50%); z-index: 2; padding: 1px 6px; border-radius: 99px; background: #000b; color: #fff; white-space: nowrap; }
-.D .pz-pieza.pz-carta .t-carta { display: grid; text-align: start; }
-.D .pz-pieza.pz-carta .t-personaje-nombre { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; align-self: center; }
-/* Sagas y grupos con su logo, como los botones del Álbum: fondo oscuro para que se lean los logos claros. */
-.D .pz-chip.pz-chip-logo { display: inline-grid; place-items: center; min-height: 34px; padding: 3px 10px; border-radius: 9px; border-color: #3b3156; background: #1d1830; }
-.D .pz-chip.pz-chip-logo img { display: block; width: auto; height: 22px; max-width: 86px; object-fit: contain; pointer-events: none; }
-.D .pz-chip.pz-chip-logo.on { background: #35294b; border-color: #ffd23f; box-shadow: 0 0 0 2px #ffd23f66; }
-.D .pz-chip.pz-chip-logo:not(.on) img { opacity: .82; }
-
-/* Círculo de animaciones del vestidor: más chico, en la esquina de arriba a la derecha (Elías, 2026-11-27: «que no se
-   amontonen»). Si cambia, cambiar también el radio en Constructor.tsx (medir). */
-.D .pz-escena .rg.rg-fija { --tam: clamp(92px, 13vw, 140px); }
+/* Acostado: los botones de abajo suben a la cabecera y las secciones van en dos columnas. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .D .pz { grid-template: "top top pie" auto "nav escena panel" minmax(0, 1fr) / 132px minmax(0, 1fr) 43vw; gap: 8px 10px; }
+  .D .pz-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .D .pz-nav { display: block; } .D .pz-nav .mn-lr { display: none; }
+  .D .pz-secs { height: 100%; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(44px, 1fr); gap: 5px; }
+  .D .pz-sec { max-height: none; flex-direction: column; justify-content: center; gap: 1px; padding: 2px; } .D .pz-sec.on { translate: none; } .D .pz-sec-txt { font-size: 14px; font-style: normal; } .D .pz-sec .az-ico, .D .pz-sec .pz-ico-vacio { width: 28px; height: 28px; min-height: 0; flex: 0 1 28px; }
+  .D .pz-pie { gap: 6px; justify-content: flex-end; } .D .pz-pie .mn-b:not(.ya) { min-height: 46px; padding: 0 9px; } .D .pz-pie .mn-b > .mn-f { font-size: 30px !important; } .D .pz-pie .mn-b:not(.ya) > b, .D .pz-restablecer { display: none; }
+  .D .pz-guardar.mn-b.ya { min-height: 46px; padding: 0 18px 0 11px; gap: 9px; } .D .pz-guardar.mn-b.ya > b { font-size: 25px; }
+  .D .pz-cab { display: none; } .D .pz-panel { display: grid; grid-template: "uno pag" auto "rej rej" minmax(0, 1fr) / minmax(0, 1fr) auto; gap: 7px 8px; padding: 8px; }
+  .D .pz-panel.con-subs { grid-template: "uno pag" auto "fil fil" auto "rej rej" minmax(0, 1fr) / minmax(0, 1fr) auto; } .D .pz-panel > .sm-subs { grid-area: uno; margin: 0; padding: 0 4px; } .D .pz-panel.con-subs > .pz-filtros { grid-area: fil; }
+  .D .pz-filtros { grid-area: uno; flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 14px; } .D .pz-filtros > * { overflow: visible; flex: none; }
+  .D .pz-rejilla { grid-area: rej; } .D .pz-paginas { grid-area: pag; gap: 4px; } .D .pz-paginas > span { display: none; } .D .pz-paginas button { width: 44px; }
+  .D .pz-controles button { width: 44px; height: 44px; }
+}
+.alv-quieto .D .pz * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .D .pz *, .D .pz *::before { animation: none; transition: none; } }

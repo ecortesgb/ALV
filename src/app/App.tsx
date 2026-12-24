@@ -105,6 +105,6 @@ export function App() {
     </div>
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
-  const pared = fase === "dentro" && !inicio && !sinFigura && (foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={ruta} /> : null;
+  const pared = fase === "dentro" && !inicio && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
   return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && <TemaMusical />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
 }

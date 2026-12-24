@@ -1,21 +1,18 @@
-// Rediseño 2026-11-26 (pedido de Elías): la entrada es el mueble «Mi colección» con los 3 personajes parados en sus nichos;
-// tocar un nicho vacío ofrece crear o elegir ahí; uno ocupado lo pone en juego y, si ya lo está, lo abre para editarlo.
-// Fase 5 · «Mi personaje» en la app (Codex D5, encargo 2026-11-26-fase5-r1): con la bandera encendida reemplaza a
-// Personalizar (HUB, Perfil, lobby). Elegir personaje (galería) · Crear mi personaje (constructor) · Mi colección (los 3
-// espacios = las 3 cápsulas de siempre, con la figura nueva dentro por el puente). Este archivo NO toca las cápsulas: la app
-// le pasa los espacios y las funciones para guardar y activar (src/pantallas/Personalizar.tsx), así la zona no depende del
-// sistema viejo (candado separacion.test.ts).
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { FondoALV } from "../pantallas/Fondos";
-import { Boton, RaizDS } from "../ds";
+// «Mi personaje» en la app: tus 3 espacios (las 3 cápsulas) parados en pedestales de ladrillo sobre la pared del menú (tanda 5
+// del estilo de videojuego, 23 dic 2026; antes el mueble «Mi colección»). Tocar un espacio abre el editor: vacío, en Trajes para
+// elegir o armar; con figura, esa figura (y queda en juego). Este archivo NO toca las cápsulas: la app le pasa los espacios y las
+// funciones para guardar y activar (src/pantallas/Personalizar.tsx).
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { RaizDS } from "../ds";
 import { Constructor } from "./Constructor";
 import { figuraInicial } from "./constructorDatos";
 import { destinoGuardado } from "./espacios";
 import { tarjetas } from "./galeriaDatos";
 import { resolverFigura, type CatalogoV3 } from "./integracion";
-import { BotonAtras } from "../pantallas/azotea/Mando";
+import { BotonAtras, BotonMando } from "../pantallas/azotea/Mando";
 import { useMiniaturas } from "./useMiniaturas";
 import type { FiguraV3 } from "./tipos";
+import "../pantallas/seccion.css";
 import "./mi-personaje.css";
 
 /** Un espacio de la colección: la figura nueva si la tiene; `antes` = hay una figura del sistema anterior (sin v3). */
@@ -48,8 +45,6 @@ const BASE = import.meta.env.BASE_URL;
 // publicado esa ruta no existía (lo halló el ensayo del corte, 2026-11-26).
 const ESCENA = `${BASE}personajes/escena.html?fondo=no`;
 const ESTUDIO = `${BASE}personajes/estudio.html`;
-/** Centro de cada nicho en el arte del mueble (arte/mi-coleccion/mueble.webp), en % del ancho. */
-const NICHOS = ["18.3%", "50.1%", "82%"];
 type Vista = { cual: "inicio" } | { cual: "crear"; figura: FiguraV3; trajes?: boolean };
 const TEXTO: Record<ResultadoGuardar, (n: string) => string> = {
   sincronizado: n => `${n}: guardado`,
@@ -64,12 +59,6 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
   const [guardando, setGuardando] = useState(false);
   const [elegido, setElegido] = useState<number | null>(null);
   useEffect(() => { const f = () => setAncho(innerWidth >= 860); addEventListener("resize", f); return () => removeEventListener("resize", f); }, []);
-  // Celular: la vitrina es más ancha que la pantalla y se desliza; abre en el espacio en juego.
-  const pasa = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = pasa.current, n = el?.querySelectorAll<HTMLElement>(".mp-nicho")[activa ?? 0];
-    if (el && n) el.scrollLeft = n.offsetLeft - el.clientWidth / 2;
-  }, [vista.cual, ancho]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 3200); return () => clearTimeout(t); }, [aviso]);
   const fotos = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo, { conBorradores: true }) : []).map(t => [t.id, t])), [catalogo]);
   // El vacío elegido tiene prioridad; después se conserva la regla del espacio en juego.
@@ -124,53 +113,53 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
   const fotoNicho = (i: number, respaldo: string | null) => { const c = claves[i]; return (c && mini.fotoDe(c)) || respaldo; };
 
   return (
-    <RaizDS ancho={ancho} className="mp az" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
-      {vista.cual !== "crear" && <FondoALV />}
+    <RaizDS ancho={ancho} className="mp az sm" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       {vista.cual === "inicio" && (
-        <div className="mp-inicio mp-cuarto">
-          <header className="mp-top">
+        <div className="mp-inicio" data-mando>
+          <header className="sm-top">
             <BotonAtras onClick={onSalir} />
+            <span className="sm-tit-top" aria-hidden="true">Tus figuras</span>
             {barra}
           </header>
-          <h1 className="pf-tit mp-tit"><span>Mi personaje</span></h1>
-          {!catalogo && estadoCatalogo === "cargando" && <p className="mp-cargando" role="status">Cargando personajes…</p>}
-          {!catalogo && estadoCatalogo === "sin-acceso" && (
-            <div className="mp-sin" role="alert">
-              <p>No se pudieron cargar los personajes. Revisa tu sesión y tu conexión.</p>
-              {onReintentar && <Boton color="amarillo" texto="Reintentar" icono="wheel" onClick={onReintentar} />}
-            </div>
-          )}
-          <div className="mp-pasa" ref={pasa}><section className="mp-mueble" aria-label="Mi colección" style={{ "--mueble": `url(${new URL(BASE + "arte/mi-coleccion/mueble.webp", document.baseURI).href})` } as CSSProperties}>
+          <div className="sm-cab"><h1 className="sm-titulo">Tus figuras</h1></div>
+          <section className="mp-fila" aria-label="Tus figuras">
             {espacios.map((e, i) => {
               const o = e.figura?.origen, t = o?.tipo === "catalogo" ? fotos.get(o.personaje) : null, en = activa === i;
-              const vacio = !e.figura && !e.antes, aqui = elegido === i;
+              const vacio = !e.figura && !e.antes;
               const titulo = e.figura ? e.nombre || t?.nombre || "Mi personaje" : e.antes ? "Figura de antes" : "Vacío";
               const foto = fotoNicho(i, t?.foto ?? null);
               return (
-                <div key={i} className={"mp-nicho" + (en ? " on" : "") + (aqui ? " elegido" : "") + (vacio ? " vacio" : "")} style={{ "--x": NICHOS[i] } as CSSProperties}>
-                  <button type="button" className="mp-nicho-toca" aria-pressed={en || aqui}
-                    onClick={() => abrir(i)} disabled={!catalogo}
+                <div key={i} className={"mp-lugar" + (en ? " on" : "") + (vacio ? " vacio" : "")} style={{ "--i": i } as CSSProperties}>
+                  <button type="button" className="mp-figura" onClick={() => abrir(i)} disabled={!catalogo}
                     aria-label={vacio ? `Espacio ${i + 1}: vacío. Tócalo para crear tu personaje aquí` : `Espacio ${i + 1}: ${titulo}${en ? ", en juego" : ""}. Tócalo para editarlo`}>
                     {foto ? <img decoding="async" className={tarjetaLdraw(e.figura) ? "mp-foto-tarjeta" : undefined} src={foto} alt="" draggable={false}
-                      style={escalaNicho(i) > 1 ? { height: `${104 * escalaNicho(i)}%`, maxWidth: "none", zIndex: 2 } : undefined} /> : !vacio ? <span className="dsp mp-mas" aria-hidden="true">?</span> : null}
+                      style={{ "--s": escalaNicho(i) } as CSSProperties} />
+                      : vacio ? <svg className="mp-mas" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg> : <span className="mp-espera" aria-hidden="true" />}
                   </button>
-                  {!vacio && <span className="mp-placa">{titulo}</span>}
-                  {en && <span className="mp-en-juego">En juego</span>}
-                  {!vacio && e.figura && (
-                    <button type="button" className={"mp-estrella" + (en ? " on" : "")} aria-pressed={en} disabled={en}
-                      aria-label={en ? `${titulo} es tu personaje principal` : `Hacer a ${titulo} tu personaje principal`} title={en ? "Principal" : "Hacer principal"}
-                      onClick={() => onActivar(i)}>{en ? "★" : "☆"}</button>
-                  )}
+                  <div className="mp-pedestal">
+                    <b>{titulo}</b>
+                    {vacio ? <button type="button" className="sm-b" disabled={!catalogo} onClick={() => abrir(i)} aria-label={`Crear en el espacio ${i + 1}`}>Crear</button>
+                      : en ? <span className="mp-en">En juego</span>
+                      : e.figura && <button type="button" className="sm-b" aria-label={`Jugar con ${titulo}`} onClick={() => onActivar(i)}>Usar</button>}
+                  </div>
                 </div>
               );
             })}
-          </section></div>
-          <p className="mp-nota">Toca un espacio para crear o editar tu personaje. La estrella marca el que queda en juego.</p>
+          </section>
+          <footer className="mp-pie">
+            {catalogo ? <>
+              {nuevoEn != null && activaV3 && <BotonMando b="c" onClick={() => elegir(nuevoEn)}>Nueva</BotonMando>}
+              <BotonMando b="x" grande onClick={() => (activaV3 && activa != null ? abrir(activa) : elegir())}>{activaV3 ? "Editar" : "Crear figura"}</BotonMando>
+            </> : estadoCatalogo === "sin-acceso" ? <>
+              <p className="sm-aviso" role="alert">No se pudieron cargar los personajes. Revisa tu sesión y tu conexión.</p>
+              {onReintentar && <BotonMando b="x" onClick={onReintentar}>Reintentar</BotonMando>}
+            </> : <p className="sm-aviso" role="status">Cargando personajes…</p>}
+          </footer>
           {mini.marco}
         </div>
       )}
       {catalogo && vista.cual === "crear" && (
-        <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={vista.figura} escenaUrl={ESCENA} seccion={vista.trajes ? "trajes" : undefined} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar}
+        <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={vista.figura} escenaUrl={ESCENA} seccion={vista.trajes ? "trajes" : undefined} pared puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar}
           onGuardar={f => void guardar(f, nombreDe(f))} onSalir={() => setVista({ cual: "inicio" })} />
       )}
       {aviso && <div role="status" className="mp-aviso">{aviso}</div>}
@@ -185,11 +174,11 @@ export function TallerTrajes({ catalogo, inicial, puedeUsar, piezaComprada, alCo
 }) {
   const ancho = typeof innerWidth === "number" && innerWidth >= 860;
   return (
-    <RaizDS ancho={ancho} className="az" style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 80 }}>
+    <RaizDS ancho={ancho} className="az sm" style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 80 }}>
       {/* Es una ventana sobre el lobby: así Esc y el ○ del control la cierran a ella y no al lobby de atrás. */}
       <div role="dialog" aria-modal="true" aria-label="Elegir personaje" style={{ position: "absolute", inset: 0 }}>
         <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={inicial} escenaUrl={ESCENA} seccion="trajes"
-          paginaAnterior={null} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
+          puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
       </div>
     </RaizDS>
   );

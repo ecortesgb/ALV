@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { calidadAzotea, movimientoReducido } from "../app/preferencias";
 import type { ForoLobby } from "./lobby";
 import type { Escena, MotorForo, PuntoPodio } from "./motor";
-import type { VistaForo } from "./vista";
+import { ENCUADRE, type VistaForo } from "./vista";
 import "./foro.css";
 
 const TRES = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
@@ -19,7 +19,7 @@ function cargarTres(): Promise<unknown> {
 }
 
 /** Dónde poner la figura mientras no hay foro 3D (o si no puede cargar). */
-const estimado = (): PuntoPodio => { const v = innerHeight > innerWidth; return { x: innerWidth * (v ? .5 : .6), y: innerHeight * (v ? .6 : .78), alto: innerHeight * (v ? .28 : .42) }; };
+const estimado = (vista: VistaForo = "inicio"): PuntoPodio => { const v = innerHeight > innerWidth; return { x: innerWidth * (.5 - ENCUADRE[vista][v ? "alto" : "ancho"].x), y: innerHeight * (v ? .6 : .78), alto: innerHeight * (v ? .28 : .42) }; };
 
 export interface MandoForo {
   ir(s: Escena, x?: number, y?: number): void;
@@ -58,7 +58,7 @@ export const Foro = forwardRef<MandoForo, { pausa?: boolean; /** Fondo de la par
     vista: v => { pedido.current.vista = v; motor.current?.vista(v); },
     ola: () => motor.current?.ola(),
     fiesta: () => motor.current?.fiesta(),
-    alPodio(f) { oyentes.current.add(f); if (motor.current) motor.current.alPodio(f)(); else f(estimado()); return () => { oyentes.current.delete(f); }; },
+    alPodio(f) { oyentes.current.add(f); if (motor.current) motor.current.alPodio(f)(); else f(estimado(pedido.current.vista)); return () => { oyentes.current.delete(f); }; },
   }), []);
   return <div className={"fr-foro" + (listo ? " listo" : "")} data-esc={lobby ? "lobby" : partida} aria-hidden="true"><canvas ref={lienzo} /></div>;
 });

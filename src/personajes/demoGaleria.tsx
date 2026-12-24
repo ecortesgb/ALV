@@ -42,7 +42,7 @@ function Demo() {
   (window as unknown as { __galeria: unknown }).__galeria = { ind, coleccion, piezas, vista };
 
   return (
-    <RaizDS ancho={ancho} className={vista.cual === "crear" ? "az" : ""} style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
+    <RaizDS ancho={ancho} className={vista.cual === "crear" ? "az sm" : ""} style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       {vista.cual !== "crear" && <div className="d-bg" style={{ background: `#0d1430 center / cover url("${import.meta.env.BASE_URL}arte/azotea-pedestal-noche-1920.webp")` }} />}
       {error && <p style={{ position: "absolute", inset: "auto 16px 16px", color: "#fff" }}>No responde el servidor de personajes ({FUENTE}): {error}</p>}
       {ind && q.get("revisar") === "1" && <Revision catalogo={ind.catalogo} escenaUrl={ESCENA + "&frente=25"} />}
