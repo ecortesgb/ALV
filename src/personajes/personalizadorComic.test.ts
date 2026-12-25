@@ -75,6 +75,13 @@ describe("movimientos", () => {
     expect(orig.some(id => id.includes("hulk"))).toBe(false);
     expect(orig.filter(id => id.endsWith(":saludo"))).toHaveLength(1); // WAVE lo comparten: sale una vez
   });
+  it("los personajes retirados no ofrecen sus gestos", () => {
+    const thor = cat.get("thor")!, con = new Map(cat);
+    con.delete("thor"); con.set("viper", { ...thor, ficha: { ...thor.ficha, id: "viper", nombre: "Viper" } });
+    const ids = opcionesMovimiento(con, base, "especial").map(o => o.id);
+    expect(ids).toContain("p:peter-parker:especial");
+    expect(ids.some(id => id.includes("viper"))).toBe(false);
+  });
   it("se guardan en extensiones y llegan al plano como clipsExt", () => {
     let f = elegirMovimiento(figuraInicial(cat)!, "especial", "p:thor:especial");
     f = elegirMovimiento(f, "saludo", "g:CHEER");

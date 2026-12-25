@@ -136,6 +136,10 @@
   .D .pz-filtros { grid-area: uno; flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 14px; } .D .pz-filtros > * { overflow: visible; flex: none; }
   .D .pz-rejilla { grid-area: rej; } .D .pz-paginas { grid-area: pag; gap: 4px; } .D .pz-paginas > span { display: none; } .D .pz-paginas button { width: 44px; }
   .D .pz-controles button { width: 44px; height: 44px; }
+  /* Acostado no cabe junto a la figura: le tapaba la cara. Los gestos se prueban al elegirlos en su sección. */
+  .D .pz-escena .rg.rg-fija { display: none; }
 }
+/* Celular: en la carta chica solo cabe la saga; el número se cortaba. */
+@media (max-width: 699px) { .D .pz-carta .t-personaje-numero { display: none; } }
 .alv-quieto .D .pz * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D .pz *, .D .pz *::before { animation: none; transition: none; } }

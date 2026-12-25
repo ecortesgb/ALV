@@ -3,6 +3,8 @@
 // entregó producción (piezas/minifig/base.glb). La elección vive en `extensiones.alv.animaciones.propias` y el plano la
 // lleva al motor en `clipsExt`. Funciones puras.
 import type { GenericasIndice } from "./genericas";
+import { PERSONAJES_OCULTOS } from "./cabezas";
+import { nombreVisible } from "./galeriaDatos";
 import { resolverClips, type Catalogo } from "./plano";
 import type { Carga, FiguraV3, Id, Logica, Plano } from "./tipos";
 
@@ -39,14 +41,14 @@ const ID_GENERICO = /^g:([A-Za-z0-9_]{1,40})$/;
  *  los de los otros gestos), con la foto del primer personaje que lo usa. Genéricas: los clips de la base. */
 export function opcionesMovimiento(catalogo: Catalogo, base: BaseGenerica | null, gesto: Gesto, familia: Id = "minifig"): OpcionMov[] {
   const fuera: OpcionMov[] = [], vistos = new Set<string>();
-  const fichas = [...catalogo.values()].filter(e => e.ficha.familia === familia).sort((a, b) => a.ficha.nombre.localeCompare(b.ficha.nombre, "es"));
+  const fichas = [...catalogo.values()].filter(e => e.ficha.familia === familia && !PERSONAJES_OCULTOS.has(e.ficha.id)).sort((a, b) => a.ficha.nombre.localeCompare(b.ficha.nombre, "es"));
   for (const g of [gesto, ...GESTOS.filter(x => x !== gesto)]) {
     for (const { ficha: f, base: carpeta } of fichas) {
       const clip = resolverClips(f)[g];
       if (!clip || vistos.has(clip)) continue;
       vistos.add(clip);
       const foto = /\.(webp|png|jpg)$/i.test(f.fotos.busto) && !/no-hay/.test(f.fotos.busto) ? new URL(f.fotos.busto, carpeta).href : null;
-      fuera.push({ id: `p:${f.id}:${g}`, nombre: f.nombre, sub: g === gesto ? NOMBRE_GESTO[g] : `${NOMBRE_GESTO[g]} (otro gesto)`, origen: "original", grupo: f.grupo, foto });
+      fuera.push({ id: `p:${f.id}:${g}`, nombre: nombreVisible(f.id, f.nombre), sub: g === gesto ? NOMBRE_GESTO[g] : `${NOMBRE_GESTO[g]} (otro gesto)`, origen: "original", grupo: f.grupo, foto });
     }
   }
   if (base && base.familia === familia) for (const c of base.clips) fuera.push({ id: "g:" + c, nombre: NOMBRE_GEN[c]!, sub: "Genérico", origen: "generica", grupo: "todas", foto: null });

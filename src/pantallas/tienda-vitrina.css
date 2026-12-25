@@ -72,7 +72,8 @@
 .D.t-ap-raiz .t-ap-progreso { font: 800 19px/1.2 var(--mn-letra); color: #fff; padding: 7px 14px; background: var(--mn-tinta); }
 .D .t-ap-mandos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; } .D .t-ap-botones { justify-content: flex-end; }
 .D.t-ap-raiz .t-ap-lado { padding: 18px; border-radius: 9px; background: #171931; box-shadow: 0 6px 0 #05060d; } .D.t-ap-raiz .t-ap-lado h2 { font: italic 800 clamp(34px, 6.6vh, 54px)/.95 var(--mn-letra); text-transform: uppercase; color: #fff; text-shadow: none; }
-.D.t-ap-raiz .t-ap-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .D.t-ap-raiz .t-ap-item { flex: 0 1 clamp(104px, 30vh, 210px); animation: smSube .4s var(--mn-sal) backwards; }
+.D.t-ap-raiz .t-ap-lista { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; } .D.t-ap-raiz .t-ap-item { flex: 0 1 clamp(104px, min(30vh, 33vw), 210px); animation: smSube .4s var(--mn-sal) backwards; }
+/* Tres cartas en una sola fila (sobre mixto): el resumen cabe sin bajar. */ .D.t-ap-raiz .t-ap-resumen.sin-figura { max-width: 760px; }
 .D.t-ap-raiz .t-ap-resumen:not(.sin-figura) .t-ap-item { flex-basis: clamp(96px, 20vh, 140px); }
 .D.t-ap-raiz .t-ap-item.t-on { border-color: var(--mn-amar); box-shadow: none; } .D.t-ap-raiz .t-puesta { border-radius: 4px; background: #12813b; font: 800 15px/1.2 var(--mn-letra); }
 .D.t-ap-raiz .t-nuevo { border: 0; border-radius: 4px; padding: 4px 9px; font: italic 800 17px/1 var(--mn-letra); background: #c41c27; }
