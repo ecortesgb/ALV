@@ -18,3 +18,5 @@
 /* En el mando acostado manda la forma del mando, no la de la ventana. */
 .D .mc.hor .gd-velo { padding: 8px 14px 12px; } .D .mc.hor .gd-caja { flex-direction: row; align-items: flex-end; width: min(100%, 700px); } .D .mc.hor .gd-figura { align-self: flex-end; width: 150px; height: 230px; margin: 0; } .D .mc.hor .gd-globo { padding: 10px 14px 14px; }
 .D .mc .gd-botones .mn-b.ya { min-height: 56px; } .D .mc .gd-botones .mn-b.ya b { font-size: 26px; } .D .mc .gd-botones .mn-b.ya .mn-f { width: 40px; height: 40px; }
+/* En la tienda la visita asoma a la izquierda: a la derecha tapaba «Comprar» y el precio. */
+@media (min-width: 700px) { .D .gd-visita.v-tienda { right: auto; left: 14px; bottom: 10px; } .D .gd-visita.v-tienda .gd-cara { order: 0; } }

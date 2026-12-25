@@ -62,7 +62,7 @@
 /* Regalos apilados sin crecer sobre los controles, incluso los ocho en una persona. */
 .rob-jugador .rob-pila { flex-wrap: nowrap; padding-top: 4px; padding-left: 7px; }
 .rob-jugador .rob-regalo { margin-left: -7px; }
-@media (max-height: 580px) and (min-width: 601px) {
+@media (max-height: 580px) and (min-width: 601px) and (max-width: 899px) {
   .rob-juego { padding-right: 132px; display: grid; grid-template-columns: minmax(0,1fr) minmax(270px,1.1fr); gap: 4px 10px; align-items: center; }
   .rob-cabecera h2 { font-size: 20px; }
   .rob-turno { font-size: 18px; padding: 4px 12px; }
@@ -85,3 +85,36 @@
   .rob-elegir > span:last-child { width: 100%; white-space: nowrap; }
   .rob-resultados button { min-height: 44px; }
 }
+
+/* Pantalla grande: la mesa ocupa toda la escena, los letreros van sobre las cabezas y el dado cae encima de todos. */
+@media (min-width: 900px) {
+  .D .a-tv-main:has(.rob-escenario) { place-items: stretch; padding: 0; }
+  .rob-escenario { height: 100%; padding: 0; gap: 4px; justify-content: flex-start; }
+  .rob-escenario .rob-cabecera h2 { display: none; }
+  .rob-escenario .rob-cabecera { position: absolute; left: 20px; top: 10px; z-index: 6; padding: 6px 12px; border-radius: 6px; background: #0d1326d9; }
+  .rob-escenario .rob-cabecera > span { font-size: clamp(13px, 2.2vh, 18px); font-weight: 800; }
+  .rob-escenario .rob-turno { z-index: 6; margin-top: 4px; }
+  .rob-escenario .rob-mesa { position: absolute; inset: 9vh 0 2vh; width: 100%; height: auto; }
+  .rob-escenario .rob-resultado { order: 1; z-index: 6; padding: 3px 14px; border-radius: 6px; background: #0d1326d9; }
+  .rob-escenario .rob-final { order: 1; z-index: 6; }
+  .rob-escenario .rob-acciones { position: absolute; z-index: 7; bottom: 14px; left: 50%; width: auto; max-width: calc(100vw - 340px); transform: translateX(-50%); }
+  .rob-escenario .rob-resultados { position: absolute; z-index: 7; bottom: 14px; }
+  .rob-escenario .rob-deshacer { position: absolute; z-index: 7; bottom: 14px; left: 20px; }
+  .rob-escenario .rob-elecciones { display: flex; justify-content: center; }
+  .rob-escenario .rob-elegir { flex: 0 1 132px; flex-direction: column; gap: 3px; white-space: nowrap; }
+  .rob-escenario .rob-elegir small { display: none; }
+  .rob-escenario .rob-centro { background: none; padding: 0; width: 24%; }
+  .rob-escenario .rob-centro > span { display: none; }
+  .rob-escenario .rob-centro .rob-pila { gap: 6px; }
+  .rob-escenario .rob-centro .rob-caja { zoom: 1.5; }
+  .rob-escenario .rob-jugador { width: auto; min-width: 74px; padding: 3px 9px; background: #0d1326e0; }
+  .rob-escenario .rob-jugador.con-cabeza { left: var(--rob-cx) !important; top: max(var(--rob-cy), 7%) !important; transform: translate(-50%, -100%); }
+  .rob-escenario .rob-jugador b { font-size: clamp(13px, 2.2vh, 17px); }
+  .rob-escenario .rob-jugador > span { display: none; }
+  .rob-escenario .rob-jugador .rob-pila:empty { display: none; }
+  .rob-escenario .rob-dado-aire { --rob-d: 26vh; top: 40%; left: 50%; transform: translate(-50%, -50%) scale(.5); transition: transform .35s cubic-bezier(.2, .8, .3, 1.2), top .35s, left .35s; }
+  .rob-escenario .rob-dado-aire.girando { transform: translate(-50%, -50%); }
+  .rob-escenario .rob-dado-aire:not(.girando) { left: 13%; top: 46%; transform: translate(-50%, -50%) scale(.72); }
+}
+.rob-juego:has(.rob-final) .rob-resultado, .rob-juego:has(.rob-final) .rob-dado-aire { display: none; }
+@media (min-width: 900px) and (max-height: 620px) { .rob-escenario .rob-mesa { inset: 17vh 0 0; } }

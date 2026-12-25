@@ -86,6 +86,8 @@ function PartidaRegalos({ v, t, miembros, controlar, escenario }: { v: Publico; 
     const a = ids.indexOf(id) * Math.PI * 2 / ids.length;
     return [50 + Math.sin(a) * 38, Math.min(74, 53 + Math.cos(a) * 24)];
   };
+  /** Letrero de cada quien: sobre su cabeza en la pantalla grande. */
+  const cabeza = (id: string): CSSProperties => { const p = cabezas[id]; return p && escenario ? { ...ubicacion(id), "--rob-cx": `${p[0] * 100}%`, "--rob-cy": `${p[1] * 100}%` } as CSSProperties : ubicacion(id); };
   const ubicacion = (id: string | null): CSSProperties => { const p = posicion(id); return { left: `${p[0]}%`, top: `${p[1]}%` }; };
   const propios = (id: string | null) => t.regalos.filter(r => r.de === id);
   const mayor = Math.max(0, ...ids.map(id => propios(id).length));
@@ -102,7 +104,7 @@ function PartidaRegalos({ v, t, miembros, controlar, escenario }: { v: Publico; 
     <div className="rob-mesa">
       <Escena3D modo="nave" figuras={ids.map((id, i) => ({ ...enEscena(id, miembros.find(m => m.id === id)?.figura), columna: i, foco: id === t.activo }))} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")} boton="quieto" alCabezas={setCabezas} className="rob-escena" />
       <div className="rob-centro" style={ubicacion(null)}><span>Centro · {propios(null).length}</span><div className="rob-pila">{propios(null).map(regalo)}</div></div>
-      <ul className="rob-jugadores" aria-label="Regalos por jugador">{ids.map(id => <li key={id} className={"rob-jugador" + (id === t.activo ? " activo" : "")} style={ubicacion(id)}><b>{nombreDe(v, id)}</b><span>{propios(id).length} {propios(id).length === 1 ? "regalo" : "regalos"}</span><div className="rob-pila">{propios(id).map(regalo)}</div></li>)}</ul>
+      <ul className="rob-jugadores" aria-label="Regalos por jugador">{ids.map(id => <li key={id} className={"rob-jugador" + (id === t.activo ? " activo" : "") + (cabezas[id] ? " con-cabeza" : "")} style={cabeza(id)}><b>{nombreDe(v, id)}</b><span>{propios(id).length} {propios(id).length === 1 ? "regalo" : "regalos"}</span><div className="rob-pila">{propios(id).map(regalo)}</div></li>)}</ul>
       <Dado valor={u?.valor ?? 1} girando={girando} n={n} espera={t.etapa === "tirar" && !girando} />
       {regaloVuelo && <div className="rob-vuelo" style={{ left: `${destino[0]}%`, top: `${destino[1]}%`, "--rob-dx": `${origen[0] - destino[0]}cqw`, "--rob-dy": `${origen[1] - destino[1]}cqh` } as CSSProperties}><CajaRegalo color={regaloVuelo.color} /></div>}
     </div>

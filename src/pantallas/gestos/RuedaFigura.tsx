@@ -51,6 +51,9 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
   useImperativeHandle(mando, () => ({
     abrir(x, y) {
       if (performance.now() - cerro.current < 350) return;
+      // Con el control o el teclado el clic llega sin coordenadas (0, 0): se usa el centro de tu figura.
+      const r = !x && !y ? document.querySelector('[aria-label="Gestos de tu figura"]')?.getBoundingClientRect() : null;
+      if (r) { x = r.left + r.width / 2; y = r.top + r.height / 2; }
       const radio = Math.min(216, Math.max(184, innerWidth * 0.19)) / 2, borde = radio + 16;
       // Computadora: a un lado de la figura, hacia donde hay más espacio, sin taparla. Celular: no cabe al lado; se pega
       // al borde derecho (o izquierdo si tocaste a la derecha) a la altura del toque y tapa solo media figura.

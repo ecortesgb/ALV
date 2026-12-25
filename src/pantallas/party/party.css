@@ -5,8 +5,9 @@
 .D .pt .vt-cat-carta .pt-img, .D .pt .vt-cristal .pt-img { aspect-ratio: 800 / 598; object-fit: contain; object-position: center; }
 /* Las tres portadas completas caben dentro del abanico, incluso al enfocarlo. */
 .D .pt .vt-cat-fan { display: flex; align-items: center; justify-content: center; gap: 3%; padding-inline: 5%; }
-.D .pt .vt-cat-carta { position: relative; flex: none; width: min(27cqw, 92cqh); height: auto; aspect-ratio: 800 / 598; border-width: 2px; transform: rotate(calc(var(--k) * 7deg)); filter: none; }
-.D .pt .vt-cat:hover .vt-cat-carta, .D .pt .vt-cat:focus-visible .vt-cat-carta { transform: rotate(calc(var(--k) * 7deg)); }
+.D .pt .vt-cat-carta { position: absolute; left: 50%; top: 50%; margin: 0; width: min(54cqw, 112cqh); height: auto; aspect-ratio: 800 / 598; border-width: 2px; translate: -50% -50%; transform: translateX(calc(var(--k) * 44%)) rotate(calc(var(--k) * 6deg)) scale(calc(1 - max(var(--k), -1 * var(--k)) * .16)); filter: none; }
+.D .pt .vt-cat-carta:only-child { width: min(74cqw, 118cqh); }
+.D .pt .vt-cat:hover .vt-cat-carta, .D .pt .vt-cat:focus-visible .vt-cat-carta { transform: translateX(calc(var(--k) * 48%)) rotate(calc(var(--k) * 8deg)) scale(calc(1 - max(var(--k), -1 * var(--k)) * .16)); }
 .D .pt .vt-cristal { aspect-ratio: 800 / 598; }
 .D .pt .vt-caja { filter: brightness(calc(1 - var(--ad) * .12)); }
 

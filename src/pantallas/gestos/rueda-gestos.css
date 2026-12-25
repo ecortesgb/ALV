@@ -11,7 +11,7 @@
 .D .rg-gajo:hover, .D .rg-gajo:focus-visible { transform: translate(var(--dx), var(--dy)) scale(1.04); }
 .D .rg-gajo:hover .rg-forma, .D .rg-gajo:focus-visible .rg-forma { fill: var(--mn-amar); }
 .D .rg-gajo:focus-visible .rg-forma { stroke: #fff; stroke-width: 3; }
-.D .rg-gajo:focus-visible { outline: none; }
+.D .rg-gajo:focus, .D .rg-gajo:focus-visible { outline: none !important; }
 .D .rg-gajo:active { transform: translate(var(--dx), var(--dy)) scale(.97); }
 .D .rg-gajo.on { animation: rgElegido .1s ease-out both; }
 .D .rg-gajo.on .rg-forma { fill: var(--mn-amar); }

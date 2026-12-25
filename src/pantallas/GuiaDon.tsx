@@ -29,7 +29,7 @@ export function GuiaDon({ tema, dentro }: { tema: TemaGuia; /** Dentro de una ca
   if (tono === "apagado") return null;
   // Encima de todo: fuera del mando va en la raíz del documento, para que ninguna barra de la pantalla la tape.
   const encima = (n: ReactNode) => (dentro ? <>{n}</> : createPortal(<div className="alv D az gd-raiz">{n}</div>, document.body));
-  if (!nueva) return visita ? encima(<div className="gd-visita" role="status"><DonFigura className="gd-cara" cual="saludar" n={1} /><p><b>Don ALVur</b>{visita}</p></div>) : null;
+  if (!nueva) return visita ? encima(<div className={"gd-visita v-" + tema} role="status"><DonFigura className="gd-cara" cual="saludar" n={1} /><p><b>Don ALVur</b>{visita}</p></div>) : null;
   const cerrar = () => { saludadas.add(tema); poner([...lista(), tema]); }, ultimo = paso >= g.pasos.length - 1;
   return encima(
     <div className={"gd-velo" + (dentro ? " dentro" : "")} role="dialog" aria-modal="true" aria-label={`Don ALVur explica: ${g.titulo}`}>
