@@ -11,8 +11,8 @@ import { nombreDe, type Publico } from "../general/texto";
 import type { Controlar } from "./navidad";
 import "./regalos.css";
 
-const COLORES = ["rojo", "azul", "verde", "amarillo", "morado", "rosa", "naranja", "turquesa"];
-const TINTAS = ["#e94155", "#4b90ed", "#43b87b", "#f5c342", "#a878e5", "#ec83b6", "#f38c42", "#45c7ca"];
+const COLORES = ["rojo", "azul", "verde", "amarillo", "morado", "rosa", "naranja", "turquesa", "café", "blanco", "lima", "vino", "celeste", "gris"];
+const TINTAS = ["#e94155", "#4b90ed", "#43b87b", "#f5c342", "#a878e5", "#ec83b6", "#f38c42", "#45c7ca", "#9a6540", "#e8ebf5", "#b5e61d", "#8c1d4a", "#9bd8ff", "#77809a"];
 const colorRegalo = (n: number) => COLORES[n % COLORES.length] ?? "rojo";
 const reducida = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 type Punto = [number, number];

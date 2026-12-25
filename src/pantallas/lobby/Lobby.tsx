@@ -148,7 +148,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   const cambiarFigura = () => { if (mio) { if (local) setEditar({ tipo: "figura", m: mio }); else setVerFiguras(true); } };
   const conOpciones = soyAnfitrion || (!local && !sinAnfitrion);
 
-  // «Agregar jugador» en el primer lugar libre (hasta 8). En Local: con cuenta, cuenta existente o sin cuenta.
+  // «Agregar jugador» en el primer lugar libre (hasta 14). En Local: con cuenta, cuenta existente o sin cuenta.
   // En línea (Elías, 27 nov): crea un personaje rápido que entra a esta sala. Si entra con su UsuarioN en su celular juega ahí;
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;

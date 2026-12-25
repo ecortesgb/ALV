@@ -3,7 +3,7 @@ export type FaseFiesta = "preparar" | "cuenta" | "jugar" | "pausa" | "resultado"
 export interface Fiesta { jugadores: JugadorFiesta[]; retos: string[]; duraciones: Record<string,number>; ronda: number; fase: FaseFiesta; hasta: number; restante: number; puntos: Record<string, number>; resultados: string[][] }
 export function crearFiesta(nombres: string[], retos: string[], catalogo: readonly { id: string; segundos: number }[]): Fiesta {
   const limpia = nombres.map(n => n.trim().slice(0, 24)).filter(Boolean);
-  if (limpia.length < 2 || limpia.length > 8 || new Set(limpia.map(n => n.toLowerCase())).size !== limpia.length) throw Error("Escribe de 2 a 8 nombres distintos.");
+  if (limpia.length < 2 || limpia.length > 14 || new Set(limpia.map(n => n.toLowerCase())).size !== limpia.length) throw Error("Escribe de 2 a 14 nombres distintos.");
   const lista = [...new Set(retos)].filter(id => catalogo.some(r => r.id === id && Number.isFinite(r.segundos) && r.segundos > 0));
   if (!lista.length) throw Error("Selecciona al menos un reto.");
   const jugadores = limpia.map((nombre,i) => ({ id: String(i+1), nombre }));

@@ -109,7 +109,7 @@ function armarGruposBase(jugadores: Jugador[], op: OpcionesPartida): { jugadores
  */
 export function armarArranque(miembros: { id: string; nombre: string }[], juego: string, rondas: number, intensidad: 1 | 2 | 3 | 4, semilla: number, op: OpcionesPartida = {}): Arranque | null {
   const def = JUEGOS.find(j => j.id === juego);
-  if (!def?.motor || miembros.length < def.minJugadores || (def.motor === "regalos" && miembros.length > 8)) return null;
+  if (!def?.motor || miembros.length < def.minJugadores || (def.motor === "regalos" && miembros.length > 14)) return null;
   const grupos = armarGrupos(conParejas(miembros), op, !!def.soloParejas);
   if (!grupos) return null;
   const escenario = op.escenario ? ESCENARIOS.find(x => x.id === op.escenario && x.activo) : undefined;

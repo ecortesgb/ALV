@@ -96,3 +96,5 @@
   .D .otb .otb-nota { margin: 0; font-size: 13px; } .D .otb .otb-sub { margin-top: 2px; font-size: 18px; }
   .D .otb .otb-largo { min-height: 50px; padding: 6px 2px; gap: 2px; } .D .otb .otb-largo small { font-size: 12.5px; }
 }
+/* De 11 a 14 jugadores el marcador se encoge para caber entero en la TV. */
+@media (min-width: 900px) { .D .tb-tv .tb-marcador:has(> li:nth-child(11)) { zoom: .7; } }

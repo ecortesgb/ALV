@@ -1,5 +1,5 @@
-// Auditoría de la fiesta (28 nov): partidas completas de cada juego que se puede elegir (MODALIDADES_JUEGO), con 2, 4 y
-// 8 personas, por el mismo camino que la app (armarArranque → crearPartida → aplicar). Un «bot» contesta lo que pide cada
+// Auditoría de la fiesta (28 nov): partidas completas de cada juego que se puede elegir (MODALIDADES_JUEGO), con 2, 4, 8,
+// 13 y 14 personas, por el mismo camino que la app (armarArranque → crearPartida → aplicar). Un «bot» contesta lo que pide cada
 // etapa y, al azar, la mesa usa comodines, pausa, salta, sigue sin alguien o termina antes. En cada paso se revisa que la
 // partida no se trabe y que las vistas no suelten lo privado; al final, que el marcador y los lugares cuadren.
 import { describe, expect, it } from "vitest";
@@ -217,7 +217,7 @@ function sePuede(juego: string, n: number) {
 
 describe("partidas completas de cada juego activo", () => {
   for (const juego of ACTIVOS) {
-    for (const n of [2, 4, 8]) {
+    for (const n of [2, 4, 8, 13, 14]) {
       it.runIf(sePuede(juego, n))(`${juego} con ${n}`, () => {
         for (let i = 0; i < 6; i++) {
           const op = opcionesPara(juego, n, i);

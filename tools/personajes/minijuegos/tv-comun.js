@@ -34,7 +34,7 @@ export const NUBE = CANAL === "nube" && !!cliente;
 // ni la entrega privada (necesita internet y https) ni el 4193 existen ahí (28 nov: la TV se quedaba cargando).
 const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
 export const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados-fiesta/` : `http://${location.hostname}:4193/`)).replace(/\/?$/, "/");
-export const MAX_JUGADORES = 8;
+export const MAX_JUGADORES = 14;
 /** Jugar solo (?solo=facil|normal|dificil): una persona contra rivales del juego, en este aparato y sin sala. */
 export const SOLO = nivelValido(q.get("solo")) ? q.get("solo") : null;
 /** ALV Tablero: el minijuego cierra una ronda del tablero (partida, ronda y código de la sala de ALV a la que se vuelve). */
@@ -488,7 +488,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   let rivalesPuestos = false;
   async function ponerRivales() {
     await listo;
-    const n = SOLO ? RIVALES_SOLO : Math.max(0, Math.min(7, Number(q.get("bots")) || 0));
+    const n = SOLO ? RIVALES_SOLO : Math.max(0, Math.min(13, Number(q.get("bots")) || 0));
     const mismos = copa ? copa.rivales() : null; // en la Copa, los rivales son los mismos de principio a fin
     await Promise.all((mismos || elegirRivales(disponibles(), q.get("personaje"), n)).map((p, i) => unir("bot" + (i + 1), { nombre: nombreDe(p), personaje: p }, true)));
     rivalesPuestos = true;

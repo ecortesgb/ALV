@@ -44,8 +44,8 @@ const objetivoDe = (e: EstadoPartida, j: string) => (e.respuestas[j] as { objeti
 
 /** Cuántos asesinos y qué papeles especiales hay con `n` jugadores (con `especiales: false`, solo asesinos y aldeanos). */
 export function repartoPapeles(n: number, especiales = true): { asesinos: number; especiales: RolAldeano[] } {
-  // De 5 a 8 jugadores (Elías, 2026-12-22): 1 asesino con 5–6 y 2 con 7–8; el doctor entra con 7 y el pistolero con 8.
-  const asesinos = n <= 6 ? 1 : 2;
+  // De 5 a 14 jugadores (Elías, 2026-12-25): 1 asesino con 5–6, 2 con 7–10 y 3 desde 11; el doctor entra con 7 y el pistolero con 8.
+  const asesinos = n <= 6 ? 1 : n <= 10 ? 2 : 3;
   if (!especiales) return { asesinos, especiales: [] };
   const lista: RolAldeano[] = ["detective", "suertudo"];
   if (n >= 7) lista.push("doctor");

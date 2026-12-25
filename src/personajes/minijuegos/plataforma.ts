@@ -5,7 +5,7 @@
 
 /** equipos: dos bandos (hasta 4 contra 4). parejas: de dos en dos (hasta cuatro parejas). */
 export type Modalidad = "solos" | "equipos" | "parejas";
-export type Bando = 0 | 1 | 2 | 3;
+export type Bando = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export interface ConfigPlataforma {
   rondas: number;
@@ -48,7 +48,7 @@ export type EventoPlataforma =
   | { tipo: "fin"; ranking: { id: string; lugar: number; puntos: number }[] };
 
 /** Cuántos bandos hay con esa gente. */
-export const bandos = (m: Modalidad, cuantos: number): number => (m === "parejas" ? Math.max(2, Math.min(4, Math.ceil(cuantos / 2))) : m === "equipos" ? 2 : 1);
+export const bandos = (m: Modalidad, cuantos: number): number => (m === "parejas" ? Math.max(2, Math.min(7, Math.ceil(cuantos / 2))) : m === "equipos" ? 2 : 1);
 /** Reparte parejo: primero a quien eligió bando (si cabe), luego al que tenga menos gente. */
 export function repartir(ids: readonly string[], m: Modalidad, pedidos: Readonly<Record<string, number>> = {}): Record<string, Bando> {
   const n = bandos(m, ids.length), cupo = Math.ceil(ids.length / n), van = Array<number>(n).fill(0), r: Record<string, Bando> = {};
@@ -56,9 +56,9 @@ export function repartir(ids: readonly string[], m: Modalidad, pedidos: Readonly
   for (const id of ids) if (r[id] === undefined) { const b = van.indexOf(Math.min(...van)); r[id] = b as Bando; van[b]!++; }
   return r;
 }
-/** Arma la partida con quienes están (2 a 8). */
+/** Arma la partida con quienes están (2 a 14). */
 export function crearPlataforma(ids: readonly string[], modalidad: Modalidad, t: number, cfg: Partial<ConfigPlataforma> = {}, pedidos: Readonly<Record<string, number>> = {}): PartidaPlataforma | null {
-  const lista = [...new Set(ids)].slice(0, 8);
+  const lista = [...new Set(ids)].slice(0, 14);
   if (lista.length < 2) return null;
   const puntos: Record<string, number> = {};
   lista.forEach(id => { puntos[id] = 0; });

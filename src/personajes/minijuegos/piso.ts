@@ -59,7 +59,7 @@ export type EventoPiso =
   | { tipo: "fin"; ranking: LugarPiso[] };
 
 export function crearPiso(ids: readonly string[], t: number, cfg: Partial<ConfigPiso> = {}, azar: () => number = Math.random): PartidaPiso | null {
-  const lista = [...new Set(ids)].slice(0, 8);
+  const lista = [...new Set(ids)].slice(0, 14);
   if (lista.length < 2) return null;
   const c = { ...CONFIG_PISO, ...cfg };
   return { cfg: c, ids: lista, vivos: new Set(lista), ronda: 0, fase: "espera", desde: t, hasta: t, losas: Array<number>(c.lado * c.lado).fill(LISA), buena: null, cayo: {}, cierra: null, azar };

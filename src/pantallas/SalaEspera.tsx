@@ -12,10 +12,10 @@ import { CUPO_LOBBY } from "../app/cupo";
 import { llegadasRecientes } from "../app/presentacion";
 import "./lobby/lobby.css";
 
-/** Cupo del lobby: 8 (también lo valida el servidor en `unirse_evento`). Vive en `app/cupo.ts`. */
+/** Cupo del lobby: 14 (el servidor acepta 16 en `unirse_evento`). Vive en `app/cupo.ts`. */
 export { CUPO_LOBBY };
 /** Lugares a dibujar: mínimo 4. Con `conLibre` (se puede agregar desde un lugar vacío) siempre queda uno libre hasta llenar el cupo.
- *  Si la base dejó entrar a más de 8, todos se dibujan: sin lugar, el lobby se quedaba en blanco y no se podía sacar a nadie. */
+ *  Si la base dejó entrar a más de 14, todos se dibujan: sin lugar, el lobby se quedaba en blanco y no se podía sacar a nadie. */
 export const lugaresSala = (n: number, conLibre = false) => Math.max(n, Math.min(CUPO_LOBBY, Math.max(4, conLibre ? n + 1 : n)));
 
 export interface Preparados { listos: number; total: number; todos: boolean }

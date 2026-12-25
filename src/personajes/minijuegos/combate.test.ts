@@ -113,7 +113,7 @@ describe("poderes", () => {
 describe("equipos", () => {
   it("reparte parejo, respeta a quien eligió y arma hasta cuatro parejas", () => {
     const ids = ["a", "b", "c", "d", "e", "f", "g", "h"];
-    expect(bandos("equipos", 8)).toBe(2); expect(bandos("parejas", 8)).toBe(4);
+    expect(bandos("equipos", 8)).toBe(2); expect(bandos("parejas", 8)).toBe(4); expect(bandos("parejas", 14)).toBe(7);
     const r = repartir(ids, "equipos", { h: 0, g: 0, f: 0, e: 0 });
     expect(ids.filter(i => r[i] === 0)).toHaveLength(4); expect(r.h === 0 && r.g === 0).toBe(true);
     const p = repartir(ids, "parejas"); for (const b of [0, 1, 2, 3]) expect(ids.filter(i => p[i] === b)).toHaveLength(2);

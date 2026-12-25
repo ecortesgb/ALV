@@ -91,7 +91,7 @@ export const REGLAS: Record<Motor, Reglas> = {
     gana: "Quien tenga más coronas al final; si empatan, quien tenga más monedas. Al final hay 2 premios sorpresa de una corona.",
   },
   regalos: {
-    objetivo: "De 2 a 8 jugadores, con un regalo por persona en el centro y el orden al azar. Por turnos tiran el dado durante tres vueltas.",
+    objetivo: "De 2 a 14 jugadores, con un regalo por persona en el centro y el orden al azar. Por turnos tiran el dado durante tres vueltas.",
     puntos: ["Par: elige un regalo del centro o de alguien más", "Impar: no tomas nada y pasa el turno", "Puedes juntar varios regalos; los robos no tienen límite", "Si no hay regalos que puedas tomar, pasa el turno"],
     gana: "Todos ganan: al terminar las tres vueltas, cada quien se queda con los regalos que juntó.",
   },

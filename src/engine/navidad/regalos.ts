@@ -25,7 +25,7 @@ export function esEstadoRegalos(x: unknown): x is EstadoRegalos {
   return t.juego === "regalos" && ["tirar", "elegir", "final"].includes(t.etapa)
     && Array.isArray(t.orden) && t.orden.every(j => typeof j === "string")
     && Number.isInteger(t.vuelta) && t.vuelta >= 1 && t.vuelta <= 3
-    && Number.isInteger(t.turno) && Number.isInteger(t.tiradas) && t.tiradas >= 0 && t.tiradas <= 24
+    && Number.isInteger(t.turno) && Number.isInteger(t.tiradas) && t.tiradas >= 0 && t.tiradas <= 42
     && Number.isInteger(t.semillaDado) && Array.isArray(t.historial)
     && (t.activo === null || typeof t.activo === "string")
     && Array.isArray(t.regalos) && t.regalos.every(r => !!r && typeof r.id === "string" && Number.isInteger(r.color) && (r.de === null || typeof r.de === "string"))
@@ -65,7 +65,7 @@ export function controlRegalos(t: EstadoRegalos, que: ControlRegalos, datos: Rec
   }
   if (t.etapa === "final" || !t.activo) return t;
   if (que === "tirar") {
-    if (t.etapa !== "tirar" || t.tiradas >= Math.min(24, t.orden.length * 3)) return t;
+    if (t.etapa !== "tirar" || t.tiradas >= Math.min(42, t.orden.length * 3)) return t;
     const n = t.tiradas + 1, valor = crearAzar(t.semillaDado + n * 7907).entero(6) + 1;
     const disponibles = t.regalos.some(r => r.de !== t.activo);
     const ultimo: EstadoRegalos["ultimo"] = { n, jugador: t.activo, valor, que: valor % 2 ? "nada" : disponibles ? "eligiendo" : "sin-regalos" };

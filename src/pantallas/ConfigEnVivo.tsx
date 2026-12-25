@@ -21,7 +21,7 @@ export function leerEstadoConfig(d: Record<string, unknown>): EstadoConfig | nul
   const esc = typeof d.escenario === "string" && /^[a-z0-9-]{1,40}$/.test(d.escenario) ? d.escenario : null;
   const grupos = Array.isArray(d.grupos) ? (d.grupos as unknown[]).slice(0, 8).map(g => {
     const o = (g ?? {}) as { nombre?: unknown; jugadores?: unknown };
-    return { nombre: txt(o.nombre, 24), jugadores: Array.isArray(o.jugadores) ? (o.jugadores as unknown[]).slice(0, 8).map(j => txt(j, 24)) : [] };
+    return { nombre: txt(o.nombre, 24), jugadores: Array.isArray(o.jugadores) ? (o.jugadores as unknown[]).slice(0, 14).map(j => txt(j, 24)) : [] };
   }) : [];
   return { quien: txt(d.quien, 24), paso: txt(d.paso, 40), escenario: esc, escenarioNombre: txt(d.escenarioNombre), juego: d.juego, juegoNombre: txt(d.juegoNombre),
     modo: txt(d.modo, 30), grupos, herramienta: txt(d.herramienta, 40), nivel: txt(d.nivel, 60) };

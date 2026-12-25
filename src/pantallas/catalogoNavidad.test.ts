@@ -24,8 +24,8 @@ describe("fila «Navidad en familia»", () => {
 });
 
 describe("configurador de Navidad en familia", () => {
-  it("Robo de regalos admite de 2 a 8 jugadores", () => {
-    expect(JUEGOS.find(j => j.id === "regalos")).toMatchObject({ minJugadores: 2, maxJugadores: 8 });
+  it("Robo de regalos admite de 2 a 14 jugadores", () => {
+    expect(JUEGOS.find(j => j.id === "regalos")).toMatchObject({ minJugadores: 2, maxJugadores: 14 });
   });
   it("sin Temperatura, Voltaje ni escenario", () => {
     expect(ejesDeJuego("regalos")).toEqual([]);

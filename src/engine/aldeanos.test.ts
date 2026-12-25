@@ -61,11 +61,12 @@ function dia(e: EstadoPartida, voto: (j: string) => string = () => SALTAR_VOTO) 
 
 describe("Aldeanos: reparto de papeles", () => {
   it("la tabla por número de jugadores", () => {
-    // Máximo 8 jugadores (Elías, 2026-12-22): el pistolero entra con 8 y ya no hay paramédico.
+    // Máximo 14 jugadores (Elías, 2026-12-25): el pistolero entra con 8 y ya no hay paramédico.
     expect(repartoPapeles(5)).toEqual({ asesinos: 1, especiales: ["detective", "suertudo"] });
     expect(repartoPapeles(6)).toEqual({ asesinos: 1, especiales: ["detective", "suertudo"] });
     expect(repartoPapeles(7)).toEqual({ asesinos: 2, especiales: ["detective", "suertudo", "doctor"] });
     expect(repartoPapeles(8)).toEqual({ asesinos: 2, especiales: ["detective", "suertudo", "doctor", "pistolero"] });
+    expect([10, 11, 13, 14].map(n => repartoPapeles(n).asesinos)).toEqual([2, 3, 3, 3]);
     expect(repartoPapeles(8, false)).toEqual({ asesinos: 2, especiales: [] });
   });
   it("con 5 jugadores: 1 asesino, detective y suertudo", () => {
@@ -77,8 +78,8 @@ describe("Aldeanos: reparto de papeles", () => {
   it("con 8 jugadores: se suma el pistolero", () => {
     expect(conteo(partida(8))).toEqual({ asesino: 2, detective: 1, suertudo: 1, doctor: 1, pistolero: 1, aldeano: 2 });
   });
-  it("Aldeanos es de 5 a 8 en el catálogo", () => {
-    expect([def.minJugadores, def.maxJugadores]).toEqual([5, 8]);
+  it("Aldeanos es de 5 a 14 en el catálogo", () => {
+    expect([def.minJugadores, def.maxJugadores]).toEqual([5, 14]);
   });
   it("con especiales apagados solo hay asesinos y aldeanos", () => {
     expect(conteo(partida(7, 3, { especiales: false }))).toEqual({ asesino: 2, aldeano: 5 });

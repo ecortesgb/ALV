@@ -25,7 +25,7 @@ export function Presentacion({ ids, todos, miembros, sala, alTerminar, conSaltar
   const esta = (id: string) => miembros.some(m => m.id === id);
   const gente = ids.filter(esta);
   const n = ids.length, msUno = 1500, fotos = 1;
-  // Paso: 0…n-1 = uno por uno; n = la foto final (hasta 8 personas).
+  // Paso: 0…n-1 = uno por uno; n = la foto final (hasta 14 personas).
   const [paso, setPaso] = useState(0);
   const listo = useRef(false);
   const terminar = () => { if (!listo.current) { listo.current = true; alTerminar(); } };

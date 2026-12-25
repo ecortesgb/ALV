@@ -364,3 +364,5 @@
 .D .nv-adv-ops button.sel { background: var(--oro); color: #1a1436; }
 .D .nv-adv.tv { position: absolute; z-index: 4; left: 50%; bottom: 19%; translate: -50% 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5em; width: min(80%, 56em); margin: 0; padding: 0; list-style: none; }
 .D .nv-adv.tv li { display: grid; place-items: center; min-height: 2.4em; padding: .3em .6em; border-radius: 8px; background: var(--mn-tinta, #0d0e1a); color: #fff; text-align: center; font-size: clamp(16px, 2.6vh, 34px); box-shadow: 0 0 0 2px var(--oro); }
+/* De 11 a 14 jugadores: una sola fila, con lugar a la derecha para Don ALVur. */
+@media (min-width: 900px) { .D .nv-vistos-tv:has(> li:nth-child(11)) { zoom: .82; gap: .3em; padding-right: 200px; } }

@@ -60,9 +60,9 @@ describe("persistencia de Fiesta en Vivo", () => {
 });
 
 describe("la gente sale del lobby", () => {
-  it("respeta el orden, distingue nombres iguales y deja máximo 8", () => {
+  it("respeta el orden, distingue nombres iguales y deja máximo 14", () => {
     expect(genteDelLobby([{ nombre: "Ana" }, { nombre: " ana " }, { nombre: "" }]).map(g => g.nombre)).toEqual(["Ana", "ana 2", "Jugador 3"]);
-    expect(genteDelLobby(Array.from({ length: 10 }, (_, i) => ({ nombre: "J" + i })))).toHaveLength(8);
+    expect(genteDelLobby(Array.from({ length: 16 }, (_, i) => ({ nombre: "J" + i })))).toHaveLength(14);
   });
   it("conserva lo demás de cada persona (su figura)", () => {
     expect(genteDelLobby([{ nombre: "Ana", figura: 7 }])[0]).toEqual({ nombre: "Ana", figura: 7 });

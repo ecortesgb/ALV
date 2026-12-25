@@ -104,7 +104,7 @@ export const AMBIENTES_PARTY: { id: IdAmbiente; nombre: string; texto: string; c
   { id: "dia", nombre: "De día", texto: "Cielo azul y sol de mediodía.", color: "#5fb2ec", arte: "azotea-pedestal-dia-1100.webp" },
 ];
 
-export const MAX_JUGADORES_PARTY = 8;
+export const MAX_JUGADORES_PARTY = 14;
 
 export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
 

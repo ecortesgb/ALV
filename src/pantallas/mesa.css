@@ -181,12 +181,13 @@
   .D .ms-celular .ms-pts { font-size: 12px; }
 }
 /* Los controles de estas partidas ocupan su fila al angostarse la TV, sin cubrir el letrero. */
-.D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .4em; }
+.D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4em; }
 .D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) > .tv-ficha { min-width: 0; padding: .35em; }
 .D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) .fj { width: 100%; gap: 6px; }
 .D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) .fj-datos { flex-wrap: wrap; gap: 4px; }
 @media (max-width: 699px) {
-  .D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(8)) { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .D.a-tv.az.pt:has(:is(.im-tv, .nv-tv)) .a-tv-marcador:has(> li:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .D.a-tv.az.pt:has(:is(.ms-fila, .im-tv, .nv-tv:not(.al-tv), .al-tv, .tb-tv)) > .a-tv-respaldo { position: relative; grid-row: 4; grid-column: 1; top: auto !important; bottom: auto; right: auto; justify-self: center; flex-direction: row; flex-wrap: wrap; justify-content: center; max-width: 100%; margin: 6px 8px 10px; }
   .D.a-tv.az.pt:has(:is(.ms-fila, .im-tv, .nv-tv:not(.al-tv), .al-tv, .tb-tv)) > .a-tv-respaldo button { min-height: 44px; min-width: 0; }
 }

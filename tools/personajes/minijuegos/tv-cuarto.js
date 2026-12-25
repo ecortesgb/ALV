@@ -209,7 +209,7 @@ tv.extra = () => ({
 // ---------- ALVacío (Elías, 27 nov): sin paredes, plataforma en la azotea; tira a los demás, gana el último en pie ----------
 // El anfitrión lo inicia desde su celular (o el botón de la TV). Rondas de plataforma que se encoge; al final, podio con
 // puntos y la XP como los otros minijuegos (mj-plataforma, migración 054). Al terminar se vuelve al cuarto de pruebas.
-const EQUIPOS = [{ nombre: "Rojo", base: "#ff4d4d" }, { nombre: "Azul", base: "#3d8bff" }, { nombre: "Verde", base: "#3cc95a" }, { nombre: "Amarillo", base: "#ffc400" }];
+const EQUIPOS = [{ nombre: "Rojo", base: "#ff4d4d" }, { nombre: "Azul", base: "#3d8bff" }, { nombre: "Verde", base: "#3cc95a" }, { nombre: "Amarillo", base: "#ffc400" }, { nombre: "Morado", base: "#a15cff" }, { nombre: "Rosa", base: "#ff6fb5" }, { nombre: "Turquesa", base: "#1fc7c1" }];
 /** Escenario elegido (null: uno distinto por ronda), en cuál empieza la mezcla y con quién pidió ir cada quien. */
 let elegido = escenarioDe(q.get("escenario")), empieza = 0, escenario = "azotea", tablado = null, avance = -1, soplaba = false;
 const pedidos = {}, anillos = [];

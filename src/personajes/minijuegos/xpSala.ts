@@ -33,7 +33,7 @@ export function resultadosXp(ranking: unknown, jugadores: unknown): { jugadores:
   const total = Math.min(8, ranking.length);
   if (total < 2) return null;
   const vistas = new Set<string>(), resultados: ResultadoXp[] = [];
-  for (const r of ranking.slice(0, 8)) {
+  for (const r of ranking.slice(0, 14)) {
     const x = r as { id?: unknown; lugar?: unknown };
     const cuenta = typeof x?.id === "string" ? cuentaDe.get(x.id) : undefined;
     const lugar = typeof x?.lugar === "number" && Number.isInteger(x.lugar) ? x.lugar : 0;

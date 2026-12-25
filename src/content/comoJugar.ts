@@ -56,7 +56,7 @@ PROPIAS.tablero = [
 
 // Navidad en familia (22 dic 2026): lo lleva el anfitrión desde su celular; nadie más necesita teléfono.
 PROPIAS.regalos = [
-  { titulo: "Tira el dado", texto: "De 2 a 8 jugadores. Hay un regalo por persona en el centro. Se sortea el orden y cada quien tira cuando le toca." },
+  { titulo: "Tira el dado", texto: "De 2 a 14 jugadores. Hay un regalo por persona en el centro. Se sortea el orden y cada quien tira cuando le toca." },
   { titulo: "Par: toma un regalo", texto: "Si sale 2, 4 o 6, elige un regalo del centro o de alguien más, incluso si solo queda una opción. Puedes juntar varios; los robos no tienen límite." },
   { titulo: "Impar: te quedas igual", texto: "Si sale 1, 3 o 5, no tomas nada y pasa el turno. Si sale par pero no hay regalos que puedas tomar, también pasa el turno." },
   { titulo: "Tres vueltas", texto: "Cada quien tira tres veces. Después de la última tirada y su elección, cada quien se queda con los regalos que juntó." },

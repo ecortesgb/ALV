@@ -28,7 +28,7 @@ export const participantesJeopardy = (cfg: Configuracion) =>
 /** Crea el estado navideño de una partida recién armada. */
 export function crearNavidad(motor: "regalos" | "jeopardy", cfg: Configuracion, semilla: number, c: Contenido): { navidad: EstadoNavidad; totalRondas: number } {
   const az = crearAzar(semilla * 7 + 3);
-  if (motor === "regalos") return { navidad: crearRegalos(cfg.jugadores.map(j => j.id), az), totalRondas: Math.min(24, cfg.jugadores.length * 3) };
+  if (motor === "regalos") return { navidad: crearRegalos(cfg.jugadores.map(j => j.id), az), totalRondas: Math.min(42, cfg.jugadores.length * 3) };
   const t = crearJeopardy(participantesJeopardy(cfg), c.jeopardy ?? [], az, id => yaSalio(cfg.yaSalieron, claveJeopardy(id)));
   return { navidad: t, totalRondas: t.casillas.length };
 }

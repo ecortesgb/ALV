@@ -57,9 +57,12 @@ describe("Robo de regalos en el motor", () => {
     expect(e.fase).toBe("terminada");
     expect(resultados(e).every(r => r.rondas === 1 && r.lugar === 1)).toBe(true);
   });
-  it("lee opciones viejas sin conservarlas y limita a 2..8", () => {
+  it("con 14 son tres vueltas completas: 42 tiradas", () => {
+    expect(nueva("regalos", 14).totalRondas).toBe(42);
+  });
+  it("lee opciones viejas sin conservarlas y limita a 2..14", () => {
     expect(armarArranque(gente(1), "regalos", 5, 1, 11)).toBeNull();
-    expect(armarArranque(gente(9), "regalos", 5, 1, 11)).toBeNull();
+    expect(armarArranque(gente(15), "regalos", 5, 1, 11)).toBeNull();
     const e = nueva("regalos", 2, { navidad: { primeroCambia: false } });
     expect(e.cfg).not.toHaveProperty("navidad");
     expect((e.navidad as EstadoRegalos).etapa).toBe("tirar");

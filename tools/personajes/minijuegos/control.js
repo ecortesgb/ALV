@@ -591,7 +591,7 @@ const rueda = (function armarRueda() {
 
 // ---------- ALVacío (cuarto): barra del anfitrión y estado de la partida ----------
 let modoElegido = null, escenaElegida = null;
-const MODOS = { solos: "Solos", equipos: "Equipos", parejas: "Parejas" }, BANDOS = [["Rojo", "#ff4d4d"], ["Azul", "#3d8bff"], ["Verde", "#3cc95a"], ["Amarillo", "#ffc400"]];
+const MODOS = { solos: "Solos", equipos: "Equipos", parejas: "Parejas" }, BANDOS = [["Rojo", "#ff4d4d"], ["Azul", "#3d8bff"], ["Verde", "#3cc95a"], ["Amarillo", "#ffc400"], ["Morado", "#a15cff"], ["Rosa", "#ff6fb5"], ["Turquesa", "#1fc7c1"]];
 const ESCENAS = { mezcla: "Mezcla", azotea: "Azotea", ring: "Ring", rascacielos: "Rascacielos", avion: "Avión" };
 const sigue = (o, v) => { const k = Object.keys(o); return k[(k.indexOf(v) + 1) % k.length]; };
 function barraPartida(d, anfitrion) {
@@ -603,7 +603,7 @@ function barraPartida(d, anfitrion) {
   // Escenario (anfitrión) y con qué equipo va cada quien, antes de empezar.
   const esc = escenaElegida || (ESCENAS[d.escenario] ? d.escenario : "mezcla");
   $("pescena").classList.toggle("oculto", !anfitrion || enJuego || fin || piso || !!d.copa); $("pescena").textContent = ESCENAS[esc];
-  const n = modo === "parejas" ? 4 : 2, mio = d.pedidos && Number.isInteger(d.pedidos[yo]) ? d.pedidos[yo] : null;
+  const n = modo === "parejas" ? (d.modalidad === modo && d.bandos) || 4 : 2, mio = d.pedidos && Number.isInteger(d.pedidos[yo]) ? d.pedidos[yo] : null;
   $("pequipo").classList.toggle("oculto", enJuego || fin || piso || !!d.copa || (anfitrion ? modo : d.modalidad) === "solos");
   $("pequipo").textContent = mio === null ? "Mi equipo: el que sea" : `Equipo ${BANDOS[mio][0]}`; $("pequipo").style.background = mio === null ? "" : BANDOS[mio][1];
   $("pequipo").onclick = () => { canal.enviar("equipo", { e: mio === null ? 0 : (mio + 1) % n }); vibrar(10); };

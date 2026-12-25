@@ -2,7 +2,7 @@
 // Solo lógica pura y lo que cada aparato recuerda: quién ya se presentó en esta sala (localStorage, para toda la noche) y
 // quién ya estaba en el lobby (sessionStorage, para que recargar o pasar de página no vuelva a armar a nadie).
 
-/** Por jugador: 1.5 s. Foto final (hasta 8 personas): 2 s. Tope: 20 s. */
+/** Por jugador: 1.5 s. Foto final (hasta 14 personas): 2 s. Tope: 20 s. */
 const MS_JUGADOR = 1500, MS_FOTO = 2000, TOPE_MS = 20000;
 
 /** Los de la partida que todavía no se presentan en esta sala, en el orden de la partida. */

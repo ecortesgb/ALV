@@ -21,7 +21,7 @@ export const nuevaFiesta = (): EstadoFiesta => ({
 /** Los del lobby, en su orden y sin nombres repetidos (el segundo «Ana» queda «Ana 2»). */
 export function genteDelLobby<T extends { nombre: string }>(miembros: readonly T[]): T[] {
   const vistos = new Set<string>();
-  return miembros.slice(0, 8).map((m, i) => {
+  return miembros.slice(0, 14).map((m, i) => {
     const base = m.nombre.trim().slice(0, 20) || `Jugador ${i + 1}`; let nombre = base;
     for (let k = 2; vistos.has(nombre.toLowerCase()); k++) nombre = `${base} ${k}`;
     vistos.add(nombre.toLowerCase()); return { ...m, nombre };
@@ -43,7 +43,7 @@ function validarPartida(x: unknown, ahora: number): Fiesta | null {
       !entero(x.ronda) || x.ronda >= x.retos.length || typeof x.fase !== "string" ||
       !fases.includes(x.fase) || !finito(x.hasta) || !finito(x.restante) ||
       !objeto(x.duraciones) || !objeto(x.puntos) || !Array.isArray(x.resultados)) return null;
-  if (x.jugadores.length < 2 || x.jugadores.length > 8 ||
+  if (x.jugadores.length < 2 || x.jugadores.length > 14 ||
       !x.jugadores.every((j, i) => objeto(j) && j.id === String(i + 1) &&
         typeof j.nombre === "string" && j.nombre === j.nombre.trim() && j.nombre.length <= 24)) return null;
   let base: Fiesta;
@@ -80,7 +80,7 @@ function validarPartida(x: unknown, ahora: number): Fiesta | null {
 export function recuperarFiesta(raw: string | null, ahora = Date.now()): EstadoFiesta {
   try {
     const x: unknown = JSON.parse(raw ?? "null");
-    if (!objeto(x) || !lista(x.nombres) || x.nombres.length < 2 || x.nombres.length > 8 ||
+    if (!objeto(x) || !lista(x.nombres) || x.nombres.length < 2 || x.nombres.length > 14 ||
         x.nombres.some(n => n.length > 24) || !lista(x.retos) || !distintos(x.retos) ||
         x.retos.some(id => !retoFiesta(id)) || typeof x.premios !== "string" || x.premios.length > 1500 ||
         (x.paso !== 1 && x.paso !== 2) || !lista(x.podio) || !lista(x.orden) ||

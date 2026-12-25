@@ -16,10 +16,10 @@ function hasta(p: PartidaPiso, fase: PartidaPiso["fase"], t: number, tope = 2000
 }
 
 describe("Piso falso: reglas", () => {
-  it("pide de 2 a 8 jugadores", () => {
+  it("pide de 2 a 14 jugadores", () => {
     expect(crearPiso(["a"], 0)).toBeNull();
     expect(crearPiso(["a", "a"], 0)).toBeNull();
-    expect(crearPiso(Array.from({ length: 12 }, (_, i) => "j" + i), 0)!.ids).toHaveLength(8);
+    expect(crearPiso(Array.from({ length: 16 }, (_, i) => "j" + i), 0)!.ids).toHaveLength(14);
   });
   it("cada ronda: se ve el piso, sale el color, se cae lo demás y vuelve", () => {
     const p = partida(); let t = 0; const dichos: string[] = [];
@@ -129,7 +129,7 @@ describe("Piso falso: rivales", () => {
   }
   const prom = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   it("entre mejor el nivel, más aguantan, y la partida no se hace eterna", () => {
-    const de = (n: "facil" | "normal" | "dificil") => Array.from({ length: 12 }, (_, i) => jugar(n, 101 + i * 37));
+    const de = (n: "facil" | "normal" | "dificil") => Array.from({ length: 16 }, (_, i) => jugar(n, 101 + i * 37));
     const f = de("facil"), n = de("normal"), d = de("dificil");
     const aguanta = (xs: typeof f) => prom(xs.flatMap(x => x.rondas));
     expect(aguanta(f)).toBeLessThan(aguanta(n)); expect(aguanta(n)).toBeLessThan(aguanta(d));

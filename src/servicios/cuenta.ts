@@ -120,7 +120,8 @@ export async function registrarPartidaNube(h: HechosPartida): Promise<number | n
   if (!cliente || !cuentaActiva()) return null;
   try {
     const { data, error } = await cliente.rpc("registrar_partida", {
-      p_juego: h.juego, p_rondas: h.rondas, p_retos: h.retos, p_lugar: h.lugar, p_jugadores: h.jugadores,
+      p_juego: h.juego, p_rondas: h.rondas, p_retos: h.retos, // Esta función del servidor sigue topada a 8 (la de salas acepta 16): con 9 o más se manda el tope para no perder la XP.
+      p_lugar: Math.min(8, h.lugar), p_jugadores: Math.min(8, h.jugadores),
     });
     if (error) { console.error("registrarPartidaNube", error.message); return null; }
     return typeof data === "number" ? data : 0;

@@ -48,12 +48,12 @@ function jugarToda(e0: EstadoPartida, semilla: number, alPaso?: (e: EstadoPartid
 }
 
 describe("ALV Tablero en el motor de ALV", () => {
-  it("está en el catálogo, de 2 a 8, individual", () => {
-    expect(def).toMatchObject({ motor: "tablero", minJugadores: 2, maxJugadores: 8 });
+  it("está en el catálogo, de 2 a 14, individual", () => {
+    expect(def).toMatchObject({ motor: "tablero", minJugadores: 2, maxJugadores: 14 });
     expect(MODALIDADES_JUEGO.tablero).toEqual(["individual"]);
   });
 
-  for (const n of [2, 5, 8]) it(`una partida entera con ${n} falsos llega al final`, () => {
+  for (const n of [2, 5, 8, 14]) it(`una partida entera con ${n} falsos llega al final`, () => {
     const { e, pasos } = jugarToda(nueva(n, 40 + n), n);
     expect(pasos).toBeLessThan(2000);
     expect(e.tablero!.etapa).toEqual({ e: "final" });
