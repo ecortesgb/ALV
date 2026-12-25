@@ -29,9 +29,18 @@ export interface EstadoJeopardy {
 }
 export type ControlJeopardy = "elegir" | "acerto" | "fallo" | "nadie" | "seguir";
 
-/** Arma el tablero: las 5 primeras categorías del paquete y, en cada casilla, una de sus preguntas al azar. */
+/** Las navideñas. El resto son de cultura general, para que niños y adultos tengan de dónde escoger (Elías, 24 dic). */
+export const CATEGORIAS_NAVIDAD: readonly string[] = ["Villancicos", "Películas navideñas", "Tradiciones mexicanas", "Comida de Navidad", "Navidad en el mundo"];
+/** Dos navideñas y tres generales al azar; si faltan de un lado, se completa con el otro. */
+function elegirCategorias(todas: string[], azar: Azar): string[] {
+  const nav = azar.mezclar(todas.filter(c => CATEGORIAS_NAVIDAD.includes(c))), gen = azar.mezclar(todas.filter(c => !CATEGORIAS_NAVIDAD.includes(c)));
+  const van = [...nav.slice(0, 2), ...gen.slice(0, 3)];
+  return azar.mezclar([...van, ...[...nav, ...gen].filter(c => !van.includes(c))].slice(0, 5));
+}
+
+/** Arma el tablero: 5 categorías del paquete y, en cada casilla, una de sus preguntas al azar. */
 export function crearJeopardy(participantes: { id: string; nombre: string }[], preguntas: PreguntaJeopardy[], azar: Azar): EstadoJeopardy {
-  const categorias = [...new Set(preguntas.map(p => p.categoria))].slice(0, 5);
+  const categorias = elegirCategorias([...new Set(preguntas.map(p => p.categoria))], azar);
   const casillas: CasillaJ[] = [];
   for (const categoria of categorias) for (const valor of VALORES) {
     const opciones = preguntas.filter(p => p.categoria === categoria && p.valor === valor);

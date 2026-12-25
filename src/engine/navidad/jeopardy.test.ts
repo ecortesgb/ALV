@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crearAzar } from "../azar";
 import PREGUNTAS from "../../content/packs/jeopardy.json";
-import { VALORES, controlJeopardy, crearJeopardy, lugaresJeopardy, respuestaDe, type EstadoJeopardy, type PreguntaJeopardy } from "./jeopardy";
+import { CATEGORIAS_NAVIDAD, VALORES, controlJeopardy, crearJeopardy, lugaresJeopardy, respuestaDe, type EstadoJeopardy, type PreguntaJeopardy } from "./jeopardy";
 
 const P = PREGUNTAS as PreguntaJeopardy[];
 const EQ = [{ id: "a", nombre: "Los Reyes" }, { id: "b", nombre: "Los Pastores" }, { id: "c", nombre: "Los Renos" }];
@@ -9,11 +9,11 @@ const nuevo = (): EstadoJeopardy => crearJeopardy(EQ, P, crearAzar(3));
 const c = (t: EstadoJeopardy, que: Parameters<typeof controlJeopardy>[1], datos: Record<string, unknown> = {}) => controlJeopardy(t, que, datos);
 
 describe("Jeopardy navideño: preguntas", () => {
-  it("50 preguntas, ids sin repetir, 5 categorías con 2 por valor", () => {
-    expect(P).toHaveLength(50);
-    expect(new Set(P.map(p => p.id)).size).toBe(50);
+  it("110 preguntas, ids sin repetir, 11 categorías con 2 por valor", () => {
+    expect(P).toHaveLength(110);
+    expect(new Set(P.map(p => p.id)).size).toBe(110);
     const cats = [...new Set(P.map(p => p.categoria))];
-    expect(cats).toHaveLength(5);
+    expect(cats).toHaveLength(11);
     for (const cat of cats) for (const v of VALORES) expect(P.filter(p => p.categoria === cat && p.valor === v), `${cat} ${v}`).toHaveLength(2);
     for (const p of P) { expect(p.pregunta.trim().length).toBeGreaterThan(5); expect(p.respuesta.trim().length).toBeGreaterThan(0); }
   });
@@ -98,5 +98,19 @@ describe("Jeopardy navideño: tablero", () => {
   it("la respuesta se busca por la casilla", () => {
     const t = nuevo();
     expect(respuestaDe(P, t.casillas[0]!.id)).toBe(P.find(p => p.id === t.casillas[0]!.id)!.respuesta);
+  });
+});
+
+describe("Jeopardy: temas para toda la familia", () => {
+  it("cada tablero trae dos temas navideños, tres generales y las 25 casillas; con el tiempo salen todos", () => {
+    const todas = P, vistos = new Set<string>();
+    for (let s = 1; s <= 200; s++) {
+      const t = crearJeopardy([{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }], todas, crearAzar(s * 977));
+      expect(t.casillas).toHaveLength(25);
+      expect(t.categorias.filter(c => CATEGORIAS_NAVIDAD.includes(c))).toHaveLength(2);
+      t.categorias.forEach(c => vistos.add(c));
+    }
+    expect(vistos.size).toBe(11);
+    expect(new Set(todas.map(p => p.id)).size).toBe(todas.length);
   });
 });

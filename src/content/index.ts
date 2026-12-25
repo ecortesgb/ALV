@@ -9,7 +9,7 @@ import trivia from "./packs/trivia.json" with { type: "json" };
 import verdadera from "./packs/verdadera.json" with { type: "json" };
 // La mejor respuesta: 12 preguntas por tema (16 dic).
 import mejor from "./packs/mejor.json" with { type: "json" };
-// Jeopardy navideño: 5 categorías, 2 preguntas por valor (22 dic).
+// Jeopardy navideño: 5 temas de Navidad y 6 generales, 2 preguntas por valor (24 dic).
 import jeopardy from "./packs/jeopardy.json" with { type: "json" };
 import type { PreguntaJeopardy } from "../engine/navidad/jeopardy";
 import type { Carta, TemaImpostor } from "../engine/types";

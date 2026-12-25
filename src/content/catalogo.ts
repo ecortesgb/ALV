@@ -153,7 +153,7 @@ export const JUEGOS: DefinicionJuego[] = [
   // Navidad en familia (22 dic 2026): solo se ofrecen en temporada (catálogo y configurador); aptos para niños.
   { id: "regalos", seccion: "ntp", nombre: "Robo de regalos", descripcion: "Tira el dado: par, toma un regalo del centro o de alguien más; impar, te quedas igual. Son tres vueltas.",
     mecanicas: ["turnos"], motor: "regalos", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1 },
-  { id: "jeopardy", seccion: "ntp", nombre: "Jeopardy navideño", descripcion: "Tablero de preguntas navideñas de 100 a 500; individual o por equipos.",
+  { id: "jeopardy", seccion: "ntp", nombre: "Jeopardy navideño", descripcion: "Navidad, futbol, música, internet, historia y más: preguntas de 100 a 500; individual o por equipos.",
     mecanicas: ["turnos"], motor: "jeopardy", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1 },
   { id: "mimica-navidad", seccion: "gdlv", nombre: "Mímica navideña", descripcion: "La palabra sale en la pantalla: uno la actúa y el otro adivina de espaldas.",
     mecanicas: ["temporizador", "turnos"], motor: "fisico", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1, mazo: "risa-mimica-navidad" },

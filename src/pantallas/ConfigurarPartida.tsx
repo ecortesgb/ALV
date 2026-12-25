@@ -602,7 +602,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
           alTocar={() => editar("intensidad")} />]),
       esRegalos(j) ? <Casilla key="opc" titulo="Opciones" valor="Tres vueltas" detalle={`${n} regalos · tú lo llevas`}
         ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
-      : j?.motor === "jeopardy" ? <Casilla key="opc" titulo="Tablero" valor="25 preguntas" detalle="5 categorías navideñas · tú lo llevas" ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
+      : j?.motor === "jeopardy" ? <Casilla key="opc" titulo="Tablero" valor="25 preguntas" detalle="2 temas de Navidad y 3 generales · tú lo llevas" ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : esTablero(j) ? <Casilla key="opc" titulo="Opciones" valor={`~${minutosTablero(n, largoTab)} min`}
         detalle={`${NOMBRE_LARGO[largoTab]} · ${rondasTablero(n, largoTab)} rondas · ${socialTab ? "con lo social" : "sin lo social"} · ${local ? "Para el reloj" : `${minisTab.length} ${minisTab.length === 1 ? "minijuego" : "minijuegos"}`}`}
         ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
