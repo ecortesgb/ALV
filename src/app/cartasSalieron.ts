@@ -1,10 +1,11 @@
 // Sin repetir entre noches (Elías, 27 nov): este aparato recuerda qué cartas ya salieron en sus partidas.
 // Solo vive en el navegador (sin base): si se borra o no hay almacenamiento, todas cuentan como nuevas.
 import { CONTENIDO } from "../content";
+import { claveJeopardy } from "../engine/navidad/jeopardy";
 import { codificarSalieron, type YaSalieron } from "../engine/yaSalieron";
 
 const CLAVE = "alv-cartas-salieron";
-const CONOCIDAS = new Set(CONTENIDO.cartas.map(c => c.id));
+const CONOCIDAS = new Set([...CONTENIDO.cartas.map(c => c.id), ...(CONTENIDO.jeopardy ?? []).map(p => claveJeopardy(p.id))]);
 
 function leer(): string[] {
   try {

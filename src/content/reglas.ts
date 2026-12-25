@@ -96,8 +96,8 @@ export const REGLAS: Record<Motor, Reglas> = {
     gana: "Todos ganan: al terminar las tres vueltas, cada quien se queda con los regalos que juntó.",
   },
   jeopardy: {
-    objetivo: "Tablero de 5 categorías navideñas con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor; el anfitrión la lee y la familia contesta en voz alta.",
-    puntos: ["Acertar: el valor de la casilla y eliges la siguiente", "Nadie acierta: nadie suma y el turno pasa al siguiente", "No se restan puntos"],
+    objetivo: "Tablero de 5 temas (2 de Navidad y 3 generales) con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor; el anfitrión la lee y la familia contesta en voz alta.",
+    puntos: ["Acertar: el valor de la casilla y eliges la siguiente", "Con opciones: salen cuatro, cada quien elige una y quien atine gana la mitad", "Nadie acierta: nadie suma y el turno pasa al siguiente", "No se restan puntos"],
     gana: "Quien (o el equipo que) junte más puntos cuando se acaben las casillas.",
   },
 };

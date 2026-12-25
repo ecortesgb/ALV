@@ -55,6 +55,7 @@ import { calificar, esCalificable, leerCalificadas, marcarSubidas, pendientesDeS
 import { votarCarta } from "../servicios/votosCarta";
 import { VotoCarta } from "../juegos/general/VotoCarta";
 import { anotarCarta } from "../app/cartasSalieron";
+import { claveJeopardy } from "../engine/navidad/jeopardy";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
 import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
 import { MedallonNivel } from "./medallon/MedallonNivel";
@@ -190,6 +191,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   // Sin repetir entre noches: el aparato del anfitrión (donde se configura) anota cada carta que sale en la mesa.
   const cartaMesa = soyAnfitrion ? v?.carta?.id : undefined;
   useEffect(() => { anotarCarta(cartaMesa); }, [cartaMesa]);
+  // El Jeopardy también: cada pregunta que se abre no vuelve a salir hasta que se acaben las demás.
+  const jp = soyAnfitrion && v?.navidad?.juego === "jeopardy" ? v.navidad : null, abierta = jp?.etapa.e === "pregunta" ? claveJeopardy(jp.casillas[jp.etapa.casilla]?.id ?? "") : undefined;
+  useEffect(() => { anotarCarta(abierta); }, [abierta]);
   // Calificar cartas (Elías, 16 dic): 👍/👎 del anfitrión a la carta de la mesa; se recuerda en este aparato y se ve en «Revisar mazo».
   const [calificadas, setCalificadas] = useState(leerCalificadas);
   const votoCarta = esCalificable(cartaMesa) ? calificadas.get(cartaMesa) : undefined;

@@ -669,7 +669,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         alCambiar={q => { setQuitadas(q); guardarQuitadas(q); }} alCerrar={() => setRevisando(false)} />}
       <footer className="cfg-pie">
         {sec === "resumen"
-          ? <SeguirConfig grande texto={iniciando ? "Iniciando…" : "¡Comenzar!"} falta={motivo} desactivado={!!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : config); }} />
+          ? <SeguirConfig grande texto={iniciando ? "Iniciando…" : "¡Comenzar!"} falta={motivo} desactivado={!!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : esNavidadJ(j) && j?.motor === "jeopardy" && mascaraSalieron() ? { ...config, opciones: { ...config.opciones, yaSalieron: mascaraSalieron() } } : config); }} />
           : sec === "tipo" && soloTocar ? <p className="cz-nota" aria-live="polite">{MODALIDADES.find(x => x.id === tipo)!.gana}</p>
           : soloTocar ? null // tocar la tarjeta ya elige y sigue
           : <SeguirConfig texto={desdeResumen ? "Listo" : "Siguiente"} falta={falta(sec)} onClick={siguiente} />}

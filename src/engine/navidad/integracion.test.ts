@@ -80,6 +80,19 @@ describe("Jeopardy navideño en el motor", () => {
     expect(vistaJugador(e, "j0").mio).toBeUndefined();
   });
 
+  it("las opciones las arma el motor: nadie ve cuál es la buena hasta revelar", () => {
+    let e = manda(nueva("jeopardy", 3), fila("j0", "navidad-elegir", { casilla: 0 }));
+    e = manda(e, fila("j0", "navidad-opciones", { lista: ["x", "x", "x", "x"] }));
+    const et = (e.navidad as EstadoJeopardy).etapa as { opciones: string[] };
+    expect(new Set(et.opciones).size).toBe(4);
+    expect(JSON.stringify(vistaPublica(e).navidad)).not.toMatch(/"buena"|"respuesta"/);
+    for (const j of ["j0", "j1", "j2"]) e = manda(e, fila("j0", "navidad-marcar", { quien: j, opcion: 0 }));
+    e = manda(e, fila("j0", "navidad-revelar", { buena: 0, respuesta: "trampa" }));
+    const t = e.navidad as EstadoJeopardy, fin = t.etapa as { buena: number; respuesta: string };
+    expect(fin.respuesta).toBe(CONTENIDO.jeopardy!.find(p => p.id === t.casillas[0]!.id)!.respuesta);
+    expect(t.puntos.j1).toBe(fin.buena === 0 ? 50 : 0);
+  });
+
   it("por equipos: gana el equipo con más puntos y la partida termina", () => {
     let e = nueva("jeopardy", 4, { modalidad: "equipos", grupos: { j0: "a", j1: "b", j2: "a", j3: "b" } });
     const t = e.navidad as EstadoJeopardy;

@@ -39,9 +39,26 @@
 .D .je-jueces li button { flex: none; width: 48px; display: grid; place-items: center; font-size: 24px; } .D .je-jueces .si { background: #1f8a4c; } .D .je-jueces .no { background: #d7263d; }
 .D .je-extra { display: flex; justify-content: center; gap: 8px; } .D .je-extra button { padding: 0 16px; background: #f6f7fb; color: #0d0e1a; font: 700 15px/1.1 var(--f-texto); } .D .je-extra button[aria-expanded="true"] { background: #ffcc33; }
 .D .je-jueces button:active { transform: translateY(2px); }
+.D .je-extra { flex-wrap: wrap; } .D .je-extra .oro { background: #ffcc33; }
+/* Las cuatro opciones: valen la mitad. */
+.D .je-opciones, .D .je-jueces .je-opciones { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.D .je-opciones li, .D .je-jueces .je-opciones li { display: block; padding: 0; background: none; min-width: 0; }
+.D .je-opciones li > *, .D .je-jueces .je-opciones li > button { width: 100%; height: 100%; min-height: 50px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 5px 14px 5px 6px; border: 3px solid #fff3; border-radius: 8px; background: var(--mn-tinta); color: #fff; text-align: left; font: 700 clamp(15px, 2.9vh, 30px)/1.1 var(--f-texto); }
+.D .je-opciones li b { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 6px; background: var(--nv-oro); color: #0d0e1a; font: italic 800 1em/1 var(--mn-letra); }
+.D .je-opciones li span, .D .je-jueces .je-opciones li span { flex: 1; min-width: 0; white-space: normal; overflow: visible; text-transform: none; font: inherit; }
+.D .je-opciones li small { flex: none; max-width: 42%; font: italic 800 clamp(12px, 2vh, 20px)/1.05 var(--mn-letra); text-transform: uppercase; color: var(--nv-oro); }
+.D .je-opciones .marcada > * { border-color: var(--nv-oro); } .D .je-opciones .buena > * { background: var(--nv-verde); border-color: #fff; } .D .je-opciones .mala > * { background: #7d1020; border-color: #ff2d3f; } .D .je-opciones .apagada { opacity: .45; }
+.D .je-quien { margin: 0; text-align: center; font: 700 clamp(15px, 2.4vh, 22px)/1.1 var(--f-texto); } .D .je-quien b { color: var(--nv-oro); }
+.D .je-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .D .je-chips button { display: flex; align-items: center; gap: 8px; max-width: 220px; padding: 0 12px; background: var(--mn-tinta); border: 3px solid #fff3; font: italic 800 16px/1 var(--mn-letra); text-transform: uppercase; }
+.D .je-chips button[aria-pressed="true"] { border-color: var(--nv-oro); } .D .je-chips button:disabled { opacity: .45; } .D .je-chips span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .je-chips b { color: var(--nv-oro); }
+.D .je-estudio.con-opciones .je-piso { height: clamp(150px, 25vh, 320px); } .D .je-estudio.con-opciones .nv-pregunta .nv-texto { font-size: clamp(18px, 3.8vh, 42px); }
+/* El ganador. */
+.D .je-fin { display: flex; flex-direction: column; align-items: center; gap: 6px; line-height: 1; } .D .je-fin small { font-size: .45em; color: #fff; } .D .je-fin span { font-size: .5em; } .D .je-fin strong { font-weight: inherit; }
+.D .je-fin ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: max(15px, .34em); color: #fff; } .D .je-fin ol b { color: var(--nv-oro); }
 /* Celular parado: sin figuras. */
 .D:not(.wide) .je-jueces ul.muchos, .D .corto .je-jueces ul.muchos { grid-template-columns: 1fr 1fr; } .D .corto .je-extra button { flex: 1; padding: 0 8px; font-size: 14px; }
 .D .corto .je-dice { font-size: 14px; } .D .corto .nv-tablero .nv-cat { font-size: 12px; }
 @media (max-height: 480px) { .D .je-estudio, .D .je-centro { gap: 6px; } .D .je-dice { min-height: 32px; padding-block: 4px; } .D .je-centro .nv-cat { font-size: 12px; } .D .corto .je-jueces ul, .D .corto .je-jueces ul.muchos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } }
 @media (prefers-reduced-motion: reduce) { .D .je-taches { animation: none; opacity: .5; } }
 @media (max-width: 700px) { .D .corto .nv-marcador { padding-left: 70px; } }
+@media (max-width: 560px) { .D .je-opciones, .D .je-jueces .je-opciones { grid-template-columns: 1fr; gap: 6px; } .D .je-opciones li > *, .D .je-jueces .je-opciones li > button { min-height: 44px; font-size: 17px; } }

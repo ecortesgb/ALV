@@ -5,16 +5,17 @@
 import { crearAzar } from "../azar";
 import type { Contenido, EstadoPartida, Mecanica } from "../partida";
 import type { Configuracion } from "../types";
-import { controlJeopardy, crearJeopardy, lugaresJeopardy, respuestaDe, terminarJeopardy, type ControlJeopardy, type EstadoJeopardy } from "./jeopardy";
+import { yaSalio } from "../yaSalieron";
+import { claveJeopardy, controlJeopardy, crearJeopardy, esCorrecta, lugaresJeopardy, opcionesDe, respuestaDe, terminarJeopardy, type ControlJeopardy, type EstadoJeopardy } from "./jeopardy";
 import { controlRegalos, crearRegalos, esEstadoRegalos, type ControlRegalos, type EstadoRegalos } from "./regalos";
 
 export type EstadoNavidad = EstadoRegalos | EstadoJeopardy;
 export const MOTORES_NAVIDAD = ["regalos", "jeopardy"] as const;
 export const esNavidad = (motor: string | undefined): motor is (typeof MOTORES_NAVIDAD)[number] => motor === "regalos" || motor === "jeopardy";
 /** Lo que el anfitrión puede mandar (fila `control` con `que: "navidad-<esto>"`). */
-export const CONTROLES_NAVIDAD = ["tirar", "tomar", "deshacer", "elegir", "acerto", "fallo", "nadie", "seguir"] as const;
+export const CONTROLES_NAVIDAD = ["tirar", "tomar", "deshacer", "elegir", "acerto", "fallo", "nadie", "seguir", "opciones", "marcar", "revelar"] as const;
 const DE_REGALOS: readonly string[] = ["tirar", "tomar", "deshacer"];
-const DE_JEOPARDY: readonly string[] = ["elegir", "acerto", "fallo", "nadie", "seguir"];
+const DE_JEOPARDY: readonly string[] = ["elegir", "acerto", "fallo", "nadie", "seguir", "opciones", "marcar", "revelar"];
 /** Acciones de siempre que sí valen aquí; las demás (revelar, saltar…) no aplican. «siguiente» cierra el final. */
 export const GENERICAS_NAVIDAD = new Set(["terminar", "pausar", "reanudar", "comenzar", "pasar-control", "siguiente"]);
 
@@ -28,7 +29,7 @@ export const participantesJeopardy = (cfg: Configuracion) =>
 export function crearNavidad(motor: "regalos" | "jeopardy", cfg: Configuracion, semilla: number, c: Contenido): { navidad: EstadoNavidad; totalRondas: number } {
   const az = crearAzar(semilla * 7 + 3);
   if (motor === "regalos") return { navidad: crearRegalos(cfg.jugadores.map(j => j.id), az), totalRondas: Math.min(24, cfg.jugadores.length * 3) };
-  const t = crearJeopardy(participantesJeopardy(cfg), c.jeopardy ?? [], az);
+  const t = crearJeopardy(participantesJeopardy(cfg), c.jeopardy ?? [], az, id => yaSalio(cfg.yaSalieron, claveJeopardy(id)));
   return { navidad: t, totalRondas: t.casillas.length };
 }
 
@@ -71,8 +72,17 @@ export function aplicarNavidad(e: EstadoPartida, a: { tipo: string; que?: string
   const que = a.que ?? "", datos = a.datos ?? {};
   let n: EstadoNavidad = t;
   if (t.juego === "regalos" && DE_REGALOS.includes(que)) n = controlRegalos(t, que as ControlRegalos, datos);
-  else if (t.juego === "jeopardy" && DE_JEOPARDY.includes(que)) n = controlJeopardy(t, que as ControlJeopardy, datos);
+  else if (t.juego === "jeopardy" && DE_JEOPARDY.includes(que)) n = controlJeopardy(t, que as ControlJeopardy, datosJeopardy(t, que, datos, c));
   return n === t ? e : alDiaNavidad(e, n, c);
+}
+
+/** Lo que depende de la respuesta lo pone el motor, nunca quien manda la acción. */
+function datosJeopardy(t: EstadoJeopardy, que: string, datos: Record<string, unknown>, c: Contenido): Record<string, unknown> {
+  if (t.etapa.e !== "pregunta") return datos;
+  const P = c.jeopardy ?? [], id = t.casillas[t.etapa.casilla]!.id;
+  if (que === "opciones") return { lista: opcionesDe(P, id) };
+  if (que === "revelar") return { respuesta: respuestaDe(P, id), buena: (t.etapa.opciones ?? []).findIndex(o => esCorrecta(P, id, o)) };
+  return datos;
 }
 
 /** Lugares del final. Robo de regalos: todos comparten el primero. Jeopardy: por puntos (el equipo entero). */

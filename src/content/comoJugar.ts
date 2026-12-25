@@ -62,8 +62,8 @@ PROPIAS.regalos = [
   { titulo: "Tres vueltas", texto: "Cada quien tira tres veces. Después de la última tirada y su elección, cada quien se queda con los regalos que juntó." },
 ];
 PROPIAS.jeopardy = [
-  { titulo: "El tablero", texto: "5 categorías navideñas con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor.", icono: "🎄" },
-  { titulo: "¿Quién acertó?", texto: "El anfitrión lee la pregunta y todos contestan en voz alta. Él marca quién acertó (suma el valor y elige la siguiente) o «Nadie» (pasa el turno). No se restan puntos.", icono: "🙋" },
+  { titulo: "El tablero", texto: "5 temas (2 de Navidad y 3 generales) con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor.", icono: "🎄" },
+  { titulo: "¿Quién acertó?", texto: "Se contesta en voz alta y el anfitrión marca quién acertó. Si nadie la sabe, pidan opciones: salen cuatro y vale la mitad. No se restan puntos.", icono: "🙋" },
   { titulo: "Solo el anfitrión", texto: "La respuesta solo aparece en el celular del anfitrión. Los demás no necesitan teléfono: miran la TV.", icono: "📱" },
 ];
 
