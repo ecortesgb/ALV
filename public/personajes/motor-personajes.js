@@ -309,6 +309,56 @@
     };
   }
 
+  // ---------- Gorro de Santa (Elías, 24 dic 2026) ----------
+  // Solo en temporada y en estos personajes: cabezas donde sienta bien (sin orejas, cuernos ni sombrero propio).
+  const CON_GORRO = new Set(["homero-simpson", "spider-man", "iron-man", "deadpool", "flash", "superman", "superman-ojos-rojos", "thor", "thor-minifig", "elsa",
+    "harry-potter", "hermione-granger", "ron-weasley", "lionel-messi", "cristiano-ronaldo", "kylian-mbappe", "capitan-america", "shaggy", "ned-flanders", "voldemort",
+    "gwen-stacy", "peter-parker", "tony-stark", "mary-jane", "sheldon-cooper", "miles-morales", "bruce-banner", "stan-lee", "marty-mcfly", "star-lord", "pepper-potts"]);
+  /** Igual que src/app/temporada.ts (se guarda en este aparato). */
+  function navidad() {
+    let p = null; try { p = raiz.localStorage.getItem("alv-temporada"); } catch (_) { /* sin almacenamiento */ }
+    if (p === "apagada") return false; if (p === "encendida") return true;
+    const f = new Date(); return f.getMonth() === 11 || (f.getMonth() === 0 && f.getDate() <= 6);
+  }
+  /** Contorno del gorro: radio y altura, en tantos de lo ancho de la cabeza. */
+  const PERFIL = [[1.0, 0], [1.0, 0.3], [0.93, 0.62], [0.72, 0.95], [0.48, 1.25], [0.27, 1.5], [0.12, 1.68]];
+  function ponerGorro(obj, plano) {
+    const de = /catalogo\/([^/]+)\//.exec(plano.glb || ""), cab = plano.huesos && plano.huesos.cabeza && obj.getObjectByName(plano.huesos.cabeza);
+    if (!cab || plano.sinGorro || plano.familia !== "minifig" || !CON_GORRO.has(de ? de[1] : plano.id) || !navidad()) return null;
+    obj.updateMatrixWorld(true);
+    // Vértices de la cabeza y el pelo, en el espacio de la figura ya parada.
+    const deCab = new Set(); cab.traverse(x => deCab.add(x)); const P = [], v = new T.Vector3();
+    obj.traverse(o => {
+      if (!o.isMesh || !o.visible || o.userData.alvFuera || !o.geometry.attributes.position) return;
+      const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+      if (!o.isSkinnedMesh) { if (!deCab.has(o.parent)) return; for (let i = 0; i < pos.count; i++) P.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).toArray()); return; }
+      for (let i = 0; i < pos.count; i++) {
+        let k = 0, w = -1; for (let c = 0; c < 4; c++) { const x = sw.array[i * sw.itemSize + c]; if (x > w) { w = x; k = si.array[i * si.itemSize + c]; } }
+        if (!deCab.has(o.skeleton.bones[k])) continue;
+        v.fromBufferAttribute(pos, i); o.boneTransform(i, v); P.push(v.applyMatrix4(o.matrixWorld).toArray());
+      }
+    });
+    if (P.length < 30) return null;
+    const c = new T.Vector3().setFromMatrixPosition(cab.matrixWorld), techo = Math.max(...P.map(p => p[1])), alto = techo - c.y; if (!(alto > 0)) return null;
+    // El borde va a la altura de la frente; el ancho, el de lo que queda arriba de él.
+    const borde = techo - alto * 0.36, arriba = P.filter(p => p[1] > borde);
+    const lado = (e, q) => { const l = arriba.map(p => p[e]).sort((a, b) => a - b); return l[Math.floor((l.length - 1) * q)]; };
+    const x0 = lado(0, 0.01), x1 = lado(0, 0.99), z0 = lado(2, 0.01), z1 = lado(2, 0.99), rx = ((x1 - x0) / 2) * 1.09, rz = ((z1 - z0) / 2) * 1.09, r = (rx + rz) / 2;
+    const g = new T.Group(); g.name = "alvGorro";
+    const rojo = new T.MeshStandardMaterial({ color: new T.Color(0xc81428).convertSRGBToLinear(), roughness: 0.55 }), blanco = new T.MeshStandardMaterial({ color: new T.Color(0xf4f6fb).convertSRGBToLinear(), roughness: 0.9 });
+    const tela = new T.LatheGeometry(PERFIL.map(p => new T.Vector2(p[0], p[1])), 28), q = tela.attributes.position;
+    // La punta se cae de lado: cada anillo se corre más mientras más arriba está.
+    const cae = y => { const k = Math.max(0, (y - 0.55) / 1.13); return [k * k * 1.05, -k * k * 0.72]; };
+    for (let i = 0; i < q.count; i++) { const [dx, dy] = cae(q.getY(i)); q.setXYZ(i, q.getX(i) + dx, q.getY(i) + dy, q.getZ(i)); }
+    tela.computeVertexNormals(); rojo.side = T.DoubleSide;
+    const banda = new T.TorusGeometry(1.0, 0.17, 12, 32); banda.rotateX(Math.PI / 2); banda.scale(1, 1.15, 1);
+    const bola = new T.SphereGeometry(0.25, 18, 14), [bx, by] = cae(1.68); bola.translate(bx + 0.08, 1.68 + by - 0.02, 0);
+    for (const [geo, mat] of [[tela, rojo], [banda, blanco], [bola, blanco]]) { const m = new T.Mesh(geo, mat); m.castShadow = true; m.userData.alvAdorno = true; g.add(m); }
+    // Se coloca parado en el mundo y luego se cuelga del hueso: así sigue a la cabeza en todas las animaciones.
+    g.position.set((x0 + x1) / 2, borde, (z0 + z1) / 2); g.scale.set(rx, Math.max(r * 0.92, (alto * 0.36) / 0.95), rz); g.rotation.x = -0.1; g.updateMatrixWorld(true);
+    cab.attach(g); return g;
+  }
+
   async function crear(plano) {
     const g = await bajar(plano.glb, plano.carga);
     const obj = T.SkeletonUtils.clone(g.scene);
@@ -430,6 +480,7 @@
     const bajo = piso !== null ? piso : caja.min.y;
     if (isFinite(bajo) && Math.abs(bajo) > 1e-3) obj.position.y -= bajo;
     const ancho0 = isFinite(caja.max.x) ? caja.max.x - caja.min.x : 1;
+    const gorro = ponerGorro(obj, plano); // al final: no cuenta para las medidas de la figura
 
     return {
       obj, mixer, tocar,
@@ -481,7 +532,7 @@
       /** Nombres de todos los clips del GLB (para verificar fichas). */
       nombresClips: () => [...porNombre.keys()],
       duracion: nombre => (porNombre.has(nombre) ? porNombre.get(nombre).duration : 0),
-      alto: () => { obj.updateMatrixWorld(true); const b = new T.Box3().setFromObject(obj); return b.max.y - b.min.y; },
+      alto: () => { const cab = gorro && gorro.parent; if (cab) cab.remove(gorro); obj.updateMatrixWorld(true); const b = new T.Box3().setFromObject(obj); if (cab) cab.add(gorro); return b.max.y - b.min.y; },
       /** Hasta dónde llegan los pies hacia el frente (+Z de `marco`, p. ej. el grupo de la escena) a lo largo de TODO el clip
        *  `nombre` (`muestras` poses repartidas en su duración). Solo cuentan los vértices con y ≥ `yMin` en `marco` (los que
        *  quedan a la altura de algo que puedan atravesar). Usa un mezclador aparte: no cambia lo que se está tocando (el
@@ -498,7 +549,7 @@
       /** Ancho en reposo (para acomodar varias figuras sin que se encimen). */
       ancho: () => ancho0,
       hueso: logico => { const n = plano.huesos && plano.huesos[logico]; return n ? obj.getObjectByName(n) : null; },
-      quitar: () => { mixer.stopAllAction(); mixer.uncacheRoot(obj); if (obj.parent) obj.parent.remove(obj); materialesPropios.forEach(m => m.dispose()); },
+      quitar: () => { mixer.stopAllAction(); mixer.uncacheRoot(obj); if (obj.parent) obj.parent.remove(obj); materialesPropios.forEach(m => m.dispose()); if (gorro) gorro.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); },
     };
   }
 

@@ -207,13 +207,7 @@ function finDePartida(ev) {
   });
   if (elegidos.length) tv.fx.despues(0.85, golpeDeTrueno);
   tv.celebrar(ev.ranking, { conTorres: false, tras: ev.dignos.length ? 1.25 : 0.7, aire: ev.dignos.length ? 1.2 : 1.5 });
-  const p = $("podio"); p.replaceChildren();
-  ev.ranking.forEach(l => {
-    const j = tv.jugadores.get(l.id); if (!j) return;
-    const d = document.createElement("div"); d.textContent = `${l.lugar}° ${j.nombre} · ${l.puntos}`;
-    d.style.background = j.color.base; d.style.color = j.color.texto; p.appendChild(d);
-  });
-  p.classList.remove("oculto");
+  tv.tabla(ev.ranking, l => l.puntos);
   letrero(!ev.dignos.length ? "Nadie fue digno" : ganadores.length > 1 ? "¡Trueno compartido!" : `¡El trueno es de ${nombre}!`, true);
   const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
 }

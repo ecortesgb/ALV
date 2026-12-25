@@ -12,7 +12,7 @@ import "./don.css";
 /** Explica el juego una vez por sesión; se calla al cerrar la carga. */
 export function useExplicaNavidad(juego: string, suena: boolean) {
   useEffect(() => {
-    if (!suena || !JUEGOS_NAVIDAD.includes(juego) || leerNarrador() === "apagado") return;
+    if (!suena || !JUEGOS_NAVIDAD.includes(juego) || !(juego in EXPLICACIONES) || leerNarrador() === "apagado") return;
     const clave = `alv-explico-${juego}`;
     try { if (sessionStorage.getItem(clave)) return; } catch { /* sin almacenamiento */ }
     // En desarrollo React monta dos veces: con la espera solo suena la que se queda.
@@ -24,7 +24,7 @@ export function useExplicaNavidad(juego: string, suena: boolean) {
 let usadas: Usadas = {};
 export function DonEnVivo({ v }: { v: Publico }) {
   const [dice, setDice] = useState<string | null>(null), ultimo = useRef(Date.now());
-  const toca = JUEGOS_NAVIDAD.includes(v.juegoId), clave = `${v.ronda}|${v.fase}|${JSON.stringify(v.puntos)}|${JSON.stringify(v.navidad ?? "")}`;
+  const toca = JUEGOS_NAVIDAD.includes(v.juegoId) && v.juegoId !== "jeopardy" /* ahí es el anfitrión */, clave = `${v.ronda}|${v.fase}|${JSON.stringify(v.puntos)}|${JSON.stringify(v.navidad ?? "")}`;
   useEffect(() => {
     const tono = leerNarrador();
     if (!toca || tono === "apagado" || (v.reloj && v.reloj.fin > Date.now())) return;

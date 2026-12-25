@@ -17,10 +17,22 @@ export const DEMO_NAVIDAD: Record<string, PasoDemo[]> = {
     { hacen: [[1, "victoria"], [0, "derrota"]], pie: "Quien acierta gana los puntos", sobre: { ico: "si", en: 1 } },
   ],
   "mimica-navidad": [
+    { hacen: [[0, "saludar"]], pie: "Quien adivina, de espaldas a la pantalla", sobre: { ico: "oculto", en: 0 } },
+    { hacen: [[1, "saludar"]], pie: "La palabra sale completa en la pantalla", sobre: { ico: "tv", en: 1 } },
+    { hacen: [[1, "bailar"]], pie: "Quien la vio la actúa sin hablar", sobre: { ico: "antifaz", en: 1 } },
+    { hacen: [[0, "victoria"], [1, "victoria"]], pie: "¡Adivinada! Punto para el equipo", sobre: { ico: "estrella", en: 0 } },
+  ],
+  dibujalo: [
     { hacen: [[1, "saludar"]], pie: "Uno ve la palabra en secreto", sobre: { ico: "oculto", en: 1 } },
-    { hacen: [[1, "bailar"]], pie: "La actúa sin hablar", sobre: { ico: "antifaz", en: 1 } },
-    { hacen: [[0, "punto"], [2, "saludar"]], pie: "Los demás la gritan", sobre: { ico: "megafono", en: 0 } },
-    { hacen: [[0, "victoria"], [1, "victoria"]], pie: "¡Adivinada! Punto para los dos", sobre: { ico: "estrella", en: 0 } },
+    { hacen: [[1, "punto"]], pie: "La dibuja, sin letras ni números", sobre: { ico: "brillo", en: 1 } },
+    { hacen: [[0, "saludar"], [2, "saludar"]], pie: "Su equipo la grita", sobre: { ico: "megafono", en: 0 } },
+    { hacen: [[0, "victoria"], [1, "victoria"], [2, "victoria"]], pie: "¡Adivinado! Punto para el equipo", sobre: { ico: "estrella", en: 1 } },
+  ],
+  "globos-vasos": [
+    { hacen: [[1, "punto"]], pie: "Los personajes enseñan el reto", sobre: { ico: "vaso", en: 1 } },
+    { hacen: [[0, "saludar"], [2, "saludar"]], pie: "Pasa uno por equipo a la mesa", sobre: { ico: "mano", en: 0 } },
+    { hacen: [[0, "bailar"], [2, "bailar"]], pie: "¡Corre el cronómetro!", sobre: { ico: "crono", en: 1 } },
+    { hacen: [[2, "victoria"], [0, "derrota"]], pie: "Punto para quien gane el reto", sobre: { ico: "trofeo", en: 2 } },
   ],
   tararea: [
     { hacen: [[1, "saludar"]], pie: "Uno ve el villancico en secreto", sobre: { ico: "oculto", en: 1 } },

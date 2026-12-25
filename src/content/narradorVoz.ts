@@ -122,4 +122,9 @@ export const EXPLICACIONES = {
   "momia-navidena": { d: 6.7, t: "Momia navideña: envuelvan en papel de baño al que se ofrezca. Sobre la ropa, y nunca en la cara." },
   "galleta-frente": { d: 6.6, t: "Galleta a la boca: póngasela en la frente, y bájela a puras caras, sin meter las manos." },
 } as const;
+/** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
+export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
+  dibujalo: "Dibújalo navideño: vea su palabra sin que nadie se asome, y dibújela. Sin letras, sin números y sin hablar. Si su equipo le atina, ¡punto!",
+  "globos-vasos": "Globos y vasos: fíjense cómo lo hacen los muñecos en la pantalla, y ahora háganlo ustedes en la mesa. ¡Gana el que acabe primero!",
+};
 export type ClaveExplica = keyof typeof EXPLICACIONES;

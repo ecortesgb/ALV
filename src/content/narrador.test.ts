@@ -3,7 +3,7 @@ import { readdirSync } from "node:fs";
 import { MINIJUEGOS } from "./party";
 import { rutaVoz } from "../app/vozNarrador";
 import { JUEGOS_NAVIDAD } from "./configurar";
-import { EXPLICACIONES, GRABADAS } from "./narradorVoz";
+import { EXPLICACIONES, EXPLICACIONES_POR_GRABAR, GRABADAS } from "./narradorVoz";
 import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase, type Momento, type Usadas } from "./narrador";
 
 const momentos = Object.keys(FRASES) as Momento[];
@@ -66,7 +66,7 @@ describe("frases de Don ALVur", () => {
     for (const m of momentos.filter(x => !x.endsWith("-tu") && x !== "saludo")) expect(GRABADAS.filter(x => x.m === m && !x.p && !x.n).length, m).toBeGreaterThanOrEqual(2);
   });
   it("hay explicación de cada juego y de la Copa", () => {
-    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa", ...JUEGOS_NAVIDAD].sort());
+    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa", ...JUEGOS_NAVIDAD.filter(id => !(id in EXPLICACIONES_POR_GRABAR))].sort());
     for (const e of Object.values(EXPLICACIONES)) expect(e.d).toBeLessThan(18);
   });
   it("la ruta del audio sirve en la app y en las páginas de los minijuegos", () => {

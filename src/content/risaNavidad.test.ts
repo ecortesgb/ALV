@@ -6,7 +6,7 @@ import { JUEGOS_FISICO, JUEGOS_NAVIDAD } from "./configurar";
 import { EMOJI_JUEGO } from "./arteJuegos";
 import { RISA } from "./risa";
 
-const FISICOS = ["mimica-navidad", "tararea", "congelados", "momia-navidena", "galleta-frente"];
+const FISICOS = ["mimica-navidad", "dibujalo", "globos-vasos", "tararea", "congelados", "momia-navidena", "galleta-frente"];
 
 describe("juegos físicos navideños", () => {
   it("existen, son de Físico, están en la fila de Navidad y tienen emoji", () => {

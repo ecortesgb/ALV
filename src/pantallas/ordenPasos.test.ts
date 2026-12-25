@@ -52,7 +52,7 @@ describe("orden de pasos del configurador", () => {
 
 describe("juegos físicos de Navidad en familia", () => {
   it("no piden escenario (el castigo es igual adentro y afuera)", () => {
-    for (const id of ["mimica-navidad", "tararea", "congelados", "momia-navidena", "galleta-frente"])
+    for (const id of ["mimica-navidad", "dibujalo", "globos-vasos", "tararea", "congelados", "momia-navidena", "galleta-frente"])
       expect(ordenPasos(id, false), id).not.toContain("escenario");
   });
 });

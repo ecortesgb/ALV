@@ -3,7 +3,8 @@ import { FotoFigura, semillaDe } from "../../app/figura3d";
 import type { Miembro } from "../../servicios/enlace";
 import { COPA_NAVIDENA, RETOS_FIESTA, retoFiesta } from "../../content/fiestaVivo";
 import { BotonMando } from "../azotea/Mando";
-import { COLORES, Demo, GRUPOS } from "./Demo";
+import { LienzoReto } from "../../juegos/navidad/MesaReto";
+import { COLORES, GRUPOS } from "./Demo";
 import { DialogoFiesta } from "./DialogoFiesta";
 import type { EstadoFiesta } from "./persistencia";
 
@@ -54,7 +55,7 @@ export function Configurar({ estado, cambiar, comenzar, gente, alLobby }: {
       <div className="fv-grid">
         {RETOS_FIESTA.filter(r => categoria === "todos" || r.categoria === categoria).map(r =>
           <label key={r.id} className={"fv-card" + (retos.includes(r.id) ? " elegido" : "")}>
-            <Demo reto={r} /><strong>{r.nombre}</strong><small>{r.segundos} s · {GRUPOS[r.categoria]}</small>
+            <div className="fv-demo actuado"><LienzoReto id={r.id} /></div><strong>{r.nombre}</strong><small>{r.segundos} s · {GRUPOS[r.categoria]}</small>
             <input type="checkbox" checked={retos.includes(r.id)} aria-label={"Seleccionar " + r.nombre}
               onChange={() => cambiar({ retos: retos.includes(r.id) ? retos.filter(id => id !== r.id) : [...retos, r.id] })} />
           </label>)}

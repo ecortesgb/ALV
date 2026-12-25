@@ -11,6 +11,7 @@ import type { MiVista } from "../general/celular";
 import { HERR_FISICO, ResultadoHerramienta, selFisico } from "./herramientas";
 import type { HerramientaFisico } from "../../engine/partida";
 import { RisaCelular, risaDeVista } from "./risa";
+import { conEstudioRisa, EstudioRisa } from "../navidad/EstudioRisa";
 import { AvisoCastigo } from "./escenaFisico";
 import "./fisico.css";
 
@@ -18,7 +19,8 @@ type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unkn
 const PASOS = [-1, 1, 2, 3];
 const TIEMPOS = [30, 60, 120];
 
-export function CelularFisico({ v, mi, miembros, mandar }: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar }) {
+/** `escenario`: este aparato es la pantalla que todos ven (no hay TV). */
+export function CelularFisico({ v, mi, miembros, mandar, escenario }: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar; escenario?: boolean }) {
   const yo = mi.yo;
   const soyAdmin = v.esperados.includes(yo);
   const ids = v.jugadores.map(j => j.id);
@@ -38,6 +40,7 @@ export function CelularFisico({ v, mi, miembros, mandar }: { v: Publico; mi: MiV
     </div>
   );
 
+  if (escenario && r && conEstudioRisa(v) && !v.pausada && !s.castigo) return <EstudioRisa v={v} r={r} miembros={miembros} yo={yo} mio={mi.mio as { secreto?: string } | undefined} soyAdmin={soyAdmin} enviar={x => void enviar(x)} />;
   const cas = s.castigo;
   // La persona castigada decide aunque no sea administradora ni tenga el turno (y aunque la ronda ya esté revelada).
   const pregunta = cas && cas.estado === "pregunta" && cas.jugador === yo ? (

@@ -5,7 +5,7 @@
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta, quitarCompleta } from "../../app/pantallaCompleta";
 import { guardarNarrador, useNarrador, type TonoNarrador } from "../../app/narrador";
 import { decirVoz, guardarVozNarrador, useVozNarrador } from "../../app/vozNarrador";
-import { guardarTemporada, usePreferenciaTemporada } from "../../app/temporada";
+import { enTemporadaNavidad, guardarTemporada, preferenciaModo, usePreferenciaTemporada } from "../../app/temporada";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
 import { cambiarPreferencias, hayVibracion, usePreferencias, type Calidad, type Letra } from "../../app/preferencias";
@@ -292,8 +292,8 @@ function PanelExperiencia() {
           control={<Interruptor valor={conVoz} alCambiar={v => { guardarVozNarrador(v); if (v) decirVoz("saludo-1"); }} etiqueta="Voz de Don ALVur" />} />
       </Bloque>
       <Bloque titulo="Temporada">
-        <Fila titulo="Temporada navideña" ayuda="Del 1 de diciembre al 6 de enero: nieve, focos y los juegos de «Navidad en familia»."
-          control={<Interruptor valor={temporada === "auto"} alCambiar={v => guardarTemporada(v ? "auto" : "apagada")} etiqueta="Temporada navideña" />} />
+        <Fila titulo="Modo Navidad" ayuda="Nieve, focos, gorros de Santa y los juegos NALVideños. Se enciende solo del 1 de diciembre al 6 de enero."
+          control={<Interruptor valor={enTemporadaNavidad(new Date(), temporada)} alCambiar={v => guardarTemporada(preferenciaModo(v))} etiqueta="Modo Navidad" />} />
       </Bloque>
       <Bloque titulo={hayVibracion() ? "Sonido y vibración" : "Sonido"}>
         <Fila titulo="Efectos de sonido" ayuda="Clics, cartas, tiempo y premios." control={<Interruptor valor={p.efectos} alCambiar={fijarEfectos} etiqueta="Efectos de sonido" />} />

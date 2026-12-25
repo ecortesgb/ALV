@@ -1,0 +1,15 @@
+/* Hoja para dibujar. La hoja siempre mide 1000 × 625: así el dibujo queda igual en todos los aparatos. */
+.D .pz { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 100%; min-height: 0; container-type: size; }
+.D .pz-hoja { position: relative; flex: none; width: min(100cqw, 160cqh); aspect-ratio: 1000 / 625; border-radius: 9px; overflow: hidden; background: #fff; box-shadow: 0 0 0 4px #ffcc33, 0 7px 0 #0007; }
+.D .pz.dibuja .pz-hoja { width: min(100cqw, calc((100cqh - 56px) * 1.6)); }
+.D .pz-hoja canvas { display: block; width: 100%; height: 100%; touch-action: none; } .D .pz.dibuja canvas { cursor: crosshair; }
+.D .pz-vacia { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; color: #9aa3b8; font: italic 800 clamp(20px, 5cqw, 44px)/1 var(--mn-letra); text-transform: uppercase; }
+.D .pz-barra { display: flex; flex-wrap: nowrap; justify-content: center; gap: 6px; max-width: 100%; }
+.D .pz-barra button { height: 46px; min-width: 40px; border: 3px solid #fff8; border-radius: 8px; cursor: pointer; } .D .pz-barra button[aria-pressed="true"] { border-color: #ffcc33; box-shadow: 0 0 0 3px #0d0e1a; transform: translateY(-3px); }
+.D .pz-tinta.goma, .D .pz-b { padding: 0 12px; color: #0d0e1a; background: #f6f7fb; font: 700 14px/1 var(--f-texto); } .D .pz-b:disabled { opacity: .5; }
+@container (max-width: 640px) { .D .pz-barra { flex-wrap: wrap; } .D .pz.dibuja .pz-hoja { width: min(100cqw, calc((100cqh - 108px) * 1.6)); } }
+.D .ri-hoja { width: 100%; aspect-ratio: 1.6; } .D .ri-hoja:has(.dibuja) { aspect-ratio: auto; height: min(62vw + 116px, 60vh); }
+/* Con espacio a lo ancho, los colores van a un lado y la hoja crece. */
+@container (min-width: 641px) { .D .pz.dibuja .pz-hoja { width: min(calc(100cqw - 176px), 160cqh); } .D .pz-barra { width: 160px; flex-wrap: wrap; align-content: center; } .D .pz-tinta:not(.goma) { width: 48px; } .D .pz-tinta.goma, .D .pz-b { flex: 1 1 74px; padding: 0 4px; } }
+.D .pz.dibuja { flex-wrap: nowrap; } @media (min-width: 701px) { .D .pz.dibuja { flex-direction: row; gap: 14px; } }
+@media (max-height: 480px) { .D .pz-barra { gap: 4px; } .D .pz-barra button { height: 36px; min-width: 36px; font-size: 13px; } .D .pz-tinta:not(.goma) { width: 36px; } }

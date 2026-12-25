@@ -34,6 +34,7 @@ export const ARTE_JUEGOS: Record<string, string> = {
   "sombras": "juegos/sombras.webp",
   // Navidad en familia (22 dic 2026), con su Gemini (originales en arte-portadas/navidad).
   regalos: "juegos/regalos.webp", jeopardy: "juegos/jeopardy.webp", "mimica-navidad": "juegos/mimica-navidad.webp", tararea: "juegos/tararea.webp",
+  dibujalo: "juegos/retrato-hablado.webp", "globos-vasos": "juegos/sopla-y-tira.webp",
   congelados: "juegos/congelados.webp", "momia-navidena": "juegos/momia-navidena.webp", "galleta-frente": "juegos/galleta-frente.webp",
   // ALV Tablero (18 dic): la ciudad de noche con el camino de casillas.
   tablero: "juegos/tablero.webp",
@@ -73,7 +74,7 @@ export const EMOJI_JUEGO: Record<string, string> = {
   bienvenida: "👋", "verdad-reto": "🔥", conoces: "💞", mimica: "🎭", prohibida: "🤐", impostor: "🕵️", aldeanos: "🔪",
   "reto-lugar": "🏅", lista: "⚡", reloj: "🍾", "yo-nunca": "🙊", "mas-probable": "👉", "que-prefieres": "🤔", trivia: "❓", verdadera: "🤥", "mejor-respuesta": "🏆",
   ruleta: "🎡", "dados-hot": "🎲", fisico: "💪", regalos: "🎁", jeopardy: "🎄",
-  "mimica-navidad": "🎅", tararea: "🎶", congelados: "⛄", "momia-navidena": "🧻", "galleta-frente": "🍪",
+  "mimica-navidad": "🎅", tararea: "🎶", dibujalo: "🎨", "globos-vasos": "🎈", congelados: "⛄", "momia-navidena": "🧻", "galleta-frente": "🍪",
   pinzas: "📎", "sin-decirla": "🤐", "ni-si-ni-no": "🙅", "para-el-reloj": "⏱️", "dame-tres": "3️⃣", "al-reves": "🔄", "termina-frase": "💬",
   "al-contrario": "🙃", chisme: "👂", "rima-o-paga": "🎤", "retrato-hablado": "✏️", "el-taxi": "🚕", sombras: "🔦", "sopla-y-tira": "🥤",
   pasala: "💧", "el-mantel": "🍽️", "palabra-prohibida": "🚫", "no-te-rias": "😐",

@@ -7,6 +7,7 @@ import type { LugarId } from "../engine/types";
 /** Cómo sale la carta de la ronda. */
 export type MuestraRisa =
   | "tapada" // solo la ve quien tiene el turno, en su celular; se revela al terminar la ronda
+  | "pantalla" // secreta hasta que se toca «Mostrar en la pantalla»: quien adivina ya está de espaldas (Elías, 24 dic)
   | "publica" // en la TV y en todos los celulares
   | "reves" // la TV la muestra al revés; la respuesta se destapa después
   | "mitad" // la TV muestra la primera mitad; la segunda se destapa después
@@ -21,6 +22,8 @@ export interface JuegoRisa {
   turno?: { rol: string; segundo?: string };
   /** Segundos del cronómetro de este juego. */
   segundos: number;
+  /** Lo que ocupa la pantalla: los personajes haciendo el reto en una mesa, o la hoja donde se dibuja. */
+  escena?: "mesa" | "dibujo";
   /** La carta trae varias líneas separadas por «|» (una lista). */
   lista?: boolean;
   pasos: string[];
@@ -247,15 +250,39 @@ export const RISA: Record<string, JuegoRisa> = {
   },
   // Navidad en familia (22 dic 2026): aptos para niños. Sin trago ni contacto en el castigo; solo salen en temporada.
   "mimica-navidad": {
-    etiqueta: "Mímica", muestra: "tapada", turno: { rol: "Actúa" }, segundos: 60,
+    etiqueta: "Mímica", muestra: "pantalla", turno: { rol: "Actúa", segundo: "Adivina de espaldas" }, segundos: 60,
     pasos: [
-      "Al que le toca ve en su celular lo que tiene que actuar: una película, un personaje o una tradición de Navidad.",
-      "Lo actúa sin hablar y sin hacer sonidos. Los demás gritan qué es.",
-      "Si lo adivinan antes de que acabe el tiempo, ganan los dos.",
+      "Quien adivina se para de espaldas a la pantalla. En equipos, los dos son del mismo equipo.",
+      "Toquen «Mostrar en la pantalla»: sale la película, el personaje o la acción completa, y quien actúa la hace sin hablar ni hacer sonidos.",
+      "Quien adivina ya puede voltear a ver a quien actúa, nunca a la pantalla. Si le atina, toquen «Siguiente mímica» hasta que se acabe el tiempo.",
     ],
-    puntos: ["+1 a quien actúa si lo adivinan", "+1 a quien lo adivinó"],
+    puntos: ["+1 al equipo (o a los dos) por cada una adivinada"],
     castigo: { exterior: "Si nadie lo adivinó, canta un pedazo de villancico", interior: "Si nadie lo adivinó, canta un pedazo de villancico" },
     material: [],
+  },
+  // Dibujar y adivinar, con nombre propio (Elías, 24 dic 2026).
+  dibujalo: {
+    etiqueta: "Dibujo", muestra: "tapada", escena: "dibujo", turno: { rol: "Dibuja" }, segundos: 60,
+    pasos: [
+      "A quien le toca ve en secreto una palabra o una acción de Navidad.",
+      "La dibuja en la pantalla (o en una hoja), sin letras, sin números y sin hablar.",
+      "Su equipo la adivina antes de que se acabe el tiempo. Sin equipos, adivina quien sea.",
+    ],
+    puntos: ["+1 al equipo por cada dibujo adivinado", "Sin equipos: +1 a quien dibujó y +1 a quien adivinó"],
+    castigo: { exterior: "Si nadie lo adivinó, firma su obra y la presume como en un museo", interior: "Si nadie lo adivinó, firma su obra y la presume como en un museo" },
+    material: ["Hoja y plumón, si prefieren dibujar en papel"],
+  },
+  // Los retos de Fiesta en Vivo, actuados por los personajes (content/fiestaVivo.ts); se hacen en la mesa de verdad.
+  "globos-vasos": {
+    etiqueta: "Reto", muestra: "publica", escena: "mesa", segundos: 60,
+    pasos: [
+      "Los personajes enseñan el reto en la pantalla. Pongan los vasos, los globos o las pelotas en su mesa.",
+      "Pasa una persona por equipo. Cuando estén listos, arranquen el cronómetro.",
+      "Gana quien termine primero o quien lleve más al acabar el tiempo.",
+    ],
+    puntos: ["+1 al equipo o a la persona que gana el reto"],
+    castigo: { exterior: "Quien pierde recoge los vasos para el siguiente reto", interior: "Quien pierde recoge los vasos para el siguiente reto" },
+    material: ["Vasos de plástico", "Globos", "Pelotas de ping-pong"],
   },
   tararea: {
     etiqueta: "Villancico", muestra: "tapada", turno: { rol: "Tararea" }, segundos: 45,

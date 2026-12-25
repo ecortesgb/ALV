@@ -1,6 +1,7 @@
 // Jeopardy navideño (Navidad en familia, 22 dic 2026). Tablero de 5 categorías × 100–500. Lo lleva el anfitrión: toca la
 // casilla que pide quien tiene el turno, la familia contesta en voz alta y él marca quién acertó (+valor y elige la
-// siguiente) o «Nadie» (sin puntos; el turno pasa al siguiente). Sin puntos negativos: hay niños.
+// siguiente), quién falló (los demás pueden robar; si fallan todos, nadie) o «Nadie» (sin puntos; el turno pasa al
+// siguiente). Sin puntos negativos: hay niños.
 // Puro. El estado es público: las respuestas NO viven aquí (el adaptador las pone donde toca).
 import type { Azar } from "../azar";
 
@@ -11,7 +12,8 @@ export interface PreguntaJeopardy { id: string; categoria: string; valor: ValorJ
 export interface CasillaJ { id: string; categoria: string; valor: ValorJeopardy; pregunta: string; usada: boolean; acerto?: string | null }
 export type EtapaJeopardy =
   | { e: "elegir" }
-  | { e: "pregunta"; casilla: number }
+  /** `fallaron`: quienes ya contestaron mal esta pregunta; los demás pueden robar. */
+  | { e: "pregunta"; casilla: number; fallaron?: string[] }
   /** Ya se contestó: `respuesta` la pone el adaptador para la TV. */
   | { e: "visto"; casilla: number; acerto: string | null; respuesta?: string }
   | { e: "final" };
@@ -25,7 +27,7 @@ export interface EstadoJeopardy {
   turno: number;
   etapa: EtapaJeopardy;
 }
-export type ControlJeopardy = "elegir" | "acerto" | "nadie" | "seguir";
+export type ControlJeopardy = "elegir" | "acerto" | "fallo" | "nadie" | "seguir";
 
 /** Arma el tablero: las 5 primeras categorías del paquete y, en cada casilla, una de sus preguntas al azar. */
 export function crearJeopardy(participantes: { id: string; nombre: string }[], preguntas: PreguntaJeopardy[], azar: Azar): EstadoJeopardy {
@@ -50,11 +52,18 @@ export function controlJeopardy(t: EstadoJeopardy, que: ControlJeopardy, datos: 
     if (et.e !== "elegir" || typeof i !== "number" || !Number.isInteger(i) || !t.casillas[i] || t.casillas[i]!.usada) return t;
     return { ...t, etapa: { e: "pregunta", casilla: i } };
   }
+  if (que === "fallo") {
+    if (et.e !== "pregunta") return t;
+    const quien = datos.quien, ya = et.fallaron ?? [];
+    if (typeof quien !== "string" || ya.includes(quien) || !t.participantes.some(p => p.id === quien)) return t;
+    const fallaron = [...ya, quien];
+    return fallaron.length >= t.participantes.length ? controlJeopardy(t, "nadie", {}) : { ...t, etapa: { ...et, fallaron } };
+  }
   if (que === "acerto" || que === "nadie") {
     if (et.e !== "pregunta") return t;
     const quien = que === "acerto" && typeof datos.quien === "string" ? datos.quien : null;
     const idx = quien === null ? -1 : t.participantes.findIndex(p => p.id === quien);
-    if (que === "acerto" && idx < 0) return t;
+    if (que === "acerto" && (idx < 0 || et.fallaron?.includes(quien!))) return t;
     const cas = t.casillas[et.casilla]!;
     const casillas = t.casillas.map((c, i) => (i === et.casilla ? { ...c, usada: true, acerto: quien } : c));
     const puntos = quien ? { ...t.puntos, [quien]: (t.puntos[quien] ?? 0) + cas.valor } : t.puntos;

@@ -208,14 +208,8 @@ function eventos(evs) {
       const b = bots.get(ev.id); if (b) b.proximo = partida.jugadores.find(x => x.id === ev.id).koHasta + 80;
     } else if (ev.tipo === "fin") {
       tv.fase = "fin"; document.body.classList.remove("alto-rojo"); podioEnMeta(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.3 });
-      const p = $("podio"); p.replaceChildren();
-      ev.ranking.forEach(l => {
-        const j = tv.jugadores.get(l.id); if (!j) return;
-        const d = document.createElement("div"); d.textContent = `${l.lugar}° ${j.nombre} · ${l.distancia.toFixed(2)} s`;
-        d.style.background = j.color.base; d.style.color = j.color.texto; p.appendChild(d);
-        animar(j.figura, l.lugar === 1 ? "festejo" : "derrota");
-      });
-      p.classList.remove("oculto"); const ganadores = ev.ranking.filter(l => l.lugar === 1);
+      tv.tabla(ev.ranking, l => `${l.distancia.toFixed(2)} s`);
+      ev.ranking.forEach(l => { const j = tv.jugadores.get(l.id); if (j) animar(j.figura, l.lugar === 1 ? "festejo" : "derrota"); }); const ganadores = ev.ranking.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!");
       $("sub").textContent = ev.porTiempo ? "Tiempo agotado · clasificación por distancia" : "¡Meta confirmada!";
       const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";

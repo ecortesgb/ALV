@@ -172,9 +172,7 @@ function eventos(evs) {
       camara(extremos[1] - extremos[0] + 2, altoFila + 1.6);
       tv.celebrar(r, { tras: 0.5 });
       r.forEach(l => { const x = tv.jugadores.get(l.id); if (x && x.figura && l.lugar === 1) x.figura.anim("festejo", { luego: () => x.figura.anim("festejo") }); });
-      const p = $("podio"); p.innerHTML = "";
-      r.forEach(l => { const x = tv.jugadores.get(l.id); if (!x) return; const d = document.createElement("div"); d.textContent = `${l.lugar}° ${x.nombre}`; d.style.background = x.color.base; d.style.color = x.color.texto; p.appendChild(d); });
-      p.classList.remove("oculto");
+      tv.tabla(r);
       const ganadores = r.filter(l => l.lugar === 1).map(l => tv.jugadores.get(l.id)?.nombre).filter(Boolean);
       const c = $("centro"); c.classList.add("chico"); c.textContent = ganadores.length === 1 ? `¡Gana ${ganadores[0]}!` : ev.porTiempo ? "¡Tiempo! Empate" : "¡Empate!"; c.classList.remove("oculto");
       setTimeout(() => { if (tv.fase === "fin") { const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez"; } }, 2500);

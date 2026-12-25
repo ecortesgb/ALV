@@ -218,14 +218,7 @@ function aLobby() {
   tv.fase = "lobby"; acomodar(); botonEmpezar();
 }
 function tabla(filas, final = false) {
-  const podio = $("podio"); podio.replaceChildren();
-  filas.forEach(l => {
-    const j = tv.jugadores.get(l.id); if (!j) return;
-    const d = document.createElement("div");
-    d.textContent = `${l.lugar}° ${j.nombre} · ${l.puntos} pts${final ? "" : l.altura === null ? " · KO" : ` · ${l.altura.toFixed(1)} m`}`;
-    d.style.background = j.color.base; d.style.color = j.color.texto; podio.appendChild(d);
-  });
-  podio.classList.remove("oculto");
+  tv.tabla(filas, l => `${l.puntos} pts${final ? "" : l.altura === null ? " · KO" : ` · ${l.altura.toFixed(1)} m`}`);
 }
 function eventos(evs) {
   for (const ev of evs) {

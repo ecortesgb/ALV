@@ -70,8 +70,8 @@ function jugar(juego: DefinicionJuego, semilla: number) {
 }
 
 describe("Los 16 juegos completos", () => {
-  it("hay 16 juegos que corren en el motor, más los 23 de risa de ALV FÍSICO (5 navideños)", () => {
-    expect(JUGABLES).toHaveLength(41);
+  it("hay 16 juegos que corren en el motor, más los 25 de risa de ALV FÍSICO (7 navideños)", () => {
+    expect(JUGABLES).toHaveLength(43);
   });
   for (const juego of JUGABLES) {
     it(`${juego.nombre}: de crear a terminar, con puntos y XP`, () => {

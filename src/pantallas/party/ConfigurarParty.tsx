@@ -201,7 +201,8 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
     contenido = (
       <div className="pt-ops" data-mando role="radiogroup" aria-label="Modo de juego">
         {MODALIDADES_PARTY.filter(x => m?.modalidades?.includes(x.id)).map(x => <Opcion key={x.id} nombre={x.nombre} texto={x.texto} elegida={modalidad === x.id}
-          alTocar={() => { setModalidad(x.id); sonar("clic"); setTimeout(() => siguiente(), 220); }} />)}
+          alTocar={() => { setModalidad(x.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}>
+          <img decoding="async" className="pt-cielo pt-tipo" src={srcArte(`tipos/${x.id === "solos" ? "individual" : x.id}.webp`)} alt="" draggable={false} /></Opcion>)}
       </div>
     );
   } else if (sec === "lugar") {

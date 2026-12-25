@@ -1,0 +1,51 @@
+/* Juegos de Navidad en persona, en la pantalla que todos ven. Cuatro renglones: quién, el juego, los controles y los puntos. */
+.D.az.pt .pt-caja:has(.er2.mando), body:has(.cm-flotante) .D.az.pt .pt-caja:has(.er2.mando) { width: min(1500px, 100%); height: 100%; box-sizing: border-box; padding-bottom: 8px; }
+.D.az.pt .pt-juego:has(> .er2) { flex: 1; min-height: 0; }
+.D .er2 { display: flex; flex-direction: column; align-items: stretch; gap: 10px; width: 100%; height: 100%; min-height: 0; color: #fff; position: relative; }
+.D .er2-quien { flex: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; min-height: 48px; }
+.D .er2-ficha { display: inline-flex; flex-direction: column; justify-content: center; min-height: 44px; box-sizing: border-box; padding: 4px 14px; border-radius: 8px; background: var(--mn-tinta); border-left: 6px solid var(--pj, #ffcc33); }
+.D .er2-ficha small { font: 700 13px/1.1 var(--f-texto); color: #d6dbea; } .D .er2-ficha b, .D .er2-ficha.eq { font: italic 800 clamp(18px, 2.8vh, 30px)/1.1 var(--mn-letra); text-transform: uppercase; } .D .er2-ficha.eq { background: #ffcc33; color: #0d0e1a; }
+.D .er2-quien .fi-res { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; animation: none; } .D .er2-quien .fi-res-t { display: none; }
+.D .er2-quien .fi-crono { width: 64px; height: 64px; } .D .er2-quien .fi-crono b { font-size: 24px; } .D .er2-quien .fi-crono small { display: none; } .D .er2-quien .fi-crono.fin b { font-size: 15px; }
+.D .er2-centro { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; } .D .er2-centro > .fi-reto { width: min(100%, 900px); max-height: 100%; }
+.D .er2-palabra { max-width: 96%; padding: .3em .6em .36em; border-radius: 12px; background: #fff; color: #0d0e1a; text-align: center; text-wrap: balance; font: italic 800 clamp(40px, min(14vh, 9vw), 150px)/.98 var(--mn-letra); text-transform: uppercase; box-shadow: 0 0 0 6px #d7263d, 0 10px 0 #0007; animation: er2Sale .35s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes er2Sale { from { opacity: 0; transform: scale(.8); } }
+.D .er2-voltea { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px 28px; border-radius: 12px; background: #0d0e1ae6; } .D .er2-voltea .ico { font-size: clamp(40px, 9vh, 80px); color: #ffcc33; }
+.D .er2-voltea b { font-size: clamp(24px, 5vh, 52px); line-height: 1.05; text-wrap: balance; } .D .er2-voltea p { margin: 0; font: 600 clamp(16px, 2.4vh, 24px)/1.3 var(--f-texto); }
+/* Quien actúa y quien adivina, parados a los lados de la palabra. */
+.D .er2.con-piso .er2-gente { flex: none; height: clamp(120px, 27vh, 330px); width: min(100%, 560px); align-self: center; }
+/* El reto en la mesa y sus pasos. */
+.D .er2-reto { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 14px; width: 100%; height: 100%; }
+.D .er2-pasos { display: flex; flex-direction: column; justify-content: center; gap: clamp(6px, 1.3vh, 14px); min-width: 0; padding: 14px 18px; border-radius: 9px; background: #0d0e1ae6; font: 600 clamp(15px, 2.35vh, 25px)/1.28 var(--f-texto); }
+.D .er2-pasos > b { font-size: clamp(24px, 4.8vh, 52px); line-height: 1; color: #ffcc33; } .D .er2-pasos ol { margin: 0; padding-left: 1.3em; } .D .er2-pasos p { margin: 0; } .D .er2-pasos .chica { font-size: clamp(13px, 1.8vh, 19px); color: #d6dbea; }
+.D .er2-dibujo { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; height: 100%; } .D .er2-dibujo .pz { flex: 1; } .D .er2-dibujo .fi-tapada, .D .er2-dibujo .fi-palabra { flex: none; margin: 0; padding: 6px 16px; min-height: 48px; }
+.D .er2-dibujo .fi-palabra { display: flex; align-items: center; gap: 12px; } .D .er2-dibujo .fi-palabra b { font-size: 24px; } .D .er2-era { padding: 6px 18px; border-radius: 8px; background: #ffcc33; color: #0d0e1a; font: italic 800 clamp(20px, 4vh, 40px)/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .er2-ctrl { flex: none; display: flex; justify-content: center; gap: 8px; } .D .er2-ctrl button { min-height: 48px; padding: 0 18px; border: 0; border-radius: 8px; background: #f6f7fb; color: #0d0e1a; font: 700 16px/1.1 var(--f-texto); cursor: pointer; }
+.D .er2-ctrl .fuerte { background: #ffcc33; font-size: 18px; } .D .er2-ctrl .fin { background: #1f8a4c; color: #fff; } .D .er2 button:active { transform: translateY(2px); }
+.D .er2-puntos { flex: none; list-style: none; margin: 0; padding: 0 84px; display: flex; justify-content: center; gap: 8px; } .D .er2-puntos.muchos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.D .er2-puntos li { flex: 1 1 0; max-width: 430px; min-width: 0; box-sizing: border-box; display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 2px 4px 2px 12px; border-radius: 8px; background: var(--mn-tinta); border-left: 6px solid var(--pj, #fff4); }
+.D .er2-puntos .toca { box-shadow: 0 0 0 3px #ffcc33; } .D .er2-puntos span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 clamp(16px, 2.6vh, 28px)/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .er2-puntos b { padding-inline: 6px; font: italic 800 clamp(20px, 3.2vh, 36px)/1 var(--mn-letra); color: #ffcc33; } .D .er2-puntos button { flex: none; width: 48px; height: 44px; border: 0; border-radius: 6px; background: #3a3f57; color: #fff; font: 800 16px/1 var(--f-texto); cursor: pointer; } .D .er2-puntos .mas { background: #ffcc33; color: #0d0e1a; }
+/* TV */
+.D .a-tv-main:has(.er2.tv) { place-items: stretch; padding: 0; } .D .a-tv-main > :has(> .er2.tv) { height: 100%; min-height: 0; } .D .a-tv-main:has(.er2.tv) { grid-template-rows: minmax(0, 1fr); }
+.D .er2.tv { padding: 2vh 3vw; box-sizing: border-box; } .D .er2.tv .er2-puntos { padding-inline: 0; } .D .er2.tv .er2-quien .fi-crono { width: 11vh; height: 11vh; } .D .er2.tv .er2-quien .fi-crono b { font-size: 4.4vh; }
+/* Celular parado */
+@media (max-width: 700px) {
+  .D .er2 { gap: 8px; } .D .er2-reto { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; } .D .er2-pasos { font-size: 14px; padding: 10px 14px; gap: 5px; } .D .er2-pasos > b { font-size: 24px; }
+  .D .er2-ctrl { display: grid; grid-template-columns: 1fr 1fr; } .D .er2-ctrl .fuerte { grid-column: 1 / -1; } .D .er2-puntos { padding: 0 0 0 74px; } .D .er2-puntos.muchos { grid-template-columns: 1fr 1fr; gap: 5px; } .D .er2-puntos button { width: 42px; } .D .er2-puntos button:not(.mas) { display: none; }
+  .D .er2-ctrl .fin { grid-column: 1 / -1; } .D .er2-ctrl button { min-height: 44px; }
+  .D .er2-ficha { min-height: 38px; padding: 2px 10px; } .D .er2-ficha b, .D .er2-ficha.eq { font-size: 17px; }
+  .D .er2-voltea { padding: 12px 16px; gap: 6px; } .D .er2-voltea .ico { font-size: 32px; } .D .er2-voltea b { font-size: 25px; } .D .er2-voltea p { font-size: 15px; }
+  .D .er2.con-piso .er2-gente { height: clamp(90px, 22vh, 190px); margin-bottom: 22px; }
+  /* El nombre arriba y sus puntos abajo: así no se corta el del equipo. */
+  .D .er2-puntos li { display: grid; grid-template-columns: 1fr auto; gap: 0 4px; padding: 4px 4px 4px 9px; } .D .er2-puntos:not(.muchos) span { grid-column: 1 / -1; font-size: 15px; } .D .er2-puntos.muchos li { grid-template-columns: minmax(0, 1fr) auto auto; padding-block: 0; } .D .er2-puntos.muchos span { font-size: 14px; }
+}
+/* Celular acostado */
+@media (max-height: 480px) {
+  .D .er2 { gap: 5px; } .D .er2-quien { min-height: 36px; flex-wrap: nowrap; } .D .er2-ficha { min-height: 36px; padding: 2px 10px; flex-direction: row; align-items: center; gap: 8px; } .D .er2-ficha b, .D .er2-ficha.eq { font-size: 17px; } .D .er2-quien .fi-crono { width: 40px; height: 40px; } .D .er2-quien .fi-crono b { font-size: 16px; }
+  .D .er2.con-piso .er2-gente, .D .er2-pasos p { display: none; } .D .er2-dibujo .fi-tapada, .D .er2-dibujo .fi-palabra { position: absolute; top: 40px; left: 0; z-index: 2; width: 22%; min-height: 60px; } .D .er2-voltea { padding: 8px 18px; gap: 4px; } .D .er2-voltea .ico { display: none; } .D .er2-pasos { font-size: 14px; padding: 8px 12px; } .D .er2-pasos > b { font-size: 22px; }
+  .D .er2-ctrl button { min-height: 44px; padding: 0 12px; font-size: 14px; } .D .er2-puntos.muchos { gap: 4px; } .D .er2-puntos li { min-height: 44px; } .D .er2-puntos.muchos button { height: 44px; } .D .er2-puntos.muchos button:not(.mas) { display: none; }
+  .D .er2-puntos.muchos li { padding-left: 7px; gap: 2px; border-left-width: 4px; } .D .er2-puntos.muchos span { font-size: 14px; letter-spacing: -.02em; } .D .er2-puntos.muchos b { padding-inline: 2px; font-size: 18px; } .D .er2-puntos.muchos button { width: 44px; }
+  .D .er2.mando .er2-puntos.muchos { padding-right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { .D .er2-palabra { animation: none; } }

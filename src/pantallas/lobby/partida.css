@@ -86,6 +86,8 @@
 .D .pt-banner > .lb-banner-n::before { background: var(--mn-amar); }
 .D .pt-banner > .lb-banner-t { color: var(--mn-papel); }
 @media (max-width: 420px) { .D .pt-banner > :is(.lb-banner-n, .lb-banner-t) { min-height: 44px; padding: 0 12px; font-size: 23px; } }
+/* En un celular parado el letrero cede el lugar a los botones de la derecha. */
+@media (max-width: 420px) { .D .pt-top { gap: 8px; } .D .pt-banner { min-width: 0; } .D .pt-banner > :is(.lb-banner-n, .lb-banner-t) { padding: 0 10px; font-size: 19px; } .D .pt-banner > .lb-banner-t { min-width: 0; } .D .pt-banner > .lb-banner-n, .D .pt-top > .cs-boton { flex: none; } }
 
 /* Avisos y «Pásale el teléfono» */
 .D.az.pt-aviso .a-scroll { display: flex; }

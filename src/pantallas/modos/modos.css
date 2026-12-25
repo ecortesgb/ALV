@@ -45,3 +45,8 @@
 .D:not(.wide) .mj-pista.cinco { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr) auto); }
 .D:not(.wide) .mj-pista.cinco .mj-hueco { grid-column: span 2; } .D:not(.wide) .mj-pista.cinco .mj-hueco:nth-child(-n+2) { grid-column: span 3; }
 .D:not(.wide) .mj-pista.cinco .mj-lema { font-size: 12px; }
+/* Interruptor «Modo Navidad», junto a Fiesta en Vivo. */
+.D .mj-fiesta-vivo { flex-wrap: wrap; gap: 8px; align-items: center; }
+.D .mj-navidad { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 16px 0 10px; border: 0; border-radius: 8px; background: #0d0e1ae6; color: #fff; font: italic 800 clamp(16px, 2vw, 19px)/1 var(--mn-letra); text-transform: uppercase; cursor: pointer; }
+.D .mj-navidad i { position: relative; width: 46px; height: 26px; border-radius: 13px; background: #59607a; transition: background .2s; } .D .mj-navidad i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .2s; }
+.D .mj-navidad[aria-checked="true"] i { background: #1fa35c; } .D .mj-navidad[aria-checked="true"] i::after { transform: translateX(20px); }

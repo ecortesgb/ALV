@@ -15,7 +15,7 @@ import { baseGenerica, conMovimientos, type BaseGenerica } from "./movimientos";
 import { leerFigura } from "./figura";
 import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, luzEn, modoEn, transformacionDe, type Careta, type ModoTransformar } from "./formas";
 import { cargarIndice, type Indice } from "./indice";
-import { movimientosDeFicha, poderesDeFicha, resolver, type Catalogo } from "./plano";
+import { movimientosDeFicha, poderesDeFicha, resolver, type Catalogo, type EnCatalogo } from "./plano";
 import { SETS } from "./sets";
 import { DONANTES_FUERA } from "./cabezas";
 import { PERFIL_PERSONAJE, type PerfilPersonaje } from "./caracter";
@@ -163,7 +163,16 @@ export function haciaBase(f: unknown, corte: boolean = modoCorteV3()): HaciaBase
 
 export interface CatalogoV3 { catalogo: Catalogo; piezas: Piezas;
   /** Base genérica de minifigura (movimientos genéricos); null si la entrega no la trae. */
-  base?: BaseGenerica | null }
+  base?: BaseGenerica | null;
+  /** Don ALVur, si la entrega lo trae. */
+  narrador?: EnCatalogo }
+
+/** El plano de Don ALVur para una escena, o null si la entrega no lo trae. */
+export function planoNarrador(id: string, cat: CatalogoV3 | null): Plano | null {
+  const en = cat?.narrador; if (!en) return null;
+  const f: FiguraV3 = { version: 3, familia: en.ficha.familia, origen: { tipo: "catalogo", personaje: en.ficha.id, version: "base", revision: 1 }, piezas: {}, momentos: { espera: "", victoria: "", derrota: "", punto: "", paquete: null }, extensiones: {} } as unknown as FiguraV3;
+  return resolver(id, f, new Map([[en.ficha.id, en]]));
+}
 
 /** La base genérica de minifigura del índice (la primera válida). */
 export function baseDelIndice(ind: Pick<Indice, "genericas">): BaseGenerica | null {
@@ -193,7 +202,7 @@ export function catalogoParaEscena(): Promise<CatalogoV3 | null> {
   if (!cargaCatalogo) {
     ultimaCarga = "cargando";
     const p: Promise<CatalogoV3 | null> = fuenteDePersonajes()
-      .then(f => (f ? cargarIndice(f).then(ind => ({ catalogo: ind.catalogo, piezas: todasLasPiezas(ind), base: baseDelIndice(ind) })) : null))
+      .then(f => (f ? cargarIndice(f).then(ind => ({ catalogo: ind.catalogo, piezas: todasLasPiezas(ind), base: baseDelIndice(ind), narrador: ind.narrador })) : null))
       .catch(err => { console.warn("personajes nuevos: no cargó el catálogo; se usan las figuras de respaldo", err); return null; })
       .then(c => { if (cargaCatalogo === p) ultimaCarga = c ? "listo" : "nulo"; return c; });
     cargaCatalogo = p;

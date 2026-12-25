@@ -151,13 +151,7 @@ function eventos(evs) {
     else if (ev.tipo === "fin") {
       tv.fase = "fin"; tension = 0; altoFinal = 1.7; camara(); tv.celebrar(ev.ranking);
       $("marcador").classList.add("oculto");
-      const p = $("podio"); p.replaceChildren();
-      ev.ranking.forEach(l => {
-        const j = tv.jugadores.get(l.id); if (!j) return;
-        const d = document.createElement("div"); d.textContent = `${l.lugar}° ${j.nombre} · ${l.rondas}`;
-        d.style.background = j.color.base; d.style.color = j.color.texto; p.appendChild(d);
-      });
-      p.classList.remove("oculto");
+      tv.tabla(ev.ranking, l => `${l.rondas} ${l.rondas === 1 ? "duelo" : "duelos"}`);
       const ganadores = ev.ranking.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!", true);
       const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";

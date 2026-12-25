@@ -24,7 +24,7 @@ function partida(id: string, n = 4, lugar: LugarId = "interior"): EstadoPartida 
 
 describe("catálogo de los juegos de risa", () => {
   it("cada juego está en el catálogo, en ALV FÍSICO, tiene modalidades, láminas y al menos 10 cartas para todos", () => {
-    expect(IDS_RISA.length).toBe(23); // 18 de siempre + 5 navideños (22 dic)
+    expect(IDS_RISA.length).toBe(25); // 18 de siempre + 7 navideños (22 y 24 dic)
     for (const id of IDS_RISA) {
       const j = JUEGOS.find(x => x.id === id);
       expect(j?.motor, id).toBe("fisico");

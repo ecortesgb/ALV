@@ -2546,7 +2546,7 @@
       // guarda y pide la de respaldo.
       const p3 = d.tipo === "foto" ? planoV3(d.plano3) : null;
       if (p3) {
-        fotoV3(p3, d.ancho, d.alto, zf).then(u => enviar({ tipo: d.tipo, pid: d.pid, url: u, zona: zf || undefined, v3: true }),
+        fotoV3(Object.assign({}, p3, { sinGorro: true }), d.ancho, d.alto, zf).then(u => enviar({ tipo: d.tipo, pid: d.pid, url: u, zona: zf || undefined, v3: true }),
           err => { console.warn("escena: foto nueva", err); enviar({ tipo: d.tipo, pid: d.pid, url: null, zona: zf || undefined, v3: false }); });
         return;
       }

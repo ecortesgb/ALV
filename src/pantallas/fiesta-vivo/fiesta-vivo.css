@@ -182,3 +182,9 @@
 .D.fv .fv-gente button[aria-pressed=true] { opacity: 1; background: #24324c; color: #fff; border-color: var(--fc); }
 .fv-gente b { font-size: 13px; line-height: 1.1; }
 @media (max-width: 700px), (max-height: 480px) { .fv-gente .av { zoom: .7; } }
+/* El reto actuado en la mesa (juegos/navidad/MesaReto.tsx). */
+.fv-demo.actuado { display: block; } .fv-card .fv-demo.actuado { height: 96px; }
+.fv-instrucciones .fv-demo.actuado { height: clamp(150px, 34vh, 340px); background: none; } .fv-instrucciones:has(.actuado) { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.fv-tv .fv-instrucciones .fv-demo.actuado { height: clamp(150px, 38vh, 420px); background: radial-gradient(90% 90% at 50% 20%, #2f7a4b, #10203a 75%); }
+@media (max-width: 540px) { .fv-instrucciones:has(.actuado) { grid-template-columns: minmax(0, 1fr); } .fv-instrucciones .fv-demo.actuado { height: 24vh; } }
+@media (max-height: 480px) and (orientation: landscape) { .fv-instrucciones > .fv-demo.actuado { display: block; height: 38vh; } .fv-instrucciones:has(.actuado) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } }

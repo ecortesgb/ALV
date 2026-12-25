@@ -54,6 +54,18 @@ describe("Jeopardy navideño: tablero", () => {
     expect(c(t, "acerto", { quien: "zzz" })).toBe(t);
   });
 
+  it("quien falla ya no puede acertar, los demás roban, y si fallan todos nadie se lleva nada", () => {
+    const t = c(c(nuevo(), "elegir", { casilla: 1 }), "fallo", { quien: "a" });
+    expect(t.etapa).toMatchObject({ e: "pregunta", fallaron: ["a"] });
+    expect(c(t, "acerto", { quien: "a" })).toBe(t);
+    expect(c(t, "fallo", { quien: "a" })).toBe(t);
+    expect(c(t, "fallo", { quien: "zzz" })).toBe(t);
+    expect(c(t, "acerto", { quien: "b" }).puntos).toEqual({ a: 0, b: 200, c: 0 });
+    const todos = c(c(t, "fallo", { quien: "b" }), "fallo", { quien: "c" });
+    expect(todos.etapa).toMatchObject({ e: "visto", acerto: null });
+    expect(todos.puntos).toEqual({ a: 0, b: 0, c: 0 });
+  });
+
   it("nadie no suma y pasa el turno al siguiente", () => {
     const t = c(c(nuevo(), "elegir", { casilla: 0 }), "nadie");
     expect(t.puntos).toEqual({ a: 0, b: 0, c: 0 });

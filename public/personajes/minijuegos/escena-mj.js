@@ -20,7 +20,7 @@
   /** Clima: nieve del 1 dic al 6 ene (como src/app/temporada.ts, que también se apaga en Configuración). ?clima=nieve|lluvia|seco lo fuerza. */
   const CLIMA = (() => {
     const pide = new URLSearchParams(raiz.location.search).get("clima"); if (pide === "nieve" || pide === "lluvia" || pide === "seco") return pide;
-    try { if (raiz.localStorage.getItem("alv-temporada") === "apagada") return "seco"; } catch (e) { /* sin almacenamiento */ }
+    try { const p = raiz.localStorage.getItem("alv-temporada"); if (p === "apagada") return "seco"; if (p === "encendida") return "nieve"; } catch (e) { /* sin almacenamiento */ }
     const f = new Date(); return f.getMonth() === 11 || (f.getMonth() === 0 && f.getDate() <= 6) ? "nieve" : "seco";
   })();
   const QUIETO = !!(raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion: reduce)").matches);

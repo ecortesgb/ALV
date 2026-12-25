@@ -1,7 +1,8 @@
 import { retoFiesta } from "../../content/fiestaVivo";
 import { rankingFiesta, segundosFiesta, type Fiesta } from "../../engine/fiestaVivo";
 import { Ico } from "../../ds/Ico";
-import { COLORES, Demo, GRUPOS } from "./Demo";
+import { LienzoReto, MesaReto, type GenteReto } from "../../juegos/navidad/MesaReto";
+import { COLORES, GRUPOS } from "./Demo";
 
 export function Marcador({ f }: { f: Fiesta }) {
   const lista = rankingFiesta(f);
@@ -25,7 +26,8 @@ export function Enfrentamientos({ f, orden }: { f: Fiesta; orden: string[] }) {
   </section>;
 }
 
-export function Presentacion({ f, ahora, fraseFinal }: { f: Fiesta; ahora: number; fraseFinal: string }) {
+/** `gente`: con ella salen los personajes haciendo el reto; en la ventana de la TV va solo la mesa (ahí no corre la escena 3D). */
+export function Presentacion({ f, ahora, fraseFinal, gente }: { f: Fiesta; ahora: number; fraseFinal: string; gente?: GenteReto }) {
   const r = retoFiesta(f.retos[f.ronda]!)!;
   const lista = rankingFiesta(f);
   const campeones = lista.filter(j => f.puntos[j.id] === f.puntos[lista[0]!.id]);
@@ -42,7 +44,7 @@ export function Presentacion({ f, ahora, fraseFinal }: { f: Fiesta; ahora: numbe
     {reloj ? <div className={"fv-reloj" + (segundosFiesta(f, ahora) <= 5 ? " urgente" : "")}>
       {segundosFiesta(f, ahora)}<small>{f.fase === "cuenta" ? "PREPÁRENSE" : f.fase === "pausa" ? "EN PAUSA" : "SEGUNDOS"}</small>
     </div> : f.fase === "resultado" ? <h2>¡Ronda terminada!</h2> : <div className="fv-instrucciones">
-      <Demo reto={r} />
+      <div className="fv-demo actuado">{gente ? <MesaReto id={r.id} gente={gente} /> : <LienzoReto id={r.id} />}</div>
       <div>
         <h3>Materiales</h3><p>{r.materiales.join(" · ")}</p>
         <h3>Cómo jugar</h3><ol>{r.pasos.map(p => <li key={p}>{p}</li>)}</ol>

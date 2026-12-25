@@ -316,16 +316,7 @@ function eventos(evs) {
       if (ev.ids.length === 1 && partida.ronda < partida.cfg.rondas) tv.mirar(tv.jugadores.get(ev.ids[0]), { entra: 0.45, dura: 1.6, sale: 0.5, rodeo: 0.3, aire: 1.2 });
     } else if (ev.tipo === "fin") {
       ranking = ev.ranking; tv.fase = "fin"; formar(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.35 });
-      const p = $("podio");
-      if (p) {
-        p.replaceChildren();
-        ev.ranking.forEach(l => {
-          const j = tv.jugadores.get(l.id); if (!j) return;
-          const d = document.createElement("div"); d.textContent = `${l.lugar}° ${j.nombre} · ${l.puntos} pts`;
-          d.style.background = j.color.base; d.style.color = j.color.texto; p.appendChild(d);
-        });
-        p.classList.remove("oculto");
-      }
+      tv.tabla(ev.ranking, l => `${l.puntos} pts`);
       const g = ev.ranking.filter(l => l.lugar === 1);
       letrero(g.length === 1 ? `¡Gana ${tv.jugadores.get(g[0].id)?.nombre || "Jugador"}!` : "¡Empate!", true);
       const b = $("empezar"); if (b) { b.textContent = "Volver al cuarto"; b.classList.remove("oculto"); }

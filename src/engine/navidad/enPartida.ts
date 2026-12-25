@@ -12,9 +12,9 @@ export type EstadoNavidad = EstadoRegalos | EstadoJeopardy;
 export const MOTORES_NAVIDAD = ["regalos", "jeopardy"] as const;
 export const esNavidad = (motor: string | undefined): motor is (typeof MOTORES_NAVIDAD)[number] => motor === "regalos" || motor === "jeopardy";
 /** Lo que el anfitrión puede mandar (fila `control` con `que: "navidad-<esto>"`). */
-export const CONTROLES_NAVIDAD = ["abrir", "robar", "quedarse", "deshacer", "elegir", "acerto", "nadie", "seguir"] as const;
+export const CONTROLES_NAVIDAD = ["abrir", "robar", "quedarse", "deshacer", "elegir", "acerto", "fallo", "nadie", "seguir"] as const;
 const DE_REGALOS: readonly string[] = ["abrir", "robar", "quedarse", "deshacer"];
-const DE_JEOPARDY: readonly string[] = ["elegir", "acerto", "nadie", "seguir"];
+const DE_JEOPARDY: readonly string[] = ["elegir", "acerto", "fallo", "nadie", "seguir"];
 /** Acciones de siempre que sí valen aquí; las demás (revelar, saltar…) no aplican. «siguiente» cierra el final. */
 export const GENERICAS_NAVIDAD = new Set(["terminar", "pausar", "reanudar", "comenzar", "pasar-control", "siguiente"]);
 

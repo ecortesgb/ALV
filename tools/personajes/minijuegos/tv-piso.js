@@ -214,9 +214,7 @@ function eventos(evs) {
     } else if (ev.tipo === "fin") {
       ranking = ev.ranking; $("dice").classList.add("oculto"); $("marcador").classList.add("oculto");
       tv.fase = "fin"; formar(ranking); camara(); tv.celebrar(ranking);
-      const p = $("podio"); p.replaceChildren();
-      ranking.forEach(l => { const j = tv.jugadores.get(l.id); if (!j) return; const d = document.createElement("div"); d.textContent = `${l.lugar}° ${j.nombre}`; d.style.background = j.color.base; d.style.color = j.color.texto; p.append(d); });
-      p.classList.remove("oculto");
+      tv.tabla(ranking);
       const g = ranking.filter(l => l.lugar === 1);
       letrero(g.length === 1 ? `¡Gana ${tv.jugadores.get(g[0].id)?.nombre || "Jugador"}!` : "¡Empate!", true);
       const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";

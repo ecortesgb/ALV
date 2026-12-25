@@ -957,17 +957,26 @@ export const adminFisico = (e: EstadoPartida) => e.control ?? e.cfg.jugadores[0]
 export const risaDe = (e: Pick<EstadoPartida, "juegoId">): JuegoRisa | undefined => RISA[e.juegoId];
 /** Quien acompaña a quien tiene el turno (dibuja, maneja…): la persona que sigue. */
 export const segundoDe = (e: Pick<EstadoPartida, "cfg" | "turnoDe">) => {
-  const js = e.cfg.jugadores, i = js.findIndex(j => j.id === e.turnoDe);
+  const todos = e.cfg.jugadores, yo = todos.find(j => j.id === e.turnoDe);
+  // Por equipos, quien acompaña es de su mismo equipo.
+  const suyos = yo?.equipo ? todos.filter(j => j.equipo === yo.equipo) : todos;
+  const js = suyos.length > 1 ? suyos : todos, i = js.findIndex(j => j.id === e.turnoDe);
   return i < 0 || js.length < 2 ? undefined : js[(i + 1) % js.length]!.id;
 };
 /** Id con que se guarda la partida en el servidor: los juegos de risa cuentan como «fisico» (la 054 solo acepta esos ids;
  *  agregarlos pide una migración que no se ha hecho). */
 export const juegoParaGuardar = (e: Pick<EstadoPartida, "juegoId">) => (RISA[e.juegoId] ? "fisico" : e.juegoId);
-const turnoRisa = (e: EstadoPartida) => (risaDe(e)?.turno ? e.cfg.jugadores[(e.ronda - 1) % e.cfg.jugadores.length]?.id : undefined);
+const turnoRisa = (e: EstadoPartida) => {
+  if (!risaDe(e)?.turno) return undefined;
+  // Por equipos se alternan: una ronda cada equipo, y dentro de él cada quien en orden.
+  const js = e.cfg.jugadores, k = e.ronda - 1, eq = porGrupos(e) ? [...new Set(js.map(j => j.equipo))].map(g => js.filter(j => j.equipo === g)) : [js];
+  const suyos = eq[k % eq.length]!;
+  return suyos[Math.floor(k / eq.length) % suyos.length]?.id;
+};
 /** Lo que se pone en la mesa para un juego de risa: la carta pública y lo privado (texto tapado o respuesta). */
 function mesaRisa(e: EstadoPartida, r: JuegoRisa, carta: Carta | undefined, turnoDe: string | undefined): Pick<Preparacion, "carta" | "privado"> {
   if (!carta) return { privado: {}, carta: undefined };
-  if (r.muestra === "tapada") {
+  if (r.muestra === "tapada" || r.muestra === "pantalla") {
     const quien = turnoDe ?? adminFisico(e);
     return { privado: { [quien]: { secreto: carta.texto } }, carta: { id: carta.id, texto: `${r.etiqueta} secreta`, tipo: "tapada" } };
   }
@@ -1097,7 +1106,9 @@ function jugadaFisico(e: EstadoPartida, jugador: string, valor: unknown, c: Cont
     const mesa = mesaRisa(e, r, carta, e.turnoDe);
     const n = (s.herr?.n ?? 0) + 1;
     const herr = r.segundos <= 10 && r.turno ? { tipo: "cronometro" as const, n, segundos: Math.max(5, r.segundos) } : s.herr;
-    const { mostrar: _m, ...resto } = s;
+    const { mostrar: antes, ...tapado } = s;
+    // En la mímica quien adivina ya está de espaldas: la siguiente sale directo en la pantalla.
+    const sale = r.muestra === "pantalla" && antes ? carta?.texto : undefined, resto = sale ? { ...tapado, mostrar: sale } : tapado;
     return { ...e, cambios, ...mesa, seleccion: { ...resto, herr, vuelta: (s.vuelta ?? 1) + 1 } as unknown as Record<string, unknown>, bitacora: registrar(e, "otro-reto", jugador) };
   }
   return e;

@@ -23,7 +23,7 @@ export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra, gente }:
       <button onClick={abrirTV}>TV</button>
     </nav>
     <section className="fv-panel fv-reto">
-      <Presentacion f={f} ahora={ahora} fraseFinal={fraseFinal} />
+      <Presentacion f={f} ahora={ahora} fraseFinal={fraseFinal} gente={gente} />
       {podioFinal.length > 0 && <div className="fv-elenco">
         <Elenco gente={podioFinal.map(j => ({ id: "fiesta-" + j.id, figura: gente.find(g => g.nombre === j.nombre)?.figura }))}
           momentos={podioFinal.filter(j => f.puntos[j.id] === f.puntos[podioFinal[0]!.id]).map(j => ({

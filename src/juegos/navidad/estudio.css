@@ -1,0 +1,47 @@
+/* Jeopardy como programa de concursos (24 dic 2026): tablero al centro, Don ALVur y una familia de cada lado. */
+.D .je-estudio { --nv-rojo: #d7263d; --nv-verde: #1f8a4c; --nv-oro: #ffcc33; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 1500px); height: 100%; min-height: 0; margin-inline: auto; color: #fff; }
+/* Ocupa la pantalla completa de quien lleva el juego; las familias dejan libre la esquina del botón Herramientas. */
+.D.az.pt .pt-caja:has(.je-estudio), body:has(.cm-flotante) .D.az.pt .pt-caja:has(.je-estudio) { width: min(1500px, 100%); height: 100%; box-sizing: border-box; padding-bottom: 8px; }
+.D.az.pt .pt-juego:has(> .je-estudio) { flex: 1; min-height: 0; } .D.az.pt .pt-caja .je-piso { padding-inline: 84px; box-sizing: border-box; }
+.D .je-centro { position: relative; flex: 1; min-height: 0; width: min(100%, 1060px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.D .je-centro .nv-tablero { flex: 1; min-height: 0; width: 100%; gap: 6px; grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); }
+.D .je-centro .nv-cas, .D.a-tv .je-centro .nv-cas { height: auto; min-height: 0; border-radius: 6px; font: italic 800 clamp(20px, 4.4vh, 46px)/1 var(--mn-letra); }
+.D .je-centro .nv-cat, .D.a-tv .je-centro .nv-cat { min-height: 0; border-radius: 6px; font-size: clamp(12px, 2.3vh, 24px); }
+.D .je-centro .nv-pregunta { flex: 0 1 auto; justify-content: center; width: 100%; box-sizing: border-box; border-radius: 9px; padding: clamp(10px, 2.6vh, 34px) 24px; box-shadow: inset 0 0 0 4px var(--nv-oro), 0 6px 0 #0006; }
+.D .je-centro .nv-pregunta .nv-texto { font-size: clamp(19px, 4.6vh, 50px); }
+.D .je-centro .nv-pregunta .nv-cab { font-size: clamp(14px, 2.6vh, 26px); }
+.D .je-centro .nv-pregunta .nv-resultado { font-size: clamp(17px, 4vh, 42px); } .D .je-centro .nv-pregunta .nv-respuesta { font-size: clamp(16px, 3.4vh, 36px); }
+.D .je-fin { font-size: clamp(26px, 7vh, 72px); color: var(--nv-oro); text-align: center; }
+/* El tache grande, encima de la pregunta, y se va solo. */
+.D .je-taches { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 3%; pointer-events: none; color: #ff2d3f; font-size: clamp(110px, 34vh, 330px); filter: drop-shadow(0 8px 0 #0009); animation: jeTache 1.3s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes jeTache { from { opacity: 0; transform: scale(2.2); } 18%, 72% { opacity: 1; transform: none; } to { opacity: 0; } }
+/* Lo que dice Don ALVur. */
+.D .je-dice { position: relative; margin: 0; max-width: min(100%, 1000px); min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-radius: 9px; background: #f6f7fb; color: #0d0e1a; font: 700 clamp(15px, 2.6vh, 26px)/1.2 var(--f-texto); }
+.D .je-dice b { flex: none; font: italic 800 clamp(15px, 2.4vh, 24px)/1 var(--mn-letra); text-transform: uppercase; color: #9c1a3c; }
+.D .je-estudio:not(.corto) .je-dice::after { content: ""; position: absolute; left: 50%; bottom: -11px; border: 12px solid transparent; border-top-color: #f6f7fb; border-bottom: 0; transform: translateX(-50%); }
+/* Las dos familias y el anfitrión. */
+.D .je-piso { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 14vw, 230px) minmax(0, 1fr); gap: 10px; width: 100%; height: clamp(190px, 35vh, 420px); }
+.D .je-familia { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 9px; background: linear-gradient(#0d0e1a00 20%, #0d0e1a99); }
+.D .je-gente, .D .je-don { position: relative; flex: 1; min-height: 0; } .D .je-don { grid-column: 2; } .D .je-familia.der { grid-column: 3; }
+.D .je-letreros { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 6px; }
+.D .je-letreros li { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 12px; border-radius: 7px; border: 3px solid var(--pj, #fff3); background: var(--mn-tinta); font: italic 800 clamp(15px, 2.6vh, 28px)/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .je-letreros li:nth-last-child(n+3), .D .je-letreros li:nth-last-child(n+3) ~ li { flex-direction: column; gap: 1px; padding: 4px 6px; font-size: clamp(13px, 2.1vh, 22px); }
+.D .je-letreros span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .je-letreros b { color: var(--nv-oro); font-size: 1.15em; }
+.D .je-letreros li.elige { background: var(--nv-verde); border-color: var(--nv-oro); } .D .je-letreros li.acerto { background: var(--nv-oro); color: #0d0e1a; border-color: #fff; } .D .je-letreros li.acerto b { color: #0d0e1a; }
+.D .je-letreros li.fallo { background: #7d1020; border-color: #ff2d3f; }
+/* Quien lleva el juego. */
+.D .je-jueces { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.D .je-jueces ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; } .D .je-jueces ul.muchos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.D .je-jueces li { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 4px 4px 4px 12px; border-radius: 7px; background: var(--mn-tinta); }
+.D .je-jueces li.fallo { opacity: .5; }
+.D .je-jueces li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 18px/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .je-jueces button { min-height: 44px; border: 0; border-radius: 6px; cursor: pointer; color: #fff; }
+.D .je-jueces li button { flex: none; width: 48px; display: grid; place-items: center; font-size: 24px; } .D .je-jueces .si { background: #1f8a4c; } .D .je-jueces .no { background: #d7263d; }
+.D .je-extra { display: flex; justify-content: center; gap: 8px; } .D .je-extra button { padding: 0 16px; background: #f6f7fb; color: #0d0e1a; font: 700 15px/1.1 var(--f-texto); } .D .je-extra button[aria-expanded="true"] { background: #ffcc33; }
+.D .je-jueces button:active { transform: translateY(2px); }
+/* Celular parado: sin figuras. */
+.D:not(.wide) .je-jueces ul.muchos, .D .corto .je-jueces ul.muchos { grid-template-columns: 1fr 1fr; } .D .corto .je-extra button { flex: 1; padding: 0 8px; font-size: 14px; }
+.D .corto .je-dice { font-size: 14px; } .D .corto .nv-tablero .nv-cat { font-size: 12px; }
+@media (max-height: 480px) { .D .je-estudio, .D .je-centro { gap: 6px; } .D .je-dice { min-height: 32px; padding-block: 4px; } .D .je-centro .nv-cat { font-size: 12px; } .D .corto .je-jueces ul, .D .corto .je-jueces ul.muchos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } }
+@media (prefers-reduced-motion: reduce) { .D .je-taches { animation: none; opacity: .5; } }
+@media (max-width: 700px) { .D .corto .nv-marcador { padding-left: 70px; } }

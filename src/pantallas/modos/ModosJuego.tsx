@@ -10,7 +10,7 @@ import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
-import { enTemporadaNavidad, useNavidad } from "../../app/temporada";
+import { enTemporadaNavidad, guardarTemporada, preferenciaModo, useNavidad } from "../../app/temporada";
 import { hayNube } from "../../servicios/cliente";
 import { soyAdmin } from "../../servicios/admin";
 import { enlace, type SalaV } from "../../servicios/enlace";
@@ -97,7 +97,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
   const [salaId, setSalaId] = useState<string>();
   useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v && x?.codigo === codigo && x.anfitrionId === ses.uid) setSalaId(x.id); }); return () => { v = false; }; }, [codigo, ses.uid]);
   useLatido(salaId, ses.uid);
-  const modos = useNavidad() ? [MODO_NAVIDAD, ...MODOS] : MODOS;
+  const navidad = useNavidad(), modos = navidad ? [MODO_NAVIDAD, ...MODOS] : MODOS;
   const [viendo, setViendo] = useState(() => modos.find(m => m.id === modoElegido())!);
   // La animación de la carta elegida no debe mandar al configurador si ya se tocó «Lobby» (auditoría 28 nov).
   const espera = useRef<ReturnType<typeof setTimeout>>();
@@ -126,7 +126,10 @@ function ElegirModo({ codigo }: { codigo: string }) {
           <BotonMando b="t" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)} aria-label="Modo libre: prueba a los personajes, sin puntos">Modo libre</BotonMando>
         </header>
         <div className="mj-fiesta-vivo"><BotonMando b="c" className="mj-libre" disabled={!!elegido}
-          onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando></div>
+          onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando>
+          {/* Nieve, adornos, gorros y juegos NALVideños, en este aparato (Elías, 24 dic 2026). */}
+          <button type="button" role="switch" aria-checked={navidad} className="mj-navidad" disabled={!!elegido}
+            onClick={() => { if (navidad && viendo.id === MODO_NAVIDAD.id) setViendo(MODOS[0]!); guardarTemporada(preferenciaModo(!navidad)); }}><i aria-hidden="true" />Modo Navidad</button></div>
         <div className={"mj-pista" + (modos.length > 4 ? " cinco" : "")} role="list" data-mando>
           {modos.map((m, i) => (
             <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>

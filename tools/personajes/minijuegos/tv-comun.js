@@ -216,24 +216,59 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   function polvo(j, op) { if (j && j.figura) { const o = j.figura.obj.position; fx.levantar(o.x, Math.max(0, o.y), o.z, { ancho: Math.max(1, j.figura.ancho() * 0.6), ...op }); } }
 
+  /** Tabla de resultados: medalla, nombre y su dato. La misma en todos los minijuegos. */
+  function tabla(ranking, dato = () => "") {
+    const p = document.getElementById("podio"); if (!p) return; p.replaceChildren();
+    ranking.forEach(l => {
+      const j = jugadores.get(l.id); if (!j) return;
+      const d = document.createElement("div"); d.className = `lugar l${Math.min(4, l.lugar)}`; d.style.setProperty("--c", j.color.base);
+      [["i", l.lugar], ["b", j.nombre], ["span", dato(l, j)]].forEach(([t, txt]) => { if (txt === "" || txt == null) return; const x = document.createElement(t); x.textContent = txt; d.appendChild(x); });
+      p.appendChild(d);
+    });
+    p.classList.remove("oculto");
+  }
+
   // Torres del final: cada quien sube sobre ladrillos de su color según su lugar.
-  const ALTOS = [1.9, 1.25, 0.8, 0.45];
-  const altoTorre = lugar => ALTOS[lugar - 1] ?? 0.3; // nadie se queda sin su lugar en el podio
+  const ALTOS = [1.9, 1.35, 0.95, 0.6];
+  const altoTorre = lugar => ALTOS[lugar - 1] ?? 0.52; // nadie se queda sin su lugar en el podio
   let podio = null;
   const suelta = new THREE.BoxGeometry(1, 1, 1), taco = new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12);
-  function quitarTorres() { if (!podio) return; podio.forEach(x => { scene3().remove(x.g); x.g.traverse(o => { if (o.material) o.material.dispose(); }); x.j.figura && (x.j.figura.obj.position.y = 0); }); podio = null; }
+  function quitarTorres() { if (!podio) return; podio.forEach(x => { scene3().remove(x.g); x.g.traverse(o => { if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); if (x.h && x.j.figura) x.j.figura.obj.position.y = 0; }); podio = null; }
   const scene3 = () => escena.scene;
-  function levantarTorres(ranking) {
+  // Oro, plata y bronce para los tres primeros; los demás, de su color.
+  const METALES = ["#ffc21f", "#c9d3e3", "#d07a3a"];
+  /** Letrero con el lugar y el nombre, al pie de cada quien. */
+  function letreroDe(j, lugar, ancho, alto) {
+    const c = document.createElement("canvas"), k = 220; c.width = Math.round(ancho * k); c.height = Math.round(alto * k);
+    const x = c.getContext("2d"), H = c.height, W = c.width, metal = METALES[lugar - 1] || "#ffffff", nombre = j.nombre.toUpperCase();
+    x.fillStyle = metal; x.fillRect(0, 0, W, H); x.fillStyle = "#0d0e1a"; x.fillRect(7, 7, W - 14, H - 14);
+    x.fillStyle = j.color.base; x.fillRect(7, H - 19, W - 14, 12);
+    const letra = n => { x.font = `italic 800 ${n}px "Barlow Condensed","Lilita One",sans-serif`; };
+    x.textBaseline = "middle"; x.textAlign = "center"; letra(H * 0.74); x.fillStyle = metal;
+    const num = `${lugar}°`, wn = x.measureText(num).width; x.fillText(num, 20 + wn / 2, H * 0.47);
+    let n = H * 0.62; const cabe = W - wn - 52; letra(n); while (n > H * 0.3 && x.measureText(nombre).width > cabe) letra(n -= 3);
+    x.fillStyle = "#ffffff"; x.fillText(nombre, 32 + wn + cabe / 2, H * 0.47, cabe);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 4;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(ancho, alto), new THREE.MeshBasicMaterial({ map: t })); m.rotation.x = -0.12; return m;
+  }
+  /** Sin torres (Digno) solo salen los letreros, a `frente` de cada quien. */
+  function levantarTorres(ranking, conTorres = true, frente = 1) {
     quitarTorres(); podio = [];
     ranking.forEach(l => {
-      const j = jugadores.get(l.id), h = altoTorre(l.lugar);
-      if (!j || !j.figura || !h) return;
-      const g = new THREE.Group(), w = Math.max(1.75, j.figura.ancho() * 0.98), n = Math.ceil(h / 0.38);
-      for (let i = 0; i < n; i++) {
-        const c = new THREE.Color(j.color.base).convertSRGBToLinear(); if (i % 2) c.multiplyScalar(0.8);
-        const m = new THREE.Mesh(suelta, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })); m.scale.set(w, 0.36, w); m.position.y = h - 0.18 - i * 0.38; m.castShadow = m.receiveShadow = true; g.add(m);
+      const j = jugadores.get(l.id), h = conTorres ? altoTorre(l.lugar) : 0;
+      if (!j || !j.figura) return;
+      if (!h) {
+        const g = new THREE.Group(), p = letreroDe(j, l.lugar, 1.9, 0.6), o = j.figura.obj.position; p.position.set(0, 0.32, frente); g.add(p);
+        g.position.set(o.x, 0, o.z); scene3().add(g); podio.push({ j, g, h, t: 0 }); return;
       }
-      for (let x = -1; x <= 1; x += 2) { const t = new THREE.Mesh(taco, new THREE.MeshStandardMaterial({ color: new THREE.Color(j.color.base).convertSRGBToLinear(), roughness: 0.5 })); t.position.set(x * (w / 2 - 0.22), h + 0.05, w / 2 - 0.22); g.add(t); }
+      const g = new THREE.Group(), w = Math.max(1.75, j.figura.ancho() * 0.98), n = Math.ceil(h / 0.38);
+      const tono = METALES[l.lugar - 1] || j.color.base, brillo = l.lugar <= 3 ? { roughness: 0.28, metalness: 0.35 } : { roughness: 0.5 };
+      const placa = letreroDe(j, l.lugar, w, 0.6); placa.position.set(0, 0.32, w / 2 + 0.06); g.add(placa);
+      for (let i = 0; i < n; i++) {
+        const c = new THREE.Color(tono).convertSRGBToLinear(); if (i % 2) c.multiplyScalar(0.8);
+        const m = new THREE.Mesh(suelta, new THREE.MeshStandardMaterial({ color: c, ...brillo })); m.scale.set(w, 0.36, w); m.position.y = h - 0.18 - i * 0.38; m.castShadow = m.receiveShadow = true; g.add(m);
+      }
+      for (let x = -1; x <= 1; x += 2) { const t = new THREE.Mesh(taco, new THREE.MeshStandardMaterial({ color: new THREE.Color(tono).convertSRGBToLinear(), ...brillo })); t.position.set(x * (w / 2 - 0.22), h + 0.05, w / 2 - 0.22); g.add(t); }
       g.position.set(j.figura.obj.position.x, -h, j.figura.obj.position.z); scene3().add(g);
       podio.push({ j, g, h, t: -0.18 * (4 - l.lugar) });
     });
@@ -241,6 +276,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function torres(dt) {
     if (!podio) return;
     podio.forEach(x => {
+      if (!x.h) return;
       x.t += dt; const u = Math.max(0, Math.min(1, x.t / 0.7)), k = 1 - (1 - u) ** 3 * (1 - u * 0.6);
       if (u >= 1 && !x.llego) { x.llego = true; fx.levantar(x.g.position.x, 0, x.g.position.z, { n: 10, ancho: 1.6 }); }
       x.g.position.y = x.h * (k - 1); if (x.j.figura) x.j.figura.obj.position.y = x.h * k;
@@ -250,10 +286,10 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
    * Final de todos los minijuegos: torres por lugar, confeti y la cámara con quien ganó. conTorres: false donde los
    * personajes no están en fila (ALVacío y Alto total).
    */
-  function celebrar(ranking, { conTorres = true, tras = 0, aire = 1.5 } = {}) {
+  function celebrar(ranking, { conTorres = true, tras = 0, aire = 1.5, frente = 1 } = {}) {
     fx.despues(tras, () => {
       if (fase !== "fin") return;
-      if (conTorres) levantarTorres(ranking);
+      levantarTorres(ranking, conTorres, frente);
       const g = ranking.filter(l => l.lugar === 1).map(l => jugadores.get(l.id)).filter(j => j && j.figura);
       if (!g.length) return;
       const j = g[0], o = j.figura.obj.position;
@@ -627,7 +663,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
     get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     /** Cámara y efectos: impacto y mirar en los momentos clave, celebrar al terminar (ver arriba). */
-    fx, entrar: () => camara.entrar(director), mirar, impacto, quejarse, polvo, celebrar, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
+    fx, entrar: () => camara.entrar(director), mirar, impacto, quejarse, polvo, celebrar, tabla, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
     get pausada() { return pausaDesde !== null; }, pausar,
     /** Don ALVur (o null en Físico): ronda(ranking, hecho, ms) entre rondas. */
     narrador,

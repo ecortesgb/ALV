@@ -18,6 +18,8 @@
 .D .pt-nivel i { width: 46px; height: 30px; border-radius: 4px; background: #ffffff26; } .D .pt-nivel i:nth-child(2) { height: 56px; } .D .pt-nivel i:nth-child(3) { height: 82px; }
 .D .pt-nivel i.on { background: var(--pc); box-shadow: inset 0 -7px 0 #0000003d; }
 .D .pt-cielo { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 0; object-fit: cover; }
+/* Individual, equipos y parejas: el arte es vertical y los personajes van arriba. */
+.D .pt-cielo.pt-tipo { aspect-ratio: 1; object-position: 50% 0; }
 /* Celular parado: los tres cielos se reparten el alto. */
 .D:not(.wide) .pt-ops { grid-auto-rows: minmax(0, 210px); gap: 14px; height: 100%; min-height: 0; padding-bottom: 7px; }
 .D:not(.wide) .pt-op { min-height: 0; } .D:not(.wide) .pt-cielo { flex: 1; aspect-ratio: auto; height: auto; min-height: 0; }

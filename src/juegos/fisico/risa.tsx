@@ -11,6 +11,7 @@ import type { Miembro } from "../../servicios/enlace";
 import { desenlace, nombreDe, nombreJuego, resumenDeltas, type Publico } from "../general/texto";
 import { ResultadoHerramienta, selFisico } from "./herramientas";
 import { AvisoCastigo, EscenaFisico } from "./escenaFisico";
+import { Pizarra } from "../navidad/Pizarra";
 import "./fisico.css";
 
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
@@ -20,8 +21,9 @@ export const risaDeVista = (v: Pick<Publico, "juegoId">): JuegoRisa | undefined 
 export const alReves = (t: string) => [...t].reverse().join("");
 /** Quien acompaña al del turno (dibuja, maneja): el que sigue en la lista. */
 export function segundoVista(v: Publico): string | undefined {
-  const i = v.jugadores.findIndex(j => j.id === v.turnoDe);
-  return i < 0 || v.jugadores.length < 2 ? undefined : v.jugadores[(i + 1) % v.jugadores.length]!.id;
+  const suyos = v.grupos?.find(g => g.jugadores.includes(v.turnoDe ?? ""))?.jugadores ?? [];
+  const ids = suyos.length > 1 ? suyos : v.jugadores.map(j => j.id), i = ids.indexOf(v.turnoDe ?? "");
+  return i < 0 || ids.length < 2 ? undefined : ids[(i + 1) % ids.length];
 }
 const segs = (ms: number) => (ms / 1000).toFixed(1);
 /** Lo destapado: en la ronda, lo que mostró el administrador; al revelar, siempre. */
@@ -35,7 +37,7 @@ export function turnoRisa(v: Publico, r: JuegoRisa): string {
 }
 
 /** Texto tapado en el celular de quien tiene el turno. Cada carta nueva vuelve a salir tapada. */
-function Secreto({ texto, etiqueta }: { texto: string; etiqueta: string }) {
+export function Secreto({ texto, etiqueta }: { texto: string; etiqueta: string }) {
   const [ver, setVer] = useState(false);
   if (!ver) return (
     <button type="button" className="fi-tapada" onClick={() => setVer(true)}>
@@ -55,6 +57,11 @@ export function CartaRisa({ v, r, mio, grande }: { v: Publico; r: JuegoRisa; mio
     cuerpo = abierto ? <b className="fi-reto-t">{abierto}</b>
       : mio?.secreto ? <Secreto key={c.id} texto={mio.secreto} etiqueta={r.etiqueta} />
       : <b className="fi-reto-t ri-oculta"><Ico id="oculto" /> Solo {nombreDe(v, v.turnoDe ?? "")} la ve en su celular</b>;
+  } else if (r.muestra === "pantalla") {
+    // En los celulares la palabra solo la ve quien actúa: quien adivina también trae el suyo en la mano.
+    cuerpo = v.fase === "revelada" && abierto ? <b className="fi-reto-t">{abierto}</b>
+      : mio?.secreto ? <Secreto key={c.id} texto={mio.secreto} etiqueta={r.etiqueta} />
+      : <b className="fi-reto-t ri-oculta"><Ico id="oculto" /> {abierto ? "Ya está en la pantalla: que no la vea quien adivina" : "Quien adivina, de espaldas a la pantalla"}</b>;
   } else if (r.muestra === "reves") {
     cuerpo = <><b className="fi-reto-t ri-reves">{alReves(c.texto)}</b>{abierto && <p className="ri-resp">Respuesta: {abierto}</p>}</>;
   } else if (r.muestra === "mitad") {
@@ -135,19 +142,20 @@ export function RisaCelular({ v, r, yo, mio, soyAdmin, mandar }: { v: Publico; r
   const enviar = (valor: unknown) => void mandar("contestar", { valor });
   const miTurno = !!r.turno && v.turnoDe === yo;
   const manda = soyAdmin || miTurno;
-  const oculto = r.muestra === "tapada" || r.muestra === "mitad" || r.muestra === "reves" || r.muestra === "prohibida";
+  const oculto = r.muestra === "tapada" || r.muestra === "pantalla" || r.muestra === "mitad" || r.muestra === "reves" || r.muestra === "prohibida";
   const siguiente = r.muestra === "reloj" ? null : r.turno && r.segundos <= 10 ? "Siguiente (otra vez 5 s)" : `Siguiente ${r.etiqueta.toLowerCase()}`;
   return (
     <div className="a-pila ri-cel">
       {/* El turno ya lo dice la línea de arriba (instruccion); aquí solo se resalta cuando te toca a ti. */}
       {miTurno && <b className="fi-titular ri-tuyo">Te toca: {r.turno!.rol.toLowerCase()}</b>}
       <CartaRisa v={v} r={r} mio={mio} />
+      {r.escena === "dibujo" && <div className="ri-hoja"><Pizarra clave={v.carta?.id ?? "sin"} dibuja={miTurno && v.fase === "contestando"} /></div>}
       {r.muestra === "reloj" && <><RelojCiego v={v} yo={yo} mandar={mandar} /><TablaReloj v={v} /></>}
       {manda && v.fase === "contestando" && (
         <div className="ri-ctrl" role="group" aria-label="Controles de la ronda">
           {r.muestra !== "reloj" && <button type="button" className="fi-chip ri-crono" onClick={() => enviar({ herramienta: "cronometro", segundos: Math.max(5, r.segundos) })}><Ico id="crono" /> Cronómetro {r.segundos} s</button>}
           {siguiente && <button type="button" className="fi-chip" onClick={() => enviar({ otro: true })}>{siguiente}</button>}
-          {oculto && !selFisico(v).mostrar && <button type="button" className="fi-chip ri-mostrar" onClick={() => enviar({ mostrar: true })}>Mostrar respuesta a todos</button>}
+          {oculto && !selFisico(v).mostrar && <button type="button" className="fi-chip ri-mostrar" onClick={() => enviar({ mostrar: true })}>{r.muestra === "pantalla" ? "Mostrar en la pantalla" : "Mostrar respuesta a todos"}</button>}
         </div>
       )}
       <ReglasRisa v={v} r={r} plegado />

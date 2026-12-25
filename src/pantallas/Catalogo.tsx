@@ -22,8 +22,8 @@ export const FILA_NAVIDAD = { id: "navidad", nombre: "Navidad en familia", color
 /** Dentro de NALVideños, por tipo de juego. */
 export const FILAS_NAVIDAD = [
   { id: "nav-mesa", nombre: "Regalos y preguntas", color: "#e0313b", juegos: ["regalos", "jeopardy"] },
-  { id: "nav-actuar", nombre: "Mímica y villancicos", color: "#2f9e5b", juegos: ["mimica-navidad", "tararea"] },
-  { id: "nav-retos", nombre: "Retos en movimiento", color: "#2f7fd6", juegos: ["congelados", "momia-navidena", "galleta-frente"] },
+  { id: "nav-actuar", nombre: "Mímica, dibujo y villancicos", color: "#2f9e5b", juegos: ["mimica-navidad", "dibujalo", "tararea"] },
+  { id: "nav-retos", nombre: "Retos en movimiento", color: "#2f7fd6", juegos: ["globos-vasos", "congelados", "momia-navidena", "galleta-frente"] },
 ];
 export const filasCatalogo = (fecha = new Date(), pref = leerTemporada()) => (enTemporadaNavidad(fecha, pref) ? [FILA_NAVIDAD, ...FILAS] : FILAS);
 export const NIVELES = ["", "Tranquilo", "Picante", "Sin filtro", "Salvaje"] as const;

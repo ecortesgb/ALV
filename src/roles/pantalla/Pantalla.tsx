@@ -29,6 +29,7 @@ import { FondoPartida } from "../../foro/FondoPartida";
 import { escucharSalirPantalla, latidosEnSala } from "../../servicios/difusion";
 import { anfitrionCaido } from "../../app/presencia";
 import { ConfigEnVivo, useConfigEnVivo } from "../../pantallas/ConfigEnVivo";
+import { conEstudioRisa } from "../../juegos/navidad/EstudioRisa";
 import { MesaJuego } from "../../pantallas/MesaJuego";
 import "../../pantallas/lobby/cast.css";
 import { colorDe, varsColor } from "../../app/colorJugador";
@@ -137,7 +138,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
     const copas = v.juegoId === "copas";
     // Mesa con los personajes a los lados (Elías, 24 nov). El impostor ya pone a todos en su escena.
     // ALV Tablero: la ciudad ocupa todo y trae su propio marcador.
-    const conMesa = !copas && !v.impostor && !v.aldeanos && !v.tablero && !v.navidad;
+    const conMesa = !conEstudioRisa(v) && (!copas && !v.impostor && !v.aldeanos && !v.tablero && !v.navidad);
     const cerrar = async () => { if (s.sala && await confirmar({ titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true })) { await enlace.cerrar(s.sala); ir("inicio"); } };
     return marco(<>
       <header className="a-tv-top">
@@ -155,7 +156,7 @@ export function PantallaTv({ codigo }: { codigo: string }) {
       {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
       {/* Sin la barra de puntos al repartir papeles: tapaba la lista de quién ya vio el suyo. */}
-      {!copas && !conMesa && !v.tablero && !v.navidad && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && <footer className="a-tv-pie">
+      {!copas && !conMesa && !conEstudioRisa(v) && !v.tablero && !v.navidad && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && <footer className="a-tv-pie">
         <ul className="a-tv-marcador" aria-label="Marcador">
           {/* Fichas con la cabina de cada jugador (pantallas/lobby/Ficha.tsx) y sus puntos. */}
           {marcador(v).map(j => <li key={j.id} className="tv-ficha" style={varsColor(colorDe(j.id, v.jugadores.map(x => x.id)))}>

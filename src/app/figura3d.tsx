@@ -9,7 +9,7 @@ import { alPedirPoder, alPrepararPoderes } from "./poderes";
 import { PRIORIDAD_VIDA, animPerfil, perfilEfectivo, soloApariencia, type Contexto } from "./perfiles";
 import { alVida, nombreVida, useVidaPerfil } from "./vidaPerfil";
 import { conForma, useVersionFormas } from "./formas";
-import { catalogoParaEscena, leerV3, modoCorteV3, paraEscena, useEscenaV3, useEstadoCatalogoV3, type CatalogoV3 } from "../personajes/integracion";
+import { catalogoParaEscena, leerV3, modoCorteV3, paraEscena, planoNarrador, useEscenaV3, useEstadoCatalogoV3, type CatalogoV3 } from "../personajes/integracion";
 
 const BASE = `${import.meta.env.BASE_URL}minifig/`;
 export const N_CAPSULAS = 3;
@@ -253,7 +253,9 @@ export interface EnEscena { id: string; figura?: FiguraV2 | null; semilla?: numb
   /** Solo modo «ciudad» (ALV Tablero): casilla donde está parada. */
   casilla?: number;
   /** Solo modo «sala»: acaba de llegar; la escena la arma pieza por pieza al crearla (presentacion.ts, llegadasNuevas). */
-  arma?: boolean }
+  arma?: boolean;
+  /** Es Don ALVur: su figura sale del índice, no de un jugador (ver planoNarrador). */
+  narrador?: boolean }
 /** Casilla del mapa de la ciudad, como la dibuja la escena (ALV Tablero). */
 export interface CasillaEscena { id: number; tipo: string; pos: [number, number]; sig: number[] }
 
@@ -315,7 +317,7 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   // Animaciones de la biblioteca que tiene ESTA escena (las avisa biblioteca-anim.js).
   const bib = useRef(new Set<string>());
   const hay = (n: string) => bib.current.has(n);
-  const mandarFiguras = () => { const u = ultimas.current; enviar({ tipo: "figuras", lista: conAnim(u.figuras.map(x => conForma(x, u.v3)), u.vida, hay).map(x => paraEscena(x, u.v3)), columnas: u.columnas, asientos: u.asientos }); };
+  const mandarFiguras = () => { const u = ultimas.current; enviar({ tipo: "figuras", lista: conAnim(u.figuras.map(x => conForma(x, u.v3)), u.vida, hay).map(x => { const don = x.narrador ? planoNarrador(x.id, u.v3) : null; return don ? { id: x.id, semilla: 7, plano3: don } : paraEscena(x, u.v3); }), columnas: u.columnas, asientos: u.asientos }); };
   useEffect(() => { if (v3 && listoRef.current) mandarFiguras(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [v3]);
   useEffect(() => {
     const f = (e: MessageEvent) => {
