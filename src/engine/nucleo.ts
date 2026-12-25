@@ -258,7 +258,10 @@ export function reconstruir(filas: FilaAccion[], anfitrion: string): EstadoParti
 }
 
 /** Lo que se publica: la vista pública (con el reloj) y, por jugador, solo lo suyo. */
-export function paraPublicar(e: EstadoPartida, relojFin: number | null, esperaFin: number | null = null, turnoFin: number | null = null, turnoTotal?: number) {
+export function paraPublicar(e0: EstadoPartida, relojFin: number | null, esperaFin: number | null = null, turnoFin: number | null = null, turnoTotal?: number) {
+  // Robo de regalos: las pantallas solo preguntan si hay algo que deshacer. El historial entero, con 13 personas, pasaba de
+  // los 50,000 bytes que acepta la base y la partida se congelaba (Elías, 25 dic).
+  const e: EstadoPartida = e0.navidad?.juego === "regalos" && Array.isArray(e0.navidad.historial) ? { ...e0, navidad: { ...e0.navidad, historial: e0.navidad.historial.slice(-1) } } : e0;
   const publico = {
     ...vistaPublica(e), reloj: relojFin && e.segundos ? { fin: relojFin, total: e.segundos } : null, espera: esperaFin ? { fin: esperaFin } : null,
     // Temporizador por turno: solo existe si el anfitrión lo eligió (así las partidas sin él publican lo mismo que antes).

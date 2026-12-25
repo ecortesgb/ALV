@@ -1,6 +1,7 @@
 // Enlace con la sala: lo único que usan las pantallas de sala y partida para hablar con el servidor.
 // Con Supabase configurado usa la nube; sin él (desarrollo o demostración) usa un respaldo local que
 // comparte la sala entre pestañas del mismo navegador, para probar TV + celulares sin cuentas.
+import { partir, unir } from "./trozos";
 import { nombreLibre } from "../app/nombreLibre";
 import { CUPO_LOBBY } from "../app/cupo";
 import type { FiguraV2 } from "../content/personaje";
@@ -191,7 +192,9 @@ const nube: Enlace = {
       const otro = tipo === "control" ? "" : sostenidos.enMano(), c = (otro && sostenidos.cliente(otro)) || cliente!;
       const uid = otro && c !== cliente ? otro : await uidActual();
       if (!uid) return false;
-      const r = await c.from("acciones").insert({ id, partida, jugador: uid, tipo, datos });
+      // Lo que pasa del tope de la base va en varias filas, todas en el mismo envío (trozos.ts).
+      const partes = tipo === "control" ? partir(id, datos) : [{ id, datos }];
+      const r = await c.from("acciones").insert(partes.map(p => ({ id: p.id, partida, jugador: uid, tipo, datos: p.datos })));
       if (!r.error || r.error.code === "23505") return true;
       if (esFalta(r.error) && (tipo === "control" || tipo === "pista")) {
         // Servidor sin la migración 018: mismas acciones con un tipo que ya acepta. El motor revisa quién la manda.
@@ -206,10 +209,10 @@ const nube: Enlace = {
     try {
       const { data, error } = await cliente!.from("acciones").select("id, jugador, tipo, datos, creada").eq("partida", partida).order("creada").order("id");
       if (error) { log("acciones", error); return []; }
-      return (data ?? []).map(f => {
+      return unir((data ?? []).map(f => {
         const d = (f.datos ?? {}) as Record<string, unknown>;
         return { id: f.id, jugador: f.jugador, tipo: (typeof d._tipo === "string" ? d._tipo : f.tipo) as TipoFila, datos: d, creada: f.creada };
-      });
+      }));
     } catch (e) { log("acciones", e); return []; }
   },
   async publicar(partida, version, estado, privados) {
