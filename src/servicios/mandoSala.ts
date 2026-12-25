@@ -4,20 +4,45 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { leerAvisoPantalla, type AvisoPantalla } from "../app/pantallaMando";
 import type { BotonMando } from "../app/mando";
-import { abrirDifusion, type Difusion } from "./difusion";
+import { abrirDifusion } from "./difusion";
+import { azarCorto, crearDirecto, crearFiltro } from "./directo";
+import { esFiesta } from "./fiesta";
 
 export const LATIDO_MANDO_MS = 1500, SILENCIO_MANDO_MS = 6000;
 const canal = (salaId: string) => `mando-${salaId}`;
+type Datos = Record<string, unknown>;
+const SEGUIDOS: ReadonlySet<string> = new Set(["pantalla", "texto"]);
+
+/** El canal de siempre con el wifi directo encima: todo va por los dos caminos y cuenta el que llegue primero (directo.ts). */
+function abrirDoble(salaId: string, lado: "pantalla" | "celular", yo: string, alMensaje: (e: string, x: Datos) => void) {
+  const v = azarCorto(), pasa = crearFiltro(SEGUIDOS); let n = 0;
+  const recibir = (e: string, x: Datos) => { if (pasa(x._v, x._n, e)) alMensaje(e, x); };
+  const d = abrirDifusion(canal(salaId), (e, x) => {
+    if (e === "rtc") { dir?.senal(x); return; }
+    if (e === "aqui" && typeof x.id === "string") dir?.oir(x.id);
+    recibir(e, x);
+  });
+  const dir = esFiesta ? null : crearDirecto({ lado, yo, mandar: s => d.enviar("rtc", { ...s }), alMensaje: (de, texto) => {
+    let m: { e?: unknown; x?: unknown }; try { m = JSON.parse(texto); } catch { return; }
+    if (typeof m?.e !== "string" || m.e === "rtc" || !m.x || typeof m.x !== "object") return;
+    recibir(m.e, lado === "pantalla" ? { ...m.x, id: de } : m.x as Datos); // quién habla lo dice el enlace
+  } });
+  return {
+    enviar: (e: string, x: Datos = {}) => { const y = { ...x, _v: v, _n: ++n }; dir?.enviar(JSON.stringify({ e, x: y })); d.enviar(e, y); },
+    directos: () => dir?.sanos() ?? [],
+    cerrar: () => { dir?.cerrar(); d.cerrar(); },
+  };
+}
 
 export interface MandoDeSala { /** null: no hay pantalla que manejar. */ pantalla: AvisoPantalla | null; apretar: (b: BotonMando) => void; escribir: (t: string) => void; /** Abrir un juego en la pantalla; `n` distingue cada pedido. */ abrir: (juego: string, n: number) => void; /** El anfitrión le presta el control a alguien (null: lo recoge). */ prestar: (a: string | null) => void }
 
 /** Lado del celular: avisa que está y oye a la pantalla. Sin `salaId`, no hace nada. */
 export function useMandoDeSala(salaId: string | undefined, yo: string): MandoDeSala {
-  const [pantalla, setPantalla] = useState<AvisoPantalla | null>(null), dif = useRef<Difusion | null>(null), visto = useRef(0);
+  const [pantalla, setPantalla] = useState<AvisoPantalla | null>(null), dif = useRef<ReturnType<typeof abrirDoble> | null>(null), visto = useRef(0);
   useEffect(() => {
     setPantalla(null); visto.current = 0;
     if (!salaId || !yo) return;
-    const d = abrirDifusion(canal(salaId), (e, x) => {
+    const d = abrirDoble(salaId, "celular", yo, (e, x) => {
       if (e === "adios") { visto.current = 0; setPantalla(null); return; }
       const a = e === "pantalla" ? leerAvisoPantalla(x) : null; if (!a) return;
       visto.current = Date.now(); setPantalla(p => (JSON.stringify(p) === JSON.stringify(a) ? p : a));
@@ -32,10 +57,10 @@ export function useMandoDeSala(salaId: string | undefined, yo: string): MandoDeS
 }
 
 /** Lado de la pantalla. */
-export function abrirPantallaDeMandos(salaId: string, al: { celulares: (ids: string[]) => void; boton: (id: string, b: unknown) => void; texto: (id: string, t: string) => void; abrir: (id: string, juego: unknown, n: number) => void; prestar: (id: string, a: string | null) => void }, aviso: () => AvisoPantalla | null): { avisar: () => void; cerrar: () => void } {
+export function abrirPantallaDeMandos(salaId: string, al: { celulares: (ids: string[]) => void; boton: (id: string, b: unknown) => void; texto: (id: string, t: string) => void; abrir: (id: string, juego: unknown, n: number) => void; prestar: (id: string, a: string | null) => void }, aviso: () => Omit<AvisoPantalla, "directos"> | null): { avisar: () => void; cerrar: () => void } {
   const vistos = new Map<string, number>();
   const contar = () => { const ya = Date.now(); al.celulares([...vistos].filter(([, t]) => ya - t < SILENCIO_MANDO_MS).map(([id]) => id).sort()); };
-  const d = abrirDifusion(canal(salaId), (e, x) => {
+  const d = abrirDoble(salaId, "pantalla", azarCorto(), (e, x) => {
     const id = typeof x.id === "string" ? x.id.slice(0, 60) : ""; if (!id) return;
     if (e === "aqui") { const nuevo = !vistos.has(id); vistos.set(id, Date.now()); if (nuevo) contar(); }
     else if (e === "boton") al.boton(id, x.b);
@@ -44,7 +69,7 @@ export function abrirPantallaDeMandos(salaId: string, al: { celulares: (ids: str
     else if (e === "prestar") al.prestar(id, typeof x.a === "string" ? x.a.slice(0, 60) : null);
   });
   let antes = false;
-  const avisar = () => { const a = aviso(); if (a) d.enviar("pantalla", { ...a }); else if (antes) d.enviar("adios"); antes = !!a; };
+  const avisar = () => { const a = aviso(); if (a) d.enviar("pantalla", { ...a, directos: d.directos() }); else if (antes) d.enviar("adios"); antes = !!a; };
   const r = setInterval(() => { contar(); avisar(); }, LATIDO_MANDO_MS); avisar();
   return { avisar, cerrar: () => { clearInterval(r); if (antes) d.enviar("adios"); setTimeout(d.cerrar, 200); } };
 }

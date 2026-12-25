@@ -2,7 +2,7 @@
 // Sala, canal con los celulares, reloj (contesta pings), registro de jugadores, carga de personajes y etiquetas.
 // Lo que llega pasa por el contrato (`validarDeCelular`) y por la secuencia de cada celular (Codex O3).
 // Durante una partida nadie se borra: quien se va queda «desconectado» hasta volver al lobby (Codex O1).
-import { abrirCanal, abrirCanalNube, abrirCanalWs, ahora, crearSecuencias, redDeUrl, salaNueva, urlSala, validarDeCelular, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
+import { abrirCanal, abrirCanalNube, abrirCanalWs, conDirecto, ahora, crearSecuencias, redDeUrl, salaNueva, urlSala, validarDeCelular, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
 import { colorJugador } from "/src/app/colorJugador.ts";
 import qrcode from "qrcode-generator";
 import { cliente } from "/src/servicios/cliente.ts";
@@ -24,6 +24,7 @@ import { gritar, prepararGritos } from "/src/app/gritos.ts";
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
 export const PESTANAS = q.get("canal") === "pestanas";
+const DIRECTO = q.get("directo") === "si"; // solo para probar: en la app publicada el wifi directo va siempre
 /** ?canal=nube: Realtime de Supabase (no necesita la PC). Sin nube configurada, cae a pestañas. */
 // Publicado (sin servidor de desarrollo) la nube es la opción por omisión: no hay PC ni servidor 4200.
 const CANAL = q.get("canal") || (import.meta.env.DEV ? "" : "nube");
@@ -360,11 +361,12 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (j && !j.desconectado && alMensaje) alMensaje(j, m);
   };
   const estadoConexion = document.getElementById("como");
-  const canal = SOLO || PESTANAS || (CANAL === "nube" && !cliente) ? abrirCanal(sala, "tv", alLlegar, redDeUrl(q))
-    : NUBE ? abrirCanalNube(cliente, sala, "tv", alLlegar, redDeUrl(q), abierto => {
+  const canal = SOLO || (PESTANAS && !DIRECTO) || (CANAL === "nube" && !cliente) ? abrirCanal(sala, "tv", alLlegar, redDeUrl(q))
+    : PESTANAS ? conDirecto(f => abrirCanal(sala, "tv", f, redDeUrl(q)), "tv", alLlegar) // para probar el wifi directo sin servidor
+    : NUBE ? conDirecto(f => abrirCanalNube(cliente, sala, "tv", f, redDeUrl(q), abierto => {
       if (estadoConexion) estadoConexion.textContent = abierto ? "" : "Sin conexión: reintentando…";
       if (abierto) mostrarDirecciones([location.host], true);
-    })
+    }), "tv", alLlegar)
     : abrirCanalWs(urlSala(q, sala, "tv"), alLlegar, redDeUrl(q), (abierto, motivo) => {
       if (!estadoConexion) return;
       if (!abierto) estadoConexion.textContent = motivo === "la sala ya tiene TV" ? "Esta sala ya tiene TV abierta" : "Sin servidor de sala (4200): reintentando…";

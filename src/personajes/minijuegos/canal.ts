@@ -7,6 +7,8 @@
 // Ambos aceptan latencia simulada al mandar (?lat=ms&jit=ms&perdida=0..1). Lo que llega de otro aparato no es confiable: `leer` revisa el sobre y `validar` el contrato de cada tipo;
 // lo inválido se descarta sin lanzar excepciones (Codex O3).
 
+import { azarCorto, crearDirecto, crearFiltro, type Directo } from "../../servicios/directo";
+
 export interface Mensaje { de: string; tipo: string; d: Record<string, unknown> }
 export interface Canal {
   enviar: (tipo: string, d?: Record<string, unknown>) => void;
@@ -136,7 +138,7 @@ export function abrirCanal(sala: string, yo: string, alMensaje: (m: Mensaje) => 
   return {
     enviar: (tipo, d = {}) => {
       if (cerrado) return;
-      const msj: Mensaje = { de: yo, tipo, d: { ...d, n: ++n } };
+      const msj: Mensaje = { de: yo, tipo, d: { ...d, n: typeof d.n === "number" ? d.n : ++n } };
       if (red.perdida && Math.random() < red.perdida) return;
       const espera = red.lat + (red.jit ? (Math.random() * 2 - 1) * red.jit : 0);
       if (espera <= 0) bc.postMessage(msj);
@@ -180,7 +182,7 @@ export function abrirCanalWs(url: string, alMensaje: (m: Mensaje) => void, red: 
   return {
     enviar: (tipo, d = {}) => {
       if (cerrado) return;
-      const texto = JSON.stringify({ tipo, d: { ...d, n: ++n } });
+      const texto = JSON.stringify({ tipo, d: { ...d, n: typeof d.n === "number" ? d.n : ++n } });
       if (red.perdida && Math.random() < red.perdida) return;
       const espera = red.lat + (red.jit ? (Math.random() * 2 - 1) * red.jit : 0);
       if (espera <= 0) salir(texto); else setTimeout(() => { if (!cerrado) salir(texto); }, espera);
@@ -252,13 +254,65 @@ export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, a
   return {
     enviar: (tipo, d = {}) => {
       if (cerrado) return;
-      const p = { de: yo, tipo, d: { ...d, n: ++n } };
+      const p = { de: yo, tipo, d: { ...d, n: typeof d.n === "number" ? d.n : ++n } };
       if (red.perdida && Math.random() < red.perdida) return;
       const espera = red.lat + (red.jit ? (Math.random() * 2 - 1) * red.jit : 0);
       if (espera <= 0) salir(p); else setTimeout(() => { if (!cerrado) salir(p); }, espera);
     },
     cerrar: () => { cerrado = true; void cli.removeChannel(c); },
     yo: () => yo, tipo: "nube",
+  };
+}
+
+const SEGUIDOS: ReadonlySet<string> = new Set(["mando", "estado"]);
+/** Cada cuánto va el estado también por internet cuando todos están por wifi (por si alguien nuevo entra). */
+export const ESTADO_NUBE_MS = 1000;
+export interface CanalConDirecto extends Canal { /** Con quién hay wifi directo ahora. */ directos: () => string[] }
+
+/**
+ * El mismo canal con un camino directo por wifi encima (directo.ts). Lo de una sola vez va por los dos; la palanca, los pings y
+ * el estado dejan de ir por internet mientras el wifi responda: con 13 celulares, cada palanca le llegaba a los otros 12.
+ */
+export function conDirecto(abrir: (alMensaje: (m: Mensaje) => void) => Canal, yo: string, alMensaje: (m: Mensaje) => void,
+  alCambio?: (ids: string[]) => void, crearPar?: () => RTCPeerConnection): CanalConDirecto {
+  const esTv = yo === TV, v = azarCorto(), pasa = crearFiltro(SEGUIDOS), vistos = new Map<string, number>();
+  let n = 0, estadoNube = 0, soltada = true, base: Canal | null = null;
+  const recibir = (m: Mensaje) => { if (pasa(m.d._v, m.d.n, m.tipo)) alMensaje(m); };
+  const dir: Directo = crearDirecto({
+    lado: esTv ? "pantalla" : "celular", yo, alCambio, crearPar,
+    mandar: s => base?.enviar("rtc", { ...s }),
+    alMensaje: (de, texto) => {
+      let x: { tipo?: unknown; d?: unknown }; try { x = JSON.parse(texto); } catch { return; }
+      const m = leer({ de, tipo: x?.tipo, d: x?.d }); // el remitente lo pone el enlace, no el mensaje
+      if (!m || m.tipo === "rtc") return;
+      vistos.set(de, Date.now()); recibir(m);
+    },
+  });
+  base = abrir(m => {
+    if (m.de === SERVIDOR) { if (m.tipo === "salio" && typeof m.d.id === "string") vistos.delete(m.d.id); alMensaje(m); return; }
+    if (m.tipo === "rtc") { if (esTv ? m.d.c === m.de : m.de === TV) dir.senal(m.d); return; }
+    if (esTv) { vistos.set(m.de, Date.now()); dir.oir(m.de); }
+    recibir(m);
+  });
+  const canal = base;
+  return {
+    enviar: (tipo, d = {}) => {
+      const x = { ...d, n: ++n, _v: v }, texto = JSON.stringify({ tipo, d: x }), para = esTv && typeof d.para === "string" ? d.para : undefined;
+      // La palanca suelta (0,0) sí se asegura: perderla dejaría al personaje caminando solo.
+      const quieta = tipo === "mando" && d.x === 0 && d.z === 0 && !soltada;
+      if (tipo === "mando") soltada = d.x === 0 && d.z === 0;
+      const rapido = tipo === "mando" && !quieta || tipo === "ping" || tipo === "pong";
+      const fueron = dir.enviar(texto, para, rapido);
+      if (rapido && fueron.length) return;
+      if (tipo === "estado" && fueron.length) {
+        const ya = Date.now(), todos = [...vistos].every(([id, t]) => ya - t > 8000 || fueron.includes(id));
+        if (todos && ya - estadoNube < ESTADO_NUBE_MS) return;
+        estadoNube = ya;
+      }
+      canal.enviar(tipo, x);
+    },
+    cerrar: () => { dir.cerrar(); canal.cerrar(); },
+    yo: canal.yo, tipo: canal.tipo, directos: dir.sanos,
   };
 }
 

@@ -2,7 +2,7 @@
 // Mide el reloj de la TV (ping/pong) y manda cada toque con su hora ya traducida al reloj de la TV.
 import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recordarCompleta } from "/src/app/pantallaCompleta.ts";
 import { cruzDeBotones } from "./simbolos.js";
-import { abrirCanal, abrirCanalNube, abrirCanalWs, idDeLlave, ahora as ahoraPc, deLaTv, redDeUrl, urlSala, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
+import { abrirCanal, abrirCanalNube, abrirCanalWs, conDirecto, idDeLlave, ahora as ahoraPc, deLaTv, redDeUrl, urlSala, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
 import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
@@ -143,12 +143,14 @@ function cambioConexion(abierto) {
   // El callback puede ejecutarse al crear el canal: esperar a que termine de inicializarse.
   setTimeout(() => { if (dentro) anunciarme(); }, 0);
 }
-const canal = PESTANAS ? abrirCanal(sala, yo, alLlegar, redDeUrl(q))
-  : NUBE ? abrirCanalNube(cliente, sala, yo, alLlegar, redDeUrl(q), abierto => {
+const alWifi = ids => { $("sala-txt").textContent = `Sala ${sala}${ids.length ? " · wifi directo" : ""}`; };
+const canal = PESTANAS && q.get("directo") !== "si" ? abrirCanal(sala, yo, alLlegar, redDeUrl(q))
+  : PESTANAS ? conDirecto(f => abrirCanal(sala, yo, f, redDeUrl(q)), yo, alLlegar, alWifi)
+  : NUBE ? conDirecto(f => abrirCanalNube(cliente, sala, yo, f, redDeUrl(q), abierto => {
     cambioConexion(abierto);
     if (!abierto) $("estado").textContent = "Sin conexión: reintentando…";
     else if (/conexión|reintentando/.test($("estado").textContent)) $("estado").textContent = "";
-  })
+  }), yo, alLlegar, alWifi)
   : abrirCanalWs(urlSala(q, sala, "cel", llave), alLlegar, redDeUrl(q), (abierto, motivo) => {
     cambioConexion(abierto);
     if (!abierto) $("estado").textContent = motivo === "abriste otra vez" ? "Abriste este control en otra pestaña" : "Sin conexión con la PC: reintentando…";

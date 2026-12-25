@@ -87,14 +87,14 @@ export function HojaSala({ codigo, miembros, yo, pantalla, prestar }: { codigo: 
     try { if (navigator.share) await navigator.share({ title: "ALV", text: `Entra a jugar. Sala ${codigo}`, url }); else { await navigator.clipboard.writeText(url); aviso("Enlace copiado."); } } catch { /* cerró la hoja de compartir */ }
   };
   return <>
-    <header className="mh-top"><h1>Sala</h1><small>{miembros.length} de 14</small></header>
+    <header className="mh-top"><h1>Sala</h1><small>{miembros.length} de 14</small><small className="mh-red">{pantalla.directos.includes(yo) ? <><Ico id="rayo" /> Directo por wifi</> : "Por internet"}</small></header>
     <div className="mh-sala">
       <section className="mh-invita"><Qr texto={url} etiqueta="Código QR para unirte a la sala" /><div><small>Código</small><b>{codigo}</b><button type="button" onClick={() => void invitar()}><Ico id="megafono" /> Invitar</button></div></section>
       <ul className="mh-gente">{miembros.map(m => {
         const conCel = pantalla.celulares.includes(m.id), tiene = m.id === manda || m.id === anfitrion;
         return <li key={m.id} className={conCel ? "con" : ""}>
           <Burbuja p={{ id: m.id, nombre: m.nombre, figura: m.figura, color: colorDe(m.id, ids) }} tamano={36} />
-          <span><b>{m.nombre}</b><small>{m.id === anfitrion ? "Anfitrión" : m.id === manda ? "Con mando" : conCel ? "Conectado" : "Sin celular"}</small></span>
+          <span><b>{m.nombre}</b><small>{m.id === anfitrion ? "Anfitrión" : m.id === manda ? "Con mando" : conCel ? pantalla.directos.includes(m.id) ? "Por wifi" : "Por internet" : "Sin celular"}</small></span>
           {mio && m.id !== yo && conCel ? <button type="button" aria-pressed={m.id === manda} aria-label={m.id === manda ? `Quitarle el mando a ${m.nombre}` : `Prestarle el mando a ${m.nombre}`} onClick={() => prestar(m.id === manda ? null : m.id)}><Ico id="control" /></button> : tiene && <Ico id={m.id === anfitrion ? "medalla" : "control"} color />}
         </li>; })}</ul>
       {mio && miembros.some(m => m.id !== yo && pantalla.celulares.includes(m.id)) && <p className="mh-nota">Toca el control de alguien para prestarle el mando. Tú lo conservas.</p>}
