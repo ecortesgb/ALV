@@ -1,6 +1,6 @@
 -- 078 — Todo desbloqueado, menos los trajes secundarios (Elías, 24 dic 2026: «por hoy vamos a dejar todos los personajes
 -- desbloqueados y los aros, solo los trajes secundarios de algunos podrían estar bloqueados … y que esos salgan en la
--- tienda, junto con comodines»). ESCRITA, SIN APLICAR: va después de la 077, al publicar.
+-- tienda, junto con comodines»). APLICADA el 24 dic 2026, después de la 077.
 --   · Personajes: solo quedan a la venta los trajes secundarios; lo que no se vende lo puede usar cualquiera.
 --   · Aros: los marcados como libres los puede elegir cualquiera, sin comprarlos.
 -- No borra compras ni aros ganados. Para volver atrás: aros_tienda.libre = false y activo = true a lo que se quiera vender.
