@@ -37,12 +37,12 @@ describe("colección simple (077)", () => {
     expect([...PERSONAJES_OCULTOS].sort()).toEqual(["nova", ...ids].sort());
   });
   it("galería, álbum, tienda y selector comparten el catálogo visible", () => {
-    const catalogo = cat(...[...PERSONAJES_OCULTOS, "batman", "capitan-america", "loki"].map(id => ficha(id)));
+    const catalogo = cat(...[...PERSONAJES_OCULTOS, "batman", "batman-returns", "capitan-america"].map(id => ficha(id)));
     const lista = tarjetas(catalogo);
-    expect(lista.map(t => t.id).sort()).toEqual(["batman", "capitan-america", "loki"]);
+    expect(lista.map(t => t.id).sort()).toEqual(["batman", "batman-returns", "capitan-america"]);
     expect(categorias(lista, new Set())[0]?.cuantos).toBe(3);
-    expect(ofertasPersonajes(lista).map(t => t.id)).toEqual(["loki"]);
-    expect(personajesElegibles({ catalogo } as CatalogoV3, () => true).sort()).toEqual(["batman", "capitan-america", "loki"]);
+    expect(ofertasPersonajes(lista).map(t => t.id)).toEqual(["batman-returns"]);
+    expect(personajesElegibles({ catalogo } as CatalogoV3, () => true).sort()).toEqual(["batman", "batman-returns", "capitan-america"]);
     expect(tarjetas(catalogo, { conBorradores: true }).length).toBe(60);
     expect(rarezaPersonaje("capitan-america")).toBe("comun");
     expect(lista.find(t => t.id === "batman")?.nombre).toBe("Batman gris");

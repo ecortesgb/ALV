@@ -49,10 +49,10 @@ export const sobrePorId = (id: string) => SOBRES.find(s => s.id === id) ?? null;
 
 /** Portadas del sobre de personajes (v1.73: todas traen personajes de cualquier saga; solo cambia la portada). */
 export const SOBRES_PERSONAJES = [
-  { id: "marvel", nombre: "Personajes · Marvel", arte: "sobre-personajes-marvel.webp", color: "#fc694e", frase: "Héroes, villanos y Bigfig de Marvel." },
-  { id: "dc", nombre: "Personajes · DC", arte: "sobre-personajes-dc.webp", color: "#7abaff", frase: "Figuras de DC para el álbum de personajes." },
-  { id: "star-wars", nombre: "Personajes · Star Wars", arte: "sobre-personajes-star-wars.webp", color: "#42d4e8", frase: "Figuras de Star Wars para el álbum de personajes." },
-  { id: "harry-potter", nombre: "Personajes · Harry Potter", arte: "sobre-personajes-harry-potter.webp", color: "#d996e8", frase: "Figuras de Harry Potter para el álbum de personajes." },
+  { id: "marvel", nombre: "Trajes · Marvel", arte: "sobre-personajes-marvel.webp", color: "#fc694e", frase: "Héroes, villanos y Bigfig de Marvel." },
+  { id: "dc", nombre: "Trajes · DC", arte: "sobre-personajes-dc.webp", color: "#7abaff", frase: "Figuras de DC para el álbum de personajes." },
+  { id: "star-wars", nombre: "Trajes · Star Wars", arte: "sobre-personajes-star-wars.webp", color: "#42d4e8", frase: "Figuras de Star Wars para el álbum de personajes." },
+  { id: "harry-potter", nombre: "Trajes · Harry Potter", arte: "sobre-personajes-harry-potter.webp", color: "#d996e8", frase: "Figuras de Harry Potter para el álbum de personajes." },
 ];
 
 /**
@@ -74,15 +74,15 @@ export interface SobreAlv {
 export const PROB_CUALQUIERA = { personaje: 0.4, comodin: 0.6 } as const;
 export const SOBRES_ALV: SobreAlv[] = [
   { id: "basico", nombre: "Sobre básico", precio: 60, arte: "sobre-basico.webp", color: "#3fb6ff", ranuras: ["cualquiera"],
-    pesos: { rara: 80, epica: 17, legendaria: 3 }, frase: "Una carta al azar: personaje o comodín." },
+    pesos: { rara: 80, epica: 17, legendaria: 3 }, frase: "Una carta al azar: traje o comodín." },
   { id: "comodines", nombre: "Sobre de comodines", precio: 150, arte: "sobre-comodines-v2.webp", color: "#ff3fb4", ranuras: ["comodin", "comodin", "comodin"],
     pesos: { rara: 100, epica: 0, legendaria: 0 }, frase: "Tres comodines para salvarte en la partida." },
-  { id: "personajes", nombre: "Sobre de personajes", precio: 180, arte: "sobre-personajes-marvel.webp", color: "#fc694e", ranuras: ["personaje", "personaje"],
-    pesos: { rara: 75, epica: 20, legendaria: 5 }, frase: "Dos personajes de cualquier saga." },
+  { id: "personajes", nombre: "Sobre de trajes", precio: 180, arte: "sobre-personajes-marvel.webp", color: "#fc694e", ranuras: ["personaje", "personaje"],
+    pesos: { rara: 75, epica: 20, legendaria: 5 }, frase: "Dos trajes de cualquier saga." },
   { id: "mixto", nombre: "Sobre mixto", precio: 200, arte: "sobre-mixto.webp", color: "#b06bff", ranuras: ["personaje", "comodin", "comodin"],
-    pesos: { rara: 70, epica: 24, legendaria: 6 }, frase: "Un personaje y dos comodines." },
+    pesos: { rara: 70, epica: 24, legendaria: 6 }, frase: "Un traje y dos comodines." },
   { id: "epico", nombre: "Sobre épico", precio: 380, arte: "sobre-epico-v2.webp", color: "#ffb21f", ranuras: ["personaje", "personaje", "personaje"],
-    pesos: { rara: 50, epica: 38, legendaria: 12 }, minimo: "epica", frase: "Tres personajes, mínimo uno épico." },
+    pesos: { rara: 50, epica: 38, legendaria: 12 }, minimo: "epica", frase: "Tres trajes, mínimo uno épico." },
 ];
 export const sobreAlvPorId = (id: string) => SOBRES_ALV.find(s => s.id === id) ?? null;
 

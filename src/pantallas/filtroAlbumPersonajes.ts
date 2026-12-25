@@ -1,13 +1,13 @@
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
-import { rarezaPersonaje } from "../content/personajesTienda";
+import { esLibre } from "../content/personajesTienda";
 import { nombreSaga, type Tarjeta } from "../personajes/integracion";
 
 export type FiltroAlbum = "todos" | "conseguidos" | "pendientes";
 const normalizar = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
-/** Las figuras iniciales son parte de la colección aunque no se registren como compra. */
+/** Las figuras libres son parte de la colección aunque no se registren como compra. */
 export const conseguidoEnAlbum = (t: Pick<Tarjeta, "id">, adquiridos: ReadonlySet<string>) =>
-  rarezaPersonaje(t.id) === "comun" || adquiridos.has(t.id);
+  esLibre(t.id) || adquiridos.has(t.id);
 
 /** Busca en todo el catálogo, sin modificar su orden ni las ofertas del servidor. */
 export function filtrarAlbum(lista: readonly Tarjeta[], consulta: string, filtro: FiltroAlbum, adquiridos: ReadonlySet<string>): Tarjeta[] {

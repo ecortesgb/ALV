@@ -8,7 +8,7 @@ import { movimientoReducido } from "../app/preferencias";
 import { ir } from "../app/rutas";
 import { COMODINES, DORSO_SOBRE, MONEDAS_SI_TOPE, PROB_CUALQUIERA, SOBRES_ALV, SOBRES_PERSONAJES, TOPE_COMODIN,
   type RanuraSobre, type SobreAlv, type SobreVisual } from "../content/tienda";
-import { ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
+import { esLibre, ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
 import { tarjetas, useCatalogoV3 } from "../personajes/integracion";
 import { NOMBRE_RAREZA } from "../content/rarezas";
 import { ORDEN, type Apertura } from "../engine/sobresTienda";
@@ -41,7 +41,7 @@ export function Tienda() {
   const catalogo = useCatalogoV3();
   const personajes = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo) : []).map(x => [x.id, x])), [catalogo]);
   const ofertasDemo = useMemo(() => ofertasPersonajes([...personajes.values()]), [personajes]);
-  const mercado = useMemo(() => catalogo ? (t.demo ? ofertasDemo : t.catalogoPersonajes?.filter(c => personajes.has(c.id)) ?? null) : null, [catalogo, t.demo, ofertasDemo, t.catalogoPersonajes, personajes]);
+  const mercado = useMemo(() => catalogo ? (t.demo ? ofertasDemo : t.catalogoPersonajes?.filter(c => personajes.has(c.id) && !esLibre(c.id)) ?? null) : null, [catalogo, t.demo, ofertasDemo, t.catalogoPersonajes, personajes]);
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [album, setAlbum] = useState<Album>("Cartas");
   const [abierto, setAbierto] = useState<{ sobre: SobreVisual; apertura: Apertura; deEspaldas: boolean } | null>(null);
@@ -70,7 +70,7 @@ export function Tienda() {
 
 // ---------- Sobres ----------
 // Tienda v2 (Maestro v1.73): todos los sobres traen cualquier personaje; la portada de saga solo cambia el arte.
-const CATEGORIAS = ["Normales", "Especiales", "Personajes"] as const;
+const CATEGORIAS = ["Normales", "Especiales", "Trajes"] as const;
 interface Vitrina { sobre: SobreAlv; nombre: string; arte: string; color: string; frase: string; logo?: string }
 const vitrina = (id: string, cambios: Partial<Vitrina> = {}): Vitrina => {
   const s = SOBRES_ALV.find(x => x.id === id)!;
@@ -80,10 +80,10 @@ const VITRINAS: Record<(typeof CATEGORIAS)[number], Vitrina[]> = {
   Normales: [vitrina("basico"), vitrina("mixto"), vitrina("comodines")],
   Especiales: [vitrina("epico"), vitrina("comodines", { nombre: "Comodines · Ilusionista", arte: "sobre-comodines-especial.webp",
     frase: "Mismas cartas y probabilidades que el sobre de comodines." })],
-  Personajes: SOBRES_PERSONAJES.map(p => vitrina("personajes", { nombre: p.nombre, arte: p.arte, color: p.color,
-    frase: "Dos personajes de cualquier saga. La portada es de colección.", logo: p.id === "dc" ? undefined : p.id })),
+  Trajes: SOBRES_PERSONAJES.map(p => vitrina("personajes", { nombre: p.nombre, arte: p.arte, color: p.color,
+    frase: "Dos trajes especiales de cualquier saga. La portada es de colección.", logo: p.id === "dc" ? undefined : p.id })),
 };
-const NOMBRE_RANURA: Record<RanuraSobre, string> = { personaje: "Personaje", comodin: "Comodín", cualquiera: "Al azar" };
+const NOMBRE_RANURA: Record<RanuraSobre, string> = { personaje: "Traje", comodin: "Comodín", cualquiera: "Al azar" };
 
 function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | null;
   alAbrir: (s: SobreVisual, a: Apertura, deEspaldas: boolean) => void }) {
@@ -216,15 +216,15 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
           <summary>Probabilidades</summary>
           <ul className="t-tasas" aria-label="Probabilidades">
             {s.ranuras.includes("cualquiera") && <li><span><b>Tipo de carta</b><small>Cada carta al azar</small></span>
-              <strong>Personaje {porcentaje(PROB_CUALQUIERA.personaje)} · Comodín {porcentaje(PROB_CUALQUIERA.comodin)}</strong></li>}
-            {conRareza && ORDEN.map(r => <li key={r}><span><b>{NOMBRE_RAREZA[r]}</b><small>En cada personaje</small></span>
+              <strong>Traje {porcentaje(PROB_CUALQUIERA.personaje)} · Comodín {porcentaje(PROB_CUALQUIERA.comodin)}</strong></li>}
+            {conRareza && ORDEN.map(r => <li key={r}><span><b>{NOMBRE_RAREZA[r]}</b><small>En cada traje</small></span>
               <strong>{porcentaje(s.pesos[r] / total)}</strong></li>)}
             {s.ranuras.some(r => r === "comodin" || r === "cualquiera") && <li><span><b>Cada comodín</b><small>{COMODINES.length} distintos</small></span>
               <strong>{porcentaje(1 / COMODINES.length)}</strong></li>}
           </ul>
           {s.minimo && <p className="t-garantia">Al menos una carta {NOMBRE_RAREZA[s.minimo].toLowerCase()} o mejor.</p>}
-          <p className="t-tasas-nota">Personajes de todas las sagas. Nunca te sale un personaje que ya tienes; si ya no quedan, sale un comodín.
-            {!prototipo && ` Te faltan ${quedan.personajes} personajes.`}</p>
+          <p className="t-tasas-nota">Los personajes ya son de todos: aquí salen sus otros trajes. Nunca te sale uno que ya tienes; si ya no quedan, sale un comodín.
+            {!prototipo && ` Te faltan ${quedan.personajes} trajes.`}</p>
           <p className="t-tasas-nota">Comodines: puedes recibir repetidos. Desde {TOPE_COMODIN} copias, otro igual se cambia por {MONEDAS_SI_TOPE} monedas.</p>
           </details>
         </div>

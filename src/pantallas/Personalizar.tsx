@@ -10,7 +10,7 @@ import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import { hayNube } from "../servicios/cliente";
 import { cargarPersonajesTienda, useTienda } from "../servicios/tienda";
-import { rarezaPersonaje } from "../content/personajesTienda";
+import { esLibre } from "../content/personajesTienda";
 import { cargarCapsulasNube, guardarCapsulasNube } from "../servicios/cuenta";
 import { enlace } from "../servicios/enlace";
 import { aviso, confirmar } from "./comun";
@@ -202,7 +202,7 @@ function MiPersonajeApp() {
   const { catalogo: cat, estado, reintentar } = useEstadoCatalogoV3();
   const { demo, catalogoPersonajes, personajes } = useTienda();
   useEffect(() => { void cargarPersonajesTienda(); }, [uid]);
-  const puedeUsar = (id: string) => rarezaPersonaje(id) === "comun" || personajes.has(id)
+  const puedeUsar = (id: string) => esLibre(id) || personajes.has(id)
     || (!demo && !catalogoPersonajes?.some(c => c.id === id));
   const comprar = useComprarEnTaller();
   useAvisoNovedades(uid, cat, catalogoPersonajes ? personajes : null);

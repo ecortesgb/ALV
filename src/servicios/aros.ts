@@ -28,7 +28,7 @@ const CLAVE = () => "alv-aros-demo-" + (sesionAhora().uid.replace(/[^a-zA-Z0-9_-
 function leerDemo(): Demo {
   try {
     const d = JSON.parse(localStorage.getItem(CLAVE()) ?? "null") as Demo | null;
-    if (d) { const mios = sagas(d.mios); return { mios, elegido: d.elegido && mios.includes(d.elegido) ? d.elegido : null }; }
+    if (d) return { mios: sagas(d.mios), elegido: d.elegido && SAGAS_DEMO.includes(d.elegido) ? d.elegido : null };
   } catch { /* nada */ }
   return { mios: [], elegido: null };
 }
@@ -39,7 +39,7 @@ export async function estadoAros(c: ClienteRpc | null = deNube()): Promise<Estad
   if (!c) {
     if (hayNube) return null;
     const d = leerDemo();
-    return { precio: PRECIO_DEMO, sagas: SAGAS_DEMO, ...d };
+    return { precio: PRECIO_DEMO, sagas: SAGAS_DEMO, ...d, mios: [...SAGAS_DEMO] }; // 078: todos los aros son libres
   }
   try {
     const { data, error } = await c.rpc("estado_aros");
@@ -79,7 +79,7 @@ export async function elegirAro(a: Saga | null, c: ClienteRpc | null = deNube())
   if (!c) {
     if (hayNube) return false;
     const d = leerDemo();
-    if (a && !d.mios.includes(a)) return false;
+    if (a && !SAGAS_DEMO.includes(a)) return false;
     escribirDemo({ ...d, elegido: a });
     return true;
   }

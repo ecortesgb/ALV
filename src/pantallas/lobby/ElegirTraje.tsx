@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { RaizDS } from "../../ds";
 import { figuraParaTrajes, proyectar, useEstadoCatalogoV3 } from "../../personajes/integracion";
 import type { FiguraV2 } from "../../content/personaje";
-import { rarezaPersonaje } from "../../content/personajesTienda";
+import { esLibre } from "../../content/personajesTienda";
 import { cargarPersonajesTienda, useTienda } from "../../servicios/tienda";
 import { useSesion } from "../../app/sesion";
 import { esFiesta } from "../../servicios/fiesta";
@@ -23,7 +23,7 @@ export function usePuedeUsar(propio: boolean): (id: string) => boolean {
   useEffect(() => { void cargarPersonajesTienda(); }, [uid]);
   // Modo Fiesta (laptop): todos los personajes desbloqueados para todas las cuentas (tools/fiesta/todos-personajes.sql),
   // también al elegirle el traje a otro jugador desde el lobby (Elías, 28 nov).
-  return (id: string) => esFiesta || rarezaPersonaje(id) === "comun" || (propio && personajes.has(id)) || (!demo && !catalogoPersonajes?.some(c => c.id === id));
+  return (id: string) => esFiesta || esLibre(id) || (propio && personajes.has(id)) || (!demo && !catalogoPersonajes?.some(c => c.id === id));
 }
 
 function Espera({ texto, children }: { texto: string; children?: ReactNode }) {

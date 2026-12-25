@@ -38,6 +38,18 @@ const EPICOS = new Set([
 ]);
 
 export const rarezaPersonaje = (id: string): Rareza => INICIALES.has(id) ? "comun" : LEGENDARIOS.has(id) ? "legendaria" : EPICOS.has(id) ? "epica" : "rara";
+
+/** Trajes secundarios de personajes que ya tienen otra figura: lo único que se vende (Elías, 24 dic 2026: «por hoy vamos a
+ *  dejar todos los personajes desbloqueados y los aros, solo los trajes secundarios de algunos»). La misma lista está en la
+ *  migración 078; para volver a vender los demás hay que cambiar las dos. */
+export const TRAJES_SECUNDARIOS: ReadonlySet<string> = new Set([
+  "superman-ojos-rojos", "batman-returns", "batman-excalibur", "robin-dimensions", "thor-minifig",
+  "loki-minifig", "wolverine-mascara", "spider-man-negro", "iron-man-mk42", "joker-clasico",
+  "joker-caballero-oscuro", "mujer-maravilla-clasica", "duende-verde-ultimate", "venom-grande", "harry-potter-quidditch",
+  "cristiano-ronaldo-madrid-2018", "cristiano-ronaldo-united-2008",
+]);
+/** Cualquiera lo puede usar sin comprarlo. */
+export const esLibre = (id: string) => !TRAJES_SECUNDARIOS.has(id);
 export interface PersonajeEnVenta { id: string; saga: string; rareza: RarezaSobre; precio: number }
 
 export function precioSobrePersonajes(restantes: number) {
@@ -47,6 +59,6 @@ export function precioSobrePersonajes(restantes: number) {
 export function ofertasPersonajes(tarjetas: readonly { id: string; saga: string; tamano: string }[]): PersonajeEnVenta[] {
   return tarjetas.flatMap(({ id, saga, tamano }) => {
     const rareza = rarezaPersonaje(id);
-    return rareza === "comun" ? [] : [{ id, saga, rareza, precio: PRECIO_PERSONAJE[rareza] + (tamano === "grande" ? SUPLEMENTO_BIGFIG : 0) }];
+    return rareza === "comun" || esLibre(id) ? [] : [{ id, saga, rareza, precio: PRECIO_PERSONAJE[rareza] + (tamano === "grande" ? SUPLEMENTO_BIGFIG : 0) }];
   });
 }
