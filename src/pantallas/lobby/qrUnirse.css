@@ -11,5 +11,7 @@
 .D .qu-hoja > .qu-tit { font-size: 34px; } .D .qu-hoja .qu-cod { color: #fff; }
 .D .qu-hoja .cs-qr { width: min(250px, 70vw, 46vh); height: auto; aspect-ratio: 1; border-radius: 6px; } .D .qu-hoja .mn-atras::before { background: #262943; }
 /* En la pantalla de todos, el QR para que entren los demás está siempre a la vista. */
-.D .lb-qr-pantalla { position: fixed; z-index: 41; right: 18px; top: 74px; } .D .lb-qr-pantalla .qu { flex-direction: column; gap: 8px; padding: 10px; font-size: 14px; text-align: center; } .D .lb-qr-pantalla .cs-qr { width: clamp(120px, 24vh, 260px); }
+.D .lb-qr-pantalla { --col: calc(100vw / var(--lugares)); position: fixed; z-index: 41; left: calc(var(--col) * (var(--lugar) + .5)); bottom: 41vh; transform: translateX(-50%); width: min(calc(var(--col) - 12px), 250px); }
+.D .lb-qr-pantalla .qu { flex-direction: column; gap: 8px; padding: 8px; font-size: 14px; text-align: center; } .D .lb-qr-pantalla .cs-qr { width: 100%; max-width: 27vh; }
+.D .lb-qr-pantalla.angosto .qu-tit { font-size: 18px; } .D .lb-qr-pantalla.angosto .qu-txt > span:not(.qu-cod) { display: none; }
 @media (max-width: 899px) { .D .lb-qr-pantalla { display: none; } }

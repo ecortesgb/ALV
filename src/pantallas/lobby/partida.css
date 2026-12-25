@@ -206,3 +206,5 @@
 /* Botón bloqueado: placa apagada, sin brillo gris. */
 .D.az.pt .d-btn:disabled:not(.is-carga) { filter: none; color: #a8aecb; background: #262943; box-shadow: 0 5px 0 #05060d; }
 .D.az.pt .d-btn:disabled:not(.is-carga) .dsp { color: inherit; text-shadow: none; }
+/* En el Robo de regalos abajo se escoge: el aviso de quién se desconectó va a la izquierda, sobre Deshacer. */
+@media (min-width: 900px) { .D.a-tv:has(.rob-escenario) .es-espera.tv { left: 20px; bottom: 76px; transform: none; max-width: 30vw; font-size: 16px; } }

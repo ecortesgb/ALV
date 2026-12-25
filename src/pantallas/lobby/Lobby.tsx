@@ -3,7 +3,7 @@
 // sus 3 figuras juega y da «¡Listo!». El administrador además puede sacar a alguien, dar listo por alguien y «Continuar» a
 // la configuración de la partida. Los botones van abajo con su ficha: ✕ sigue, □ cambia, △ opciones, ○ sale.
 import { TemporadaNavidad } from "../navidad/Navidad";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
@@ -156,7 +156,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
     ? <button type="button" className="lb-agregar" onClick={abrirAgregar}><b>Agregar jugador</b></button> : null) : undefined;
   // A qué altura pisan las figuras: abajo deja lugar para la placa y mis botones.
   const pie = ancho ? (innerHeight < 480 ? .57 : .61) : innerHeight < 700 ? .505 : .575;
-  const lugares = lugaresLobby(miembros, !!libreLocal);
+  const qrEnLugar = enPantalla && !local && miembros.length < CUPO_LOBBY;
+  const lugares = lugaresLobby(miembros, !!libreLocal || qrEnLugar);
   // Celular: una columna por pantalla; la pared toma el color de quien se está viendo.
   const [viendo, setViendo] = useState(() => Math.max(0, miembros.findIndex(m => m.id === yo)));
   /** Si ese jugador es un perfil de este aparato, la próxima vez sale con su figura nueva. */
@@ -243,7 +244,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
           </div>
           {!verResultados && <GuiaDon tema="lobby" />}
-          {enPantalla && !local && miembros.length < CUPO_LOBBY && <div className="lb-qr-pantalla"><QrUnirse codigo={sala.codigo} /></div>}
+          {/* Sobre el siguiente lugar libre: ahí aparece quien escanee, y no tapa a nadie (Elías, 24 dic). */}
+          {qrEnLugar && <div className={"lb-qr-pantalla" + (lugares.length > 5 ? " angosto" : "")} style={{ "--lugar": miembros.length, "--lugares": lugares.length } as CSSProperties}><QrUnirse codigo={sala.codigo} /></div>}
           {red !== "vivo" && <span className="lb-red">{red === "respaldo" ? "Reconectando…" : "Conectando…"}</span>}
         </header>
         <footer className="lb-pie">
