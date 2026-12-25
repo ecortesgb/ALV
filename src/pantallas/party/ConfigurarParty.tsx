@@ -4,6 +4,7 @@
 // queda como mando; si no, este aparato muestra el juego. Antes de empezar, todos ven el mini tutorial (CargaParty).
 // XP y monedas las da el servidor al terminar (049/054); los logros salen de los resultados guardados (055).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { olvidarPedido, pedidoDe } from "../../app/pedidoJuego";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
@@ -145,18 +146,18 @@ function Opcion({ nombre, texto, color, elegida, alTocar, children }: { nombre: 
 }
 
 /** El configurador. No habla con la base: devuelve la configuración con `alComenzar`. */
-export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: { alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string;
+export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, pedido }: { /** El minijuego que se eligió en el celular («copa»: cuántos). */ pedido?: string | null; alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string;
   /** Jugar solo: el nivel de los rivales y cómo cambiarlo. */ solo?: { nivel: NivelRival; alNivel: (n: NivelRival) => void } }) {
   const ultima = useRef(leerUltima()).current;
-  const [sec, setSec] = useState<Seccion>("juego");
-  const [filtro, setFiltro] = useState<IdCategoria | "todos" | null>(null);
-  const [juego, setJuego] = useState<IdMini | undefined>(miniDe(ultima.juego ?? "")?.id);
+  const [sec, setSec] = useState<Seccion>(pedido === "copa" ? "copa" : pedido ? ordenDe(miniDe(pedido))[1]! : "juego");
+  const [filtro, setFiltro] = useState<IdCategoria | "todos" | null>(pedido && pedido !== "copa" ? "todos" : null);
+  const [juego, setJuego] = useState<IdMini | undefined>(miniDe(pedido && pedido !== "copa" ? pedido : ultima.juego ?? "")?.id);
   const [ambiente, setAmbiente] = useState<IdAmbiente>(AMBIENTES_PARTY.some(a => a.id === ultima.ambiente) ? ultima.ambiente! : "noche");
   const [modalidad, setModalidad] = useState<ModalidadParty>(MODALIDADES_PARTY.some(x => x.id === ultima.modalidad) ? ultima.modalidad! : "solos");
   const [lugar, setLugar] = useState<IdLugar>(LUGARES_PARTY.some(l => l.id === ultima.lugar) ? ultima.lugar! : "mezcla");
   const m = juego ? miniDe(juego) : undefined;
   /** Copa ALV: los juegos que salieron (al azar), o null si se juega uno solo. */
-  const [copa, setCopa] = useState<IdMini[] | null>(null);
+  const [copa, setCopa] = useState<IdMini[] | null>(() => (pedido === "copa" ? elegirCopa(tamanosCopa()[0]!) : null));
   const pasos = (x?: Minijuego, conCopa = !!copa): Seccion[] => (conCopa ? ["juego", "copa", ...(solo ? ["nivel" as const] : []), "escenario"] : solo ? ordenSolo(x) : ordenDe(x));
   const ORDEN = pasos(m);
   const k = Math.max(0, ORDEN.indexOf(sec));
@@ -269,6 +270,8 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   const pantalla = usePantalla(s.sala, false, !!s.sala);
   const conPantalla = pantalla === "presente";
   useLatido(soyAnfitrion ? s.sala?.id : undefined, ses.uid);
+  const [pedido] = useState(() => pedidoDe(codigo, "mini"));
+  useEffect(() => olvidarPedido("mini"), []);
   const [carga, setCarga] = useState<AvisoParty | null>(null);
   // Aquí cada quien juega con su propio celular (Elías, 24 dic): los que se agregaron en este aparato no cuentan como mando,
   // o la pantalla se quedaría esperándolos.
@@ -288,8 +291,9 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
-    <ConfigurarParty alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
+    <ConfigurarParty pedido={pedido} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
+    {carga && <i data-en-juego="" hidden />}
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;

@@ -1,0 +1,119 @@
+// Lo que el celular enseña además del mando (Elías, 25 dic 2026): el catálogo para elegir el juego, la sala y lo tuyo.
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
+import { FotoFigura, semillaDe } from "../../app/figura3d";
+import type { AvisoPantalla } from "../../app/pantallaMando";
+import { textoPedido, type Pedido } from "../../app/pedidoJuego";
+import type { Ruta } from "../../app/rutas";
+import { useNavidad } from "../../app/temporada";
+import { colorDe } from "../../app/colorJugador";
+import { Ico, type IcoId } from "../../ds/Ico";
+import { LienzoReto } from "../../juegos/navidad/MesaReto";
+import { enlaceSala, type Miembro } from "../../servicios/enlace";
+import { srcArte } from "../TarjetasConfig";
+import { Burbuja } from "../Identidad";
+import { aviso } from "../comun";
+import { BotonCompleta } from "../lobby/BotonesPantalla";
+import { Qr } from "../lobby/Cast";
+import { filtrosDe, razonDe, tarjetasDe, type Tarjeta } from "./catalogoMando";
+import "./hojas-mando.css";
+
+export type Hoja = "juegos" | "sala" | "mando" | "tu";
+const HOJAS: { id: Hoja; nombre: string; ico: IcoId }[] = [{ id: "juegos", nombre: "Juegos", ico: "dado" }, { id: "sala", nombre: "Sala", ico: "tv" }, { id: "mando", nombre: "Mando", ico: "control" }, { id: "tu", nombre: "Tú", ico: "antifaz" }];
+
+/** Las cuatro hojas. En el mando va dentro de su pie, sin repetir «Mando». */
+export function BarraMando({ hoja, alCambiar }: { hoja: Hoja; alCambiar: (h: Hoja) => void }) {
+  const botones = HOJAS.filter(h => hoja !== "mando" || h.id !== "mando").map(h => <button key={h.id} type="button" aria-current={h.id === hoja ? "page" : undefined} onClick={() => alCambiar(h.id)}><Ico id={h.ico} /> <span>{h.nombre}</span></button>);
+  return hoja === "mando" ? <>{botones}</> : <nav className="mh-barra" aria-label="Secciones del celular">{botones}</nav>;
+}
+
+/** La ilustración del juego. Los retos no tienen: se dibuja su mesa, y solo cuando está a la vista. */
+function Arte({ t }: { t: Tarjeta }) {
+  const ref = useRef<HTMLSpanElement>(null), [ve, setVe] = useState(false);
+  useEffect(() => {
+    if (t.arte || !ref.current) return;
+    const o = new IntersectionObserver(e => setVe(e[0]!.isIntersecting)); o.observe(ref.current);
+    return () => o.disconnect();
+  }, [t.arte]);
+  return <span ref={ref} className="mh-arte" style={{ "--vc": t.color } as CSSProperties}>
+    {t.arte ? <img src={srcArte(t.arte)} alt="" loading="lazy" decoding="async" draggable={false} /> : ve && <LienzoReto id={t.p.id} />}</span>;
+}
+/** Las portadas ya traen su nombre dibujado; estas no. */
+const conLetrero = (t: Tarjeta) => !t.arte || t.p.id === "copa" || t.p.id === "martillazo";
+const gente = (t: Tarjeta) => `${t.min} a ${t.max}`;
+
+export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: number; /** Por qué este celular no puede abrir ninguno ahora. */ motivo: string | null; abriendo: boolean; alPedir: (p: Pedido, nombre: string) => void }) {
+  const navidad = useNavidad(), [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null);
+  const lista = useMemo(() => tarjetasDe(filtro, navidad), [filtro, navidad]), pista = useRef<HTMLDivElement>(null);
+  useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [filtro]);
+  const azar = () => { const l = lista.filter(t => !razonDe(t, n)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
+  return <>
+    <header className="mh-top"><h1>Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
+    <div className="mh-filtros" role="group" aria-label="Tipo de juego">
+      {filtrosDe(navidad).map(f => <button key={f.id} type="button" aria-pressed={f.id === filtro} onClick={e => { setFiltro(f.id); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}>{f.nombre}</button>)}
+    </div>
+    <div ref={pista} className="mh-pista" role="list" aria-label={`${lista.length} juegos`}>
+      {lista.map(t => { const falta = razonDe(t, n); return <div key={textoPedido(t.p)} role="listitem">
+        <button type="button" className={"mh-carta" + (falta ? " falta" : "")} aria-label={falta ? `${t.nombre}. ${falta}` : t.nombre} onClick={() => setVer(t)}><Arte t={t} />{conLetrero(t) ? <b>{t.nombre}</b> : null}{falta && <i>{falta}</i>}</button>
+      </div>; })}
+    </div>
+    {ver && <Ficha t={ver} n={n} motivo={motivo} abriendo={abriendo} alPedir={() => alPedir(ver.p, ver.nombre)} alCerrar={() => setVer(null)} />}
+  </>;
+}
+
+function Ficha({ t, n, motivo, abriendo, alPedir, alCerrar }: { t: Tarjeta; n: number; motivo: string | null; abriendo: boolean; alPedir: () => void; alCerrar: () => void }) {
+  const no = motivo ?? razonDe(t, n);
+  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape") alCerrar(); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [alCerrar]);
+  const raiz = document.querySelector(".mh-raiz") ?? document.body;
+  return createPortal(<div className="mh-velo" onClick={alCerrar}>
+    <div className="mh-ficha" role="dialog" aria-modal="true" aria-label={t.nombre} onClick={e => e.stopPropagation()}>
+      <Arte t={t} />
+      <div className="mh-ficha-txt">
+        <h2>{t.nombre}</h2>
+        <p className="mh-datos"><span>{gente(t)} jugadores</span><span>{t.minutos} min</span>{t.equipos && <span>También por equipos</span>}</p>
+        <p>{t.texto}</p>
+      </div>
+      <div className="mh-ficha-pie">
+        <button type="button" className="mh-atras" onClick={alCerrar}>Atrás</button>
+        <button type="button" className="mh-abrir" autoFocus disabled={!!no || abriendo} onClick={alPedir}>{no ?? (abriendo ? "Abriendo…" : <><Ico id="tv" /> Abrir en la pantalla</>)}</button>
+      </div>
+    </div>
+  </div>, raiz);
+}
+
+export function HojaSala({ codigo, miembros, yo, pantalla, prestar }: { codigo: string; miembros: Miembro[]; yo: string; pantalla: AvisoPantalla; prestar: (a: string | null) => void }) {
+  const { anfitrion, manda } = pantalla.alcance, mio = yo === anfitrion, ids = miembros.map(m => m.id), url = enlaceSala(codigo);
+  const invitar = async () => {
+    try { if (navigator.share) await navigator.share({ title: "ALV", text: `Entra a jugar. Sala ${codigo}`, url }); else { await navigator.clipboard.writeText(url); aviso("Enlace copiado."); } } catch { /* cerró la hoja de compartir */ }
+  };
+  return <>
+    <header className="mh-top"><h1>Sala</h1><small>{miembros.length} de 14</small></header>
+    <div className="mh-sala">
+      <section className="mh-invita"><Qr texto={url} etiqueta="Código QR para unirte a la sala" /><div><small>Código</small><b>{codigo}</b><button type="button" onClick={() => void invitar()}><Ico id="megafono" /> Invitar</button></div></section>
+      <ul className="mh-gente">{miembros.map(m => {
+        const conCel = pantalla.celulares.includes(m.id), tiene = m.id === manda || m.id === anfitrion;
+        return <li key={m.id} className={conCel ? "con" : ""}>
+          <Burbuja p={{ id: m.id, nombre: m.nombre, figura: m.figura, color: colorDe(m.id, ids) }} tamano={36} />
+          <span><b>{m.nombre}</b><small>{m.id === anfitrion ? "Anfitrión" : m.id === manda ? "Con mando" : conCel ? "Conectado" : "Sin celular"}</small></span>
+          {mio && m.id !== yo && conCel ? <button type="button" aria-pressed={m.id === manda} aria-label={m.id === manda ? `Quitarle el mando a ${m.nombre}` : `Prestarle el mando a ${m.nombre}`} onClick={() => prestar(m.id === manda ? null : m.id)}><Ico id="control" /></button> : tiene && <Ico id={m.id === anfitrion ? "medalla" : "control"} color />}
+        </li>; })}</ul>
+      {mio && miembros.some(m => m.id !== yo && pantalla.celulares.includes(m.id)) && <p className="mh-nota">Toca el control de alguien para prestarle el mando. Tú lo conservas.</p>}
+    </div>
+  </>;
+}
+
+export function HojaTu({ yo, acostado, alAcostar, alVerAqui, alIr, alSalir }: { yo?: Miembro; acostado: boolean; alAcostar?: () => void; alVerAqui: () => void; alIr: (r: Ruta) => void; alSalir: () => void }) {
+  return <>
+    <header className="mh-top"><h1>{yo?.nombre ?? "Tú"}</h1><BotonCompleta /></header>
+    <div className="mh-tu">
+      <div className="mh-foto">{yo && <FotoFigura figura={yo.figura} semilla={yo.figura ? undefined : semillaDe(yo.id)} size={220} nombre={yo.nombre} />}</div>
+      <div className="mh-lista">
+        <button type="button" onClick={() => alIr("personalizar")}><Ico id="cambio" /> Cambiar personaje</button>
+        <button type="button" onClick={() => alIr("inicio")}><Ico id="menu" /> Perfil, tienda y ajustes</button>
+        <button type="button" onClick={alVerAqui}><Ico id="tv" /> Ver el juego en mi celular</button>
+        {alAcostar && <button type="button" onClick={alAcostar}><Ico id="control" /> Poner el mando {acostado ? "parado" : "acostado"}</button>}
+        <button type="button" className="mh-salir" onClick={alSalir}><Ico id="salir" /> Salir de la sala</button>
+      </div>
+    </div>
+  </>;
+}

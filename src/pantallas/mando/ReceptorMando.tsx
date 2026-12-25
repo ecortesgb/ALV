@@ -1,8 +1,10 @@
 // La pantalla de todos: recibe los botones de los celulares y los aprieta aquí, en cualquier parte de la app.
 import { useEffect, useRef } from "react";
 import { marcarInicial, pulsar } from "../../app/mando";
-import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, usePantallaMando } from "../../app/pantallaMando";
-import { leerRuta, useRuta } from "../../app/rutas";
+import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
+import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
+import { enTemporadaNavidad } from "../../app/temporada";
+import { ir, leerRuta, useRuta } from "../../app/rutas";
 import { abrirPantallaDeMandos } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
 
@@ -17,8 +19,23 @@ const titulo = () => {
 /** Cuenta y administración se manejan con el teclado de la pantalla, nunca a distancia. */
 const cerrado = () => { const d = leerRuta(location.hash); return d.ruta === "admin" || d.ruta === "ajustes" && (d.arg === "cuenta" || d.arg === "admin"); };
 
+/** Abre el juego que pidió un celular. Devuelve por qué no se pudo, o null. */
+function abrirPedido(x: unknown): string | null {
+  const e = leerPantallaMando(), p = leerPedido(x);
+  if (!p || !e.sala) return "Ese juego no se encontró.";
+  if (e.ve !== "menu") return "Hay una partida en curso. Termínenla para abrir otro juego.";
+  if (cerrado()) return "La pantalla está en los ajustes de la cuenta.";
+  if (document.querySelector("[data-en-juego]")) return "Hay un juego en marcha en la pantalla. Termínenlo primero.";
+  const d = destinoPedido(p);
+  if (d.modo === "navidad" && !enTemporadaNavidad()) return "Enciendan el Modo Navidad en la pantalla.";
+  try { if (d.modo) sessionStorage.setItem("alv-modo", d.modo); } catch { /* sin almacenamiento */ }
+  pedirJuego(e.sala.codigo, p); ir(d.ruta, e.sala.codigo);
+  return null;
+}
+
 export function ReceptorMando({ uid }: { uid: string }) {
   const p = usePantallaMando(), { ruta } = useRuta(), id = p.sala?.id, mia = p.sala?.anfitrion === uid;
+  const respuesta = useRef<Respuesta | null>(null);
   const canal = useRef<ReturnType<typeof abrirPantallaDeMandos> | null>(null);
   useEffect(() => {
     if (!id || !mia) return;
@@ -36,6 +53,18 @@ export function ReceptorMando({ uid }: { uid: string }) {
         if (suyo !== null) pulsar(boton, suyo);
         setTimeout(() => c.avisar(), 120);
       },
+      abrir: (de, g, n) => {
+        const e = leerPantallaMando(), r = respuesta.current;
+        if (!e.activa || alcanceDe(de, e) !== "todo") return;
+        // El celular repite el pedido hasta oír la respuesta: se abre una sola vez.
+        if (r?.id !== de || r.n !== n) respuesta.current = { id: de, n, motivo: abrirPedido(g) };
+        c.avisar();
+      },
+      prestar: (de, a) => {
+        const e = leerPantallaMando();
+        if (!e.activa || de !== e.sala?.anfitrion || a !== null && !e.celulares.includes(a)) return;
+        prestarMando(a); c.avisar();
+      },
       texto: (de, t) => {
         const e = leerPantallaMando(), i = campo();
         if (!i || !e.activa || cerrado()) return;
@@ -46,13 +75,13 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
     }, () => {
       const e = leerPantallaMando();
-      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo } } : null;
+      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current } : null;
     });
     canal.current = c;
     return () => { canal.current = null; c.cerrar(); };
   }, [id, mia]);
   // Al cambiar de pantalla se avisa enseguida, sin esperar el latido.
-  useEffect(() => { const t = setTimeout(() => canal.current?.avisar(), 150); return () => clearTimeout(t); }, [p.activa, p.ve, p.equipo.join(), ruta]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => canal.current?.avisar(), 150); return () => clearTimeout(t); }, [p.activa, p.ve, p.equipo.join(), p.manda, ruta]); // eslint-disable-line react-hooks/exhaustive-deps
   // Con celulares el elegido se marca siempre (el navegador solo lo hace con el teclado).
   // Va con un atributo propio porque :focus no se pinta si la ventana de la pantalla no está al frente.
   useEffect(() => {

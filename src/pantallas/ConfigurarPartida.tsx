@@ -20,6 +20,7 @@ import type { DefinicionJuego, EscenarioId, Modalidad, OpcionesPartida } from ".
 import { colorJugador, varsColor } from "../app/colorJugador";
 import { bandosIniciales, parejasIniciales } from "../app/bandos";
 import { generosSala, type Genero } from "../servicios/cuenta";
+import { olvidarPedido, pedidoDe } from "../app/pedidoJuego";
 import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
@@ -165,6 +166,15 @@ export function ordenPasos(juego: string, conGrupos: boolean, social = true): Se
     ...(conNivel ? ["intensidad" as const] : []), ...(imp || defJuego(juego)?.motor === "trivia" || (defJuego(juego)?.motor === "verdadera" || defJuego(juego)?.motor === "mejor") || esNavidadFisico(defJuego(juego)) ? [] : ["escenario" as const]), "resumen"];
 }
 
+/** Con qué modo arranca un juego: el primero que admite y sirve con quienes están. */
+const modalidadDe = (juego: string, n: number): Modalidad => { const m = MODALIDADES_JUEGO[juego] ?? ["individual"]; return m.find(x => !candadoTipo(x, n, juego)) ?? m[0]!; };
+/** Un juego elegido desde el celular abre en lo que sigue; si no se puede con esta gente, en su vitrina. */
+export function pasoDePedido(juego: string, n: number): Seccion {
+  const j = defJuego(juego); if (!j || candadoJuego(j, n)) return "juego";
+  const m = modalidadDe(juego, n);
+  return ordenPasos(juego, m === "equipos" || m === "sexos" || m === "parejas" && !parejaSola(m, n, juego))[1] ?? "resumen";
+}
+
 /** Revisa la configuración completa. Devuelve la razón por la que no se puede iniciar, o null. */
 export function motivoConfig(c: PartidaConfigurada, miembros: { id: string; nombre: string }[]): string | null {
   const j = defJuego(c.juego);
@@ -225,7 +235,8 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, modoNavidad = false, alRetos, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, modoNavidad = false, alRetos, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido }: {
+  /** El juego que se eligió en el celular: abre en su siguiente paso. */ pedido?: string | null;
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -261,17 +272,17 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   usePublicarNiveles(nivelDeCfg); // fichas de «Armar equipos» y demás medallones del configurador
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
   // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
-  const [sec, setSec] = useState<Seccion>(inicial && abrirEnResumen ? "resumen" : modoTablero && !inicial ? "tipo" : "juego");
+  const [sec, setSec] = useState<Seccion>(() => pedido ? pasoDePedido(pedido, miembros.length) : inicial && abrirEnResumen ? "resumen" : modoTablero && !inicial ? "tipo" : "juego");
   // Si se entró a una sección desde el resumen, «Listo» regresa al resumen.
   const [desdeResumen, setDesdeResumen] = useState(false);
   const cuerpo = useRef<HTMLDivElement>(null);
   useEffect(() => { cuerpo.current?.scrollTo({ top: 0 }); }, [sec]);
-  const [tipo, setTipo] = useState<Modalidad>(inicial?.opciones.modalidad ?? "individual");
+  const [tipo, setTipo] = useState<Modalidad>(inicial?.opciones.modalidad ?? (pedido ? modalidadDe(pedido, miembros.length) : "individual"));
   const [cuantosEquipos, setCuantosEquipos] = useState(2);
   const [grupos, setGrupos] = useState<Record<string, string>>(inicial?.opciones.grupos ?? {});
   // Nombre que el anfitrión le pone a cada equipo, pareja o bando (vacío = el de siempre).
   const [nombres, setNombres] = useState<Record<string, string>>(inicial?.opciones.nombres ?? {});
-  const [juego, setJuego] = useState(inicial?.juego ?? (modoTablero ? "tablero" : modoNavidad ? JUEGOS_NAVIDAD[0]! : modoFisico ? JUEGOS_FISICO[0]! : miembros.length < 3 ? "trivia" : "impostor"));
+  const [juego, setJuego] = useState(inicial?.juego ?? pedido ?? (modoTablero ? "tablero" : modoNavidad ? JUEGOS_NAVIDAD[0]! : modoFisico ? JUEGOS_FISICO[0]! : miembros.length < 3 ? "trivia" : "impostor"));
   const [ejes, setEjes] = useState<ValorIntensidad>(inicial?.ejes ?? EJES_INICIALES);
   const adulto = adultoPorEjes(ejes);
   const [rondas, setRondas] = useState(inicial?.rondas ?? 8);
@@ -320,7 +331,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Los juegos de risa (content/risa.ts) solo salen en ALV FÍSICO; ahí se abre la lista de categorías (competir y las dos de risa).
   const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (modoNavidad || (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id))), modoNavidad), [modoFisico, modoNavidad]);
   const catDe = (id: string) => cats.find(c => c.juegos.includes(id))?.id ?? null;
-  const [filtro, setFiltro] = useState<string | null>(null);
+  const [filtro, setFiltro] = useState<string | null>(() => (pedido ? catDe(pedido) : null));
+  // Se pidió desde el celular y no alcanza la gente: se queda en su vitrina, con la razón.
+  useEffect(() => { const d = pedido ? defJuego(pedido) : undefined, c = d ? candadoJuego(d, n) : null; if (d && c) aviso(`${d.nombre}: ${c}`); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // El juego que se está viendo en las vitrinas o en su categoría: el fondo cambia con él.
   const [viendo, setViendo] = useState<string | null>(null);
 
@@ -711,6 +724,8 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
   const [ultima] = useState(() => leerUltima(codigo));
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
+  const [pedido] = useState(() => pedidoDe(codigo, "juego"));
+  useEffect(() => olvidarPedido("juego"), []);
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
   const [vivo, setVivo] = useState<EstadoConfig | null>(null);
@@ -736,7 +751,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
   const delModo = (juego: string) => (modoTablero ? juego === "tablero" : modoNavidad ? JUEGOS_NAVIDAD.includes(juego) : !JUEGOS_NAVIDAD.includes(juego) && (!modoFisico || JUEGOS_FISICO.includes(juego)));
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
-  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego);
+  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego) && (!pedido || ultima.juego === pedido);
   const iniciar = async (c: PartidaConfigurada) => {
     setIniciando(true);
     const ok = await iniciarPartida(sala, s.miembros, c.juego, c.rondas, intensidadVieja(c.ejes), c.opciones);
@@ -748,7 +763,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     ir("sala", codigo);
   };
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
-  return marco(<ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
+  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
     cabExtra={<>
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Cambiar de modo sin salir del lobby">Modo</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}

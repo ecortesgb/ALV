@@ -60,7 +60,7 @@ import { AccionesALaVista } from "./lobby/AccionesALaVista";
 import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 import { esTele } from "../app/tele";
-import { activarPantalla, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
+import { activarPantalla, alcanceEn, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
 import { necesitaCelular } from "../app/necesitaCelular";
 import { useMandoDeSala } from "../servicios/mandoSala";
 import { PanelAdmin } from "./PanelAdmin";
@@ -326,9 +326,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   if (aviso1 && !aqui && (soyAnfitrion || aviso1.ve !== "mesa")) {
     const secreto = !!v && risaDeVista(v)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
     const pide = aviso1.ve === "tv" && !!v && necesitaCelular(v, ses.uid, { explicando: tocaExplicar(v), soloPantalla: soloEnPantalla(v), secreto, ultimaOportunidad: ultimaOportunidad(v)?.jugador });
-    const a = aviso1.alcance, alcance = ses.uid === a.anfitrion || !a.conAnfitrion ? "todo" : a.equipo.includes(ses.uid) ? "turno" : "nada";
+    const alcance = alcanceEn(ses.uid, aviso1.alcance);
     if (!pide) return <>{controlTotal}
-      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
+      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
         alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} />
       <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
     </>;

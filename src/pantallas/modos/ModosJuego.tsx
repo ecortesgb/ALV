@@ -7,6 +7,7 @@
 // Sin código de sala (#/modos): entra al lobby como antes hacía «En línea».
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ir } from "../../app/rutas";
+import { olvidarPedido, pedidoDe } from "../../app/pedidoJuego";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
@@ -91,8 +92,9 @@ function quiereFiesta() { try { return sessionStorage.getItem("alv-abrir-fiesta"
 /** Con sala: el administrador elige el modo y sigue a la configuración; «Atrás» regresa al lobby. */
 function ElegirModo({ codigo }: { codigo: string }) {
   const [elegido, setElegido] = useState<IdModo | null>(null);
-  const [fiestaVivo, setFiestaVivo] = useState(quiereFiesta);
-  useEffect(() => { try { sessionStorage.removeItem("alv-abrir-fiesta"); } catch { /* sin almacenamiento */ } }, []);
+  const [fiestaVivo, setFiestaVivo] = useState(() => quiereFiesta() || !!pedidoDe(codigo, "reto"));
+  const [reto] = useState(() => pedidoDe(codigo, "reto"));
+  useEffect(() => { olvidarPedido("reto"); try { sessionStorage.removeItem("alv-abrir-fiesta"); } catch { /* sin almacenamiento */ } }, []);
   // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
   const ses = useSesion();
   const [salaId, setSalaId] = useState<string>();
@@ -117,7 +119,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
   const previo = modoElegido();
   if (fiestaVivo) return <Suspense fallback={<Marco clase="az mj a-centro" fondo={<FondoPartida escena="fiesta" />}>
     <p role="status">Preparando Fiesta en Vivo…</p>
-  </Marco>}><FiestaEnVivo codigo={codigo} alSalir={() => setFiestaVivo(false)} /></Suspense>;
+  </Marco>}><FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => setFiestaVivo(false)} /></Suspense>;
   return (
     <Marco clase="az mj" fondo={<FondoPartida escena={viendo.pared} paso={elegido ? 1 : 0} />}>
       <div className={"mj-caja" + (elegido ? " eligiendo" : "")}>

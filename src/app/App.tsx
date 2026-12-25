@@ -22,6 +22,7 @@ import { ReceptorMando } from "../pantallas/mando/ReceptorMando";
 import { esTele } from "./tele";
 import { GuiaDon } from "../pantallas/GuiaDon";
 import type { TemaGuia } from "../content/guiaDon";
+import { usePedidoN } from "./pedidoJuego";
 import { RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
@@ -77,7 +78,7 @@ export function App() {
   useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
   // La pantalla grande no tiene portada: abre en el QR para conectar un celular y de ahí pasa al lobby (Elías, 25 dic).
-  const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase();
+  const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase(), pedidoN = usePedidoN();
   const cerrada = ruta === "tele" || puertaCerrada({ pantalla: grande, exige: grande, pase, ruta });
   const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
   const terminarInicio = useCallback(() => setInicio(false), []);
@@ -93,12 +94,12 @@ export function App() {
     : fase === "registro" ? <CompletarRegistro />
     : fase === "menor" ? <SoloMayores />
     : sinFigura ? <Personalizar />
-    : ruta === "modos" ? <ModosJuego key={arg ?? ""} codigo={arg} />
+    : ruta === "modos" ? <ModosJuego key={(arg ?? "") + pedidoN} codigo={arg} />
     : ruta === "jugar" ? <EsperaLobby />
     : ruta === "sala" && arg ? <Sala key={arg} codigo={arg} />
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
-    : ruta === "configurar" && arg ? <PaginaConfigurar key={arg} codigo={arg} />
-    : ruta === "party" && arg ? <PaginaParty key={arg} codigo={arg} />
+    : ruta === "configurar" && arg ? <PaginaConfigurar key={arg + pedidoN} codigo={arg} />
+    : ruta === "party" && arg ? <PaginaParty key={arg + pedidoN} codigo={arg} />
     : ruta === "control" && arg ? <ControlTele key={arg} clave={arg} />
     : ruta === "solo" ? <PaginaSolo />
     : ruta === "elegir" ? <ElegirRapido />

@@ -28,7 +28,7 @@
 .D .mc-pie .mc-listo { flex: 1 1 100%; min-height: 56px; background: #ffcc33; color: #0d0e1a; font: italic 800 24px/1 var(--mn-letra); text-transform: uppercase; } .D .mc-pie .mc-listo.si { background: #1f8a4c; color: #fff; }
 /* Acostado, como un mando de consola: joystick y flechas a la izquierda, botones a la derecha, lo demás al centro. */
 .D .mc.hor { gap: 8px 14px; grid-template: "l top r" 48px "izq pie rombo" minmax(0, 1fr) "texto texto texto" auto / minmax(0, 1fr) minmax(190px, .82fr) minmax(0, 1fr); }
-.D .mc.hor .mc-top { margin: 0 -44px; }
+.D .mc.hor .mc-top { margin: 0 -44px; } .D .mc.hor.mira .mc-top { margin: 0; }
 .D .mc.hor .mc-lr { height: 46px; width: 66%; }
 .D .mc.hor .mc-izq { display: block; } .D .mc.hor .mc-palanca { position: absolute; left: 0; top: 0; width: min(60%, 57%, 168px); } .D .mc.hor .mc-cruz { position: absolute; right: 0; bottom: 0; width: 138px; }
 .D .mc.hor .mc-rombo { width: min(100%, 262px); max-height: 100%; }

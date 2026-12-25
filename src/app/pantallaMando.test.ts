@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Publico } from "../juegos/general/texto";
 import { necesitaCelular } from "./necesitaCelular";
-import { alcanceDe, leerAvisoPantalla, leerBoton } from "./pantallaMando";
+import { alcanceDe, alcanceEn, leerAvisoPantalla, leerBoton } from "./pantallaMando";
 
 const sala = { id: "s", codigo: "ABCDEF", anfitrion: "ana" };
 describe("quién maneja la pantalla", () => {
@@ -12,6 +12,17 @@ describe("quién maneja la pantalla", () => {
   it("si el anfitrión no trae celular, cualquiera", () => {
     expect(alcanceDe("caro", { sala, celulares: ["caro"], equipo: [] })).toBe("todo");
     expect(alcanceDe("caro", { sala: null, celulares: ["caro"], equipo: [] })).toBe("nada");
+  });
+  it("el anfitrión presta el control sin perderlo", () => {
+    const e = { sala, celulares: ["ana", "beto", "caro"], equipo: [], manda: "caro" }, a = { anfitrion: "ana", conAnfitrion: true, equipo: ["beto"], manda: "caro" };
+    expect(["ana", "beto", "caro"].map(x => alcanceDe(x, e))).toEqual(["todo", "nada", "todo"]);
+    expect(["ana", "beto", "caro", "dani"].map(x => alcanceEn(x, a))).toEqual(["todo", "turno", "todo", "nada"]);
+    expect(alcanceEn("dani", { ...a, conAnfitrion: false })).toBe("todo");
+  });
+  it("la respuesta a un pedido y los equipos de siete se leen completos", () => {
+    const l = leerAvisoPantalla({ ve: "menu", alcance: { equipo: [..."abcdefghij"] }, celulares: ["ana", 3], respuesta: { id: "ana", n: 7, motivo: "x".repeat(200) } })!;
+    expect([l.alcance.equipo.length, l.celulares, l.respuesta?.motivo?.length]).toEqual([10, ["ana"], 120]);
+    expect(leerAvisoPantalla({ ve: "menu", respuesta: { n: "7" } })?.respuesta).toBeNull();
   });
   it("lo que llega por el canal se limpia", () => {
     expect(["x", "der", "F5", 3, null].map(leerBoton)).toEqual(["x", "der", null, null, null]);

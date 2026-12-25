@@ -11,12 +11,13 @@ import type { Miembro } from "../../servicios/enlace";
 import { Ico } from "../../ds/Ico";
 import { RaizDS } from "../../ds";
 import { Ficha } from "../azotea/Mando";
-import { BotonCompleta } from "../lobby/BotonesPantalla";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { Burbuja } from "../Identidad";
 import { useMandoDeSala } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
 import { debeVolverAlMando, leerPalanca, puedePulsar } from "./palanca";
+import { BarraMando, HojaJuegos, HojaSala, HojaTu, type Hoja } from "./HojasMando";
+import { textoPedido, type Pedido } from "../../app/pedidoJuego";
 import { guardarParado, leerParado, useHayPantalla, useSalaRecordada, useVerAqui, verAqui } from "./vista";
 import "../azotea/azotea.css";
 import { GuiaDon } from "../GuiaDon";
@@ -63,9 +64,9 @@ function Palanca({ girado, dar }: { girado: boolean; dar: (b: BotonMando) => voi
     <i style={{ transform: `translate(${p.x}px, ${p.y}px)` }} /></div>;
 }
 
-export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, apretar, escribir, alControl }: {
+export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, apretar, escribir, alControl, abrir, prestar, codigo }: {
   pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void;
-  apretar: (b: BotonMando) => void; escribir: (t: string) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
+  apretar: (b: BotonMando) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
 }) {
   const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
   useEffect(() => { menuVoluntario = false; }, []);
@@ -99,14 +100,42 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   };
   const boton = (b: BotonMando, clase: string, dentro: React.ReactNode) => <button key={b} type="button" className={`mc-b ${clase}`} aria-label={NOMBRE[b]} {...pulsacion(b, () => dar(b))}>{dentro}</button>;
   const color = colorDe(yo, miembros.map(m => m.id));
+  // Cuatro hojas (Elías, 25 dic): quien manda abre en Juegos mientras no hay partida; al empezar una, todos al mando.
+  const enMenu = pantalla.ve === "menu", [hoja, setHoja] = useState<Hoja>(enMenu && alcance === "todo" ? "juegos" : "mando");
+  const veAntes = useRef(pantalla.ve);
+  useEffect(() => { if (veAntes.current === pantalla.ve) return; veAntes.current = pantalla.ve; setHoja(enMenu && alcance === "todo" ? "juegos" : "mando"); }, [pantalla.ve]); // eslint-disable-line react-hooks/exhaustive-deps
+  const prestado = pantalla.alcance.manda === yo && yo !== pantalla.alcance.anfitrion;
+  useEffect(() => { if (prestado) aviso("Te prestaron el mando: puedes elegir los juegos."); }, [prestado]);
+  // El pedido se repite hasta que la pantalla conteste: por internet puede perderse un aviso.
+  const [pedido, setPedido] = useState<{ n: number; g: string; nombre: string } | null>(null), resp = pantalla.respuesta;
+  useEffect(() => {
+    if (!pedido) return;
+    let veces = 1; abrir(pedido.g, pedido.n);
+    const r = setInterval(() => { if (++veces > 6) { setPedido(null); aviso("La pantalla no contestó. Revisa que siga abierta."); } else abrir(pedido.g, pedido.n); }, 900);
+    return () => clearInterval(r);
+  }, [pedido?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!pedido || resp?.id !== yo || resp.n !== pedido.n) return;
+    setPedido(null); aviso(resp.motivo ?? `${pedido.nombre} ya está en la pantalla.`); if (!resp.motivo) setHoja("mando");
+  }, [resp, pedido]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pedir = (p: Pedido, nombre: string) => { vibrar(12); setPedido({ n: Date.now(), g: textoPedido(p), nombre }); };
+  const cambiarParado = () => { guardarParado(!parado); setParado(!parado); };
+  if (hoja !== "mando") return (
+    <RaizDS className="alv az mc-raiz mh-raiz">
+      <div className="mh" style={varsColor(color)}>
+        {hoja === "juegos" ? <HojaJuegos gente={miembros.length} abriendo={!!pedido} alPedir={pedir} motivo={alcance !== "todo" ? "Lo abre quien tiene el mando" : enMenu ? null : "Primero terminen la partida"} />
+          : hoja === "sala" ? <HojaSala codigo={codigo} miembros={miembros} yo={yo} pantalla={pantalla} prestar={prestar} />
+          : <HojaTu yo={mio} acostado={!parado} alAcostar={manda && !acostado ? cambiarParado : undefined} alVerAqui={() => verAqui(true)} alIr={a => { menuVoluntario = true; ir(a); }} alSalir={alSalir} />}
+        <BarraMando hoja={hoja} alCambiar={setHoja} />
+      </div>
+    </RaizDS>
+  );
   return (
     <RaizDS className="alv az mc-raiz">
       <div ref={caja} className={"mc" + (manda ? "" : " mira") + (acostado || girado ? " hor" : "") + (girado ? " girado" : "")} style={varsColor(color)}>
         <header className="mc-top">
           {mio && <Burbuja p={{ id: yo, nombre: mio.nombre, figura: mio.figura, color }} tamano={44} />}
           <span className="mc-quien"><b>{mio?.nombre ?? "Jugador"}</b><small role="status">{pantalla.titulo || "Mira la pantalla"}</small></span>
-          <BotonCompleta />
-          <button type="button" className="mc-chico" onClick={alSalir} aria-label="Salir de la sala"><Ico id="salir" /></button>
         </header>
         {manda && <>{boton("l1", "mc-lr l", "L1")}{boton("r1", "mc-lr r", "R1")}</>}
         <div className="mc-izq">
@@ -124,9 +153,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
         <footer className="mc-pie">
           {enLobby && <button type="button" className={"mc-listo" + (mio?.listo ? " si" : "")} {...pulsacion("listo", alListo)}><Ico id="si" /> {mio?.listo ? "Ya estoy listo" : "¡Listo!"}</button>}
           {alControl && <button type="button" className="mc-control" onClick={alControl}><Ico id="lista" /> Control</button>}
-          <button type="button" onClick={() => { menuVoluntario = true; ir("inicio"); }}><Ico id="menu" /> Menús</button>
-          <button type="button" onClick={() => verAqui(true)}>Ver aquí</button>
-          {!acostado && manda && <button type="button" onClick={() => { guardarParado(!parado); setParado(!parado); }}>{parado ? "Acostado" : "Parado"}</button>}
+          <BarraMando hoja="mando" alCambiar={setHoja} />
         </footer>
         {manda && <GuiaDon tema="mando" dentro />}
         <RuedaFigura ref={rueda} jugador={yo} figura={mio?.figura} />

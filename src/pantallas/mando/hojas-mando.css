@@ -1,0 +1,44 @@
+/* Las hojas del celular: Juegos, Sala y Tú. Cada una cabe en la pantalla; los juegos se pasan de lado. Prefijo mh-. */
+.D.mc-raiz.mh-raiz { touch-action: auto; }
+.D .mh { position: absolute; inset: 0; box-sizing: border-box; display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; gap: 10px; color: #fff; padding: max(10px, env(safe-area-inset-top)) 0 0;
+  background: radial-gradient(120% 50% at 50% 0, color-mix(in srgb, var(--pj, #ffcc33) 34%, transparent), transparent 70%); }
+.D .mh button { min-height: 44px; border: 0; border-radius: 9px; cursor: pointer; font: 700 16px/1.1 var(--f-texto); color: #fff; background: #262a4d; }
+.D.mh-raiz button:active { transform: translateY(2px); } .D .mh button:focus-visible, .D .mh-ficha button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .mh-top { grid-row: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; }
+.D .mh-top h1 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 32px/1 var(--mn-letra); text-transform: uppercase; } .D .mh-top small { flex: 1; font: 600 15px/1 var(--f-texto); color: #d6dbef; white-space: nowrap; }
+.D .mh-top > .bp-completa, .D .mh-top > :last-child:not(small) { margin-left: auto; }
+.D .mh .mh-azar { flex: none; padding: 0 12px; background: #ffcc33; color: #0d0e1a; }
+.D .mh-filtros { grid-row: 2; display: flex; gap: 8px; overflow-x: auto; padding: 0 14px 2px; scrollbar-width: none; } .D .mh-filtros::-webkit-scrollbar, .D .mh-pista::-webkit-scrollbar { display: none; }
+.D .mh .mh-filtros button { flex: none; padding: 0 14px; white-space: nowrap; } .D .mh .mh-filtros [aria-pressed=true] { background: #fff; color: #0d0e1a; }
+.D .mh-pista { grid-row: 3; min-height: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-columns: calc((100% - 52px) / 2); gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 14px; padding: 0 14px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.D .mh-pista > div { min-width: 0; min-height: 0; scroll-snap-align: start; }
+.D .mh .mh-carta { position: relative; width: 100%; height: 100%; padding: 0; overflow: hidden; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #0d0e1f; box-shadow: 0 4px 0 #0a0b1c; }
+.D .mh-carta b { min-height: 34px; display: grid; place-items: center; padding: 2px 6px; font: 700 15px/1.05 var(--f-texto); }
+.D .mh-carta i { position: absolute; top: 6px; right: 6px; padding: 5px 8px; border-radius: 6px; background: #0d0e1a; color: #ffcc33; font: 700 13px/1 var(--f-texto); } .D .mh-carta .mh-arte { grid-row: 1; background: #0d0e1f; } .D.mh-raiz .mh-arte:has(canvas) { background: radial-gradient(90% 90% at 50% 20%, #2f7a4b, #10203a 75%); } .D .mh-carta .mh-arte:last-child, .D .mh-carta .mh-arte:nth-last-child(2):has(+ i) { grid-row: 1 / 3; } .D .mh-carta.falta .mh-arte { opacity: .5; }
+.D .mh-arte { position: relative; display: grid; place-items: center; min-height: 0; overflow: hidden; background: color-mix(in srgb, var(--vc) 45%, #0d0e1f); } .D .mh-arte img, .D .mh-arte canvas { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.D .mh-barra { grid-row: 4; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px max(8px, env(safe-area-inset-bottom)); background: #0a0b1c; }
+.D .mh .mh-barra button { min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; background: none; color: #c3c9e4; font-size: 14px; } .D .mh-barra .ico, .D .mh-barra svg { font-size: 22px; } .D .mh .mh-barra [aria-current] { background: #ffcc33; color: #0d0e1a; }
+.D .mh-velo { position: fixed; inset: 0; z-index: 60; display: grid; align-items: end; background: #05061499; }
+.D .mh-ficha { box-sizing: border-box; width: 100%; max-height: 100dvh; display: grid; grid-template-rows: minmax(0, auto) auto auto; gap: 14px; padding: 14px 14px max(16px, env(safe-area-inset-bottom)); border-radius: 16px 16px 0 0; background: #1b1e3f; color: #fff; }
+.D .mh-ficha .mh-arte { height: min(38dvh, 74vw); border-radius: 10px; } .D .mh-ficha h2 { margin: 0; font: italic 800 34px/1 var(--mn-letra); text-transform: uppercase; } .D .mh-ficha p { margin: 8px 0 0; font: 500 17px/1.35 var(--f-texto); }
+.D .mh-ficha .mh-datos { display: flex; flex-wrap: wrap; gap: 4px 14px; color: #ffcc33; font-weight: 700; font-size: 16px; }
+.D .mh-ficha-pie { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; } .D .mh-ficha button { min-height: 56px; padding: 0 18px; border: 0; border-radius: 9px; font: 700 18px/1.1 var(--f-texto); color: #fff; background: #343964; } .D .mh-ficha .mh-abrir { background: #ffcc33; color: #0d0e1a; } .D .mh-ficha .mh-abrir:disabled { background: #343964; color: #d6dbef; }
+.D .mh-sala { grid-row: 2 / 4; min-height: 0; padding: 0 14px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 12px; }
+.D .mh-invita { display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: 12px; background: #0d0e1f; } .D .mh-invita > :first-child { flex: none; width: 128px; height: 128px; } .D .mh-invita svg, .D .mh-invita img { max-width: 100%; }
+.D .mh-invita > div:last-child { min-width: 0; flex: 1; display: grid; gap: 6px; } .D .mh-invita small { font: 600 14px/1 var(--f-texto); color: #d6dbef; } .D .mh-invita b { font: italic 800 38px/1 var(--mn-letra); letter-spacing: .06em; color: #ffcc33; } .D .mh .mh-invita button { background: #1f8a4c; } .D .mh-invita button svg { max-width: none; }
+.D .mh-gente { list-style: none; margin: 0; padding: 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 52px; gap: 6px 8px; }
+.D .mh-gente li { min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 6px; border-radius: 9px; background: #0d0e1f; opacity: .72; } .D .mh-gente li.con { opacity: 1; }
+.D .mh-gente span:not([class]) { flex: 1; min-width: 0; } .D .mh-gente b, .D .mh-gente small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .mh-gente b { font: 700 16px/1.15 var(--f-texto); } .D .mh-gente small { font: 500 13px/1.2 var(--f-texto); color: #d6dbef; }
+.D .mh .mh-gente button { flex: none; width: 44px; font-size: 20px; } .D .mh .mh-gente [aria-pressed=true] { background: #ffcc33; color: #0d0e1a; } .D .mh-nota { margin: 0; font: 600 14px/1.3 var(--f-texto); color: #d6dbef; }
+.D .mh-tu { grid-row: 2 / 4; min-height: 0; padding: 0 14px; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; } .D .mh-foto { min-height: 0; display: grid; place-items: center; overflow: hidden; border-radius: 12px; background: radial-gradient(circle at 50% 60%, var(--pj, #4a5bd6), #0d0e1f 72%); } .D .mh-foto > * { max-height: 100%; }
+.D .mh-lista { display: grid; gap: 8px; } .D .mh .mh-lista button { min-height: 50px; padding: 0 14px; text-align: left; } .D .mh-lista .ico, .D .mh-lista svg { margin-right: 8px; } .D .mh .mh-lista .mh-salir { background: #7d1f2b; }
+@media (min-width: 700px) and (min-height: 561px) { .D .mh-pista { grid-auto-columns: calc((100% - 62px) / 4); } .D .mh-ficha { width: min(100%, 620px); margin: 0 auto; } }
+/* Acostado: las secciones a un lado y dos filas de juegos. */
+@media (orientation: landscape) and (max-height: 560px) {
+  .D .mh { grid-template: auto auto minmax(0, 1fr) / 84px minmax(0, 1fr); gap: 8px; padding: 8px 0; } .D .mh > * { grid-column: 2; }
+  .D .mh-barra { grid-area: 1 / 1 / 4 / 2; grid-template: repeat(4, 1fr) / 1fr; margin: -8px 0; padding: 8px 6px 8px max(6px, env(safe-area-inset-left)); }
+  .D .mh-pista { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: calc((100% - 72px) / 4); }
+  .D .mh-ficha { grid-template: minmax(0, 1fr) auto / minmax(0, .8fr) minmax(0, 1fr); height: 100dvh; border-radius: 0; } .D .mh-ficha .mh-arte { grid-row: 1 / 3; height: 100%; }
+  .D .mh-sala { grid-template: minmax(0, 1fr) auto / 190px minmax(0, 1fr); } .D .mh-invita { grid-row: 1 / 3; flex-direction: column; gap: 8px; } .D .mh-invita > div:last-child { width: 100%; flex: none; } .D .mh-invita b { font-size: 32px; } .D .mh-gente { grid-auto-rows: 46px; }
+  .D .mh-tu { grid-template: minmax(0, 1fr) / minmax(0, .7fr) minmax(0, 1fr); } .D .mh-lista { align-content: center; } .D .mh .mh-lista button { min-height: 46px; }
+}

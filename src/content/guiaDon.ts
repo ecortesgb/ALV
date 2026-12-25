@@ -13,5 +13,5 @@ export const GUIA_DON: Record<TemaGuia, { titulo: string; pasos: string[]; visit
   perfil: { titulo: "Su perfil", pasos: ["Aquí están su nivel, su experiencia y sus partidas. Se guardan solitos, jueguen desde el celular que jueguen."] },
   ajustes: { titulo: "Configuración", pasos: ["Aquí se cambian el sonido, los efectos y la temporada. También cómo hablo yo, o si me callo. Ojalá que no."] },
   solo: { titulo: "Jugar solo", pasos: ["Compites contra la máquina y ganas experiencia igual. Escoge minijuego y nivel.", "Es buen lugar para practicar sin testigos."] },
-  mando: { titulo: "Su celular es el control", pasos: ["Todo se ve en la pantalla grande. Con la palanca se mueven y con la equis aceptan.", "Las flechas animan a su personaje y la estrella abre todas las animaciones.", "Si toca algo secreto, escribir o dibujar, sale aquí en su celular. Con Menús van a su perfil y a la tienda, y luego regresan."] },
+  mando: { titulo: "Su celular es el control", pasos: ["Todo se ve en la pantalla grande. Con la palanca se mueven y con la equis aceptan.", "Las flechas animan a su personaje y la estrella abre todas las animaciones.", "Si toca algo secreto, escribir o dibujar, sale aquí en su celular. En Juegos eligen qué jugar y en Tú cambian de personaje."] },
 };

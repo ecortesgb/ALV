@@ -25,15 +25,15 @@ function cargar(codigo: string) {
   catch { return nuevaFiesta(); }
 }
 
-export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () => void }) {
+export function FiestaEnVivo({ codigo, alSalir, pedido }: { codigo: string; alSalir: () => void; /** El reto que se eligió en el celular («copa»: armarla). */ pedido?: string | null }) {
   const [estado, setEstado] = useState(() => cargar(codigo));
   const { f, premios, usados, sorpresa, fraseFinal } = estado;
   const [ahora, setAhora] = useState(Date.now);
   const [error, setError] = useState("");
-  const [vista, setVista] = useState<VistaRetos>(null);
+  const [vista, setVista] = useState<VistaRetos>(pedido ? pedido === "copa" ? "copa" : "todos" : null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
   // Un reto que quedó a medias no se abre solo: se pregunta (Elías caía siempre en la copa vieja, 25 dic).
-  const [pendiente, setPendiente] = useState(() => !!f && f.fase !== "final");
+  const [pendiente, setPendiente] = useState(() => !!f && f.fase !== "final" && !pedido);
   const [visor, setVisor] = useState<HTMLElement | null>(null);
   const ventana = useRef<Window | null>(null);
   const anterior = useRef(f ? f.ronda + ":" + f.tanda.vuelta + ":" + f.tanda.i + ":" + f.fase : "");
@@ -103,6 +103,15 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
       anterior.current = ""; ultimoTic.current = ""; setError("");
     } catch (e) { setError((e as Error).message); }
   };
+  // Elegido en el celular: en cuanto están los del lobby, abre ese reto (y deja el que estuviera guardado).
+  const porAbrir = useRef(pedido ?? null);
+  useEffect(() => {
+    const id = porAbrir.current; if (!id) return;
+    if (f) { cambiar({ f: null }); return; }
+    if (id === "copa") { porAbrir.current = null; return; }
+    if (gente.length < 2 || estado.nombres.length < 2 || !estado.nombres.every(n => gente.some(g => g.nombre === n))) return;
+    porAbrir.current = null; comenzar([id]);
+  }, [f, gente, estado.nombres]); // eslint-disable-line react-hooks/exhaustive-deps
   const abrirTV = () => {
     if (ventana.current && !ventana.current.closed) { ventana.current.focus(); return; }
     const w = window.open("", "alv-fiesta-tv-" + codigo, "popup,width=1280,height=800");
@@ -142,7 +151,7 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   };
 
   return <Marco clase="az fv" fondo={<FondoPartida escena={f?.fase === "final" ? "podio" : "fiesta"} paso={f?.ronda ?? estado.paso} oscuro />}>
-    <div className="fv-wrap">
+    <div className="fv-wrap" data-en-juego={f && f.fase !== "preparar" && f.fase !== "final" ? "" : undefined}>
       <header className="fv-top">
         <BotonAtras onClick={salir}>{f || vista ? "Retos" : "Modos"}</BotonAtras>
         <h1>{f ? f.retos.length > 1 ? "Copa de retos" : "Reto" : vista === "copa" ? "Copa de retos" : vista ? "Elige el reto" : "Vasos, globos y pelotas"}</h1>
