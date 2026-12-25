@@ -24,7 +24,20 @@ export const CABEZAS_CON_CARA: ReadonlySet<Id> = new Set([
 
 /** Personajes ocultos en todo (taller, álbum, tienda, sobres). Nova: su modelo no trae la cara (Elías, 28 nov: «ocultarla
  *  hasta arreglarla»). Quien ya la tiene puesta la sigue viendo. En la base se apagó con 060_ocultar_nova.sql. */
-export const PERSONAJES_OCULTOS: ReadonlySet<Id> = new Set(["nova"]);
+export const PERSONAJES_OCULTOS: ReadonlySet<Id> = new Set([
+  "nova", "aquaman", "moana", "mr-increible", "tormenta-minifig",
+  "monstruo-galletas", "marceline", "edna-moda", "superior-spider-man", "batman-gris-claro",
+  "batman-gris-oscuro", "batman-logo-dorado", "batman-logo-amarillo", "robin-lego-batman", "darth-vader-minifig",
+  "voldemort-dimensions", "harry-potter-chamarra-abierta", "harry-potter-chamarra-azul", "harry-potter-dimensions", "hermione-chamarra",
+  "spider-man-minifig", "spider-man-simbionte", "soldado-del-invierno-minifig", "iron-man-mk42-minifig", "iron-man-mk6",
+  "fenix-oscura", "capitan-america-clasico", "arnim-zola", "whiplash", "viper",
+  "sif", "malekith", "maria-hill", "coulson", "jane-foster",
+  "pepper-potts", "tia-may", "hombre-absorbente", "shocker", "union-jack",
+  "capitan-britania", "sapo", "pyro", "polaris", "havok",
+  "el-lider", "super-skrull", "rescue", "howard-el-pato", "chica-ardilla",
+  "heimdall", "mandarin", "ronan", "bullseye", "iron-spider",
+  "bruja-malvada", "vampiro",
+]);
 
 /** Personajes cuyas piezas no se ofrecen: MODOK (su cabeza gigante va en el torso y se encima con la normal) y los ocultos. */
 export const DONANTES_FUERA: ReadonlySet<Id> = new Set(["modok", ...PERSONAJES_OCULTOS]);

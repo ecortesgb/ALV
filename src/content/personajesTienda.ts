@@ -11,7 +11,7 @@ export const PRECIO_ACCESORIO = { rara: 90, epica: 130, legendaria: 180 } as con
 // Generado del catálogo v3 (28 nov, Maestro v1.73). Igual que supabase/migrations/058_tienda_v2.sql.
 // Solo los básicos quedan libres; los demás se venden. Lo que no está en la lista es raro.
 const INICIALES = new Set([
-  "batman", "bugs-bunny", "capitan-america-clasico", "ciclope", "cristiano-ronaldo", "darth-vader", "harry-potter",
+  "batman", "bugs-bunny", "capitan-america", "ciclope", "cristiano-ronaldo", "darth-vader", "harry-potter",
   "hermione-granger", "homero-simpson", "hulk", "iron-man-clasico", "lionel-messi", "luke-skywalker", "mickey-mouse",
   "mujer-maravilla", "peter-parker", "ron-weasley", "spider-man", "superman", "thor", "tormenta", "wolverine",
   "yoda",

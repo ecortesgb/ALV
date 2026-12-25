@@ -6,20 +6,16 @@ import { Icono } from "../ds";
 import { sonar } from "../app/sonido";
 import { movimientoReducido } from "../app/preferencias";
 import { ir } from "../app/rutas";
-import { COMODINES, DORSO_SOBRE, MONEDAS_SI_TOPE, NOMBRE_SECCION, ORDEN_SECCIONES, PIEZAS_COLECCION, PROB_CUALQUIERA, SOBRES_ALV, SOBRES_PERSONAJES, TOPE_COMODIN,
+import { COMODINES, DORSO_SOBRE, MONEDAS_SI_TOPE, PROB_CUALQUIERA, SOBRES_ALV, SOBRES_PERSONAJES, TOPE_COMODIN,
   type RanuraSobre, type SobreAlv, type SobreVisual } from "../content/tienda";
 import { ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
-import { tarjetas, useCatalogoV3, type Tarjeta } from "../personajes/integracion";
+import { tarjetas, useCatalogoV3 } from "../personajes/integracion";
 import { NOMBRE_RAREZA } from "../content/rarezas";
 import { ORDEN, type Apertura } from "../engine/sobresTienda";
-import { usePiezas } from "../servicios/piezas";
 import { abrirAlv, cargarTienda, marcarVistas, reponerComodin, useTienda } from "../servicios/tienda";
 import { Apertura as VistaApertura, CartaFrente } from "./Apertura";
 import { aviso, confirmar } from "./comun";
-import { infoPieza } from "./Desbloqueo";
-import { miniatura } from "./Libro";
 import { AlbumPersonajes } from "./AlbumPersonajes";
-import { AlbumAccesorios } from "./AlbumAccesorios";
 import { SeccionMenu, SubPestanas } from "./SeccionMenu";
 import { arteHub } from "./azotea/Cabecera";
 import { BotonMando } from "./azotea/Mando";
@@ -45,7 +41,7 @@ export function Tienda() {
   const catalogo = useCatalogoV3();
   const personajes = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo) : []).map(x => [x.id, x])), [catalogo]);
   const ofertasDemo = useMemo(() => ofertasPersonajes([...personajes.values()]), [personajes]);
-  const mercado = catalogo ? (t.demo ? ofertasDemo : t.catalogoPersonajes) : null;
+  const mercado = useMemo(() => catalogo ? (t.demo ? ofertasDemo : t.catalogoPersonajes?.filter(c => personajes.has(c.id)) ?? null) : null, [catalogo, t.demo, ofertasDemo, t.catalogoPersonajes, personajes]);
   const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [album, setAlbum] = useState<Album>("Cartas");
   const [abierto, setAbierto] = useState<{ sobre: SobreVisual; apertura: Apertura; deEspaldas: boolean } | null>(null);
@@ -62,19 +58,19 @@ export function Tienda() {
       fijo={abierto && <VistaApertura sobre={abierto.sobre} apertura={abierto.apertura} deEspaldas={abierto.deEspaldas} personajes={personajes}
         alOtro={() => setAbierto(null)} alColeccion={() => {
           const tipos = abierto.apertura.cartas.map(c => c.tipo);
-          setAlbum(tipos.includes("personaje") ? "Personajes" : tipos.includes("accesorio") ? "Accesorios" : "Cartas");
+          setAlbum(tipos.includes("personaje") ? "Personajes" : "Cartas");
           setAbierto(null); setPestana("coleccion");
         }} />}>
       {pestana === "sobres" && <Sobres mercado={mercado} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />}
       {pestana === "aros" && <div className="sm-cuerpo"><ArosTienda /></div>}
-      {pestana === "coleccion" && <Coleccion mercado={mercado} personajes={personajes} album={album} setAlbum={setAlbum} />}
+      {pestana === "coleccion" && <Coleccion mercado={mercado} album={album} setAlbum={setAlbum} />}
     </SeccionMenu>
   );
 }
 
 // ---------- Sobres ----------
 // Tienda v2 (Maestro v1.73): todos los sobres traen cualquier personaje; la portada de saga solo cambia el arte.
-const CATEGORIAS = ["Normales", "Especiales", "Accesorios", "Personajes"] as const;
+const CATEGORIAS = ["Normales", "Especiales", "Personajes"] as const;
 interface Vitrina { sobre: SobreAlv; nombre: string; arte: string; color: string; frase: string; logo?: string }
 const vitrina = (id: string, cambios: Partial<Vitrina> = {}): Vitrina => {
   const s = SOBRES_ALV.find(x => x.id === id)!;
@@ -84,11 +80,10 @@ const VITRINAS: Record<(typeof CATEGORIAS)[number], Vitrina[]> = {
   Normales: [vitrina("basico"), vitrina("mixto"), vitrina("comodines")],
   Especiales: [vitrina("epico"), vitrina("comodines", { nombre: "Comodines · Ilusionista", arte: "sobre-comodines-especial.webp",
     frase: "Mismas cartas y probabilidades que el sobre de comodines." })],
-  Accesorios: [vitrina("accesorios")],
   Personajes: SOBRES_PERSONAJES.map(p => vitrina("personajes", { nombre: p.nombre, arte: p.arte, color: p.color,
     frase: "Dos personajes de cualquier saga. La portada es de colección.", logo: p.id === "dc" ? undefined : p.id })),
 };
-const NOMBRE_RANURA: Record<RanuraSobre, string> = { personaje: "Personaje", accesorio: "Accesorio", comodin: "Comodín", cualquiera: "Al azar" };
+const NOMBRE_RANURA: Record<RanuraSobre, string> = { personaje: "Personaje", comodin: "Comodín", cualquiera: "Al azar" };
 
 function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | null;
   alAbrir: (s: SobreVisual, a: Apertura, deEspaldas: boolean) => void }) {
@@ -100,7 +95,7 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
   const i = Math.min(i0, lista.length - 1);
   const v = lista[i]!, s = v.sobre;
   const precio = s.precio;
-  const prototipo = !t.demo && (!t.catalogoAccesorios || !mercado);
+  const prototipo = !t.demo && !mercado;
   const [giro, setGiro] = useState(0);
   const deEspaldas = giro % 360 !== 0;
   const caras = useRef<HTMLSpanElement>(null);
@@ -125,8 +120,7 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
   };
   const quedan = useMemo(() => ({
     personajes: (mercado ?? []).filter(x => !t.personajes.has(x.id)).length,
-    accesorios: (t.catalogoAccesorios ?? []).filter(x => !t.accesorios.has(x.id) && !t.personajes.has(x.donante)).length,
-  }), [mercado, t.personajes, t.accesorios, t.catalogoAccesorios]);
+  }), [mercado, t.personajes]);
 
   const comprar = async () => {
     if (prototipo || ocupado || !t.activa) return;
@@ -222,15 +216,15 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
           <summary>Probabilidades</summary>
           <ul className="t-tasas" aria-label="Probabilidades">
             {s.ranuras.includes("cualquiera") && <li><span><b>Tipo de carta</b><small>Cada carta al azar</small></span>
-              <strong>Personaje {porcentaje(PROB_CUALQUIERA.personaje)} · Accesorio {porcentaje(PROB_CUALQUIERA.accesorio)} · Comodín {porcentaje(PROB_CUALQUIERA.comodin)}</strong></li>}
-            {conRareza && ORDEN.map(r => <li key={r}><span><b>{NOMBRE_RAREZA[r]}</b><small>En cada personaje o accesorio</small></span>
+              <strong>Personaje {porcentaje(PROB_CUALQUIERA.personaje)} · Comodín {porcentaje(PROB_CUALQUIERA.comodin)}</strong></li>}
+            {conRareza && ORDEN.map(r => <li key={r}><span><b>{NOMBRE_RAREZA[r]}</b><small>En cada personaje</small></span>
               <strong>{porcentaje(s.pesos[r] / total)}</strong></li>)}
             {s.ranuras.some(r => r === "comodin" || r === "cualquiera") && <li><span><b>Cada comodín</b><small>{COMODINES.length} distintos</small></span>
               <strong>{porcentaje(1 / COMODINES.length)}</strong></li>}
           </ul>
           {s.minimo && <p className="t-garantia">Al menos una carta {NOMBRE_RAREZA[s.minimo].toLowerCase()} o mejor.</p>}
-          <p className="t-tasas-nota">Personajes de todas las sagas. Nunca te sale un personaje o accesorio que ya tienes; si ya no quedan, sale el siguiente tipo de carta.
-            {!prototipo && ` Te faltan ${quedan.personajes} personajes y ${quedan.accesorios} accesorios.`}</p>
+          <p className="t-tasas-nota">Personajes de todas las sagas. Nunca te sale un personaje que ya tienes; si ya no quedan, sale un comodín.
+            {!prototipo && ` Te faltan ${quedan.personajes} personajes.`}</p>
           <p className="t-tasas-nota">Comodines: puedes recibir repetidos. Desde {TOPE_COMODIN} copias, otro igual se cambia por {MONEDAS_SI_TOPE} monedas.</p>
           </details>
         </div>
@@ -254,19 +248,19 @@ const formatoTasa = new Intl.NumberFormat("es-MX", { style: "percent", maximumFr
 const porcentaje = (p: number) => p > 0 && p < 0.0001 ? "< 0.01 %" : formatoTasa.format(Math.min(1, Math.max(0, p)));
 
 // ---------- Colección ----------
-type Album = "Cartas" | "Personajes" | "Accesorios";
-function Coleccion({ mercado, personajes, album, setAlbum }: { mercado: readonly PersonajeEnVenta[] | null; personajes: ReadonlyMap<string, Tarjeta>;
+type Album = "Cartas" | "Personajes";
+function Coleccion({ mercado, album, setAlbum }: { mercado: readonly PersonajeEnVenta[] | null;
   album: Album; setAlbum: (a: Album) => void }) {
   return <div className="t-coleccion">
-    <SubPestanas chico etiqueta="Álbumes de colección" valor={album} opciones={(["Cartas", "Personajes", "Accesorios"] as const).map(a => ({ id: a, texto: a }))} alElegir={a => { sonar("tic"); setAlbum(a); }} />
+    <SubPestanas chico etiqueta="Álbumes de colección" valor={album} opciones={(["Cartas", "Personajes"] as const).map(a => ({ id: a, texto: a }))} alElegir={a => { sonar("tic"); setAlbum(a); }} />
     <div className="t-hojas sm-desliza" key={album}>
-    {album === "Cartas" ? <AlbumCartas /> : album === "Personajes" ? <AlbumPersonajes mercado={mercado} /> : <AlbumAccesorios personajes={personajes} />}
+    {album === "Cartas" ? <AlbumCartas /> : <AlbumPersonajes mercado={mercado} />}
     </div>
   </div>;
 }
 
 function AlbumCartas() {
-  const p = usePiezas(), t = useTienda();
+  const t = useTienda();
   const [seleccion, setSeleccion] = useState<(typeof COMODINES)[number] | null>(null);
   const detalle = useRef<HTMLDialogElement>(null);
   const [reponiendo, setReponiendo] = useState(false);
@@ -291,18 +285,8 @@ function AlbumCartas() {
     if (seleccion && !detalle.current?.open) detalle.current?.showModal();
   }, [seleccion]);
   const distintos = COMODINES.filter(c => (t.comodines[c.id] ?? 0) > 0).length;
-  const tengo = PIEZAS_COLECCION.filter(x => p.tengo.has(x.id)).length;
   return (
     <>
-      {p.activo && <div className="t-total">
-        <span className="t-sfx">{tengo}</span><small>/ {PIEZAS_COLECCION.length}</small>
-        <div className="t-barras">
-          {ORDEN.map(r => {
-            const todas = PIEZAS_COLECCION.filter(x => x.rareza === r), mias = todas.filter(x => p.tengo.has(x.id)).length;
-            return <div key={r} className={"t-prob r-" + r}><span>{NOMBRE_RAREZA[r]}</span><i style={{ width: `${(mias / todas.length) * 100}%` }} /><b>{mias}/{todas.length}</b></div>;
-          })}
-        </div>
-      </div>}
 
       <section className="t-album" aria-labelledby="titulo-album">
         <h2 id="titulo-album">Álbum de cartas</h2>
@@ -326,7 +310,7 @@ function AlbumCartas() {
           })}
         </ul>
       </section>
-      {seleccion && <dialog ref={detalle} className="t-album-detalle" aria-label={seleccion.nombre}
+      {seleccion && <dialog ref={detalle} className="t-album-detalle" role="dialog" aria-modal="true" aria-label={seleccion.nombre}
         onClose={() => setSeleccion(null)} onClick={e => { if (e.target === e.currentTarget) e.currentTarget.close(); }}>
         <div className={"t-album-carta" + (t.comodines[seleccion.id] ? "" : " t-bloqueada")}>
           <CartaFrente c={{ tipo: "comodin", id: seleccion.id, especial: seleccion.especial }} />
@@ -336,29 +320,6 @@ function AlbumCartas() {
         <BotonMando b="o" onClick={() => detalle.current?.close()}>Cerrar</BotonMando>
       </dialog>}
 
-      {!p.activo && <p className="t-frase">Las piezas están disponibles en el personalizador.</p>}
-      {p.activo && ORDEN_SECCIONES.map(sec => {
-        const lista = PIEZAS_COLECCION.filter(x => x.seccion === sec).sort((a, b) => ORDEN.indexOf(a.rareza) - ORDEN.indexOf(b.rareza));
-        if (!lista.length) return null;
-        const mias = lista.filter(x => p.tengo.has(x.id)).length;
-        return (
-          <div key={sec} className="t-seccion">
-            <h3>{NOMBRE_SECCION[sec]} <small>{mias}/{lista.length}</small></h3>
-            <div className="t-rejilla t-rejilla-col">
-              {lista.map(x => {
-                const info = infoPieza(x.id), mia = p.tengo.has(x.id);
-                return (
-                  <div key={x.id} className={"t-mini r-" + x.rareza + (mia ? "" : " t-falta")} title={mia ? info.nombre : `${info.nombre}: sale en sobres`}>
-                    {info.mini ? <img decoding="async" src={miniatura(info.mini)} alt="" loading="lazy" /> : <Momento />}
-                    {!mia && <span className="t-candado" role="img" aria-label="Te falta"><Icono id="lock" /></span>}
-                    {t.nuevas.has(x.id) && <i className="t-punto" aria-label="nuevo" />}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
     </>
   );
 }

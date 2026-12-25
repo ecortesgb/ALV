@@ -2,7 +2,7 @@
 // En la nube la tirada la hace el servidor; esta función es la referencia que el SQL debe imitar
 // y es la que usa la demostración sin nube.
 import type { Azar } from "./azar";
-import { COMODINES, GARANTIA, MONEDAS_SI_TOPE, TOPE_COMODIN, piezasDeSobre, type RarezaSobre, type Sobre } from "../content/tienda";
+import { COMODINES, GARANTIA, PROB_CUALQUIERA, sobreAlvPorId, MONEDAS_SI_TOPE, TOPE_COMODIN, piezasDeSobre, type RarezaSobre, type Sobre } from "../content/tienda";
 
 export const ORDEN: RarezaSobre[] = ["rara", "epica", "legendaria"];
 const nivel = (r: RarezaSobre) => ORDEN.indexOf(r);
@@ -150,4 +150,41 @@ export function abrirSobre(s: Sobre, tengo: ReadonlySet<string>, comodines: Read
   const m = mejorDe();
   const mejor: RarezaSobre = m ?? (extras.some(c => c.tipo === "comodin" && c.especial) ? "epica" : "rara");
   return { cartas, racha: nueva, mejor };
+}
+
+import type { PersonajeEnVenta } from "../content/personajesTienda";
+type CartaAlvDemo = Extract<Carta, { tipo: "personaje" | "comodin" | "monedas" }>;
+const nivelR = (r: string) => ORDEN.indexOf(r as RarezaSobre);
+/** Tirada local (solo demostración). Mismas reglas que abrir_sobre_alv en el servidor. */
+export function tirarAlv(id: string, d: { comodines: Readonly<Record<string, number>>; personajes: readonly string[] }, personajes: readonly PersonajeEnVenta[], azar = Math.random): { cartas: CartaAlvDemo[]; comodines: Record<string, number>; extra: number } {
+  const s = sobreAlvPorId(id)!;
+  const tomados = new Set<string>(), comodines = { ...d.comodines }, cartas: CartaAlvDemo[] = [];
+  let mejor = -1, extra = 0;
+  const elegir = <T extends { id: string; rareza: string }>(lista: T[], rar: string) => {
+    if (!lista.length) return null;
+    const dist = (x: T) => Math.abs(nivelR(x.rareza) - nivelR(rar));
+    const min = Math.min(...lista.map(dist)), mejores = lista.filter(x => dist(x) === min);
+    return mejores[Math.floor(azar() * mejores.length)]!;
+  };
+  s.ranuras.forEach((ranura, k) => {
+    let tipo: string = ranura;
+    if (tipo === "cualquiera") { const t = azar(); tipo = t < PROB_CUALQUIERA.personaje ? "personaje" : "comodin"; }
+    const total = s.pesos.rara + s.pesos.epica + s.pesos.legendaria;
+    let t = azar() * total;
+    let rar = t < s.pesos.rara ? "rara" : (t -= s.pesos.rara) < s.pesos.epica ? "epica" : "legendaria";
+    if (s.minimo && k === s.ranuras.length - 1 && mejor < nivelR(s.minimo) && nivelR(rar) < nivelR(s.minimo)) rar = s.minimo;
+    let hecho = false;
+    if (tipo === "personaje") {
+      const x = elegir(personajes.filter(p => !tomados.has(p.id) && !d.personajes.includes(p.id)), rar);
+      if (x) { cartas.push({ tipo: "personaje", id: x.id, rareza: x.rareza }); tomados.add(x.id); mejor = Math.max(mejor, nivelR(x.rareza)); hecho = true; }
+      else tipo = "comodin";
+    }
+    if (!hecho) {
+      const c = COMODINES[Math.floor(azar() * COMODINES.length)]!;
+      if ((comodines[c.id] ?? 0) >= TOPE_COMODIN) { cartas.push({ tipo: "monedas", cantidad: MONEDAS_SI_TOPE, comodin: c.id }); extra += MONEDAS_SI_TOPE; }
+      else { comodines[c.id] = (comodines[c.id] ?? 0) + 1; cartas.push({ tipo: "comodin", id: c.id, especial: c.especial }); }
+      mejor = Math.max(mejor, 0);
+    }
+  });
+  return { cartas, comodines, extra };
 }

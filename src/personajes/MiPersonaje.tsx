@@ -2,7 +2,7 @@
 // del estilo de videojuego, 23 dic 2026; antes el mueble «Mi colección»). Tocar un espacio abre el editor: vacío, en Trajes para
 // elegir o armar; con figura, esa figura (y queda en juego). Este archivo NO toca las cápsulas: la app le pasa los espacios y las
 // funciones para guardar y activar (src/pantallas/Personalizar.tsx).
-import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { RaizDS } from "../ds";
 import { Constructor } from "./Constructor";
 import { figuraInicial } from "./constructorDatos";
@@ -38,6 +38,7 @@ export interface MiPersonajeProps {
   alComprar?: (personaje: string, nombre: string) => void;
   /** Monedas, puntos y ajustes: la misma barra del HUB y del Perfil (la pone la app). */
   barra?: ReactNode;
+  aro?: ReactNode;
 }
 
 const BASE = import.meta.env.BASE_URL;
@@ -52,7 +53,8 @@ const TEXTO: Record<ResultadoGuardar, (n: string) => string> = {
   error: () => "No se pudo guardar. Intenta otra vez.",
 };
 
-export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "cargando", onReintentar, espacios, activa, onGuardar, onActivar, onSalir, puedeUsar, piezaComprada, alComprar, barra }: MiPersonajeProps) {
+export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "cargando", onReintentar, espacios, activa, onGuardar, onActivar, onSalir, puedeUsar, piezaComprada, alComprar, barra, aro }: MiPersonajeProps) {
+  const dialogoAro = useRef<HTMLDialogElement>(null);
   const [ancho, setAncho] = useState(() => innerWidth >= 860);
   const [vista, setVista] = useState<Vista>({ cual: "inicio" });
   const [aviso, setAviso] = useState<string | null>(null);
@@ -118,10 +120,10 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
         <div className="mp-inicio" data-mando>
           <header className="sm-top">
             <BotonAtras onClick={onSalir} />
-            <span className="sm-tit-top" aria-hidden="true">Tus figuras</span>
+            <span className="sm-tit-top" aria-hidden="true">Mi personaje</span>
             {barra}
           </header>
-          <div className="sm-cab"><h1 className="sm-titulo">Tus figuras</h1></div>
+          <div className="sm-cab"><h1 className="sm-titulo">Mi personaje</h1></div>
           <section className="mp-fila" aria-label="Tus figuras">
             {espacios.map((e, i) => {
               const o = e.figura?.origen, t = o?.tipo === "catalogo" ? fotos.get(o.personaje) : null, en = activa === i;
@@ -131,14 +133,14 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
               return (
                 <div key={i} className={"mp-lugar" + (en ? " on" : "") + (vacio ? " vacio" : "")} style={{ "--i": i } as CSSProperties}>
                   <button type="button" className="mp-figura" onClick={() => abrir(i)} disabled={!catalogo}
-                    aria-label={vacio ? `Espacio ${i + 1}: vacío. Tócalo para crear tu personaje aquí` : `Espacio ${i + 1}: ${titulo}${en ? ", en juego" : ""}. Tócalo para editarlo`}>
+                    aria-label={vacio ? `Espacio ${i + 1}: vacío. Tócalo para elegir tu personaje aquí` : `Espacio ${i + 1}: ${titulo}${en ? ", en juego" : ""}. Tócalo para editarlo`}>
                     {foto ? <img decoding="async" className={tarjetaLdraw(e.figura) ? "mp-foto-tarjeta" : undefined} src={foto} alt="" draggable={false}
                       style={{ "--s": escalaNicho(i) } as CSSProperties} />
                       : vacio ? <svg className="mp-mas" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg> : <span className="mp-espera" aria-hidden="true" />}
                   </button>
                   <div className="mp-pedestal">
                     <b>{titulo}</b>
-                    {vacio ? <button type="button" className="sm-b" disabled={!catalogo} onClick={() => abrir(i)} aria-label={`Crear en el espacio ${i + 1}`}>Crear</button>
+                    {vacio ? <button type="button" className="sm-b" disabled={!catalogo} onClick={() => abrir(i)} aria-label={`Elegir en el espacio ${i + 1}`}>Elegir</button>
                       : en ? <span className="mp-en">En juego</span>
                       : e.figura && <button type="button" className="sm-b" aria-label={`Jugar con ${titulo}`} onClick={() => onActivar(i)}>Usar</button>}
                   </div>
@@ -147,19 +149,21 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
             })}
           </section>
           <footer className="mp-pie">
+            {aro && <button type="button" className="sm-b" style={{ minHeight: 44 }} onClick={() => dialogoAro.current?.showModal()}>Tu aro</button>}
             {catalogo ? <>
-              {nuevoEn != null && activaV3 && <BotonMando b="c" onClick={() => elegir(nuevoEn)}>Nueva</BotonMando>}
-              <BotonMando b="x" grande onClick={() => (activaV3 && activa != null ? abrir(activa) : elegir())}>{activaV3 ? "Editar" : "Crear figura"}</BotonMando>
+              {nuevoEn != null && activaV3 && <BotonMando b="c" onClick={() => elegir(nuevoEn)}>Elegir otro</BotonMando>}
+              <BotonMando b="x" grande onClick={() => (activaV3 && activa != null ? abrir(activa) : elegir())}>{activaV3 ? "Personalizar" : "Elegir personaje"}</BotonMando>
             </> : estadoCatalogo === "sin-acceso" ? <>
               <p className="sm-aviso" role="alert">No se pudieron cargar los personajes. Revisa tu sesión y tu conexión.</p>
               {onReintentar && <BotonMando b="x" onClick={onReintentar}>Reintentar</BotonMando>}
             </> : <p className="sm-aviso" role="status">Cargando personajes…</p>}
           </footer>
+          {aro && <dialog ref={dialogoAro} role="dialog" aria-modal="true" aria-label="Tu aro" className="t-album-detalle" style={{ maxWidth: "90vw", maxHeight: "90dvh" }}><div>{aro}</div><BotonMando b="o" onClick={() => dialogoAro.current?.close()}>Cerrar</BotonMando></dialog>}
           {mini.marco}
         </div>
       )}
       {catalogo && vista.cual === "crear" && (
-        <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={vista.figura} escenaUrl={ESCENA} seccion={vista.trajes ? "trajes" : undefined} pared puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar}
+        <Constructor simple catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={vista.figura} escenaUrl={ESCENA} seccion={vista.trajes ? "trajes" : undefined} pared puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar}
           onGuardar={f => void guardar(f, nombreDe(f))} onSalir={() => setVista({ cual: "inicio" })} />
       )}
       {aviso && <div role="status" className="mp-aviso">{aviso}</div>}
@@ -177,7 +181,7 @@ export function TallerTrajes({ catalogo, inicial, puedeUsar, piezaComprada, alCo
     <RaizDS ancho={ancho} className="az sm" style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 80 }}>
       {/* Es una ventana sobre el lobby: así Esc y el ○ del control la cierran a ella y no al lobby de atrás. */}
       <div role="dialog" aria-modal="true" aria-label="Elegir personaje" style={{ position: "absolute", inset: 0 }}>
-        <Constructor catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={inicial} escenaUrl={ESCENA} seccion="trajes"
+        <Constructor simple catalogo={catalogo.catalogo} piezas={catalogo.piezas} base={catalogo.base ?? null} inicial={inicial} escenaUrl={ESCENA} seccion="trajes"
           puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
       </div>
     </RaizDS>

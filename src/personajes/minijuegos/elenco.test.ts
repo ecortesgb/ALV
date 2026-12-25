@@ -9,6 +9,7 @@ describe("elenco de la portada", () => {
     const e = elegirElenco(hay, "sonic", false);
     expect(e.centro).toBe("sonic");
     expect(e.actores.map(a => a.papel)).toEqual(["martillo", "colgado", "gigante"]);
+    expect(e.actores[1]!.ids).toEqual(["spider-man"]);
     expect(e.actores[2]!.ids).toEqual(["bruce-banner", "hulk"]);
   });
   it("no repite a tu héroe, tampoco con otro traje", () => {

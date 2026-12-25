@@ -6,11 +6,11 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escribirCapsulas, leerCapsulas } from "../app/figura3d";
 import { ponerPieza } from "../app/equiparPieza";
 import { sesionAhora } from "../app/sesion";
-import { COMODINES, MONEDAS_DEMO, MONEDAS_SI_TOPE, PROB_CUALQUIERA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
+import { COMODINES, MONEDAS_DEMO, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
 import { ACCESORIOS, type AccesorioTienda } from "../content/accesoriosTienda";
 import { CARTAS_POR_SOBRE_PERSONAJES, PESO_PERSONAJE, precioSobrePersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
 import { crearAzar } from "../engine/azar";
-import { ORDEN, RACHA_CERO, abrirSobre, type Apertura, type Carta, type Racha } from "../engine/sobresTienda";
+import { ORDEN, RACHA_CERO, abrirSobre, tirarAlv, type Apertura, type Carta, type Racha } from "../engine/sobresTienda";
 import { cliente, hayNube } from "./cliente";
 import { agregarPiezasDemo, cargarPiezas, piezasAhora } from "./piezas";
 import { enlace } from "./enlace";
@@ -255,44 +255,6 @@ export async function abrir(id: string): Promise<Apertura | string> {
 type CartaAlv = Extract<Carta, { tipo: "personaje" | "accesorio" | "comodin" | "monedas" }>;
 const nivelR = (r: string) => ORDEN.indexOf(r as never);
 
-/** Tirada local (solo demostración). Mismas reglas que abrir_sobre_alv en el servidor. */
-function tirarAlv(id: string, d: Demo, personajes: readonly PersonajeEnVenta[]): { cartas: CartaAlv[]; comodines: Record<string, number>; extra: number } {
-  const s = sobreAlvPorId(id)!;
-  const tomados = new Set<string>(), comodines = { ...d.comodines }, cartas: CartaAlv[] = [];
-  let mejor = -1, extra = 0;
-  const elegir = <T extends { id: string; rareza: string }>(lista: T[], rar: string) => {
-    if (!lista.length) return null;
-    const dist = (x: T) => Math.abs(nivelR(x.rareza) - nivelR(rar));
-    const min = Math.min(...lista.map(dist)), mejores = lista.filter(x => dist(x) === min);
-    return mejores[Math.floor(Math.random() * mejores.length)]!;
-  };
-  s.ranuras.forEach((ranura, k) => {
-    let tipo: string = ranura;
-    if (tipo === "cualquiera") { const t = Math.random(); tipo = t < PROB_CUALQUIERA.personaje ? "personaje" : t < PROB_CUALQUIERA.personaje + PROB_CUALQUIERA.accesorio ? "accesorio" : "comodin"; }
-    const total = s.pesos.rara + s.pesos.epica + s.pesos.legendaria;
-    let t = Math.random() * total;
-    let rar = t < s.pesos.rara ? "rara" : (t -= s.pesos.rara) < s.pesos.epica ? "epica" : "legendaria";
-    if (s.minimo && k === s.ranuras.length - 1 && mejor < nivelR(s.minimo) && nivelR(rar) < nivelR(s.minimo)) rar = s.minimo;
-    let hecho = false;
-    if (tipo === "personaje") {
-      const x = elegir(personajes.filter(p => !tomados.has(p.id) && !d.personajes.includes(p.id)), rar);
-      if (x) { cartas.push({ tipo: "personaje", id: x.id, rareza: x.rareza }); tomados.add(x.id); mejor = Math.max(mejor, nivelR(x.rareza)); hecho = true; }
-      else tipo = "accesorio";
-    }
-    if (!hecho && tipo === "accesorio") {
-      const x = elegir(ACCESORIOS.filter(a => !tomados.has(a.id) && !tomados.has(a.donante) && !d.accesorios.includes(a.id) && !d.personajes.includes(a.donante)), rar);
-      if (x) { cartas.push({ tipo: "accesorio", id: x.id, rareza: x.rareza }); tomados.add(x.id); mejor = Math.max(mejor, nivelR(x.rareza)); hecho = true; }
-    }
-    if (!hecho) {
-      const c = COMODINES[Math.floor(Math.random() * COMODINES.length)]!;
-      if ((comodines[c.id] ?? 0) >= TOPE_COMODIN) { cartas.push({ tipo: "monedas", cantidad: MONEDAS_SI_TOPE, comodin: c.id }); extra += MONEDAS_SI_TOPE; }
-      else { comodines[c.id] = (comodines[c.id] ?? 0) + 1; cartas.push({ tipo: "comodin", id: c.id, especial: c.especial }); }
-      mejor = Math.max(mejor, 0);
-    }
-  });
-  return { cartas, comodines, extra };
-}
-
 /** Lo mejor al final y la luz de esa carta. */
 function comoApertura(cartas: CartaAlv[]): Apertura {
   const nivel = (c: CartaAlv) => "rareza" in c ? nivelR(c.rareza) + 1 : 0;
@@ -313,12 +275,12 @@ export async function abrirAlv(id: string, catalogoDemo: readonly PersonajeEnVen
     const r = tirarAlv(id, d, catalogoDemo);
     const nuevo: Demo = { ...d, monedas: d.monedas - s.precio + r.extra, comodines: r.comodines,
       personajes: [...d.personajes, ...r.cartas.flatMap(c => c.tipo === "personaje" ? [c.id] : [])],
-      accesorios: [...d.accesorios, ...r.cartas.flatMap(c => c.tipo === "accesorio" ? [c.id] : [])] };
+      accesorios: d.accesorios };
     escribirDemo(uid, nuevo);
     fijar(desdeDemo(nuevo));
     return comoApertura(r.cartas);
   }
-  if (!cliente || !estado.catalogoAccesorios) return "Los sobres nuevos todavía no están activos.";
+  if (!cliente || !estado.catalogoPersonajes) return "Los sobres nuevos todavía no están activos.";
   const datos = { p_sobre: id, p_precio: s.precio, p_pedido: crypto.randomUUID() };
   let r = await cliente.rpc("abrir_sobre_alv", datos);
   if (r.error && /fetch|network|failed/i.test(r.error.message)) r = await cliente.rpc("abrir_sobre_alv", datos);
@@ -335,7 +297,7 @@ export async function abrirAlv(id: string, catalogoDemo: readonly PersonajeEnVen
   fijar({ monedas: res.monedas, comodines,
     personajes: new Set([...estado.personajes, ...res.cartas.flatMap(c => c.tipo === "personaje" ? [c.id] : [])]),
     accesorios: new Set([...estado.accesorios, ...res.cartas.flatMap(c => c.tipo === "accesorio" ? [c.id] : [])]) });
-  return comoApertura(res.cartas);
+  return comoApertura(res.cartas.filter(c => c.tipo !== "accesorio"));
 }
 
 /** Compra directa de una carta de accesorio. Devuelve null si salió bien o el mensaje para el jugador. */

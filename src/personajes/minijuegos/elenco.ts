@@ -5,7 +5,7 @@ export interface Actor { papel: Papel; ids: string[] }
 /** Cada papel con sus personajes por orden de gusto; el gigante son dos: antes y después. `es`: héroe que ya está si es el tuyo. */
 const PAPELES: { papel: Papel; opciones: string[][]; es: RegExp }[] = [
   { papel: "martillo", opciones: [["thor-minifig"], ["thor"]], es: /^thor/ },
-  { papel: "colgado", opciones: [["spider-man-minifig"], ["spider-man"], ["superior-spider-man"]], es: /spider-man|peter-parker/ },
+  { papel: "colgado", opciones: [["spider-man"]], es: /^spider-man$/ },
   { papel: "gigante", opciones: [["bruce-banner", "hulk"]], es: /^(hulk|bruce-banner)/ },
 ];
 /** El que sale al centro si todavía no tienes personaje. */

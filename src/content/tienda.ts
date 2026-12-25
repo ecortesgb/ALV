@@ -58,31 +58,29 @@ export const SOBRES_PERSONAJES = [
 /**
  * Sobres de la tienda v2 (Maestro v1.73, 28 nov). Igual que privado.sobres_alv en 058_tienda_v2.sql (una prueba compara).
  * Todos traen personajes de cualquier saga: la portada de saga es solo una variante visual del sobre de personajes.
- * Cada ranura es una carta: «cualquiera» sale personaje 40 %, accesorio 35 % o comodín 25 %. Nada se repite con lo que ya tienes;
- * si ya no quedan personajes nuevos sale un accesorio, y si tampoco, un comodín.
+ * Cada ranura es una carta: «cualquiera» sale personaje 40 % o comodín 60 %. Nada se repite con lo que ya tienes;
+ * si ya no quedan personajes nuevos sale un comodín.
  */
-export type IdSobreAlv = "basico" | "accesorios" | "comodines" | "personajes" | "mixto" | "epico";
-export type RanuraSobre = "personaje" | "accesorio" | "comodin" | "cualquiera";
+export type IdSobreAlv = "basico" | "comodines" | "personajes" | "mixto" | "epico";
+export type RanuraSobre = "personaje" | "comodin" | "cualquiera";
 export interface SobreAlv {
   id: IdSobreAlv; nombre: string; precio: number; arte: string; color: string; frase: string;
   ranuras: RanuraSobre[];
-  /** Pesos por rareza de cada personaje o accesorio. */
+  /** Pesos por rareza de cada personaje. */
   pesos: Record<RarezaSobre, number>;
   /** La última carta asegura esta rareza si no salió antes. */
   minimo?: RarezaSobre;
 }
-export const PROB_CUALQUIERA = { personaje: 0.4, accesorio: 0.35, comodin: 0.25 } as const;
+export const PROB_CUALQUIERA = { personaje: 0.4, comodin: 0.6 } as const;
 export const SOBRES_ALV: SobreAlv[] = [
   { id: "basico", nombre: "Sobre básico", precio: 60, arte: "sobre-basico.webp", color: "#3fb6ff", ranuras: ["cualquiera"],
-    pesos: { rara: 80, epica: 17, legendaria: 3 }, frase: "Una carta al azar: personaje, accesorio o comodín." },
-  { id: "accesorios", nombre: "Sobre de accesorios", precio: 120, arte: "sobre-accesorios-v2.webp", color: "#2ee6c5", ranuras: ["accesorio", "accesorio"],
-    pesos: { rara: 75, epica: 20, legendaria: 5 }, frase: "Dos piezas sueltas de trajes especiales para tu personaje." },
+    pesos: { rara: 80, epica: 17, legendaria: 3 }, frase: "Una carta al azar: personaje o comodín." },
   { id: "comodines", nombre: "Sobre de comodines", precio: 150, arte: "sobre-comodines-v2.webp", color: "#ff3fb4", ranuras: ["comodin", "comodin", "comodin"],
     pesos: { rara: 100, epica: 0, legendaria: 0 }, frase: "Tres comodines para salvarte en la partida." },
   { id: "personajes", nombre: "Sobre de personajes", precio: 180, arte: "sobre-personajes-marvel.webp", color: "#fc694e", ranuras: ["personaje", "personaje"],
     pesos: { rara: 75, epica: 20, legendaria: 5 }, frase: "Dos personajes de cualquier saga." },
-  { id: "mixto", nombre: "Sobre mixto", precio: 200, arte: "sobre-mixto.webp", color: "#b06bff", ranuras: ["personaje", "accesorio", "comodin"],
-    pesos: { rara: 70, epica: 24, legendaria: 6 }, frase: "Un personaje, un accesorio y un comodín." },
+  { id: "mixto", nombre: "Sobre mixto", precio: 200, arte: "sobre-mixto.webp", color: "#b06bff", ranuras: ["personaje", "comodin", "comodin"],
+    pesos: { rara: 70, epica: 24, legendaria: 6 }, frase: "Un personaje y dos comodines." },
   { id: "epico", nombre: "Sobre épico", precio: 380, arte: "sobre-epico-v2.webp", color: "#ffb21f", ranuras: ["personaje", "personaje", "personaje"],
     pesos: { rara: 50, epica: 38, legendaria: 12 }, minimo: "epica", frase: "Tres personajes, mínimo uno épico." },
 ];

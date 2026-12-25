@@ -21,7 +21,8 @@ import "./azotea/azotea.css";
 import "./perfil/perfil.css";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { tarjetas, type CatalogoV3 } from "../personajes/integracion";
-import { Personalizador } from "./Personalizador";
+import { ElegirAro } from "./medallon/Aros";
+import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
 
 // Sincronizar con la nube (fase 5, Codex paso4-r1). guardarCapsulasNube() BORRA los espacios ausentes, así que:
 //  · todo va en UNA fila (lectura incluida): dos sincronizaciones nunca se cruzan;
@@ -90,7 +91,7 @@ export function Capsulas() {
   const caps = useCapsulas(uid);
   const usar = (i: number) => {
     const c = caps.slots[i];
-    if (!c) { ir("editor"); return; }
+    if (!c) { ir("personalizar"); return; }
     if (caps.activa === i) return;
     sonar("exito");
     escribirCapsulas(uid, { ...leerCapsulas(uid), activa: i });
@@ -172,7 +173,7 @@ export function irTrasElegir(): void {
 
 /** Al entrar al personalizador, recuerda lo que se desbloqueó desde la última vez (sobres, compras, premios). Una vez por
  *  novedad y por aparato (Elías, 28 nov: «si se desbloquea algo al entrar a personalizador salga recordando»). */
-function useAvisoNovedades(uid: string, cat: CatalogoV3 | null, personajes: ReadonlySet<string> | null, accesorios: ReadonlySet<string>) {
+function useAvisoNovedades(uid: string, cat: CatalogoV3 | null, personajes: ReadonlySet<string> | null) {
   const hecho = useRef("");
   useEffect(() => {
     if (!uid || !cat || !personajes || hecho.current === uid) return;
@@ -180,18 +181,16 @@ function useAvisoNovedades(uid: string, cat: CatalogoV3 | null, personajes: Read
     const clave = `alv-taller-visto-${uid}`;
     let antes: { p: string[]; a: string[] } | null = null;
     try { antes = JSON.parse(localStorage.getItem(clave) ?? "null"); } catch { antes = null; }
-    const ahora = { p: [...personajes], a: [...accesorios] };
+    const ahora = { p: [...personajes] };
     try { localStorage.setItem(clave, JSON.stringify(ahora)); } catch { /* sin almacenamiento: se avisa cada vez que haya algo */ }
-    const vistosP = new Set(antes?.p ?? []), vistosA = new Set(antes?.a ?? []);
+    const vistosP = new Set(antes?.p ?? []);
     const nombres = new Map(tarjetas(cat.catalogo).map(t => [t.id, t.nombre]));
     const nuevos = ahora.p.filter(id => !vistosP.has(id) && nombres.has(id)).map(id => nombres.get(id)!);
-    const nuevosA = ahora.a.filter(id => !vistosA.has(id)).length;
-    if (!nuevos.length && !nuevosA) return;
+    if (!nuevos.length) return;
     const lista = nuevos.length > 4 ? `${nuevos.slice(0, 4).join(", ")} y ${nuevos.length - 4} más` : nuevos.join(", ");
-    const acc = nuevosA ? `${nuevosA === 1 ? "1 accesorio nuevo" : `${nuevosA} accesorios nuevos`}` : "";
     sonar("exito");
-    void confirmar({ titulo: "¡Ya lo tienes!", texto: `${[lista, acc].filter(Boolean).join(" y ")} ya ${nuevos.length + nuevosA === 1 ? "está desbloqueado" : "están desbloqueados"}. Búscalos en Trajes${nuevosA ? " y Accesorios" : ""}.`, si: "¡A probarlo!", no: null });
-  }, [uid, cat, personajes, accesorios]);
+    void confirmar({ titulo: "¡Ya lo tienes!", texto: `${lista} ya ${nuevos.length === 1 ? "está desbloqueado" : "están desbloqueados"}. Búscalos en Personajes.`, si: "¡A probarlo!", no: null });
+  }, [uid, cat, personajes]);
 }
 
 const MiPersonaje = lazy(() => import("../personajes/MiPersonaje").then(m => ({ default: m.MiPersonaje })));
@@ -201,13 +200,12 @@ function MiPersonajeApp() {
   const caps = useCapsulas(uid);
   const r = useRecursos();
   const { catalogo: cat, estado, reintentar } = useEstadoCatalogoV3();
-  const { demo, catalogoPersonajes, personajes, accesorios } = useTienda();
+  const { demo, catalogoPersonajes, personajes } = useTienda();
   useEffect(() => { void cargarPersonajesTienda(); }, [uid]);
-  const piezaComprada = (id: string) => accesorios.has(id);
   const puedeUsar = (id: string) => rarezaPersonaje(id) === "comun" || personajes.has(id)
     || (!demo && !catalogoPersonajes?.some(c => c.id === id));
   const comprar = useComprarEnTaller();
-  useAvisoNovedades(uid, cat, catalogoPersonajes ? personajes : null, accesorios);
+  useAvisoNovedades(uid, cat, catalogoPersonajes ? personajes : null);
   const espacios = caps.slots.map(c => ({ figura: c ? leerV3(c.figura) : null, nombre: c?.nombre ?? "", antes: !!c }));
   const activar = (i: number) => {
     if (!caps.slots[i] || caps.activa === i) return;
@@ -218,7 +216,8 @@ function MiPersonajeApp() {
   return (
     <Suspense fallback={null}>
       <MiPersonaje jugador={uid} catalogo={cat} estadoCatalogo={estado} onReintentar={reintentar} espacios={espacios} activa={caps.activa}
-        onGuardar={(i, f, n) => guardarFiguraNueva(uid, i, f, n)} onActivar={activar} onSalir={() => salirPersonalizador(leerCapsulas(uid).slots.some(Boolean))} puedeUsar={puedeUsar} piezaComprada={piezaComprada} alComprar={comprar}
+        onGuardar={(i, f, n) => guardarFiguraNueva(uid, i, f, n)} onActivar={activar} onSalir={() => salirPersonalizador(leerCapsulas(uid).slots.some(Boolean))} puedeUsar={puedeUsar} alComprar={comprar}
+        aro={<ElegirAro alTienda={() => { try { sessionStorage.setItem(CLAVE_PESTANA_TIENDA, "aros"); } catch { /* nada */ } ir("tienda"); }} />}
         barra={<><PestanasMenu className="en-cab" activa="personaje" /><RecursosAzotea monedas={r.monedas} puntos={r.puntos} /></>} />
     </Suspense>
   );
@@ -226,10 +225,10 @@ function MiPersonajeApp() {
 
 /** #/personalizar: el personalizador (muro de espacios y libro de cómic, src/pantallas/Personalizador.tsx); con la bandera de
  *  la fase 5, «Mi personaje» del sistema nuevo. */
-export function Personalizar() { return banderaV3() ? <MiPersonajeApp /> : <Personalizador />; }
+export function Personalizar() { return <MiPersonajeApp />; }
 
 /** #/editor: igual que #/personalizar. */
-export function Editor() { return banderaV3() ? <MiPersonajeApp /> : <Personalizador />; }
+export function Editor() { useEffect(() => { location.replace("#/personalizar"); }, []); return null; }
 
 /** Cuenta sin figura (Elías, 2026-11-26): no pasa al HUB hasta crear o elegir su personaje. Solo con la bandera v3, con
  *  nube y para cuentas registradas (las invitadas no bajan personajes). Mira primero este aparato y, si aquí no hay nada,

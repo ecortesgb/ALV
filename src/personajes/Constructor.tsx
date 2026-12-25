@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { caraDeMascara, esMascara, PALETAS, paletaDePieza, piezasDe, planoConstructor, ponerPiel, ponerPieza, quitarTinte, teñir, type Color, type PiezaCons, type Piezas } from "./constructorDatos";
 import { DONANTES_FUERA, VERSION_MINIFIG } from "./cabezas";
-import { caben, nombreSaga, paginas, tarjetas, type Tarjeta } from "./galeriaDatos";
+import { caben, nombreSaga, nombreVisible, paginas, tarjetas, type Tarjeta } from "./galeriaDatos";
 import { GRUPOS_GENERICAS } from "./genericas";
 import { esOtros, grupoMostrado, juntarVersiones, nombreBase } from "./agrupar";
 import { conMovimientos, elegirMovimiento, GESTOS, movimientosElegidos, NOMBRE_GESTO, opcionesMovimiento, type BaseGenerica, type Gesto, type OpcionMov } from "./movimientos";
@@ -96,6 +96,8 @@ function IconoLosa({ id }: { id: string }) {
 const Dibujo = ({ d }: { d: string }) => <svg className="pz-trazo" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 export interface ConstructorProps {
+  /** Selector actual: sin construcción por piezas. El taller completo queda archivado. */
+  simple?: boolean;
   catalogo: Catalogo;
   piezas: Piezas;
   inicial: FiguraV3;
@@ -129,13 +131,14 @@ function sinMovimientosSi(si: boolean, f: FiguraV3): FiguraV3 {
 const fotoValida = (u: string | null | undefined) => !!u;
 
 export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onGuardar, onSalir, base = null, pared = false,
-  estudioUrl = escenaUrl.replace(/escena\.html.*$/, "estudio.html"), frente = 10, puedeUsar, piezaComprada, alComprar }: ConstructorProps) {
+  estudioUrl = escenaUrl.replace(/escena\.html.*$/, "estudio.html"), frente = 10, puedeUsar, piezaComprada, alComprar, simple = false }: ConstructorProps) {
+  const losas = simple ? LOSAS.filter(l => l.id === "trajes" || l.id === "movimientos") : LOSAS;
   const mini = useMiniaturas(estudioUrl, catalogo);
   const [figura, setFigura] = useState(inicial);
   const [historia, setHistoria] = useState<FiguraV3[]>([]);
   const [futuro, setFuturo] = useState<FiguraV3[]>([]);
-  const [pestana, setPestana] = useState<Pestana>(seccion ?? "cabeza");
-  const [sub, setSub] = useState<Sub>(seccion ? "traje" : "cabeza");
+  const [pestana, setPestana] = useState<Pestana>(simple ? "trajes" : seccion ?? "cabeza");
+  const [sub, setSub] = useState<Sub>(simple || seccion ? "traje" : "cabeza");
   /** Switch Originales / Genéricas, recordado por sub-parte. */
   /** Switch Originales / Común: uno para todo el taller (Elías, 2026-11-26). Cambia las piezas que se ofrecen y el fondo:
    *  cómic con las originales, clóset con las comunes. */
@@ -186,21 +189,22 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   const grande = figura.familia !== "minifig";
   const pareja = grande && idBase ? VERSION_MINIFIG[idBase] ?? null : null;
   const familiaPiezas = grande && pareja ? "minifig" : figura.familia;
-  const bloqueada = grande && !pareja && sub !== "traje" && sub !== "transformacion";
+  const bloqueada = grande && !pareja && !gesto && sub !== "traje" && sub !== "transformacion";
   const movs = useMemo(() => (gesto ? opcionesMovimiento(catalogo, base, gesto, figura.familia) : []), [catalogo, base, gesto, figura.familia]);
   /** Trajes completos originales: cada personaje de la familia, con su foto de tarjeta (pedido de Elías, 2026-11-26). */
   const trajes = useMemo<Item[]>(() => [...catalogo.values()].filter(e => (e.ficha.familia === "minifig" || e.ficha.familia === "bigfig") && !DONANTES_FUERA.has(e.ficha.id))
     .sort((a, b) => a.ficha.nombre.localeCompare(b.ficha.nombre, "es"))
-    .map(({ ficha: f, base: carpeta }) => ({ tipo: "traje" as const, id: f.id, nombre: f.nombre, grupo: f.grupo,
+    .map(({ ficha: f, base: carpeta }) => ({ tipo: "traje" as const, id: f.id, nombre: nombreVisible(f.id, f.nombre), grupo: f.grupo,
       foto: /\.(webp|png|jpg)$/i.test(f.fotos.tarjeta) && !/no-hay/.test(f.fotos.tarjeta) ? new URL(f.fotos.tarjeta, carpeta).href : null })), [catalogo]);
   /** Carta de cada personaje (el mismo diseño del Álbum de la tienda; Elías, 2026-11-27). */
   const cartas = useMemo(() => new Map<Id, Tarjeta>(tarjetas(catalogo, { conBorradores: true }).map(t => [t.id, t])), [catalogo]);
   /** Trajes a mostrar: uno por personaje (con sus versiones) o, con uno abierto, sus versiones y «Volver». */
   const vistaTrajes = useMemo<Item[]>(() => {
     const solo = trajes as Extract<Item, { tipo: "traje" }>[];
+    if (simple) return solo;
     if (abierto) { const vs = solo.filter(t => nombreBase(t.nombre) === abierto); if (vs.length > 1) return [{ tipo: "volver" }, ...vs.map(v => ({ ...v, nombre: /\(([^)]*)\)\s*$/.exec(v.nombre)?.[1] ?? v.nombre }))]; }
     return juntarVersiones(solo, t => t.nombre).map(j => (j.versiones.length > 1 ? { ...j.rep, nombre: j.base, base: j.base, versiones: j.versiones.map(v => v.id) } : j.rep));
-  }, [trajes, abierto]);
+  }, [trajes, abierto, simple]);
   const todas = useMemo<Item[]>(() => {
     if (sub === "traje" || sub === "transformacion") return vistaTrajes;
     if (bloqueada) return [];
@@ -274,7 +278,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   const otraForma = figura.extensiones.alv?.transformacion ?? null;
   const visible = (it: Item) => it.tipo === "volver" ? false : sub === "transformacion" ? it.tipo === "traje" && (it.versiones ? !!otraForma && it.versiones.includes(otraForma) : it.id === otraForma) : it.tipo === "color" ? (it.c?.id ?? null) === piel && !esMascara(piezas.get(figura.piezas.cabeza?.id ?? "")) : it.tipo === "traje" ? (it.versiones ? !!baseId && it.versiones.includes(baseId) : it.id === baseId) : it.tipo === "pieza" ? it.pz.id === puesta || (!puesta && it.pz.donante === baseId) : (it.op?.id ?? null) === (gesto ? elegidos[gesto] ?? null : null);
   const bloqueado = (it: Item) => porConseguir(it) && !visible(it);
-  const losa = LOSAS.find(l => l.id === pestana)!;
+  const losa = losas.find(l => l.id === pestana)!;
   /** Palomita de cada sección: algo cambió respecto al personaje base. */
   const hecha = (t: Pestana) => t === "transformacion" ? !!otraForma : t === "trajes" ? baseId !== (inicial.origen.tipo === "catalogo" ? inicial.origen.personaje : null) : t === "movimientos" ? Object.keys(elegidos).length > 0 : SUBPARTES[t].some(x => !!figura.piezas[x as Parte]);
   // Pide las fotos de las piezas de la página que se ve (las demás, cuando se llegue a ellas).
@@ -317,7 +321,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
     if (t === pestana) return;
     setPestana(t); setSub(SUBPARTES[t][0]!); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null);
   };
-  const pasoLosa = (d: number) => elegirLosa(LOSAS[(LOSAS.findIndex(l => l.id === pestana) + d + LOSAS.length) % LOSAS.length]!.id);
+  const pasoLosa = (d: number) => elegirLosa(losas[(losas.findIndex(l => l.id === pestana) + d + losas.length) % losas.length]!.id);
   const elegirSub = (x: Sub) => { setSub(x); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null); };
   const elegirModo = (f: Fuente) => { if (f === modo) return; setModo(f); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null); };
   const elegirSaga = (x: Id) => { setSaga(x); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null); };
@@ -375,6 +379,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
    *  encuadra la figura de cuerpo entero: arriba la cabeza, al centro el torso (los lados, los brazos), abajo las piernas. */
   const [marca, setMarca] = useState<{ t: Pestana; n: number } | null>(null);
   const tocarParte = (nx: number, ny: number) => {
+    if (simple) return;
     if (rueda) { cerrarRueda("fuera"); return; }
     if (Math.abs(nx - 0.5) > 0.34) return; // la caja es más ancha que la figura
     const t: Pestana = ny < 0.4 ? "cabeza" : ny < 0.66 ? (Math.abs(nx - 0.5) > 0.1 ? "brazos" : "torso") : "piernas";
@@ -460,25 +465,25 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   return (
     <div ref={raiz} className={"pz" + (pared ? "" : " sola") + (cerca ? " cerca" : "")} data-mando>
       {!pared && <><div className="pz-fondo fr-foro" aria-hidden="true" /><span className="pz-base" aria-hidden="true" /></>}
-      <div className="pz-toca" ref={toca} tabIndex={0} role="button" aria-label="Tu personaje: toca una parte para editarla; flechas para girarlo" onKeyDown={teclaFigura}>
+      <div className="pz-toca" ref={toca} tabIndex={0} role="button" aria-label={simple ? "Tu personaje; flechas para girarlo" : "Tu personaje: toca una parte para editarla; flechas para girarlo"} onKeyDown={teclaFigura}>
         <Vista3D url={escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + ["cerca=1", frente ? "frente=" + frente : ""].filter(Boolean).join("&")} plano={plano} alLlegar={llego ? null : "entrada"} className="pz-vista" momento={momento} onArmado={alArmar} onToque={tocarParte} correr={correr} giro={giro} orden={orden}
           onPresion={() => { if (rueda) cerrarRueda("fuera"); }} />
       </div>
 
       <header className="pz-top">
         {onSalir && <BotonAtras onClick={salir} />}
-        <h1 className="sm-titulo pz-titulo">Arma tu figura</h1>
-        <SubPestanas etiqueta="Piezas originales o comunes" chico opciones={FUENTES} valor={modo} alElegir={elegirModo} />
+        <h1 className="sm-titulo pz-titulo">{simple ? "Mi personaje" : "Arma tu figura"}</h1>
+        {!simple && <SubPestanas etiqueta="Piezas originales o comunes" chico opciones={FUENTES} valor={modo} alElegir={elegirModo} />}
       </header>
 
       <nav className="pz-nav" aria-label="Secciones del personaje">
         <button type="button" className="mn-lr" data-b="l1" onClick={() => pasoLosa(-1)} aria-label="Sección anterior">L1</button>
         <button type="button" className="mn-lr" data-b="r1" onClick={() => pasoLosa(1)} aria-label="Sección siguiente">R1</button>
         <div className="pz-secs" ref={secs}>
-          {LOSAS.map((l, i) => (
+          {losas.map((l, i) => (
             <button key={l.id} type="button" className={"pz-sec" + (pestana === l.id ? " on" : "") + (marca?.t === l.id ? " marca" : "")} aria-pressed={pestana === l.id} style={{ "--i": i } as CSSProperties} onClick={() => elegirLosa(l.id)}>
               <IconoLosa id={l.ico} />
-              <span className="pz-sec-txt">{l.titulo}</span>
+              <span className="pz-sec-txt">{simple && l.id === "trajes" ? "Personajes" : l.titulo}</span>
               {hecha(l.id) && <i className="pz-palomita" aria-label="con cambios" />}
             </button>
           ))}
@@ -486,7 +491,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
       </nav>
 
       <div className="pz-escena" ref={escena}>
-        {pista && !rueda && <p className="pz-pista" aria-hidden="true">Toca una parte para editarla</p>}
+        {!simple && pista && !rueda && <p className="pz-pista" aria-hidden="true">Toca una parte para editarla</p>}
         <div className="pz-controles">
           <button type="button" onClick={() => girar(-0.5)} aria-label="Girar a la izquierda" title="Girar"><Dibujo d="M4 5v5h5M4.6 10A8 8 0 1 1 4 14.5" /></button>
           <button type="button" onClick={() => girar(0.5)} aria-label="Girar a la derecha" title="Girar"><Dibujo d="M20 5v5h-5M19.4 10A8 8 0 1 0 20 14.5" /></button>
@@ -499,7 +504,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
 
       <section className={"pz-panel" + (SUBPARTES[pestana].length > 1 ? " con-subs" : "")} aria-label={losa.titulo}>
         <header className="pz-cab">
-          <h2>{losa.titulo}</h2>
+          <h2>{simple && pestana === "trajes" ? "Personajes" : losa.titulo}</h2>
           <p>{pocas ? (indiceSel >= 0 ? `${indiceSel + 1} de ${pocas}` : `${pocas} ${gesto ? "gestos" : sub === "cabeza" ? "colores" : sub === "traje" || sub === "transformacion" ? "personajes" : "piezas"}`) : "Nada por ahora"}</p>
         </header>
         {SUBPARTES[pestana].length > 1 && <SubPestanas etiqueta={`Partes de ${losa.titulo}`} chico opciones={SUBPARTES[pestana].map(x => ({ id: x, texto: NOMBRE_SUB[x]! }))} valor={sub} alElegir={elegirSub} />}

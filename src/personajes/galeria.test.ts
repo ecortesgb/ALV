@@ -1,4 +1,8 @@
 // Galería y colección del sistema de personajes nuevo.
+import { readFileSync } from "node:fs";
+import { PERSONAJES_OCULTOS } from "./cabezas";
+import { ofertasPersonajes, rarezaPersonaje } from "../content/personajesTienda";
+import { personajesElegibles, type CatalogoV3 } from "./integracion";
 import { describe, expect, it } from "vitest";
 import { leerFicha } from "./ficha";
 import { deCatalogo } from "./figura";
@@ -23,6 +27,27 @@ const C = cat(
   ficha("iron-man"), ficha("hulk", { familia: "bigfig" }), ficha("loki", { bando: "villano" }),
   ficha("batman", { saga: "dc", grupo: "liga" }), ficha("borrador-x", { calidad: { estado: "borrador" } }),
 );
+
+describe("colección simple (077)", () => {
+  it("los retirados coinciden con la migración y nova", () => {
+    const sql = readFileSync(new URL("../../supabase/migrations/077_coleccion_simple.sql", import.meta.url), "utf8");
+    const bloque = sql.match(/where id in \(([^;]+)\);/)![1]!;
+    const ids = [...bloque.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]!);
+    expect(ids).toHaveLength(56);
+    expect([...PERSONAJES_OCULTOS].sort()).toEqual(["nova", ...ids].sort());
+  });
+  it("galería, álbum, tienda y selector comparten el catálogo visible", () => {
+    const catalogo = cat(...[...PERSONAJES_OCULTOS, "batman", "capitan-america", "loki"].map(id => ficha(id)));
+    const lista = tarjetas(catalogo);
+    expect(lista.map(t => t.id).sort()).toEqual(["batman", "capitan-america", "loki"]);
+    expect(categorias(lista, new Set())[0]?.cuantos).toBe(3);
+    expect(ofertasPersonajes(lista).map(t => t.id)).toEqual(["loki"]);
+    expect(personajesElegibles({ catalogo } as CatalogoV3, () => true).sort()).toEqual(["batman", "capitan-america", "loki"]);
+    expect(tarjetas(catalogo, { conBorradores: true }).length).toBe(60);
+    expect(rarezaPersonaje("capitan-america")).toBe("comun");
+    expect(lista.find(t => t.id === "batman")?.nombre).toBe("Batman gris");
+  });
+});
 
 describe("galería", () => {
   it("una saga chica sin botón propio va a «Otros» con su nombre de grupo", () => {

@@ -1,8 +1,6 @@
 // Inicio de ALV: foro de piezas en movimiento con tu figura al centro, pestañas y botones de videojuego (estilo aprobado por
 // Elías, 23 dic 2026; antes «La Azotea»). La pared cambia de dibujo al asomarse a cada sección. Mismos datos y acciones.
-import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { hoyMexico, retosDelDia } from "../../content/rarezas";
-import { modoCorteV3 } from "../../personajes/integracion";
+import { useEffect, useRef, useState } from "react";
 import { figuraActiva, useCapsulas } from "../../app/figura3d";
 import { horaDePrueba, useMomentoDia } from "../../app/horaDelDia";
 import { abrirChat, useFigurasDe, useHubVivo } from "../../app/hubVivo";
@@ -11,7 +9,6 @@ import { movimientoReducido } from "../../app/preferencias";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
-import { Icono } from "../../ds";
 import { Ico } from "../../ds/Ico";
 import type { SeccionForo } from "../../foro/dibujos";
 import { foroMenu, sitioMenu } from "../../foro/ForoMenu";
@@ -41,11 +38,6 @@ export function useMomentoAzotea(): MomentoAzotea {
   return m === "dia" && min >= 15 * 60 ? "tarde" : m;
 }
 
-function faltaParaManana(ahora = new Date()): string {
-  const mx = new Date(ahora.toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
-  const min = 24 * 60 - (mx.getHours() * 60 + mx.getMinutes());
-  return `${Math.floor(min / 60)}h ${String(min % 60).padStart(2, "0")}m`;
-}
 
 /** Gesto de tu figura al asomarte a cada pestaña. */
 const REACCION: Record<SeccionForo, AccionFigura> = { jugar: "listo", personaje: "mirarse", tienda: "frotar", ranking: "flexionar", logros: "orgullo" };
@@ -118,7 +110,6 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
         <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} aro={miAro} />
-        {!modoCorteV3() && <div className="hub-retos"><Boleto compacto /></div>}
         <section className="hub-jugar" aria-label="Jugar">
           <h1>Arma la fiesta</h1>
           <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
@@ -156,64 +147,5 @@ function BotonChat({ mando }: { mando: React.RefObject<MandoAzotea> }) {
       <span className="hub-conteo" aria-hidden="true"><i />{v.enLinea.length}</span>
       {v.sinLeer > 0 && <span className="hub-sin-leer" aria-hidden="true">{v.sinLeer > 9 ? "9+" : v.sinLeer}</span>}
     </BotonMando>
-  );
-}
-
-/** Lo que va del día en Ciudad de México (0 a 1): llena la barra del reto. */
-function avanceDelDia(ahora = new Date()): number {
-  const mx = new Date(ahora.toLocaleString("en-US", { timeZone: "America/Mexico_City" }));
-  return (mx.getHours() * 60 + mx.getMinutes()) / 1440;
-}
-
-/**
- * Retos del día bajo el logo (de 1 a 3, `retosDelDia`): cada uno en su tarjeta, con un regalo distinto. El primero es
- * el diario (con la barra que se vacía con el día y el reloj); los demás son retos de combinación. Tocar una tarjeta
- * abre el personalizador, donde se cumplen. En celular quedan plegados (regalo, cuántos y el reloj) y se abren al tocar.
- */
-function Boleto({ compacto }: { compacto: boolean }) {
-  // ?fecha=AAAA-MM-DD solo para revisar cómo se ven otros días (1, 2 o 3 retos).
-  const prueba = new URLSearchParams(location.search).get("fecha");
-  const hoy = prueba && /^\d{4}-\d{2}-\d{2}$/.test(prueba) ? prueba : hoyMexico();
-  const retos = retosDelDia(hoy);
-  const [falta, setFalta] = useState(faltaParaManana);
-  const [avance, setAvance] = useState(avanceDelDia);
-  const [abierto, setAbierto] = useState(false);
-  const [nuevo] = useState(() => { try { const k = "alv-reto-visto-" + hoy; if (localStorage.getItem(k)) return false; localStorage.setItem(k, "1"); return true; } catch { return false; } });
-  useEffect(() => { const t = setInterval(() => { setFalta(faltaParaManana()); setAvance(avanceDelDia()); }, 30000); return () => clearInterval(t); }, []);
-  // Regalo distinto por tarjeta, y que cambie de un día a otro.
-  const dia = Number(hoy.replace(/-/g, "")) || 0;
-  const regalo = (k: number) => `${import.meta.env.BASE_URL}arte/ui/hub/regalo-${((dia + k) % 6) + 1}.webp`;
-  if (compacto && !abierto) return (
-    <button type="button" className="az-reto plegado" aria-expanded={false} onClick={() => setAbierto(true)}
-      aria-label={`${retos.length === 1 ? "Reto del día" : `${retos.length} retos de hoy`}. Ver`}>
-      <span className="az-reto-regalo"><img decoding="async" className="az-ico az-ico-arte" src={regalo(0)} alt="" draggable={false} /></span>
-      {retos.length > 1 && <span className="az-reto-cuantos">{retos.length}</span>}
-      <span className="az-reto-pie"><span className="az-reloj"><Icono id="clock" />{falta}</span></span>
-    </button>
-  );
-  return (
-    <div className={"az-retos" + (compacto ? " abiertos" : "")}>
-      {retos.map((reto, k) => {
-        const mini = `${import.meta.env.BASE_URL}arte/piezas/${reto.premio.toLowerCase().replace(/_/g, "-")}.webp`;
-        const diario = k === 0;
-        return (
-          <button key={reto.id} type="button" className={"az-reto" + (diario ? " diario" : " extra")} style={{ "--k": k } as CSSProperties} onClick={() => ir("personalizar")}
-            aria-label={`${diario ? "Reto del día" : "Reto"}: ${reto.nombre}. ${reto.texto} Abrir el personalizador`}>
-            <span className="az-reto-regalo"><img decoding="async" className="az-ico az-ico-arte" src={regalo(k)} alt="" draggable={false} /></span>
-            <span className="az-reto-txt">
-              <small>{diario ? "¡Reto del día!" : "Reto extra"}{diario && nuevo && <em className="az-nuevo">Nuevo</em>}</small>
-              <b>{reto.nombre}</b>
-              <span>{reto.texto}</span>
-            </span>
-            <span className="az-reto-premio" title="Premio"><img decoding="async" src={mini} alt="" onError={e => { const c = e.currentTarget.parentElement; if (c) c.style.display = "none"; }} /></span>
-            {diario && <span className="az-reto-pie">
-              <span className="az-reto-barra" aria-hidden="true"><i style={{ transform: `scaleX(${(1 - avance).toFixed(3)})` }} /></span>
-              <span className="az-reloj"><Icono id="clock" />{falta}</span>
-            </span>}
-          </button>
-        );
-      })}
-      {compacto && <button type="button" className="az-retos-cerrar" onClick={() => setAbierto(false)} aria-label="Cerrar los retos">×</button>}
-    </div>
   );
 }

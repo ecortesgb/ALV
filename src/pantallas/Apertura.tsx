@@ -30,7 +30,9 @@ const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv.webp`;
 /** Tarjeta que ilustra la carta: el personaje, o el dueño del traje en una carta de accesorio. */
 export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta>) =>
   c.tipo === "personaje" ? personajes.get(c.id) : c.tipo === "accesorio" ? personajes.get(accesorioPorId(c.id)?.donante ?? c.id.split("--")[0]!) : undefined;
-export function Apertura({ sobre, apertura, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
+export function Apertura({ sobre, apertura: resultado, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
+  // Las aperturas anteriores pueden incluir cartas retiradas. Conservamos el resultado contable, no las mostramos.
+  const apertura = { ...resultado, cartas: resultado.cartas.filter(c => c.tipo !== "accesorio" && c.tipo !== "pieza" && (c.tipo !== "personaje" || personajes.has(c.id))) };
   const [fase, setFase] = useState<Fase>("rasgar");
   const [revelada, setRevelada] = useState(false);
   const [sobreDeEspaldas, setSobreDeEspaldas] = useState(deEspaldas);
@@ -251,7 +253,7 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
         </div>
       )}
       <div className="t-ap-lado">
-        <h2 className="t-sfx">¡Lo que te salió!</h2>
+        <h2 className="t-sfx">{apertura.cartas.length ? "¡Lo que te salió!" : "No hay cartas visibles en esta apertura"}</h2>
         <div className="t-ap-lista">
           {apertura.cartas.map((c, k) => (
             <button key={k} type="button" disabled={c.tipo !== "pieza"}

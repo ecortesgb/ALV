@@ -34,13 +34,21 @@ export const SAGA_MINIMA = 3;
 /** Qué estados de calidad salen en la galería (los «borrador» solo en pruebas). */
 const VISIBLES = new Set(["jugable", "revision", "aprobado"]);
 
+const NOMBRES_VISIBLES: Record<string, string> = {
+  batman: "Batman gris", "batman-returns": "Batman negro", "batman-excalibur": "Batman blanco",
+  thor: "Thor", "thor-minifig": "Thor con rayos", loki: "Loki", "loki-minifig": "Loki con traje",
+  wolverine: "Wolverine", "wolverine-mascara": "Wolverine con máscara",
+  superman: "Superman", "superman-ojos-rojos": "Superman clásico",
+};
+export const nombreVisible = (id: string, nombre: string) => NOMBRES_VISIBLES[id] ?? nombre.replace(/\s*\((?:minifig|Dimensions)\)/gi, "").trim();
+
 export function tarjetas(catalogo: Catalogo, opciones: { conBorradores?: boolean; pruebas?: ReadonlySet<Id> } = {}): Tarjeta[] {
   const fuera: Tarjeta[] = [];
   for (const { ficha: f, base } of catalogo.values()) {
     if (!VISIBLES.has(f.calidad.estado) && !opciones.conBorradores) continue;
     if (PERSONAJES_OCULTOS.has(f.id) && !opciones.conBorradores) continue;
     const foto = /\.webp$|\.png$|\.jpg$/i.test(f.fotos.tarjeta) && !/no-hay/.test(f.fotos.tarjeta) ? new URL(f.fotos.tarjeta, base).href : null;
-    fuera.push({ id: f.id, nombre: f.nombre, saga: f.saga, grupo: f.grupo, bando: f.bando, familia: f.familia,
+    fuera.push({ id: f.id, nombre: nombreVisible(f.id, f.nombre), saga: f.saga, grupo: f.grupo, bando: f.bando, familia: f.familia,
       tamano: f.familia === "bigfig" ? "grande" : "normal", foto, prueba: !!opciones.pruebas?.has(f.id) });
   }
   // Una saga sin botón propio (fuera de NOMBRE_SAGA) con 3 personajes o menos va a «Otros», con su nombre como grupo
