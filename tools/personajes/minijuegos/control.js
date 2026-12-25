@@ -8,9 +8,34 @@ import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
+import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
+import "./control.css";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
+// El dedo dispara al bajar; el clic que llega al soltar no repite la acción.
+const pulsados = new Map(), ultimosToques = new WeakMap();
+let clicDeToque = false;
+const controlTocado = e => e.target instanceof Element && !e.target.closest("#grid") ? e.target.closest("button, .gajo, .centro") : null;
+function soltarBotones(e) {
+  for (const [b, id] of pulsados) if (!e || id === e.pointerId) { b.classList.remove("toca"); pulsados.delete(b); }
+}
+document.addEventListener("pointerdown", e => {
+  const b = controlTocado(e); if (!b || b.disabled) return;
+  const t = performance.now(), continuo = b.id === "salto" && ultimo?.juego === "alto";
+  if (!puedePulsar(pulsados.get(b) ?? null, t, continuo ? -Infinity : ultimosToques.get(b) ?? -Infinity)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  e.preventDefault(); pulsados.set(b, e.pointerId); ultimosToques.set(b, t); b.classList.add("toca");
+  try { b.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
+  if (typeof b.onclick === "function") { clicDeToque = true; try { b.click(); } finally { clicDeToque = false; } }
+}, true);
+document.addEventListener("click", e => {
+  const b = controlTocado(e); if (!b || clicDeToque) return;
+  if (e.detail !== 0 || !puedePulsar(pulsados.get(b) ?? null, performance.now(), ultimosToques.get(b) ?? -Infinity)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+  ultimosToques.set(b, performance.now());
+}, true);
+for (const tipo of ["pointerup", "pointercancel", "lostpointercapture"]) addEventListener(tipo, soltarBotones);
+addEventListener("blur", () => soltarBotones()); addEventListener("pagehide", () => soltarBotones());
+document.addEventListener("visibilitychange", () => { if (document.hidden) soltarBotones(); });
 // Las fotos de las tarjetas: del servidor privado en la misma máquina que sirvió la página (en la casa, la PC).
 // Modo Fiesta: personajes de la laptop en /privados-fiesta/ (sin internet no hay entrega privada ni 4193).
 const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
@@ -113,12 +138,19 @@ const alLlegar = m => {
 };
 const NUBE = CANAL === "nube" && !!cliente;
 if (NUBE) yo = idDeLlave(llave);
+function cambioConexion(abierto) {
+  if (!abierto) { miJ = null; return; }
+  // El callback puede ejecutarse al crear el canal: esperar a que termine de inicializarse.
+  setTimeout(() => { if (dentro) anunciarme(); }, 0);
+}
 const canal = PESTANAS ? abrirCanal(sala, yo, alLlegar, redDeUrl(q))
   : NUBE ? abrirCanalNube(cliente, sala, yo, alLlegar, redDeUrl(q), abierto => {
+    cambioConexion(abierto);
     if (!abierto) $("estado").textContent = "Sin conexión: reintentando…";
     else if (/conexión|reintentando/.test($("estado").textContent)) $("estado").textContent = "";
   })
   : abrirCanalWs(urlSala(q, sala, "cel", llave), alLlegar, redDeUrl(q), (abierto, motivo) => {
+    cambioConexion(abierto);
     if (!abierto) $("estado").textContent = motivo === "abriste otra vez" ? "Abriste este control en otra pestaña" : "Sin conexión con la PC: reintentando…";
     else if (/conexión|reintentando/.test($("estado").textContent)) $("estado").textContent = "";
   });
@@ -190,7 +222,9 @@ function entrar() {
 $("entrar").onclick = entrar;
 if (q.get("entrar") === "1") setTimeout(entrar, 300);
 // Sigue diciendo «aquí estoy» (si la TV se recarga, vuelve a entrar).
-setInterval(() => { if (dentro && miJ === null) canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}) }); }, 1500);
+function anunciarme() { canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}) }); }
+setInterval(() => { if (dentro && miJ === null) anunciarme(); }, 1500);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && dentro) anunciarme(); });
 addEventListener("pagehide", () => canal.enviar("adios"));
 
 /** Copa ALV: cómo va este jugador y qué dice el botón del anfitrión. */
@@ -215,6 +249,7 @@ function estado(d) {
   }
   const lista = Array.isArray(d.jugadores) ? d.jugadores : [];
   const j = lista.find(x => x.id === yo);
+  if (j && !dentro) { dentro = true; elegido = j.personaje || elegido; $("unirse").classList.add("oculto"); }
   if (d.juego !== juegoVisto) otroJuego(d.juego);
   pid = typeof d.pid === "string" ? d.pid : "";
   miJ = j ? j.n : null;
@@ -350,6 +385,7 @@ function soltarCarrera(e) {
 setInterval(() => { if (carrera) mandarCarrera("latido"); }, 250);
 for (const tipo of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) $("salto").addEventListener(tipo, soltarCarrera);
 addEventListener("pointerup", soltarCarrera);
+addEventListener("pointercancel", soltarCarrera);
 addEventListener("blur", () => soltarCarrera());
 addEventListener("pagehide", () => soltarCarrera());
 document.addEventListener("visibilitychange", () => { if (document.hidden) soltarCarrera(); });
@@ -435,16 +471,18 @@ addEventListener("resize", recentrar);
 addEventListener("orientationchange", () => setTimeout(recentrar, 200));
 /** Al ocultar la página (otra app, pantalla apagada) se suelta todo (Codex O5). */
 function soltarTodo() {
-  if (!mandoVisto) return;
-  dedo = null; palanca = { x: 0, z: 0 }; $("bolita").style.transform = ""; canal.enviar("mando", palanca);
+  dedo = null; palanca = { x: 0, z: 0 }; $("bolita").style.transform = "";
+  if (mandoVisto) canal.enviar("mando", palanca);
+  if (!FIJO) $("palanca").style.opacity = "0.35";
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) soltarTodo(); });
 addEventListener("pagehide", soltarTodo);
+addEventListener("blur", soltarTodo);
 function ponerPalanca(x, y) { centro = { x, y }; const p = $("palanca"); p.style.left = x + "px"; p.style.top = y + "px"; $("bolita").style.transform = ""; }
 const zona = $("zona");
 zona.addEventListener("pointerdown", e => {
   if (dedo !== null) return;
-  dedo = e.pointerId; zona.setPointerCapture(dedo);
+  e.preventDefault(); dedo = e.pointerId; try { zona.setPointerCapture(dedo); } catch { /* sin captura */ }
   const r = zona.getBoundingClientRect();
   if (!FIJO) { ponerPalanca(e.clientX - r.left, e.clientY - r.top); $("palanca").style.opacity = "1"; }
   mover(e);
@@ -456,6 +494,8 @@ const soltar = e => {
   if (!FIJO) $("palanca").style.opacity = "0.35";
 };
 zona.addEventListener("pointerup", soltar); zona.addEventListener("pointercancel", soltar);
+zona.addEventListener("lostpointercapture", soltar);
+addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
 function mover(e) {
   const r = zona.getBoundingClientRect(), R = 60;
   let dx = e.clientX - r.left - centro.x, dy = e.clientY - r.top - centro.y;

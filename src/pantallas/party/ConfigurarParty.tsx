@@ -30,6 +30,7 @@ import "../configurar.css";
 import "../configurar-az.css";
 import "../vitrinas.css";
 import "./party.css";
+import { portadasCategoria } from "./portadas";
 
 type Seccion = "juego" | "copa" | "modo" | "lugar" | "nivel" | "escenario";
 /** Pasos: «Modo de juego» solo si el minijuego se puede jugar solos o por equipos. Al elegir escenario, empieza. */
@@ -46,7 +47,7 @@ function guardarUltima(c: ConfigParty) { try { localStorage.setItem(CLAVE, JSON.
 
 /** Portada de un minijuego (arte de Elías). */
 function Portada({ m }: { m: Minijuego }) {
-  return <img decoding="async" className="vt-img pt-img" src={srcArte(m.portada)} alt="" draggable={false} loading="lazy" />;
+  return <img decoding="async" className="vt-img pt-img" src={srcArte(m.portada)} width={800} height={598} alt="" draggable={false} loading="lazy" />;
 }
 
 /** Categorías, más «Todos» para ir directo al selector con todos. */
@@ -60,7 +61,7 @@ function CategoriasParty({ alElegir, alCopa }: { alElegir: (c: IdCategoria | "to
           <button key={c.id} type="button" role="listitem" className={"vt-cat" + (c.id === "copa" ? " pt-copa" : "")} style={{ "--vc": c.color, "--i": i } as CSSProperties} onClick={() => (c.id === "copa" ? alCopa() : alElegir(c.id))}
             aria-label={c.id === "copa" ? `${c.nombre}. ${c.texto}` : `${c.nombre}: ${juegos.length} ${juegos.length === 1 ? "juego" : "juegos"}. ${c.texto}`}>
             <span className="vt-cat-fan" aria-hidden="true">
-              {(c.id === "copa" ? juegos.slice(-3) : juegos.slice(0, 3)).map((m, k, xs) => <span key={m.id} className="vt-cat-carta" style={{ "--k": k - (xs.length - 1) / 2, zIndex: 3 - Math.abs(k - (xs.length - 1) / 2) * 2 } as CSSProperties}><Portada m={m} /></span>)}
+              {portadasCategoria(c.id, juegos).map((m, k, xs) => <span key={m.id} className="vt-cat-carta" style={{ "--k": k - (xs.length - 1) / 2, zIndex: k === Math.floor(xs.length / 2) ? 3 : 1 } as CSSProperties}><Portada m={m} /></span>)}
             </span>
             <span className="vt-cat-txt"><b>{c.nombre}</b><small>{c.id === "copa" ? tamanosCopa().join(" · ") : juegos.length}</small></span>
           </button>
@@ -204,7 +205,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
       <div className="pt-ops" data-mando role="radiogroup" aria-label="Modo de juego">
         {MODALIDADES_PARTY.filter(x => m?.modalidades?.includes(x.id)).map(x => <Opcion key={x.id} nombre={x.nombre} texto={x.texto} elegida={modalidad === x.id}
           alTocar={() => { setModalidad(x.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}>
-          <img decoding="async" className="pt-cielo pt-tipo" src={srcArte(`tipos/${x.id === "solos" ? "individual" : x.id}.webp`)} alt="" draggable={false} /></Opcion>)}
+          <img decoding="async" className="pt-cielo pt-tipo" src={srcArte(`tipos/${x.id === "solos" ? "individual" : x.id}.webp`)} width={600} height={994} alt="" draggable={false} /></Opcion>)}
       </div>
     );
   } else if (sec === "lugar") {
@@ -219,7 +220,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
       <div className="pt-ops" data-mando role="radiogroup" aria-label="Hora del día">
         {AMBIENTES_PARTY.map(a => <Opcion key={a.id} nombre={a.nombre} texto={a.texto} color={a.color} elegida={ambiente === a.id}
           alTocar={() => { setAmbiente(a.id); sonar("clic"); setTimeout(() => comenzar(a.id), 220); }}>
-          <img decoding="async" className="pt-cielo" src={srcArte(a.arte)} alt="" draggable={false} loading="lazy" /></Opcion>)}
+          <img decoding="async" className="pt-cielo" src={srcArte(a.arte)} width={1100} height={602} alt="" draggable={false} loading="lazy" /></Opcion>)}
       </div>
     );
   }

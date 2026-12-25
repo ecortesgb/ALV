@@ -1,0 +1,3 @@
+/* Respuesta inmediata también en los botones de partida y en los controles creados después. */
+button.toca { transform: translateY(3px); }
+@media (prefers-reduced-motion: reduce) { button { transition: none !important; } }

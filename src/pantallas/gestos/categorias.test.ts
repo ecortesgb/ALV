@@ -28,3 +28,10 @@ describe("círculo por categorías", () => {
     expect(pagina(l.slice(0, 8), 0)).toHaveLength(8);
   });
 });
+
+it("la rueda oculta gestos sin recurso y quita el mismo clip aunque cambie su nombre", () => {
+  const r = armarRueda([{id:"salto",nombre:"Despegar",recurso:"g#CHEER"}], [{set:"base",nombre:"Base",movs:[{id:"base-burla",nombre:"Burla",recurso:"otro#CHEER"},{id:"base-bailar",nombre:"Baile",recurso:"otro#DANCE"}]}], {saludar:"a#WAVE",victoria:"a#CHEER",derrota:null,especial:"a#CLAP"});
+  const opciones=Object.values(r.opciones).flat();
+  expect(opciones.some(o=>o.cual==="derrota")).toBe(false);
+  expect(opciones.filter(o=>["victoria","poder:salto","mov:base-burla"].includes(o.cual))).toHaveLength(1);
+});

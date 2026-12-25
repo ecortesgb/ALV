@@ -1,6 +1,7 @@
 // Orden del círculo de animaciones (Elías, 27 nov 2026: «muy amontonadas y desorganizadas»). Se ordena por intención y no
 // por de dónde sale el clip: un círculo principal con las mismas categorías para todos y, al tocar una, sus movimientos
 // directo (2 niveles). Lo propio del personaje va primero. Solo datos: el dibujo y los íconos están en RuedaGestos.tsx.
+import { claveClip } from "../../content/claveClip";
 import type { SetRueda } from "../../personajes/integracion";
 
 export type Categoria = "poderes" | "especial" | "pelea" | "habilidad" | "fiesta" | "gestos";
@@ -50,18 +51,36 @@ export interface RuedaArmada {
 }
 
 /** Arma el círculo de un personaje: sus poderes ({id, nombre, tipo de efecto}) y sus sets de movimientos. */
-export function armarRueda(poderes: { id: string; nombre: string; tipo?: string }[], sets: SetRueda[]): RuedaArmada {
+export function armarRueda(poderes: { id: string; nombre: string; tipo?: string; recurso?: string }[], sets: SetRueda[], gestos?: Partial<Record<"saludar" | "victoria" | "derrota" | "especial", string | null>>): RuedaArmada {
   const op: Record<Categoria, Opcion[]> = { poderes: [], especial: [], pelea: [], habilidad: [], fiesta: [], gestos: [] };
-  for (const p of poderes) op.poderes.push({ cual: "poder:" + p.id, txt: p.nombre, tipo: ICONO_EFECTO[p.tipo ?? ""] ?? "poder" });
-  op.gestos.push({ cual: "saludar", txt: "Saludar", tipo: "saludar" }, { cual: "victoria", txt: "Ganar", tipo: "victoria" },
-    { cual: "derrota", txt: "Perder", tipo: "derrota" });
-  // Los sets propios del personaje llegan antes que los de todos (setsDe): así lo suyo sale primero en cada categoría.
+  const vistos = new Set<string>();
+  const agregar = (c: Categoria, o: Opcion, recurso?: string | null) => {
+    if (recurso === null) return;
+    const clave = recurso ? claveClip(recurso) : o.cual;
+    if (vistos.has(clave)) return;
+    vistos.add(clave); op[c].push(o);
+  };
+  // Primero los gestos propios, luego poderes y sets: una copia no ocupa dos lugares.
+  agregar("gestos", { cual: "saludar", txt: "Saludar", tipo: "saludar" }, gestos ? gestos.saludar ?? null : undefined);
+  agregar("gestos", { cual: "victoria", txt: "Ganar", tipo: "victoria" }, gestos ? gestos.victoria ?? null : undefined);
+  agregar("gestos", { cual: "derrota", txt: "Perder", tipo: "derrota" }, gestos ? gestos.derrota ?? null : undefined);
+  agregar("especial", { cual: "especial", txt: "Especial", tipo: "poder" }, gestos ? gestos.especial ?? null : undefined);
+  for (const p of poderes) agregar("poderes", { cual: "poder:" + p.id, txt: p.nombre, tipo: ICONO_EFECTO[p.tipo ?? ""] ?? "poder" }, p.recurso);
   for (const s of sets) {
     const c = CATEGORIA_SET[s.set];
     if (!c) continue;
-    for (const m of s.movs) if (!op[c].some(o => o.txt === m.nombre)) op[c].push({ cual: "mov:" + m.id, txt: m.nombre, tipo: iconoMov(s.set, m.id) });
+    for (const m of s.movs) agregar(c, { cual: "mov:" + m.id, txt: m.nombre, tipo: iconoMov(s.set, m.id) }, m.recurso);
   }
-  const principal = ORDEN.filter(c => c === "especial" || op[c].length > 0);
+  // Mover opciones disponibles de categorias abundantes evita repetir un clip al completar otra.
+  for (const c of (gestos ? ORDEN.filter(c => c !== "especial") : [])) {
+    while (op[c].length > 0 && op[c].length < 3) {
+      const donante = ORDEN.find(d => d !== "especial" && d !== c && op[d].length > 3);
+      if (!donante) break;
+      op[c].push(op[donante].pop()!);
+    }
+  }
+  // La forma antigua, sin metadatos, conserva su orden hasta que carga el catalogo.
+  const principal = ORDEN.filter(c => op[c].length > 0);
   return { principal, opciones: op };
 }
 

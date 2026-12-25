@@ -34,7 +34,17 @@ function pestanaInicial(): Pestana {
   return "sobres";
 }
 export const srcArte = (n: string) => `${import.meta.env.BASE_URL}arte/${n}`;
-const MONEDA = <img decoding="async" className="t-moneda" src={arteHub("moneda")} alt="" />;
+const MONEDA = <img decoding="async" className="t-moneda" src={arteHub("moneda")} width={160} height={160} alt="" />;
+const TAMANOS_SOBRE: Record<string, { width: number; height: number }> = {
+  "sobre-basico.webp": { width: 322, height: 367 }, "sobre-mixto.webp": { width: 321, height: 394 },
+  "sobre-comodines-v2.webp": { width: 512, height: 768 }, "sobre-comodines-especial.webp": { width: 512, height: 768 },
+  "sobre-epico-v2.webp": { width: 512, height: 768 }, "sobre-personajes-marvel.webp": { width: 512, height: 768 },
+  "sobre-personajes-dc.webp": { width: 512, height: 768 }, "sobre-personajes-star-wars.webp": { width: 512, height: 768 },
+  "sobre-personajes-harry-potter.webp": { width: 512, height: 768 },
+};
+const TAMANOS_LOGO_SOBRE: Record<string, { width: number; height: number }> = {
+  marvel: { width: 440, height: 179 }, "star-wars": { width: 440, height: 128 }, "harry-potter": { width: 440, height: 124 },
+};
 
 export function Tienda() {
   const t = useTienda();
@@ -154,7 +164,7 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
   return (
     <div className="t-sobres">
       <div ref={zona} className="t-escaparate">
-        <div className="t-sobre-zona">
+        <div className="t-sobre-zona" style={{ aspectRatio: `${TAMANOS_SOBRE[v.arte]!.width} / ${TAMANOS_SOBRE[v.arte]!.height}` }}>
           <button type="button" className="t-sobre-elige" disabled={ocupado}
             aria-label={`Girar ${v.nombre} ${deEspaldas ? "al frente" : "al reverso"}`}
             onClick={e => {
@@ -186,12 +196,12 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
             <span key={v.arte} className="t-portada">
               <span ref={caras} className="t-sobre-caras t-giro-exhibidor" style={{ "--giro-sobre": giro + "deg" } as CSSProperties}>
                 <span className="t-sobre-cara">
-                  <img decoding="async" className="t-sobre-img" src={srcArte("tienda/" + v.arte)} alt="" draggable={false} />
+                  <img decoding="async" className="t-sobre-img" src={srcArte("tienda/" + v.arte)} {...TAMANOS_SOBRE[v.arte]} alt="" draggable={false} />
                   {v.logo && <span className="t-sobre-identidad">
-                    <img decoding="async" src={srcArte(`tienda/sagas/${v.logo}.webp`)} alt="" draggable={false} />
+                    <img decoding="async" src={srcArte(`tienda/sagas/${v.logo}.webp`)} {...TAMANOS_LOGO_SOBRE[v.logo]} alt="" draggable={false} />
                   </span>}
                 </span>
-                <img decoding="async" className="t-sobre-img t-sobre-cara t-sobre-dorso" src={srcArte("tienda/" + DORSO_SOBRE)} alt="" draggable={false} />
+                <img decoding="async" className="t-sobre-img t-sobre-cara t-sobre-dorso" src={srcArte("tienda/" + DORSO_SOBRE)} width={512} height={768} alt="" draggable={false} />
               </span>
             </span>
           </button>
@@ -210,7 +220,7 @@ function Sobres({ mercado, alAbrir }: { mercado: readonly PersonajeEnVenta[] | n
           <p className="t-frase">{v.frase}</p>
           {lista.length > 1 && <div className="t-minis" role="group" aria-label={`Sobres de ${categoria}`}>
             {lista.map((x, k) => <button key={x.arte} type="button" disabled={ocupado} aria-pressed={k === i} aria-label={x.nombre} onClick={() => elegir(categoria, k)}>
-              <img decoding="async" src={srcArte("tienda/" + x.arte)} alt="" draggable={false} /></button>)}
+              <img decoding="async" src={srcArte("tienda/" + x.arte)} {...TAMANOS_SOBRE[x.arte]} alt="" draggable={false} /></button>)}
           </div>}
         <details key={categoria + i} className="t-contenido-posible">
           <summary>Probabilidades</summary>

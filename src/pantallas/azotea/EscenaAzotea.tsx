@@ -78,9 +78,14 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
       enviar({ tipo: "figuras", lista: [fz && fg ? paraEscena({ id: d.id, figura: d.vida ? soloApariencia(fg) : fg, anim: d.vida ? { ...animacionDe(fg), ...animPerfil(fg, hay) } : animacionDe(fg), ...(fz.transforma ? { transforma: fz.transforma, conEspecial: fz.conEspecial, careta: fz.careta, aura: fz.aura, luz: fz.luz, modo: fz.modo } : {}), ...(fz.siguiente ? { siguiente: fz.siguiente } : {}) }, catV3.current) : { id: d.id, semilla: semillaDe(d.id) }] });
     };
     useEffect(() => {
+      let pendiente: Record<string, unknown> | null = null;
+      const pedido = (id: string, m: Record<string, unknown>) => {
+        if (id !== datos.current.id) return;
+        if (listoRef.current) enviar(m); else pendiente = m;
+      };
       const f = (e: MessageEvent) => {
         if (e.origin !== location.origin || e.source !== ref.current?.contentWindow || e.data?.origen !== "minifig") return;
-        if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarTodo(); }
+        if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarTodo(); if (pendiente?.id === datos.current.id) enviar(pendiente); pendiente = null; }
         if (e.data.tipo === "sonido") sonarPoder(e.data.cual); // poderes: suena cuando sale el efecto
         if (e.data.tipo === "biblioteca" && Array.isArray(e.data.registradas)) { bib.current = new Set(e.data.registradas.filter((x: unknown) => typeof x === "string")); if (listoRef.current && datos.current.vida) mandarTodo(); }
         avisoDelMotor(e.data);
@@ -90,13 +95,13 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
       };
       addEventListener("message", f);
       // Gestos de la tienda global (rueda de gestos, la sala): solo los de esta figura.
-      const fuera = alPedirGesto(g => { if (listoRef.current && g.jugador === datos.current.id) enviar({ tipo: "momento", id: g.jugador, cual: g.gesto, prio: g.prioridad }); });
+      const fuera = alPedirGesto(g => { pedido(g.jugador, { tipo: "momento", id: g.jugador, cual: g.gesto, prio: g.prioridad }); });
       // Vida automática de esta figura (la decide useVidaPropia en este aparato; aquí solo se dibuja).
       const fueraVida = alVida(v => {
         if (!listoRef.current || !datos.current.vida || v.jugador !== datos.current.id) return;
         enviar({ tipo: "momento", id: v.jugador, cual: nombreVida(v, hay), prio: PRIORIDAD_VIDA, vel: v.vel, int: v.int, ...(v.dur ? { dur: v.dur } : {}) });
       });
-      const fueraPoder = alPedirPoder(p => { if (listoRef.current && p.jugador === datos.current.id) enviar({ tipo: "poder", id: p.jugador, poder: p.poder }); });
+      const fueraPoder = alPedirPoder(p => { pedido(p.jugador, { tipo: "poder", id: p.jugador, poder: p.poder }); });
       const fueraPreparar = alPrepararPoderes(j => { if (listoRef.current && j === datos.current.id) enviar({ tipo: "preparar", id: j }); });
       return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps

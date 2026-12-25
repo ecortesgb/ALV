@@ -161,6 +161,11 @@ describe("lógicas del motor (tools/personajes/logicas.js)", () => {
   vm.createContext(ctx);
   vm.runInContext(readFileSync("tools/personajes/logicas.js", "utf8"), ctx);
   const L = ctx.LogicasALV as { logicaDe(c: unknown): string; LOGICAS: string[]; velocidadClip(v?: unknown): number };
+  it("vida no repite el clip efectivo aunque tenga otro alias", () => {
+    const elegir = (ctx.LogicasALV as { elegirVida(op: {cual:string;clip:string}[],ultimo:string,azar:number):string|null }).elegirVida;
+    expect(elegir([{cual:"victoria",clip:"CHEER"},{cual:"CHEER",clip:"CHEER"},{cual:"CLAP",clip:"CLAP"}],"CHEER",0)).toBe("CLAP");
+    expect(elegir([{cual:"victoria",clip:"CHEER"}],"CHEER",0)).toBeNull();
+  });
   it("una acción que ya terminó se reinicia aunque todavía se esté apagando; a media animación sube desde su peso (E3)", () => {
     const R = (ctx.LogicasALV as { debeReiniciar(esActual: boolean, peso: number, terminada: boolean): boolean }).debeReiniciar;
     expect(R(false, 0.6, true)).toBe(true);   // WAVE pedido a 0.1 s de terminar: antes se quedaba en su último cuadro
@@ -486,10 +491,12 @@ describe("motor: repetición, reentrada y retorno automático", () => {
         return this;
       }
     }
-    const obj = { name: "", userData: {}, scale: { setScalar() {} }, position: { y: 0 }, traverse() {}, updateMatrixWorld() {}, getObjectByName() {} };
+    const obj = { name: "", userData: {}, scale: { setScalar() {} }, position: { y: 0 }, traverse() {}, updateMatrixWorld() {}, getObjectByName(n:string) { return n === "Head" ? {} : undefined; } };
     const ctx: Record<string, unknown> = { THREE: {
       GLTFLoader: class {}, SkeletonUtils: { clone: () => obj }, AnimationMixer: Mixer, Vector3: class {}, LoopRepeat: 2, LoopOnce: 1,
       Box3: class { min = { y: 0 }; max = { x: 1 }; setFromObject() { return this; } },
+      PropertyBinding: { parseTrackName: (name: string) => ({nodeName: name.split(".")[0], propertyName:name.split(".")[1]}) },
+      AnimationClip: class { constructor(readonly name:string, readonly duration:number, readonly tracks:unknown[]) {} },
     } };
     ctx.self = ctx;
     vm.createContext(ctx);
@@ -497,12 +504,29 @@ describe("motor: repetición, reentrada y retorno automático", () => {
     const motor = ctx.MotorPersonajes as {
       MEZCLA: number;
       cache: Map<string, unknown>;
-      crear(p: unknown): Promise<{ tocar(c: string, op?: { mezcla?: number; vel?: number }): boolean; update(dt: number): void; estado(): { logica: string; tiempo: number } }>;
+      crear(p: unknown): Promise<{ tocar(c: string, op?: { mezcla?: number; vel?: number }): boolean; tocarExt(glb:string, clip:string, op?:unknown):Promise<number>; update(dt: number): void; estado(): { logica: string; tiempo: number; clip:string } }>;
     };
     motor.cache.set("prueba.glb", Promise.resolve({ scene: obj, animations: ["Idle", "Wave", "Cheer"].map(name => ({ name, duration: 1 })) }));
     const p = await motor.crear({ id: "prueba", glb: "prueba.glb", clips: { reposo: "Idle", saludo: "Wave", victoria: "Cheer" } });
-    return { p, acciones, pesosAlActualizar, mezcla: motor.MEZCLA };
+    return { p, motor, acciones, pesosAlActualizar, mezcla: motor.MEZCLA };
   }
+  it("una descarga vieja no corta un gesto o un poder pedido despues", async () => {
+    const {p,motor}=await preparar();
+    let completar!:(g:unknown)=>void;
+    motor.cache.set("lento.glb",new Promise(ok=>{completar=ok;}));
+    const vieja=p.tocarExt("lento.glb","Lento");
+    p.tocar("saludo");
+    completar({animations:[{name:"Lento",duration:1,tracks:[{name:"Head.quaternion"}]}]});
+    expect(await vieja).toBe(0);
+    expect(p.estado().logica).toBe("saludo");
+    motor.cache.set("lento2.glb",new Promise(ok=>{completar=ok;}));
+    const vieja2=p.tocarExt("lento2.glb","Lento");
+    motor.cache.set("rapido.glb",Promise.resolve({animations:[{name:"Rapido",duration:1,tracks:[{name:"Head.quaternion"}]}]}));
+    expect(await p.tocarExt("rapido.glb","Rapido")).toBe(1);
+    completar({animations:[{name:"Lento",duration:1,tracks:[{name:"Head.quaternion"}]}]});
+    expect(await vieja2).toBe(0);
+    expect(p.estado().clip).toContain("Rapido");
+  });
   it("repetir el mismo gesto en curso no reinicia tiempo, velocidad ni pesos (E1)", async () => {
     const { p, acciones } = await preparar();
     p.tocar("saludo"); p.update(0.14);

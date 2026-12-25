@@ -311,11 +311,24 @@ export function caretaDe(f: unknown, paso: number): Careta | null { const v3 = p
 // ---------- Poderes (Elías, 27 nov: escudo del Capi, rayo de Cíclope, telaraña, fuego, vuelo…) ----------
 
 /** Los poderes que se le ofrecen a la figura (en orden; el primero es el principal). Vacío si su personaje no tiene. */
-export function poderesDe(f: unknown, cat: CatalogoV3 | null): { id: string; nombre: string; tipo?: string }[] {
+export function poderesDe(f: unknown, cat: CatalogoV3 | null): { id: string; nombre: string; tipo?: string; recurso?: string }[] {
   const v3 = leerV3(f);
   if (!v3 || !cat || v3.origen.tipo !== "catalogo") return [];
   const en = cat.catalogo.get(v3.origen.personaje);
-  return en ? poderesDeFicha(en.ficha, en.base, cat.catalogo).map(p => ({ id: p.id, nombre: p.nombre, tipo: p.efectos[0]?.tipo })) : [];
+  return en ? poderesDeFicha(en.ficha, en.base, cat.catalogo).map(p => ({ id: p.id, nombre: p.nombre, tipo: p.efectos[0]?.tipo, recurso: p.glb + "#" + p.clip })) : [];
+}
+
+/** Los cuatro mandos y la rueda consultan el mismo plano ya resuelto. */
+export function gestosDe(f: unknown, cat: CatalogoV3 | null): Partial<Record<"saludar" | "victoria" | "derrota" | "especial", string | null>> | undefined {
+  const v3 = leerV3(f);
+  if (!v3 || !cat) return undefined;
+  const pl = resolverFigura("rueda", v3, cat.catalogo, cat.piezas, cat.base ?? null);
+  if (!pl) return {};
+  return Object.fromEntries((["saludar", "victoria", "derrota", "especial"] as const).map(g => {
+    const l = g === "saludar" ? "saludo" : g, r = pl.clipsExt?.[l];
+    const propio = pl.clips[l] && pl.clips[l] !== pl.clips.reposo ? pl.clips[l] : null; // el reposo no es un gesto
+    return [g, r ? r.glb + "#" + r.clip : propio ? pl.glb + "#" + propio : null];
+  }));
 }
 
 // ---------- Personalidad por defecto (Elías, 27 nov: «personalidad a todos los personajes, a los que sean similares») ----------
@@ -330,7 +343,7 @@ export function perfilDelPersonaje(f: unknown): PerfilPersonaje | null {
 
 /** Los movimientos de la rueda, por set (a lo más 8 sets y 8 movimientos en cada uno): primero sus sets propios, luego
  *  los de todos (bailes y burlas, pelea, festejos, reacciones). */
-export interface SetRueda { set: string; nombre: string; movs: { id: string; nombre: string }[] }
+export interface SetRueda { set: string; nombre: string; movs: { id: string; nombre: string; recurso?: string }[] }
 export function movimientosDe(f: unknown, cat: CatalogoV3 | null): SetRueda[] {
   const v3 = leerV3(f);
   if (!v3 || !cat || v3.origen.tipo !== "catalogo") return [];
@@ -342,7 +355,7 @@ export function movimientosDe(f: unknown, cat: CatalogoV3 | null): SetRueda[] {
     if (!def?.movs[m.id.slice(i + 1)]?.rueda) continue;
     let g = fuera.find(x => x.set === sid);
     if (!g) { if (fuera.length >= 8) continue; fuera.push(g = { set: sid, nombre: def.nombre, movs: [] }); }
-    if (g.movs.length < 8) g.movs.push({ id: m.id, nombre: m.nombre });
+    if (g.movs.length < 8) g.movs.push({ id: m.id, nombre: m.nombre, recurso: m.glb + "#" + m.clip });
   }
   return fuera;
 }

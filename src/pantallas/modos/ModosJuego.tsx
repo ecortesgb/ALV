@@ -134,12 +134,14 @@ function ElegirModo({ codigo }: { codigo: string }) {
         <div className={"mj-pista" + (modos.length > 4 ? " cinco" : "")} role="list" data-mando>
           {modos.map((m, i) => (
             <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>
+              <div className="mj-marco">
               <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "") + (previo === m.id ? " ultima" : "")} onClick={() => entrar(m)}
                 onPointerEnter={e => { if (e.pointerType === "mouse") setViendo(m); }} onFocus={() => setViendo(m)} aria-label={`${m.nombre}. ${m.lema}.`}>
                 {m.arte ? <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
                   : <span className="mj-sustituto"><span>{m.nombre}</span><i className="mj-emoji" aria-hidden="true">{m.emoji}</i></span>}
                 {m.rotulo && <b className="mj-rotulo" aria-hidden="true">{m.nombre}</b>}
               </button>
+              </div>
               <p className="mj-lema">{m.lema}</p>
             </div>
           ))}
