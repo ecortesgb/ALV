@@ -30,13 +30,15 @@
 .D .je-jueces button:active { transform: translateY(2px); }
 .D .je-extra { flex-wrap: wrap; } .D .je-extra .oro { background: #ffcc33; }
 /* Las cuatro opciones: valen la mitad. */
-.D .je-opciones, .D .je-jueces .je-opciones { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.D .je-opciones li, .D .je-jueces .je-opciones li { display: block; padding: 0; background: none; min-width: 0; }
-.D .je-opciones li > *, .D .je-jueces .je-opciones li > button { width: 100%; height: 100%; min-height: 50px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 5px 14px 5px 6px; border: 3px solid #fff3; border-radius: 8px; background: var(--mn-tinta); color: #fff; text-align: left; font: 700 clamp(15px, 2.9vh, 30px)/1.1 var(--f-texto); }
-.D .je-opciones li b { flex: none; display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 6px; background: var(--nv-oro); color: #0d0e1a; font: italic 800 1em/1 var(--mn-letra); }
-.D .je-opciones li span, .D .je-jueces .je-opciones li span { flex: 1; min-width: 0; white-space: normal; overflow: visible; text-transform: none; font: inherit; }
-.D .je-opciones li small { flex: none; max-width: 42%; font: italic 800 clamp(12px, 2vh, 20px)/1.05 var(--mn-letra); text-transform: uppercase; color: var(--nv-oro); }
-.D .je-opciones .marcada > * { border-color: var(--nv-oro); } .D .je-opciones .buena > * { background: var(--nv-verde); border-color: #fff; } .D .je-opciones .mala > * { background: #7d1020; border-color: #ff2d3f; } .D .je-opciones .apagada { opacity: .45; }
+.D .je-opciones { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.D .je-opciones li { min-width: 0; }
+.D .je-opciones li > div { height: 100%; min-height: 50px; box-sizing: border-box; display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; border: 3px solid transparent; border-radius: 8px; background: var(--c1); box-shadow: 0 4px 0 var(--c3); color: var(--ct); font: 700 clamp(15px, 2.9vh, 30px)/1.1 var(--f-texto); }
+.D .je-opciones .mn-f { flex: none; font-size: 1.45em; }
+.D .je-opciones li > div > span:not(.mn-f) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.D .je-opciones li small { flex-basis: 100%; font: 700 clamp(12px, 2vh, 20px)/1.15 var(--f-texto); overflow-wrap: anywhere; }
+.D .je-opciones .buena > div { border-color: #fff; } .D .je-opciones .apagada > div { background: #30374a; box-shadow: 0 4px 0 #161b28; color: #dfe3f2; }
+.D .je-opciones .apagada .mn-f { opacity: .45; }
+.D .je-jueces .bt4-b { color: var(--ct); }
 .D .je-quien { margin: 0; text-align: center; font: 700 clamp(15px, 2.4vh, 22px)/1.1 var(--f-texto); } .D .je-quien b { color: var(--nv-oro); }
 .D .je-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .D .je-chips button { display: flex; align-items: center; gap: 8px; max-width: 220px; padding: 0 12px; background: var(--mn-tinta); border: 3px solid #fff3; font: italic 800 16px/1 var(--mn-letra); text-transform: uppercase; }
 .D .je-chips button[aria-pressed="true"] { border-color: var(--nv-oro); } .D .je-chips button:disabled { opacity: .45; } .D .je-chips span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .je-chips b { color: var(--nv-oro); }
@@ -48,7 +50,6 @@
 .D .corto .je-dice { font-size: 14px; } .D .corto .nv-tablero .nv-cat { font-size: 12px; }
 @media (max-height: 480px) { .D .je-estudio, .D .je-centro { gap: 6px; } .D .je-dice { min-height: 32px; padding-block: 4px; } .D .je-centro .nv-cat { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { .D .je-taches { animation: none; opacity: .5; } }
-@media (max-width: 560px) { .D .je-opciones, .D .je-jueces .je-opciones { grid-template-columns: 1fr; gap: 6px; } .D .je-opciones li > *, .D .je-jueces .je-opciones li > button { min-height: 44px; font-size: 17px; } }
 /* 25 dic 2026: a quién le toca, en grande y con su color. */
 .D .je-toca { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px 18px; flex-wrap: wrap; width: min(100%, 1060px); box-sizing: border-box; padding: 7px 20px; border-radius: 9px; background: var(--pj, #f6f7fb); color: var(--pj-texto, #0d0e1a); box-shadow: 0 5px 0 #0007; text-align: center; font: 700 clamp(16px, 3vh, 32px)/1.1 var(--f-texto); animation: jeToca .45s cubic-bezier(.2, 1.4, .4, 1) both; }
 .D .je-toca strong { font: italic 800 clamp(24px, 5.4vh, 60px)/1 var(--mn-letra); text-transform: uppercase; overflow-wrap: anywhere; }
@@ -59,19 +60,17 @@
 /* El marcador: un color por equipo o persona; se apaga quien no puede contestar. */
 .D .je-marcador { --alto: 26px; flex: none; list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 6px; }
 .D .je-marcador li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; min-width: 0; padding: 5px 12px; border-radius: 8px; border-left: 12px solid var(--pj); background: var(--mn-tinta); color: #fff; transition: opacity .2s, transform .2s; }
-.D .je-m-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 clamp(16px, 3.4vh, 36px)/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .je-m-nom { overflow-wrap: anywhere; font: italic 800 clamp(16px, 3.4vh, 36px)/1.1 var(--mn-letra); text-transform: uppercase; }
 .D .je-marcador b { color: #ffcc33; font: italic 800 clamp(20px, 4vh, 44px)/1 var(--mn-letra); }
-.D .je-marcador small { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 clamp(12px, 2vh, 20px)/1.2 var(--f-texto); color: #dfe3f2; }
+.D .je-marcador small { grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; font: 700 clamp(12px, 2vh, 20px)/1.2 var(--f-texto); color: #dfe3f2; }
 .D .je-marcador li.activo, .D .je-marcador li.acerto { background: var(--pj); color: var(--pj-texto); box-shadow: 0 0 0 3px #fff; } .D .je-marcador li:is(.activo, .acerto) :is(b, small) { color: inherit; }
-.D .je-marcador li.fallo { background: #7d1020; } .D .je-marcador li.espera { opacity: .55; } .D .je-marcador li.listo small { color: #8cf09a; }
+.D .je-marcador li.fallo { background: #7d1020; } .D .je-marcador li.espera { opacity: .55; } .D .je-marcador li.listo { background: #12572e; box-shadow: inset 0 0 0 2px #8cf09a; } .D .je-marcador li.listo small { color: #b8ffc5; } .D .je-marcador li.eligiendo small { color: #afb5c8; }
 .D .je-marcador.varios .je-m-nom { font-size: clamp(14px, 2.5vh, 26px); } .D .je-marcador.varios b { font-size: clamp(16px, 2.9vh, 30px); }
 .D .je-marcador.muchos li { padding: 3px 8px; border-left-width: 8px; column-gap: 6px; } .D .je-marcador.muchos .je-m-nom { font-size: clamp(13px, 2.2vh, 22px); } .D .je-marcador.muchos b { font-size: clamp(14px, 2.4vh, 24px); }
 /* Con la pregunta abierta manda la pregunta: los personajes regresan al contestarla. */
 .D .je-estudio.abierta .je-piso, .D .je-estudio.con-opciones .je-piso { display: none; } .D .je-estudio .je-piso { height: clamp(130px, 25vh, 340px); }
 .D .je-estudio:not(.corto) .je-dice::after { display: none; } .D .je-estudio .je-dice { min-height: 36px; padding-block: 5px; font-size: clamp(14px, 2.2vh, 22px); }
 .D .je-estudio.con-opciones:not(.corto) .je-opciones li > * { min-height: clamp(56px, 12vh, 130px); font-size: clamp(20px, 4.4vh, 48px); }
-.D .je-opciones .o0 b { background: #2f7cf0; color: #fff; } .D .je-opciones .o1 b { background: #ff8a1f; } .D .je-opciones .o2 b { background: #2fbf4f; } .D .je-opciones .o3 b { background: #ff4fa8; }
-.D .je-opciones .marcada > * { background: #ffcc33; color: #0d0e1a; }
 /* Los botones de quien lleva el juego y el de pedir la palabra. */
 .D .je-fallo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .D .je-fallo button { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; font: italic 800 clamp(20px, 3.4vh, 32px)/1 var(--mn-letra); text-transform: uppercase; }
 .D .je-extra button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -80,7 +79,7 @@
 .D .je-pido:active { transform: translateY(5px); box-shadow: inset 0 -5px 0 #8f1420, 0 1px 0 #0007; }
 .D .je-cel { gap: 8px; } .D .je-cel .nv-pregunta { padding: 10px 14px; box-sizing: border-box; width: 100%; } .D .je-cel .je-toca { padding: 6px 12px; } .D .je-cel .je-toca strong { font-size: 26px; } .D .je-cel .je-toca { font-size: 16px; }
 .D .je-cel .je-marcador, .D .corto .je-marcador { --cols: 2 !important; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 4px; } .D .je-cel .je-marcador li, .D .corto .je-marcador li { padding: 3px 8px; border-left-width: 8px; }
-.D .je-cel .je-m-nom, .D .corto .je-m-nom { font-size: 15px; } .D .je-cel .je-marcador b, .D .corto .je-marcador b { font-size: 17px; } .D .je-cel .je-marcador.muchos small, .D .corto .je-marcador.muchos small { display: none; }
+.D .je-cel .je-m-nom, .D .corto .je-m-nom { font-size: 15px; } .D .je-cel .je-marcador b, .D .corto .je-marcador b { font-size: 17px; }
 @media (prefers-reduced-motion: reduce) { .D .je-toca { animation: none; } }
 .D .je-jueces .je-fallo .si { background: #1f8a4c; } .D .je-jueces .je-fallo .no { background: #b3202c; }
 .D .je-centro .nv-pregunta .nv-texto { font-size: clamp(22px, 6.4vh, 72px); } .D .je-estudio.con-opciones .nv-pregunta .nv-texto { font-size: clamp(20px, 5vh, 56px); }
@@ -90,11 +89,50 @@
 @media (max-height: 480px) and (orientation: landscape) {
   .D .je-cel:has(> .nv-pregunta) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-content: start; align-items: start; gap: 6px 10px; }
   .D .je-cel > .je-toca { grid-column: 1 / -1; padding-block: 3px; } .D .je-cel > .nv-pregunta { grid-column: 1; grid-row: 2 / span 3; } .D .je-cel > .je-marcador { grid-column: 1; grid-row: 5; }
-  .D .je-cel:has(> .nv-pregunta) > :is(.je-opciones, .je-pido, .je-jueces, .je-quien, .nv-pie) { grid-column: 2; } .D .je-cel .je-jueces { gap: 5px; }
-  .D .je-cel .je-quien { font-size: 14px; margin: 0; } .D .je-cel .je-pido { min-height: 92px; font-size: 32px; } .D .je-cel .je-opciones li > * { min-height: 46px; font-size: 16px; } .D .je-cel .je-extra button { padding: 0 9px; font-size: 14px; }
+  .D .je-cel:has(> .nv-pregunta) > :is(.bt4, .je-opciones, .je-pido, .je-jueces, .je-quien, .nv-pie) { grid-column: 2; } .D .je-cel .je-jueces { gap: 5px; }
+  .D .je-cel .je-quien { font-size: 14px; margin: 0; } .D .je-cel .je-pido { min-height: 92px; font-size: 32px; } .D .je-cel .je-extra button { padding: 0 9px; font-size: 14px; }
   /* Herramientas del anfitrión, abajo a la izquierda: nada debajo. */
   .D.az.pt .pt-caja.con-barra:has(.je-cel) { padding-left: 84px; }
-  .D .je-cel .nv-tablero { gap: 3px; } .D .je-cel .nv-cas { min-height: 0; height: 40px; }
+  .D .je-cel .nv-tablero { gap: 3px; } .D .je-cel .nv-cas { min-height: 0; height: 44px; }
 }
 /* TV de 960 px: título a la izquierda y botones en fila, para que no tapen el letrero de turno. */
 @media (max-width: 1150px) { .D.a-tv.az:has(.je-estudio) .a-tv-respaldo.firme { flex-direction: row; } .D.a-tv.az:has(.je-estudio) .a-tv-top { justify-content: flex-start; } .D.a-tv.az:has(.je-estudio) .a-tv-respaldo.firme button { min-width: 0; font-size: 1em; } }
+
+/* Trece participantes: nombre, puntos y estado siempre legibles. */
+.D .je-estudio .je-marcador.muchos { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.D .je-cel .je-marcador.muchos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.D .je-cel .je-marcador.muchos li { padding: 3px 5px; border-left-width: 5px; column-gap: 3px; }
+.D .je-cel .je-marcador.muchos .je-m-nom { font-size: 12px; }
+.D .je-cel .je-marcador.muchos b { font-size: 14px; }
+.D .je-cel .je-marcador.muchos small { font-size: 12px; }
+.D .je-cel .je-jueces .je-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.D .je-cel .je-chips button { min-width: 0; padding: 3px 5px; border-left-width: 5px; gap: 3px; font-size: 12px; }
+.D .je-cel .je-chips span { white-space: normal; overflow-wrap: anywhere; }
+.D .je-cel .je-jueces .bt4-b { min-height: 52px; font-size: 14px; }
+.D .je-cel .je-jueces .je-quien { font-size: 12px; }
+.D .je-cel .nv-respuesta { margin: 0; font-size: 16px; }
+.D .je-cel .je-opciones li > div { padding: 6px 8px; gap: 5px 8px; font-size: 16px; } .D .je-cel .je-opciones li small { font-size: 12px; }
+@media (max-height: 480px) and (orientation: landscape) {
+  .D .je-cel > .je-opciones { grid-row: 2 / span 3; }
+  .D .je-cel .je-marcador.muchos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .D .je-cel .je-marcador.muchos li { grid-template-columns: minmax(0, 1fr) auto; padding-block: 2px; }
+  .D .je-cel .je-jueces .je-chips { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .D .je-cel .je-jueces .bt4-b { min-height: 44px; margin-bottom: 3px; }
+  .D .je-cel .je-jueces .bt4-b .mn-f { font-size: 24px; }
+  .D .je-cel .nv-pregunta { padding: 6px 10px; gap: 5px; }
+  .D .je-cel .nv-texto { font-size: 17px; }
+  /* Con las opciones abiertas: los botones a la derecha y, a la izquierda, a quién le falta. El conteo va en el letrero. */
+  .D .je-cel:has(> .bt4) > .je-marcador { display: none; }
+  .D .je-cel > .je-jueces:has(.bt4) { display: contents; } .D .je-cel:has(.je-jueces .bt4) > .nv-pregunta { grid-row: 2; }
+  .D .je-cel > .je-jueces:has(.bt4) > * { grid-column: 2; } .D .je-cel > .je-jueces:has(.bt4) > .bt4 { grid-row: 2; }
+  .D .je-cel > .je-jueces:has(.bt4) > .je-quien { grid-row: 3; } .D .je-cel > .je-jueces:has(.bt4) > .je-extra { grid-row: 4; }
+  .D .je-cel > .je-jueces:has(.bt4) > .je-chips { grid-column: 1; grid-row: 3 / span 3; }
+  .D .je-cel > .je-jueces:has(.bt4) > .je-chips button { position: relative; justify-content: center; padding: 2px 3px; } .D .je-cel > .je-jueces:has(.bt4) > .je-chips span { overflow-wrap: normal; }
+  .D .je-cel > .je-jueces:has(.bt4) > .je-chips button > :not(span) { position: absolute; top: 2px; right: 3px; color: #8cf09a; }
+}
+/* TV al revelar con muchos: el color ya dice quién acertó; sin ese renglón cabe el tablero de puntos. */
+.D .je-estudio .je-marcador.muchos li.acerto small { display: none; }
+@media (max-height: 600px) and (min-width: 900px) {
+  .D .je-estudio.con-opciones:not(.corto) .je-opciones li > div { min-height: 46px; padding-block: 4px; gap: 2px 10px; font-size: 20px; }
+  .D .je-estudio.con-opciones .nv-pregunta { padding-block: 6px; gap: 3px; }
+}

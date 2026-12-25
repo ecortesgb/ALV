@@ -51,6 +51,16 @@ describe("Una ronda", () => {
     expect(e.puntos).toEqual({ j0: 2, j1: 0, j2: 3, j3: 0 });
     expect(revelado(e)).toMatchObject({ correcta: buena(e), aciertos: ["j2", "j0"], primero: "j2", texto: carta(e).opciones![0] });
   });
+  it("qué eligió cada quien solo se sabe al revelar", () => {
+    let e = nueva();
+    e = contesta(e, "j1", mala(e));
+    e = contesta(e, "j2", buena(e));
+    expect(JSON.stringify(vistaPublica(e))).not.toContain("elegidas");
+    expect(vistaPublica(e).contestaron).toEqual(["j1", "j2"]);
+    for (const j of ["j0", "j3"]) e = contesta(e, j, buena(e));
+    e = juega(e, { tipo: "revelar" });
+    expect((vistaPublica(e).revelado as { elegidas: unknown }).elegidas).toEqual({ j0: buena(e), j1: mala(e), j2: buena(e), j3: buena(e) });
+  });
   it("en un solo teléfono no hay punto por rapidez", () => {
     let e = nueva(cfg({ trivia: { sinRapidez: true } }));
     for (const j of ["j0", "j1", "j2", "j3"]) e = contesta(e, j, buena(e));

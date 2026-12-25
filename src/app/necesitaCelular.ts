@@ -7,6 +7,8 @@ export function necesitaCelular(v: Publico, yo: string, o: { explicando: boolean
   if (v.navidad?.juego === "regalos") return false;
   // Jeopardy: cada quien escoge, pide la palabra y contesta desde su celular (Elías, 25 dic).
   if (v.navidad?.juego === "jeopardy") return v.fase === "contestando";
+  // Trivia: tu respuesta y si acertaste se quedan en tu celular hasta la siguiente pregunta (25 dic).
+  if (v.motor === "trivia") return v.fase === "contestando" ? v.esperados.includes(yo) || v.contestaron.includes(yo) : v.fase === "revelada";
   if (v.impostor?.etapa === "papeles" && v.impostor.palabras || v.aldeanos?.etapa === "papeles") return true;
   if (o.ultimaOportunidad === yo) return true;
   if (v.fase !== "contestando") return false;

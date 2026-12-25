@@ -1162,7 +1162,9 @@ const trivia: Mecanica = {
     const primero = e.cfg.trivia?.sinRapidez ? undefined : aciertos[0];
     const puntos = Object.fromEntries(ids(e).map(j => [j, aciertos.includes(j) ? (j === primero ? 3 : 2) : 0]));
     const castigos = c ? castigosTrivia(e, c, puntos) : undefined;
-    return { puntos, revelado: { correcta, texto, aciertos, ...(primero ? { primero } : {}), ...(castigos ? { castigos } : {}) } };
+    // Qué eligió cada quien: solo sale aquí, ya revelada.
+    const elegidas = Object.fromEntries(Object.entries(e.respuestas).filter(([, r]) => typeof r === "number"));
+    return { puntos, revelado: { correcta, texto, aciertos, elegidas, ...(primero ? { primero } : {}), ...(castigos ? { castigos } : {}) } };
   },
 };
 

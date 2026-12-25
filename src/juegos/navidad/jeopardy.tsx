@@ -13,6 +13,7 @@ import { callarVoz, decirVoz } from "../../app/vozNarrador";
 import { comoVan, fraseJeopardy, type HechoJeopardy } from "../../content/jeopardyDon";
 import { lugaresJeopardy, valeJeopardy, type EstadoJeopardy } from "../../engine/navidad/jeopardy";
 import { Elenco } from "../../pantallas/comun";
+import { Botonera, FICHAS } from "../general/Botonera";
 import { tocaExplicar } from "../general/ComoJugar";
 import { DonFigura } from "./DonFigura";
 import type { Miembro } from "../../servicios/enlace";
@@ -47,6 +48,7 @@ function avisoDe(t: EstadoJeopardy, yo?: string): Aviso | null {
   }
   if (et.e === "visto") {
     const bien = ganaron(et);
+    if (yo) return { que: bien.includes(yo) ? `¡Acertaste! +${et.gano ?? t.casillas[et.casilla]!.valor}` : `Era: ${et.respuesta}`, tono: bien.includes(yo) ? "bien" : "mal" };
     return { que: bien.length > 1 ? "¡Acertaron!" : bien.length ? "¡Acertó!" : "Nadie acertó", quien: bien.length ? juntos(bien.map(id => nombreP(t, id))) : undefined, id: bien.length === 1 ? bien[0] : undefined,
       nota: [bien.length ? `+${et.gano ?? t.casillas[et.casilla]!.valor}` : "", `Sigue ${turno?.nombre ?? ""}`].filter(Boolean).join(" · "), tono: bien.length ? "bien" : "mal" };
   }
@@ -68,14 +70,14 @@ function Marcador({ t, v, yo }: { t: EstadoJeopardy; v: Publico; yo?: string }) 
     if (et.e === "visto") return ganaron(et).includes(id) ? ["acerto", "Acertó"] : ["", ""];
     if (et.e !== "pregunta") return ["", ""];
     if (fallaron.includes(id)) return ["fallo", "Falló"];
-    if (et.opciones) return et.marcas?.[id] !== undefined ? ["listo", "Listo"] : ["", "Eligiendo"];
+    if (et.opciones) return et.marcas?.[id] !== undefined ? ["listo", "Listo"] : ["eligiendo", "Eligiendo"];
     return id === activo ? ["activo", "Contesta"] : activo ? ["espera", ""] : ["", "Puede robar"];
   };
   return (
     <ul className={"je-marcador" + (n > 8 ? " muchos" : n > 4 ? " varios" : "")} aria-label="Puntos" style={{ "--cols": n > 7 ? Math.ceil(n / 2) : n } as React.CSSProperties}>
       {t.participantes.map(p => { const [cls, txt] = estado(p.id), gente = integrantes(v, p.id); return <li key={p.id} className={cls + (p.id === yo ? " mio" : "")} style={colorP(t, p.id)}>
         <span className="je-m-nom">{p.nombre}</span><b>{t.puntos[p.id] ?? 0}</b>
-        {(txt || gente.length > 0) && <small>{txt || juntos(gente)}</small>}</li>; })}
+        {(txt || gente.length > 0) && <small>{cls === "listo" && <Ico id="si" />}{txt || juntos(gente)}</small>}</li>; })}
     </ul>
   );
 }
@@ -99,17 +101,16 @@ function Tablero({ t, alElegir }: { t: EstadoJeopardy; alElegir?: (i: number) =>
 
 const ganaron = (et: Extract<EstadoJeopardy["etapa"], { e: "visto" }>) => et.varios ?? (et.acerto ? [et.acerto] : []);
 const juntos = (n: string[]) => (n.length < 2 ? n.join("") : `${n.slice(0, -1).join(", ")} y ${n[n.length - 1]}`);
-/** Las cuatro opciones. Con `alMarcar` son botones (`mia`: la que ya eligió este celular). Al revelar, la buena en verde y quién eligió cada una. */
-function Opciones({ t, alMarcar, mia }: { t: EstadoJeopardy; alMarcar?: (i: number) => void; mia?: number }) {
+/** Las cuatro opciones para mirar; al revelar, la correcta y quién eligió cada una. */
+function Opciones({ t }: { t: EstadoJeopardy }) {
   const et = t.etapa;
   if ((et.e !== "pregunta" && et.e !== "visto") || !et.opciones) return null;
   const marcas = et.marcas ?? {}, buena = et.e === "visto" ? et.buena : undefined;
   return (
     <ul className="je-opciones" aria-label="Opciones">
       {et.opciones.map((o, i) => {
-        const de = t.participantes.filter(p => marcas[p.id] === i), cls = buena === undefined ? (mia === i ? "marcada" : "") : i === buena ? "buena" : de.length ? "mala" : "apagada";
-        const dentro = <><b>{"ABCD"[i]}</b><span>{o}</span>{de.length > 0 && <small>{juntos(de.map(p => p.nombre))}</small>}</>;
-        return <li key={i} className={`o${i} ${cls}`}>{alMarcar ? <button type="button" aria-pressed={mia === i} onClick={() => alMarcar(i)}>{dentro}</button> : <div>{dentro}</div>}</li>;
+        const de = t.participantes.filter(p => marcas[p.id] === i), cls = buena === undefined ? "" : i === buena ? "buena" : "apagada";
+        return <li key={i} className={`bt4-color ${FICHAS[i]} ${cls}`}><div><Ficha b={FICHAS[i]!} /><span>{o}</span>{buena === i && <Ico id="si" />}{de.length > 0 && <small>{juntos(de.map(p => p.nombre))}</small>}</div></li>;
       })}
     </ul>
   );
@@ -199,10 +200,10 @@ function Jueces({ t, respuesta, controlar, asomarse, yo, marcarMio, mia }: { t: 
     const mio = yo && marcarMio && !fallaron.includes(yo) ? yo : null, quien = elegido ?? mio ?? orden.find(p => et.marcas?.[p.id] === undefined)?.id ?? null;
     return (
       <div className="je-jueces">
-        <Opciones t={t} mia={quien === mio ? mia : undefined} alMarcar={i => { if (!quien) return; if (quien === mio) marcarMio!(i); else controlar("navidad-marcar", { quien, opcion: i }); setElegido(null); }} />
+        <Botonera opciones={et.opciones} compacta conTecla={false} mia={quien === mio ? mia : quien && (et.marcas?.[quien] ?? -1) >= 0 ? et.marcas?.[quien] : undefined} alElegir={i => { if (!quien) return; if (quien === mio) marcarMio!(i); else controlar("navidad-marcar", { quien, opcion: i }); setElegido(null); }} />
         <p className="je-quien" role="status">{!quien ? "Ya eligieron todos" : quien === mio ? "Elige la tuya. Si alguien no trae celular, toca su nombre y marca por él." : <>¿Cuál eligió <b>{nombreP(t, quien)}</b>?</>}</p>
         {fichas(setElegido, quien)}
-        <div className="je-extra">{mirar}<button type="button" data-b="t" className="oro" onClick={() => controlar("navidad-revelar")}><Ficha b="t" /> Revelar y dar puntos</button></div>
+        <div className="je-extra">{mirar}<button type="button" data-b="r1" className="oro" onClick={() => controlar("navidad-revelar")}>Revelar y dar puntos</button></div>
       </div>
     );
   }
@@ -295,11 +296,13 @@ export function CelularJeopardy({ v, mi, miembros, controlar, mandar, escenario 
       {et.e === "final" && <Ganador t={t} />}
       {(et.e === "pregunta" || et.e === "visto") && <Pregunta t={t} lleva />}
       {puedo && et.e === "pregunta" && !et.opciones && !et.responde && <button type="button" className="je-pido" onClick={() => mandar!({ pido: true })}>¡Yo la sé!</button>}
-      {puedo && et.e === "pregunta" && et.opciones && !controlar && <><Opciones t={t} mia={elegida} alMarcar={marcar} /><p className="je-quien" role="status">{elegida === undefined ? "Toca tu respuesta" : "Listo. Puedes cambiarla hasta que se revele."}</p></>}
+      {puedo && et.e === "pregunta" && et.opciones && !controlar && <><Botonera opciones={et.opciones} mia={elegida} alElegir={marcar} /><p className="je-quien" role="status">{elegida === undefined ? "Toca el color de tu respuesta" : "Listo. Puedes cambiarla hasta que se revele."}</p></>}
+      {et.e === "pregunta" && et.opciones && !controlar && !puedo && <Opciones t={t} />}
       {et.e === "pregunta" && !!yo && et.fallaron?.includes(yo) && !et.revelada && <p className="je-quien">Ya fallaste esta. Espera la siguiente.</p>}
       {controlar && et.e === "pregunta" && <Jueces key={clave} t={t} respuesta={respuesta} controlar={controlar} asomarse yo={yo} marcarMio={puedo ? marcar : undefined} mia={elegida} />}
       {controlar && et.e === "visto" && <div className="nv-pie"><BotonMando b="x" grande className="pt-momento" onClick={() => controlar("navidad-seguir")}>Seguir</BotonMando></div>}
-      {et.e !== "final" && <Marcador t={t} v={v} yo={yo} />}
+      {/* Con las opciones abiertas, las fichas de quien lleva el juego ya dicen quién falta: el marcador repetía los nombres. */}
+      {et.e !== "final" && !(controlar && et.e === "pregunta" && et.opciones) && <Marcador t={t} v={v} yo={yo} />}
     </section>
   );
 }

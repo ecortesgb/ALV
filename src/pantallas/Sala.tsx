@@ -475,7 +475,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           <header className="pt-top">
             <div className="lb-banner pt-banner">
               {!copas && <span className="lb-banner-n">{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</span>}
-              <span className={"lb-banner-t" + (nombreJuego(v.juegoId).length > 20 ? " largo" : "")}>{nombreJuego(v.juegoId)}</span>
+              <span className={"lb-banner-t" + (nombreJuego(v.juegoId).length > 15 ? " largo" : "")}>{nombreJuego(v.juegoId)}</span>
             </div>
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
             <Conexion red={s.red} />
@@ -483,7 +483,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
             {local && <BotonTele className="pt-cast" />}<BotonCompleta />
           </header>
           {/* Tu ficha: tu cabina, tus puntos, tu lugar y tus comodines. */}
-          {estoy && !copas && conPantalla && (() => {
+          {estoy && !copas && (conPantalla || v.motor === "trivia") && (() => {
             const m = marcador(v).find(j => j.id === yo), cartas = v.cartasEnMano[yo] ?? 0;
             return <FichaJugador className="pt-mia" id={yo} figura={figDe(yo)} nombre={yoNombre} color={colorDe(yo, ids)} tamano={72} yo nuevo={nivelDe(yo)}>
               <span className="fj-datos"><span><Ico id="trofeo" color /> <b>{v.puntos[yo] ?? 0}</b></span>{m && <span><Ico id="medalla" color /> <b>{m.lugar}.º</b></span>}{cartas > 0 && <span><Ico id="rayo" color /> <b>{cartas}</b></span>}</span>
@@ -510,8 +510,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           {(() => {
             const juego = estoy ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}>{mando && !conPantalla && !tocaExplicar(v) && <DonEnVivo v={v} />}<HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} presentar={mando && conPantalla ? { sala: sala.id, miembros: s.miembros } : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} controlar={mando && !sinPantalla ? (q, d) => void control(pid, q, d) : undefined} escenario={mando && !conPantalla} /></div>
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
+            // Trivia: con las caras de todos a los lados, los botones de respuesta se salían de la pantalla (25 dic).
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
-            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos && !v.tablero && !v.navidad && !(mando && conEstudioRisa(v)) ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
+            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos && !v.tablero && !v.navidad && v.motor !== "trivia" && !(mando && conEstudioRisa(v)) ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
           })()}
           {/* Calificar la carta (18 dic): en línea, cada jugador desde su celular. */}
           {!local && !copas && estoy && esCalificable(v.carta?.id) && <VotoCarta key={v.carta!.id} carta={v.carta!.id} />}

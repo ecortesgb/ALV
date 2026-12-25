@@ -1,0 +1,19 @@
+/* Las cuatro respuestas como botones del control (Botonera.tsx). Los colores (clase `bt4-color` más x, o, t o c) también los usan las opciones de la TV. */
+.D :is(.bt4-b, .bt4-color).x { --c1: #1f63f2; --c3: #103a9a; --ct: #fff; } .D :is(.bt4-b, .bt4-color).o { --c1: #e8242f; --c3: #8d0f18; --ct: #fff; }
+.D :is(.bt4-b, .bt4-color).t { --c1: #15803a; --c3: #0a4f24; --ct: #fff; } .D :is(.bt4-b, .bt4-color).c { --c1: #ffc400; --c3: #a87400; --ct: #14183a; }
+.D .bt4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 9px; width: 100%; }
+.D .bt4-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: clamp(104px, 18vh, 170px); margin-bottom: 7px; padding: 10px 8px; border: 0; border-radius: 14px; cursor: pointer;
+  color: var(--ct); background: linear-gradient(rgba(255, 255, 255, .28) 0 3px, transparent 3px), var(--c1); box-shadow: 0 7px 0 var(--c3); font: 900 20px/1.1 var(--f-texto); text-align: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .15s; }
+.D .bt4-b .mn-f { font-size: clamp(42px, 7vh, 62px); box-shadow: 0 0 0 .07em rgba(255, 255, 255, .9), 0 .13em 0 .04em var(--o); }
+.D .bt4-b > span:last-child { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.D .bt4-b.larga { font-size: 17px; } .D .bt4-b.muy-larga { font-size: 15px; }
+.D .bt4-b:active:not(:disabled), .D .bt4-b.toca { transform: translateY(5px); box-shadow: 0 2px 0 var(--c3); }
+.D .bt4-b:disabled { cursor: default; }
+.D .bt4.ya .bt4-b:not(.mia) { opacity: .5; } .D .bt4.fija.ya .bt4-b:not(.mia) { opacity: .28; }
+.D .bt4-b.mia { box-shadow: 0 0 0 5px #fff, 0 12px 0 var(--c3); }
+/* En renglón: la ficha a la izquierda. */
+.D .bt4.compacta { gap: 7px; } .D .bt4.compacta .bt4-b { flex-direction: row; justify-content: flex-start; min-height: 58px; margin-bottom: 5px; padding: 6px 9px; border-radius: 10px; box-shadow: 0 5px 0 var(--c3); font-size: 16px; text-align: left; }
+.D .bt4.compacta .bt4-b.muy-larga { font-size: 14px; } .D .bt4.compacta .mn-f { font-size: 32px; } .D .bt4.compacta .bt4-b.mia { box-shadow: 0 0 0 4px #fff, 0 9px 0 var(--c3); }
+/* Celular acostado. */
+@media (max-height: 480px) { .D .bt4 { gap: 7px; } .D .bt4-b { flex-direction: row; justify-content: flex-start; min-height: 78px; margin-bottom: 5px; padding: 6px 10px; box-shadow: 0 5px 0 var(--c3); font-size: 17px; text-align: left; } .D .bt4-b .mn-f { font-size: 40px; } .D .bt4.compacta .bt4-b { min-height: 48px; } .D .bt4.compacta .mn-f { font-size: 28px; } }
+@media (prefers-reduced-motion: reduce) { .D .bt4-b { transition: none; } }

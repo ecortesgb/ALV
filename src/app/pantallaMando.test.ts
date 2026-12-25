@@ -39,6 +39,13 @@ describe("cuándo el celular deja de ser mando", () => {
     expect(necesitaCelular(v({ fase: "revelada" }), "ana", o)).toBe(false);
     expect(necesitaCelular(v({}), "otro", o)).toBe(false);
   });
+  it("en Trivia se queda con tu respuesta y tu resultado hasta la siguiente pregunta", () => {
+    const t = (x: Partial<Publico>) => v({ motor: "trivia" as never, ...x });
+    expect(necesitaCelular(t({ contestaron: ["ana"] }), "ana", o)).toBe(true);
+    expect(necesitaCelular(t({ fase: "revelada" }), "ana", o)).toBe(true);
+    expect(necesitaCelular(t({ fase: "terminada" }), "ana", o)).toBe(false);
+    expect(necesitaCelular(t({}), "otro", o)).toBe(false);
+  });
   it("en pausa o mientras se explica, no", () => {
     expect(necesitaCelular(v({ pausada: true }), "ana", o)).toBe(false);
     expect(necesitaCelular(v({}), "ana", { ...o, explicando: true })).toBe(false);
