@@ -20,11 +20,11 @@ const HUECO = 0.9;
 let fx = null;
 
 const tv = crearTV({
-  juego: "fisico", escena, topeEtiquetas: () => franja() + 62,
+  juego: "fisico", escena, topeEtiquetas: () => franja() + 26,
   alUnirse: j => {
     if (!fx) fx = crearFisico([], cargarPuntos()); // los guardados se recuperan en agregarJugador
     agregarJugador(fx, j.id);
-    if (!j.etiqueta.querySelector(".pts")) { const p = document.createElement("div"); p.className = "pts"; j.etiqueta.appendChild(p); }
+    if (!j.ficha.querySelector(".pts")) { const p = document.createElement("div"); p.className = "pts"; j.ficha.appendChild(p); }
     acomodar(); pintar();
     if (j.figura) j.figura.anim("saludo");
   },
@@ -147,7 +147,7 @@ function pintar() {
     if (ver) cont.querySelector(".palabra").textContent = r.palabra;
     if (perdedor) { const p = cont.querySelector(".perdio"); p.textContent = `La dijo ${perdedor.nombre}`; p.style.background = perdedor.color.base; p.style.color = perdedor.color.texto; }
   }
-  if (fx) tabla(fx).forEach(f => { const j = tv.jugadores.get(f.id); const p = j && j.etiqueta.querySelector(".pts"); if (p) p.textContent = f.id === anfitrion() ? "Anfitrión" : `${f.puntos} pts`; });
+  if (fx) tabla(fx).forEach(f => { const j = tv.jugadores.get(f.id); const p = j && j.ficha.querySelector(".pts"); if (p) p.textContent = f.id === anfitrion() ? "Anfitrión" : `${f.puntos} pts`; });
 }
 function avisar(texto, sub) {
   const a = $("aviso"), d = document.createElement("div");

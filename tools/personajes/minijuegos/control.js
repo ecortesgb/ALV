@@ -244,7 +244,9 @@ function estado(d) {
     $("x-txt").textContent = volar(pod[1] || "");
     document.querySelector(".x-a small").textContent = vuela ? "Sube" : "Salta";
     document.querySelector(".x-b small").textContent = vuela ? "Baja" : "Golpe";
-    $("boton-x").classList.toggle("oculto", !pod[1] || d.juego === "piso");
+    $("boton-lt").classList.toggle("oculto", !pod[1] || d.juego === "piso");
+    ["boton-x"].forEach(b => $(b).classList.toggle("oculto", d.juego === "piso"));
+    $("zafate").classList.toggle("oculto", !(Array.isArray(d.atrapados) && d.atrapados.includes(yo)));
     const movs = Array.isArray(j.movs) ? j.movs.filter(m => m && typeof m.id === "string" && typeof m.nombre === "string").slice(0, 24) : [];
     ["poder"].forEach(b => document.querySelector(`.botones [data-b="${b}"]`).classList.toggle("oculto", d.juego === "piso"));
     if (movs.map(m => m.id).join() !== misMovs.map(m => m.id).join()) { misMovs = movs; rueda.pintar(); }
@@ -470,7 +472,7 @@ function mandarPalanca(ya) {
 }
 // Reenvío cada 200 ms: la TV suelta la palanca si pasan 500 ms sin noticias.
 setInterval(() => { if (mandoVisto && !document.hidden) { ultimaPalanca = ""; mandarPalanca(true); } }, 200);
-document.querySelectorAll(".botones button").forEach(b => b.addEventListener("pointerdown", e => {
+document.querySelectorAll(".botones button, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
   e.preventDefault();
   canal.enviar("boton", { b: b.dataset.b });
   vibrar(10);
@@ -546,13 +548,23 @@ const rueda = (function armarRueda() {
 })();
 
 // ---------- ALVacío (cuarto): barra del anfitrión y estado de la partida ----------
-let modoElegido = null;
+let modoElegido = null, escenaElegida = null;
+const MODOS = { solos: "Solos", equipos: "Equipos", parejas: "Parejas" }, BANDOS = [["Rojo", "#ff4d4d"], ["Azul", "#3d8bff"], ["Verde", "#3cc95a"], ["Amarillo", "#ffc400"]];
+const ESCENAS = { mezcla: "Mezcla", azotea: "Azotea", ring: "Ring", rascacielos: "Rascacielos", avion: "Avión" };
+const sigue = (o, v) => { const k = Object.keys(o); return k[(k.indexOf(v) + 1) % k.length]; };
 function barraPartida(d, anfitrion) {
-  const modo = modoElegido || (d.modalidad === "equipos" ? "equipos" : "solos");
+  const modo = modoElegido || (MODOS[d.modalidad] ? d.modalidad : "solos");
   const enJuego = d.fase === "juego", fin = d.fase === "fin";
   const piso = d.juego === "piso";
   $("pmodo").classList.toggle("oculto", !anfitrion || enJuego || fin || piso || !!d.copa);
-  $("pmodo").textContent = modo === "equipos" ? "Equipos" : "Solos";
+  $("pmodo").textContent = MODOS[modo];
+  // Escenario (anfitrión) y con qué equipo va cada quien, antes de empezar.
+  const esc = escenaElegida || (ESCENAS[d.escenario] ? d.escenario : "mezcla");
+  $("pescena").classList.toggle("oculto", !anfitrion || enJuego || fin || piso || !!d.copa); $("pescena").textContent = ESCENAS[esc];
+  const n = modo === "parejas" ? 4 : 2, mio = d.pedidos && Number.isInteger(d.pedidos[yo]) ? d.pedidos[yo] : null;
+  $("pequipo").classList.toggle("oculto", enJuego || fin || piso || !!d.copa || (anfitrion ? modo : d.modalidad) === "solos");
+  $("pequipo").textContent = mio === null ? "Mi equipo: el que sea" : `Equipo ${BANDOS[mio][0]}`; $("pequipo").style.background = mio === null ? "" : BANDOS[mio][1];
+  $("pequipo").onclick = () => { canal.enviar("equipo", { e: mio === null ? 0 : (mio + 1) % n }); vibrar(10); };
   $("pini").classList.toggle("oculto", !anfitrion || enJuego);
   $("pini").dataset.va = fin ? "otra" : "empezar";
   $("pini").disabled = piso && !fin && !d.puedeEmpezar;
@@ -563,7 +575,7 @@ function barraPartida(d, anfitrion) {
     t = `Ronda ${Math.max(1, Number(d.ronda) || 1)} · ${!vivo ? "caíste, mira la TV" : typeof d.color === "string" ? `¡${d.color.slice(0, 12)}!` : "espera el color"}`;
   } else if (enJuego && typeof d.ronda === "number") {
     const vivo = Array.isArray(d.vivos) && d.vivos.includes(yo), pts = (d.puntos && d.puntos[yo]) || 0;
-    const eq = d.equipo && d.equipo[yo] !== undefined ? (d.equipo[yo] ? "Azul · " : "Rojo · ") : "";
+    const eq = d.equipo && d.equipo[yo] !== undefined ? (`${(BANDOS[d.equipo[yo]] || BANDOS[0])[0]} · `) : "";
     t = `${eq}Ronda ${d.ronda}/${d.rondas} · ${vivo ? "¡en pie!" : "fuera"} · ${pts} pts`;
   } else if (fin && Array.isArray(d.ranking)) {
     const l = d.ranking.find(x => x.id === yo);
@@ -571,10 +583,11 @@ function barraPartida(d, anfitrion) {
   }
   $("ptxt").textContent = t;
 }
-$("pmodo").onclick = () => { modoElegido = $("pmodo").textContent === "Solos" ? "equipos" : "solos"; $("pmodo").textContent = modoElegido === "equipos" ? "Equipos" : "Solos"; };
+$("pmodo").onclick = () => { modoElegido = sigue(MODOS, modoElegido || Object.keys(MODOS).find(k => MODOS[k] === $("pmodo").textContent)); $("pmodo").textContent = MODOS[modoElegido]; };
+$("pescena").onclick = () => { escenaElegida = sigue(ESCENAS, escenaElegida || Object.keys(ESCENAS).find(k => ESCENAS[k] === $("pescena").textContent)); $("pescena").textContent = ESCENAS[escenaElegida]; };
 $("pini").onclick = () => {
   if ($("pini").dataset.va === "otra") canal.enviar("otra");
-  else canal.enviar("empezar", { modalidad: !ultimo?.copa && $("pmodo").textContent === "Equipos" ? "equipos" : "solos" });
+  else canal.enviar("empezar", { modalidad: ultimo?.copa ? "solos" : Object.keys(MODOS).find(k => MODOS[k] === $("pmodo").textContent) || "solos", ...(ultimo?.juego === "cuarto" && !ultimo.copa ? { escenario: Object.keys(ESCENAS).find(k => ESCENAS[k] === $("pescena").textContent) || "mezcla" } : {}) });
   vibrar(15);
 };
 

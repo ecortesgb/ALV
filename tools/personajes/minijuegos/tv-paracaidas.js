@@ -11,7 +11,7 @@ const { franja } = crearEncuadreFranjas(escena, () => tv && tv.enPartida());
 escena.scene.fog = null; escena.camera.far = 5000; escena.camera.updateProjectionMatrix();
 const piso = EscenaMJ.pista(escena.scene, 60);
 // Metros lógicos → escena. La escala es común a todos, nunca depende del tamaño del personaje.
-const METRO = 0.25, DESCENSO = 0.7, ETIQUETA = 62;
+const METRO = 0.25, DESCENSO = 0.7, ETIQUETA = 34;
 let partida = null, pid = "", numPartida = 0, cuenta = 0, participantes = [], bajada = null;
 const puestos = new Map();
 // Lo más alto que se ve por encima de quien va más abajo. Los que abrieron antes salen de cuadro y su placa se queda arriba.
@@ -93,7 +93,7 @@ function crearPuesto(j, radio) {
   }
   paracaidas.visible = false; escena.scene.add(paracaidas);
   const etiqueta = document.createElement("div"); etiqueta.className = "altura-individual";
-  j.etiqueta.prepend(etiqueta);
+  j.ficha.append(etiqueta);
   puestos.set(j.id, { paracaidas, domo, material: mat, cuerda, etiqueta, radio, alto,
     techo: base + radio * 0.65, y: 0, enPiso: false, resultado: null, botEn: null });
 }

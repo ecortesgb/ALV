@@ -1,6 +1,6 @@
 // Portada de ALV (Elías, 24 dic 2026): la azotea de noche, tarde o día con tu personaje al centro y otros haciendo lo suyo.
 // Thor levanta el martillo, Spider-Man se mece colgado y Banner se vuelve Hulk. No sabe nada de la cuenta: la app le manda
-// de dónde bajar las figuras y cuál es la tuya. Avisa «listo», «fallo» o «lento» y la app decide si deja la foto.
+// de dónde bajar las figuras y cuál es la tuya. Avisa «listo», «fallo» o «lento» y la app decide qué hacer. Sin figuras (no hay sesión) se ve la azotea sola.
 import { crearEfectos } from "./efectos-mj.js";
 import { crearMartillo } from "./martillo.js";
 import { elegirElenco } from "/src/personajes/minijuegos/elenco.ts";
@@ -8,11 +8,11 @@ import { elegirElenco } from "/src/personajes/minijuegos/elenco.ts";
 const q = new URLSearchParams(location.search), avisar = tipo => parent.postMessage({ origen: "portada", tipo }, location.origin);
 const entre = (a, b) => a + Math.random() * (b - a), liso = k => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
 const lin = c => new THREE.Color(c).convertSRGBToLinear();
-const MEDIA = q.get("calidad") === "media", OSCURO = q.get("ambiente") !== "dia";
+const BAJA = q.get("calidad") === "baja", MEDIA = BAJA || q.get("calidad") === "media", OSCURO = q.get("ambiente") !== "dia";
 
 function montar() {
   const escena = EscenaMJ.crear(document.getElementById("lienzo"), { fov: 30, sinClima: true }), { scene, camera } = escena;
-  if (MEDIA) { escena.renderer.setPixelRatio(1); escena.clave.shadow.mapSize.set(1024, 1024); escena.medir(); }
+  if (MEDIA) { escena.renderer.setPixelRatio(BAJA ? 0.7 : 1); if (BAJA) escena.renderer.shadowMap.enabled = false; escena.clave.shadow.mapSize.set(1024, 1024); escena.medir(); }
   EscenaMJ.ciudad(scene, { abre: 2.2 });
   const piso = EscenaMJ.losas(34, 14, OSCURO ? 0x3b4170 : 0x5b68d6, OSCURO ? 0x343a66 : 0x4a55b8); piso.position.z = -1.5; scene.add(piso);
   const fx = crearEfectos(escena), actores = [];
@@ -111,8 +111,9 @@ function montar() {
 
   let corriendo = false;
   async function elenco(d) {
-    if (corriendo || typeof d.fuente !== "string") return;
+    if (corriendo) return;
     corriendo = true;
+    if (typeof d.fuente !== "string") { avisar("listo"); medirRitmo(); return; }
     try {
       catalogo = await FigurasMJ.indice(new URL(d.fuente, location.href).href.replace(/\/?$/, "/"));
       const parada = innerWidth < innerHeight, e = elegirElenco(id => catalogo.has(id), typeof d.mio === "string" ? d.mio : null, parada);
@@ -124,13 +125,13 @@ function montar() {
       for (const a of e.actores) { if (entra >= 0) return; try { await PAPEL[a.papel](a.ids, ...lugar[a.papel]); } catch (err) { console.warn("portada", a.ids, err); } }
     } catch (err) { console.warn("portada", err); avisar("fallo"); }
   }
-  /** Equipo lento: si el cuadro típico (la mediana, un tropiezo no cuenta) baja de 18 por segundo, la app regresa a la foto. */
+  /** Equipo lento: si el cuadro típico (la mediana, un tropiezo no cuenta) baja de 18 por segundo, la app la pide más sencilla. */
   function medirRitmo() {
     const cuadros = []; let antes = performance.now(), espera = 1.5, suma = 0;
     const ver = ahora => {
       const dt = (ahora - antes) / 1000; antes = ahora;
       if (dt < 0.5 && !document.hidden) { if (espera > 0) espera -= dt; else { cuadros.push(dt); suma += dt; } }
-      if (suma < 3) requestAnimationFrame(ver); else if (cuadros.sort((x, y) => x - y)[cuadros.length >> 1] > 1 / 18) avisar("lento");
+      if (suma < 3) requestAnimationFrame(ver); else if (cuadros.sort((x, y) => x - y)[cuadros.length >> 1] > 1 / (BAJA ? 10 : 18)) avisar("lento");
     };
     requestAnimationFrame(ver);
   }

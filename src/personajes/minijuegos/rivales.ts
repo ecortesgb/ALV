@@ -101,17 +101,27 @@ export function pensarVacio(r: Rival, id: string, e: EstadoCuarto, vivos: Readon
   if (!yo || yo.cayendo) return { mando: { x: 0, z: 0 }, esperaMs };
   const R = e.cfg.radio, otros = [...e.cuerpos.values()].filter(c => c.id !== id && vivos.has(c.id) && !c.cayendo && !amigo(c.id));
   const lejos = (c: Cuerpo) => Math.hypot(c.x - yo.x, c.z - yo.z);
-  const mio = Math.hypot(yo.x, yo.z), libre = R - mio;
+  const mio = Math.hypot(yo.x, yo.z), hay = e.cfg.hayPiso;
+  // En los escenarios de losas la orilla no es un círculo: se tantea alrededor.
+  const firme = (x: number, z: number, margen: number) => (hay ? hay(x, z) && [0, 1, 2, 3].every(i => hay(x + Math.cos(i * 1.5708) * margen, z + Math.sin(i * 1.5708) * margen)) : Math.hypot(x, z) < R - margen);
+  const libre = hay ? (firme(yo.x, yo.z, m.orilla) ? m.orilla + 1 : 0) : R - mio;
   // Que no lo agarre el cambio de decisión camino a la orilla: revisa dónde quedaría.
   const seguro = (x: number, z: number, golpe = false): Mando => {
     const l = Math.hypot(x, z);
     if (l < 1e-3) return { x: 0, z: 0, golpe };
     const s = (esperaMs + 90) / 1000;
     for (const [fuerza, v] of [[1, e.cfg.correr], [0.55, e.cfg.caminar]] as const) {
-      if (Math.hypot(yo.x + (x / l) * v * s, yo.z + (z / l) * v * s) < R - m.orilla * 0.6) return { ...hacia(x, z, fuerza), golpe };
+      if (firme(yo.x + (x / l) * v * s, yo.z + (z / l) * v * s, m.orilla * 0.6)) return { ...hacia(x, z, fuerza), golpe };
     }
     return { ...(libre < m.orilla ? hacia(-yo.x, -yo.z, 1) : { x: 0, z: 0 }), golpe };
   };
+  // Lo traen agarrado: aprieta para zafarse, más rápido entre mejor es.
+  if (yo.de) return { mando: { x: 0, z: 0, golpe: azar() < 0.45 + m.pega * 0.55 }, esperaMs: 170 };
+  // Trae a alguien: lo arrastra hacia afuera y lo lanza cuando ya no hay más piso.
+  if (yo.agarra) {
+    const l = mio || 1, ox = mio < 0.4 ? Math.sin(yo.rot) : yo.x / l, oz = mio < 0.4 ? Math.cos(yo.rot) : yo.z / l;
+    return firme(yo.x + ox * 0.9, yo.z + oz * 0.9, 0.3) ? { mando: hacia(ox, oz, 1), esperaMs: 100 } : { mando: { x: ox, z: oz, golpe: true }, esperaMs };
+  }
   // 1) Le van a pegar: se quita hacia adentro (el fácil casi nunca lo ve venir).
   const agresor = otros.find(o => o.anim === "golpe" && !o.golpeo && lejos(o) < 2.6 && Math.abs(angulo(Math.atan2(yo.x - o.x, yo.z - o.z) - o.rot)) < e.cfg.cono);
   if (agresor && azar() < m.pega * 0.6) return { mando: seguro(yo.x - agresor.x - yo.x * 0.5, yo.z - agresor.z - yo.z * 0.5), esperaMs };
@@ -125,6 +135,12 @@ export function pensarVacio(r: Rival, id: string, e: EstadoCuarto, vivos: Readon
   if (!meta) return { mando: seguro(-yo.x, -yo.z), esperaMs };
   const dx = meta.x - yo.x, dz = meta.z - yo.z, d = Math.hypot(dx, dz);
   const alcanza = d < (e.cfg.alcance + meta.radio) * 0.92 && Math.abs(angulo(Math.atan2(dx, dz) - yo.rot)) < e.cfg.cono * 0.85;
+  // Un amigo en apuros o un poder listo: también los usa, pero no a cada rato.
+  if (alcanza && e.cfg.agarre && !meta.de && e.t >= yo.agarraDesde && e.t >= meta.libreDesde && azar() < m.pega * (0.03 + 0.08 * r.arrojo)) return { mando: { x: 0, z: 0, agarrar: true }, esperaMs: 90 };
+  if (e.cfg.combate && e.t >= yo.poderListo && azar() < m.pega * 0.22) {
+    const de = yo.rasgos[0], mira = Math.abs(angulo(Math.atan2(dx, dz) - yo.rot));
+    if (de === "rayo" ? d < 7 && d > 1.8 && mira < 0.18 : de === "onda" ? d < 2.8 : de === "salto" ? d < 2.4 && firme(yo.x, yo.z, 1.6) : d < 4 && firme(meta.x, meta.z, 0.8)) return { mando: { x: 0, z: 0, poder: true }, esperaMs };
+  }
   if (alcanza && azar() < m.pega) return { mando: { x: 0, z: 0, golpe: true }, esperaMs };
   // 3) Demasiado cerca de la orilla: primero se mete.
   if (libre < m.orilla) return { mando: hacia(-yo.x, -yo.z, 1), esperaMs };

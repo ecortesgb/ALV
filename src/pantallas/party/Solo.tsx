@@ -29,7 +29,7 @@ export function PaginaSolo() {
   return (
     <Marco clase="az cfg-pagina" fondo={<FondoPartida escena="accion" />}>
       <ConfigurarParty solo={{ nivel, alNivel: cambiar }} alCancelar={atras} aviso="Los rivales los pone el juego."
-        alComenzar={c => { sonar("exito"); setListo({ juego: c.juego, ambiente: c.ambiente, nivel, ...(c.copa ? { copa: c.copa } : {}) }); }} />
+        alComenzar={c => { sonar("exito"); setListo({ juego: c.juego, ambiente: c.ambiente, nivel, ...(c.modalidad ? { modalidad: c.modalidad } : {}), ...(c.lugar ? { lugar: c.lugar } : {}), ...(c.copa ? { copa: c.copa } : {}) }); }} />
       {m && listo && (
         <div className="D pt-carga">
           <PantallaCarga nombre={listo.copa ? "Copa ALV" : m.nombre} color={m.color} tarjetas={tarjetasParty(listo)} arte={m.portada} modo="celular" alCerrar={abrir}

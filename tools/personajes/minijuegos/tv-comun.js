@@ -77,7 +77,7 @@ export const libreAbajo = () => (document.body.classList.contains("con-cruz") &&
 
 /** Franjas de Física (O4): texto arriba, cabezas + 62 px de etiqueta abajo; pies a 24 px del borde. */
 export function crearEncuadreFranjas(escena, enPartida = () => false) {
-  const ETIQUETA = 62, v3 = new THREE.Vector3();
+  const ETIQUETA = 30, v3 = new THREE.Vector3();
   // Jugando solo con el celular acostado los avisos caben en menos: la fila se ve más grande.
   // En la partida ya no hay código ni QR que respetar: la franja se angosta y los personajes crecen.
   function franja() {
@@ -336,6 +336,24 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     qr.innerHTML = codigo.createSvgTag({ cellSize: 3, margin: 2 }); // SVG generado aquí, sin texto de jugadores
   }
 
+  // ---------- Fichas de arriba: aro del color de cada quien con su cara, su nombre y lo que ponga cada juego ----------
+  const gente = document.createElement("div");
+  gente.className = "gente"; document.body.appendChild(gente);
+  const COPIAR = ["fuera", "ko", "foco"];
+  function ponerFicha(j) {
+    j.ficha = document.createElement("div"); j.ficha.className = "ficha" + (SOLO && j.bot ? " rival" : "");
+    j.ficha.innerHTML = `<span class="cara"><i></i></span><b></b>`;
+    gente.appendChild(j.ficha);
+    // Lo que el juego marca en la etiqueta (fuera, KO) también se ve en la ficha.
+    new MutationObserver(() => COPIAR.forEach(c => j.ficha.classList.toggle(c, j.etiqueta.classList.contains(c)))).observe(j.etiqueta, { attributes: true, attributeFilter: ["class"] });
+  }
+  function cara(j, personaje) {
+    const aro = j.ficha.querySelector(".cara"), i = aro.querySelector("i"); i.textContent = j.nombre.slice(0, 1).toUpperCase();
+    if (j.conCara === personaje) return; j.conCara = personaje;
+    aro.querySelector("img")?.remove();
+    const img = new Image(); img.alt = ""; img.onerror = () => img.remove(); img.src = `${catalogo.get(personaje).base}${personaje}-busto.webp`; aro.appendChild(img);
+  }
+
   /** Todos los del catálogo que traen su GLB «juego» (desde 2026-11-26 son los 120), por nombre. */
   function disponibles() { return [...catalogo.keys()]; }
 
@@ -360,13 +378,14 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       j.etiqueta.innerHTML = `<div class="placa"></div>`;
       if (SOLO && bot) j.etiqueta.classList.add("rival");
       capa.appendChild(j.etiqueta);
+      ponerFicha(j);
     }
     j.nombre = nombre;
     j.cuenta = typeof d.cuenta === "string" ? d.cuenta : null;
-    const placa = j.etiqueta.querySelector(".placa");
-    placa.textContent = SOLO ? nombre : `${j.color.etiqueta} ${nombre}`;
-    placa.classList.toggle("yo", !!SOLO && id === YO);
-    placa.style.background = j.color.base; placa.style.color = j.color.texto;
+    // Sobre la figura solo va una punta de su color; el nombre está arriba, en su ficha (Elías, 24 dic: tapaban a los personajes).
+    for (const x of [j.etiqueta, j.ficha]) { x.classList.toggle("yo", !!SOLO && id === YO); x.style.setProperty("--c", j.color.base); x.style.setProperty("--ct", j.color.texto); }
+    j.ficha.style.order = j.n; j.ficha.querySelector("b").textContent = nombre;
+    cara(j, personaje);
     if (j.personaje !== personaje || j.estado === "error") { // el mismo después de un error = reintento
       j.personaje = personaje; j.estado = "cargando"; difundir();
       const ficha = catalogo.get(personaje).ficha;
@@ -427,7 +446,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function borrar(j) {
     if (j.figura) j.figura.quitar();
     if (j.aro) escena.scene.remove(j.aro);
-    j.etiqueta.remove();
+    j.etiqueta.remove(); j.ficha.remove();
     jugadores.delete(j.id);
     seq.olvidar(j.id);
     if (alSalir) alSalir(j);
@@ -559,7 +578,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     jugadores.forEach(j => {
       if (!j.figura) { j.etiqueta.style.display = "none"; return; }
       const o = j.figura.obj;
-      v.set(o.position.x, o.position.y + (j.alto || (j.alto = j.figura.alto())) + 0.35, o.position.z).project(escena.camera);
+      v.set(o.position.x, o.position.y + (j.alto || (j.alto = j.figura.alto())) + 0.22, o.position.z).project(escena.camera);
       j.etiqueta.style.display = v.z < 1 ? "" : "none";
       if (medir || !j.caja) j.caja = { w: j.etiqueta.offsetWidth, h: j.etiqueta.offsetHeight };
       // Nunca se sale de lado: si la figura está en la orilla, la placa se queda completa a la vista.

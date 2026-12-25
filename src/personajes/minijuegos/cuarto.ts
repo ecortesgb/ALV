@@ -2,7 +2,9 @@
 // Lógica pura que corre en la TV; los celulares mandan el mando (palanca y botones). La escena 3D solo lee `anim`.
 // Unidades de la escena de ALV (una minifigura mide ~2.7). Sin DOM ni 3D: lo prueba minijuegos.test.ts.
 
-export type Anim = "reposo" | "caminar" | "correr" | "saltar" | "caer" | "aterrizar" | "golpe" | "herido" | "ko" | "festejo" | "poder" | "poder2" | "saludo" | "derrota" | "especial" | "volar" | "mov";
+export type Anim = "reposo" | "caminar" | "correr" | "saltar" | "caer" | "aterrizar" | "golpe" | "herido" | "ko" | "festejo" | "poder" | "poder2" | "saludo" | "derrota" | "especial" | "volar" | "mov" | "agarrar" | "agarrado";
+/** Qué hace el poder de cada quien cuando se pelea (Elías, 24 dic): rayo a distancia, supersalto, onda alrededor o supervelocidad. */
+export type Rasgo = "rayo" | "salto" | "onda" | "velocidad";
 /** Gestos de la rueda del mando (Elías, 27 nov): Saludar, Ganar (festejo), Especial y Perder. */
 export type GestoCuarto = "saludo" | "festejo" | "derrota" | "especial";
 const GESTO_MS: Record<GestoCuarto, number> = { saludo: 2000, festejo: 2300, derrota: 2300, especial: 2000 };
@@ -11,7 +13,14 @@ export type Forma = "caja" | "plataforma";
 export interface ConfigCuarto {
   forma: Forma; ancho: number; fondo: number; radio: number;
   caminar: number; correr: number; umbralCorrer: number; giro: number;
-  salto: number; gravedad: number; radioCuerpo: number;
+  salto: number; gravedad: number;
+  /** Arriba y al bajar pesa menos (fracción de la gravedad) y no pasa de cierta velocidad: cae suave (Elías, 24 dic). */
+  flota: number; caidaMax: number;
+  /** Cuántos saltos seguidos sin tocar piso. */
+  saltos: number;
+  /** Un botón apretado un poco antes de poder se guarda y sale en cuanto se puede; y se puede saltar justo después de la orilla. */
+  guardaMs: number; orillaMs: number;
+  radioCuerpo: number;
   golpeMs: number; impactoMs: number; alcance: number; cono: number;
   heridoMs: number; empuje: number; golpesKo: number; ventanaKoMs: number; koMs: number;
   aterrizarMs: number; reaparecerMs: number;
@@ -21,6 +30,18 @@ export interface ConfigCuarto {
   reaparecer: boolean; sinVuelo: boolean;
   /** Piso falso: dónde hay piso ahora mismo (en lugar del círculo de `radio`; solo en «plataforma»). */
   hayPiso?: (x: number, z: number) => boolean;
+  /** Los gestos se cortan al moverse o al hacer otra cosa. */
+  agil: boolean;
+  /** Agarrar y arrastrar: cuánto dura, cuántos toques se necesitan para zafarse y qué tan rápido camina quien carga. */
+  agarre: boolean; agarreMs: number; tironesZafa: number; cargaVel: number;
+  /** Los poderes empujan (si no, son solo la animación). Con tiempo de recarga. */
+  combate: boolean; recargaMs: number;
+  /** Viento de este momento (rascacielos, avión): mueve a todos, en unidades por segundo. */
+  viento: { x: number; z: number };
+  /** Ring: media cancha de cuerdas (rebotan a quien llega caminando; un golpe fuerte o un salto las pasa). null: no hay. */
+  cuerdas: number | null;
+  /** ¿Son del mismo equipo? No se pegan ni se agarran. */
+  amigos?: (a: string, b: string) => boolean;
   /** Sin mando nuevo en este tiempo, la palanca vuelve al centro (celular suspendido o sin red; Codex O5). */
   caducaMandoMs: number;
 }
@@ -28,15 +49,17 @@ export interface ConfigCuarto {
 export const CONFIG_CUARTO: ConfigCuarto = {
   forma: "caja", ancho: 18, fondo: 11, radio: 7.5,
   caminar: 2.6, correr: 6.2, umbralCorrer: 0.8, giro: 12,
-  salto: 7.5, gravedad: 22, radioCuerpo: 0.55,
-  golpeMs: 600, impactoMs: 220, alcance: 1.5, cono: Math.PI / 3,
-  heridoMs: 900, empuje: 3.2, golpesKo: 3, ventanaKoMs: 6000, koMs: 4300,
-  aterrizarMs: 260, reaparecerMs: 1400, caducaMandoMs: 500,
+  salto: 8.4, gravedad: 23, flota: 0.6, caidaMax: 9.5, saltos: 1, guardaMs: 170, orillaMs: 110, radioCuerpo: 0.55,
+  golpeMs: 430, impactoMs: 110, alcance: 1.55, cono: Math.PI / 3,
+  heridoMs: 620, empuje: 3.2, golpesKo: 3, ventanaKoMs: 6000, koMs: 4300,
+  aterrizarMs: 220, reaparecerMs: 1400, caducaMandoMs: 500,
   vueloAlto: 3, vueloPaso: 1.6, vueloTecho: 7, vueloVel: 7.5,
   reaparecer: true, sinVuelo: false,
+  agil: false, agarre: false, agarreMs: 2600, tironesZafa: 5, cargaVel: 0.5, combate: false, recargaMs: 5000,
+  viento: { x: 0, z: 0 }, cuerdas: null,
 };
 
-export interface Mando { x: number; z: number; saltar?: boolean; golpe?: boolean; festejo?: boolean; poder?: boolean; poder2?: boolean; gesto?: GestoCuarto;
+export interface Mando { x: number; z: number; saltar?: boolean; golpe?: boolean; festejo?: boolean; agarrar?: boolean; poder?: boolean; poder2?: boolean; gesto?: GestoCuarto;
   /** Despega o aterriza (lo manda la TV cuando el botón es el poder de volar del personaje). En el aire A sube y B baja. */
   volar?: boolean;
   /** Un movimiento de sus sets (baile, burla, combo...): la TV sabe cuál y alarga al largo del clip. */
@@ -49,7 +72,21 @@ export interface Cuerpo {
   mando: Mando; animDesde: number; mandoT: number;
   /** En vuelo: sin gravedad, va hacia la altura metaY. */
   vuela: boolean; metaY: number;
+  /** Saltos que lleva sin tocar piso, última vez que lo tocó y botones guardados (hasta cuándo valen). */
+  saltosHechos: number; pisoT: number; saltaHasta: number; golpeHasta: number;
+  /** A quién trae agarrado y quién lo trae; hasta cuándo; tirones para zafarse; desde cuándo puede agarrar o ser agarrado otra vez. */
+  agarra: string | null; de: string | null; agarreHasta: number; tirones: number; agarraDesde: number; libreDesde: number;
+  /** Rasgo de su primer y segundo poder, cuándo recarga, poder que está por pegar, supervelocidad y supersalto en curso. */
+  rasgos: Rasgo[]; poderListo: number; pega: { rasgo: Rasgo; t: number } | null; velozHasta: number; cae: boolean; topado: Record<string, number>;
 }
+/** Segundos que dura un salto en el aire (para el largo de la animación). */
+export function duraSalto(c: Pick<ConfigCuarto, "salto" | "gravedad" | "flota" | "caidaMax">): number {
+  let y = 0, vy = c.salto, t = 0; const s = 1 / 120;
+  do { vy = caer(c, vy, s); y += vy * s; t += s; } while (y > 0 && t < 5);
+  return t;
+}
+const caer = (c: Pick<ConfigCuarto, "gravedad" | "flota" | "caidaMax">, vy: number, s: number) =>
+  Math.max(-c.caidaMax, vy - c.gravedad * (vy < 2.4 ? c.flota : 1) * s);
 
 export interface EstadoCuarto { cfg: ConfigCuarto; cuerpos: Map<string, Cuerpo>; t: number }
 
@@ -57,8 +94,12 @@ export type EventoCuarto =
   | { tipo: "golpe"; de: string; a: string }
   | { tipo: "ko"; id: string }
   | { tipo: "cae"; id: string }
-  | { tipo: "salto"; id: string }
-  | { tipo: "poder"; id: string; n?: 2 }
+  | { tipo: "salto"; id: string; n?: number }
+  | { tipo: "agarra"; de: string; a: string }
+  | { tipo: "suelta"; de: string; a: string; modo: "lanza" | "zafa" | "tiempo" | "golpe" }
+  | { tipo: "cuerda"; id: string }
+  | { tipo: "poder"; id: string; n?: 2; rasgo?: Rasgo }
+  | { tipo: "onda"; id: string; r: number }
   | { tipo: "despega"; id: string }
   | { tipo: "aterriza"; id: string };
 
@@ -74,12 +115,24 @@ export function entrar(e: EstadoCuarto, id: string, escala = 1): Cuerpo {
     id, x: Math.cos(ang) * r, z: Math.sin(ang) * r * 0.6, y: 0, vy: 0, rot: 0,
     anim: "reposo", hasta: 0, golpeo: false, recibidos: [], empujeX: 0, empujeZ: 0,
     radio: e.cfg.radioCuerpo * Math.max(1, escala * 0.8), enPiso: true, cayendo: false, mando: { x: 0, z: 0 }, animDesde: e.t, mandoT: e.t, vuela: false, metaY: 0,
+    saltosHechos: 0, pisoT: e.t, saltaHasta: 0, golpeHasta: 0, agarra: null, de: null, agarreHasta: 0, tirones: 0, agarraDesde: 0, libreDesde: 0,
+    rasgos: ["onda"], poderListo: 0, pega: null, velozHasta: 0, cae: false, topado: {},
   };
   e.cuerpos.set(id, c);
   return c;
 }
 
-export function salir(e: EstadoCuarto, id: string) { e.cuerpos.delete(id); }
+export function salir(e: EstadoCuarto, id: string) { const c = e.cuerpos.get(id); if (c) soltar(e, c); e.cuerpos.delete(id); }
+
+/** Se acaba el agarre en el que esté (cargando o cargado), sin empujar a nadie. */
+function soltar(e: EstadoCuarto, c: Cuerpo) {
+  const o = e.cuerpos.get(c.agarra ?? c.de ?? "");
+  for (const x of [c, o]) if (x) {
+    if (x.de) { x.libreDesde = e.t + 1300; if (x.anim === "agarrado") poner(e, x, "reposo"); }
+    if (x.agarra) x.agarraDesde = e.t + 900;
+    x.agarra = x.de = null; x.tirones = 0;
+  }
+}
 
 /** Pone a cada quien de pie en un círculo de radio r (inicio de ronda de ALVacío), mirando al centro. */
 export function colocar(e: EstadoCuarto, ids: readonly string[], r: number) {
@@ -88,7 +141,8 @@ export function colocar(e: EstadoCuarto, ids: readonly string[], r: number) {
     if (!c) return;
     const a = (i / ids.length) * Math.PI * 2;
     Object.assign(c, { x: Math.sin(a) * r, z: Math.cos(a) * r, y: 0, vy: 0, rot: a + Math.PI, enPiso: true, cayendo: false, vuela: false,
-      metaY: 0, empujeX: 0, empujeZ: 0, recibidos: [], golpeo: false, mando: { x: 0, z: 0 } });
+      metaY: 0, empujeX: 0, empujeZ: 0, recibidos: [], golpeo: false, mando: { x: 0, z: 0 },
+      saltosHechos: 0, saltaHasta: 0, golpeHasta: 0, agarra: null, de: null, tirones: 0, agarraDesde: 0, libreDesde: 0, pega: null, poderListo: e.t + 4000, velozHasta: 0, cae: false, topado: {} });
     poner(e, c, "reposo");
   });
 }
@@ -108,7 +162,7 @@ export function mandar(e: EstadoCuarto, id: string, m: Mando) {
   let x = Number.isFinite(m.x) ? m.x : 0, z = Number.isFinite(m.z) ? m.z : 0;
   const l = Math.hypot(x, z);
   if (l > 1) { x /= l; z /= l; }
-  c.mando = { x, z, saltar: c.mando.saltar || !!m.saltar, golpe: c.mando.golpe || !!m.golpe, festejo: c.mando.festejo || !!m.festejo, poder: c.mando.poder || !!m.poder, poder2: c.mando.poder2 || !!m.poder2, volar: c.mando.volar || !!m.volar, mov: c.mando.mov || !!m.mov,
+  c.mando = { x, z, saltar: c.mando.saltar || !!m.saltar, golpe: c.mando.golpe || !!m.golpe, festejo: c.mando.festejo || !!m.festejo, agarrar: c.mando.agarrar || !!m.agarrar, poder: c.mando.poder || !!m.poder, poder2: c.mando.poder2 || !!m.poder2, volar: c.mando.volar || !!m.volar, mov: c.mando.mov || !!m.mov,
     gesto: m.gesto && Object.hasOwn(GESTO_MS, m.gesto) ? m.gesto : c.mando.gesto };
   c.mandoT = e.t;
 }
@@ -118,8 +172,34 @@ function aterrizarVuelo(e: EstadoCuarto, c: Cuerpo, ev: EventoCuarto[]) {
   c.vuela = false; c.metaY = 0; c.vy = 0; poner(e, c, "caer"); ev.push({ tipo: "aterriza", id: c.id });
 }
 
-const ocupado = (c: Cuerpo) => c.anim === "golpe" || c.anim === "herido" || c.anim === "ko" || c.anim === "festejo" || c.anim === "poder" || c.anim === "poder2" || c.anim === "aterrizar"
+const ocupado = (c: Cuerpo) => c.anim === "golpe" || c.anim === "herido" || c.anim === "ko" || c.anim === "festejo" || c.anim === "poder" || c.anim === "poder2" || c.anim === "agarrar" || c.anim === "agarrado"
   || c.anim === "saludo" || c.anim === "derrota" || c.anim === "especial" || c.anim === "mov";
+/** Animaciones que se cortan solas si la persona hace otra cosa. */
+const gesto = (c: Cuerpo) => c.anim === "festejo" || c.anim === "saludo" || c.anim === "derrota" || c.anim === "especial" || c.anim === "mov";
+const amigos = (e: EstadoCuarto, a: Cuerpo, b: Cuerpo) => !!e.cfg.amigos?.(a.id, b.id);
+/** Un empujón: suelta agarres, lo baja del vuelo, lo deja herido y cuenta para el K.O. */
+function empujar(e: EstadoCuarto, de: Cuerpo, o: Cuerpo, ux: number, uz: number, fuerza: number, ev: EventoCuarto[]) {
+  const cfg = e.cfg;
+  if (o.agarra) { ev.push({ tipo: "suelta", de: o.id, a: o.agarra, modo: "golpe" }); soltar(e, o); }
+  if (o.de) { ev.push({ tipo: "suelta", de: o.de, a: o.id, modo: "golpe" }); soltar(e, o); }
+  o.recibidos = o.recibidos.filter(t => e.t - t < cfg.ventanaKoMs).concat(e.t);
+  o.empujeX = ux * cfg.empuje * fuerza; o.empujeZ = uz * cfg.empuje * fuerza;
+  o.rot = Math.atan2(-ux, -uz); // voltea hacia quien le pegó
+  o.pega = null; o.velozHasta = 0;
+  ev.push({ tipo: "golpe", de: de.id, a: o.id });
+  if (o.vuela) { o.vuela = false; o.metaY = 0; o.vy = 0; } // lo bajan de un golpe
+  if (o.recibidos.length >= cfg.golpesKo) { poner(e, o, "ko", cfg.koMs); ev.push({ tipo: "ko", id: o.id }); }
+  else poner(e, o, "herido", cfg.heridoMs);
+}
+/** El poder pega: rayo al primero que tenga enfrente; onda a todos los de alrededor. */
+function pegarPoder(e: EstadoCuarto, c: Cuerpo, rasgo: Rasgo, ev: EventoCuarto[], r = 3.6, fuerza = 1) {
+  const cerca = [...e.cuerpos.values()].filter(o => o !== c && !o.cayendo && o.anim !== "ko" && !amigos(e, c, o) && Math.abs(o.y - c.y) < 1.7)
+    .map(o => ({ o, dx: o.x - c.x, dz: o.z - c.z, d: Math.hypot(o.x - c.x, o.z - c.z) })).sort((a, b) => a.d - b.d);
+  if (rasgo === "onda") ev.push({ tipo: "onda", id: c.id, r });
+  const dan = rasgo === "onda" ? cerca.filter(k => k.d < r + k.o.radio)
+    : cerca.filter(k => k.d < 9 && Math.abs(angulo(Math.atan2(k.dx, k.dz) - c.rot)) < Math.max(0.2, Math.atan2(k.o.radio + 0.35, k.d))).slice(0, 1);
+  dan.forEach(({ o, dx, dz, d }) => empujar(e, c, o, d > 1e-3 ? dx / d : Math.sin(c.rot), d > 1e-3 ? dz / d : Math.cos(c.rot), fuerza, ev));
+}
 const angulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function poner(e: EstadoCuarto, c: Cuerpo, a: Anim, ms = 0) {
   if (c.anim !== a) c.animDesde = e.t;
@@ -143,7 +223,7 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     if (c.hasta && e.t >= c.hasta) {
       if (c.anim === "ko" || c.anim === "herido") c.recibidos = c.anim === "ko" ? [] : c.recibidos;
       c.golpeo = false;
-      poner(e, c, "reposo");
+      if (c.anim !== "agarrado") poner(e, c, "reposo");
     }
     // Caída por la orilla de la plataforma: cae, y reaparece en el centro.
     if (c.cayendo) {
@@ -152,6 +232,16 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
       if (c.y < -14) { c.cayendo = false; c.x = 0; c.z = 0; c.y = 6; c.vy = 0; c.enPiso = false; poner(e, c, "caer"); }
       continue;
     }
+    if (c.enPiso) { c.pisoT = e.t; c.saltosHechos = 0; }
+    if (m.saltar) c.saltaHasta = e.t + cfg.guardaMs;
+    if (m.golpe) c.golpeHasta = e.t + cfg.guardaMs;
+    // Lo traen agarrado: no se mueve solo; cada botón es un tirón para zafarse. Su lugar lo pone quien lo carga (abajo).
+    if (c.de) {
+      if (m.saltar || m.golpe || m.agarrar || m.poder || m.poder2) c.tirones++;
+      c.saltaHasta = c.golpeHasta = 0; c.empujeX = c.empujeZ = 0;
+      continue;
+    }
+    if (cfg.agil && gesto(c) && (Math.hypot(m.x, m.z) > 0.25 || m.saltar || m.golpe || m.agarrar || m.poder || m.poder2)) poner(e, c, "reposo");
     const libre = !ocupado(c);
     const fuerza = Math.hypot(m.x, m.z);
     // Vuelo: el botón de su poder de volar despega (desde el piso) o aterriza. En el aire: palanca a cualquier lado,
@@ -162,6 +252,7 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     }
     if (c.vuela) {
       if (m.saltar) c.metaY = Math.min(cfg.vueloTecho, c.metaY + cfg.vueloPaso);
+      c.saltaHasta = c.golpeHasta = 0;
       if (m.golpe) { c.metaY -= cfg.vueloPaso; if (c.metaY < 0.5) aterrizarVuelo(e, c, ev); }
     }
     if (c.vuela) {
@@ -177,43 +268,112 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
       continue;
     }
     // Golpe: arranca el ataque; el impacto se revisa a mitad del clip.
-    if (m.golpe && libre && c.enPiso) { poner(e, c, "golpe", cfg.golpeMs); c.golpeo = false; }
+    // También en el aire; con alguien agarrado, lo lanza.
+    const carga = c.agarra ? e.cuerpos.get(c.agarra) : undefined;
+    if (carga) {
+      if (m.golpe || m.agarrar) {
+        c.golpeHasta = 0; soltar(e, c); ev.push({ tipo: "suelta", de: c.id, a: carga.id, modo: "lanza" });
+        poner(e, c, "golpe", cfg.golpeMs); c.golpeo = true;
+        empujar(e, c, carga, Math.sin(c.rot), Math.cos(c.rot), 1.3, ev);
+      } else if (e.t >= c.agarreHasta) { soltar(e, c); ev.push({ tipo: "suelta", de: c.id, a: carga.id, modo: "tiempo" }); }
+      else if (carga.tirones >= cfg.tironesZafa) {
+        soltar(e, c); ev.push({ tipo: "suelta", de: c.id, a: carga.id, modo: "zafa" });
+        c.empujeX = -Math.sin(c.rot) * cfg.empuje * 0.45; c.empujeZ = -Math.cos(c.rot) * cfg.empuje * 0.45; poner(e, c, "herido", 420);
+      }
+    } else if (c.golpeHasta > e.t && !ocupado(c)) {
+      c.golpeHasta = 0; poner(e, c, "golpe", cfg.golpeMs); c.golpeo = false;
+      if (cfg.agil && fuerza > 0.08) { const mira = Math.atan2(m.x, m.z); c.rot = mira; c.empujeX += Math.sin(mira) * 1.6; c.empujeZ += Math.cos(mira) * 1.6; } // un pasito hacia el golpe
+    } else if (m.agarrar && cfg.agarre && libre && e.t >= c.agarraDesde) {
+      const o = [...e.cuerpos.values()].filter(k => k !== c && !k.cayendo && k.anim !== "ko" && !k.de && !k.agarra && !k.vuela && e.t >= k.libreDesde && !amigos(e, c, k) && Math.abs(k.y - c.y) < 1.2)
+        .map(k => ({ k, d: Math.hypot(k.x - c.x, k.z - c.z) - k.radio, g: Math.abs(angulo(Math.atan2(k.x - c.x, k.z - c.z) - c.rot)) }))
+        .filter(k => k.d < cfg.alcance && k.g < 1.25).sort((a, b) => a.d - b.d)[0]?.k;
+      if (o) {
+        c.rot = Math.atan2(o.x - c.x, o.z - c.z); c.agarra = o.id; c.agarreHasta = e.t + cfg.agarreMs; o.de = c.id; o.tirones = 0; o.pega = null; o.velozHasta = 0;
+        poner(e, o, "agarrado"); ev.push({ tipo: "agarra", de: c.id, a: o.id });
+      } else { poner(e, c, "agarrar", 260); c.agarraDesde = e.t + 520; }
+    }
     // Gesto de la rueda (o el festejo de antes): se queda quieto mientras lo hace.
-    const gesto = m.gesto ?? (m.festejo ? "festejo" : undefined);
-    if (gesto && libre && c.enPiso) poner(e, c, gesto, GESTO_MS[gesto]);
-    else if (m.mov && libre && c.enPiso) poner(e, c, "mov", 2000);
+    const quiere = m.gesto ?? (m.festejo ? "festejo" : undefined);
+    if (quiere && libre && c.enPiso && !c.agarra) poner(e, c, quiere, GESTO_MS[quiere]);
+    else if (m.mov && libre && !c.agarra && c.enPiso) poner(e, c, "mov", 2000);
     // Poder (gatillo RT): el movimiento especial del personaje (rayos de Cíclope, pecho de Iron Man...). Solo animación.
-    if (m.poder && libre && c.enPiso) { poner(e, c, "poder", 2000); ev.push({ tipo: "poder", id: c.id }); }
+    if (cfg.combate) {
+      if ((m.poder || m.poder2) && !c.agarra && !ocupado(c) && e.t >= c.poderListo) {
+        const n = m.poder ? 0 : 1, rasgo = c.rasgos[n] ?? c.rasgos[0] ?? "onda"; c.poderListo = e.t + cfg.recargaMs;
+        ev.push({ tipo: "poder", id: c.id, rasgo, ...(n ? { n: 2 as const } : {}) });
+        if (rasgo === "salto") { c.vy = cfg.salto * 1.75; c.enPiso = false; c.cae = true; c.saltosHechos = cfg.saltos; poner(e, c, "saltar"); }
+        else if (rasgo === "velocidad") { c.velozHasta = e.t + 2400; c.topado = {}; }
+        else { poner(e, c, n ? "poder2" : "poder", 760); c.pega = { rasgo, t: e.t + 300 }; }
+      }
+    } else if (m.poder && libre && c.enPiso) { poner(e, c, "poder", 2000); ev.push({ tipo: "poder", id: c.id }); }
     // Segundo poder (botón X), si el personaje lo trae. La TV alarga los dos al largo real del clip (alargar).
     else if (m.poder2 && libre && c.enPiso) { poner(e, c, "poder2", 2000); ev.push({ tipo: "poder", id: c.id, n: 2 }); }
-    if (m.saltar && libre && c.enPiso) { c.vy = cfg.salto; c.enPiso = false; poner(e, c, "saltar"); ev.push({ tipo: "salto", id: c.id }); }
-    // Moverse (también en el aire; no mientras golpea, está herido o tirado).
+    if (c.pega && e.t >= c.pega.t) { const { rasgo } = c.pega; c.pega = null; if (c.anim === "poder" || c.anim === "poder2") pegarPoder(e, c, rasgo, ev); }
+    if (c.saltaHasta > e.t && !ocupado(c) && !c.agarra) {
+      const primero = c.enPiso || (c.saltosHechos === 0 && c.vy <= 0 && e.t - c.pisoT <= cfg.orillaMs);
+      if (primero || c.saltosHechos < cfg.saltos) {
+        if (!primero && !c.saltosHechos) c.saltosHechos = 1; // ya venía cayendo: solo le queda el del aire
+        if (primero || c.saltosHechos < cfg.saltos) {
+          c.saltaHasta = 0; c.saltosHechos++; c.vy = cfg.salto * (primero ? 1 : 0.88); c.enPiso = false;
+          c.animDesde = e.t; poner(e, c, "saltar"); ev.push({ tipo: "salto", id: c.id, ...(primero ? {} : { n: c.saltosHechos }) });
+        }
+      }
+    }
+    // Moverse (también en el aire; no mientras está herido o tirado; al golpear, a medias).
     let vx = 0, vz = 0;
-    if (!ocupado(c) && fuerza > 0.08) {
-      const v = fuerza >= cfg.umbralCorrer ? cfg.correr : cfg.caminar * Math.min(1, fuerza / cfg.umbralCorrer + 0.35);
+    const pegando = cfg.agil && c.anim === "golpe", veloz = c.velozHasta > e.t;
+    if ((!ocupado(c) || pegando) && fuerza > 0.08) {
+      const v = (pegando ? 0.45 : c.agarra ? cfg.cargaVel : veloz ? 1.7 : 1) * (fuerza >= cfg.umbralCorrer ? cfg.correr : cfg.caminar * Math.min(1, fuerza / cfg.umbralCorrer + 0.35));
       vx = (m.x / fuerza) * v; vz = (m.z / fuerza) * v;
       const meta = Math.atan2(vx, vz), d = angulo(meta - c.rot);
-      c.rot = angulo(c.rot + d * Math.min(1, cfg.giro * s));
-      if (c.enPiso) poner(e, c, v >= cfg.correr ? "correr" : "caminar");
+      c.rot = angulo(c.rot + d * Math.min(1, (c.agarra ? cfg.giro * 0.4 : cfg.giro) * s));
+      if (c.enPiso && !pegando) poner(e, c, fuerza >= cfg.umbralCorrer && !c.agarra ? "correr" : "caminar");
     } else if (c.enPiso && (c.anim === "caminar" || c.anim === "correr")) poner(e, c, "reposo");
     // Empuje de un golpe recibido (se apaga solo).
     vx += c.empujeX; vz += c.empujeZ;
     const freno = Math.exp(-6 * s); c.empujeX *= freno; c.empujeZ *= freno;
+    vx += cfg.viento.x; vz += cfg.viento.z;
     c.x += vx * s; c.z += vz * s;
+    // Supervelocidad: a quien topa, lo empuja (una vez cada medio segundo).
+    if (veloz) for (const o of e.cuerpos.values()) {
+      if (o === c || o.cayendo || o.anim === "ko" || amigos(e, c, o) || Math.abs(o.y - c.y) > 1.4 || e.t < (c.topado[o.id] ?? 0)) continue;
+      const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
+      if (d < c.radio + o.radio + 0.25 && fuerza > 0.3) { c.topado[o.id] = e.t + 600; empujar(e, c, o, d > 1e-3 ? dx / d : 1, d > 1e-3 ? dz / d : 0, 0.8, ev); }
+    }
+    // Cuerdas del ring: rebota quien llega caminando. Un golpe fuerte o un salto las pasa.
+    if (cfg.cuerdas !== null && c.y < 0.9) {
+      const L = cfg.cuerdas - c.radio * 0.5, golpe = Math.hypot(c.empujeX, c.empujeZ);
+      for (const eje of ["x", "z"] as const) if (Math.abs(c[eje]) > L && Math.abs(c[eje]) < L + 0.7 && golpe < cfg.empuje * 0.55) {
+        const lado = Math.sign(c[eje]), va = eje === "x" ? vx : vz; c[eje] = lado * L;
+        if (va * lado > cfg.caminar * 1.2) { if (eje === "x") c.empujeX = -lado * 5; else c.empujeZ = -lado * 5; ev.push({ tipo: "cuerda", id: c.id }); }
+      }
+    }
     // Vertical.
     if (!c.enPiso) {
-      c.vy -= cfg.gravedad * s; c.y += c.vy * s;
+      c.vy = caer(cfg, c.vy, s); c.y += c.vy * s;
       if (c.vy < 0 && c.anim === "saltar" && c.y < 1.2) poner(e, c, "caer");
       if (c.y <= 0) {
         if (dentroDelPiso(cfg, c.x, c.z)) {
           c.y = 0; c.vy = 0; c.enPiso = true;
           if (!ocupado(c)) poner(e, c, "aterrizar", cfg.aterrizarMs);
+          if (c.cae) { c.cae = false; pegarPoder(e, c, "onda", ev, 2.6, 0.8); } // el supersalto cae con fuerza
         } else { c.cayendo = true; poner(e, c, "caer"); ev.push({ tipo: "cae", id: c.id }); } // saltó hacia fuera (Codex O6)
       }
     }
     // Orilla de la plataforma (las paredes de la caja se resuelven al final, después de separar cuerpos).
     if (cfg.forma === "plataforma" && c.enPiso && !dentroDelPiso(cfg, c.x, c.z)) {
       c.enPiso = false; c.cayendo = true; c.vy = 0; poner(e, c, "caer"); ev.push({ tipo: "cae", id: c.id });
+    }
+  }
+  // Agarrados: van enfrente de quien los carga. Si ahí ya no hay piso, se caen.
+  for (const c of e.cuerpos.values()) {
+    const o = c.agarra ? e.cuerpos.get(c.agarra) : undefined;
+    if (!o) continue;
+    if (c.cayendo) { soltar(e, c); continue; }
+    const d = c.radio + o.radio + 0.12;
+    o.x = c.x + Math.sin(c.rot) * d; o.z = c.z + Math.cos(c.rot) * d; o.y = c.y; o.vy = 0; o.rot = angulo(c.rot + Math.PI); o.enPiso = c.enPiso;
+    if (cfg.forma === "plataforma" && !dentroDelPiso(cfg, o.x, o.z)) {
+      soltar(e, c); o.enPiso = false; o.cayendo = true; poner(e, o, "caer"); ev.push({ tipo: "cae", id: o.id });
     }
   }
   // Impactos de los golpes (Codex O8): primero se juntan todos desde la misma foto del cuarto y después se aplican
@@ -223,7 +383,7 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     if (c.anim !== "golpe" || c.golpeo || e.t - c.animDesde < cfg.impactoMs) continue;
     c.golpeo = true;
     for (const o of e.cuerpos.values()) {
-      if (o === c || o.anim === "ko" || o.cayendo) continue;
+      if (o === c || o.anim === "ko" || o.cayendo || amigos(e, c, o)) continue;
       const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
       if (d > cfg.alcance + o.radio || Math.abs(o.y - c.y) > 1.5) continue;
       if (Math.abs(angulo(Math.atan2(dx, dz) - c.rot)) > cfg.cono) continue;
@@ -232,20 +392,14 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
   }
   for (const { c, o, ux, uz } of impactos) {
     if (o.anim === "ko") continue; // ya lo tumbó otro golpe de esta misma foto
-    o.recibidos = o.recibidos.filter(t => e.t - t < cfg.ventanaKoMs).concat(e.t);
-    o.empujeX = ux * cfg.empuje; o.empujeZ = uz * cfg.empuje;
-    o.rot = Math.atan2(-ux, -uz); // voltea hacia quien le pegó
-    ev.push({ tipo: "golpe", de: c.id, a: o.id });
-    if (o.vuela) { o.vuela = false; o.metaY = 0; o.vy = 0; } // lo bajan de un golpe
-    if (o.recibidos.length >= cfg.golpesKo) { poner(e, o, "ko", cfg.koMs); ev.push({ tipo: "ko", id: o.id }); }
-    else poner(e, o, "herido", cfg.heridoMs);
+    empujar(e, c, o, ux, uz, 1, ev);
   }
   // Que no se encimen (se empujan por igual).
   const lista = [...e.cuerpos.values()].filter(c => !c.cayendo);
   for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
     const a = lista[i]!, b = lista[j]!;
     const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = a.radio + b.radio;
-    if (d >= min || Math.abs(a.y - b.y) > 1.5) continue;
+    if (d >= min || Math.abs(a.y - b.y) > 1.5 || a.agarra === b.id || b.agarra === a.id) continue;
     const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0, k = (min - d) / 2;
     a.x -= ux * k; a.z -= uz * k; b.x += ux * k; b.z += uz * k;
   }

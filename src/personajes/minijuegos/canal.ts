@@ -41,7 +41,7 @@ export function leer(crudo: unknown): Mensaje | null {
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const ent = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 1e9 ? v : null);
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
-const BOTONES = new Set(["saltar", "golpe", "festejo", "poder", "poder2"]);
+const BOTONES = new Set(["saltar", "golpe", "festejo", "agarrar", "poder", "poder2"]);
 const ACCIONES = new Set(["ronda", "revelar", "ocultar", "perdio", "puntos", "castigo", "reto", "escenario"]);
 const GESTOS = new Set(["saludo", "festejo", "derrota", "especial"]);
 const id40 = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : null);
@@ -70,7 +70,10 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
     case "ping": { const t0 = num(d.t0); return t0 !== null ? { n, t0 } : null; }
     case "adios": case "otra": return { n };
     // empezar: en ALVacío el anfitrión elige modalidad (solos o equipos).
-    case "empezar": return d.modalidad === "solos" || d.modalidad === "equipos" ? { n, modalidad: d.modalidad } : { n };
+    case "empezar": { const e = txt(d.escenario, 12);
+      return { n, ...(d.modalidad === "solos" || d.modalidad === "equipos" || d.modalidad === "parejas" ? { modalidad: d.modalidad } : {}), ...(e && /^[a-z]{3,12}$/.test(e) ? { escenario: e } : {}) }; }
+    // ALVacío por equipos: con quién quiere ir (0 a 3).
+    case "equipo": return Number.isInteger(d.e) && (d.e as number) >= 0 && (d.e as number) <= 3 ? { n, e: d.e } : null;
     case "salto": {
       const pid = txt(d.pid, 20), s = num(d.s), inc = num(d.inc);
       if (!pid || s === null || inc === null || inc < 0) return null;

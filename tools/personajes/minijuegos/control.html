@@ -70,7 +70,11 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 .botones .x-a{width:38%;height:38%;left:31%;bottom:0;background-image:url(../../../arte/ui/mando/x-a.webp)!important}
 .botones .x-b{width:38%;height:38%;right:0;top:31%;background-image:url(../../../arte/ui/mando/x-b.webp)!important}
 .botones .x-x{width:38%;height:38%;left:-8%;top:31%;background-image:url(../../../arte/ui/mando/x-x.webp)!important}
-.botones .x-rt{width:34%!important;height:38%!important;right:6%;top:-14%;border-radius:0!important;background-image:url(../../../arte/ui/mando/x-rt.webp)!important}
+.botones .x-y{width:38%;height:38%;left:31%;top:-2%;background-image:url(../../../arte/ui/mando/x-y.webp)!important}
+.botones .x-lt{width:30%!important;height:34%!important;left:-6%;top:-20%;border-radius:0!important;background-image:url(../../../arte/ui/mando/x-lt.webp)!important}
+.zafate{position:absolute;z-index:6;inset:0;border:0;background:rgba(232,36,47,.55);color:#fff;font:400 clamp(34px,9vw,64px)/1 "Lilita One",sans-serif;text-shadow:0 4px 0 var(--borde);touch-action:none}
+.zafate:active{background:rgba(232,36,47,.8)}
+.botones .x-rt{width:34%!important;height:38%!important;right:-2%;top:-20%;border-radius:0!important;background-image:url(../../../arte/ui/mando/x-rt.webp)!important}
 /* Rueda de animaciones (Elías, 27 nov: en lugar de ¡Eh!, «nuestro círculo de animaciones» al centro, siempre visible).
    Mismo vidrio, colores e íconos que la rueda del HUB (src/pantallas/gestos): Saludar, Ganar, Especial y Perder. */
 .rueda{position:absolute;z-index:3;left:50%;top:50%;width:min(44vh,36vw,190px);aspect-ratio:1;translate:-50% -50%;touch-action:none}
@@ -86,7 +90,7 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 .rueda .logo{pointer-events:none}
 .rueda .centro{cursor:pointer}
 /* ALVacío: barra de arriba (el anfitrión elige modalidad e inicia; durante la partida, ronda y si sigues en pie). */
-.pbar{position:absolute;z-index:4;top:-4px;left:50%;translate:-50% 0;display:flex;gap:6px;align-items:center;white-space:nowrap}
+.pbar{position:absolute;z-index:4;top:-4px;left:0;right:0;justify-content:center;flex-wrap:wrap;display:flex;gap:6px;align-items:center;white-space:nowrap}
 .pbar span{font:400 15px "Lilita One",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
 .pbar button{font:400 15px "Lilita One",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:5px 10px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
 .pbar #pini{background:var(--amarillo)}
@@ -156,11 +160,14 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
   <div id="mando" class="oculto">
     <div class="girar oculto" id="girar">Gira tu celular para jugar más cómodo ⟳</div>
     <div class="zona-palanca" id="zona"><div class="palanca" id="palanca"><i id="bolita"></i></div></div>
-    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pmodo" class="oculto">Solos</button><button id="pini" class="oculto">ALVacío</button></div>
+    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
+    <button class="zafate oculto" id="zafate" data-b="golpe">¡ZÁFATE!<br>Toca rápido</button>
     <div class="rueda" id="rueda" role="menu" aria-label="Animaciones de tu personaje"><span class="vidrio"></span></div>
     <div class="botones">
       <button class="x-rt img" data-b="poder" aria-label="RT: poder"><b>RT</b><small id="rt-txt">Poder</small></button>
-      <button class="x-x img oculto" id="boton-x" data-b="poder2" aria-label="X: segundo poder"><b>X</b><small id="x-txt">Poder</small></button>
+      <button class="x-lt img oculto" id="boton-lt" data-b="poder2" aria-label="LT: segundo poder"><b>LT</b><small id="x-txt">Poder</small></button>
+      <button class="x-x img" id="boton-x" data-b="agarrar" aria-label="X: agarra"><b>X</b><small>Agarra</small></button>
+      <button class="x-y img" id="boton-y" data-b="festejo" aria-label="Y: festeja"><b>Y</b><small>Festeja</small></button>
       <button class="x-b img" data-b="golpe" aria-label="B: golpe"><b>B</b><small>Golpe</small></button>
       <button class="x-a img" data-b="saltar" aria-label="A: salta"><b>A</b><small>Salta</small></button>
     </div>

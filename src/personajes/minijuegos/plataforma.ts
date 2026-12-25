@@ -3,7 +3,9 @@
 // pie (o el último equipo); la plataforma se encoge con el tiempo para que ninguna ronda se alargue.
 // Lógica pura (sin DOM ni 3D): el cuerpo de cada personaje lo mueve cuarto.ts; aquí van rondas, quién cayó, puntos y podio.
 
-export type Modalidad = "solos" | "equipos";
+/** equipos: dos bandos (hasta 4 contra 4). parejas: de dos en dos (hasta cuatro parejas). */
+export type Modalidad = "solos" | "equipos" | "parejas";
+export type Bando = 0 | 1 | 2 | 3;
 
 export interface ConfigPlataforma {
   rondas: number;
@@ -28,8 +30,8 @@ export interface PartidaPlataforma {
   cfg: ConfigPlataforma;
   modalidad: Modalidad;
   ids: string[];
-  /** Equipo de cada quien (0 o 1); en solos, todos 0. */
-  equipo: Record<string, 0 | 1>;
+  /** Bando de cada quien; en solos, todos 0. */
+  equipo: Record<string, Bando>;
   puntos: Record<string, number>;
   ronda: number;
   fase: "ronda" | "pausa" | "fin";
@@ -42,18 +44,27 @@ export interface PartidaPlataforma {
 export type EventoPlataforma =
   | { tipo: "ronda"; n: number }
   | { tipo: "fuera"; id: string; por: string | null }
-  | { tipo: "ganaRonda"; ids: string[]; equipo: 0 | 1 | null }
+  | { tipo: "ganaRonda"; ids: string[]; equipo: Bando | null }
   | { tipo: "fin"; ranking: { id: string; lugar: number; puntos: number }[] };
 
-/** Arma la partida con quienes están (2 a 8). En equipos se reparten alternados por orden de llegada. */
-export function crearPlataforma(ids: readonly string[], modalidad: Modalidad, t: number, cfg: Partial<ConfigPlataforma> = {}): PartidaPlataforma | null {
+/** Cuántos bandos hay con esa gente. */
+export const bandos = (m: Modalidad, cuantos: number): number => (m === "parejas" ? Math.max(2, Math.min(4, Math.ceil(cuantos / 2))) : m === "equipos" ? 2 : 1);
+/** Reparte parejo: primero a quien eligió bando (si cabe), luego al que tenga menos gente. */
+export function repartir(ids: readonly string[], m: Modalidad, pedidos: Readonly<Record<string, number>> = {}): Record<string, Bando> {
+  const n = bandos(m, ids.length), cupo = Math.ceil(ids.length / n), van = Array<number>(n).fill(0), r: Record<string, Bando> = {};
+  if (n > 1) for (const id of ids) { const b = pedidos[id]; if (b !== undefined && b >= 0 && b < n && van[b]! < cupo) { r[id] = b as Bando; van[b]!++; } }
+  for (const id of ids) if (r[id] === undefined) { const b = van.indexOf(Math.min(...van)); r[id] = b as Bando; van[b]!++; }
+  return r;
+}
+/** Arma la partida con quienes están (2 a 8). */
+export function crearPlataforma(ids: readonly string[], modalidad: Modalidad, t: number, cfg: Partial<ConfigPlataforma> = {}, pedidos: Readonly<Record<string, number>> = {}): PartidaPlataforma | null {
   const lista = [...new Set(ids)].slice(0, 8);
   if (lista.length < 2) return null;
-  const m: Modalidad = modalidad === "equipos" && lista.length >= 2 ? "equipos" : "solos";
-  const equipo: Record<string, 0 | 1> = {}, puntos: Record<string, number> = {};
-  lista.forEach((id, i) => { equipo[id] = m === "equipos" ? ((i % 2) as 0 | 1) : 0; puntos[id] = 0; });
-  return { cfg: { ...CONFIG_PLATAFORMA, ...cfg }, modalidad: m, ids: lista, equipo, puntos, ronda: 0, fase: "pausa", vivos: new Set(), desde: t, golpes: {} };
+  const puntos: Record<string, number> = {};
+  lista.forEach(id => { puntos[id] = 0; });
+  return { cfg: { ...CONFIG_PLATAFORMA, ...cfg }, modalidad, ids: lista, equipo: repartir(lista, modalidad, pedidos), puntos, ronda: 0, fase: "pausa", vivos: new Set(), desde: t, golpes: {} };
 }
+export const porBandos = (p: Pick<PartidaPlataforma, "modalidad">) => p.modalidad !== "solos";
 
 /** Empieza la siguiente ronda: todos vivos. */
 export function iniciarRonda(p: PartidaPlataforma, t: number): EventoPlataforma[] {
@@ -61,10 +72,14 @@ export function iniciarRonda(p: PartidaPlataforma, t: number): EventoPlataforma[
   return [{ tipo: "ronda", n: p.ronda }];
 }
 
+/** Cuánto lleva encogida: 0 al empezar a encogerse, 1 al llegar al mínimo; negativo mientras está completa. */
+export function avanceEn(p: PartidaPlataforma, t: number): number {
+  const c = p.cfg, s = p.fase === "ronda" ? (t - p.desde) / 1000 : -1e9;
+  return Math.min(1, (s - c.encogeDesde) / (c.encogeHasta - c.encogeDesde));
+}
 /** Radio de la plataforma en el ms t (se encoge entre encogeDesde y encogeHasta). */
 export function radioEn(p: PartidaPlataforma, t: number): number {
-  const c = p.cfg, s = p.fase === "ronda" ? (t - p.desde) / 1000 : 0;
-  const k = Math.max(0, Math.min(1, (s - c.encogeDesde) / (c.encogeHasta - c.encogeDesde)));
+  const c = p.cfg, k = Math.max(0, Math.min(1, avanceEn(p, t)));
   return c.radio - (c.radio - c.radioMin) * k;
 }
 
@@ -78,7 +93,7 @@ export function alCaer(p: PartidaPlataforma, id: string, t: number): EventoPlata
   if (p.fase !== "ronda" || !p.vivos.has(id)) return [];
   p.vivos.delete(id);
   const g = p.golpes[id];
-  const por = g && t - g.t <= p.cfg.creditoMs && g.de !== id && !(p.modalidad === "equipos" && p.equipo[g.de] === p.equipo[id]) ? g.de : null;
+  const por = g && t - g.t <= p.cfg.creditoMs && g.de !== id && !(porBandos(p) && p.equipo[g.de] === p.equipo[id]) ? g.de : null;
   if (por) p.puntos[por] = (p.puntos[por] ?? 0) + p.cfg.ptsTirar;
   return [{ tipo: "fuera", id, por }, ...revisar(p, t)];
 }
@@ -87,11 +102,11 @@ export function alCaer(p: PartidaPlataforma, id: string, t: number): EventoPlata
 function revisar(p: PartidaPlataforma, t: number): EventoPlataforma[] {
   const vivos = [...p.vivos];
   const equipos = new Set(vivos.map(id => p.equipo[id]));
-  const termina = p.modalidad === "equipos" ? equipos.size <= 1 : vivos.length <= 1;
+  const termina = porBandos(p) ? equipos.size <= 1 : vivos.length <= 1;
   if (!termina) return [];
   p.fase = "pausa"; p.desde = t;
   if (!vivos.length) return [{ tipo: "ganaRonda", ids: [], equipo: null }];
-  const eq = p.modalidad === "equipos" ? p.equipo[vivos[0]!]! : null;
+  const eq = porBandos(p) ? p.equipo[vivos[0]!]! : null;
   const ganan = eq === null ? vivos : p.ids.filter(id => p.equipo[id] === eq);
   ganan.forEach(id => { p.puntos[id] = (p.puntos[id] ?? 0) + p.cfg.ptsRonda; });
   return [{ tipo: "ganaRonda", ids: ganan, equipo: eq }];

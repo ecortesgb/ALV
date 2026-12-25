@@ -19,7 +19,7 @@
 .ini-legal { display: grid; gap: 5px; max-width: 46em; text-align: center; font: 500 13px/1.3 "Barlow", sans-serif; color: #c3cbea; }
 .ini-legal b { font-size: 14px; font-weight: 700; color: #fff; }
 
-/* Portada: tu foto primero; encima, la azotea en 3D cuando ya está lista. */
+/* Portada: la azotea en 3D, encima del cielo con luces. */
 .ini-viva { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity .9s ease; }
 .ini-viva.ya { opacity: 1; }
 .ini-velo { position: absolute; inset: 0; opacity: 0; transition: opacity .9s ease; background: linear-gradient(180deg, rgba(6, 10, 40, .5), transparent 34%, transparent 74%, rgba(6, 8, 32, .72)); }

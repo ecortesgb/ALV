@@ -46,7 +46,7 @@ export function crearSolo(o) {
       const li = el("li", l.id === YO ? "yo" : ""); li.style.setProperty("--c", j.color.base);
       li.append(el("i", "", `${l.lugar}.º`), el("span", "", j.nombre)); lista.append(li);
     });
-    const empate = ranking.filter(l => l.lugar === yo.lugar).length > 1;
+    const empate = !document.body.classList.contains("por-bandos") && ranking.filter(l => l.lugar === yo.lugar).length > 1;
     const xp = el("p", "so-xp", "Guardando tu XP…"); xp.setAttribute("role", "status");
     const fila = el("div", "so-fila"), otra = el("button", "so-b si"), sale = el("button", "so-b");
     otra.type = sale.type = "button"; otra.innerHTML = EQUIS + "Otra vez"; sale.innerHTML = CIRCULO + "Salir";

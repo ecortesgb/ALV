@@ -5,9 +5,7 @@
 .solo .marcador{left:auto;right:16px;top:14px;border:0;border-radius:7px;background:var(--so-papel);color:var(--so-tinta);box-shadow:0 5px 0 #b9bdd4;font:italic 800 21px/1 var(--so-letra);text-transform:uppercase;transform:skewX(-9deg);padding:11px 15px}
 .solo .marcador span{color:#c2185b}
 .solo .centro{font-family:var(--so-letra);font-style:italic;font-weight:800;text-transform:uppercase;-webkit-text-stroke:0;text-shadow:0 .05em 0 var(--so-tinta),0 0 .25em rgba(0,0,0,.55)}
-.solo .etiqueta .placa,.solo .pop{font-family:var(--so-letra);font-style:italic;font-weight:800;text-transform:uppercase}
-.solo .etiqueta .placa{border:0;border-radius:6px;box-shadow:0 3px 0 rgba(5,6,13,.7)}
-.solo .etiqueta .placa.yo{outline:3px solid #fff}
+.solo .pop{font-family:var(--so-letra);font-style:italic;font-weight:800;text-transform:uppercase}
 .solo .pop{-webkit-text-stroke:0;text-shadow:0 3px 0 var(--so-tinta)}
 .solo .barra-tv{left:14px;top:14px;bottom:auto}
 .solo .barra-tv button,.so-b{min-height:46px;border:0;border-radius:7px;padding:0 18px;cursor:pointer;color:var(--so-tinta);background:var(--so-papel);box-shadow:0 5px 0 #b9bdd4;font:italic 800 21px/1 var(--so-letra);text-transform:uppercase;transform:skewX(-9deg)}
@@ -48,21 +46,21 @@
 .solo .tactil.un-boton .t-a{min-width:min(300px,76vw);margin:0}
 .solo .tactil button.on{transform:skewX(-9deg) translateY(8px);box-shadow:none}
 body.solo.con-teclas .tactil,body.solo.acabo .tactil,body.solo.acabo .so-ayuda{display:none}
-@media (max-width:700px){.solo .titulo{top:74px}.solo .marcador{font-size:17px}.solo .etiqueta .placa{font-size:14px;padding:4px 7px}.so-ayuda{display:none}}
+@media (max-width:700px){.solo .titulo{top:74px}.solo .marcador{font-size:17px}.so-ayuda{display:none}}
 @media (max-height:480px){.solo .titulo{font-size:24px;top:16px}.so-fin{bottom:8px;padding:10px 14px 14px;width:min(640px,100% - 24px)}.so-fin ol{grid-template-columns:1fr 1fr}.so-fin h2{font-size:28px;margin-bottom:6px}.so-xp{margin:6px 0 8px}.so-b{min-height:46px}.solo .tactil{height:auto;padding-bottom:12px}.solo .tactil .t-zona{height:170px}.solo .tactil button,.solo .tactil .t-a{height:72px;font-size:24px}}
 @media (prefers-reduced-motion:reduce){.so-fin{animation:none}.so-velo{transition:none}}
 .so-gira{display:none}@media (max-width:700px) and (orientation:portrait){.so-velo .so-gira{display:block;color:var(--so-amar)}}
 /* Celular parado: los letreros largos bajan de renglón. */
 @media (max-width:700px) and (orientation:portrait){
 .solo .centro.chico{white-space:normal;width:92vw;text-align:center;font-size:clamp(30px,9vw,44px);top:24%}
-.solo .marcador{top:74px;right:12px}.solo .titulo{top:84px;left:16px;transform:none;font-size:23px}
+.solo .marcador{top:158px;right:12px;padding:7px 12px}.solo .titulo{top:84px;left:16px;transform:none;font-size:23px}
 }
 /* Celular acostado: el botón grande taparía a los personajes; se toca en cualquier parte y lo dice un letrero. */
 .so-ayuda.dedo{display:none}
 @media (max-height:480px) and (orientation:landscape){.solo .tactil.un-boton{display:none}.so-ayuda.dedo{display:block;bottom:8px}}
 /* En celular solo se muestra lo tuyo: las barras y los marcadores de los rivales se amontonaban. */
 @media (max-width:700px) and (orientation:portrait),(max-height:480px){
-.solo .medidor.rival,.solo .etiqueta.rival .puntos-ronda,.solo .placa-carril.rival{display:none!important}
+.solo .medidor.rival{display:none!important}
 }
 @media (max-width:700px) and (orientation:portrait){.solo .franja .titulo{display:none}.solo .franja{padding-top:72px}}
 @media (max-height:480px){.solo .franja-tv{top:46px;height:calc(var(--franja-tv) - 50px)}.solo .franja-tv .marcador{position:fixed;top:14px;right:16px;font-size:19px;padding:10px 14px}

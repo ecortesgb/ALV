@@ -8,8 +8,8 @@ import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
 import {
-  AMBIENTES_PARTY, CATEGORIAS_PARTY, MAX_JUGADORES_PARTY, MINIJUEGOS, MODALIDADES_PARTY, miniDe, motivoParty, salaParty,
-  type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdCategoria, type IdMini, type Minijuego,
+  AMBIENTES_PARTY, CATEGORIAS_PARTY, LUGARES_PARTY, MAX_JUGADORES_PARTY, MINIJUEGOS, MODALIDADES_PARTY, miniDe, motivoParty, salaParty,
+  type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdCategoria, type IdLugar, type IdMini, type Minijuego,
 } from "../../content/party";
 import { elegirCopa, tamanosCopa } from "../../content/copa";
 import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
@@ -29,12 +29,12 @@ import "../configurar-az.css";
 import "../vitrinas.css";
 import "./party.css";
 
-type Seccion = "juego" | "copa" | "modo" | "nivel" | "escenario";
+type Seccion = "juego" | "copa" | "modo" | "lugar" | "nivel" | "escenario";
 /** Pasos: «Modo de juego» solo si el minijuego se puede jugar solos o por equipos. Al elegir escenario, empieza. */
-const ordenDe = (m?: Minijuego): Seccion[] => ["juego", ...((m?.modalidades?.length ?? 0) > 1 ? ["modo" as const] : []), "escenario"];
-/** Jugando solo no hay equipos: en su lugar se elige qué tan buenos son los rivales. */
-const ORDEN_SOLO: Seccion[] = ["juego", "nivel", "escenario"];
-const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", copa: "¿Cuántos juegos?", modo: "Modo de juego", nivel: "Nivel de los rivales", escenario: "¿Dónde juegan?" };
+const ordenDe = (m?: Minijuego): Seccion[] => ["juego", ...((m?.modalidades?.length ?? 0) > 1 ? ["modo" as const] : []), ...(m?.lugares ? ["lugar" as const] : []), "escenario"];
+/** Jugando solo se elige además qué tan buenos son los rivales. */
+const ordenSolo = (m?: Minijuego): Seccion[] => { const [j, ...resto] = ordenDe(m); return [j!, "nivel", ...resto]; };
+const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", copa: "¿Cuántos juegos?", modo: "Modo de juego", lugar: "Escenario", nivel: "Nivel de los rivales", escenario: "¿A qué hora?" };
 /** Lo último que se configuró en este aparato (para «Otra vez»). */
 const CLAVE = "alv-party-ultima";
 function leerUltima(): Partial<ConfigParty> {
@@ -120,6 +120,16 @@ function SelectorParty({ juegos, color, elegido, alElegir, solo }: { solo?: bool
   );
 }
 
+/** Silueta de cada escenario de ALVacío. */
+const TRAZOS: Record<IdLugar, ReactNode> = {
+  mezcla: <><path d="M14 22h16l26 36h22M14 58h16l8-11M48 33l8-11h22" /><path d="M70 12l12 10-12 10M70 48l12 10-12 10" /></>,
+  azotea: <><ellipse cx="50" cy="34" rx="36" ry="13" /><path d="M14 34v9c0 7 16 13 36 13s36-6 36-13v-9M34 57v17M66 57v17" /></>,
+  ring: <><path d="M12 62h76v10H12zM16 62V20M84 62V20M16 28h68M16 40h68M16 52h68" /></>,
+  rascacielos: <><path d="M34 76V14h32v62M22 76h56M43 26h4M53 26h4M43 38h4M53 38h4M43 50h4M53 50h4M43 62h4M53 62h4M50 14V4" /></>,
+  avion: <><path d="M8 40c8-8 20-9 30-9h42l10-15 4 1-4 25c-1 5-5 7-10 7H26c-8 0-15-3-18-9z" /><path d="M46 40l20 30h10L66 40M26 36h6M40 36h6M54 36h6" /></>,
+};
+const DibujoLugar = ({ id }: { id: IdLugar }) => <span className="pt-cuantos pt-lugar" aria-hidden="true"><svg viewBox="0 0 100 80">{TRAZOS[id]}</svg></span>;
+
 /** Tarjeta de elección simple (escenario, dónde se ve, práctica). */
 function Opcion({ nombre, texto, color, elegida, alTocar, children }: { nombre: string; texto?: string; color?: string; elegida: boolean; alTocar: () => void; children?: ReactNode }) {
   return (
@@ -139,17 +149,18 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
   const [filtro, setFiltro] = useState<IdCategoria | "todos" | null>(null);
   const [juego, setJuego] = useState<IdMini | undefined>(miniDe(ultima.juego ?? "")?.id);
   const [ambiente, setAmbiente] = useState<IdAmbiente>(AMBIENTES_PARTY.some(a => a.id === ultima.ambiente) ? ultima.ambiente! : "noche");
-  const [modalidad, setModalidad] = useState<ModalidadParty>(ultima.modalidad === "equipos" ? "equipos" : "solos");
+  const [modalidad, setModalidad] = useState<ModalidadParty>(MODALIDADES_PARTY.some(x => x.id === ultima.modalidad) ? ultima.modalidad! : "solos");
+  const [lugar, setLugar] = useState<IdLugar>(LUGARES_PARTY.some(l => l.id === ultima.lugar) ? ultima.lugar! : "mezcla");
   const m = juego ? miniDe(juego) : undefined;
   /** Copa ALV: los juegos que salieron (al azar), o null si se juega uno solo. */
   const [copa, setCopa] = useState<IdMini[] | null>(null);
-  const pasos = (x?: Minijuego, conCopa = !!copa): Seccion[] => (conCopa ? ["juego", "copa", ...(solo ? ["nivel" as const] : []), "escenario"] : solo ? ORDEN_SOLO : ordenDe(x));
+  const pasos = (x?: Minijuego, conCopa = !!copa): Seccion[] => (conCopa ? ["juego", "copa", ...(solo ? ["nivel" as const] : []), "escenario"] : solo ? ordenSolo(x) : ordenDe(x));
   const ORDEN = pasos(m);
   const k = Math.max(0, ORDEN.indexOf(sec));
   const conModo = ORDEN.includes("modo");
 
   const comenzar = (amb: IdAmbiente) => {
-    const c: ConfigParty = copa ? { juego: copa[0]!, ambiente: amb, copa } : { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : solo && m?.modalidades ? { modalidad: "solos" as const } : {}) };
+    const c: ConfigParty = copa ? { juego: copa[0]!, ambiente: amb, copa } : { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : {}), ...(m?.lugares ? { lugar } : {}) };
     const motivo = motivoParty(c);
     if (motivo) { aviso(motivo); return; }
     if (!copa) guardarUltima(c);
@@ -193,9 +204,16 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
           alTocar={() => { setModalidad(x.id); sonar("clic"); setTimeout(() => siguiente(), 220); }} />)}
       </div>
     );
+  } else if (sec === "lugar") {
+    contenido = (
+      <div className="pt-ops pt-lugares" data-mando role="radiogroup" aria-label="Escenario">
+        {LUGARES_PARTY.map(l => <Opcion key={l.id} nombre={l.nombre} texto={l.texto} color={l.color} elegida={lugar === l.id}
+          alTocar={() => { setLugar(l.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}><DibujoLugar id={l.id} /></Opcion>)}
+      </div>
+    );
   } else {
     contenido = (
-      <div className="pt-ops" data-mando role="radiogroup" aria-label="Escenario">
+      <div className="pt-ops" data-mando role="radiogroup" aria-label="Hora del día">
         {AMBIENTES_PARTY.map(a => <Opcion key={a.id} nombre={a.nombre} texto={a.texto} color={a.color} elegida={ambiente === a.id}
           alTocar={() => { setAmbiente(a.id); sonar("clic"); setTimeout(() => comenzar(a.id), 220); }}>
           <img decoding="async" className="pt-cielo" src={srcArte(a.arte)} alt="" draggable={false} loading="lazy" /></Opcion>)}
@@ -210,7 +228,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo }: {
       </CabConfig>
       <div className="cfg-cuerpo" key={sec}>{contenido}</div>
       <footer className="cfg-pie">
-        {sec === "escenario" && <p className="cz-nota" aria-live="polite">{copa ? `Copa ALV · ${copa.length} juegos` : m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{!copa && /[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca el escenario y empieza."}</p>}
+        {sec === "escenario" && <p className="cz-nota" aria-live="polite">{copa ? `Copa ALV · ${copa.length} juegos` : m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{!copa && m?.lugares ? ` · ${LUGARES_PARTY.find(l => l.id === lugar)!.nombre}` : ""}{!copa && /[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca la hora y empieza."}</p>}
       </footer>
     </div>
   );

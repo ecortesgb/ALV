@@ -398,29 +398,12 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
     radial-gradient(1.2px 1.2px at 47% 4%, #fff 50%, transparent), radial-gradient(1.5px 1.5px at 92% 7%, #fff 50%, transparent),
     radial-gradient(ellipse 70% 45% at 50% 62%, rgba(40,150,210,.35), transparent 70%),
     linear-gradient(180deg, #050b24 0%, #071a3e 40%, #04365f 75%, #032845 100%); }
-/* El cartel (personajes fijos, imagen): abajo y centrado; lo que sobra arriba es cielo para el logo. */
-/* La foto del patio (Elías, 28 nov): una copia difusa llena la pantalla y la foto nítida va abajo del logo, para que
-   el logo no tape caras.  En celular va la versión vertical. */
-.D.a-inicio .a-fondo-inicio { background: #6f7a72 var(--arte-d) center / cover no-repeat; }
-.D.a-inicio .a-fondo-inicio::before { content: ""; position: absolute; inset: 15% 0 0; background: var(--arte-g) center 60% / cover no-repeat;
-  -webkit-mask-image: linear-gradient(transparent, #000 14%); mask-image: linear-gradient(transparent, #000 14%);
-  animation: aAcerca 24s ease-in-out infinite alternate; transform-origin: 50% 70%; }
-/* Celular: la foto vertical, pegada arriba y un poco abajo del borde para que las caras queden bajo el logo. */
-.D.a-inicio:not(.wide) .a-fondo-inicio { background-image: var(--arte-md); }
-.D.a-inicio:not(.wide) .a-fondo-inicio::before { background-image: var(--arte-m); inset: 12% 0 0; background-position: 50% 0; }
-/* De día no llueve. */
-.D.a-inicio .a-inicio-lluvia { display: none; }
-/* Viñeta para leer el logo y el pie, y lluvia que cae. */
-.D.a-inicio .a-fondo-inicio::after { background-size: auto; inset: -20% 0 0;
-  background-image: radial-gradient(ellipse 75% 60% at 50% 55%, transparent 40%, rgba(6,8,36,.55) 100%),
-    linear-gradient(180deg, rgba(6,10,40,.55), transparent 28%, transparent 70%, rgba(6,8,32,.8)); }
-/* Lluvia delante de todo (también del logo) para meterlo en la escena; dos capas a distinta velocidad. */
-.D .a-inicio-lluvia { position: fixed; inset: -10% 0 0; z-index: 4; pointer-events: none;
-  background-image: repeating-linear-gradient(100deg, transparent 0 22px, rgba(190,225,255,.13) 22px 23px, transparent 23px 61px),
-    repeating-linear-gradient(97deg, transparent 0 37px, rgba(190,225,255,.08) 37px 38px, transparent 38px 97px);
-  animation: aLluvia .7s linear infinite; }
-@keyframes aAcerca { from { transform: scale(1); } to { transform: scale(1.05); } }
-@keyframes aLluvia { from { background-position: 0 0, 0 0; } to { background-position: -14px 80px, -9px 120px; } }
+/* Tres reflectores que barren el cielo; encima va la azotea en 3D. Ya no hay foto (Elías, 24 dic). */
+.D.a-inicio .a-fondo-inicio > i { position: absolute; left: 50%; bottom: -12%; width: 34vmax; height: 130%; transform-origin: 50% 100%; opacity: .5; mix-blend-mode: screen;
+  background: linear-gradient(0deg, rgba(120,190,255,.6), transparent 82%); clip-path: polygon(46% 100%, 54% 100%, 100% 0, 0 0); animation: aHaz 9s ease-in-out infinite alternate; }
+.D.a-inicio .a-fondo-inicio > i:nth-child(1) { left: 2%; } .D.a-inicio .a-fondo-inicio > i:nth-child(2) { left: 34%; animation-duration: 12s; animation-delay: -4s; background: linear-gradient(0deg, rgba(255,214,80,.55), transparent 82%); }
+.D.a-inicio .a-fondo-inicio > i:nth-child(3) { left: 66%; animation-duration: 10s; animation-delay: -7s; }
+@keyframes aHaz { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
 
 .D .a-inicio-caja { flex: 1; min-height: 100%; display: grid; grid-template-rows: auto minmax(200px, 1fr) auto; justify-items: center; gap: 4px; padding: max(16px, env(safe-area-inset-top)) 16px max(14px, env(safe-area-inset-bottom)); }
 .D .a-inicio-logo { margin-top: 1vh; }
@@ -438,7 +421,7 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 .D .a-inicio-legal { margin-top: 6px; font: 600 12px/1 "Barlow", sans-serif; color: rgba(255,255,255,.65); letter-spacing: .04em; }
 @keyframes aEntraBoton { from { opacity: 0; transform: skewX(-9deg) scale(.6); } }
 @media (prefers-reduced-motion: reduce) {
-  .D.a-inicio .a-fondo-inicio::before, .D .a-inicio-lluvia, .D .a-inicio-boton { animation: none !important; }
+  .D.a-inicio .a-fondo-inicio > i, .D .a-inicio-boton { animation: none !important; }
 }
 .D.a-inicio .a-scroll { padding: 0; }
 .D.a-inicio:not(.wide) .mn-b.a-inicio-boton { min-height: 66px; padding: 0 26px 0 16px; gap: 12px; } .D.a-inicio:not(.wide) .mn-b.a-inicio-boton > .mn-f { font-size: 42px; }

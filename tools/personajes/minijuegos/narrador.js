@@ -125,7 +125,7 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
   /** Primera esquina sin nada debajo. En la TV prefiere arriba (abajo están las figuras); jugando solo, abajo a la izquierda. */
   const ESQUINAS = document.body.classList.contains("solo") ? ["abajo", "", "abajo derecha", "derecha"] : ["", "columna", "derecha", "columna derecha", "abajo derecha", "abajo"];
   function acomodar() {
-    const cosas = [...document.querySelectorAll(".titulo,.sub,.centro,.marcador,.podio,.podio div,.boton-tv,.sala,.barra-tv,.so-fin,.etiqueta")].filter(x => !caja.contains(x) && x.textContent.trim() && getComputedStyle(x).visibility !== "hidden").map(x => x.getBoundingClientRect()).filter(r => r.width && r.height);
+    const cosas = [...document.querySelectorAll(".titulo,.sub,.centro,.marcador,.podio,.podio div,.boton-tv,.sala,.barra-tv,.so-fin,.etiqueta,.ficha")].filter(x => !caja.contains(x) && (x.textContent.trim() || x.className.includes("etiqueta")) && getComputedStyle(x).visibility !== "hidden").map(x => x.getBoundingClientRect()).filter(r => r.width && r.height);
     let mejor = "", menos = Infinity;
     for (const e of ESQUINAS) {
       caja.classList.remove("abajo", "derecha", "columna"); if (e) caja.classList.add(...e.split(" "));

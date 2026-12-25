@@ -12,6 +12,3 @@
 @keyframes dice-sale{from{scale:.3;opacity:0}}
 @media (max-width:700px) and (orientation:portrait){.piso .dice{top:122px}}
 @media (prefers-reduced-motion:reduce){.dice{animation:none}}
-/* Desde arriba los personajes se ven chicos: las placas también, para no taparlos. */
-body.piso:not([data-fase="lobby"]):not([data-fase="fin"]) .etiqueta .placa{font-size:14px;padding:3px 7px 4px;border-width:2px;opacity:.92}
-@media (max-width:700px),(max-height:480px){body.piso.solo:not([data-fase="lobby"]):not([data-fase="fin"]) .etiqueta.rival{visibility:hidden}}

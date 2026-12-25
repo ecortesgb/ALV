@@ -1,7 +1,7 @@
 // TV de Piso falso (Elías, 24 dic 2026). Sale un color, todos corren a una losa de ese color y las demás se caen.
 // Las reglas están en src/personajes/minijuegos/piso.ts y el cuerpo de cada quien lo mueve cuarto.ts, como en ALVacío.
 // Cámara fija desde arriba: en este juego todos necesitan ver el piso entero.
-import { colocar, crearCuarto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
+import { colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaerPiso, avanzarPiso, casillaEn, centroCasilla, COLORES_PISO, CONFIG_PISO, crearPiso, hayPisoEn, LISA, salioDePiso } from "/src/personajes/minijuegos/piso.ts";
 import { pensarPiso } from "/src/personajes/minijuegos/rivales.ts";
 import { crearTV, SOLO } from "./tv-comun.js";
@@ -18,7 +18,7 @@ Object.assign(escena.clave.shadow.camera, { left: -11, right: 11, top: 11, botto
 const MITAD = (CONFIG_PISO.lado * CONFIG_PISO.casilla) / 2;
 const enPlano = (x, z) => casillaEn(CONFIG_PISO, x, z) >= 0;
 const LIBRE = { reaparecer: true, golpesKo: 3, hayPiso: enPlano };
-const cuarto = crearCuarto({ forma: "plataforma", radio: MITAD, sinVuelo: true, empuje: 7, heridoMs: 520, ...LIBRE });
+const cuarto = crearCuarto({ forma: "plataforma", radio: MITAD, sinVuelo: true, agil: true, empuje: 7, heridoMs: 520, ...LIBRE });
 const visto = new Map();
 let partida = null, pid = "", ranking = null, reloj = 0, numPartida = 0, rapido = 1;
 
@@ -260,7 +260,7 @@ function animar(j, cu) {
   if (a && a.anim === cu.anim && a.desde === cu.animDesde) return;
   visto.set(j.id, { anim: cu.anim, desde: cu.animDesde });
   switch (cu.anim) {
-    case "saltar": f.anim("saltar", { dura: (2 * cuarto.cfg.salto) / cuarto.cfg.gravedad + 0.3, mezcla: 0.06 }); tv.polvo(j, { n: 6, tam: 0.42 }); break;
+    case "saltar": f.anim("saltar", { dura: duraSalto(cuarto.cfg) + 0.25, mezcla: 0.06 }); tv.polvo(j, { n: 6, tam: 0.42 }); break;
     case "caer": if (!a || a.anim !== "saltar") f.anim("caer"); break;
     case "aterrizar": tv.polvo(j, { n: 7, tam: 0.45 }); break;
     case "golpe": f.anim("golpe", { mezcla: 0.06 }); break;

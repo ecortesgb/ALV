@@ -107,10 +107,8 @@ function acomodar() {
   lista.forEach((j, i) => {
     j.z = (i - (lista.length - 1) / 2) * anchoCarril;
     if (j.figura) { j.figura.obj.position.set(INICIO, 0, j.z); j.figura.obj.rotation.y = Math.PI / 2; }
-    j.etiqueta.classList.add("placa-carril");
-    j.etiqueta.querySelector(".placa").textContent = `P${j.n + 1} ${j.nombre}`;
-    if (!j.etiqueta.querySelector(".distancia")) {
-      const d = document.createElement("div"); d.className = "distancia"; j.etiqueta.appendChild(d);
+    if (!j.ficha.querySelector(".distancia")) {
+      const d = document.createElement("div"); d.className = "distancia"; j.ficha.appendChild(d);
     }
     j.ultimoAvance = 0; j.podio = null;
   });
@@ -144,7 +142,7 @@ function girarVigilante(dt) {
   vigilante.obj.rotation.y = seguir(vigilante.obj.rotation.y, meta, dt, 16);
 }
 function placas() {
-  const cajas = [], de = [], tope = franja() + 42;
+  const cajas = [], de = [], tope = franja() + 12;
   fila().forEach(j => {
     const ver = !!j.figura; j.etiqueta.style.display = ver ? "" : "none"; if (!ver) return;
     const o = j.figura.obj.position;
@@ -274,10 +272,10 @@ escena.alCuadro(dt => {
       }
       const ko = t < regla.koHasta;
       j.etiqueta.classList.toggle("ko", ko);
-      j.etiqueta.querySelector(".distancia").textContent = ko ? "¡KO! · Al inicio" : bloqueado(regla, t) ? "Suelta y vuelve a correr" : `${p.toFixed(2)} / 7 s`;
+      j.ficha.querySelector(".distancia").textContent = ko ? "¡KO! · Al inicio" : bloqueado(regla, t) ? "Suelta y vuelve a correr" : `${p.toFixed(2)} / 7 s`;
       if (tv.fase !== "fin") animar(j.figura, ko ? "ko" : p > j.ultimoAvance ? "correr" : "reposo");
       j.ultimoAvance = p;
-    } else j.etiqueta.querySelector(".distancia").textContent = "0.00 / 7 s";
+    } else j.ficha.querySelector(".distancia").textContent = "0.00 / 7 s";
     j.figura.update(dt);
   });
   vigilante?.update(dt); girarVigilante(dt); camara(dt);

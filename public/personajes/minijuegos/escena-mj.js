@@ -223,7 +223,7 @@
     if (amb.astro === "luna") { k.globalCompositeOperation = "source-atop"; [[92, 84, 34], [140, 70, 22], [120, 128, 30], [168, 120, 20], [84, 158, 18], [150, 178, 26], [190, 160, 12]].forEach(([x, y, r0]) => { const d = k.createRadialGradient(x, y, 0, x, y, r0); d.addColorStop(0, "rgba(120,124,136,.42)"); d.addColorStop(1, "rgba(120,124,136,0)"); k.fillStyle = d; k.fillRect(0, 0, 256, 256); }); }
     const astro = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: textura(lz), transparent: true, fog: false, depthWrite: false })); astro.position.z = 0.1;
     cielo.add(halo(amb.astro === "luna" ? "#b9c8f0" : "#ffd9a0", amb.astro === "luna" ? 26 : 44, amb.astro === "luna" ? 0.4 : 0.6), astro); cielo.position.set(Math.cos(aa) * 95, 27, Math.sin(aa) * 95); cielo.lookAt(0, 4, 0); g.add(cielo);
-    scene.add(g);
+    g.userData.ciudad = true; scene.add(g);
     return g;
   }
 
@@ -379,5 +379,5 @@
     return m;
   }
 
-  raiz.EscenaMJ = { clima: CLIMA, crear, ciudad, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
+  raiz.EscenaMJ = { clima: CLIMA, crear, ciudad, edificio, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
 })(typeof self !== "undefined" ? self : this);

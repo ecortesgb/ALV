@@ -13,7 +13,7 @@ let partida = null, pid = "", numPartida = 0, cuenta = 0, participantes = [];
 let anchoFila = 14, altoFila = 2.7, altoFinal = 0, tension = 0;
 var tv; // var: la franja pregunta por la fase desde antes de que exista
 tv = crearTV({
-  juego: "desenfunda", escena, topeEtiquetas: () => franja() + 62,
+  juego: "desenfunda", escena, topeEtiquetas: () => franja() + 26,
   alUnirse: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
   alSalir: () => { if (tv.fase === "lobby") acomodar(); botonEmpezar(); },
   alDesconectar: j => tv.pop(j, "Se desconectó", "#c9d2ff"),
@@ -51,8 +51,8 @@ function recibirToque(j, d) {
 function fila() { return [...tv.jugadores.values()].sort((a, b) => a.n - b.n); }
 function puntos() {
   fila().forEach(j => {
-    let m = j.etiqueta.querySelector(".puntos-ronda");
-    if (!m) { m = document.createElement("div"); m.className = "puntos-ronda"; j.etiqueta.prepend(m); }
+    let m = j.ficha.querySelector(".puntos-ronda");
+    if (!m) { m = document.createElement("div"); m.className = "puntos-ronda"; j.ficha.append(m); }
     const n = partida?.puntos.get(j.id) || 0;
     m.textContent = `${n} ${n === 1 ? "ronda" : "rondas"}`;
   });

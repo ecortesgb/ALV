@@ -6,6 +6,13 @@ import { AMBIENTES_PARTY, CATEGORIAS_PARTY, MINIJUEGOS, leerAvisoParty, motivoPa
 const PUBLICO = join(__dirname, "../../public");
 
 describe("ALV PARTY", () => {
+  it("ALVacío: escenario y parejas llegan a la TV y al aviso; lo inventado no", () => {
+    const c = { juego: "plataforma", ambiente: "dia", modalidad: "parejas", lugar: "avion" } as const;
+    const p = new URL(urlsParty(c, "ABCD", "https://x.test/").tv).searchParams; expect([p.get("modalidad"), p.get("escenario")]).toEqual(["parejas", "avion"]);
+    const s = new URL(urlSolo({ ...c, nivel: "normal" }, "https://x.test/")).searchParams; expect([s.get("modalidad"), s.get("escenario")]).toEqual(["parejas", "avion"]);
+    expect(new URL(urlsParty({ juego: "bala", ambiente: "dia", lugar: "avion" }, "ABCD", "https://x.test/").tv).searchParams.has("escenario")).toBe(false);
+    expect(leerAvisoParty({ sala: "ABCD", ...c })?.lugar).toBe("avion"); expect(leerAvisoParty({ sala: "ABCD", ...c, lugar: "luna" })?.lugar).toBeUndefined();
+  });
   it("cada minijuego tiene su TV, su portada, su tutorial, su categoría y el id que acepta la base (049 y 054)", () => {
     // Se lee el archivo (la zona de personajes no se importa desde fuera; separacion.test.ts).
     const xp = readFileSync(join(__dirname, "../personajes/minijuegos/xpSala.ts"), "utf8");

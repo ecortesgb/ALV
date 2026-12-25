@@ -4,6 +4,18 @@
 
 import type { NivelRival } from "./rivales";
 
+/** Dónde se pelea ALVacío (la TV lo lee de ?escenario=; las losas de cada uno, en personajes/minijuegos/escenarios.ts). «mezcla»: uno por ronda. */
+export type IdLugar = "mezcla" | "azotea" | "ring" | "rascacielos" | "avion";
+export const LUGARES_PARTY: { id: IdLugar; nombre: string; texto: string; color: string }[] = [
+  { id: "mezcla", nombre: "Mezcla", texto: "Uno distinto en cada ronda.", color: "#ffcf2e" },
+  { id: "azotea", nombre: "Azotea", texto: "Plataforma redonda que se encoge.", color: "#7b4fd6" },
+  { id: "ring", nombre: "Ring", texto: "Las cuerdas te rebotan.", color: "#e8242f" },
+  { id: "rascacielos", nombre: "Rascacielos", texto: "Ráfagas de viento y el techo se cae.", color: "#2f7bff" },
+  { id: "avion", nombre: "Avión", texto: "Volando, con el viento en contra.", color: "#1fb35c" },
+];
+const lugarDe = (id: unknown): IdLugar | null => LUGARES_PARTY.find(l => l.id === id)?.id ?? null;
+const paramsLugar = (c: { juego: IdMini; lugar?: IdLugar }): Record<string, string> => (miniDe(c.juego)?.lugares && lugarDe(c.lugar) ? { escenario: c.lugar! } : {});
+
 export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma" | "piso";
 
 export interface Minijuego {
@@ -31,13 +43,16 @@ export interface Minijuego {
   sinXp?: boolean;
   /** Si se juega solos o por equipos (la TV lo lee de ?modalidad=). Sin esto, cada quien para sí. */
   modalidades?: ModalidadParty[];
+  /** Se elige en qué escenario se pelea (LUGARES_PARTY). */
+  lugares?: boolean;
 }
 
-export type BotonMando = "a" | "b" | "rt" | "stick" | "equis" | "circulo" | "cuadro" | "triangulo";
-export type ModalidadParty = "solos" | "equipos";
+export type BotonMando = "a" | "b" | "x" | "y" | "rt" | "stick" | "equis" | "circulo" | "cuadro" | "triangulo";
+export type ModalidadParty = "solos" | "equipos" | "parejas";
 export const MODALIDADES_PARTY: { id: ModalidadParty; nombre: string; texto: string }[] = [
   { id: "solos", nombre: "Individual", texto: "Cada quien para sí. Gana el último en pie." },
-  { id: "equipos", nombre: "Equipos", texto: "Gana el último equipo con alguien en pie." },
+  { id: "equipos", nombre: "Equipos", texto: "Dos equipos. Gana el que deje a alguien en pie." },
+  { id: "parejas", nombre: "Parejas", texto: "De dos en dos, hasta cuatro parejas." },
 ];
 
 export type IdCategoria = "reflejos" | "punteria" | "nervios" | "pelea";
@@ -73,8 +88,8 @@ export const MINIJUEGOS: Minijuego[] = [
     tutorial: ["Mantén A apretado para correr con la luz verde.", "Suelta en cuanto se ponga roja: si te mueves en rojo, te atrapan.", "Gana quien llegue primero a la meta."] },
   { id: "plataforma", idBase: "mj-plataforma", nombre: "ALVacío", descripcion: "Empuja y golpea a los demás para tirarlos de la plataforma. Gana el último en pie.",
     mando: "Golpea", tv: "tv-plataforma.html", categoria: "pelea", duracion: "2 a 4 min", color: "#c2185b", emoji: "🥊",
-    portada: "party/plataforma.webp", botones: ["stick", "a", "b"],
-    tutorial: ["Muévete con el stick y salta con A.", "Golpea con B para tirar a los demás de la plataforma.", "Gana el último en pie, o el último equipo con alguien arriba."], modalidades: ["solos", "equipos"] },
+    portada: "party/plataforma.webp", botones: ["stick", "a", "b", "x", "rt", "y"],
+    tutorial: ["Muévete con el stick. Salta con A, y otra vez en el aire.", "Golpea con B. Agarra con X, arrástralo y lánzalo con B. Si te agarran, aprieta rápido para zafarte.", "RT saca tu poder y Y festeja. Gana el último en pie, o el último equipo."], modalidades: ["solos", "equipos", "parejas"], lugares: true },
   { id: "piso", idBase: "mj-piso", sinXp: true, nombre: "Piso falso", descripcion: "Sale un color: corre a una losa igual antes de que las demás se caigan. Gana el último en pie.",
     mando: "Corre", tv: "tv-piso.html", categoria: "reflejos", duracion: "1 min", color: "#2f7bff", emoji: "🟦",
     portada: "party/piso.webp", botones: ["stick", "a", "b"],
@@ -94,7 +109,7 @@ export const MAX_JUGADORES_PARTY = 8;
 export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
 
 /** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
-export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; nivel: NivelRival; copa?: IdMini[] }
+export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; nivel: NivelRival; copa?: IdMini[]; modalidad?: ModalidadParty; lugar?: IdLugar }
 
 /** Copa ALV: varios minijuegos seguidos (reglas en copa.ts). La lista empieza con el juego que se abre primero. */
 export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
@@ -105,12 +120,12 @@ const paramsCopa = (l: IdMini[] | undefined, juego: IdMini): Record<string, stri
 /** Dirección del minijuego en este aparato contra rivales del juego (tv-comun.js lee ?solo=). */
 export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?: string | null): string {
   const u = new URL(miniDe(c.juego)!.tv, new URL("tools/personajes/minijuegos/", base));
-  u.search = new URLSearchParams({ solo: c.nivel, ambiente: c.ambiente, modo: "party", ...paramsCopa(c.copa, c.juego), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
+  u.search = new URLSearchParams({ solo: c.nivel, ambiente: c.ambiente, modo: "party", ...(c.modalidad && c.modalidad !== "solos" && miniDe(c.juego)!.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...paramsCopa(c.copa, c.juego), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
     ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) }).toString();
   return u.href;
 }
 
-export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
+export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; lugar?: IdLugar; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
 
 /** ALV Tablero: el minijuego cierra una ronda; al terminar, la TV y los mandos vuelven a esta sala de ALV (#/tv o #/sala). */
 export interface DesdeTablero { partida: string; ronda: number; codigo: string }
@@ -146,7 +161,7 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   const m = miniDe(c.juego)!;
   const dir = new URL("tools/personajes/minijuegos/", base);
   const tv = new URL(m.tv, dir);
-  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsCopa(c.copa, c.juego), modo: "party",
+  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...paramsCopa(c.copa, c.juego), modo: "party",
     // Cuántos mandos espera: al entrar todos (y cargar), la TV empieza sola.
     ...(c.jugadores && c.jugadores >= 1 && c.jugadores <= MAX_JUGADORES_PARTY ? { jugadores: String(c.jugadores) } : {}),
     ...(tactil ? { tactil: "1", ...(nombre ? { nombre: nombre.slice(0, 16) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) } : {}) }).toString();
@@ -168,7 +183,8 @@ export function leerAvisoParty(d: unknown): AvisoParty | null {
   const c: Partial<ConfigParty> = {
     juego: typeof x.juego === "string" ? (x.juego as IdMini) : undefined,
     ambiente: typeof x.ambiente === "string" ? (x.ambiente as IdAmbiente) : undefined,
-    ...(x.modalidad === "solos" || x.modalidad === "equipos" ? { modalidad: x.modalidad } : {}),
+    ...(x.modalidad === "solos" || x.modalidad === "equipos" || x.modalidad === "parejas" ? { modalidad: x.modalidad } : {}),
+    ...(lugarDe(x.lugar) ? { lugar: lugarDe(x.lugar)! } : {}),
     ...(x.copa !== undefined ? { copa: x.copa as IdMini[] } : {}),
   };
   if (motivoParty(c)) return null;
