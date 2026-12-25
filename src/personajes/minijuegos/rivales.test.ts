@@ -23,6 +23,7 @@ describe("rivales del juego", () => {
       expect(new Set(r).size).toBe(3); expect(r).not.toContain("thor");
     }
     expect(elegirRivales(["hulk"], "hulk", 3)).toEqual([]);
+    expect(elegirRivales(["aquaman", "nova", "thor"], "hulk", 3)).toEqual(["thor"]); // los retirados no salen
   });
   it("a mayor nivel, reaccionan más rápido y nunca antes de lo que puede una persona", () => {
     const [f, n, d] = (["facil", "normal", "dificil"] as const).map(x => muestra(x, reaccionDisparo));

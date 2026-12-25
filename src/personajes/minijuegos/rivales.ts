@@ -1,6 +1,7 @@
 // Rivales controlados por el juego (Elías, 24 dic 2026: «debería poder haber juegos individuales que no dependan de otros
 // para poder jugar solo y seguir sumando»). Aquí solo se decide cuándo y qué aprieta cada rival; las reglas son las mismas
 // de todos y la TV lo juzga igual que a una persona. Lógica pura, con el azar por fuera para poder probarla.
+import { PERSONAJES_OCULTOS } from "../cabezas";
 import { CONFIG_PLATAFORMA, type ConfigPlataforma } from "./plataforma";
 import { casillaEn, centroCasilla, type PartidaPiso } from "./piso";
 import type { NivelRival } from "../../content/rivales";
@@ -39,9 +40,9 @@ export interface Rival {
 export function crearRival(nivel: NivelRival, azar: () => number = Math.random): Rival {
   return { nivel, mano: 0.85 + azar() * 0.35, arrojo: azar(), meta: null, metaHasta: 0, losa: null };
 }
-/** `cuantos` personajes distintos al azar, sin el del jugador. */
+/** `cuantos` personajes distintos al azar, sin el del jugador ni los retirados. */
 export function elegirRivales(lista: readonly string[], mio: string | null, cuantos: number, azar: () => number = Math.random): string[] {
-  const quedan = [...new Set(lista)].filter(x => x !== mio), r: string[] = [];
+  const quedan = [...new Set(lista)].filter(x => x !== mio && !PERSONAJES_OCULTOS.has(x)), r: string[] = [];
   while (r.length < cuantos && quedan.length) r.push(quedan.splice(Math.floor(azar() * quedan.length), 1)[0]!);
   return r;
 }

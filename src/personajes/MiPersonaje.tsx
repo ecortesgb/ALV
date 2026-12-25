@@ -158,7 +158,7 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
               {onReintentar && <BotonMando b="x" onClick={onReintentar}>Reintentar</BotonMando>}
             </> : <p className="sm-aviso" role="status">Cargando personajes…</p>}
           </footer>
-          {aro && <dialog ref={dialogoAro} role="dialog" aria-modal="true" aria-label="Tu aro" className="t-album-detalle" style={{ maxWidth: "90vw", maxHeight: "90dvh" }}><div>{aro}</div><BotonMando b="o" onClick={() => dialogoAro.current?.close()}>Cerrar</BotonMando></dialog>}
+          {aro && <dialog ref={dialogoAro} role="dialog" aria-modal="true" aria-label="Tu aro" className="t-album-detalle" style={{ maxWidth: "90vw", maxHeight: "90dvh", background: "#12131f", color: "#fff" }}><div>{aro}</div><BotonMando b="o" onClick={() => dialogoAro.current?.close()}>Cerrar</BotonMando></dialog>}
           {mini.marco}
         </div>
       )}

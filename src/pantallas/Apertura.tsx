@@ -20,7 +20,7 @@ import { arteHub } from "./azotea/Cabecera";
 import { BotonMando } from "./azotea/Mando";
 import { foroMenu } from "../foro/ForoMenu";
 import { CartaPersonaje } from "./CartaPersonaje";
-import type { Tarjeta } from "../personajes/integracion";
+import { PERSONAJES_OCULTOS, type Tarjeta } from "../personajes/integracion";
 import { accesorioPorId, NOMBRE_PARTE } from "../content/accesoriosTienda";
 import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
@@ -32,7 +32,7 @@ export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta
   c.tipo === "personaje" ? personajes.get(c.id) : c.tipo === "accesorio" ? personajes.get(accesorioPorId(c.id)?.donante ?? c.id.split("--")[0]!) : undefined;
 export function Apertura({ sobre, apertura: resultado, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
   // Las aperturas anteriores pueden incluir cartas retiradas. Conservamos el resultado contable, no las mostramos.
-  const apertura = { ...resultado, cartas: resultado.cartas.filter(c => c.tipo !== "accesorio" && c.tipo !== "pieza" && (c.tipo !== "personaje" || personajes.has(c.id))) };
+  const apertura = { ...resultado, cartas: resultado.cartas.filter(c => c.tipo !== "accesorio" && c.tipo !== "pieza" && (c.tipo !== "personaje" || !PERSONAJES_OCULTOS.has(c.id))) };
   const [fase, setFase] = useState<Fase>("rasgar");
   const [revelada, setRevelada] = useState(false);
   const [sobreDeEspaldas, setSobreDeEspaldas] = useState(deEspaldas);

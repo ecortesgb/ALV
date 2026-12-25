@@ -342,6 +342,7 @@ export function movimientosDe(f: unknown, cat: CatalogoV3 | null): SetRueda[] {
 export { deCatalogo } from "./figura";
 export { categorias, nombreSaga, paginas, tarjetas, type Tarjeta } from "./galeriaDatos";
 export { useMiniaturas } from "./useMiniaturas";
+export { PERSONAJES_OCULTOS } from "./cabezas";
 
 // ---------- Lobby: elegir la figura de un jugador en Trajes (Elías, 28 nov) ----------
 
