@@ -387,12 +387,13 @@
         const c0 = g2.animations.find(a => a.name === e.clip);
         // Solo las pistas de huesos o mallas que esta figura tiene (las caras de otro personaje traen las suyas).
         const c = c0 && new T.AnimationClip(c0.name, c0.duration, c0.tracks.filter(t => { const pt = T.PropertyBinding.parseTrackName(t.name);
-              return obj.getObjectByName(pt.nodeName); }).map(t => (fijo ? quieto(t) : t)));
+              return obj.getObjectByName(pt.nodeName); }).map(quieto));
         if (c && c.tracks.length) { porNombre.set("ext:" + l, c); clips[l] = "ext:" + l; }
       } catch (_) { /* se queda el clip propio */ }
     }
     const vida = new Set(plano.vida || []);
     let actual = null, logica = null, clipActual = null;
+    let pedidoN = 0, vivo = true;
     let pesos = new Map(), cruce = null, mezclaCruce = MEZCLA;
     // Clip de reposo: el de la ficha, o el que pida la escena con reposoEn() (la nave: «sentado», si el personaje lo trae).
     let reposoClip = clips.reposo;
@@ -456,6 +457,7 @@
     /** Toca una lógica, un momento o gesto de siempre (se traduce) o un clip de «vida» por su nombre. */
     function tocar(cual, op) {
       const o = op || {}, mezcla = o.mezcla == null ? MEZCLA : o.mezcla;
+      if (!o.interno) pedidoN++;
       let nombre, l;
       if (typeof cual === "string" && vida.has(cual)) { nombre = cual; l = "vida"; }
       else { l = L.logicaDe(cual); nombre = (l === "reposo" ? reposoClip : clips[l]) || reposoClip; }
@@ -468,7 +470,7 @@
       return true;
     }
     // Al terminar algo que no es bucle, vuelve solo a reposo.
-    mixer.addEventListener("finished", e => { if (e.action === actual && !L.EN_BUCLE[logica]) tocar("reposo"); });
+    mixer.addEventListener("finished", e => { if (e.action === actual && !L.EN_BUCLE[logica]) tocar("reposo", { interno: true }); });
     tocar("reposo", { mezcla: 0 });
     mixer.update(0);
     // Pies en el piso aunque el GLB no lo cumpla del todo. Se mide con los vértices que mueven los huesos de los pies
@@ -495,6 +497,7 @@
       /** Toca una vez un clip de otro GLB del mismo personaje (poderes: <id>-poderes.glb, mismo esqueleto) y vuelve a reposo
        *  al terminar. Promesa con la duración en segundos (0 si no bajó o no está: no cambia lo que se toca). */
       tocarExt: async (glb, nombre, op) => {
+        const turno = ++pedidoN;
         // `fijo`: sin el avance del cuerpo entero (pista position de «Character»): el movimiento se hace en su lugar.
         const fijo = !!(op && op.fijo), k = "poder:" + String(glb).split("/").pop() + "#" + nombre + (fijo ? "#fijo" : "");
         if (!porNombre.has(k)) {
@@ -510,6 +513,7 @@
             porNombre.set(k, c);
           } catch (_) { return 0; }
         }
+        if (!vivo || turno !== pedidoN) return 0;
         const a = accion(k), brinca = porNombre.get(k).salto || null;
         if (!a) return 0;
         // `bucle` (s): el clip se repite ese tiempo (volar: flotar parado); `hasta` (s): se corta antes de su final.
@@ -525,7 +529,7 @@
         const r = mixer.update(dt);
         if (salto && (salto.a !== actual || actual.time >= salto.de)) { if (salto.a === actual && actual.time < salto.a1) actual.time = salto.a1; salto = null; }
         // Poder con corte (el final del clip del juego se ve mal): al llegar, de vuelta a reposo.
-        if (corte && ((corte.resta -= dt) <= 0 || corte.a !== actual)) { const c = corte; corte = null; if (c.a === actual) tocar("reposo"); }
+        if (corte && ((corte.resta -= dt) <= 0 || corte.a !== actual)) { const c = corte; corte = null; if (c.a === actual) tocar("reposo", { interno: true }); }
         return r;
       },
       estado: () => ({ logica, clip: clipActual, tiempo: actual ? actual.time : 0, clips: [...porNombre.keys()].length }),
@@ -549,7 +553,7 @@
       /** Ancho en reposo (para acomodar varias figuras sin que se encimen). */
       ancho: () => ancho0,
       hueso: logico => { const n = plano.huesos && plano.huesos[logico]; return n ? obj.getObjectByName(n) : null; },
-      quitar: () => { mixer.stopAllAction(); mixer.uncacheRoot(obj); if (obj.parent) obj.parent.remove(obj); materialesPropios.forEach(m => m.dispose()); if (gorro) gorro.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); },
+      quitar: () => { vivo = false; pedidoN++; mixer.stopAllAction(); mixer.uncacheRoot(obj); if (obj.parent) obj.parent.remove(obj); materialesPropios.forEach(m => m.dispose()); if (gorro) gorro.children.forEach(m => { m.geometry.dispose(); m.material.dispose(); }); },
     };
   }
 

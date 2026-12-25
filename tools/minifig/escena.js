@@ -1340,22 +1340,33 @@
   // Entra si su prioridad es mayor o igual a la que suena y no es la misma; enfriamiento de 0.6 s contra toques repetidos.
   // ALV manda la prioridad (src/app/animaciones.ts); sin ella se usa esta tabla. Al terminar avisa {tipo:"termino"}.
   const PRIO = { espera: 0, saludar: 1, punto: 1, victoria: 1, derrota: 1, bailar: 1, especial: 2 };
-  const ENFRIAR = 0.35, PROTEGE = 1.2, DUR_SALUDO = 2.5;
+  const DUR_SALUDO = 2.5;
+  const pedidosAnimacion = new Map();
+  function ejecutarPedido(e) {
+    const d = pedidosAnimacion.get(e.id);
+    if (!d || !e.v3 || e.tf || (e.prio >= 9 && reloj.getElapsedTime() < e.hasta)) return;
+    pedidosAnimacion.delete(e.id);
+    if (d.tipo === "poder") poder(e.id, d.cual); else momento(e.id, d.cual, d.prio, d.op);
+  }
   const tallaDe = e => GestosALV.talla(EDITOR ? "normal" : e.tallaMeta || e.tallaBase);
   // Perillas genéricas (las usa ALV para la vida automática de un perfil; el motor no sabe de perfiles):
   //   vel: velocidad de esta animación · int: intensidad (escala la pose hacia la postura neutral)
   //   dur: segundos para una animación en bucle: la hace ese tiempo y vuelve al reposo.
   const acotar = (v, a, b, d) => (Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d);
   function momento(id, cual, prio, op) {
-    const e = figuras.get(String(id)); if (!e) return;
+    const e = figuras.get(String(id));
     op = op || {};
+    if (!e) { if (!(Number(prio) < 1)) pedidosAnimacion.set(String(id), { tipo: "momento", cual, prio, op }); return; }
     const t = reloj.getElapsedTime(), p = Number.isFinite(prio) ? prio : PRIO[cual] != null ? PRIO[cual] : 1;
     const sonando = (e.prio || 0) > 0 && t < e.hasta;
-    // Lo que pide el jugador (p ≥ 1) corta lo que suena: a lo de menor importancia siempre, y a un especial o poder cuando ya
-    // se vio (PROTEGE). La vida automática nunca corta nada, y nada corta una transformación.
-    const tapado = p >= 1 ? e.prio >= 9 || (p < e.prio && t - (e.ultG || 0) < PROTEGE) : p < e.prio || e.cual === cual;
-    if ((sonando && tapado) || t - (e.ultG == null ? -9 : e.ultG) < ENFRIAR) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; }
-    if (e.sinRespaldo && !e.v3) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; } // aún sin cuerpo
+    if (p >= 1) {
+      pedidosAnimacion.delete(e.id);
+      if (e.tf || (e.prio >= 9 && sonando) || (!e.v3 && e.gen3)) {
+        pedidosAnimacion.set(e.id, { tipo: "momento", cual, prio, op });
+        if (e.tf || e.sinRespaldo) return;
+      }
+    } else if (sonando || pedidosAnimacion.has(e.id)) return;
+    if (e.sinRespaldo && !e.v3) return;
     if (e.espEst) terminarEspecial(e, t);
     cortarPoder(e);
     const mz = p >= 1 ? { mezcla: 0.12, otra: true } : {}; // lo del jugador entra casi sin mezcla: se siente al presionar
@@ -1374,8 +1385,12 @@
       // Vida automática (personalidad): a veces usa un clip propio del personaje de esa misma lógica (CHEER, CLAP, Shrug…)
       // para que no repita siempre el mismo.
       const propios = p <= 0.5 && Lg ? ((e.v3.obj.userData.plano && e.v3.obj.userData.plano.vida) || []).filter(c => Lg.logicaDe(c) === l) : [];
-      const clip = propios.length && Math.random() < 0.5 ? propios[Math.floor(Math.random() * propios.length)] : l;
+      const pl = e.v3.obj.userData.plano;
+      const opcionesVida = [...propios, l].map(cual => ({ cual, clip: cual === l ? (pl.clipsExt && pl.clipsExt[l] ? "ext:" + l : Lg.clipLimpio(pl.clips[l], pl.familia, n => e.v3.nombresClips().includes(n))) : cual }));
+      const clip = p <= 0.5 ? Lg.elegirVida(opcionesVida, e.ultimaVida, Math.random()) : l;
+      if (!clip) return;
       if (!(clip !== l && e.v3.tocar(clip, { vel })) && !e.v3.tocar(l, { vel, ...mz })) { enviar({ tipo: "gesto", id: e.id, cual, ok: false }); return; }
+      if (p <= 0.5) e.ultimaVida = e.v3.estado().clip;
       fin(Math.max(0.5, e.v3.duracion(e.v3.estado().clip) / vel), l);
       return;
     }
@@ -2094,15 +2109,19 @@
   function poder(id, cual) {
     const e = figuras.get(String(id)), t = reloj.getElapsedTime();
     const no = () => enviar({ tipo: "poder", id: String(id), poder: String(cual), ok: false });
-    if (!e || !e.v3 || NAVE) return no();
+    if (!e || !e.v3 || e.tf || (e.prio >= 9 && t < e.hasta)) {
+      pedidosAnimacion.set(String(id), { tipo: "poder", cual }); return;
+    }
+    pedidosAnimacion.delete(e.id);
     const pl = e.v3.obj.userData.plano, pd = pl && ((pl.poderes || []).find(x => x.id === cual) || (pl.movs || []).find(x => x.id === cual));
     // Lo que pide el jugador corta la vida automática y los gestos menores (prioridad 1); un especial, otro poder o una
     // transformación no se cortan.
-    if (!pd || ((e.prio || 0) >= 9 && t < e.hasta) || t - (e.poderIni == null ? -9 : e.poderIni) < ENFRIAR) return no();
+    if (!pd) return no();
     cortarPoder(e);
     const inst = e.v3, turno = (e.poderN = (e.poderN || 0) + 1);
-    e.poderIni = e.ultG = t; e.prio = 2; e.cual = "poder"; e.hasta = t + 1; e.accion = null;
-    inst.tocarExt(pd.glb, pd.clip, { hasta: pd.hasta, bucle: pd.bucle, fijo: !!pd.fijo, mezcla: 0.12 }).then(dur => {
+    inst.tocar("saludo", { mezcla: 0.12, otra: true });
+    e.poderIni = e.ultG = t; e.prio = 2; e.cual = "poder"; e.hasta = Infinity; e.accion = null;
+    inst.tocarExt(pd.glb, pd.clip, { hasta: pd.hasta, bucle: pd.bucle, fijo: NAVE || !!pd.fijo, mezcla: 0.12 }).then(dur => {
       if (e.v3 !== inst || e.poderN !== turno) return;
       const t1 = reloj.getElapsedTime(), largo = Math.max(dur || 0, ...pd.efectos.map(f => (Number(f.retraso) || 0) + (Number(f.dura) || 1)));
       e.prio = 2; e.cual = "poder"; e.hasta = t1 + largo;
@@ -2171,6 +2190,7 @@
       bajarSiguiente(e);
       window.__figurasV3 = figuras; // para revisar desde la consola (solo existe si llegó una figura nueva)
       if (AZOTEA) revelarAzotea(e, reloj.getElapsedTime());
+      ejecutarPedido(e);
       enviar({ tipo: "v3", id: e.id, ok: true });
     }).catch(err => {
       console.warn("escena: figura nueva sin cargar, se queda la de respaldo", e.id, err);
@@ -2250,6 +2270,7 @@
     if (e.tf) pasoTransformacion(e, dt);
     // Termina el gesto: el motor vuelve solo a reposo; aquí se avisa como siempre.
     if (e.prio > 0 && t >= e.hasta) { enviar({ tipo: "termino", id: e.id, cual: e.cual }); e.prio = 0; e.cual = null; }
+    ejecutarPedido(e);
     if (AZOTEA) { giroAzoteaV3(e, dt); caidaAzotea(e, t); } // giro con inercia y caída de la llegada, en el grupo exterior
     // Vuelo (expulsión de El impostor): la figura nueva también cruza la pantalla; sin esto se quedaba quieta a la
     // izquierda (Elías, 27 nov).

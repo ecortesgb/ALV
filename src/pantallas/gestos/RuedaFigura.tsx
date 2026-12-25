@@ -10,7 +10,7 @@ import type { FiguraV2 } from "../../content/personaje";
 import { BOTON_VOLVER, GAJO_TRANSFORMAR, RuedaGestos, gajosCategorias, gajosOpciones } from "./RuedaGestos";
 import { conForma, seTransforma, transformar, useVersionFormas } from "../../app/formas";
 import { pedirPoder, prepararPoderes } from "../../app/poderes";
-import { movimientosDe, poderesDe, useCatalogoV3 } from "../../personajes/integracion";
+import { gestosDe, movimientosDe, poderesDe, useCatalogoV3 } from "../../personajes/integracion";
 import { armarRueda, pagina, type Categoria } from "./categorias";
 
 /** Aviso de primera vez: se queda hasta que abras la rueda una vez en este aparato (Elías, 26 nov). */
@@ -99,7 +99,7 @@ export function RuedaAnimaciones({ figura, jugador, x, y, fija, sinTransformar, 
   useVersionFormas();
   // En su forma de ahora: Spider-Man tiene sus poderes, Peter no.
   const enForma = figura ? conForma({ id: jugador, figura: figura as FiguraV2 }, cat).figura : null;
-  const armada = armarRueda(enForma ? poderesDe(enForma, cat) : [], enForma ? movimientosDe(enForma, cat) : []);
+  const armada = armarRueda(enForma ? poderesDe(enForma, cat) : [], enForma ? movimientosDe(enForma, cat) : [], gestosDe(enForma, cat));
   const [sub, setSub] = useState<{ c: Categoria; pag: number } | null>(null);
   const [n, setN] = useState(0); // vuelve a montar la rueda (anima al cambiar de nivel)
   const ir = (s: { c: Categoria; pag: number } | null) => { setSub(s); setN(v => v + 1); };

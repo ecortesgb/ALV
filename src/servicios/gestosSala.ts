@@ -2,12 +2,14 @@
 // Este aparato manda solo los gestos de su jugador; los de los demás llegan, se revisan y van a la tienda global.
 // La figura nunca viaja: cada aparato la toma de su lista de miembros. Solo es aviso visual: nunca decide nada del juego.
 import { useEffect, useRef } from "react";
-import { ENFRIAR_MS, alGestoPropio, aplicarGestoRemoto, esGesto, type Gesto } from "../app/animaciones";
+import { alGestoPropio, aplicarGestoRemoto, esGesto, type Gesto } from "../app/animaciones";
 import { abrirDifusion } from "./difusion";
 import { alVidaPropia, aplicarVidaRemota, type EventoVida } from "../app/vidaPerfil";
 import { alFormaPropia, aplicarFormaRemota, estadoForma } from "../app/formas";
 import { alPoderPropio, aplicarPoderRemoto, esPoder } from "../app/poderes";
 import { alEmotePropio, aplicarEmoteRemoto, esEmote } from "../app/emotes";
+/** Freno a lo que llega por la red: nadie toca más rápido que esto. */
+const SEGUIDO_MS = 60;
 
 export interface MensajeGesto { g: Gesto; j: string; p: string | null; n: number }
 
@@ -21,7 +23,7 @@ export function revisarGesto(d: Record<string, unknown>, miembros: ReadonlySet<s
   if (typeof j !== "string" || j.length > 64 || !miembros.has(j) || j === yo) return null;
   if (!esGesto(g) || typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > 1e13) return null;
   const u = ultimo.get(j);
-  if (u && (n <= u.n || ahora - u.t < ENFRIAR_MS - 150)) return null;
+  if (u && (n <= u.n || ahora - u.t < SEGUIDO_MS)) return null;
   ultimo.set(j, { n, t: ahora });
   return { g, j, n, p: typeof p === "string" && /^[a-z0-9-]{1,64}$/.test(p) ? p : null };
 }

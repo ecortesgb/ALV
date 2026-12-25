@@ -2,7 +2,13 @@
 .D .pt-marca { padding: 0 6px; font: italic 800 26px/1 var(--mn-letra); color: var(--mn-amar); text-shadow: 0 3px 0 #05060d; }
 
 /* Portadas (arte de Elías, 800×598): llenan la carta como las de los juegos de mesa. */
-.D .vt-cat-carta .pt-img, .D .vt-cristal .pt-img { object-fit: cover; }
+.D .pt .vt-cat-carta .pt-img, .D .pt .vt-cristal .pt-img { aspect-ratio: 800 / 598; object-fit: contain; object-position: center; }
+/* Las tres portadas completas caben dentro del abanico, incluso al enfocarlo. */
+.D .pt .vt-cat-fan { display: flex; align-items: center; justify-content: center; gap: 3%; padding-inline: 5%; }
+.D .pt .vt-cat-carta { position: relative; flex: none; width: min(27cqw, 92cqh); height: auto; aspect-ratio: 800 / 598; border-width: 2px; transform: rotate(calc(var(--k) * 7deg)); filter: none; }
+.D .pt .vt-cat:hover .vt-cat-carta, .D .pt .vt-cat:focus-visible .vt-cat-carta { transform: rotate(calc(var(--k) * 7deg)); }
+.D .pt .vt-cristal { aspect-ratio: 800 / 598; }
+.D .pt .vt-caja { filter: brightness(calc(1 - var(--ad) * .12)); }
 
 /* Tarjetas de modo y escenario. */
 .D .pt-ops { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-content: center; gap: 18px; width: min(100%, 1060px); min-height: 100%; margin-inline: auto; }
@@ -19,7 +25,7 @@
 .D .pt-nivel i.on { background: var(--pc); box-shadow: inset 0 -7px 0 #0000003d; }
 .D .pt-cielo { display: block; width: 100%; aspect-ratio: 16 / 9; min-height: 0; object-fit: cover; }
 /* Individual, equipos y parejas: el arte es vertical y los personajes van arriba. */
-.D .pt-cielo.pt-tipo { aspect-ratio: 1; object-position: 50% 0; }
+.D .pt-cielo.pt-tipo { aspect-ratio: 600 / 994; max-height: 32dvh; object-fit: contain; object-position: 50% 0; }
 /* Celular parado: los tres cielos se reparten el alto. */
 .D:not(.wide) .pt-ops { grid-auto-rows: minmax(0, 210px); gap: 14px; height: 100%; min-height: 0; padding-bottom: 7px; }
 .D:not(.wide) .pt-op { min-height: 0; } .D:not(.wide) .pt-cielo { flex: 1; aspect-ratio: auto; height: auto; min-height: 0; }

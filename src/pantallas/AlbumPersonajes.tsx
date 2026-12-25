@@ -11,6 +11,19 @@ import "./albumPersonajes.css";
 
 const SIN_FAVORITOS = new Set<string>();
 const POR_PAGINA = 12;
+// Tamaños de los logos públicos; el marco los reduce sin estirarlos.
+const TAMANOS_LOGO: Record<string, { width: number; height: number }> = {
+  avengers: { width: 435, height: 195 }, batman: { width: 440, height: 127 },
+  "chicas-superpoderosas": { width: 575, height: 160 }, "cuatro-fantasticos": { width: 430, height: 149 },
+  daredevil: { width: 419, height: 190 }, dc: { width: 190, height: 190 }, disney: { width: 393, height: 160 },
+  futbol: { width: 440, height: 222 }, "guardianes-plata": { width: 375, height: 130 },
+  "harry-potter": { width: 440, height: 124 }, "hora-de-aventura": { width: 589, height: 172 },
+  increibles: { width: 236, height: 172 }, "liga-justicia": { width: 400, height: 190 },
+  "looney-tunes": { width: 333, height: 160 }, marvel: { width: 440, height: 179 },
+  muppets: { width: 321, height: 160 }, "plaza-sesamo": { width: 442, height: 160 }, simpsons: { width: 367, height: 160 },
+  "star-wars": { width: 440, height: 128 }, venom: { width: 334, height: 190 },
+  villanos: { width: 430, height: 157 }, wolverine: { width: 407, height: 190 }, "x-men": { width: 373, height: 195 },
+};
 const GRUPOS_MARVEL = new Map([
   ["avengers", "Avengers"], ["x-men", "X-Men"], ["guardianes", "Guardianes"],
   ["villanos-marvel", "Villanos"], ["otros-marvel", "Otros"],
@@ -18,7 +31,7 @@ const GRUPOS_MARVEL = new Map([
 
 export function LogoSeccion({ id, nombre }: { id: string; nombre: string }) {
   const archivo = id === "guardianes" ? "guardianes-plata" : id === "villanos-marvel" ? "villanos" : id;
-  return LOGOS[id] ? <img decoding="async" src={logo(archivo)} alt={nombre} draggable={false} /> : <>{nombre}</>;
+  return LOGOS[id] ? <img decoding="async" src={logo(archivo)} {...TAMANOS_LOGO[archivo]} alt={nombre} draggable={false} /> : <>{nombre}</>;
 }
 
 export function AlbumPersonajes({ mercado }: { mercado: readonly PersonajeEnVenta[] | null }) {

@@ -68,7 +68,7 @@
 .D .im-tv-datos { display: grid; justify-items: end; gap: .2em; text-align: right; }
 .D .im-tv-datos .dsp { font-size: 1.8em; color: var(--amarillo); }
 .D .im-tv-datos small { font: 600 .95em/1.2 var(--letra-cuerpo); color: var(--texto-suave); }
-.D .im-tv-escena { position: relative; width: 100%; height: 100%; min-height: 15em; }
+.D .im-tv-escena { position: relative; width: 100%; height: 100%; min-height: 0; }
 .D .im-tv-cols, .D .im-tv-rotulos { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--lugares, 4), minmax(0, 1fr)); gap: .5em; margin: 0; padding: 0; list-style: none; }
 .D .im-tv-3d { position: absolute; inset: 0; z-index: 1; min-height: 0; }
 .D .im-tv-rotulos { z-index: 2; pointer-events: none; }
@@ -99,6 +99,19 @@
 .D .im-tv-escena.muchos .im-tv-cols, .D .im-tv-escena.muchos .im-tv-rotulos { gap: .3em; }
 .D .im-tv-escena.muchos .im-tv-rot > .im-pn { left: 50%; translate: -50% 0; }
 .D .im-tv-escena.muchos .im-globo { top: 2.2em; }
+
+/* El encabezado puede partir su tema sin empujar la escena sobre los puntos. */
+.D .im-tv > * { min-width: 0; }
+.D .im-tv-cab > .d-ban { min-width: 0; flex: 1 1 15em; }
+.D .im-tv-datos { flex: 0 1 22em; min-width: 0; }
+.D .im-tv-datos small { overflow-wrap: anywhere; }
+@media (max-height: 600px) {
+  .D .im-tv { gap: .35em; }
+  .D .im-tv-datos { grid-template-columns: 1fr auto; align-items: center; gap: .2em .6em; }
+  .D .im-tv-datos small { grid-column: 1; }
+  .D .im-tv-datos .rt { grid-column: 2; grid-row: 1 / 3; }
+  .D .im-tv-detalle { font-size: 1.2em; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .D .im-globo, .D .im-sello, .D .im-orden li.turno, .D .im-globo.pensando { animation: none !important; }

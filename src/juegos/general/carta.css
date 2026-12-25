@@ -157,6 +157,9 @@
   .D .cr-zona > .cr-celular { grid-column: 1; grid-row: 2 / span 4; }
   .D .cr-zona > .cr-celular ~ * { grid-column: 2; }
   .D .cr-zona > .cr-acciones { grid-template-columns: 1fr; }
+  .D .cr-zona .cr-acciones:not(.uno) .cr-btn { flex-direction: row; min-height: 52px; gap: 8px; padding: 8px 10px; }
+  .D .cr-zona .cr-acciones .cr-btn .mn-f { font-size: 30px; }
+  .D .cr-zona .cr-acciones .cr-btn-txt b { font-size: 20px; }
   .D .cr-celular .cr-texto { min-height: 100px; padding: 10px 14px 12px; font-size: clamp(17px, calc(8.6cqi * var(--cr-k, 1)), 28px); }
   .D .cr-celular .cr-ab { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
   .D .cr-celular .cr-op { min-height: 96px; }

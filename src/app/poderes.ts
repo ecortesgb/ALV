@@ -3,8 +3,6 @@
 // (gestosSala.ts, evento "p"); los de los demás llegan por la red. Solo es dibujo: nunca decide nada del juego.
 export interface EventoPoder { jugador: string; poder: string; n: number }
 
-/** Entre un poder y otro del mismo jugador (la escena además espera a que termine el que suena). */
-export const ENFRIAR_PODER_MS = 350;
 export const esPoder = (x: unknown): x is string => typeof x === "string" && /^[a-z][a-z0-9-]{0,23}$/.test(x);
 
 const ultimos = new Map<string, { n: number; t: number }>();
@@ -16,7 +14,6 @@ const preparan = new Set<(jugador: string) => void>();
 export function pedirPoder(jugador: string, poder: string, ahora = Date.now()): boolean {
   if (!jugador || !esPoder(poder)) return false;
   const u = ultimos.get(jugador);
-  if (u && ahora - u.t < ENFRIAR_PODER_MS) return false;
   const e: EventoPoder = { jugador, poder, n: Math.max((u?.n ?? 0) + 1, Math.floor(ahora / 100)) };
   ultimos.set(jugador, { n: e.n, t: ahora });
   oyentes.forEach(f => f(e));

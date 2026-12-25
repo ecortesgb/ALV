@@ -10,7 +10,8 @@
 .D .mc-quien b, .D .mc-quien small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .D .mc-chico { flex: none; width: 44px; height: 44px; border: 0; border-radius: 8px; background: #0d0e1acc; color: #fff; font-size: 20px; }
 .D .mc-b { border: 0; padding: 0; color: #fff; background: #262a4d; box-shadow: 0 5px 0 #0a0b1c; touch-action: none; cursor: pointer; display: grid; place-items: center; }
-.D .mc-b:active { transform: translateY(4px); box-shadow: 0 1px 0 #0a0b1c; background: #3b4176; }
+.D .mc-b:active, .D .mc-b.toca { transform: translateY(4px); box-shadow: 0 1px 0 #0a0b1c; background: #3b4176; }
+.D .mc-listo.toca { transform: translateY(3px); }
 .D .mc-lr { height: 46px; width: 74%; font: italic 800 20px/1 var(--mn-letra); } .D .mc-lr.l { grid-area: l; border-radius: 22px 10px 10px 10px; } .D .mc-lr.r { grid-area: r; justify-self: end; border-radius: 10px 22px 10px 10px; }
 .D .mc-izq { grid-area: izq; position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: space-around; gap: 10px; }
 .D .mc-palanca { flex: none; width: clamp(120px, 40vw, 168px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #0a0b1c 58%, #2c3160 60%); box-shadow: 0 5px 0 #0a0b1c, inset 0 0 0 4px #0008; touch-action: none; cursor: grab; }

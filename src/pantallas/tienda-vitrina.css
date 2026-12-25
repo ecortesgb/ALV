@@ -24,7 +24,7 @@
 .D .t-ficha h2 { margin: 0; font: italic 800 clamp(30px, 5.6vh, 46px)/.95 var(--mn-letra); text-transform: uppercase; }
 .D .t-cartas { margin: 0; display: flex; flex-wrap: wrap; gap: 6px; } .D .t-cartas span { padding: 6px 11px; border-radius: 4px; color: var(--mn-tinta); background: var(--mn-papel); font: 800 17px/1 var(--mn-letra); }
 .D .t-frase { margin: 0; color: var(--sm-suave); font: 700 16px/1.35 var(--f-texto); }
-.D .t-minis { display: flex; gap: 8px; } .D .t-minis button { flex: 0 1 74px; min-width: 0; height: 84px; padding: 5px; border: 0; border-radius: 6px; cursor: pointer; background: var(--sm-alta); touch-action: manipulation; }
+.D .t-minis { display: flex; gap: 8px; } .D .t-minis button { flex: 0 1 60px; min-width: 44px; aspect-ratio: 2 / 3; padding: 5px; border: 0; border-radius: 6px; cursor: pointer; background: var(--sm-alta); touch-action: manipulation; }
 .D .t-minis button[aria-pressed="true"] { background: var(--mn-amar); } .D .t-minis button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } .D .t-minis img { width: 100%; height: 100%; object-fit: contain; }
 .D .t-contenido-posible summary { display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--mn-amar); font: 800 18px/1 var(--mn-letra); cursor: pointer; list-style: none; } .D .t-contenido-posible summary::-webkit-details-marker { display: none; }
 .D .t-contenido-posible summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); } .D .t-contenido-posible[open] summary::after { transform: translateY(2px) rotate(225deg); }

@@ -240,6 +240,11 @@
     const t = tope / ang, h = ang / 2, k = Math.sin(h), p = Math.sin((1 - t) * h) / k, r = Math.sin(t * h) / k;
     return de.map((x, i) => x * p + b[i] * r);
   }
-  const api = { giroHacia, apartarBrazo, clipLimpio, PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
+  /** El siguiente gesto de vida cambia de clip, incluidos los alias de una misma logica. */
+  function elegirVida(opciones, ultimo, azar) {
+    const distintos = opciones.filter(o => o.clip && o.clip !== ultimo);
+    return distintos.length ? distintos[Math.min(distintos.length - 1, Math.floor(Math.max(0, azar) * distintos.length))].cual : null;
+  }
+  const api = { elegirVida, giroHacia, apartarBrazo, clipLimpio, PZ, grupoDePieza, pasoPiezas, pasoCapullo, pasoSalida, pausaInicial, transformacion, cargaTransformacion, LOGICAS, logicaDe, EN_BUCLE, velocidadClip, pasoCruce, pasoCompensacion, debeReiniciar };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else raiz.LogicasALV = api;
 })(typeof self !== "undefined" ? self : this);

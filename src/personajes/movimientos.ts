@@ -5,7 +5,8 @@
 import type { GenericasIndice } from "./genericas";
 import { PERSONAJES_OCULTOS } from "./cabezas";
 import { nombreVisible } from "./galeriaDatos";
-import { resolverClips, type Catalogo } from "./plano";
+import { claveClip } from "../content/claveClip";
+import { movimientosDeFicha, resolverClips, type Catalogo } from "./plano";
 import type { Carga, FiguraV3, Id, Logica, Plano } from "./tipos";
 
 export const GESTOS = ["saludo", "victoria", "derrota", "especial"] as const;
@@ -87,5 +88,21 @@ export function conMovimientos(plano: Plano, f: FiguraV3, catalogo: Catalogo, ba
     const gen = ID_GENERICO.exec(id);
     if (gen && base && base.familia === plano.familia && base.clips.includes(gen[1]!)) ext[g] = { glb: base.glb, clip: gen[1]! };
   }
+  // Si dos gestos caen en el mismo clip (o en el reposo), el segundo toma un movimiento parecido de los sets de la figura.
+  // Sin uno que sirva se queda como estaba: el podio y los minijuegos lo usan, y la rueda ya no lo enseña dos veces.
+  const usados = new Set([claveClip(plano.clips.reposo ?? "")]), repetidos: Gesto[] = [];
+  for (const g of GESTOS) {
+    const clip = ext[g]?.clip ?? plano.clips[g];
+    if (clip && !usados.has(claveClip(clip))) usados.add(claveClip(clip)); else if (!ext[g]) repetidos.push(g);
+  }
+  const en = repetidos.length && f.origen.tipo === "catalogo" ? catalogo.get(f.origen.personaje) : null;
+  const movs = en ? movimientosDeFicha(en.ficha, catalogo) : [];
+  for (const g of repetidos) {
+    const propios = g === "derrota" ? [] : plano.vida.filter(c => !/idle|ride|personality|^rest/i.test(c)).map(clip => ({ glb: plano.glb, clip }));
+    const m = [...propios, ...SETS_GESTO[g].flatMap(s => movs.filter(x => x.id.startsWith(s + "-")))].find(x => !usados.has(claveClip(x.clip)));
+    if (m) { ext[g] = { glb: m.glb, clip: m.clip }; usados.add(claveClip(m.clip)); }
+  }
   return Object.keys(ext).length ? { ...plano, clipsExt: ext } : plano;
 }
+/** De qué sets sale el reemplazo de cada gesto, en orden. */
+const SETS_GESTO: Record<Gesto, string[]> = { saludo: ["gestos", "base"], victoria: ["gestos", "base"], derrota: ["reacciones"], especial: ["pelea", "acrobacia", "base"] };

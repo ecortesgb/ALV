@@ -70,15 +70,15 @@ import { aplicarPoderRemoto, alPedirPoder, alPoderPropio, alPrepararPoderes, ped
 import { revisarPoder } from "../servicios/gestosSala";
 describe("poderes de cada jugador", () => {
   beforeEach(() => reiniciarPoderes());
-  it("pide, enfría y descarta los viejos de la red", () => {
+  it("pide sin espera y descarta los viejos de la red", () => {
     const vistos: string[] = [];
     const fuera = alPedirPoder(e => vistos.push(`${e.jugador}:${e.poder}`));
     expect(pedirPoder("ana", "rayo", 1_000_000)).toBe(true);
-    expect(pedirPoder("ana", "rayo", 1_000_300)).toBe(false);
+    expect(pedirPoder("ana", "rayo", 1_000_010)).toBe(true);
     expect(pedirPoder("ana", "<x>", 1_005_000)).toBe(false);
     expect(aplicarPoderRemoto("beto", "escudo", 7)).toBe(true);
     expect(aplicarPoderRemoto("beto", "escudo", 7)).toBe(false);
-    expect(vistos).toEqual(["ana:rayo", "beto:escudo"]);
+    expect(vistos).toEqual(["ana:rayo", "ana:rayo", "beto:escudo"]);
     fuera();
   });
   it("preparar avisa a las escenas y no va por la red", () => {

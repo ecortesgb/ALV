@@ -320,12 +320,17 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   const mandarFiguras = () => { const u = ultimas.current; enviar({ tipo: "figuras", lista: conAnim(u.figuras.map(x => conForma(x, u.v3)), u.vida, hay).map(x => { const don = x.narrador ? planoNarrador(x.id, u.v3) : null; return don ? { id: x.id, semilla: 7, plano3: don } : paraEscena(x, u.v3); }), columnas: u.columnas, asientos: u.asientos }); };
   useEffect(() => { if (v3 && listoRef.current) mandarFiguras(); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [v3]);
   useEffect(() => {
+    const pendientes = new Map<string, Record<string, unknown>>();
+    const pedido = (id: string, m: Record<string, unknown>) => {
+      if (!ultimas.current.figuras.some(x => x.id === id)) return;
+      if (listoRef.current) enviar(m); else pendientes.set(id, m);
+    };
     const f = (e: MessageEvent) => {
       if (e.origin !== location.origin || e.source !== ref.current?.contentWindow || e.data?.origen !== "minifig") return;
       // También llega si la escena se recarga: se le vuelven a mandar las figuras.
       if (e.data.tipo === "vuelo" && typeof e.data.d === "number") ultimas.current.alVolar?.(e.data.d);
       if (e.data.tipo === "cabezas" && e.data.pos && typeof e.data.pos === "object") ultimas.current.alCabezas?.(e.data.pos);
-      if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarFiguras(); ultimas.current.alAviso?.({ tipo: "listo" }); }
+      if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarFiguras(); pendientes.forEach((m, id) => { if (ultimas.current.figuras.some(x => x.id === id)) enviar(m); }); pendientes.clear(); ultimas.current.alAviso?.({ tipo: "listo" }); }
       if ((e.data.tipo === "v3" || e.data.tipo === "figura") && typeof e.data.id === "string") ultimas.current.alAviso?.({ tipo: e.data.tipo, id: e.data.id });
       if (e.data.tipo === "sonido") sonarPoder(e.data.cual); // poderes: suena cuando sale el efecto
       if (e.data.tipo === "biblioteca" && Array.isArray(e.data.registradas)) { bib.current = new Set(e.data.registradas.filter((x: unknown) => typeof x === "string")); if (listoRef.current && ultimas.current.vida) mandarFiguras(); }
@@ -333,14 +338,14 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
     };
     addEventListener("message", f);
     // Gestos de la tienda global: solo los de las figuras de esta escena.
-    const fuera = alPedirGesto(g => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === g.jugador)) enviar({ tipo: "momento", id: g.jugador, cual: g.gesto, prio: g.prioridad }); });
+    const fuera = alPedirGesto(g => { pedido(g.jugador, { tipo: "momento", id: g.jugador, cual: g.gesto, prio: g.prioridad }); });
     // Vida automática (la decidió el aparato dueño de esa figura; aquí solo se dibuja).
     const fueraVida = alVida(v => {
       if (!listoRef.current || !ultimas.current.vida || !ultimas.current.figuras.some(x => x.id === v.jugador)) return;
       enviar({ tipo: "momento", id: v.jugador, cual: nombreVida(v, hay), prio: PRIORIDAD_VIDA, vel: v.vel, int: v.int, ...(v.dur ? { dur: v.dur } : {}) });
     });
     // Poderes (rueda o mando): la escena toca el clip del juego y dibuja sus efectos.
-    const fueraPoder = alPedirPoder(p => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === p.jugador)) enviar({ tipo: "poder", id: p.jugador, poder: p.poder }); });
+    const fueraPoder = alPedirPoder(p => { pedido(p.jugador, { tipo: "poder", id: p.jugador, poder: p.poder }); });
     const fueraPreparar = alPrepararPoderes(j => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === j)) enviar({ tipo: "preparar", id: j }); });
     return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); };
   }, []);
