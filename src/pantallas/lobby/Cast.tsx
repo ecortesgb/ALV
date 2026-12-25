@@ -9,6 +9,7 @@ import { pedirSalirPantalla } from "../../servicios/difusion";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
 import { aviso } from "../comun";
 import { BotonAtras } from "../azotea/Mando";
+import { EspejoTele, IconoCast } from "./BotonesPantalla";
 import "./cast.css";
 
 /** Enlace que abre la Pantalla de esta sala (en la TV o laptop, con la cuenta del anfitrión). */
@@ -29,15 +30,6 @@ export function Qr({ texto, etiqueta = "Código QR para abrir la pantalla" }: { 
     </svg>
   );
 }
-
-/** Icono de transmitir (pantalla con ondas). */
-const IconoCast = ({ activo }: { activo: boolean }) => (
-  <svg viewBox="0 0 24 24" aria-hidden="true" className="cs-ico">
-    <path d="M3 18a3 3 0 0 1 3 3M3 14a7 7 0 0 1 7 7M3 10a11 11 0 0 1 11 11" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    <path d="M6 7V5a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-    {activo && <rect x="9" y="7" width="9" height="9" rx="1" fill="currentColor" opacity=".55" />}
-  </svg>
-);
 
 export function BotonCast({ sala, pantalla, className = "" }: { sala: SalaV; pantalla: PresenciaPantalla; className?: string }) {
   const [abierto, setAbierto] = useState(false);
@@ -66,9 +58,9 @@ export function BotonCast({ sala, pantalla, className = "" }: { sala: SalaV; pan
               {/* Solo en pantallas anchas: si el anfitrión proyectara en su único celular, nadie correría el motor. */}
               {ancho ? <button type="button" className="cs-op" onClick={() => ir("tv", sala.codigo)}>
                 <b>Proyectar en este aparato</b><small>Esta laptop o TV se vuelve la pantalla. Tú sigues jugando desde tu celular.</small>
-              </button> : <p className="cs-nota">Desde el celular no se proyecta aquí mismo: abre la pantalla en la TV o laptop.</p>}
+              </button> : <EspejoTele />}
               <div className="cs-op cs-otra">
-                <b>En otra pantalla</b>
+                <b>{ancho ? "En otra pantalla" : "O abre la pantalla del juego"}</b>
                 <small>Abre esto en la TV o laptop con tu cuenta, o escanéalo:</small>
                 <div className="cs-otra-fila"><Qr texto={url} /><div className="cs-url"><code>{url}</code><button type="button" className="cs-copiar" onClick={() => void copiar()}>Copiar enlace</button></div></div>
               </div>

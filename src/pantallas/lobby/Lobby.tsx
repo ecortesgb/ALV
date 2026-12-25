@@ -9,13 +9,15 @@ import { ir } from "../../app/rutas";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
-import { DatosAcceso, ElegirComoAgregar, EntrarCuenta } from "./AgregarEnAparato";
-import { abrirEspejo, crearPersonajeRapido, entrarCuentaEnAparato, sostenidos, traerGrupoFiesta, type Espejo, type PersonajeRapido } from "../../servicios/aparato";
+import { ElegirComoAgregar, EntrarCuenta } from "./AgregarEnAparato";
+import { abrirEspejo, crearPerfilEnAparato, entrarCuentaEnAparato, entrarPerfilEnAparato, sostenidos, traerGrupoFiesta, type CuentaEnAparato, type Espejo } from "../../servicios/aparato";
+import { almacenDemo, leerGuardados, olvidarPerfil, perfilesLibres, recordarPerfil, slugPerfil } from "../../servicios/perfiles";
 import { esFiesta } from "../../servicios/fiesta";
 import { hayNube } from "../../servicios/cliente";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { BotonCast } from "./Cast";
-import { BotonInvitar } from "./QrUnirse";
+import { BotonCompleta, BotonTele } from "./BotonesPantalla";
+import { BotonInvitar, HojaQr } from "./QrUnirse";
 import { ConfigEnVivo, useConfigEnVivo } from "../ConfigEnVivo";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
 import type { Publico } from "../../juegos/general/texto";
@@ -83,10 +85,12 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   useEffect(() => { if (enMiLugar) figuraEnSalasSinNube(yo, figuraActiva(misCapsulas)); }, [enMiLugar, yo, misCapsulas]);
   // Modo Local: un solo teléfono; el anfitrión agrega personajes sin cuenta y les cambia la figura.
   const local = esLocal(sala.id);
-  const [editar, setEditar] = useState<{ tipo: "elegir" } | { tipo: "nuevo" } | { tipo: "rapido" } | { tipo: "cuenta" } | { tipo: "figura"; m: Miembro } | null>(null);
-  // 053: personaje rápido recién creado (sus datos de acceso se ven una sola vez) y su estado mientras se crea.
-  const [acceso, setAcceso] = useState<PersonajeRapido | null>(null);
-  const [creando, setCreando] = useState(false), [errorRapido, setErrorRapido] = useState<string | null>(null);
+  const [editar, setEditar] = useState<{ tipo: "elegir" } | { tipo: "nuevo" } | { tipo: "cuenta" } | { tipo: "celular" } | { tipo: "figura"; m: Miembro } | null>(null);
+  // Jugadores por nombre: el perfil que está entrando («nuevo» mientras se crea), el error y el nombre que ya es de alguien.
+  const [entrando, setEntrando] = useState<string | null>(null), [errorPerfil, setErrorPerfil] = useState<string | null>(null);
+  const [existe, setExiste] = useState<string | null>(null);
+  const conNube = hayNube && (!local || modoLocal.esCuenta(sala.anfitrionId)), memoria = conNube ? undefined : almacenDemo();
+  const abrirAgregar = () => { setErrorPerfil(null); setExiste(null); setEditar({ tipo: "elegir" }); };
   // La sala espejo se abre en cuanto el anfitrión entra a su lobby local, así también él gana sus puntos.
   useEffect(() => { if (local && soyAnfitrion) void asegurarEspejo(sala); }, [local, soyAnfitrion, sala]);
   // Modo Fiesta (Elías, 28 nov): cada lobby en línea que abre el anfitrión empieza con el grupo fijo de la laptop. Una sola
@@ -145,40 +149,75 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion && hayNube;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
-    ? <button type="button" className="lb-agregar" onClick={() => setEditar(hayNube || local ? { tipo: "elegir" } : { tipo: "nuevo" })}><b>Agregar jugador</b></button> : null) : undefined;
+    ? <button type="button" className="lb-agregar" onClick={abrirAgregar}><b>Agregar jugador</b></button> : null) : undefined;
   // A qué altura pisan las figuras: abajo deja lugar para la placa y mis botones.
   const pie = ancho ? (innerHeight < 480 ? .57 : .61) : innerHeight < 700 ? .505 : .575;
   const lugares = lugaresLobby(miembros, !!libreLocal);
   // Celular: una columna por pantalla; la pared toma el color de quien se está viendo.
   const [viendo, setViendo] = useState(() => Math.max(0, miembros.findIndex(m => m.id === yo)));
+  /** Si ese jugador es un perfil de este aparato, la próxima vez sale con su figura nueva. */
+  const refrescarGuardado = (nombre: string, figura: Miembro["figura"]) => {
+    const g = leerGuardados(memoria).find(x => x.slug === slugPerfil(nombre));
+    if (g) recordarPerfil({ ...g, figura: figura ?? null }, memoria);
+  };
   const guardarPersonaje = (d: DatosPersonaje) => {
-    if (editar?.tipo === "nuevo") { if (!modoLocal.agregar(sala, d)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); }
-    else if (editar?.tipo === "figura") {
+    if (editar?.tipo === "figura") {
       const m = editar.m;
       if (local) modoLocal.figura(sala, m.id, d.figura);
       // Una cuenta que juega en este aparato (personaje rápido o cuenta que entró aquí): la figura también se guarda en su
       // cuenta, así la ven la TV, la sala en línea y su HUB. En Local la sesión está registrada con la sala espejo.
       const salaSost = local ? modoLocal.espejo(sala)?.id : sala.id;
       if (hayNube && salaSost && sostenidos.de(salaSost).includes(m.id)) {
-        void sostenidos.cambiarFigura(m.id, d.figura).then(ok => { if (!ok) aviso(`No se pudo guardar la figura de ${m.nombre}.`); refrescar(); });
-      } else if (!local) aviso(`La figura de ${m.nombre} solo se puede cambiar desde su cuenta.`);
+        void sostenidos.cambiarFigura(m.id, d.figura).then(ok => { if (ok) refrescarGuardado(m.nombre, d.figura); else aviso(`No se pudo guardar la figura de ${m.nombre}.`); refrescar(); });
+      } else if (local) refrescarGuardado(m.nombre, d.figura);
+      else aviso(`La figura de ${m.nombre} solo se puede cambiar desde su cuenta.`);
     }
     setEditar(null); refrescar();
   };
-  const crearRapido = async (d: DatosPersonaje) => {
-    if (creando) return;
-    setCreando(true); setErrorRapido(null);
-    // En línea la cuenta nueva entra directo a esta sala; en Local, a su sala espejo.
-    let r: PersonajeRapido | string;
-    // Si algo truena, la ventana no se queda en «creando» sin poder cerrarse (auditoría 28 nov).
-    try {
-      const espejo = local ? await asegurarEspejo(sala) : { id: sala.id, codigo: sala.codigo };
-      r = espejo ? await crearPersonajeRapido(d.nombre, d.figura, espejo, true) : "No se pudo conectar con el servidor. Intenta otra vez o agrégalo sin cuenta.";
-    } catch { r = "No se pudo crear el personaje. Intenta otra vez."; }
-    setCreando(false);
-    if (typeof r === "string") { setErrorRapido(r); return; }
-    if (local && !modoLocal.agregarCuenta(sala, { id: r.id, nombre: d.nombre, figura: r.figura, cuenta: "rapida", genero: d.genero })) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`);
-    setEditar(null); setAcceso(r); refrescar();
+  const salaNube = () => (local ? asegurarEspejo(sala) : Promise.resolve<Espejo | null>({ id: sala.id, codigo: sala.codigo }));
+  const SIN_SALA = { error: "No se pudo conectar con el servidor. Intenta otra vez." };
+  /** Ya entró: se recuerda en el aparato y, en Local, ocupa su lugar en el lobby. */
+  const perfilDentro = (slug: string, c: CuentaEnAparato, genero?: DatosPersonaje["genero"]) => {
+    recordarPerfil({ slug, nombre: c.nombre, figura: c.figura }, memoria);
+    if (local && !modoLocal.agregarCuenta(sala, { ...c, cuenta: "rapida", genero })) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`);
+    setEditar(null); setExiste(null); refrescar();
+  };
+  /** Un perfil que ya existe: guardado en el aparato, o «Sí, soy yo» al escribir un nombre repetido. */
+  const agregarPerfil = async (nombre: string, slug: string, figura: Miembro["figura"]) => {
+    if (entrando) return;
+    if (!conNube) {
+      if (!modoLocal.agregar(sala, { nombre, figura })) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`);
+      recordarPerfil({ slug, nombre, figura }, memoria); setEditar(null); refrescar(); return;
+    }
+    setEntrando(slug); setErrorPerfil(null);
+    let r: Awaited<ReturnType<typeof entrarPerfilEnAparato>>;
+    try { const e = await salaNube(); r = e ? await entrarPerfilEnAparato(slug, e, miembros.map(m => m.id)) : SIN_SALA; } catch { r = SIN_SALA; }
+    setEntrando(null);
+    if (r === "no-existe") { olvidarPerfil(slug, memoria); setErrorPerfil(`El perfil «${nombre}» ya no existe. Créalo otra vez con «Nuevo».`); return; }
+    if ("error" in r) { setErrorPerfil(r.error); return; }
+    perfilDentro(slug, r);
+  };
+  const crearJugador = async (d: DatosPersonaje) => {
+    if (entrando) return;
+    const slug = slugPerfil(d.nombre);
+    setErrorPerfil(null); setExiste(null);
+    if (!slug) { setErrorPerfil("Escribe un nombre de 2 a 16 letras o números."); return; }
+    if (!conNube) {
+      if (leerGuardados(memoria).some(p => p.slug === slug)) { setExiste(d.nombre); setErrorPerfil(`Ya hay un jugador «${d.nombre}». ¿Eres tú?`); return; }
+      if (!modoLocal.agregar(sala, d)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`);
+      recordarPerfil({ slug, nombre: d.nombre, figura: d.figura }, memoria); setEditar(null); refrescar(); return;
+    }
+    setEntrando("nuevo");
+    let r: Awaited<ReturnType<typeof crearPerfilEnAparato>>;
+    try { const e = await salaNube(); r = e ? await crearPerfilEnAparato(d.nombre, d.figura, e) : SIN_SALA; } catch { r = SIN_SALA; }
+    setEntrando(null);
+    if (r === "existe") { setExiste(d.nombre); setErrorPerfil(`Ya hay un jugador «${d.nombre}». ¿Eres tú? Si no, agrega tu apellido o un número.`); return; }
+    if ("error" in r) { setErrorPerfil(r.error); return; }
+    perfilDentro(slug, r, d.genero);
+  };
+  const soyYo = () => {
+    const slug = existe && slugPerfil(existe); if (!existe || !slug) return;
+    void agregarPerfil(existe, slug, leerGuardados(memoria).find(p => p.slug === slug)?.figura ?? null);
   };
   const entrarConCuenta = async (usuario: string, clave: string): Promise<string | null> => {
     // En línea (Elías, 28 nov: «mi celular es las herramientas y se lo paso»): la cuenta entra directo a esta sala y juega en
@@ -211,6 +250,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             <span className="lb-banner-t">{p.todos ? "¡Todos listos!" : `${p.listos} listo${p.listos === 1 ? "" : "s"}`}</span>
           </div>
           <div className="lb-top-der">
+            <BotonCompleta />{local && <BotonTele />}
             {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
             {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
           </div>
@@ -271,13 +311,15 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           </section>
         </div>
       )}
-      {editar?.tipo === "elegir" && <ElegirComoAgregar conNube={hayNube && modoLocal.esCuenta(sala.anfitrionId)} conBot={local} alCerrar={() => setEditar(null)} alElegir={t => { setErrorRapido(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); setEditar(null); refrescar(); return; } setEditar(t === "sin-cuenta" ? { tipo: "nuevo" } : t === "rapido" ? { tipo: "rapido" } : { tipo: "cuenta" }); }} />}
+      {editar?.tipo === "elegir" && <ElegirComoAgregar perfiles={perfilesLibres(leerGuardados(memoria), miembros.map(m => m.nombre))} entrando={entrando} error={errorPerfil}
+        conNube={conNube} conQr={!local} conBot={local} alCerrar={() => setEditar(null)} alPerfil={p => void agregarPerfil(p.nombre, p.slug, p.figura ?? null)}
+        alElegir={t => { setErrorPerfil(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); setEditar(null); refrescar(); return; } setEditar({ tipo: t }); }} />}
+      {editar?.tipo === "celular" && <HojaQr codigo={sala.codigo} alCerrar={() => setEditar(null)} />}
       {editar?.tipo === "cuenta" && <EntrarCuenta alEntrar={entrarConCuenta} alCerrar={() => setEditar(null)} />}
-      {editar?.tipo === "rapido" && <PersonajeLocal titulo="Personaje nuevo" rapido ocupado={creando} error={errorRapido} alListo={d => void crearRapido(d)} alCerrar={() => { if (!creando) setEditar(null); }} />}
-      {acceso && <DatosAcceso p={acceso} enLinea={!local} alListo={() => setAcceso(null)} />}
-      {editar && (editar.tipo === "nuevo" || editar.tipo === "figura") && <PersonajeLocal titulo={editar.tipo === "nuevo" ? "Nuevo jugador" : `Figura de ${editar.m.nombre}`} soloFigura={editar.tipo === "figura"}
-        inicial={editar.tipo === "figura" ? { figura: editar.m.figura, nombre: editar.m.nombre } : undefined}
-        color={editar.tipo === "figura" ? colorDe(editar.m.id, miembros.map(x => x.id)) : undefined} propio={editar.tipo === "figura" && editar.m.id === yo} alListo={guardarPersonaje} alCerrar={() => setEditar(null)} />}
+      {editar?.tipo === "nuevo" && <PersonajeLocal titulo="Jugador nuevo" rapido ocupado={!!entrando} error={errorPerfil} alListo={d => void crearJugador(d)} alCerrar={() => { if (!entrando) setEditar(null); }}
+        extra={existe && <button type="button" className="pl-chip si" disabled={!!entrando} onClick={soyYo}>Sí, soy yo</button>} />}
+      {editar?.tipo === "figura" && <PersonajeLocal titulo={`Figura de ${editar.m.nombre}`} soloFigura inicial={{ figura: editar.m.figura, nombre: editar.m.nombre }}
+        color={colorDe(editar.m.id, miembros.map(x => x.id))} propio={editar.m.id === yo} alListo={guardarPersonaje} alCerrar={() => setEditar(null)} />}
     </Marco>
   );
 }

@@ -63,3 +63,8 @@
 @media (prefers-reduced-motion: reduce) { .D .sl img.gira { animation: none; } .D .mn-marca, .D .mn-b, .D .mn-b.ya.carga::after { transition: none; } }
 /* Tienda: con las pestañas a la vista el título sobra (la pestaña amarilla ya dice dónde estás). */
 @media (min-width: 1260px) { .D .t-cab:has(.mn-menu) { justify-content: flex-start; } .D .t-cab:has(.mn-menu) .t-titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+/* Ver en la tele y pantalla completa (BotonesPantalla.tsx): placas como la de Ajustes. */
+.D .sl .sl-pant { width: 46px; min-height: 44px; padding: 0; justify-content: center; background: none; box-shadow: none; } .D .sl .sl-pant.cs-boton:active { transform: none; }
+@media (max-width: 700px) { .D .sl:has(.sl-pant) { gap: 8px; } }
+@media (max-width: 700px) and (orientation: portrait) { /* En celular parado la cabecera ya va llena: bajan a la orilla derecha. */
+  .D .hub-top .sl .sl-pant { position: absolute; right: 0; top: 126px; } .D .hub-top .sl .sl-pant + .sl-pant { top: 178px; } }

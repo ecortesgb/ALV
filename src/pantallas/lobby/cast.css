@@ -22,3 +22,11 @@
 .D .tv-dejar { position: fixed; top: 14px; right: 14px; z-index: 60; opacity: .55; transition: opacity .2s; } .D .tv-dejar.on { color: var(--mn-papel); background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d; }
 .D .tv-dejar:hover, .D .tv-dejar:focus-visible { opacity: 1; }
 .D .cs-nota { margin: 0; font: 700 14px/1.35 var(--f-texto); color: #cfd4ea; }
+
+/* Solo ícono: pantalla completa y mandar a la tele (BotonesPantalla.tsx). */
+.D .cs-solo { width: 44px; padding: 0; justify-content: center; flex: none; }
+.D .ent-completa { position: fixed; z-index: 5; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); }
+.D .cs-aparatos { display: flex; gap: 8px; margin-top: 8px; } .D .cs-aparatos button { flex: 1; min-height: 44px; border: 0; border-radius: 7px; cursor: pointer; color: #cfd4ea; background: #262943; font: italic 800 18px/1 var(--mn-letra); text-transform: uppercase; } .D .cs-aparatos button.on { color: var(--mn-tinta); background: var(--mn-amar); } .D .cs-aparatos button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .cs-pasos { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; counter-reset: p; font: 700 15px/1.4 var(--f-texto); color: #fff; }
+.D .cs-pasos li { position: relative; padding-left: 36px; counter-increment: p; } .D .cs-pasos li::before { content: counter(p); position: absolute; left: 0; top: -1px; width: 25px; height: 25px; border-radius: 5px; text-align: center; color: var(--mn-tinta); background: var(--mn-amar); font: italic 800 19px/25px var(--mn-letra); }
+.D .cs-panel > h2 { margin: 0; padding: 0; text-align: left; font: italic 800 30px/1 var(--mn-letra); text-transform: uppercase; }

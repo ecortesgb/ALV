@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clavePerfil, esNickPerfil, leerGuardados, nickPerfil, olvidarPerfil, recordarPerfil, slugPerfil, type Almacen } from "./perfiles";
+import { almacenDemo, clavePerfil, esNickPerfil, leerGuardados, nickPerfil, olvidarPerfil, perfilesLibres, recordarPerfil, slugPerfil, type Almacen } from "./perfiles";
 
 const almacen = (): Almacen & { datos: Map<string, string> } => {
   const datos = new Map<string, string>();
@@ -61,5 +61,18 @@ describe("perfiles que recuerda este aparato (como Netflix)", () => {
     expect(leerGuardados(a)).toEqual([]);
     a.setItem("alv-perfiles-aparato", JSON.stringify([{ slug: "ana", nombre: "Ana" }, { slug: 5 }, null, { slug: "../x", nombre: "X" }]));
     expect(leerGuardados(a).map(p => p.slug)).toEqual(["ana"]);
+  });
+});
+
+describe("agregar jugadores por nombre en el lobby", () => {
+  it("ofrece los guardados que todavía no están adentro, sin fijarse en acentos ni mayúsculas", () => {
+    const g = [{ slug: "anamaria", nombre: "Ana María" }, { slug: "beto", nombre: "Beto" }];
+    expect(perfilesLibres(g, ["ANA MARIA", "!!"]).map(p => p.slug)).toEqual(["beto"]);
+  });
+  it("los de la demostración no se mezclan con los que entran con cuenta", () => {
+    const a = almacen(), demo = almacenDemo(a);
+    recordarPerfil({ slug: "beto", nombre: "Beto" }, demo);
+    expect(leerGuardados(demo).map(p => p.slug)).toEqual(["beto"]);
+    expect(leerGuardados(a)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { abrirCanal, abrirCanalNube, abrirCanalWs, ahora, crearSecuencias, redDe
 import { colorJugador } from "/src/app/colorJugador.ts";
 import qrcode from "qrcode-generator";
 import { cliente } from "/src/servicios/cliente.ts";
+import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recordarCompleta } from "/src/app/pantallaCompleta.ts";
 import { crearMandosLocales } from "./mandos-locales.js";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
@@ -473,7 +474,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // Botones de la TV: «Salir» siempre (abajo a la izquierda) y «Pausa» durante la partida; el letrero de pausa encima.
   const barra = document.createElement("div");
   barra.className = "barra-tv";
-  barra.innerHTML = `<button type="button" class="b-salir">‹ Salir</button><button type="button" class="b-pausa oculto">⏸ Pausa</button>`;
+  barra.innerHTML = `<button type="button" class="b-salir">‹ Salir</button><button type="button" class="b-pausa oculto">⏸ Pausa</button>${completaPosible() ? `<button type="button" class="b-completa" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>` : ""}`;
   document.body.appendChild(barra);
   const velo = document.createElement("div");
   velo.className = "pausa-tv oculto";
@@ -482,6 +483,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   document.body.appendChild(velo);
   // Salir a media partida pausa primero: desde el letrero se confirma con «Salir al menú».
   barra.querySelector(".b-salir").onclick = () => { if (enJuego()) pausar(true); else salirAAlv(); };
+  recordarCompleta(); const bc = barra.querySelector(".b-completa"); if (bc) bc.onclick = () => (completaActiva() ? quitarCompleta() : void ponerCompleta());
   barra.querySelector(".b-pausa").onclick = () => pausar(true);
   velo.querySelector(".b-seguir").onclick = () => pausar(false);
   velo.querySelector(".b-salir2").onclick = () => salirAAlv();

@@ -45,6 +45,7 @@ import { apodoDe } from "../app/figura3d";
 import { Lobby } from "./lobby/Lobby";
 import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
+import { BotonCompleta, BotonTele } from "./lobby/BotonesPantalla";
 import { MesaJuego } from "./MesaJuego";
 import { useGestosSala } from "../servicios/gestosSala";
 import { calificar, esCalificable, leerCalificadas, marcarSubidas, pendientesDeSubir } from "../app/cartasCalificadas";
@@ -436,6 +437,7 @@ export function Sala({ codigo }: { codigo: string }) {
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
             <Conexion red={s.red} />
             {soyAnfitrion && !local && !copas && <BotonCast sala={sala} pantalla={pantalla} className="pt-cast" />}
+            {local && <BotonTele className="pt-cast" />}<BotonCompleta />
           </header>
           {/* Tu ficha: tu cabina, tus puntos, tu lugar y tus comodines. */}
           {estoy && !copas && conPantalla && (() => {

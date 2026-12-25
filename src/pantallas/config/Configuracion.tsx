@@ -2,6 +2,7 @@
 // Mi cuenta · Mi experiencia · Administración (solo administradores; el servidor valida cada función) · Acerca de ALV.
 // Las preferencias se aplican al momento en este aparato (app/preferencias.ts) y, con sesión, se guardan en la cuenta
 // (migración 039, servicios/preferencias.ts). Nombre visible y borrar cuentas también son de la 039. Sin botones que no hagan nada.
+import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta, quitarCompleta } from "../../app/pantallaCompleta";
 import { guardarNarrador, useNarrador, type TonoNarrador } from "../../app/narrador";
 import { decirVoz, guardarVozNarrador, useVozNarrador } from "../../app/vozNarrador";
 import { guardarTemporada, usePreferenciaTemporada } from "../../app/temporada";
@@ -337,17 +338,13 @@ function useSistemaQuieto() {
 }
 
 function usePantallaCompleta() {
-  const [activa, setActiva] = useState(() => !!document.fullscreenElement);
-  useEffect(() => {
-    const f = () => setActiva(!!document.fullscreenElement);
-    document.addEventListener("fullscreenchange", f);
-    return () => document.removeEventListener("fullscreenchange", f);
-  }, []);
+  const [activa, setActiva] = useState(completaActiva);
+  useEffect(() => alCambiarCompleta(setActiva), []);
   const cambiar = (v: boolean) => {
-    if (!v) { if (document.fullscreenElement) void document.exitFullscreen(); return; }
-    void document.documentElement.requestFullscreen?.().catch(() => aviso("Este navegador no deja usar pantalla completa."));
+    if (!v) { quitarCompleta(); return; }
+    void ponerCompleta().then(si => { if (!si) aviso("Este navegador no deja usar pantalla completa."); });
   };
-  return { activa, cambiar, puede: !!document.fullscreenEnabled };
+  return { activa, cambiar, puede: completaPosible() };
 }
 
 // ---------- Administración ----------

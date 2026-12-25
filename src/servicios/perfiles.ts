@@ -23,7 +23,7 @@ export const nickPerfil = (slug: string) => `perfil_${slug}`;
 export const esNickPerfil = (nick: string | null | undefined) => !!nick && /^perfil_[a-z0-9]{2,16}$/.test(nick);
 /** La llave del perfil sale del mismo nombre (Elías: «ese mismo les sirva de contraseña»). */
 export const clavePerfil = (slug: string) => `alv-perfil-${slug}`;
-const correo = (slug: string) => `${nickPerfil(slug)}@jugadores.alv.invalid`;
+export const correoPerfil = (slug: string) => `${nickPerfil(slug)}@jugadores.alv.invalid`;
 
 // ---------- Perfiles que recuerda este aparato ----------
 export function leerGuardados(a: Almacen | null = local()): PerfilGuardado[] {
@@ -47,6 +47,16 @@ export function olvidarPerfil(slug: string, a: Almacen | null = local()) {
   escribir(leerGuardados(a).filter(x => x.slug !== slug), a);
 }
 
+/** Los que puede ofrecer «Agregar jugador»: los guardados que todavía no están en el lobby. */
+export const perfilesLibres = (guardados: PerfilGuardado[], enLobby: string[]) => {
+  const dentro = new Set(enLobby.map(slugPerfil));
+  return guardados.filter(p => !dentro.has(slugPerfil(p.nombre)) && !dentro.has(p.slug));
+};
+/** Sin servidor (demostración) los perfiles viven aparte: no son cuentas y no deben salir en «¿Quién va a jugar?». */
+export const almacenDemo = (a: Almacen | null = local()): Almacen | null => a && {
+  getItem: k => a.getItem(k + "-demo"), setItem: (k, v) => a.setItem(k + "-demo", v), removeItem: k => a.removeItem(k + "-demo"),
+};
+
 // ---------- Entrar y crear ----------
 export type ResultadoEntrar = "ok" | "no-existe" | { error: string };
 const FALLO = "No se pudo. Revisa tu internet e intenta otra vez.";
@@ -57,7 +67,7 @@ export async function entrarPerfil(nombre: string): Promise<ResultadoEntrar> {
   if (!slug) return { error: "Escribe un nombre de 2 a 16 letras o números." };
   if (!cliente || !hayNube) return { error: "Sin servidor no se puede entrar." };
   try {
-    const { error } = await cliente.auth.signInWithPassword({ email: correo(slug), password: clavePerfil(slug) });
+    const { error } = await cliente.auth.signInWithPassword({ email: correoPerfil(slug), password: clavePerfil(slug) });
     if (error) {
       if (/invalid login credentials/i.test(error.message)) return "no-existe";
       console.error("entrarPerfil", error.message); return { error: FALLO };
@@ -74,7 +84,7 @@ export async function crearPerfil(nombre: string): Promise<string | null> {
   if (!slug || limpio.length > 20) return "Escribe un nombre de 2 a 16 letras o números.";
   if (!cliente || !hayNube) return "Sin servidor no se pueden crear perfiles.";
   try {
-    const { data, error } = await cliente.auth.signUp({ email: correo(slug), password: clavePerfil(slug) });
+    const { data, error } = await cliente.auth.signUp({ email: correoPerfil(slug), password: clavePerfil(slug) });
     if (error || !data.session) {
       if (error && /registered|exists/i.test(error.message)) return `Ya hay un jugador «${limpio}». Si eres tú, entra con tu nombre; si no, agrega tu apellido o un número.`;
       console.error("crearPerfil", error?.message ?? "sin sesión"); return FALLO;

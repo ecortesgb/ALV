@@ -1,6 +1,6 @@
 // Jugar varios en un mismo aparato (053, pedido de Elías del 27 nov).
-// En el lobby de un aparato se agrega una cuenta existente (usuario y contraseña) o un «personaje rápido»: una cuenta real
-// UsuarioN con contraseña aleatoria y código de recuperación, que se muestran UNA sola vez.
+// En el lobby de un aparato se agrega una cuenta existente (usuario y contraseña) o un perfil rápido por su nombre (074):
+// uno guardado en el aparato se toca y entra; uno nuevo solo pide nombre y personaje.
 // Cada cuenta entra con SU sesión, en un cliente aparte que no guarda nada, a la sala espejo de la nube («ALV en un
 // aparato»). Así el servidor sabe que esa persona está en la sala y le da sus puntos cuando el anfitrión termina la partida.
 // La sesión aparte se cierra en cuanto entra: en el aparato no se guarda ninguna contraseña ni sesión ajena.
@@ -9,12 +9,12 @@ import type { FiguraV2 } from "../content/personaje";
 import { desdeBase, haciaBase } from "../personajes/integracion";
 import { cliente, clienteAparte, clienteSostenido, fijarUsuario, hayNube } from "./cliente";
 import { nickValido, passValida } from "./cuenta";
+import { clavePerfil, correoPerfil, nombreLimpio, slugPerfil } from "./perfiles";
 
 /** Nombre de la sala espejo en la nube. lobby_abierto (053) la ignora para que nadie entre solo a ella. */
 export const NOMBRE_ESPEJO = "ALV en un aparato";
 export interface Espejo { id: string; codigo: string }
 export interface CuentaEnAparato { id: string; nombre: string; figura: FiguraV2 | null }
-export interface PersonajeRapido extends CuentaEnAparato { usuario: string; clave: string; codigo: string }
 
 const log = (donde: string, e: unknown) => console.error(donde, e instanceof Error ? e.message : (e as { message?: string })?.message ?? e);
 const correo = (nick: string) => `${nick.trim().toLowerCase()}@jugadores.alv.invalid`;
@@ -97,44 +97,61 @@ export async function entrarCuentaEnAparato(nick: string, pass: string, espejo: 
   } catch (e) { log("entrarCuentaEnAparato", e); return "No se pudo. Intenta otra vez."; }
 }
 
+const claveNueva = (slug: string) => `alv-sost-perfil-${slug}-${Math.random().toString(36).slice(2, 8)}`;
+const marcarListo = async (c: SupabaseClient, sala: string) => {
+  try { const r = await c.rpc("marcar_en_sala", { p_evento: sala, p_listo: true, p_gesto: null, p_a: null }); if (r.error) log("marcar_en_sala", r.error); } catch (e) { log("marcar_en_sala", e); /* el anfitrión le da listo */ }
+};
+const soltarSesion = async (c: SupabaseClient) => { try { await c.auth.signOut({ scope: "local" }); } catch { /* nada */ } };
+
 /**
- * Personaje rápido: crea la cuenta UsuarioN (el número lo da el servidor), con contraseña aleatoria, le pone el apodo,
- * guarda su figura (si se eligió) y la mete a la sala espejo. El código de recuperación lo genera el servidor.
+ * Jugador por nombre (Elías, 24 dic 2026): un perfil rápido (074) que ya existe entra al lobby y juega en este aparato, con
+ * su propia sesión. «no-existe» si nadie ha creado ese nombre.
  */
-export async function crearPersonajeRapido(apodo: string, figura: FiguraV2 | null, espejo: Espejo, sostener = false): Promise<PersonajeRapido | string> {
-  const limpio = apodo.replace(/\s+/g, " ").trim();
-  if (limpio.length < 2 || limpio.length > 20) return "El nombre va de 2 a 20 letras.";
-  if (!cliente || !hayNube) return "Sin servidor no se pueden crear cuentas.";
-  const primero = await numeroLibre();
-  const clave = claveAleatoria();
-  // Si otro aparato ganó el número, se prueba con los siguientes.
-  for (let n = primero, intento = 0; intento < 5; n++, intento++) {
-    const nick = `usuario${n}`;
-    // En la sala en línea su sesión se queda en este celular para jugar por él si no entra en el suyo.
-    const claveSesion = `alv-sost-${nick}-${Math.random().toString(36).slice(2, 8)}`;
-    const c = (sostener ? clienteSostenido(claveSesion) : null) ?? clienteAparte()!;
-    try {
-      const { data, error } = await c.auth.signUp({ email: correo(nick), password: clave });
-      if (error || !data.user || !data.session) { if (error && /registered|exists/i.test(error.message)) continue; log("crearPersonajeRapido", error ?? "sin sesión"); return "No se pudo crear el personaje. Intenta otra vez."; }
-      const r = await c.rpc("crear_cuenta_rapida", { p_apodo: limpio });
-      if (r.error || typeof r.data !== "string") { log("crear_cuenta_rapida", r.error); await c.auth.signOut({ scope: "local" }); return "No se pudo crear el personaje. Intenta otra vez."; }
-      if (figura) {
-        const h = haciaBase(figura);
-        if (h.tipo === "subir") {
-          const g = await c.from("figuras_jugador").upsert([{ jugador: data.user.id, capsula: 1, nombre: limpio.slice(0, 24), figura: h.figura, actualizado: new Date().toISOString() }], { onConflict: "jugador,capsula" });
-          if (g.error) log("figura rápida", g.error); else await c.rpc("activar_capsula", { p_capsula: 1 });
-        }
-      }
-      const dentro = await entrarYLeer(c, data.user.id, espejo, !sostener);
-      if (typeof dentro === "string") { if (sostener) try { await c.auth.signOut({ scope: "local" }); } catch { /* nada */ } return dentro; }
-      if (sostener) {
-        sostenidos.registrar(espejo.id, data.user.id, claveSesion, c);
-        try { const r = await c.rpc("marcar_en_sala", { p_evento: espejo.id, p_listo: true, p_gesto: null, p_a: null }); if (r.error) log("marcar_en_sala", r.error); } catch (e) { log("marcar_en_sala", e); /* el anfitrión le da listo */ }
-      }
-      return { ...dentro, figura: dentro.figura ?? figura, usuario: `Usuario${n}`, clave, codigo: r.data };
-    } catch (e) { log("crearPersonajeRapido", e); return "No se pudo crear el personaje. Intenta otra vez."; }
-  }
-  return "No se pudo crear el personaje. Intenta otra vez.";
+export async function entrarPerfilEnAparato(nombre: string, espejo: Espejo, yaDentro: string[]): Promise<CuentaEnAparato | "no-existe" | { error: string }> {
+  const slug = slugPerfil(nombre);
+  if (!slug) return { error: "Escribe un nombre de 2 a 16 letras o números." };
+  const claveSesion = claveNueva(slug), c = clienteSostenido(claveSesion);
+  if (!c) return { error: "Sin servidor no se pueden agregar perfiles." };
+  try {
+    const { data, error } = await c.auth.signInWithPassword({ email: correoPerfil(slug), password: clavePerfil(slug) });
+    if (error || !data.user) {
+      if (error && /invalid login credentials/i.test(error.message)) return "no-existe";
+      log("entrarPerfilEnAparato", error); return { error: "No se pudo. Revisa tu internet e intenta otra vez." };
+    }
+    if (yaDentro.includes(data.user.id)) { await soltarSesion(c); return { error: "Ese jugador ya está en el lobby." }; }
+    const r = await entrarYLeer(c, data.user.id, espejo, false);
+    if (typeof r === "string") { await soltarSesion(c); return { error: r }; }
+    sostenidos.registrar(espejo.id, data.user.id, claveSesion, c);
+    await marcarListo(c, espejo.id);
+    return r;
+  } catch (e) { log("entrarPerfilEnAparato", e); return { error: "No se pudo. Intenta otra vez." }; }
+}
+
+/** Crea el perfil de un jugador nuevo (solo su nombre), le guarda su figura y lo mete al lobby. «existe» si el nombre ya es de alguien. */
+export async function crearPerfilEnAparato(nombre: string, figura: FiguraV2 | null, espejo: Espejo): Promise<CuentaEnAparato | "existe" | { error: string }> {
+  const limpio = nombreLimpio(nombre), slug = slugPerfil(limpio), FALLO = { error: "No se pudo crear el perfil. Intenta otra vez." };
+  if (!slug || limpio.length > 20) return { error: "Escribe un nombre de 2 a 16 letras o números." };
+  const claveSesion = claveNueva(slug), c = clienteSostenido(claveSesion);
+  if (!c) return { error: "Sin servidor no se pueden crear perfiles." };
+  try {
+    const { data, error } = await c.auth.signUp({ email: correoPerfil(slug), password: clavePerfil(slug) });
+    if (error || !data.user || !data.session) {
+      if (error && /registered|exists/i.test(error.message)) return "existe";
+      log("crearPerfilEnAparato", error ?? "sin sesión"); return FALLO;
+    }
+    const r = await c.rpc("crear_perfil_rapido", { p_nombre: limpio });
+    if (r.error) { log("crear_perfil_rapido", r.error); await soltarSesion(c); return FALLO; }
+    const h = figura ? haciaBase(figura) : null;
+    if (h?.tipo === "subir") {
+      const g = await c.from("figuras_jugador").upsert([{ jugador: data.user.id, capsula: 1, nombre: limpio.slice(0, 24), figura: h.figura, actualizado: new Date().toISOString() }], { onConflict: "jugador,capsula" });
+      if (g.error) log("figura del perfil", g.error); else await c.rpc("activar_capsula", { p_capsula: 1 });
+    }
+    const dentro = await entrarYLeer(c, data.user.id, espejo, false);
+    if (typeof dentro === "string") { await soltarSesion(c); return { error: dentro }; }
+    sostenidos.registrar(espejo.id, data.user.id, claveSesion, c);
+    await marcarListo(c, espejo.id);
+    return { ...dentro, figura: dentro.figura ?? figura };
+  } catch (e) { log("crearPerfilEnAparato", e); return FALLO; }
 }
 
 /**

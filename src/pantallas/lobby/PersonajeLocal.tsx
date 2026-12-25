@@ -1,7 +1,7 @@
 // Modo Local: el anfitrión agrega personajes sin cuenta (nombre, género para el color y figura) o les cambia la figura.
 // La figura sale de los personajes ya armados (trajes-figura.json) o al azar. Nada se guarda en la nube.
 // Estilo del lobby (Elías, 24 nov): vidrio oscuro, la cabina del color de fondo y la figura completa (sin el círculo viejo).
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { FiguraV2 } from "../../content/personaje";
 import { PALETA_SALA, varsColor, type ColorJugador } from "../../app/colorJugador";
 import { MedallonNivel } from "../medallon/MedallonNivel";
@@ -35,20 +35,21 @@ export interface DatosPersonaje { nombre: string; genero: Genero; figura: Figura
 /** `propio`: la figura es del anfitrión (puede usar sus personajes de la tienda). */
 export function PersonajeLocal(props: {
   titulo: string; inicial?: Partial<DatosPersonaje>; soloFigura?: boolean; color?: ColorJugador | null; alListo: (d: DatosPersonaje) => void; alCerrar: () => void;
-  rapido?: boolean; ocupado?: boolean; error?: string | null; propio?: boolean;
+  rapido?: boolean; ocupado?: boolean; error?: string | null; propio?: boolean; /** Bajo el error (por ejemplo «Sí, soy yo»). */ extra?: ReactNode;
 }) {
   // Con los personajes nuevos, la figura se elige en la sección Trajes del personalizador actual (Elías, 28 nov).
   if (banderaV3()) return <PersonajeTrajes {...props} />;
   return <PersonajeViejo {...props} />;
 }
 
-/** Personajes nuevos: «Agregar jugador» abre directo Trajes; al guardar, el nombre y el género. «Cambiar figura», solo Trajes. */
-function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar, rapido, ocupado, error, propio = false }: Parameters<typeof PersonajeLocal>[0]) {
+/** Personajes nuevos: un jugador nuevo escribe su nombre y pasa a Trajes. «Cambiar figura», solo Trajes. */
+function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar, rapido, ocupado, error, extra, propio = false }: Parameters<typeof PersonajeLocal>[0]) {
   const [mayor, setMayor] = useState(false);
   const [nombre, setNombre] = useState(inicial?.nombre ?? "");
   const [genero, setGenero] = useState<Genero>(inicial?.genero ?? "otro");
   const [figura, setFigura] = useState<FiguraV2 | null>(inicial?.figura ?? null);
-  const [taller, setTaller] = useState(true);
+  // Un jugador nuevo escribe primero su nombre y luego elige personaje (Elías, 24 dic).
+  const [taller, setTaller] = useState(!rapido);
   const { catalogo: cat } = useEstadoCatalogoV3();
   const puedeUsar = usePuedeUsar(propio);
   const limpio = nombre.replace(/\s+/g, " ").trim();
@@ -78,20 +79,20 @@ function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar
               {GENEROS.map(g => <button key={g.id} type="button" className={"pl-chip" + (genero === g.id ? " si" : "")} aria-pressed={genero === g.id} onClick={() => setGenero(g.id)}>{g.texto}</button>)}
             </div>
             {rapido && <>
-              <p className="pl-nota">Se crea su acceso (Usuario y contraseña) para que después entre a ver lo que ganó.</p>
+              <p className="pl-nota">Su perfil se queda en este aparato: la próxima vez solo lo tocas. En su celular entra con este mismo nombre.</p>
               <label className="pl-check"><input type="checkbox" checked={mayor} onChange={e => setMayor(e.target.checked)} /><span>Es mayor de 18 y juega con respeto: nadie está obligado a tomar ni a cumplir un reto.</span></label>
             </>}
-            {error && <p className="pl-error" role="alert">{error}</p>}
+            {error && <p className="pl-error" role="alert">{error}</p>}{extra}
           </div>
         </div>
-        <BotonMando b="x" grande className="pt-momento" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : rapido ? "Crear personaje" : "Agregar"}</BotonMando>
+        <BotonMando b="x" grande className="pt-momento" disabled={!valido} onClick={() => (rapido && !figura ? setTaller(true) : alListo({ nombre: limpio, genero, figura }))}>{ocupado ? "Creando…" : rapido ? (figura ? "Crear jugador" : "Elegir personaje") : "Agregar"}</BotonMando>
       </div>
     </div>
   );
 }
 
 /** Sin los personajes nuevos: los trajes de antes (trajes-figura.json). */
-function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar, rapido, ocupado, error }: Parameters<typeof PersonajeLocal>[0]) {
+function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar, rapido, ocupado, error, extra }: Parameters<typeof PersonajeLocal>[0]) {
   const [mayor, setMayor] = useState(false);
   const trajes = useTrajes();
   const [nombre, setNombre] = useState(inicial?.nombre ?? "");
@@ -124,10 +125,10 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
               </div>
             </>}
             {rapido && <>
-              <p className="pl-nota">Se crea su acceso (Usuario y contraseña) para que después entre a ver lo que ganó.</p>
+              <p className="pl-nota">Su perfil se queda en este aparato: la próxima vez solo lo tocas. En su celular entra con este mismo nombre.</p>
               <label className="pl-check"><input type="checkbox" checked={mayor} onChange={e => setMayor(e.target.checked)} /><span>Es mayor de 18 y juega con respeto: nadie está obligado a tomar ni a cumplir un reto.</span></label>
             </>}
-            {error && <p className="pl-error" role="alert">{error}</p>}
+            {error && <p className="pl-error" role="alert">{error}</p>}{extra}
             <span className="pl-sub">Elige su figura</span>
             <div className="pl-trajes" aria-label="Elige su figura">
               {trajes ? trajes.map(t => (
@@ -138,7 +139,7 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
             </div>
           </div>
         </div>
-        <BotonMando b="x" grande className="pt-momento" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : soloFigura ? "Usar esta figura" : rapido ? "Crear personaje" : "Agregar"}</BotonMando>
+        <BotonMando b="x" grande className="pt-momento" disabled={!valido} onClick={() => alListo({ nombre: limpio, genero, figura })}>{ocupado ? "Creando…" : soloFigura ? "Usar esta figura" : rapido ? "Crear jugador" : "Agregar"}</BotonMando>
       </div>
     </div>
   );

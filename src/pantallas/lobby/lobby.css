@@ -207,3 +207,18 @@
 }
 /* Más angosto aún (celular plegado): un botón por renglón. */
 @media (max-width: 310px) { .D:not(.wide) .lb-botones { grid-template-columns: minmax(0, 1fr); } .D:not(.wide) .lb-botones > .mn-b { grid-column: 1; } }
+/* «Agregar jugador»: perfiles de este aparato en cuatro columnas. */
+.D .pl-perfiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.D .pl-perfil { width: 100%; min-height: 104px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 4px 9px; border: 0; border-radius: 7px; color: #fff; background: #262943; box-shadow: 0 5px 0 #05060d; cursor: pointer; }
+.D .pl-perfil > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 16px/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .pl-perfil.mas { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 5px 0 #a87400; }
+.D .pl-perfil.mas svg { width: 40px; margin-top: 12px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.D .pl-perfil:active:not(:disabled) { translate: 0 4px; box-shadow: 0 1px 0 #05060d; } .D .pl-perfil:disabled:not([aria-busy]) { opacity: .5; }
+.D .pl-perfil:focus-visible { outline: 3px solid #fff; outline-offset: 3px; } .D .pl-otras { display: flex; flex-wrap: wrap; gap: 9px; }
+@media (max-height: 480px) { /* Acostado: más ancho y una sola vista, sin bajar. */
+  .D .pl-chico:has(.pl-perfiles) { width: min(720px, 100%); gap: 8px; padding: 10px 14px 12px; max-height: calc(100dvh - 12px); } .D .pl-chico:has(.pl-perfiles) .pl-pila { gap: 10px; }
+  .D .pl-perfiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } .D .pl-perfil { flex-direction: row; justify-content: flex-start; min-height: 66px; padding: 4px 8px; } .D .pl-perfil .med { --t: 50px; }
+  .D .pl-perfil.mas svg { width: 32px; margin: 0; } .D .pl-perfil > b { font-size: 15px; } .D .pl-chico:has(.pl-perfiles) .pl-opcion { min-height: 48px; padding: 7px 14px; } }
+@media (max-height: 480px) { /* Jugador nuevo, acostado: todo en una vista. */
+  .D .pl-modal:has(.pl-check) .pl-vista { --pl-m: 84px; } .D .pl-modal:has(.pl-check) { gap: 8px; padding: 10px 14px 12px; max-height: calc(100dvh - 12px); } .D .pl-modal:has(.pl-check) :is(.pl-datos, .pl-vista) { gap: 7px; }
+  .D .pl-modal:has(.pl-check) :is(.pl-nota, .pl-nombre, .pl-campo > span) { display: none; } .D .pl-modal:has(.pl-check) .pt-momento { min-height: 48px; } }

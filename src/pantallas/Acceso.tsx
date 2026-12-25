@@ -1,5 +1,6 @@
 // Pantalla de carga, acceso y registro. ALV es solo para mayores de 18 (D1): la fecha la valida el servidor.
 // Estilo de videojuego (23 dic 2026): la pared de piezas detrás cambia de dibujo en cada paso; estilos en entrada.css.
+import { BotonCompleta } from "./lobby/BotonesPantalla";
 import { useEffect, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { cargarCapsulasNube, entrar, esNickInvitado, guardarRegistro, nickValido, passValida, registrar, salir, type Genero } from "../servicios/cuenta";
 import { hayNube } from "../servicios/cliente";
@@ -97,6 +98,7 @@ function MarcoAcceso({ titulo, foro = "jugar", alVolver, sinPanel, alta, childre
     <Marco clase="az sm ent" fondo={<></>}>
       <div className={"ent-caja" + (sinPanel ? " abierta" : "") + (alta ? " alta" : "")}>
         {alVolver && <BotonAtras className="ent-atras" onClick={alVolver} />}
+        <BotonCompleta className="ent-completa" />
         <LogoALV tamano="medio" ruleta={false} className="ent-logo" />
         <section className={sinPanel ? "ent-libre" : "ent-panel"} key={typeof titulo === "string" ? titulo : foro}>
           {typeof titulo === "string" ? <h1 className="ent-titulo">{titulo}</h1> : titulo}
@@ -161,6 +163,7 @@ export function Inicio({ fase, alTerminar }: { fase: Fase; alTerminar: () => voi
       <PortadaViva visible={enVivo} entra={entra} alCambiar={setViva} />
       {lista && <TemporadaNavidad />}
       <div className="a-inicio-caja">
+        {lista && <BotonCompleta className="ent-completa" />}
         <div className="a-inicio-logo">{lista && <LogoALV />}</div>
         <div className="a-inicio-hueco" aria-hidden="true" />
         <div className="a-inicio-pie">

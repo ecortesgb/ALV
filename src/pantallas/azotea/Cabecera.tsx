@@ -1,5 +1,6 @@
 // Tarjeta del jugador (inicio) y saldo de monedas, puntos y ajustes (todas las cabeceras), con el estilo de videojuego
 // aprobado por Elías el 23 dic 2026 (mando.css). Los textos y números son interfaz real; solo los objetos son imagen.
+import { BotonCompleta, BotonTele } from "../lobby/BotonesPantalla";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { apodoDe, semillaDe, useFoto } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
@@ -85,6 +86,7 @@ export function RecursosAzotea({ monedas, puntos, enTienda = false }: { monedas:
       <button type="button" className="sl-puntos" onClick={() => ir("ranking")} aria-label={`${num(puntos)} puntos. Ver el ranking`}>
         <img decoding="async" src={arteHub("real-puntos")} alt="" draggable={false} /><b>{num(puntos)}</b><small>PTS</small>
       </button>
+      <BotonTele className="sl-pant" /><BotonCompleta className="sl-pant" />
       {!enTienda && <button type="button" className="sl-ajustes" onClick={() => ir("ajustes")} aria-label="Ajustes"><img decoding="async" src={arteHub("real-ajustes")} alt="" draggable={false} /></button>}
     </div>
   );

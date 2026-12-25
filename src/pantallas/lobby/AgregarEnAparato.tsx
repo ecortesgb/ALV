@@ -1,9 +1,9 @@
 // Jugar varios en un mismo aparato (053, Elías 27 nov): «Agregar jugador» en el lobby de un aparato.
-// Tres caminos: personaje rápido (cuenta real UsuarioN con contraseña aleatoria), entrar con una cuenta que ya existe,
-// o sin cuenta (como antes: juega pero no gana puntos). Los datos de acceso del personaje rápido se ven UNA sola vez.
+// Caminos: un perfil guardado en el aparato, uno nuevo (nombre y personaje), su propio celular o una cuenta con contraseña.
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
-import { codigoLegible, type PersonajeRapido } from "../../servicios/aparato";
+import { MedallonNivel } from "../medallon/MedallonNivel";
+import type { PerfilGuardado } from "../../servicios/perfiles";
 
 function Velo({ titulo, alCerrar, children }: { titulo: string; alCerrar?: () => void; children: ReactNode }) {
   useEffect(() => {
@@ -21,29 +21,33 @@ function Velo({ titulo, alCerrar, children }: { titulo: string; alCerrar?: () =>
   );
 }
 
-export type TipoAgregar = "rapido" | "cuenta" | "sin-cuenta" | "bot";
+export type TipoAgregar = "nuevo" | "cuenta" | "celular" | "bot";
 
-/** Primer paso: cómo entra el jugador nuevo. Con servidor: personaje nuevo o cuenta existente. Sin servidor solo existe «sin cuenta». */
-/** `conBot`: en Local también se puede agregar un jugador de prueba que contesta solo. */
-export function ElegirComoAgregar({ conNube, conBot, alElegir, alCerrar }: { conNube: boolean; conBot?: boolean; alElegir: (t: TipoAgregar) => void; alCerrar: () => void }) {
+/**
+ * Primer paso (Elías, 24 dic 2026): los perfiles que recuerda este aparato, como al entrar; se toca uno y ya está en el
+ * lobby. «Nuevo» pide nombre y personaje. Abajo, los que juegan con su propio celular (QR) o con usuario y contraseña.
+ * `conBot`: en Local también se puede agregar un jugador de prueba que contesta solo.
+ */
+export function ElegirComoAgregar({ perfiles, entrando, error, conNube, conQr, conBot, alPerfil, alElegir, alCerrar }: {
+  perfiles: PerfilGuardado[]; entrando: string | null; error: string | null; conNube: boolean; conQr: boolean; conBot?: boolean;
+  alPerfil: (p: PerfilGuardado) => void; alElegir: (t: TipoAgregar) => void; alCerrar: () => void;
+}) {
   return (
-    <Velo titulo="Agregar jugador" alCerrar={alCerrar}>
-      {conNube && <>
-        <button type="button" className="pl-opcion" onClick={() => alElegir("rapido")} autoFocus>
-          <b>Personaje nuevo</b><small>Nombre y figura. Se le crea su acceso y gana sus puntos.</small>
-        </button>
-        <button type="button" className="pl-opcion" onClick={() => alElegir("cuenta")}>
-          <b>Ya tengo cuenta</b><small>Entra con usuario y contraseña y gana sus puntos aquí.</small>
-        </button>
-      </>}
-      {/* Elías, 27 nov: con servidor ya no hay jugadores sin cuenta; todos generan usuario y contraseña. Sin servidor
-          (demostración) es lo único que hay. */}
-      {!conNube && <button type="button" className="pl-opcion" onClick={() => alElegir("sin-cuenta")}>
-        <b>Sin cuenta</b><small>Solo para esta sesión. No gana puntos.</small>
-      </button>}
-      {conBot && <button type="button" className="pl-opcion" onClick={() => alElegir("bot")}>
-        <b>Jugador de prueba</b><small>Contesta solo. Sirve para ver un juego completo sin juntar gente.</small>
-      </button>}
+    <Velo titulo="Agregar jugador" alCerrar={entrando ? undefined : alCerrar}>
+      <ul className="pl-perfiles">
+        {perfiles.map(p => <li key={p.slug}>
+          <button type="button" className="pl-perfil" disabled={!!entrando} aria-busy={entrando === p.slug || undefined} onClick={() => alPerfil(p)} aria-label={`Agregar a ${p.nombre}`}>
+            <MedallonNivel id={p.slug} figura={p.figura ?? null} tamano="64px" /><b>{entrando === p.slug ? "Entrando…" : p.nombre}</b>
+          </button>
+        </li>)}
+        <li><button type="button" className="pl-perfil mas" disabled={!!entrando} onClick={() => alElegir("nuevo")}><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Nuevo</b></button></li>
+      </ul>
+      {error && <p className="pl-error" role="alert">{error}</p>}
+      {conQr && <button type="button" className="pl-opcion" disabled={!!entrando} onClick={() => alElegir("celular")}><b>Con su celular</b><small>Escanea un código y elige su perfil o crea uno.</small></button>}
+      <div className="pl-otras">
+        {conNube && <button type="button" className="pl-chip" disabled={!!entrando} onClick={() => alElegir("cuenta")}>Usuario y contraseña</button>}
+        {conBot && <button type="button" className="pl-chip" disabled={!!entrando} onClick={() => alElegir("bot")}>Jugador de prueba</button>}
+      </div>
     </Velo>
   );
 }
@@ -78,25 +82,6 @@ export function EntrarCuenta({ alEntrar, alCerrar }: { alEntrar: (usuario: strin
         {error && <p className="pl-error" role="alert">{error}</p>}
         <BotonMando b="x" grande type="submit" className="pt-momento" disabled={ocupado || !usuario.trim() || clave.length < 8}>{ocupado ? "Entrando…" : "Entrar"}</BotonMando>
       </form>
-    </Velo>
-  );
-}
-
-/** Datos de acceso del personaje rápido. Se ven una sola vez: no se pueden volver a consultar. */
-export function DatosAcceso({ p, alListo, enLinea }: { p: PersonajeRapido; alListo: () => void; enLinea?: boolean }) {
-  const [guardado, setGuardado] = useState(false);
-  return (
-    <Velo titulo={`Acceso de ${p.nombre}`}>
-      <p className="pl-nota fuerte">Toma foto o anótalo. Solo se ve esta vez.</p>
-      <dl className="pl-acceso">
-        <div><dt>Usuario</dt><dd>{p.usuario}</dd></div>
-        <div><dt>Contraseña</dt><dd>{p.clave}</dd></div>
-        <div><dt>Código de recuperación</dt><dd>{codigoLegible(p.codigo)}</dd></div>
-      </dl>
-      {enLinea && <p className="pl-nota fuerte">Ya está en el lobby. Si entra con estos datos en su celular, juega ahí. Si no, juega en el tuyo: te pide pasarle el celular en su turno.</p>}
-      <p className="pl-nota">Con usuario y contraseña entra desde su celular a ver lo que ganó y a cambiar su contraseña. Si la olvida, el código le deja poner una nueva.</p>
-      <label className="pl-check"><input type="checkbox" checked={guardado} onChange={e => setGuardado(e.target.checked)} /><span>Ya lo guardé</span></label>
-      <BotonMando b="x" grande className="pt-momento" disabled={!guardado} onClick={alListo}>Listo</BotonMando>
     </Velo>
   );
 }
