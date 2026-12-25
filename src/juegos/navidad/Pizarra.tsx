@@ -61,20 +61,20 @@ export function Pizarra({ clave, dibuja }: { clave: string; dibuja: boolean }) {
   const sube = () => { mandar(); pend.current = null; };
   const rehacer = (h: Trazo[]) => { hoja.current = h; ver(); dif.current?.enviar("limpia", { clave }); for (const t of enPedazos(h)) dif.current?.enviar("trazo", { clave, ...t }); };
   const cuerpo = (
-    <div className={"pz" + (dibuja ? " dibuja" : "") + (grande ? " grande" : "")}>
-      <div className="pz-hoja">
+    <div className={"dbj" + (dibuja ? " dibuja" : "") + (grande ? " grande" : "")}>
+      <div className="dbj-hoja">
         <canvas ref={lienzo} width={1000} height={ALTO_HOJA} aria-label={dibuja ? "Hoja para dibujar" : "El dibujo"} onPointerDown={baja} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={sube} />
-        {vacia && <span className="pz-vacia">{dibuja ? "Dibuja aquí" : "Aquí se verá el dibujo"}</span>}
+        {vacia && <span className="dbj-vacia">{dibuja ? "Dibuja aquí" : "Aquí se verá el dibujo"}</span>}
       </div>
-      {dibuja && <div className="pz-barra" role="group" aria-label="Colores">
-        {TINTAS.map((c, i) => <button key={c} type="button" className={"pz-tinta" + (i === TINTAS.length - 1 ? " goma" : "")} aria-pressed={tinta === i} aria-label={NOMBRES[i]} title={NOMBRES[i]} style={{ background: c }} onClick={() => setTinta(i)}>{i === TINTAS.length - 1 ? "Borrar" : ""}</button>)}
-        <button type="button" className="pz-b pz-grande" onClick={() => setGrande(g => !g)}>{grande ? "Listo" : "Más grande"}</button>
-        <button type="button" className="pz-b" aria-pressed={grosor === 1} onClick={() => setGrosor(g => 1 - g)}>Grueso</button>
-        <button type="button" className="pz-b" disabled={vacia} onClick={() => rehacer(hoja.current.slice(0, -1))}>Deshacer</button>
-        <button type="button" className="pz-b" disabled={vacia} onClick={() => rehacer([])}>Hoja nueva</button>
+      {dibuja && <div className="dbj-barra" role="group" aria-label="Colores">
+        {TINTAS.map((c, i) => <button key={c} type="button" className={"dbj-tinta" + (i === TINTAS.length - 1 ? " goma" : "")} aria-pressed={tinta === i} aria-label={NOMBRES[i]} title={NOMBRES[i]} style={{ background: c }} onClick={() => setTinta(i)}>{i === TINTAS.length - 1 ? "Borrar" : ""}</button>)}
+        <button type="button" className="dbj-b dbj-grande" onClick={() => setGrande(g => !g)}>{grande ? "Listo" : "Más grande"}</button>
+        <button type="button" className="dbj-b" aria-pressed={grosor === 1} onClick={() => setGrosor(g => 1 - g)}>Grueso</button>
+        <button type="button" className="dbj-b" disabled={vacia} onClick={() => rehacer(hoja.current.slice(0, -1))}>Deshacer</button>
+        <button type="button" className="dbj-b" disabled={vacia} onClick={() => rehacer([])}>Hoja nueva</button>
       </div>}
     </div>
   );
   // Fuera de la página para que nada de alrededor la recorte. Con el celular parado va acostada.
-  return grande ? createPortal(<div className="D pz-lleno" role="dialog" aria-modal="true" aria-label="Dibuja aquí"><div className="pz-giro">{cuerpo}</div></div>, document.fullscreenElement ?? document.body) : cuerpo;
+  return grande ? createPortal(<div className="D dbj-lleno" role="dialog" aria-modal="true" aria-label="Dibuja aquí"><div className="dbj-giro">{cuerpo}</div></div>, document.fullscreenElement ?? document.body) : cuerpo;
 }
