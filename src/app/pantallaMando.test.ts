@@ -41,4 +41,9 @@ describe("cuándo el celular deja de ser mando", () => {
   it("al repartir papeles, todos ven el suyo", () => {
     expect(necesitaCelular(v({ fase: "revelada", aldeanos: { etapa: "papeles" } as never }), "ana", o)).toBe(true);
   });
+  it("en regalos todos conservan el mando de la pantalla, también quien tira", () => {
+    const regalos = v({ navidad: { juego: "regalos", activo: "beto", etapa: "tirar" } as never });
+    expect(necesitaCelular(regalos, "beto", o)).toBe(false);
+    expect(necesitaCelular(regalos, "ana", o)).toBe(false);
+  });
 });

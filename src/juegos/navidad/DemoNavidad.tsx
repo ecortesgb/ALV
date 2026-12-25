@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { DEMO_NAVIDAD } from "../../content/demoNavidad";
 import { srcArte } from "../../pantallas/TarjetasConfig";
 import { Elenco } from "../../pantallas/comun";
+import { Escena3D } from "../../app/figura3d";
 import { Ico } from "../../ds/Ico";
 import type { Miembro } from "../../servicios/enlace";
 import { leerV3, trajeDe, useCatalogoV3 } from "../../personajes/integracion";
@@ -21,11 +22,15 @@ export function DemoNavidad({ juego, arte, gente, gano }: { juego: string; /** Y
   }), [quienes, cat]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = pasos[n % pasos.length]!;
   const suyo = gano ? gente.findIndex(g => g.id === gano) : -1;
-  const momentos = useMemo(() => suyo >= 0 && suyo < 3 ? [{ id: tres[suyo]!.id, cual: "victoria" as const, n: n + 1 }] : p.hacen.map(([q, cual]) => ({ id: tres[q]!.id, cual, n: n + 1 })), [n, tres, suyo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const momentos = useMemo(() => suyo >= 0 && suyo < 3 ? [{ id: tres[suyo]!.id, cual: "victoria" as const, n: n + 1 }] : juego === "regalos"
+    ? tres.map((q, i) => ({ id: q.id, cual: p.hacen.find(([quien]) => quien === i)?.[1] ?? "espera" as const, n: n + 1 }))
+    : p.hacen.map(([q, cual]) => ({ id: tres[q]!.id, cual, n: n + 1 })), [n, tres, suyo, juego]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
-    <div className={"dn" + (p.efecto ? ` con-${p.efecto}` : "")} aria-label={`Así se juega: ${p.pie}`}>
+    <div className={"dn" + (juego === "regalos" ? " dn-regalos" : "") + (p.efecto ? ` con-${p.efecto}` : "")} aria-label={`Así se juega: ${p.pie}`}>
       {arte && <div className="dn-fondo" aria-hidden="true" style={{ backgroundImage: `url("${srcArte(arte)}")` }} />}
-      <div className="dn-gente"><Elenco gente={tres} momentos={momentos} alto="100%" /></div>
+      <div className="dn-gente">{juego === "regalos"
+        ? <Escena3D figuras={tres.map((q, columna) => ({ ...q, columna }))} momentos={momentos} modo="sala" columnas={3} sinPedestal alto="100%" />
+        : <Elenco gente={tres} momentos={momentos} alto="100%" />}</div>
       <div className="dn-capa" aria-hidden="true">
         {p.sobre && <span className="dn-sobre" key={`${p.sobre.ico}-${n}`} style={{ "--en": p.sobre.en } as CSSProperties}><Ico id={p.sobre.ico} color /></span>}
         {p.efecto === "notas" && [0, 1, 2, 3, 4].map(i => <i key={i} className="dn-nota" style={{ "--i": i } as CSSProperties} />)}

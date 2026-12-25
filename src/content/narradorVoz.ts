@@ -114,7 +114,6 @@ export const EXPLICACIONES = {
   piso: { d: 14.9, t: "Esto es Piso falso. Todos arriba de las losas de colores. Cuando salga un color, corra a una losa igual, porque las demás se caen. Se vale brincar y empujar. Cada vez hay menos tiempo, y menos piso. Gana el último en pie." },
   copa: { d: 13.5, t: "¡Bienvenidos a la Copa! Van varios juegos seguidos. Entre mejor queden, más puntos se llevan, y el último juego vale doble. Así que no se me agüiten si empiezan mal. El que junte más, ¡se lleva la Copa!" },
   // Juegos navideños: suenan en la pantalla de cómo se juega.
-  "regalos": { d: 10.1, t: "Robo de regalos: cada quien trae uno envuelto. En su turno abre uno nuevo, o le roba el suyo a otro. Si lo roban tres veces, se congela." },
   "jeopardy": { d: 8.9, t: "Jeopardy navideño: elijan categoría y valor. El primero que conteste bien se lleva los puntos. Y si fallan, nadie pierde nada." },
   "mimica-navidad": { d: 7.5, t: "Mímica navideña: actúe lo que le salió, sin hablar y sin ruiditos. Si le atinan, punto pa' los dos." },
   "tararea": { d: 7.1, t: "Tararea el villancico: puro na na na, nada de letra. Gana el que le atine, y el que tararea también." },
@@ -124,6 +123,7 @@ export const EXPLICACIONES = {
 } as const;
 /** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
 export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
+  regalos: "¡Échenle al dado! Par: agarre un regalo del centro o de alguien más. Impar: se queda igual. Son tres vueltas; al final se lleva los que juntó. ¡Sin encariñarse!",
   dibujalo: "Dibújalo navideño: vea su palabra sin que nadie se asome, y dibújela. Sin letras, sin números y sin hablar. Si su equipo le atina, ¡punto!",
   "globos-vasos": "Globos y vasos: fíjense cómo lo hacen los muñecos en la pantalla, y ahora háganlo ustedes en la mesa. ¡Gana el que acabe primero!",
 };

@@ -91,9 +91,9 @@ export const REGLAS: Record<Motor, Reglas> = {
     gana: "Quien tenga más coronas al final; si empatan, quien tenga más monedas. Al final hay 2 premios sorpresa de una corona.",
   },
   regalos: {
-    objetivo: "Cada quien trae un regalo envuelto. En tu turno abres uno nuevo o le robas a alguien uno ya abierto; a quien le roban vuelve a elegir.",
-    puntos: ["Un regalo robado 3 veces se congela: ya nadie lo puede robar", "A quien le roban no puede recuperar ese mismo regalo en ese momento", "Si está la opción, al final el primero puede cambiar el suyo por cualquiera que no esté congelado"],
-    gana: "Todos ganan: cada quien se lleva el regalo que le quedó.",
+    objetivo: "De 2 a 8 jugadores, con un regalo por persona en el centro y el orden al azar. Por turnos tiran el dado durante tres vueltas.",
+    puntos: ["Par: elige un regalo del centro o de alguien más", "Impar: no tomas nada y pasa el turno", "Puedes juntar varios regalos; los robos no tienen límite", "Si no hay regalos que puedas tomar, pasa el turno"],
+    gana: "Todos ganan: al terminar las tres vueltas, cada quien se queda con los regalos que juntó.",
   },
   jeopardy: {
     objetivo: "Tablero de 5 categorías navideñas con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor; el anfitrión la lee y la familia contesta en voz alta.",

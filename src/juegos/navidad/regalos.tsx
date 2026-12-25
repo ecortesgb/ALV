@@ -1,100 +1,132 @@
-// Robo de regalos en la TV y en el celular (Navidad en familia, 22 dic 2026). Lo lleva el anfitrión desde su celular:
-// escribe qué regalo abrió quien está activo, o toca el regalo que roba. Los demás celulares solo miran.
+// El motor decide el dado; la pantalla anima sus resultados públicos.
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Ico } from "../../ds/Ico";
 import { BotonMando } from "../../pantallas/azotea/Mando";
-import { useState, type FormEvent } from "react";
+import { Escena3D, enEscena } from "../../app/figura3d";
 import { colorDe } from "../../app/colorJugador";
-import { LARGO_DESC, MAX_ROBOS, puedeRobar, type EstadoRegalos } from "../../engine/navidad/regalos";
-import { Burbuja } from "../../pantallas/Identidad";
+import { sonar } from "../../app/sonido";
+import { esEstadoRegalos, puedeTomar, type EstadoRegalos } from "../../engine/navidad/regalos";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import type { Controlar } from "./navidad";
-import "./navidad.css";
+import "./regalos.css";
 
-const figura = (miembros: Miembro[], id: string) => miembros.find(m => m.id === id)?.figura;
-/** Un candado por robo; al llegar al máximo, congelado. */
-const Robos = ({ n }: { n: number }) => (n >= MAX_ROBOS ? <><Ico id="copo" /> Congelado</> : <span aria-label={`${n} ${n === 1 ? "robo" : "robos"}`}>{Array.from({ length: n }, (_, i) => <Ico key={i} id="candado" />)}</span>);
+const COLORES = ["rojo", "azul", "verde", "amarillo", "morado", "rosa", "naranja", "turquesa"];
+const TINTAS = ["#e94155", "#4b90ed", "#43b87b", "#f5c342", "#a878e5", "#ec83b6", "#f38c42", "#45c7ca"];
+const colorRegalo = (n: number) => COLORES[n % COLORES.length] ?? "rojo";
+const reducida = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+type Punto = [number, number];
 
-/** Qué está pasando, en una línea. */
 export function lineaRegalos(v: Publico, t: EstadoRegalos): string {
+  if (t.etapa === "final") return "¡Cada quien se queda con sus regalos!";
   const a = t.activo ? nombreDe(v, t.activo) : "";
-  if (t.etapa === "final") return "¡Todos tienen regalo! Feliz Navidad";
-  if (t.etapa === "cambio-final") return `${a} puede cambiar su regalo o quedárselo`;
-  return t.prohibido ? `A ${a} le robaron: abre otro o roba uno` : `${a}: abre un regalo o roba uno`;
+  return t.etapa === "elegir" ? `${a}, toma un regalo del centro o de alguien más` : `¡Tira, ${a}!`;
 }
 
-/** La mesa de regalos: cada quien con el suyo (o «sin abrir»), el activo al frente. */
-function Mesa({ v, t, miembros, compacta }: { v: Publico; t: EstadoRegalos; miembros: Miembro[]; compacta?: boolean }) {
-  const ids = v.jugadores.map(j => j.id);
-  const orden = t.activo ? [t.activo, ...t.orden.filter(j => j !== t.activo)] : t.orden;
-  return (
-    <ul className={"nv-mesa" + (compacta ? " compacta" : "")} aria-label="Regalos">
-      {orden.map(id => {
-        const r = t.regalos.find(x => x.de === id);
-        return (
-          <li key={id} className={"nv-lugar" + (id === t.activo ? " activo" : "") + (r && r.robos >= MAX_ROBOS ? " congelado" : "")}>
-            <Burbuja p={{ id, nombre: nombreDe(v, id), figura: figura(miembros, id), color: colorDe(id, ids) }} tamano={compacta ? "2em" : "3.4em"} />
-            <span className="nv-quien dsp">{nombreDe(v, id)}</span>
-            {r ? <span className="nv-regalo"><b>{r.desc}</b>{r.robos > 0 && <small><Robos n={r.robos} /></small>}</span>
-              : <span className="nv-regalo nv-sin"><Ico id="regalo" /> Sin abrir</span>}
-          </li>
-        );
-      })}
-    </ul>
-  );
+function CajaRegalo({ color }: { color: number }) {
+  return <span className="rob-caja" style={{ "--rob-color": TINTAS[color % TINTAS.length] } as CSSProperties} aria-hidden="true"><i /><b /></span>;
+}
+const PUNTOS = [[5], [1, 9], [1, 5, 9], [1, 3, 7, 9], [1, 3, 5, 7, 9], [1, 3, 4, 6, 7, 9]];
+const GIROS = ["rotateX(0deg) rotateY(0deg)", "rotateX(0deg) rotateY(-90deg)", "rotateX(-90deg) rotateY(0deg)", "rotateX(90deg) rotateY(0deg)", "rotateX(0deg) rotateY(90deg)", "rotateX(0deg) rotateY(180deg)"];
+function Dado({ valor, girando, n, espera }: { valor: number; girando: boolean; n: number; espera: boolean }) {
+  return <div className={"rob-dado-aire" + (espera ? " espera" : "") + (girando ? " girando" : "")} aria-label={girando ? "El dado está girando" : `Dado: ${valor}`} role="img">
+    <div key={n} className="rob-dado-rebote"><div className="rob-dado" style={{ "--rob-cara": GIROS[valor - 1] } as CSSProperties}>
+      {PUNTOS.map((puntos, i) => <div key={i} className={`rob-cara rob-cara-${i + 1}`} aria-hidden="true">{puntos.map(p => <i key={p} style={{ gridArea: `${Math.floor((p - 1) / 3) + 1} / ${(p - 1) % 3 + 1}` }} />)}</div>)}
+    </div></div>
+  </div>;
 }
 
-export function TvRegalos({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
-  const t = v.navidad as EstadoRegalos;
-  return (
-    <section className="nv-juego nv-tv" aria-label="Robo de regalos">
-      <h2 className="nv-titulo dsp"><Ico id="regalo" color /> Robo de regalos</h2>
-      <p className="nv-linea dsp" role="status">{lineaRegalos(v, t)}</p>
-      <Mesa v={v} t={t} miembros={miembros} />
-    </section>
-  );
-}
-
-export function CelularRegalos({ v, miembros, controlar }: { v: Publico; miembros: Miembro[]; controlar?: Controlar }) {
-  const t = v.navidad as EstadoRegalos;
-  const [desc, setDesc] = useState("");
-  if (!controlar) return (
-    <section className="nv-juego nv-cel" aria-label="Robo de regalos">
-      <p className="nv-linea dsp" role="status">{lineaRegalos(v, t)}</p>
-      <Mesa v={v} t={t} miembros={miembros} compacta />
-      <p className="a-suave nv-nota">El anfitrión lleva el juego.</p>
-    </section>
-  );
-  const abrir = (ev: FormEvent) => { ev.preventDefault(); if (!desc.trim()) return; controlar("navidad-abrir", { desc }); setDesc(""); };
-  const robables = t.regalos.filter(r => puedeRobar(t, r.id));
-  const yaTiene = !!t.activo && t.regalos.some(r => r.de === t.activo);
-  return (
-    <section className="nv-juego nv-cel" data-equipo="" aria-label="Robo de regalos">
-      <p className="nv-linea dsp" role="status">{lineaRegalos(v, t)}</p>
-      {t.etapa === "jugando" && !yaTiene && (
-        <form className="nv-abrir" onSubmit={abrir}>
-          <label className="nv-et" htmlFor="nv-desc">¿Qué regalo abrió {t.activo ? nombreDe(v, t.activo) : ""}?</label>
-          <div className="nv-fila">
-            <input id="nv-desc" className="nv-campo" value={desc} maxLength={LARGO_DESC} placeholder="Ej. Taza de reno" onChange={e => setDesc(e.target.value)} autoComplete="off" />
-            <BotonMando b="x" grande type="submit" className="pt-momento" disabled={!desc.trim()}>Abrir</BotonMando>
-          </div>
-        </form>
-      )}
-      {t.etapa !== "final" && robables.length > 0 && (
-        <div className="nv-robar">
-          <span className="nv-et">{t.etapa === "cambio-final" ? "Cambiar por…" : "…o robar:"}</span>
-          <div className="nv-botones">{robables.map(r => (
-            <button key={r.id} type="button" className="nv-btn" onClick={() => controlar("navidad-robar", { regalo: r.id })}>
-              <b>{r.desc}</b><small>de {nombreDe(v, r.de)}{r.robos > 0 && <> · <Robos n={r.robos} /></>}</small>
-            </button>
-          ))}</div>
-        </div>
-      )}
-      <Mesa v={v} t={t} miembros={miembros} compacta />
-      <div className="nv-pie">
-        {t.etapa === "cambio-final" && <BotonMando b="x" grande className="pt-momento" onClick={() => controlar("navidad-quedarse")}>Se queda con el suyo</BotonMando>}
-        {t.historial.length > 0 && <BotonMando b="o" onClick={() => controlar("navidad-deshacer")}>Deshacer</BotonMando>}
+function PartidaRegalos({ v, t, miembros, controlar, escenario }: { v: Publico; t: EstadoRegalos; miembros: Miembro[]; controlar?: Controlar; escenario?: boolean }) {
+  const ids = t.orden;
+  const inicial = useRef(t.ultimo?.n ?? 0);
+  const [animando, setAnimando] = useState<number | null>(null);
+  const [volando, setVolando] = useState<string | null>(null);
+  const [pendiente, setPendiente] = useState(false);
+  const cerrojo = useRef(false);
+  const [cabezas, setCabezas] = useState<Record<string, Punto>>({});
+  const ultimoEvento = useRef(`${t.ultimo?.n}:${t.ultimo?.que}:${t.ultimo?.regalo}`);
+  const elecciones = useRef<HTMLDivElement>(null);
+  const n = t.ultimo?.n ?? 0;
+  const girando = animando === n;
+  const ocupado = girando || volando !== null || pendiente;
+  useEffect(() => { cerrojo.current = false; setPendiente(false); }, [t]);
+  const mandar = (que: string, datos?: Record<string, unknown>) => {
+    if (!controlar || cerrojo.current || ocupado || v.pausada) return;
+    cerrojo.current = true; setPendiente(true); controlar(que, datos);
+  };
+  useEffect(() => {
+    if (n === inicial.current) return;
+    const anterior = inicial.current;
+    inicial.current = n;
+    // Al reconectar no repite la tirada anterior. Deshacer solo muestra su estado.
+    if (!n || n < anterior || reducida()) { setAnimando(null); return; }
+    setAnimando(n); sonar("sacudir");
+    const fin = setTimeout(() => { setAnimando(null); sonar("mov-aterrizar"); }, 1600);
+    return () => clearTimeout(fin);
+  }, [n]);
+  const u = t.ultimo;
+  useEffect(() => {
+    const clave = `${u?.n}:${u?.que}:${u?.regalo}`;
+    if (ultimoEvento.current === clave) return;
+    const anterior = Number(ultimoEvento.current.split(":")[0]);
+    ultimoEvento.current = clave;
+    if (u?.que !== "tomo" || !u.regalo || u.n < anterior || reducida()) { setVolando(null); return; }
+    setVolando(u.regalo);
+    const fin = setTimeout(() => setVolando(null), 600);
+    return () => clearTimeout(fin);
+  }, [u?.n, u?.que, u?.regalo]);
+  useEffect(() => {
+    if (t.etapa === "elegir" && !ocupado && controlar) elecciones.current?.querySelector<HTMLButtonElement>("button")?.focus({ preventScroll: true });
+  }, [t.etapa, ocupado, controlar]);
+  // La mesa de El impostor ya dispone las sillas en círculo y publica las posiciones.
+  const posicion = (id: string | null): Punto => {
+    if (id === null) return [50, 58];
+    const p = cabezas[id];
+    if (p) return [Math.max(9, Math.min(91, p[0] * 100)), Math.max(26, Math.min(74, p[1] * 100 + 17))];
+    const a = ids.indexOf(id) * Math.PI * 2 / ids.length;
+    return [50 + Math.sin(a) * 38, Math.min(74, 53 + Math.cos(a) * 24)];
+  };
+  const ubicacion = (id: string | null): CSSProperties => { const p = posicion(id); return { left: `${p[0]}%`, top: `${p[1]}%` }; };
+  const propios = (id: string | null) => t.regalos.filter(r => r.de === id);
+  const mayor = Math.max(0, ...ids.map(id => propios(id).length));
+  const mas = ids.filter(id => propios(id).length === mayor).map(id => nombreDe(v, id));
+  const label = (r: EstadoRegalos["regalos"][number]) => `Regalo ${colorRegalo(r.color)} ${r.de === null ? "del centro" : `de ${nombreDe(v, r.de)}`}`;
+  const tomables = t.regalos.filter(r => puedeTomar(t, r.id));
+  const regalo = (r: EstadoRegalos["regalos"][number]) => <span key={r.id} className={volando === r.id ? "rob-regalo escondido" : "rob-regalo"} title={label(r)}><CajaRegalo color={r.color} /></span>;
+  const regaloVuelo = volando ? t.regalos.find(r => r.id === volando) : null;
+  const origen = posicion(u?.de ?? null), destino = posicion(u?.jugador ?? null);
+  const mensaje = !u ? "Par: toma un regalo · Impar: te quedas igual" : u.que === "sin-regalos" ? `${nombreDe(v, u.jugador)}: no hay regalos que tomar; pasa el turno` : u.que === "tomo" ? `${nombreDe(v, u.jugador)} tomó un regalo` : u.valor % 2 === 0 ? "¡PAR! Toma un regalo" : "IMPAR, no tomas nada";
+  return <section className={"rob-juego" + (escenario ? " rob-escenario" : "")} aria-label="Robo de regalos">
+    <header className="rob-cabecera"><h2 className="dsp"><Ico id="regalo" color /> Robo de regalos</h2><span>Vuelta {t.vuelta} de 3 · {t.tiradas}/{ids.length * 3} tiradas</span></header>
+    <p className="rob-turno dsp" role="status">{girando ? `${nombreDe(v, u!.jugador)} está tirando…` : lineaRegalos(v, t)}</p>
+    <div className="rob-mesa">
+      <Escena3D modo="nave" figuras={ids.map((id, i) => ({ ...enEscena(id, miembros.find(m => m.id === id)?.figura), columna: i, foco: id === t.activo }))} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")} boton="quieto" alCabezas={setCabezas} className="rob-escena" />
+      <div className="rob-centro" style={ubicacion(null)}><span>Centro · {propios(null).length}</span><div className="rob-pila">{propios(null).map(regalo)}</div></div>
+      <ul className="rob-jugadores" aria-label="Regalos por jugador">{ids.map(id => <li key={id} className={"rob-jugador" + (id === t.activo ? " activo" : "")} style={ubicacion(id)}><b>{nombreDe(v, id)}</b><span>{propios(id).length} {propios(id).length === 1 ? "regalo" : "regalos"}</span><div className="rob-pila">{propios(id).map(regalo)}</div></li>)}</ul>
+      <Dado valor={u?.valor ?? 1} girando={girando} n={n} espera={t.etapa === "tirar" && !girando} />
+      {regaloVuelo && <div className="rob-vuelo" style={{ left: `${destino[0]}%`, top: `${destino[1]}%`, "--rob-dx": `${origen[0] - destino[0]}cqw`, "--rob-dy": `${origen[1] - destino[1]}cqh` } as CSSProperties}><CajaRegalo color={regaloVuelo.color} /></div>}
+    </div>
+    <p className="rob-resultado" aria-live="polite">{girando ? "El dado decide…" : mensaje}</p>
+    {t.etapa === "final" && !ocupado && <p className="rob-final"><b>{mayor ? `${mas.join(" y ")} ${mas.length === 1 ? "juntó" : "juntaron"} más: ${mayor}` : "Esta vez los regalos se quedaron en el centro"}.</b> ¡Todos celebramos!</p>}
+    {controlar ? <>
+      <div className="rob-acciones" data-equipo="">
+        {t.etapa === "tirar" && <BotonMando b="x" grande className="pt-momento rob-tirar" disabled={ocupado || v.pausada} onClick={() => mandar("navidad-tirar")}>Tirar el dado</BotonMando>}
+        {t.etapa === "elegir" && <div ref={elecciones} className="rob-elecciones" data-mando="" aria-label="Elige un regalo">{tomables.map(r => <button key={r.id} type="button" className="rob-elegir" disabled={ocupado || v.pausada} aria-label={label(r)} onClick={() => mandar("navidad-tomar", { regalo: r.id })}><CajaRegalo color={r.color} /><span>{r.de === null ? "Del centro" : `De ${nombreDe(v, r.de)}`}<small>{colorRegalo(r.color)}</small></span></button>)}</div>}
       </div>
-    </section>
-  );
+      {t.etapa === "final" && <div className="rob-resultados"><BotonMando b="x" grande className="pt-momento" disabled={ocupado} onClick={() => mandar("siguiente")}>Resultados</BotonMando></div>}
+      {t.historial.length > 0 && <div className="rob-deshacer"><BotonMando b="o" disabled={ocupado || v.pausada} onClick={() => mandar("navidad-deshacer")}>Deshacer</BotonMando></div>}
+    </> : t.etapa !== "final" && <p className="rob-nota">El anfitrión lleva el juego.</p>}
+  </section>;
+}
+function EstadoAnterior() {
+  return <section className="rob-juego" role="status"><h2>Robo de regalos</h2><p>Esta partida usa las reglas anteriores. El anfitrión puede terminarla e iniciar otra con el dado.</p></section>;
+}
+export function TvRegalos({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
+  return esEstadoRegalos(v.navidad) ? <PartidaRegalos v={v} t={v.navidad} miembros={miembros} escenario /> : <EstadoAnterior />;
+}
+export function CelularRegalos({ v, miembros, controlar, escenario }: { v: Publico; miembros: Miembro[]; controlar?: Controlar; escenario?: boolean }) {
+  if (!esEstadoRegalos(v.navidad)) return <EstadoAnterior />;
+  // Sin pantalla no existe un canal autorizado de controles para quien no es anfitrión.
+  if (!controlar && !escenario) return <section className="rob-juego rob-espera" role="status"><h2>Robo de regalos</h2><p>{lineaRegalos(v, v.navidad)}</p><p>El anfitrión lleva el juego. Tres vueltas; al final conservas lo que juntaste.</p></section>;
+  return <PartidaRegalos v={v} t={v.navidad} miembros={miembros} controlar={controlar} escenario={escenario} />;
 }

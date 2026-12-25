@@ -151,7 +151,7 @@ export const JUEGOS: DefinicionJuego[] = [
   { id: "tablero", seccion: "ntp", nombre: "ALV Tablero", descripcion: "Tira el dado por la ciudad, junta monedas y compra coronas. Al cerrar cada ronda, un minijuego.",
     mecanicas: ["turnos"], motor: "tablero", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 3 },
   // Navidad en familia (22 dic 2026): solo se ofrecen en temporada (catálogo y configurador); aptos para niños.
-  { id: "regalos", seccion: "ntp", nombre: "Robo de regalos", descripcion: "Cada quien trae un regalo envuelto: abre uno nuevo o róbale el suyo a alguien.",
+  { id: "regalos", seccion: "ntp", nombre: "Robo de regalos", descripcion: "Tira el dado: par, toma un regalo del centro o de alguien más; impar, te quedas igual. Son tres vueltas.",
     mecanicas: ["turnos"], motor: "regalos", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1 },
   { id: "jeopardy", seccion: "ntp", nombre: "Jeopardy navideño", descripcion: "Tablero de preguntas navideñas de 100 a 500; individual o por equipos.",
     mecanicas: ["turnos"], motor: "jeopardy", minJugadores: 2, maxJugadores: 8, lugares: [], intensidadMin: 1, intensidadMax: 1 },

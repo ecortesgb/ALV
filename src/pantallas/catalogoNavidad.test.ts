@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { filasCatalogo } from "./Catalogo";
 import { ordenPasos } from "./ConfigurarPartida";
 import { ejesDeJuego } from "./Intensidad";
+import { JUEGOS } from "../content/catalogo";
 
 const navidad = (fecha: Date, pref: "auto" | "apagada" = "auto") => filasCatalogo(fecha, pref).find(f => f.id === "navidad");
 
@@ -23,6 +24,9 @@ describe("fila «Navidad en familia»", () => {
 });
 
 describe("configurador de Navidad en familia", () => {
+  it("Robo de regalos admite de 2 a 8 jugadores", () => {
+    expect(JUEGOS.find(j => j.id === "regalos")).toMatchObject({ minJugadores: 2, maxJugadores: 8 });
+  });
   it("sin Temperatura, Voltaje ni escenario", () => {
     expect(ejesDeJuego("regalos")).toEqual([]);
     expect(ejesDeJuego("jeopardy")).toEqual([]);

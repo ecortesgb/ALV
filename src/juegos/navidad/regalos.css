@@ -1,0 +1,87 @@
+/* Una sola mesa 3D; cajas y dado permanecen públicos y navegables. */
+.rob-juego { --rob-oro: #ffda67; color: #fff; width: 100%; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; position: relative; font-size: max(12px, 1rem); padding: 0 8px; box-sizing: border-box; }
+.rob-cabecera { text-align: center; flex: none; }
+.rob-cabecera h2 { font-size: clamp(20px, 3.6vh, 34px); color: var(--rob-oro); margin: 0 0 3px; }
+.rob-cabecera > span { font-size: 12px; }
+.rob-turno { margin: 0; font-size: clamp(18px, 3vh, 26px); text-align: center; background: #942c3e; border: 2px solid #ec8d8c; border-radius: 8px; padding: 6px 16px; flex: none; }
+.rob-mesa { width: min(100%, 1060px); height: clamp(215px, 43vh, 410px); position: relative; container-type: size; isolation: isolate; }
+.rob-escena { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rob-jugadores { list-style: none; margin: 0; padding: 0; }
+.rob-jugador { position: absolute; display: flex; align-items: center; flex-direction: column; width: clamp(62px, 12%, 120px); transform: translate(-50%, -10%); padding: 3px; border-radius: 7px; background: #182032ed; border: 2px solid transparent; font-size: 12px; line-height: 1.2; z-index: 2; }
+.rob-jugador b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rob-jugador.activo { border-color: var(--rob-oro); box-shadow: 0 0 18px #ffda6766; background: #414426f5; }
+.rob-jugador > span { opacity: .9; }
+.rob-centro { position: absolute; transform: translate(-50%, -50%); width: 30%; min-width: 110px; z-index: 3; text-align: center; border-radius: 50%; padding: 10px 2px; background: #112c2fe8; }
+.rob-centro > span { font-size: 12px; font-weight: 800; }
+.rob-pila { min-height: 18px; display: flex; justify-content: center; flex-wrap: wrap; gap: 3px; }
+.rob-regalo { display: inline-flex; }
+.rob-regalo.escondido { visibility: hidden; }
+.rob-caja { --rob-color: #e94155; width: 28px; height: 24px; display: inline-block; position: relative; background: var(--rob-color); border: 1px solid #0004; border-radius: 3px; box-shadow: inset -4px -3px 0 #0002, 0 2px 0 #0004; margin-top: 7px; flex: none; }
+.rob-caja::before { content: ""; position: absolute; left: 39%; width: 22%; top: -2px; bottom: 0; background: #ffecc0; }
+.rob-caja::after { content: ""; position: absolute; left: -2px; right: -2px; top: -2px; height: 7px; border-radius: 2px; background: var(--rob-color); border-bottom: 2px solid #0002; }
+.rob-caja i,.rob-caja b { position: absolute; z-index: 1; width: 12px; height: 8px; border: 3px solid #ffecc0; border-radius: 80% 80% 0 80%; top: -10px; left: 2px; transform: rotate(15deg); box-sizing: border-box; }
+.rob-caja b { left: 13px; transform: scaleX(-1) rotate(15deg); }
+.rob-jugador .rob-caja { width: 18px; height: 16px; }
+.rob-jugador .rob-caja i { left: 0; width: 9px; }
+.rob-jugador .rob-caja b { left: 8px; width: 9px; }
+.rob-dado-aire { --rob-d: clamp(64px, 13vh, 108px); position: absolute; left: 50%; top: 8%; width: var(--rob-d); height: var(--rob-d); transform: translateX(-50%); perspective: 650px; z-index: 5; }
+.rob-dado-rebote,.rob-dado { width: 100%; height: 100%; transform-style: preserve-3d; }
+.rob-dado { transform: var(--rob-cara); }
+.rob-cara { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 8%; padding: 15%; position: absolute; inset: 0; background: #fff8e9; border: 2px solid #dbcbae; border-radius: 12%; box-sizing: border-box; backface-visibility: hidden; box-shadow: inset 0 -5px 8px #a58f7130; }
+.rob-cara i { border-radius: 50%; background: #172238; box-shadow: inset 0 2px 2px #0008; }
+.rob-cara-1 { transform: translateZ(calc(var(--rob-d) / 2)); }
+.rob-cara-2 { transform: rotateY(90deg) translateZ(calc(var(--rob-d) / 2)); }
+.rob-cara-3 { transform: rotateX(90deg) translateZ(calc(var(--rob-d) / 2)); }
+.rob-cara-4 { transform: rotateX(-90deg) translateZ(calc(var(--rob-d) / 2)); }
+.rob-cara-5 { transform: rotateY(-90deg) translateZ(calc(var(--rob-d) / 2)); }
+.rob-cara-6 { transform: rotateY(180deg) translateZ(calc(var(--rob-d) / 2)); }
+.rob-dado-aire.espera .rob-dado-rebote { animation: rob-mecer 2.4s ease-in-out infinite; }
+.rob-dado-aire.girando .rob-dado { animation: rob-girar 1.6s cubic-bezier(.2,.6,.2,1) both; }
+.rob-dado-aire.girando .rob-dado-rebote { animation: rob-rebotar 1.6s ease-out both; }
+.rob-vuelo { position: absolute; z-index: 8; animation: rob-volar .6s cubic-bezier(.2,.65,.35,1) both; pointer-events: none; }
+.rob-resultado,.rob-final,.rob-nota { margin: 0; text-align: center; font-size: clamp(12px, 2.4vh, 18px); }
+.rob-resultado { color: var(--rob-oro); min-height: 1.3em; font-weight: 800; }
+.rob-final { padding: 6px 12px; border-radius: 6px; background: #173c33; }
+.rob-acciones { width: min(100%, 850px); display: flex; justify-content: center; min-height: 44px; }
+.rob-elecciones { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.rob-elegir { display: flex; justify-content: center; align-items: center; gap: 8px; border: 2px solid #8997b5; border-radius: 7px; min-height: 52px; background: #172238; color: #fff; font: inherit; font-size: 12px; padding: 5px; cursor: pointer; min-width: 0; }
+.rob-elegir > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rob-elegir small { display: block; font-size: 12px; color: #ffdf8d; }
+.rob-elegir:focus { border-color: var(--rob-oro); outline: 2px solid #ffda6766; outline-offset: 2px; }
+.rob-elegir:disabled { opacity: .45; cursor: wait; }
+.rob-deshacer { align-self: flex-start; }
+.rob-deshacer button { min-height: 44px; font-size: 12px; }
+.rob-escenario { padding-right: 132px; }
+.rob-espera { padding: 24px; text-align: center; }
+@keyframes rob-girar { from { transform: rotateX(680deg) rotateY(740deg); } to { transform: var(--rob-cara); } }
+@keyframes rob-rebotar { 0% { transform: translateY(-24px) scale(.85); } 65% { transform: translateY(9px) scale(1.08,.9); } 80% { transform: translateY(-10px) scale(.96,1.04); } 100% { transform: none; } }
+@keyframes rob-mecer { 50% { transform: translateY(-7px) rotateZ(5deg); } }
+@keyframes rob-volar { from { transform: translate(var(--rob-dx), var(--rob-dy)) scale(1.25) rotate(-20deg); } 50% { margin-top: -35px; } to { transform: translate(0,0) scale(1); } }
+@media (max-width: 600px) { .rob-juego { gap: 5px; } .rob-escenario { padding-right: 8px; padding-bottom: 62px; } .rob-mesa { height: clamp(220px, 36vh, 320px); } .rob-elecciones { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; } .rob-elegir { min-height: 44px; } .rob-cabecera h2 { font-size: 20px; } .rob-jugador { width: 68px; padding: 2px; } .rob-pila { gap: 1px; } .rob-jugador .rob-caja { width: 14px; height: 12px; } }
+@media (prefers-reduced-motion: reduce) { .rob-juego *, .rob-juego *::before, .rob-juego *::after { animation: none !important; transition: none !important; } }
+/* Regalos apilados sin crecer sobre los controles, incluso los ocho en una persona. */
+.rob-jugador .rob-pila { flex-wrap: nowrap; padding-top: 4px; padding-left: 7px; }
+.rob-jugador .rob-regalo { margin-left: -7px; }
+@media (max-height: 580px) and (min-width: 601px) {
+  .rob-juego { padding-right: 132px; display: grid; grid-template-columns: minmax(0,1fr) minmax(270px,1.1fr); gap: 4px 10px; align-items: center; }
+  .rob-cabecera h2 { font-size: 20px; }
+  .rob-turno { font-size: 18px; padding: 4px 12px; }
+  .rob-dado-aire { --rob-d: 64px; top: 4%; }
+  .rob-resultado { font-size: 12px; }
+  .rob-cabecera { grid-column: 1; grid-row: 1; }
+  .rob-turno { grid-column: 2; grid-row: 1; }
+  .rob-mesa { grid-column: 1; grid-row: 2 / 7; height: 200px; }
+  .rob-resultado { grid-column: 2; grid-row: 2; }
+  .rob-final { grid-column: 2; grid-row: 3; }
+  .rob-acciones { grid-column: 2; grid-row: 4; }
+  .rob-resultados { grid-column: 2; grid-row: 5; }
+  .rob-deshacer { grid-column: 2; grid-row: 6; }
+  .rob-elecciones { grid-template-columns: repeat(4,minmax(0,1fr)); }
+  .rob-elegir { gap: 2px; flex-direction: column; justify-content: center; min-height: 52px; }
+  .rob-elegir .rob-caja { width: 18px; height: 14px; margin-top: 5px; }
+  .rob-elegir .rob-caja i,.rob-elegir .rob-caja b { width: 8px; height: 6px; top: -7px; border-width: 2px; }
+  .rob-elegir .rob-caja b { left: 9px; }
+  .rob-elegir small { display: none; }
+  .rob-elegir > span:last-child { width: 100%; white-space: nowrap; }
+  .rob-resultados button { min-height: 44px; }
+}

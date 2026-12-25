@@ -13,5 +13,5 @@ export function TvNavidad({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
 }
 
 export function CelularNavidad({ v, mi, miembros, controlar, escenario }: { v: Publico; mi: MiVista; miembros: Miembro[]; controlar?: Controlar; escenario?: boolean }) {
-  return v.navidad?.juego === "regalos" ? <CelularRegalos v={v} miembros={miembros} controlar={controlar} /> : <CelularJeopardy v={v} mi={mi} miembros={miembros} controlar={controlar} escenario={escenario} />;
+  return v.navidad?.juego === "regalos" ? <CelularRegalos v={v} miembros={miembros} controlar={controlar} escenario={escenario} /> : <CelularJeopardy v={v} mi={mi} miembros={miembros} controlar={controlar} escenario={escenario} />;
 }

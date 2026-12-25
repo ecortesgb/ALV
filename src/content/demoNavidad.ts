@@ -6,10 +6,10 @@ export type Gesto3 = "punto" | "victoria" | "derrota" | "espera" | "saludar" | "
 export interface PasoDemo { hacen: [number, Gesto3][]; pie: string; sobre?: { ico: IcoId; en: number }; efecto?: "hielo" | "momia" | "notas" | "galleta" | "tablero" }
 export const DEMO_NAVIDAD: Record<string, PasoDemo[]> = {
   regalos: [
-    { hacen: [[0, "victoria"]], pie: "Abre un regalo", sobre: { ico: "regalo", en: 0 } },
-    { hacen: [[1, "saludar"], [0, "derrota"]], pie: "O róbale el suyo a alguien", sobre: { ico: "regalo", en: 1 } },
-    { hacen: [[2, "victoria"], [1, "derrota"]], pie: "¡Se lo vuelven a robar!", sobre: { ico: "regalo", en: 2 } },
-    { hacen: [[2, "bailar"]], pie: "Al tercer robo se congela: ya es suyo", sobre: { ico: "copo", en: 2 } },
+    { hacen: [[0, "punto"]], pie: "Tira el dado", sobre: { ico: "dado", en: 0 } },
+    { hacen: [[1, "saludar"]], pie: "Par: toma un regalo", sobre: { ico: "regalo", en: 1 } },
+    { hacen: [[2, "espera"]], pie: "Impar: te quedas igual", sobre: { ico: "dado", en: 2 } },
+    { hacen: [[0, "saludar"], [1, "saludar"], [2, "saludar"]], pie: "Tres vueltas", sobre: { ico: "regalo", en: 1 } },
   ],
   jeopardy: [
     { hacen: [[0, "saludar"]], pie: "Elige categoría y valor", efecto: "tablero" },

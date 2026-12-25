@@ -11,7 +11,7 @@ import { limpiarSalieron } from "./yaSalieron";
 import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
 import type { Configuracion, EjesPartida, Jugador, NivelEje, OpcionesPartida } from "./types";
 import { CONTROLES_TABLERO, limpiarOpcionesTablero, rondasDeTablero } from "./tablero/enPartida";
-import { CONTROLES_NAVIDAD, esNavidad, limpiarOpcionesNavidad } from "./navidad/enPartida";
+import { CONTROLES_NAVIDAD, esNavidad } from "./navidad/enPartida";
 import type { ControlTablero } from "./tablero/tablero";
 import { vistaJugador, vistaPublica } from "./vistas";
 
@@ -109,7 +109,7 @@ function armarGruposBase(jugadores: Jugador[], op: OpcionesPartida): { jugadores
  */
 export function armarArranque(miembros: { id: string; nombre: string }[], juego: string, rondas: number, intensidad: 1 | 2 | 3 | 4, semilla: number, op: OpcionesPartida = {}): Arranque | null {
   const def = JUEGOS.find(j => j.id === juego);
-  if (!def?.motor || miembros.length < def.minJugadores) return null;
+  if (!def?.motor || miembros.length < def.minJugadores || (def.motor === "regalos" && miembros.length > 8)) return null;
   const grupos = armarGrupos(conParejas(miembros), op, !!def.soloParejas);
   if (!grupos) return null;
   const escenario = op.escenario ? ESCENARIOS.find(x => x.id === op.escenario && x.activo) : undefined;
@@ -169,8 +169,7 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
   }
   if (esNavidad(def.motor)) {
     // Navidad en familia: sin niveles ni cartas; Robo de regalos individual, Jeopardy individual o por equipos.
-    if (def.motor === "regalos") cfg.navidad = limpiarOpcionesNavidad(op.navidad);
-    return { semilla, juego, rondas: def.motor === "regalos" ? grupos.jugadores.length : 25, cfg };
+    return { semilla, juego, rondas: def.motor === "regalos" ? grupos.jugadores.length * 3 : 25, cfg };
   }
   if (def.motor === "tablero") {
     // ALV Tablero: individual; las rondas salen del número de jugadores y del largo elegido.

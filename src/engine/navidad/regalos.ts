@@ -1,85 +1,82 @@
-// Robo de regalos (Navidad en familia, 22 dic 2026). Cada quien trae un regalo envuelto. En su turno, quien está activo
-// abre uno nuevo o roba uno ya abierto; a quien le roban queda activo y elige igual (no puede recuperar en ese momento el
-// que le quitaron). Un regalo robado 3 veces se congela. Al final, si está la opción, el primero del orden puede cambiar.
-// Puro: lo lleva el anfitrión con filas `control` («navidad-abrir», «navidad-robar»…); todo es público.
-import type { Azar } from "../azar";
+// Robo de regalos: tres vueltas de dado, con regalos del centro o de otra persona.
+import { crearAzar, type Azar } from "../azar";
 
-export const MAX_ROBOS = 3;
-export const MAX_HISTORIAL = 20;
-export const LARGO_DESC = 40;
-
-export interface Regalo { id: string; desc: string; /** Dueño actual. */ de: string; robos: number }
+export const MAX_HISTORIAL = 48;
+export interface Regalo { id: string; de: string | null; color: number }
 export interface EstadoRegalos {
   juego: "regalos";
   orden: string[];
-  /** Índice en `orden` de quien empezó la cadena de este turno. */
+  vuelta: 1 | 2 | 3;
   turno: number;
-  /** Quien elige ahora (null al terminar). */
   activo: string | null;
-  /** Regalo que el activo no puede robar ahora (se lo acaban de quitar). */
-  prohibido: string | null;
+  etapa: "tirar" | "elegir" | "final";
   regalos: Regalo[];
-  etapa: "jugando" | "cambio-final" | "final";
-  primeroCambia: boolean;
+  ultimo: { n: number; jugador: string; valor: number; que: "nada" | "eligiendo" | "tomo" | "sin-regalos"; regalo?: string; de?: string | null } | null;
+  semillaDado: number;
+  tiradas: number;
   historial: Omit<EstadoRegalos, "historial">[];
 }
-export type ControlRegalos = "abrir" | "robar" | "quedarse" | "deshacer";
+export type ControlRegalos = "tirar" | "tomar" | "deshacer";
 
-export function crearRegalos(jugadores: string[], azar: Azar, primeroCambia: boolean): EstadoRegalos {
+/** También protege las pantallas y controles al recuperar una partida del formato anterior. */
+export function esEstadoRegalos(x: unknown): x is EstadoRegalos {
+  if (!x || typeof x !== "object") return false;
+  const t = x as EstadoRegalos;
+  return t.juego === "regalos" && ["tirar", "elegir", "final"].includes(t.etapa)
+    && Array.isArray(t.orden) && t.orden.every(j => typeof j === "string")
+    && Number.isInteger(t.vuelta) && t.vuelta >= 1 && t.vuelta <= 3
+    && Number.isInteger(t.turno) && Number.isInteger(t.tiradas) && t.tiradas >= 0 && t.tiradas <= 24
+    && Number.isInteger(t.semillaDado) && Array.isArray(t.historial)
+    && (t.activo === null || typeof t.activo === "string")
+    && Array.isArray(t.regalos) && t.regalos.every(r => !!r && typeof r.id === "string" && Number.isInteger(r.color) && (r.de === null || typeof r.de === "string"))
+    && (t.ultimo === null || (!!t.ultimo && Number.isInteger(t.ultimo.n) && typeof t.ultimo.jugador === "string" && Number.isInteger(t.ultimo.valor) && t.ultimo.valor >= 1 && t.ultimo.valor <= 6 && ["nada", "eligiendo", "tomo", "sin-regalos"].includes(t.ultimo.que)));
+}
+
+export function crearRegalos(jugadores: string[], azar: Azar): EstadoRegalos {
   const orden = azar.mezclar(jugadores);
-  return { juego: "regalos", orden, turno: 0, activo: orden[0] ?? null, prohibido: null, regalos: [], etapa: "jugando", primeroCambia, historial: [] };
+  return {
+    juego: "regalos", orden, vuelta: 1, turno: 0, activo: orden[0] ?? null,
+    etapa: orden.length ? "tirar" : "final", regalos: orden.map((_, i) => ({ id: `r${i + 1}`, de: null, color: i })),
+    ultimo: null, semillaDado: azar.entero(0x100000000), tiradas: 0, historial: [],
+  };
 }
 
-/** Lo que escribió el anfitrión: sin espacios a los lados y hasta 40 letras; null si queda vacío. */
-export function limpiarDesc(x: unknown): string | null {
-  if (typeof x !== "string") return null;
-  const t = x.replace(/\s+/g, " ").trim();
-  return t ? Array.from(t).slice(0, LARGO_DESC).join("").trim() : null;
+export function puedeTomar(t: EstadoRegalos, regaloId: string): boolean {
+  return esEstadoRegalos(t) && t.etapa === "elegir" && !!t.activo && t.regalos.some(r => r.id === regaloId && r.de !== t.activo);
 }
 
-export function puedeRobar(t: EstadoRegalos, regaloId: string): boolean {
-  const r = t.regalos.find(x => x.id === regaloId);
-  return !!r && t.etapa !== "final" && !!t.activo && r.de !== t.activo && r.robos < MAX_ROBOS && r.id !== t.prohibido;
-}
-
-/** Pasa al siguiente del orden; si ya todos tienen regalo, al cambio final o al final. */
 function siguienteTurno(t: EstadoRegalos): EstadoRegalos {
-  const turno = t.turno + 1;
-  if (turno < t.orden.length) return { ...t, turno, activo: t.orden[turno]!, prohibido: null };
-  return t.primeroCambia ? { ...t, turno, etapa: "cambio-final", activo: t.orden[0]!, prohibido: null } : { ...t, turno, etapa: "final", activo: null, prohibido: null };
+  if (t.turno + 1 < t.orden.length) return { ...t, turno: t.turno + 1, activo: t.orden[t.turno + 1]!, etapa: "tirar" };
+  if (t.vuelta < 3) return { ...t, vuelta: t.vuelta === 1 ? 2 : 3, turno: 0, activo: t.orden[0]!, etapa: "tirar" };
+  return { ...t, etapa: "final", activo: null };
 }
 
-const conHistorial = (antes: EstadoRegalos, despues: EstadoRegalos): EstadoRegalos => {
+function conHistorial(antes: EstadoRegalos, despues: EstadoRegalos): EstadoRegalos {
   const { historial, ...foto } = antes;
   return { ...despues, historial: [...historial, foto].slice(-MAX_HISTORIAL) };
-};
+}
 
-/** Aplica lo que decidió el anfitrión. Si no vale en este momento, devuelve el mismo objeto. */
+/** Lo inválido conserva identidad. Deshacer y repetir usa la misma semilla y el mismo n. */
 export function controlRegalos(t: EstadoRegalos, que: ControlRegalos, datos: Record<string, unknown>): EstadoRegalos {
+  if (!esEstadoRegalos(t)) return t;
   if (que === "deshacer") {
     const previo = t.historial.at(-1);
     return previo ? { ...previo, historial: t.historial.slice(0, -1) } : t;
   }
   if (t.etapa === "final" || !t.activo) return t;
-  const activo = t.activo;
-  if (que === "abrir") {
-    const desc = limpiarDesc(datos.desc);
-    if (t.etapa !== "jugando" || !desc || t.regalos.some(r => r.de === activo) || t.regalos.length >= t.orden.length) return t;
-    const regalos = [...t.regalos, { id: `r${t.regalos.length + 1}`, desc, de: activo, robos: 0 }];
-    return conHistorial(t, siguienteTurno({ ...t, regalos }));
+  if (que === "tirar") {
+    if (t.etapa !== "tirar" || t.tiradas >= Math.min(24, t.orden.length * 3)) return t;
+    const n = t.tiradas + 1, valor = crearAzar(t.semillaDado + n * 7907).entero(6) + 1;
+    const disponibles = t.regalos.some(r => r.de !== t.activo);
+    const ultimo: EstadoRegalos["ultimo"] = { n, jugador: t.activo, valor, que: valor % 2 ? "nada" : disponibles ? "eligiendo" : "sin-regalos" };
+    const nuevo: EstadoRegalos = { ...t, tiradas: n, ultimo, etapa: "elegir" };
+    return conHistorial(t, ultimo.que === "eligiendo" ? nuevo : siguienteTurno(nuevo));
   }
-  if (que === "robar") {
+  if (que === "tomar") {
     const id = typeof datos.regalo === "string" ? datos.regalo : "";
-    if (!puedeRobar(t, id)) return t;
-    const victima = t.regalos.find(r => r.id === id)!.de;
-    if (t.etapa === "cambio-final") {
-      // Intercambio: el primero se queda con ese y su regalo pasa a quien se lo quitó.
-      const regalos = t.regalos.map(r => (r.id === id ? { ...r, de: activo, robos: r.robos + 1 } : r.de === activo ? { ...r, de: victima } : r));
-      return conHistorial(t, { ...t, regalos, etapa: "final", activo: null, prohibido: null });
-    }
-    const regalos = t.regalos.map(r => (r.id === id ? { ...r, de: activo, robos: r.robos + 1 } : r));
-    return conHistorial(t, { ...t, regalos, activo: victima, prohibido: id });
+    if (!puedeTomar(t, id) || !t.ultimo) return t;
+    const regalo = t.regalos.find(r => r.id === id)!;
+    return conHistorial(t, siguienteTurno({ ...t, regalos: t.regalos.map(r => r.id === id ? { ...r, de: t.activo } : r), ultimo: { ...t.ultimo, que: "tomo", regalo: id, de: regalo.de } }));
   }
-  if (que === "quedarse" && t.etapa === "cambio-final") return conHistorial(t, { ...t, etapa: "final", activo: null, prohibido: null });
   return t;
 }

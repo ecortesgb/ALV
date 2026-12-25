@@ -2,6 +2,7 @@
 .dn { position: relative; width: 100%; height: 100%; min-height: 190px; overflow: hidden; border-radius: 10px; background: #1b1130; container-type: size; }
 .dn-fondo { position: absolute; inset: -20px -20px -42%; background: center / cover no-repeat; filter: blur(7px) brightness(.55) saturate(1.1); }
 .dn-gente { position: absolute; inset: 4% 0 13%; }
+.dn-regalos .dn-gente { inset: 8% 5% 12%; }
 .dn-capa { position: absolute; inset: 0; pointer-events: none; }
 .D .dn-pie { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; margin: 0; width: max-content; max-width: 94%; padding: 7px 16px; border-radius: 6px; background: #0d0e1a; color: #ffd21a; font: italic 800 clamp(18px, 5.4cqmin, 34px)/1.05 var(--mn-letra, "Barlow Condensed", system-ui); text-align: center; animation: dnPie .3s cubic-bezier(.2, 1.4, .4, 1); }
 @keyframes dnPie { from { opacity: 0; transform: translateY(14px); } }

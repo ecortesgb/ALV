@@ -28,30 +28,41 @@ function nueva(juego: string, n: number, op: object = {}): EstadoPartida {
 }
 
 describe("Robo de regalos en el motor", () => {
-  it("una partida de 4 termina y todos comparten el 1.er lugar", () => {
-    let e = nueva("regalos", 4);
-    const t0 = e.navidad as EstadoRegalos;
-    expect(t0.juego).toBe("regalos");
-    for (let i = 0; i < 4; i++) e = manda(e, fila("j0", "navidad-abrir", { desc: `Regalo ${i}` }));
-    e = manda(e, fila("j0", "navidad-quedarse"));
-    expect((e.navidad as EstadoRegalos).etapa).toBe("final");
+  for (const cantidad of [2, 8]) it(`partida de ${cantidad}: tres tiradas y todos en primero`, () => {
+    let e = nueva("regalos", cantidad);
+    expect(e.totalRondas).toBe(cantidad * 3);
+    while ((e.navidad as EstadoRegalos).etapa !== "final") {
+      const t = e.navidad as EstadoRegalos;
+      e = manda(e, t.etapa === "tirar" ? fila("j0", "navidad-tirar") : fila("j0", "navidad-tomar", { regalo: t.regalos.find(r => r.de !== t.activo)!.id }));
+    }
     e = manda(e, fila("j0", "siguiente"));
     expect(e.fase).toBe("terminada");
-    expect(resultados(e).every(r => r.lugar === 1)).toBe(true);
+    expect(resultados(e).every(r => r.lugar === 1 && r.rondas === cantidad * 3 && r.rondas <= 24)).toBe(true);
   });
-
-  it("solo quien tiene el control mueve el juego; repetir la fila no cambia nada", () => {
+  it("solo quien tiene control manda; repetir una fila no cambia nada", () => {
     const e = nueva("regalos", 3);
-    expect(manda(e, fila("j1", "navidad-abrir", { desc: "Taza" }))).toBe(e);
-    const f = fila("j0", "navidad-abrir", { desc: "Taza" });
-    const e1 = manda(e, f);
-    expect((e1.navidad as EstadoRegalos).regalos).toHaveLength(1);
+    expect(manda(e, fila("j1", "navidad-tirar"))).toBe(e);
+    const f = fila("j0", "navidad-tirar"), e1 = manda(e, f);
+    expect((e1.navidad as EstadoRegalos).tiradas).toBe(1);
     expect(manda(e1, f)).toBe(e1);
   });
-
-  it("la TV ve el mismo estado público", () => {
-    const e = manda(nueva("regalos", 3), fila("j0", "navidad-abrir", { desc: "<b>Taza</b>" }));
+  it("la TV recibe el mismo estado", () => {
+    const e = manda(nueva("regalos", 3), fila("j0", "navidad-tirar"));
     expect(vistaPublica(e).navidad).toEqual(e.navidad);
+  });
+  it("terminar antes conserva solo las tiradas hechas para XP", () => {
+    let e = nueva("regalos", 8);
+    e = manda(e, fila("j0", "navidad-tirar"));
+    e = manda(e, fila("j0", "terminar"));
+    expect(e.fase).toBe("terminada");
+    expect(resultados(e).every(r => r.rondas === 1 && r.lugar === 1)).toBe(true);
+  });
+  it("lee opciones viejas sin conservarlas y limita a 2..8", () => {
+    expect(armarArranque(gente(1), "regalos", 5, 1, 11)).toBeNull();
+    expect(armarArranque(gente(9), "regalos", 5, 1, 11)).toBeNull();
+    const e = nueva("regalos", 2, { navidad: { primeroCambia: false } });
+    expect(e.cfg).not.toHaveProperty("navidad");
+    expect((e.navidad as EstadoRegalos).etapa).toBe("tirar");
   });
 });
 

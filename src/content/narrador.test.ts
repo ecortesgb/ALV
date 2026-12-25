@@ -47,7 +47,8 @@ describe("frases de Don ALVur", () => {
     expect(dice(true)).toContain(n);
   });
   it("grabadas: cada una tiene su audio, y no sobra ninguno", () => {
-    const hay = readdirSync(new URL("../../public/audio/don-alvur/", import.meta.url)).sort();
+    // Se conserva la grabación anterior de regalos, retirada porque describe otras reglas.
+    const hay = readdirSync(new URL("../../public/audio/don-alvur/", import.meta.url)).filter(x => x !== "explica-regalos.mp3").sort();
     expect([...GRABADAS.map(x => `${x.v}.mp3`), ...Object.keys(EXPLICACIONES).map(k => `explica-${k}.mp3`)].sort()).toEqual(hay);
     for (const x of GRABADAS) { expect(momentos).toContain(x.m); expect(x.t).not.toMatch(/[{}]/); expect(x.d).toBeLessThan(8); }
   });

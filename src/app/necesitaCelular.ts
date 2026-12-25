@@ -4,6 +4,7 @@ import type { Publico } from "../juegos/general/texto";
 /** `secreto`: lo privado que llegó para esta persona en la ronda. `soloPantalla`: juego que se lleva completo en la pantalla. */
 export function necesitaCelular(v: Publico, yo: string, o: { explicando: boolean; soloPantalla: boolean; secreto: boolean; ultimaOportunidad?: string }): boolean {
   if (!v.jugadores.some(j => j.id === yo) || v.pausada || o.explicando || v.juegoId === "copas") return false;
+  if (v.navidad?.juego === "regalos") return false;
   if (v.impostor?.etapa === "papeles" && v.impostor.palabras || v.aldeanos?.etapa === "papeles") return true;
   if (o.ultimaOportunidad === yo) return true;
   if (v.fase !== "contestando") return false;

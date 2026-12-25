@@ -271,7 +271,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [grupos, setGrupos] = useState<Record<string, string>>(inicial?.opciones.grupos ?? {});
   // Nombre que el anfitrión le pone a cada equipo, pareja o bando (vacío = el de siempre).
   const [nombres, setNombres] = useState<Record<string, string>>(inicial?.opciones.nombres ?? {});
-  const [juego, setJuego] = useState(inicial?.juego ?? (modoTablero ? "tablero" : modoNavidad ? JUEGOS_NAVIDAD[miembros.length < 3 ? 1 : 0]! : modoFisico ? JUEGOS_FISICO[0]! : miembros.length < 3 ? "trivia" : "impostor"));
+  const [juego, setJuego] = useState(inicial?.juego ?? (modoTablero ? "tablero" : modoNavidad ? JUEGOS_NAVIDAD[0]! : modoFisico ? JUEGOS_FISICO[0]! : miembros.length < 3 ? "trivia" : "impostor"));
   const [ejes, setEjes] = useState<ValorIntensidad>(inicial?.ejes ?? EJES_INICIALES);
   const adulto = adultoPorEjes(ejes);
   const [rondas, setRondas] = useState(inicial?.rondas ?? 8);
@@ -310,8 +310,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const tabInicial = limpiarOpcionesTablero(inicial?.opciones.tablero);
   const [largoTab, setLargoTab] = useState<OpcTablero["largo"]>(tabInicial.largo);
   const [socialTab, setSocialTab] = useState(tabInicial.social);
-  // Robo de regalos: «El primero cambia al final» (por omisión sí).
-  const [primeroCambiaReg, setPrimeroCambiaReg] = useState(inicial?.opciones.navidad?.primeroCambia !== false);
   const [minisTab, setMinisTab] = useState<IdMiniTablero[]>(tabInicial.minijuegos);
   const [deCero, setDeCero] = useState(0);
   // «Revisar mazo» (Elías, 16 dic): cartas que este anfitrión quitó en su aparato.
@@ -366,7 +364,6 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave, adivina: adivinaNave, bufon: bufonNave } } : {}),
     ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
     ...(j?.motor === "trivia" ? { trivia: { temas, castigo: castigoTrivia } } : {}),
-    ...(esRegalos(j) ? { navidad: { primeroCambia: primeroCambiaReg } } : {}),
     ...(esTablero(j) ? { tablero: { largo: largoTab, social: socialTab, minijuegos: minisTab, ...(local ? { sinControles: true } : {}) } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
@@ -445,7 +442,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
 
   let contenido: ReactNode;
   if (sec === "tipo" && esRegalos(j)) {
-    contenido = <OpcionesRegalos jugadores={n} primeroCambia={primeroCambiaReg} alPrimeroCambia={setPrimeroCambiaReg} />;
+    contenido = <OpcionesRegalos jugadores={n} />;
   } else if (sec === "tipo" && esTablero(j)) {
     contenido = <OpcionesTablero jugadores={n} largo={largoTab} alLargo={setLargoTab} social={socialTab} alSocial={setSocialTab} minijuegos={minisTab} alMinijuegos={setMinisTab} local={local} />;
   } else if (sec === "tipo" && esAldeanos(j)) {
@@ -603,7 +600,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
             ? <span className="rz-doble"><ArteCfg nombre={`termometro-${ejes.temperatura}`} alterno={arteHub("xp")} /><ArteCfg nombre={`voltimetro-${ejes.voltaje}`} alterno={arteHub("xp")} /></span>
             : <ArteCfg nombre={usa[0] === "voltaje" ? `voltimetro-${ejes.voltaje}` : `termometro-${ejes.temperatura}`} alterno={arteHub("xp")} />}
           alTocar={() => editar("intensidad")} />]),
-      esRegalos(j) ? <Casilla key="opc" titulo="Opciones" valor={primeroCambiaReg ? "El primero cambia" : "Sin cambio final"} detalle={`${n} regalos · tú lo llevas`}
+      esRegalos(j) ? <Casilla key="opc" titulo="Opciones" valor="Tres vueltas" detalle={`${n} regalos · tú lo llevas`}
         ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : j?.motor === "jeopardy" ? <Casilla key="opc" titulo="Tablero" valor="25 preguntas" detalle="5 categorías navideñas · tú lo llevas" ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : esTablero(j) ? <Casilla key="opc" titulo="Opciones" valor={`~${minutosTablero(n, largoTab)} min`}
