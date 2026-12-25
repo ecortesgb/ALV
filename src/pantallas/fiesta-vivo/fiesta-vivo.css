@@ -176,3 +176,9 @@
   .fv-elenco { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .fv-demo * { animation: none !important; } }
+/* Los del lobby: se tocan para que alguien descanse esta copa. */
+.fv-gente { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 8px 0; }
+.D.fv .fv-gente button { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 6px 4px; border: 3px solid var(--fc); background: #1b2941; color: #fff; opacity: .5; }
+.D.fv .fv-gente button[aria-pressed=true] { opacity: 1; background: #24324c; color: #fff; border-color: var(--fc); }
+.fv-gente b { font-size: 13px; line-height: 1.1; }
+@media (max-width: 700px), (max-height: 480px) { .fv-gente .av { zoom: .7; } }

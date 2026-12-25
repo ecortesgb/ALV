@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&display=swap");
 /* TV de Mini-Juegos y del cuarto de Físico (prototipo, zona aparte). Tipografía y colores de ALV (HUB y lobby). */
 :root{--tinta:#fff;--noche:#0a1030;--panel:rgba(10,16,48,.78);--borde:#0a1030;--amarillo:#ffcf2e;--rojo:#e8343a;--morado:#5a3fa8;--suave:#c9d2ff}
 *{box-sizing:border-box}
@@ -13,8 +14,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sala a,.sala button{display:inline-block;margin-top:8px;color:var(--noche);background:var(--amarillo);border:3px solid var(--borde);border-radius:12px;
   padding:6px 10px;font:400 16px "Lilita One",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--borde)}
 .sala small{display:block;color:var(--suave);font-weight:700;margin-top:4px}
-.marcador{position:fixed;top:16px;left:18px;background:var(--panel);border:3px solid var(--borde);border-radius:16px;padding:10px 16px;box-shadow:0 5px 0 var(--borde);
-  font:400 22px/1.1 "Lilita One",sans-serif}
+.marcador{position:fixed;top:16px;left:0;background:linear-gradient(90deg,#0d0e1ae0 70%,#0d0e1a00);border-left:5px solid var(--amarillo);padding:9px 34px 10px 13px;
+  font:italic 800 21px/1.1 "Barlow Condensed","Lilita One",sans-serif;text-transform:uppercase}
 .marcador span{color:var(--amarillo)}
 .etiqueta{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
 /* Sobre la figura, solo una punta de su color; el nombre va arriba, en su ficha. */
@@ -24,28 +25,35 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .etiqueta.yo .placa{width:32px;height:23px;animation:punta .7s ease-in-out infinite alternate}
 @keyframes punta{to{transform:translateY(-5px)}}
 .etiqueta.fuera .placa,.etiqueta.ko .placa{opacity:.45;filter:grayscale(1)}
-.gente{position:fixed;z-index:8;top:8px;left:50%;transform:translateX(-50%);display:flex;justify-content:center;gap:clamp(4px,.9vw,14px);max-width:calc(100% - 420px);pointer-events:none}
-.ficha{display:flex;flex-direction:column;align-items:center;width:clamp(58px,6.6vw,92px);min-width:0;transition:opacity .2s}
-.ficha .cara{position:relative;width:clamp(38px,3.9vw,52px);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 45%,#0d0e1a);border:4px solid var(--c);box-shadow:0 0 0 2px #0d0e1a,0 4px 8px rgba(5,6,13,.5)}
-.ficha .cara i{font:italic 800 22px/1 "Barlow Condensed","Lilita One",sans-serif;color:#fff}
-.ficha .cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.ficha>b{max-width:100%;margin-top:-7px;z-index:1;padding:2px 7px 3px;border-radius:4px;background:var(--c);color:var(--ct,#fff);font:italic 800 clamp(13px,1.25vw,17px)/1 "Barlow Condensed","Lilita One",sans-serif;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 0 rgba(5,6,13,.6)}
-.ficha.yo .cara{box-shadow:0 0 0 3px #fff,0 4px 8px rgba(5,6,13,.5)}
-.ficha.fuera .cara,.ficha.ko .cara{filter:grayscale(1) brightness(.6)}.ficha.fuera>b{filter:grayscale(1);opacity:.7}
-.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){margin-top:3px;max-width:100%;box-sizing:border-box;padding:2px 6px;border:0;border-radius:4px;background:#0d0e1acc;color:#ffd21a;font:italic 800 clamp(13px,1.2vw,16px)/1.1 "Barlow Condensed","Lilita One",sans-serif;text-align:center;text-shadow:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* Por bandos: las fichas van juntas sobre el color de su equipo; y la recarga del poder, en una rayita. */
-.ficha.bando{background:color-mix(in srgb,var(--e) 62%,transparent);border-radius:12px 12px 6px 6px;padding:3px 2px 4px;box-shadow:0 0 0 2px var(--e)}.ficha.bando .cara{border-color:#fff}
-.ficha[style*="--p"]::after{content:"";width:80%;height:4px;margin-top:3px;border-radius:2px;background:linear-gradient(90deg,#b78bff calc(var(--p)*100%),#0d0e1acc 0)}
-/* En la sala de espera son la lista de quién ya entró, a la izquierda. */
-body[data-fase="lobby"] .gente{top:16px;left:18px;transform:none;flex-direction:column;gap:7px;max-width:none}
-body[data-fase="lobby"] .ficha{flex-direction:row;width:auto;max-width:220px}
-body[data-fase="lobby"] .ficha>b{margin:0 0 0 -6px;padding:5px 12px 6px 14px;z-index:0;font-size:19px}body[data-fase="lobby"] .ficha .cara{z-index:1;width:46px}
-body[data-fase="lobby"] .ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){display:none}
-/* En partida el título sobra: ahí van las fichas. */
+/* Quién juega: una tira por persona en los costados, con su nombre completo. El centro queda libre para el juego (24 dic). */
+.gente{position:fixed;z-index:8;inset:66px 0 auto;display:grid;grid-template-columns:auto 1fr auto;grid-auto-flow:row dense;row-gap:5px;pointer-events:none}
+.gente>.ficha{--cara:38px;grid-column:1;justify-self:start;display:grid;grid-template-columns:var(--cara) auto;column-gap:8px;align-items:center;min-height:calc(var(--cara) + 4px);
+  max-width:min(230px,24vw);padding:2px 26px 2px 8px;background:linear-gradient(90deg,#0d0e1ae0 55%,#0d0e1a00);border-left:5px solid var(--c);transition:opacity .2s}
+.gente>.ficha .cara{grid-row:1/span 2;position:relative;width:var(--cara);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 45%,#0d0e1a);border:3px solid var(--c)}
+.gente>.ficha .cara i{font:italic 800 18px/1 "Barlow Condensed","Lilita One",sans-serif;color:#fff}
+.gente>.ficha .cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.gente>.ficha>b{grid-row:1/span 2;color:#fff;font:italic 800 17px/1 "Barlow Condensed","Lilita One",sans-serif;text-transform:uppercase;text-wrap:balance}
+.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){grid-column:2;grid-row:2;align-self:start;color:#ffd21a;font:italic 800 15px/1 "Barlow Condensed","Lilita One",sans-serif;font-variant-numeric:tabular-nums}
+.gente>.ficha:has(.puntos-ronda,.distancia,.altura-individual,.pts:not(:empty))>b{grid-row:1;align-self:end}
+.gente>.ficha.der{grid-column:3;justify-self:end;grid-template-columns:auto var(--cara);padding:2px 8px 2px 26px;text-align:right;background:linear-gradient(270deg,#0d0e1ae0 55%,#0d0e1a00);border-left:0;border-right:5px solid var(--c)}
+.gente>.ficha.der .cara{grid-column:2}.gente>.ficha.der>*:not(.cara){grid-column:1}
+.gente>.ficha.yo{background-color:#0d0e1a99}.gente>.ficha.yo>b{color:#ffd21a}.gente>.ficha.yo .cara{box-shadow:0 0 0 2px #fff}
+.gente>.ficha.fuera,.gente>.ficha.ko{opacity:.62}.gente>.ficha.fuera .cara,.gente>.ficha.ko .cara{filter:grayscale(1)}.gente>.ficha.fuera>b{text-decoration:line-through}
+/* Por bandos: cada lado de la pantalla es de un equipo; y la recarga del poder, en una rayita. */
+.gente>.ficha.bando{border-color:var(--e);box-shadow:inset 4px 0 0 var(--e)}.gente>.ficha.bando.der{box-shadow:inset -4px 0 0 var(--e)}
+.gente>.ficha[style*="--p"]::after{content:"";grid-column:1/-1;height:3px;border-radius:2px;background:linear-gradient(90deg,#b78bff calc(var(--p)*100%),#ffffff2e 0)}
+/* En la sala de espera, todos en lista a la izquierda. */
+body[data-fase="lobby"] .gente{top:16px}
+body[data-fase="lobby"] .gente>.ficha{grid-column:1;justify-self:start;grid-template-columns:var(--cara) auto;padding:2px 26px 2px 8px;text-align:left;background:linear-gradient(90deg,#0d0e1ae0 55%,#0d0e1a00);border-right:0;border-left:5px solid var(--c)}
+body[data-fase="lobby"] .gente>.ficha .cara{grid-column:1}body[data-fase="lobby"] .gente>.ficha>b,body[data-fase="lobby"] .gente>.ficha.der>b{grid-column:2;grid-row:1/span 2;align-self:center}
+body[data-fase="lobby"] .gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){display:none}
+/* Al final los lugares van en la tabla de abajo: las tiras sobran. */
+body[data-fase="fin"] :is(.gente,.marcador){display:none}
+/* En partida el título sobra. */
 body:not([data-fase="lobby"]) .titulo{display:none}
-@media (max-width:900px){.gente{gap:2px;max-width:calc(100% - 300px)}.ficha{width:52px}.ficha .cara{width:36px;border-width:3px}.ficha>b{font-size:12px;padding:2px 4px}}
-@media (max-width:700px) and (orientation:portrait){.gente{top:68px;max-width:calc(100% - 8px)}.ficha{width:min(11.6vw,64px)}}
-@media (max-height:480px){.gente{top:4px}.ficha .cara{width:32px}.ficha>b{margin-top:-6px;font-size:12px}.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){font-size:12px;margin-top:1px;padding:1px 4px}}
+@media (max-width:900px){.gente>.ficha{--cara:32px}.gente>.ficha>b{font-size:15px}}
+@media (max-width:700px) and (orientation:portrait){.gente{top:70px}.gente>.ficha{--cara:28px;max-width:46vw;padding-right:14px;column-gap:6px}.gente>.ficha.der{padding-left:14px}.gente>.ficha>b{font-size:14px}.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){font-size:13px}}
+@media (max-height:480px){.gente{top:56px;row-gap:3px}.gente>.ficha{--cara:26px;min-height:28px}.gente>.ficha>b{font-size:14px}.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){font-size:12px}}
 @media (prefers-reduced-motion:reduce){.etiqueta.yo .placa{animation:none}}
 .pop{position:absolute;transform:translate(-50%,-50%);font:400 34px/1 "Lilita One",sans-serif;-webkit-text-stroke:2px var(--borde);
   text-shadow:0 4px 0 var(--borde);animation:pop .9s ease-out forwards}
@@ -56,17 +64,23 @@ body:not([data-fase="lobby"]) .titulo{display:none}
   font:400 30px/1 "Lilita One",sans-serif;color:var(--noche);background:var(--amarillo);border:4px solid var(--borde);border-radius:18px;
   padding:14px 34px 16px;box-shadow:0 6px 0 var(--borde)}
 .boton-tv:disabled{filter:grayscale(1);opacity:.6;cursor:default}
-.podio{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:10px;background:var(--panel);border:3px solid var(--borde);
-  border-radius:16px;padding:12px 16px;box-shadow:0 5px 0 var(--borde)}
-.podio div{font:400 20px/1.2 "Lilita One",sans-serif;padding:6px 10px;border-radius:10px;border:3px solid var(--borde)}
+/* Resultados: tabla compacta abajo, entre «Salir» y el botón. Nada se tapa. */
+.podio{position:fixed;bottom:20px;left:345px;right:205px;max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;z-index:9}
+.podio div{display:flex;align-items:center;min-height:34px;padding:3px 9px;border-radius:6px;font:italic 800 16px/1 "Barlow Condensed","Lilita One",sans-serif;box-shadow:0 3px 0 #0d0e1a}
+.podio div:first-child{outline:3px solid #fff}
 .aviso-red{position:fixed;bottom:10px;right:14px;color:var(--suave);font:700 12px ui-monospace,monospace;text-shadow:0 1px 0 #000;white-space:pre}
 .oculto{display:none!important}
 .sala .qr{margin-top:8px;background:#fff;border-radius:8px;padding:4px;width:max-content}
 .sala .qr svg{display:block}
 .sala small#como{word-break:break-all}
 .centro.chico{top:22%;font-size:clamp(40px,6vw,84px);-webkit-text-stroke:3px var(--borde);white-space:nowrap}
-.podio:not(.oculto) ~ .boton-tv{bottom:118px}
-@media (max-aspect-ratio:1/1){.sub{display:none}.titulo{top:64px}.centro{font-size:12vw}}
+body[data-fase="fin"]:not(.solo) .boton-tv{position:fixed;top:auto;left:auto;right:18px;bottom:22px;transform:none;font-size:24px;padding:12px 22px 14px}
+@media (max-width:1000px){.podio{left:18px;right:18px;bottom:92px}}
+@media (max-width:700px){.podio{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1000px) and (max-height:480px){.podio{bottom:74px}.podio div{min-height:28px;font-size:14px}}
+/* Parado: la ronda arriba, luego las tiras, y los letreros debajo de las tiras. */
+@media (max-aspect-ratio:1/1){body:not([data-fase="lobby"]):not(.solo) .franja-tv{top:240px;height:140px}body:not([data-fase="lobby"]):not(.solo) .franja-tv .marcador{position:fixed;top:14px;left:50%;right:auto;translate:-50% 0;white-space:nowrap}}
+@media (max-aspect-ratio:1/1){.sub{display:none}.titulo{top:64px}.centro.chico{top:33%}.centro{font-size:12vw}}
 .sub{max-width:min(52vw,640px);text-align:center}
 /* Salir y pausa (todas las TV de minijuegos y el cuarto). */
 .barra-tv{position:fixed;left:18px;bottom:22px;display:flex;gap:8px;z-index:20;pointer-events:auto}
@@ -83,7 +97,7 @@ body:not([data-fase="lobby"]) .titulo{display:none}
 .pausa-tv .b-salir2{background:#fff}
 /* Partida: sin código de sala que respetar, los avisos suben y la escena gana alto. */
 body:not([data-fase="lobby"])>.sub{display:none}
-@media (min-aspect-ratio:1/1){body:not([data-fase="lobby"]) .franja-tv{top:84px;height:calc(var(--franja-tv) - 94px)}}
+@media (min-aspect-ratio:1/1){body:not([data-fase="lobby"]) .franja-tv{top:14px;height:calc(var(--franja-tv) - 24px)}}
 /* Cámara cerca de un jugador: solo se queda su placa. */
 .capa .etiqueta,.capa .medidor{transition:opacity .18s}
 .capa.toma .etiqueta:not(.foco),.capa.toma .medidor{opacity:0}

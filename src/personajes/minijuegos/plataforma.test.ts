@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { alCaer, anotarGolpe, avanzarPlataforma, crearPlataforma, radioEn, rankingPlataforma, salioDePartida } from "./plataforma";
-import { colocar, crearCuarto, entrar, mandar, pasoCuarto } from "./cuarto";
+import { alCaer, anotarGolpe, avanzarPlataforma, crearPlataforma, radioEn, rankingPlataforma, salioDePartida, tallaDeEscenario } from "./plataforma";
+import { colocar, crearCuarto, entrar, mandar, pasoCuarto, radioDeAncho } from "./cuarto";
 
 describe("ALVacío", () => {
   it("necesita 2 o más; en equipos reparte alternado", () => {
@@ -63,5 +63,25 @@ describe("ALVacío", () => {
     expect(e.cuerpos.get("b")!.vuela).toBe(false);
     colocar(e, ["a", "b"], 3);
     expect(a.y).toBe(0); expect(a.cayendo).toBe(false);
+  });
+});
+
+describe("gigantes", () => {
+  it("chocan con lo que miden; las minifiguras siguen igual", () => {
+    expect(radioDeAncho(1.5)).toBeCloseTo(0.6);
+    expect(radioDeAncho(3.5)).toBeGreaterThan(1.4);
+    expect(radioDeAncho(99)).toBe(radioDeAncho(4.3)); // con tope
+  });
+  it("el escenario crece con gigantes, con tope, y no se achica con pocos", () => {
+    expect(tallaDeEscenario([0.6, 0.6])).toBe(1);
+    expect(tallaDeEscenario(Array(8).fill(1.5))).toBe(1.6);
+    expect(tallaDeEscenario([1.5, 1.5, 0.6, 0.6])).toBeGreaterThan(1);
+  });
+  it("no se atraviesan, y al chocar se mueve más el ligero", () => {
+    const e = crearCuarto(); const g = entrar(e, "g", 1, 4), m = entrar(e, "m", 1, 1.8);
+    Object.assign(g, { x: 0, z: 0 }); Object.assign(m, { x: 0.5, z: 0 });
+    for (let i = 0; i < 60; i++) pasoCuarto(e, 16);
+    expect(Math.hypot(g.x - m.x, g.z - m.z)).toBeGreaterThan((g.radio + m.radio) * 0.9);
+    expect(Math.abs(m.x - 0.5)).toBeGreaterThan(Math.abs(g.x));
   });
 });

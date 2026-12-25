@@ -129,14 +129,13 @@ function PanelCuenta() {
         <Bloque titulo="Cuenta"><p className="pf-suave">Entraste de prueba: tu XP y tu figura se borran cuando terminen las pruebas. Para conservarlas, crea una cuenta.</p></Bloque>
       ) : (
         <>
-          <Bloque titulo="Datos de la cuenta">
+          {!s.rapida && <Bloque titulo="Datos de la cuenta">
             <Fila titulo="Nombre de usuario" ayuda="Con este nombre entras a ALV. Lo cambias abajo." control={<span className="cf-dato">@{nombreDeUsuario() ?? s.nombre}</span>} />
             <Fila titulo="Correo" ayuda={s.admin ? "Tu cuenta no usa correo. Si olvidas tu contraseña, se cambia desde el panel de Supabase." : "Tu cuenta no usa correo. Si olvidas tu contraseña, pídele una nueva al administrador."}
               control={<span className="cf-dato suave">Sin correo</span>} />
-          </Bloque>
+          </Bloque>}
           <FormNombre />
-          <FormUsuario />
-          <FormClave />
+          {!s.rapida && <><FormUsuario /><FormClave /></>}
           <Bloque titulo="Seguridad">
             <Fila titulo="Último inicio de sesión" control={<span className="cf-dato">{ultimo ? fecha(ultimo) : "…"}</span>} />
             <Fila titulo="Todos tus aparatos" ayuda="Cierra tu sesión en cualquier aparato donde hayas entrado, también en este."

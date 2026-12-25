@@ -11,7 +11,7 @@ import { crearMandosLocales } from "./mandos-locales.js";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
 import { SETS } from "/src/personajes/sets.ts";
-import { sonarPoder } from "/src/app/sonido.ts";
+import { sonar, sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
 import { crearSolo, YO } from "./solo.js";
@@ -19,6 +19,7 @@ import { COPA, crearCopa } from "./copa.js";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
 import { crearNarrador, explicando } from "./narrador.js";
+import { gritar, prepararGritos } from "/src/app/gritos.ts";
 
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
@@ -74,7 +75,7 @@ export function salirAAlv() {
 }
 
 /** Jugando solo con el celular parado, el botón grande ocupa el borde de abajo: la fila sube estos píxeles. */
-export const libreAbajo = () => (document.body.classList.contains("con-cruz") && innerHeight > innerWidth ? 236 : SOLO && innerHeight > innerWidth && !matchMedia("(hover:hover) and (pointer:fine)").matches ? 90 : 0);
+export const libreAbajo = () => (document.body.classList.contains("con-cruz") && innerHeight > innerWidth ? 236 : SOLO && innerHeight > innerWidth && !matchMedia("(hover:hover) and (pointer:fine)").matches ? 90 : document.body.dataset.fase === "fin" && !SOLO ? 46 : 0);
 
 /** Franjas de Física (O4): texto arriba, cabezas + 62 px de etiqueta abajo; pies a 24 px del borde. */
 export function crearEncuadreFranjas(escena, enPartida = () => false) {
@@ -199,9 +200,15 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     jugadores.forEach(x => x.etiqueta.classList.toggle("foco", x === j));
   }
   const coloresDe = j => [j.color.base, j.color.claro || j.color.base, "#ffffff"];
-  /** Golpe a un jugador: ladrillos de su color, onda y sacudida. fuerza 0 a 1. */
-  function impacto(j, fuerza = 0.6, altura = 0.5) {
+  /** Se queja quien recibe el golpe («golpe») o se cae («cae»), y Don ALVur a veces lo comenta. */
+  function quejarse(j, cual) {
     if (!j || !j.figura) return;
+    sonar(cual === "cae" ? "mov-caer" : "mov-golpe-fuerte"); gritar(j.id, j.personaje, cual, j.figura.alto()); narrador?.vivo(cual);
+  }
+  /** Golpe a un jugador: ladrillos de su color, onda, sacudida, golpe seco y su quejido. fuerza 0 a 1. */
+  function impacto(j, fuerza = 0.6, altura = 0.5, cual = "golpe") {
+    if (!j || !j.figura) return;
+    quejarse(j, cual);
     const o = j.figura.obj.position;
     fx.romper(o.x, o.y + (j.alto || 2.6) * altura, o.z + 0.4, { n: Math.round(8 + fuerza * 26), colores: coloresDe(j), fuerza: 0.6 + fuerza * 0.7 });
     fx.onda(o.x, 0, o.z, { color: j.color.base, radio: 1.6 + fuerza * 2.4 });
@@ -210,8 +217,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function polvo(j, op) { if (j && j.figura) { const o = j.figura.obj.position; fx.levantar(o.x, Math.max(0, o.y), o.z, { ancho: Math.max(1, j.figura.ancho() * 0.6), ...op }); } }
 
   // Torres del final: cada quien sube sobre ladrillos de su color según su lugar.
-  const ALTOS = [1.9, 1.15, 0.55, 0];
-  const altoTorre = lugar => ALTOS[lugar - 1] ?? 0;
+  const ALTOS = [1.9, 1.25, 0.8, 0.45];
+  const altoTorre = lugar => ALTOS[lugar - 1] ?? 0.3; // nadie se queda sin su lugar en el podio
   let podio = null;
   const suelta = new THREE.BoxGeometry(1, 1, 1), taco = new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12);
   function quitarTorres() { if (!podio) return; podio.forEach(x => { scene3().remove(x.g); x.g.traverse(o => { if (o.material) o.material.dispose(); }); x.j.figura && (x.j.figura.obj.position.y = 0); }); podio = null; }
@@ -221,7 +228,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     ranking.forEach(l => {
       const j = jugadores.get(l.id), h = altoTorre(l.lugar);
       if (!j || !j.figura || !h) return;
-      const g = new THREE.Group(), w = Math.max(1.7, Math.min(3.2, j.figura.ancho() * 0.95)), n = Math.ceil(h / 0.38);
+      const g = new THREE.Group(), w = Math.max(1.75, j.figura.ancho() * 0.98), n = Math.ceil(h / 0.38);
       for (let i = 0; i < n; i++) {
         const c = new THREE.Color(j.color.base).convertSRGBToLinear(); if (i % 2) c.multiplyScalar(0.8);
         const m = new THREE.Mesh(suelta, new THREE.MeshStandardMaterial({ color: c, roughness: 0.5 })); m.scale.set(w, 0.36, w); m.position.y = h - 0.18 - i * 0.38; m.castShadow = m.receiveShadow = true; g.add(m);
@@ -272,7 +279,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   function cambioDeFase(f) {
     document.body.dataset.fase = f;
-    if (f === "cuenta") camara.entrar(director);
+    if (f === "cuenta") { camara.entrar(director); prepararGritos(); }
     if (f === "lobby" || f === "cuenta") { quitarTorres(); fx.limpiar(); camara.soltar(director); ladoFinal = null; }
   }
   cambioDeFase("lobby");
@@ -385,7 +392,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     j.cuenta = typeof d.cuenta === "string" ? d.cuenta : null;
     // Sobre la figura solo va una punta de su color; el nombre está arriba, en su ficha (Elías, 24 dic: tapaban a los personajes).
     for (const x of [j.etiqueta, j.ficha]) { x.classList.toggle("yo", !!SOLO && id === YO); x.style.setProperty("--c", j.color.base); x.style.setProperty("--ct", j.color.texto); }
-    j.ficha.style.order = j.n; j.ficha.querySelector("b").textContent = nombre;
+    j.ficha.style.order = j.n; j.ficha.classList.toggle("der", j.n % 2 === 1); j.ficha.querySelector("b").textContent = nombre;
     cara(j, personaje);
     if (j.personaje !== personaje || j.estado === "error") { // el mismo después de un error = reintento
       j.personaje = personaje; j.estado = "cargando"; difundir();
@@ -398,7 +405,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
           movs: ficha.id && juego === "cuarto" ? movimientosDeFicha(ficha, catalogo) : [] });
         if (mio !== j.carga || !jugadores.has(id)) { f.quitar(); return; }
         if (j.figura) j.figura.quitar();
-        j.figura = f; j.alto = 0; j.estado = "listo";
+        f.topar(4.1); j.figura = f; j.alto = 0; j.estado = "listo";
         escena.scene.add(f.obj);
         if (!j.aro) { j.aro = EscenaMJ.aro(j.color.base, 1); escena.scene.add(j.aro); }
       } catch (e) {
@@ -620,7 +627,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
     get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     /** Cámara y efectos: impacto y mirar en los momentos clave, celebrar al terminar (ver arriba). */
-    fx, entrar: () => camara.entrar(director), mirar, impacto, polvo, celebrar, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
+    fx, entrar: () => camara.entrar(director), mirar, impacto, quejarse, polvo, celebrar, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
     get pausada() { return pausaDesde !== null; }, pausar,
     /** Don ALVur (o null en Físico): ronda(ranking, hecho, ms) entre rondas. */
     narrador,

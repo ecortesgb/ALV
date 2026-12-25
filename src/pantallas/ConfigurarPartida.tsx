@@ -25,6 +25,7 @@ import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
 import { iniciarPartida } from "../roles/pantalla/motor";
+import { modoElegido, pedirFiesta } from "./modos/ModosJuego";
 import { marcarArranque, useSala } from "../roles/sala";
 import { esLocal, modoLocal } from "../servicios/enlace";
 import { mascaraSalieron, olvidarMazos, salieronDe } from "../app/cartasSalieron";
@@ -221,7 +222,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, modoNavidad = false, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -231,6 +232,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   modoFisico?: boolean;
   /** Se entró por «ALV Tablero» en Modos: arranca con ese juego. */
   modoTablero?: boolean;
+  /** Se entró por NALVideños: solo sus juegos. */ modoNavidad?: boolean;
   /** Sala Local (un solo aparato): el tablero juega «Para el reloj» en lugar de los minijuegos con mando. */
   local?: boolean;
   /** Con `inicial`: abrir directo en el resumen (si no, en el paso 1 con lo de `inicial` ya marcado). */
@@ -266,7 +268,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [grupos, setGrupos] = useState<Record<string, string>>(inicial?.opciones.grupos ?? {});
   // Nombre que el anfitrión le pone a cada equipo, pareja o bando (vacío = el de siempre).
   const [nombres, setNombres] = useState<Record<string, string>>(inicial?.opciones.nombres ?? {});
-  const [juego, setJuego] = useState(inicial?.juego ?? (modoTablero ? "tablero" : modoFisico ? JUEGOS_FISICO[0]! : "impostor"));
+  const [juego, setJuego] = useState(inicial?.juego ?? (modoTablero ? "tablero" : modoNavidad ? JUEGOS_NAVIDAD[miembros.length < 3 ? 1 : 0]! : modoFisico ? JUEGOS_FISICO[0]! : miembros.length < 3 ? "trivia" : "impostor"));
   const [ejes, setEjes] = useState<ValorIntensidad>(inicial?.ejes ?? EJES_INICIALES);
   const adulto = adultoPorEjes(ejes);
   const [rondas, setRondas] = useState(inicial?.rondas ?? 8);
@@ -315,7 +317,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Categoría abierta en «Elige el juego» (null: las tarjetas de categoría). En Físico abre directo la de competencias.
   // ALV FÍSICO (Elías, 27 nov): en ese modo solo salen los juegos físicos (herramientas de complemento).
   // Los juegos de risa (content/risa.ts) solo salen en ALV FÍSICO; ahí se abre la lista de categorías (competir y las dos de risa).
-  const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (JUEGOS_NAVIDAD.includes(id) || (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id)))), [modoFisico]);
+  const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (modoNavidad || (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id))), modoNavidad), [modoFisico, modoNavidad]);
   const catDe = (id: string) => cats.find(c => c.juegos.includes(id))?.id ?? null;
   const [filtro, setFiltro] = useState<string | null>(null);
   // El juego que se está viendo en las vitrinas o en su categoría: el fondo cambia con él.
@@ -704,6 +706,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // Modo por el que se entró (Modos de juego lo deja en la pestaña).
   const [modoFisico] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "fisico"; } catch { return false; } });
   const [modoTablero] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "tablero"; } catch { return false; } });
+  const [modoNavidad] = useState(() => modoElegido() === "navidad");
   // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
   const [ultima] = useState(() => leerUltima(codigo));
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
@@ -730,7 +733,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return marco(<p className="cz-nota a-pulso" role="status">Preparando la partida…</p>, true);
   const sala = s.sala;
   // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
-  const delModo = (juego: string) => (modoTablero ? juego === "tablero" : !modoFisico || JUEGOS_FISICO.includes(juego) || JUEGOS_NAVIDAD.includes(juego));
+  const delModo = (juego: string) => (modoTablero ? juego === "tablero" : modoNavidad ? JUEGOS_NAVIDAD.includes(juego) : !JUEGOS_NAVIDAD.includes(juego) && (!modoFisico || JUEGOS_FISICO.includes(juego)));
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
   const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego);
   const iniciar = async (c: PartidaConfigurada) => {
@@ -745,10 +748,11 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   };
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
   return marco(<ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
-    cabExtra={!salaLocal ? <>
+    cabExtra={<>
+      {modoNavidad && <BotonMando b="c" className="cz-chico" onClick={() => { pedirFiesta(); ir("modos", codigo); }} aria-label="Retos navideños en vivo, con cronómetro y premios">Retos</BotonMando>}
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Cambiar de modo sin salir del lobby">Modo</BotonMando>
-      <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />
-    </> : undefined} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
-    modoFisico={modoFisico} modoTablero={modoTablero} local={salaLocal}
+      {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}
+    </>} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
+    modoFisico={modoFisico} modoTablero={modoTablero} modoNavidad={modoNavidad} local={salaLocal}
     iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alFondo={alFondo} />);
 }

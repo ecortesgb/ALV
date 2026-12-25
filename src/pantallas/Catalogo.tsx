@@ -19,6 +19,12 @@ export const FILAS: { id: string; nombre: string; color: string; juegos: string[
 ];
 /** Navidad en familia: va primero, solo en temporada (1 dic – 6 ene) y si no se apagó en Configuración. */
 export const FILA_NAVIDAD = { id: "navidad", nombre: "Navidad en familia", color: "#e0313b", juegos: JUEGOS_NAVIDAD };
+/** Dentro de NALVideños, por tipo de juego. */
+export const FILAS_NAVIDAD = [
+  { id: "nav-mesa", nombre: "Regalos y preguntas", color: "#e0313b", juegos: ["regalos", "jeopardy"] },
+  { id: "nav-actuar", nombre: "Mímica y villancicos", color: "#2f9e5b", juegos: ["mimica-navidad", "tararea"] },
+  { id: "nav-retos", nombre: "Retos en movimiento", color: "#2f7fd6", juegos: ["congelados", "momia-navidena", "galleta-frente"] },
+];
 export const filasCatalogo = (fecha = new Date(), pref = leerTemporada()) => (enTemporadaNavidad(fecha, pref) ? [FILA_NAVIDAD, ...FILAS] : FILAS);
 export const NIVELES = ["", "Tranquilo", "Picante", "Sin filtro", "Salvaje"] as const;
 export const colorDe = (id: string) => [...FILAS, FILA_NAVIDAD].find(f => f.juegos.includes(id))?.color ?? "var(--fila-empezar)";

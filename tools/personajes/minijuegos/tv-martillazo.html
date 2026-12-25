@@ -14,13 +14,11 @@
 .franja-tv .marcador{position:static;flex:none;font-size:22px;padding:4px 16px}
 .franja-tv .centro{position:static;transform:none;flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;text-align:center;pointer-events:none;font-size:clamp(54px,12vh,120px);line-height:1;white-space:normal;overflow-wrap:anywhere}
 .franja-tv .centro.chico{font-size:clamp(34px,7vh,80px)}
-.franja-tv .podio{position:static;transform:none;flex:none;width:100%;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:6px}
-.franja-tv .podio div{font-size:16px;line-height:1.1;padding:4px 6px;text-align:center;overflow-wrap:anywhere}
 .franja-tv .boton-tv{position:static;transform:none;flex:none;font-size:24px;padding:8px 24px}
 .ficha .puntos-ronda{position:relative;width:100%;height:18px;padding:0}
-.puntos-ronda i{position:absolute;inset:0 auto 0 0;width:var(--k,0%);background:#ff8a1f;transition:width .25s}
+.puntos-ronda i{position:absolute;inset:auto auto 0 0;height:3px;border-radius:2px;width:var(--k,0%);background:#ff8a1f;transition:width .25s}
 .puntos-ronda.digno i{background:#2f9bff}
-.puntos-ronda b{position:relative;font:italic 800 16px/18px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+.puntos-ronda b{position:relative;font:italic 800 16px/14px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 1px 2px #000}
 /* El botón que toca y su aro: se cierra hasta el borde justo cuando hay que presionar. */
 .franja-tv .marcador{position:fixed;top:14px;right:16px;left:auto}
 .dial{--d:calc(var(--franja-tv)*.46);position:fixed;left:50%;top:calc(var(--franja-tv)*.68);width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);display:grid;place-items:center}
@@ -37,7 +35,7 @@
 .nota{flex:none;margin:0;text-align:center;font:700 clamp(15px,1.7vw,24px)/1.2 "Barlow",system-ui,sans-serif;text-shadow:0 2px 0 #0d0e1a}.nota:empty{display:none}
 .luz{position:fixed;inset:0;background:#dff1ff;opacity:0;pointer-events:none}
 body[data-fase=juego] .titulo,body[data-fase=cuenta] .titulo{display:none}
-@media (max-aspect-ratio:1/1){.dial{--d:calc(var(--franja-tv)*.3);top:calc(var(--franja-tv)*.64)}.dial #orden{right:auto;left:50%;top:-64px;translate:-50% 0}.dice{left:50%;top:calc(var(--franja-tv)*.86);translate:-50% 0}}
+@media (max-aspect-ratio:1/1){.dial{--d:calc(var(--franja-tv)*.3);top:calc(var(--franja-tv)*.81)}.dial #orden{right:auto;left:50%;top:-64px;translate:-50% 0}.dice{left:50%;top:calc(var(--franja-tv)*1.01);translate:-50% 0}}
 @media (max-height:480px){.dial{--d:calc(var(--franja-tv)*.52)}.solo.acabo .titulo{display:none}.solo.acabo .franja-tv{top:56px;right:calc(36% + 24px);left:12px;height:64px}.solo.acabo .franja-tv .centro.chico{font-size:26px}}
 </style>
 </head>

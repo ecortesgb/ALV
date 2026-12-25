@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { FotoFigura, semillaDe } from "../../app/figura3d";
+import type { Miembro } from "../../servicios/enlace";
 import { COPA_NAVIDENA, RETOS_FIESTA, retoFiesta } from "../../content/fiestaVivo";
 import { BotonMando } from "../azotea/Mando";
 import { COLORES, Demo, GRUPOS } from "./Demo";
@@ -6,8 +8,8 @@ import { DialogoFiesta } from "./DialogoFiesta";
 import type { EstadoFiesta } from "./persistencia";
 
 type Config = Pick<EstadoFiesta, "nombres" | "retos" | "premios" | "paso">;
-export function Configurar({ estado, cambiar, comenzar }: {
-  estado: Config; cambiar: (c: Partial<Config>) => void; comenzar: () => void;
+export function Configurar({ estado, cambiar, comenzar, gente, alLobby }: {
+  estado: Config; cambiar: (c: Partial<Config>) => void; comenzar: () => void; gente: Miembro[]; alLobby: () => void;
 }) {
   const { nombres, retos, premios, paso } = estado;
   const [categoria, setCategoria] = useState("todos");
@@ -21,18 +23,16 @@ export function Configurar({ estado, cambiar, comenzar }: {
     </div>
     {paso === 1 ? <section className="fv-panel fv-participantes">
       <div className="fv-personas">
-        <h2>Jugadores o equipos</h2>
-        <div className="fv-nombres">
-          {nombres.map((nombre, i) => <label key={i}>
-            <span style={{ background: COLORES[i] }}>{i+1}</span>
-            <input maxLength={24} value={nombre} placeholder={"Jugador " + (i+1)} aria-label={"Nombre " + (i+1)}
-              onChange={e => cambiar({ nombres: nombres.map((v,j) => j === i ? e.target.value : v) })} />
-            {nombres.length > 2 && <button onClick={() => cambiar({ nombres: nombres.filter((_,j) => j !== i) })}
-              aria-label={"Quitar " + (i+1)}>×</button>}
-          </label>)}
+        <h2>Quiénes juegan</h2>
+        <div className="fv-gente">
+          {gente.map((g, i) => { const va = nombres.includes(g.nombre); return <button key={g.id} type="button" aria-pressed={va} disabled={va && nombres.length <= 2}
+            aria-label={g.nombre + (va ? ", juega" : ", no juega")} style={{ "--fc": COLORES[i] } as CSSProperties}
+            onClick={() => cambiar({ nombres: gente.map(x => x.nombre).filter(n => n === g.nombre ? !va : nombres.includes(n)) })}>
+            <FotoFigura figura={g.figura} semilla={g.figura ? undefined : semillaDe(g.id)} size={64} nombre={g.nombre} redondo encuadre="busto" /><b>{g.nombre}</b>
+          </button>; })}
         </div>
-        <button disabled={nombres.length >= 8} onClick={() => cambiar({ nombres: [...nombres, ""] })}>+ Agregar participante</button>
-        {!listo && <p role="status">Escribe al menos dos nombres distintos.</p>}
+        {gente.length < 8 && <button type="button" onClick={alLobby}>Agregar a alguien en el lobby</button>}
+        {!listo && <p role="status">Hacen falta al menos dos en el lobby.</p>}
       </div>
       <div className="fv-premios-config">
         <h2>Premios opcionales</h2>

@@ -15,7 +15,7 @@ const cara = (texto, fondo, tinta) => {
 };
 
 /** @returns {{ avance(k: number, dt: number): void, viento(v: {x:number,z:number}, dt: number): void, quitar(): void }} */
-export function armarEscenario(scene, id) {
+export function armarEscenario(scene, id, talla = 1) {
   const g = new T.Group(), giran = [], nubes = [], sueltas = [], cuerdas = [], losas = losasDe(id);
   const fondo = scene.children.filter(o => o.userData.ciudad); // en el avión no hay edificios: se va volando
   if (id === "avion") fondo.forEach(o => { o.visible = false; });
@@ -79,7 +79,7 @@ export function armarEscenario(scene, id) {
   const rayas = [], mr = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false });
   for (let i = 0; i < 22; i++) { const r = new T.Mesh(new T.BoxGeometry(2.2, 0.03, 0.03), mr); r.position.set((Math.random() - 0.5) * 16, 0.4 + Math.random() * 3, (Math.random() - 0.5) * 14); g.add(r); rayas.push(r); }
 
-  scene.add(g);
+  g.scale.set(talla, 1, talla); scene.add(g);
   let rotas = false, reloj = 0;
   const rojo = col(0xff2a1a);
   return {

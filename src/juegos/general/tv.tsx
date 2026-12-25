@@ -20,6 +20,7 @@ import { ComoJugar, tocaExplicar } from "./ComoJugar";
 import { CartaTurno, claveCarta, escalaTexto, selloDe } from "./CartaTurno";
 import { Ficha } from "../../pantallas/azotea/Mando";
 import { GraficaVotos } from "./GraficaVotos";
+import { DonEnVivo } from "../navidad/DonEnVivo";
 import { CeremoniaCopas, PodioJuego, esFinalDeJuego } from "./Copas";
 
 const figuraDe = (ms: Miembro[], id: string) => ms.find(m => m.id === id)?.figura;
@@ -39,7 +40,7 @@ export function EscenaTv({ v, miembros, sala }: { v: Publico; miembros: Miembro[
   // «Cómo jugar» encima de la escena hasta que la partida arranca.
   // Copas de la noche: la ceremonia ocupa toda la escena.
   if (v.juegoId === "copas") return <CeremoniaCopas v={v} miembros={miembros} modo="tv" />;
-  return <>{tocaExplicar(v) && <ComoJugar v={v} modo="tv" presentar={sala ? { sala, miembros } : undefined} />}<Escena v={v} miembros={miembros} />{esFinalDeJuego(v) && v.motor !== "tablero" && v.motor !== "regalos" && <PodioJuego v={v} miembros={miembros} modo="tv" />}</>;
+  return <>{tocaExplicar(v) && <ComoJugar v={v} modo="tv" presentar={sala ? { sala, miembros } : undefined} />}{!tocaExplicar(v) && <DonEnVivo v={v} />}<Escena v={v} miembros={miembros} />{esFinalDeJuego(v) && v.motor !== "tablero" && v.motor !== "regalos" && <PodioJuego v={v} miembros={miembros} modo="tv" />}</>;
 }
 
 function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {

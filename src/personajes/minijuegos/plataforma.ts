@@ -135,3 +135,9 @@ export function rankingPlataforma(p: PartidaPlataforma): { id: string; lugar: nu
     return { id, lugar: i === 0 ? 1 : lugar, puntos: pts };
   });
 }
+
+/** Cuánto crece el escenario según lo anchos que sean los que juegan (sus radios): 1 con minifiguras, hasta 1.6 con gigantes. */
+export function tallaDeEscenario(radios: readonly number[]): number {
+  const ocupan = radios.reduce((s, r) => s + r * r, 0);
+  return Math.max(1, Math.min(1.6, Math.sqrt(ocupan / 2.9)));
+}

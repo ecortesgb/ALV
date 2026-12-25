@@ -3,7 +3,7 @@ import { RETOS_FIESTA } from "../../content/fiestaVivo";
 import { sacarFrase } from "../../content/narrador";
 import { GRABADAS } from "../../content/narradorVoz";
 import { crearFiesta, iniciarFiesta, avanzarReloj, terminarRonda, registrarRonda, rankingFiesta } from "../../engine/fiestaVivo";
-import { nuevaFiesta, recuperarFiesta, claveFiesta } from "./persistencia";
+import { nuevaFiesta, recuperarFiesta, claveFiesta, genteDelLobby } from "./persistencia";
 
 const activa = () => ({ ...nuevaFiesta(), nombres: ["Ana", "Luis"], retos: ["pong"],
   f: crearFiesta(["Ana", "Luis"], ["pong"], RETOS_FIESTA) });
@@ -56,5 +56,15 @@ describe("persistencia de Fiesta en Vivo", () => {
       expect(GRABADAS.some(g => g.m === momento && g.v === r?.v)).toBe(true);
       if (momento === "empate") expect(r?.texto).not.toContain("Ana");
     }
+  });
+});
+
+describe("la gente sale del lobby", () => {
+  it("respeta el orden, distingue nombres iguales y deja máximo 8", () => {
+    expect(genteDelLobby([{ nombre: "Ana" }, { nombre: " ana " }, { nombre: "" }]).map(g => g.nombre)).toEqual(["Ana", "ana 2", "Jugador 3"]);
+    expect(genteDelLobby(Array.from({ length: 10 }, (_, i) => ({ nombre: "J" + i })))).toHaveLength(8);
+  });
+  it("conserva lo demás de cada persona (su figura)", () => {
+    expect(genteDelLobby([{ nombre: "Ana", figura: 7 }])[0]).toEqual({ nombre: "Ana", figura: 7 });
   });
 });

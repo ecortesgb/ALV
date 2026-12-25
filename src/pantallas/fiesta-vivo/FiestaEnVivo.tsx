@@ -1,20 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RETOS_FIESTA } from "../../content/fiestaVivo";
 import { sacarFrase } from "../../content/narrador";
 import { avanzarReloj, crearFiesta, pausarFiesta, rankingFiesta, segundosFiesta } from "../../engine/fiestaVivo";
 import { leerNarrador } from "../../app/narrador";
 import { decirVoz } from "../../app/vozNarrador";
+import { ir } from "../../app/rutas";
 import { sonar } from "../../app/sonido";
 import { enTemporadaNavidad } from "../../app/temporada";
 import { FondoPartida } from "../../foro/FondoPartida";
+import { useSesion } from "../../app/sesion";
+import { useSala } from "../../roles/sala";
 import { Marco } from "../comun";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { Configurar } from "./Configurar";
 import { Partida } from "./Partida";
 import { PantallaTV } from "./PantallaTV";
 import { DialogoFiesta } from "./DialogoFiesta";
-import { claveFiesta, nuevaFiesta, premiosFiesta, recuperarFiesta, type EstadoFiesta } from "./persistencia";
+import { claveFiesta, nuevaFiesta, genteDelLobby, premiosFiesta, recuperarFiesta, type EstadoFiesta } from "./persistencia";
 import "./fiesta-vivo.css";
 
 function cargar(codigo: string) {
@@ -33,6 +36,14 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   const anterior = useRef(f ? f.ronda + ":" + f.fase : "");
   const ultimoTic = useRef("");
   const cambiar = (c: Partial<EstadoFiesta>) => setEstado(e => ({ ...e, ...c }));
+  // Juegan los del lobby, con su nombre y su personaje (Elías, 24 dic); ya empezada la copa, la lista no se mueve.
+  const ses = useSesion(), sala = useSala(codigo, ses.uid);
+  const gente = useMemo(() => genteDelLobby(sala.miembros), [sala.miembros]);
+  const quienes = gente.map(g => g.nombre).join("|");
+  useEffect(() => {
+    if (f || gente.length < 2) return;
+    setEstado(e => { const siguen = gente.map(g => g.nombre).filter(n => e.nombres.includes(n)); return siguen.length === e.nombres.length && siguen.length >= 2 ? e : { ...e, nombres: gente.map(g => g.nombre) }; });
+  }, [quienes, !f]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     try { sessionStorage.setItem(claveFiesta(codigo), JSON.stringify(estado)); }
@@ -133,8 +144,8 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
           else void document.documentElement.requestFullscreen?.().catch(() => setError("Pantalla completa no disponible."));
         }}>Pantalla completa</button>
       </header>
-      {f ? <Partida estado={{ ...estado, f }} ahora={ahora} cambiar={cambiar} abrirTV={abrirTV} girar={girar} otra={otra} />
-        : <Configurar estado={estado} cambiar={cambiar} comenzar={comenzar} />}
+      {f ? <Partida estado={{ ...estado, f }} ahora={ahora} cambiar={cambiar} abrirTV={abrirTV} girar={girar} otra={otra} gente={gente} />
+        : <Configurar estado={estado} cambiar={cambiar} comenzar={comenzar} gente={gente} alLobby={() => ir("sala", codigo)} />}
       {error && <p className="fv-error" role="alert">{error} <button onClick={() => setError("")}>Cerrar</button></p>}
       {confirmarSalida && <DialogoFiesta titulo="¿Volver a Modos?" cerrar={() => setConfirmarSalida(false)}>
         <p>La copa se conservará en esta sala. Podrás continuar al regresar.</p>

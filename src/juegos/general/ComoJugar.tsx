@@ -14,6 +14,9 @@ import { nombreJuego, type Publico } from "./texto";
 import { decidirPresentacion, duracionPresentacion, marcarPresentados } from "../../app/presentacion";
 import { avisarSalto } from "../../app/presentacionCanal";
 import type { Miembro } from "../../servicios/enlace";
+import { DEMO_NAVIDAD } from "../../content/demoNavidad";
+import { DemoNavidad } from "../navidad/DemoNavidad";
+import { useExplicaNavidad } from "../navidad/DonEnVivo";
 import { Presentacion } from "./Presentacion";
 import "./carga.css";
 
@@ -54,12 +57,15 @@ export function ComoJugar({ v, modo, alCerrar, menu, presentar, aviso }: { v: Pu
     const t = setTimeout(fin, duracionPresentacion(ids.length));
     return () => clearTimeout(t);
   }, [aviso]); // eslint-disable-line react-hooks/exhaustive-deps -- la TV puede detectarse después de abrir la carga
+  // Don ALVur explica en la pantalla que todos ven: la TV, o el teléfono de quien lleva la partida si no hay TV.
+  useExplicaNavidad(v.juegoId, presentada && (modo === "tv" || (!!presentar && !aviso)));
   if (presentar && !aviso && !presentada) return <Presentacion ids={ids} todos={todos} miembros={presentar.miembros} sala={presentar.sala} alTerminar={fin} conSaltar={modo === "celular"} />;
   const saltar = () => { if (presentar) avisarSalto(presentar.sala); fin(); };
   const avisando = !!aviso && !presentada;
   const tarjetas = tarjetasCarga({ juegoId: v.juegoId, modalidad: v.modalidad, herramienta: v.verdadReto?.herramienta, temporizador: v.temporizador, escenario: v.escenario, nave: v.impostor?.nave });
   const arte = ARTE_JUEGOS[v.juegoId];
   return <PantallaCarga nombre={nombreJuego(v.juegoId)} color={colorDe(v.juegoId)} tarjetas={tarjetas} arte={arte} emoji={EMOJI_JUEGO[v.juegoId]} modo={modo} menu={menu}
+    demo={DEMO_NAVIDAD[v.juegoId] && <DemoNavidad juego={v.juegoId} arte={arte} gente={presentar?.miembros ?? []} />}
     alCerrar={() => { if (avisando) saltar(); alCerrar?.(); }}
     aviso={avisando ? <p className="cg-aviso" role="status"><span>Presentando a los concursantes…</span><button type="button" className="cg-saltar" onClick={saltar}>Saltar <span aria-hidden="true">▶▶</span></button></p> : undefined} />;
 }
@@ -72,7 +78,8 @@ export type TarjetaCarga = Tarjeta & { botones?: { src: string; nombre: string }
  * `arte`: ilustración de respaldo (dentro de public/arte/). `notaTv`: el texto de abajo en la TV.
  * `alVuelta`: se llama cuando ya pasaron todas las tarjetas una vez.
  */
-export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCerrar, menu, notaTv, alVuelta, aviso }: {
+export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCerrar, menu, notaTv, alVuelta, aviso, demo }: {
+  /** Animación de cómo se juega, en vez de la imagen fija (tarjetas del juego). */ demo?: ReactNode;
   /** Emoji del juego cuando no hay ilustración (en vez del ícono genérico). */
   emoji?: string;
   nombre: string; color: string; tarjetas: TarjetaCarga[]; arte?: string; modo: "tv" | "celular"; alCerrar?: () => void; menu?: ReactNode;
@@ -139,8 +146,8 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
           if (Math.abs(dx) > 50) ir(dx < 0 ? i + 1 : i - 1);
           else if (Date.now() - t.t < 400) { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); tocar(e.clientX - r.left, r.width); }
         }}>
-        <figure className="cg-ilus" key={`i${i}`}>
-          {src ? <img decoding="async" src={src} alt="" draggable={false} onError={() => setSinImagen(s => ({ ...s, [i]: true }))} /> : <SinArte emoji={emoji} />}
+        <figure className={"cg-ilus" + (demo && l.grupo === "juego" ? " cg-demo" : "")} key={demo && l.grupo === "juego" ? "demo" : `i${i}`}>
+          {demo && l.grupo === "juego" ? demo : src ? <img decoding="async" src={src} alt="" draggable={false} onError={() => setSinImagen(s => ({ ...s, [i]: true }))} /> : <SinArte emoji={emoji} />}
         </figure>
         <div className="cg-texto" key={`t${i}`}>
           <span className="cg-etq">{ETIQUETA[l.grupo]}</span>

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { JUEGOS } from "../content/catalogo";
 import { ARTE_JUEGOS, EMOJI_JUEGO } from "../content/arteJuegos";
 import type { DefinicionJuego } from "../engine/types";
-import { duracion, filasCatalogo, gente } from "./Catalogo";
+import { FILAS_NAVIDAD, duracion, filasCatalogo, gente } from "./Catalogo";
 import { srcArte } from "./TarjetasConfig";
 import { Icono } from "../ds";
 import { aviso } from "./comun";
@@ -24,9 +24,9 @@ function Portada({ id, className = "" }: { id: string; className?: string }) {
 
 export interface Categoria { id: string; nombre: string; color: string; juegos: string[] }
 
-/** Categorías con al menos un juego configurable. */
-export function categoriasDe(configurables: (id: string) => boolean): Categoria[] {
-  return filasCatalogo().map(f => ({ ...f, juegos: f.juegos.filter(configurables) })).filter(f => f.juegos.length > 0);
+/** Categorías con al menos un juego configurable. `navidad`: las de NALVideños; en los demás modos, su fila no sale (tiene su propia entrada). */
+export function categoriasDe(configurables: (id: string) => boolean, navidad = false): Categoria[] {
+  return (navidad ? FILAS_NAVIDAD : filasCatalogo().filter(f => f.id !== "navidad")).map(f => ({ ...f, juegos: f.juegos.filter(configurables) })).filter(f => f.juegos.length > 0);
 }
 
 /** Tarjetas de categoría: color, nombre, cuántos juegos y un abanico con sus portadas. */

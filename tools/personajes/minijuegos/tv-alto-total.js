@@ -12,7 +12,9 @@ EscenaMJ.ciudad(escena.scene, { hacia: 0, abre: 1.5, lejos: 44 });
 const INICIO = -13, META = 13, ALTO_VIGILANTE = 6;
 let partida = null, pid = "", cuenta = 0, participantes = [], vigilante = null, cargaVigilante = 0;
 let fondoPista = 10, pista = null;
-const anchoCarril = 2.2;
+/** Cada carril mide lo que su corredor: los gigantes tienen el suyo y no invaden el de junto. */
+const anchoDe = j => Math.max(2.2, (j.figura?.ancho() || 1.8) + 0.4);
+let carriles = [{ z: 0, w: 2.2 }];
 const bots = new Map();
 const tv = crearTV({
   juego: "alto", escena,
@@ -90,7 +92,7 @@ function dibujarPista() {
   // Azotea de ladrillo, carriles y barda; el piso sigue detrás de la cámara para que nunca se vea el corte.
   const azotea = EscenaMJ.losas(76, Math.ceil((fondoPista + 12) / 2) * 2, "#3b4170", "#343a66"); azotea.position.set(-14, -0.03, 0); pista.add(azotea);
   for (let i = 0; i < n; i++) {
-    const z = (i - (n - 1) / 2) * anchoCarril;
+    const { z, w: anchoCarril } = carriles[i];
     pista.add(caja(-3, 0, z, 37, 0.05, anchoCarril - 0.2, i % 2 ? "#4a63a8" : "#5a78c0"));
     pista.add(caja(INICIO, 0.04, z, 0.24, 0.05, anchoCarril - 0.2, "#ffffff"));
     for (let x = INICIO + 3.7; x < META - 1; x += 3.71) pista.add(caja(x, 0.03, z, 0.1, 0.05, anchoCarril * 0.4, "#8ea6e6"));
@@ -103,9 +105,10 @@ function dibujarPista() {
 function acomodar() {
   // Z negativo está al fondo: los altos nunca quedan delante de una minifig.
   const lista = fila().sort((a, b) => (b.figura?.alto() || 2.7) - (a.figura?.alto() || 2.7) || a.n - b.n);
-  fondoPista = Math.max(anchoCarril, lista.length * anchoCarril);
+  const anchos = lista.length ? lista.map(anchoDe) : [2.2]; fondoPista = anchos.reduce((a, b) => a + b, 0);
+  let borde = -fondoPista / 2; carriles = anchos.map(w => { const c = { z: borde + w / 2, w }; borde += w; return c; });
   lista.forEach((j, i) => {
-    j.z = (i - (lista.length - 1) / 2) * anchoCarril;
+    j.z = carriles[i].z;
     if (j.figura) { j.figura.obj.position.set(INICIO, 0, j.z); j.figura.obj.rotation.y = Math.PI / 2; }
     if (!j.ficha.querySelector(".distancia")) {
       const d = document.createElement("div"); d.className = "distancia"; j.ficha.appendChild(d);
@@ -225,7 +228,7 @@ function eventos(evs) {
 function podioEnMeta(orden) {
   const f = [];
   orden.map(l => tv.jugadores.get(l.id)).filter(j => j && j.figura).forEach((j, i) => (i % 2 ? f.push(j) : f.unshift(j)));
-  const anchos = f.map(j => Math.max(1.8, j.figura.ancho() * 0.9) + 0.4); let z = -anchos.reduce((a, b) => a + b, 0) / 2;
+  const anchos = f.map(j => anchoDe(j)); let z = -anchos.reduce((a, b) => a + b, 0) / 2;
   f.forEach((j, i) => { j.podio = { x: META - 3, z: z + anchos[i] / 2 }; z += anchos[i]; });
 }
 function moverBots(t) {

@@ -81,6 +81,26 @@ export const GRABADAS: Grabada[] = [
   { m: "ultimo", v: "navidad-2", d: 5.3, t: "¡El último lava los trastes! Yo no hice las reglas. Bueno… sí.", n: true },
   { m: "gana", v: "navidad-3", d: 6.2, t: "Al que ganó, primera ronda de recalentado. Al que perdió… el pescuezo del pavo.", n: true },
   { m: "gana", v: "navidad-4", d: 4.4, t: "Al que ganó, su ponche. Y al que perdió, ¡pura caña!", p: true, n: true },
+  // Durante la partida: al pegarle a alguien, al caer y de relleno (datos curiosos, coplas inventadas y plática).
+  { m: "vivo-golpe", v: "vivo-golpe-1", d: 2.2, t: "¡Ese se oyó hasta el rancho!" },
+  { m: "vivo-golpe", v: "vivo-golpe-2", d: 2.1, t: "¡Sóbese, que ahí le va el otro!" },
+  { m: "vivo-golpe", v: "vivo-golpe-3", d: 2.1, t: "¡Le movió hasta el apellido!" },
+  { m: "vivo-golpe", v: "vivo-golpe-4", d: 2.6, t: "¡Sana, sana, colita de rana!" },
+  { m: "vivo-cae", v: "vivo-cae-1", d: 2.8, t: "¡Adiós, vaquero! ¡Escribe cuando llegues!" },
+  { m: "vivo-cae", v: "vivo-cae-2", d: 2.7, t: "¡Azotó como costal de papas!" },
+  { m: "vivo-cae", v: "vivo-cae-3", d: 2.7, t: "¡Cuidado con el escalón! Ya pa' qué." },
+  { m: "vivo-dato", v: "vivo-dato-1", d: 4.5, t: "Dato curioso: las vacas tienen mejores amigas. Búsquese una." },
+  { m: "vivo-dato", v: "vivo-dato-2", d: 5.3, t: "Dato curioso: el pulpo tiene tres corazones. Mi ex, ninguno." },
+  { m: "vivo-dato", v: "vivo-dato-3", d: 5.4, t: "Dato curioso: el hipopótamo suda rojo. Yo también, cuando llega la cuenta." },
+  { m: "vivo-dato", v: "vivo-dato-4", d: 6.1, t: "Dato curioso: el plátano es una baya, y la fresa no. ¡Ya no confío en nadie!" },
+  { m: "vivo-canto", v: "vivo-canto-1", d: 7.1, t: "¡Ay, ay, ay, qué golpazo te van a dar! ¡Y si te me caes al piso, no te vuelvo a invitar!" },
+  { m: "vivo-canto", v: "vivo-canto-2", d: 7.6, t: "¡Mi caballo salió flojo, y mi suegra corredora! ¡Y al que juega por allá, lo esperamos una hora!" },
+  { m: "vivo-canto", v: "vivo-canto-3", d: 6.8, t: "¡Ya huele a ponche, ya huele a pavo! ¡Y al que pierda esta partida, le toca lavarlo!", n: true },
+  { m: "vivo-charla", v: "vivo-charla-1", d: 3.7, t: "Esto está más reñido que la última pierna del pollo." },
+  { m: "vivo-charla", v: "vivo-charla-2", d: 3.1, t: "Mi abuelita juega mejor, y eso que ya no ve." },
+  { m: "vivo-charla", v: "vivo-charla-3", d: 3.2, t: "Yo jugaba de joven. Me corrieron por guapo." },
+  { m: "vivo-charla", v: "vivo-charla-4", d: 3.1, t: "¡Échenle ganas, que los están viendo sus tías!" },
+  { m: "vivo-charla", v: "vivo-charla-5", d: 4.0, t: "Apriétenle bien, que si no, se les sale… ¡el triunfo!", p: true },
 ];
 
 /** Explicación de cada juego (y de la Copa): el archivo es explica-<clave>.mp3. d: segundos. t: lo que dice; en pantalla sale la descripción corta. */
@@ -90,8 +110,16 @@ export const EXPLICACIONES = {
   martillazo: { d: 14.2, t: "Esto es Digno. Sale un botón, y un aro que se va cerrando. Apriete ese mismito botón cuando el aro llegue, y el martillo sube. Son tres rondas. En la última salen unos tachados: ¡esos ni los toque!" },
   alto: { d: 11.9, t: "Esto es Alto total. Con la luz verde, deje apretado el botón y corra. Con la roja, suéltelo luego, luego. Si se mueve en rojo, lo cachan. Gana el primero que llegue a la meta." },
   paracaidas: { d: 11.5, t: "Esto es Paracaídas. Van cayendo del cielo, y hay que abrir lo más cerquita del piso. Entre más abajo, mejor. Pero si no abre a tiempo, ¡azota! Son tres caídas." },
-  cuarto: { d: 12.8, t: "Esto es Al vacío. Muévanse, salten, y tírense a golpes de la plataforma. El piso se va haciendo chiquito, así que no se duerman. Son tres rondas. El último que quede arriba se lleva la ronda." },
+  cuarto: { d: 11.3, t: "Esto es Al vacío. Salten, peguen, y agarren al descuidado pa' aventarlo. Cada quien trae su poder: ¡úselo! El último que quede arriba gana la ronda." },
   piso: { d: 14.9, t: "Esto es Piso falso. Todos arriba de las losas de colores. Cuando salga un color, corra a una losa igual, porque las demás se caen. Se vale brincar y empujar. Cada vez hay menos tiempo, y menos piso. Gana el último en pie." },
   copa: { d: 13.5, t: "¡Bienvenidos a la Copa! Van varios juegos seguidos. Entre mejor queden, más puntos se llevan, y el último juego vale doble. Así que no se me agüiten si empiezan mal. El que junte más, ¡se lleva la Copa!" },
+  // Juegos navideños: suenan en la pantalla de cómo se juega.
+  "regalos": { d: 10.1, t: "Robo de regalos: cada quien trae uno envuelto. En su turno abre uno nuevo, o le roba el suyo a otro. Si lo roban tres veces, se congela." },
+  "jeopardy": { d: 8.9, t: "Jeopardy navideño: elijan categoría y valor. El primero que conteste bien se lleva los puntos. Y si fallan, nadie pierde nada." },
+  "mimica-navidad": { d: 7.5, t: "Mímica navideña: actúe lo que le salió, sin hablar y sin ruiditos. Si le atinan, punto pa' los dos." },
+  "tararea": { d: 7.1, t: "Tararea el villancico: puro na na na, nada de letra. Gana el que le atine, y el que tararea también." },
+  "congelados": { d: 7.5, t: "Congelados: bailen, y cuando pare la música, ¡tiesos en la pose de la pantalla! El que se mueva, sale." },
+  "momia-navidena": { d: 6.7, t: "Momia navideña: envuelvan en papel de baño al que se ofrezca. Sobre la ropa, y nunca en la cara." },
+  "galleta-frente": { d: 6.6, t: "Galleta a la boca: póngasela en la frente, y bájela a puras caras, sin meter las manos." },
 } as const;
 export type ClaveExplica = keyof typeof EXPLICACIONES;

@@ -34,9 +34,9 @@ describe("El banco de datos", () => {
     }
     expect(new Set(cartas.map(c => c.texto)).size).toBe(cartas.length);
   });
-  it("el juego usa esos mazos y pide 3 jugadores como mínimo", () => {
+  it("el juego usa esos mazos y pide 2 jugadores como mínimo", () => {
     expect(juego.mazo!.split("+")).toEqual(TEMAS_VERDADERA.map(t => t.id));
-    expect(juego.minJugadores).toBe(3);
+    expect(juego.minJugadores).toBe(2);
   });
 });
 

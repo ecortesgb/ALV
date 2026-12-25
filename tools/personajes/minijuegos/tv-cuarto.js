@@ -3,7 +3,7 @@
 // Decidió Codex (encargo 2026-11-26-minijuegos-r1, D6): caja con cámara fija; la plataforma y la cámara que sigue
 // quedan fuera de esta entrega (la plataforma sigue en cuarto.ts, con sus pruebas).
 import { alargar, colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
-import { alCaer, anotarGolpe, avanceEn, avanzarPlataforma, bandos, crearPlataforma, porBandos, radioEn, salioDePartida } from "/src/personajes/minijuegos/plataforma.ts";
+import { alCaer, anotarGolpe, avanceEn, avanzarPlataforma, bandos, crearPlataforma, porBandos, radioEn, salioDePartida, tallaDeEscenario } from "/src/personajes/minijuegos/plataforma.ts";
 import { pensarVacio, SOLO_VACIO } from "/src/personajes/minijuegos/rivales.ts";
 import { CUERDAS_HASTA, ESCENARIOS, escenarioDe, escenarioDeRonda, hayPisoEn, losasDe, MEDIO_RING, RADIO, salidas, vientoEn } from "/src/personajes/minijuegos/escenarios.ts";
 import { NOMBRE_RASGO, rasgosDe } from "/src/personajes/minijuegos/rasgos.ts";
@@ -25,7 +25,7 @@ const tv = crearTV({
   alUnirse: j => {
     if (!cuarto.cuerpos.has(j.id) && !partida) { // a media partida de ALVacío se espera a que termine
       const escala = j.figura ? j.figura.alto() / 2.7 : 1;
-      entrar(cuarto, j.id, escala).rasgos = rasgosDe(j.figura?.poderes, escala > 1.35);
+      entrar(cuarto, j.id, escala, j.figura?.ancho()).rasgos = rasgosDe(j.figura?.poderes, escala > 1.35);
       tv.pop(j, "¡Llegó!", j.color.claro);
       if (j.figura) j.figura.anim("saludo");
     }
@@ -86,11 +86,11 @@ function camaraVacio(dt) {
     x = (Math.min(...xs) + Math.max(...xs)) / 2; z = (Math.min(...zs) + Math.max(...zs)) / 2;
     r = Math.max(...lista.map(b => Math.hypot(b.x - x, b.z - z)));
   }
-  r = Math.max(3.8, Math.min((escenario === "azotea" ? cuarto.cfg.radio : RADIO[escenario].vista) + 1, r + 2.6));
+  r = Math.max(3.8, Math.min((escenario === "azotea" ? cuarto.cfg.radio : RADIO[escenario].vista * talla) + 1, r + 2.6));
   const k = dt ? 2.4 : 1e9; vista.x = seguir(vista.x, x * 0.8, dt || 1, k); vista.z = seguir(vista.z, z * 0.8, dt || 1, k); vista.r = seguir(vista.r, r, dt || 1, k);
   // Con alguien muy alto (Hulk) la cámara sube y se aleja: de espaldas a ella tapaba la plataforma entera.
   const alto = Math.max(2.7, ...lista.map(b => tv.jugadores.get(b.id)?.alto || 2.7)); vista.alto = seguir(vista.alto, alto, dt || 1, k);
-  const tanV = Math.tan((c.fov * Math.PI) / 360), sube = 0.6 + Math.min(0.22, (vista.alto - 2.7) * 0.08); // radianes sobre el piso
+  const tanV = Math.tan((c.fov * Math.PI) / 360), sube = partida.fase === "fin" ? 0.36 : 0.6 + Math.min(0.22, (vista.alto - 2.7) * 0.08); // radianes sobre el piso
   const d = Math.max(vista.r / (tanV * c.aspect) * 1.12, (vista.r * Math.sin(sube) + 2.4) / tanV, vista.alto * 4.4);
   c.position.set(vista.x, 0.8 + Math.sin(sube) * d, vista.z + Math.cos(sube) * d); c.lookAt(vista.x, 1.1, vista.z);
   escena.alcance = d;
@@ -200,6 +200,7 @@ const EQUIPOS = [{ nombre: "Rojo", base: "#ff4d4d" }, { nombre: "Azul", base: "#
 /** Escenario elegido (null: uno distinto por ronda), en cuál empieza la mezcla y con quién pidió ir cada quien. */
 let elegido = escenarioDe(q.get("escenario")), empieza = 0, escenario = "azotea", tablado = null, avance = -1, soplaba = false;
 const pedidos = {}, anillos = [];
+let talla = 1; // con gigantes, el escenario crece
 let partida = null, azotea = null, pid = "", ranking = null, numPartida = 0, reloj = 0;
 let modalidad = ["equipos", "parejas"].includes(q.get("modalidad")) ? q.get("modalidad") : "solos";
 const enPie = () => [...tv.jugadores.values()].filter(j => j.figura && !j.desconectado && cuarto.cuerpos.has(j.id));
@@ -212,7 +213,8 @@ function iniciar(m) {
   if (partida) return;
   if (m === "solos" || m === "equipos" || m === "parejas") modalidad = m;
   const ids = enPie().map(j => j.id);
-  const p = crearPlataforma(ids, modalidad, reloj, SOLO ? SOLO_VACIO : {}, pedidos);
+  talla = tallaDeEscenario(ids.map(id => cuarto.cuerpos.get(id).radio));
+  const p = crearPlataforma(ids, modalidad, reloj, { ...(SOLO ? SOLO_VACIO : {}), radio: 7.5 * talla, radioMin: (SOLO ? 2 : 2.4) * talla }, pedidos);
   if (!p) { letrero("Se necesitan 2 o más", true); return; }
   partida = p; ranking = null; numPartida++; pid = `plat-${numPartida}-${Math.random().toString(36).slice(2, 7)}`;
   // Sin paredes: la caja se va y queda la azotea. Nadie vuela; el que cae no vuelve.
@@ -227,7 +229,7 @@ function iniciar(m) {
     if (!p.ids.includes(j.id) || !j.aro) return;
     if (porBandos(p)) vestir(j, p.equipo[j.id]);
   });
-  tv.fx.piso = (x, z) => ((escenario === "azotea" ? Math.hypot(x, z) < cuarto.cfg.radio : hayPisoEn(losasDe(escenario), x, z, avance)) ? 0 : null); // los ladrillos también se caen del edificio
+  tv.fx.piso = (x, z) => ((escenario === "azotea" ? Math.hypot(x, z) < cuarto.cfg.radio : hayPisoEn(losasDe(escenario), x / talla, z / talla, avance)) ? 0 : null); // los ladrillos también se caen del edificio
   tv.fase = "juego"; tv.entrar(); // la entrada de cámara va con la primera ronda
 }
 /** Color de su bando en el aro, la punta de arriba y su ficha; las fichas quedan juntas por bando. Sin bando: su color. */
@@ -235,21 +237,21 @@ function vestir(j, b) {
   const e = b === undefined ? null : EQUIPOS[b];
   if (j.aro) j.aro.material.color.set(e ? e.base : j.color.base);
   j.etiqueta.style.setProperty("--c", e ? e.base : j.color.base);
-  j.ficha.classList.toggle("bando", !!e); if (e) j.ficha.style.setProperty("--e", e.base); j.ficha.style.order = e ? b * 10 + j.n : j.n;
+  j.ficha.classList.toggle("bando", !!e); j.ficha.classList.toggle("der", (e ? b : j.n) % 2 === 1); if (e) j.ficha.style.setProperty("--e", e.base); j.ficha.style.order = e ? b * 10 + j.n : j.n;
 }
 /** Pone el escenario de la ronda: losas, cuerdas y viento. */
 function montar(id) {
   escenario = id; if (tablado) { tablado.quitar(); tablado = null; }
   azotea.grupo.visible = id === "azotea"; avance = -1; soplaba = false;
-  if (id !== "azotea") tablado = armarEscenario(escena.scene, id);
+  if (id !== "azotea") tablado = armarEscenario(escena.scene, id, talla);
   const l = losasDe(id);
-  Object.assign(cuarto.cfg, { hayPiso: l.length ? (x, z) => hayPisoEn(l, x, z, avance) : undefined, cuerdas: id === "ring" ? MEDIO_RING : null, viento: { x: 0, z: 0 } });
+  Object.assign(cuarto.cfg, { hayPiso: l.length ? (x, z) => hayPisoEn(l, x / talla, z / talla, avance) : undefined, cuerdas: id === "ring" ? MEDIO_RING * talla : null, viento: { x: 0, z: 0 } });
 }
 function prepararRonda() {
   montar(escenarioDeRonda(elegido, empieza, partida.ronda));
   // Por bandos salen intercalados: nadie empieza entre dos rivales.
-  colocar(cuarto, partida.ids, Math.min(4.2, partida.cfg.radio - 1.6));
-  if (escenario !== "azotea") salidas(escenario, partida.ids.length).forEach((p, i) => { const b = cuarto.cuerpos.get(partida.ids[i]); if (b) Object.assign(b, p, { rot: Math.atan2(-p.x, -p.z) }); });
+  colocar(cuarto, partida.ids, Math.min(4.2 * talla, partida.cfg.radio - 1.6));
+  if (escenario !== "azotea") salidas(escenario, partida.ids.length).forEach((p, i) => { const b = cuarto.cuerpos.get(partida.ids[i]); if (b) Object.assign(b, { x: p.x * talla, z: p.z * talla, rot: Math.atan2(-p.x, -p.z) }); });
   partida.ids.forEach(id => { const j = tv.jugadores.get(id); if (j && j.figura) j.figura.obj.visible = true; visto.delete(id); });
   azotea.setRadio(partida.cfg.radio); cuarto.cfg.radio = partida.cfg.radio;
 }
@@ -262,7 +264,7 @@ function aCuarto() {
   // Todos de vuelta al cuarto (y los que llegaron a media partida, adentro).
   tv.jugadores.forEach(j => {
     if (j.figura) { j.figura.obj.visible = true; vestir(j); }
-    if (!cuarto.cuerpos.has(j.id) && j.figura) entrar(cuarto, j.id, j.figura.alto() / 2.7).rasgos = rasgosDe(j.figura.poderes, j.figura.alto() > 3.6);
+    if (!cuarto.cuerpos.has(j.id) && j.figura) entrar(cuarto, j.id, j.figura.alto() / 2.7, j.figura.ancho()).rasgos = rasgosDe(j.figura.poderes, j.figura.alto() > 3.6);
   });
   colocar(cuarto, [...cuarto.cuerpos.keys()], 3);
   ["marcador", "podio", "centro"].forEach(id => $(id)?.classList.add("oculto"));
@@ -274,8 +276,8 @@ function formar(orden) {
   const lista = orden.map(l => tv.jugadores.get(l.id)).filter(j => j && j.figura && cuarto.cuerpos.has(j.id));
   // El primero al centro y los demás a los lados.
   const fila = []; lista.forEach((j, i) => (i % 2 ? fila.push(j) : fila.unshift(j)));
-  const anchos = fila.map(j => Math.max(1.8, j.figura.ancho() * 0.9) + 0.5);
-  montar("azotea"); azotea.setRadio(partida.cfg.radio); cuarto.cfg.radio = partida.cfg.radio;
+  const anchos = fila.map(j => Math.max(1.9, j.figura.ancho()) + 0.4), cabe = Math.max(partida.cfg.radio, anchos.reduce((a, b) => a + b, 0) / 2 + 0.8);
+  montar("azotea"); azotea.setRadio(cabe); cuarto.cfg.radio = cabe; // todos adentro, por anchos que sean
   colocar(cuarto, lista.map(j => j.id), 0);
   let x = -anchos.reduce((a, b) => a + b, 0) / 2;
   fila.forEach((j, i) => {
@@ -385,7 +387,7 @@ setInterval(() => {
       if (ev.tipo === "salto" && ev.n) { const j = tv.jugadores.get(ev.id); if (j) tv.polvo(j, { n: 5, tam: 0.36 }); }
       if (ev.tipo === "despega" || ev.tipo === "aterriza") { const j = tv.jugadores.get(ev.id); if (ev.tipo === "despega") tv.pop(j, "¡A volar!", "#7fd8ff"); else if (j) j.vieneDeLejos = true; tv.difundir(); }
       if (ev.tipo === "ko") { tv.pop(tv.jugadores.get(ev.id), "¡K.O.!", "#e8343a"); tv.impacto(tv.jugadores.get(ev.id), 0.7); }
-      if (ev.tipo === "cae") { const j = tv.jugadores.get(ev.id); if (j) { j.vieneDeLejos = true; tv.pop(j, "¡Aaah!", "#7cc0ff"); } }
+      if (ev.tipo === "cae") { const j = tv.jugadores.get(ev.id); if (j) { j.vieneDeLejos = true; tv.pop(j, "¡Aaah!", "#7cc0ff"); tv.quejarse(j, "cae"); } }
     }
   }
 }, 8);

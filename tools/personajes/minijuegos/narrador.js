@@ -6,8 +6,8 @@ import { leerNarrador } from "/src/app/narrador.ts";
 import { enTemporadaNavidad } from "/src/app/temporada.ts";
 import { callarVoz, decirVoz, explicando, suenaVozNarrador } from "/src/app/vozNarrador.ts";
 import { sonar } from "/src/app/sonido.ts";
-import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase } from "/src/content/narrador.ts";
-import { EXPLICACIONES } from "/src/content/narradorVoz.ts";
+import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase } from "/src/content/narrador.ts";
+import { EXPLICACIONES, GRABADAS } from "/src/content/narradorVoz.ts";
 import { MINIJUEGOS } from "/src/content/party.ts";
 import "./narrador.css";
 
@@ -15,7 +15,7 @@ const CLAVE = "alv-narrador-dichas", SALUDO = "alv-narrador-saludo", EXPLICADOS 
 const QUIETO = matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** En celular no cabe sin tapar el juego: ahí su frase va dentro de las tarjetas de jugar solo. */
 const chica = matchMedia("(max-width: 700px), (max-height: 480px)");
-const GESTO = { gana: "festejo", copa: "festejo", remontada: "especial", punta: "especial", empate: "derrota", parejos: "derrota", ultimo: "saludo", nadieDigno: "derrota", todosCaen: "derrota", nadieDispara: "derrota", trampa: "derrota", adelantado: "derrota", estrella: "derrota" };
+const GESTO = { gana: "festejo", copa: "festejo", remontada: "especial", punta: "especial", empate: "derrota", parejos: "derrota", ultimo: "saludo", nadieDigno: "derrota", todosCaen: "derrota", nadieDispara: "derrota", "vivo-canto": "festejo", "vivo-cae": "derrota", trampa: "derrota", adelantado: "derrota", estrella: "derrota" };
 const el = (tag, clase) => { const e = document.createElement(tag); e.className = clase; return e; };
 
 /** Una frase suya: { texto, v } (v: su audio), o null si está apagado. `ms`: cuánto puede durar la voz. */
@@ -142,16 +142,27 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
     const t = dichoDe(momento, datos, ms + COLA); if (!t) return false;
     callarVoz(); decirVoz(t.v); mostrar(momento, t.texto, ms); return true;
   }
-  function mostrar(momento, dice, ms) {
-    preparar(); clearTimeout(irse); turno++; hablando = true;
-    texto.textContent = dice; caja.classList.remove("oculto"); caja.classList.toggle("con-figura", listo); acomodar(); void caja.offsetWidth; caja.classList.add("dentro");
+  // Mientras se juega habla en chiquito, en su esquina de abajo; en celular solo se oye. En Desenfunda no: taparía el ¡YA!
+  let calladoDesde = 0;
+  function vivo(hecho) {
+    if (fase !== "juego" || juego === "desenfunda" || explicando() || document.querySelector(".co-tabla")) return;
+    const m = momentoVivo(hecho, performance.now() - calladoDesde); if (!m) return;
+    const t = dichoDe(m); if (!t) return;
+    const ms = 1000 * (GRABADAS.find(x => x.v === t.v)?.d || 4) + 300;
+    calladoDesde = performance.now() + ms; decirVoz(t.v);
+    if (!chica.matches) mostrar(m, t.texto, ms, true);
+  }
+  setInterval(() => vivo(null), 1000);
+  function mostrar(momento, dice, ms, chiquito = false) {
+    preparar(); clearTimeout(irse); turno++; hablando = true; caja.classList.toggle("vivo", chiquito);
+    texto.textContent = dice; caja.classList.remove("oculto"); caja.classList.toggle("con-figura", listo); if (chiquito) caja.classList.remove("abajo", "derecha", "columna"); else acomodar(); void caja.offsetWidth; caja.classList.add("dentro");
     if (listo) { f.anim(GESTO[momento.replace("-tu", "")] || "saludo", { mezcla: 0.15, luego: () => f.anim("reposo", { mezcla: 0.3 }) }); if (!QUIETO) setTimeout(() => { if (hablando) brillo = 0; }, 650); }
-    sonar("narrador"); irse = setTimeout(callar, ms);
+    if (!chiquito) sonar("narrador"); irse = setTimeout(callar, ms);
   }
 
   let marcador = [], dijoRegla = explicado, saludando = false, explico = false, fase = "lobby";
   return {
-    preparar, callar, decir: decirDe,
+    preparar, callar, decir: decirDe, vivo,
     /** Está saludando o explicando, o le falta explicar (con la figura en pantalla y voz). */
     ocupado: () => explicando() || (saludando && !explico) || (!chica.matches && faltaExplicar(juego)),
     /** En el lobby, cuando ya hay alguien con su personaje cargado. */
@@ -171,6 +182,7 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
     },
     /** `ranking`: función con el resultado; `antes`: momento que manda sobre «gana» (nadie fue digno). */
     fase(f2, ranking) {
+      if (f2 === "juego" && fase !== "juego") calladoDesde = performance.now() - 4000;
       fase = f2; if (f2 === "juego" || f2 === "lobby") { callar(); if (f2 === "lobby" || juego === "desenfunda") callarVoz(); }
       if (f2 !== "lobby") { saludando = false; if (explicando()) callarVoz(); }
       if (f2 === "cuenta") { marcador = []; if (!dijoRegla) this.regla(2800); else callar(); }

@@ -9,7 +9,9 @@ export type MomentoRonda = "remontada" | "punta" | "parejos" | "trampa" | "adela
 export type JuegoTv = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "cuarto" | "piso";
 /** Los que hablan de alguien: jugando solo, si ese alguien es quien juega, se le habla de tú. */
 export type MomentoTu = "remontada" | "punta" | "trampa" | "adelantado" | "estrella" | "gana" | "ultimo" | "copa";
-export type Momento = MomentoFin | MomentoRonda | `${MomentoTu}-tu` | `regla-${JuegoTv}` | "saludo";
+/** Mientras se juega: por un golpe, por una caída, o de relleno. */
+export type MomentoVivo = "vivo-golpe" | "vivo-cae" | "vivo-dato" | "vivo-canto" | "vivo-charla";
+export type Momento = MomentoFin | MomentoRonda | MomentoVivo | `${MomentoTu}-tu` | `regla-${JuegoTv}` | "saludo";
 /** v y d: su audio y lo que dura en segundos, si está grabada. */
 export interface Frase { t: string; p?: true; n?: true; v?: string; d?: number }
 const f = (...t: string[]): Frase[] => t.map(x => ({ t: x }));
@@ -17,6 +19,7 @@ const p = (...t: string[]): Frase[] => t.map(x => ({ t: x, p: true as const }));
 const n = (...t: string[]): Frase[] => t.map(x => ({ t: x, n: true as const }));
 
 export const FRASES: Record<Momento, Frase[]> = {
+  "vivo-golpe": [], "vivo-cae": [], "vivo-dato": [], "vivo-canto": [], "vivo-charla": [], // todas grabadas (narradorVoz.ts)
   saludo: [],
   // ---------- Reglas: qué hacer, en una línea ----------
   "regla-bala": [...f("Salta cuando llegue la bala. Ni antes ni después, que no es camión para alcanzarla.", "Viene la bala y tú saltas. Como cuando ves la chancla volar.", "Brinca a tiempo. La bala no trae frenos ni seguro."), ...p("Brinca cuando la veas llegar. Ya que pasó, ni para qué."), ...n("Salta la bala como quien esquiva la pregunta: «¿y para cuándo la boda?»")],
@@ -94,6 +97,16 @@ export function leerUsadas(crudo: string | null): Usadas {
     if (o && typeof o === "object") for (const k of Object.keys(FRASES)) { const l = o[k]; if (Array.isArray(l)) sale[k] = l.filter((n): n is number => Number.isInteger(n) && n >= 0).slice(-40); }
     return sale;
   } catch { return {}; }
+}
+
+/** Cada cuánto habla durante la partida: nunca dos seguidas, y si nadie se pega rellena con un dato, una copla o plática. */
+export const VIVO = { descansoMs: 7000, rellenoMs: 13000, golpe: 0.35, cae: 0.75 } as const;
+/** ¿Le toca hablar? `hecho`: lo que acaba de pasar, o null si solo pasó el tiempo. `callado`: ms desde que terminó de hablar. */
+export function momentoVivo(hecho: "golpe" | "cae" | null, callado: number, azar: () => number = Math.random): MomentoVivo | null {
+  if (callado < VIVO.descansoMs) return null;
+  if (hecho) return azar() < VIVO[hecho] ? `vivo-${hecho}` : null;
+  if (callado < VIVO.rellenoMs) return null;
+  const r = azar(); return r < 0.4 ? "vivo-dato" : r < 0.65 ? "vivo-canto" : "vivo-charla";
 }
 
 export interface Puesto { id: string; puntos: number }

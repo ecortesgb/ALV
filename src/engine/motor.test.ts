@@ -36,8 +36,8 @@ function jugarCompleta(e: EstadoPartida, respuesta: (e: EstadoPartida, j: string
 describe("A · 2 jugadores", () => {
   it("solo ofrece juegos que sirven con 2", () => {
     const ids = juegosCompatibles(cfg(2)).map(j => j.id);
-    for (const fuera of ["impostor", "reloj", "yo-nunca", "mas-probable"]) expect(ids).not.toContain(fuera);
-    for (const dentro of ["verdad-reto", "conoces", "que-prefieres"]) expect(ids).toContain(dentro);
+    for (const fuera of ["impostor", "aldeanos", "mejor-respuesta"]) expect(ids).not.toContain(fuera);
+    for (const dentro of ["verdad-reto", "conoces", "que-prefieres", "yo-nunca", "mas-probable", "momia-navidena"]) expect(ids).toContain(dentro);
   });
   it("juega completas verdad o reto, ¿qué prefieres? y ¿cuánto conoces?", () => {
     const v = jugarCompleta(crearPartida(juego("verdad-reto"), cfg(2), 7, CONTENIDO), () => "cumplio");

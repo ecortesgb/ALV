@@ -53,7 +53,7 @@ body.solo.con-teclas .tactil,body.solo.acabo .tactil,body.solo.acabo .so-ayuda{d
 /* Celular parado: los letreros largos bajan de renglón. */
 @media (max-width:700px) and (orientation:portrait){
 .solo .centro.chico{white-space:normal;width:92vw;text-align:center;font-size:clamp(30px,9vw,44px);top:24%}
-.solo .marcador{top:158px;right:12px;padding:7px 12px}.solo .titulo{top:84px;left:16px;transform:none;font-size:23px}
+.solo .marcador{top:192px;right:12px;padding:7px 12px}.solo .titulo{top:84px;left:16px;transform:none;font-size:23px}
 }
 /* Celular acostado: el botón grande taparía a los personajes; se toca en cualquier parte y lo dice un letrero. */
 .so-ayuda.dedo{display:none}
@@ -75,3 +75,5 @@ body.solo:not([data-fase="lobby"]) .franja-tv{top:68px;height:calc(var(--franja-
 .solo[data-fase="fin"] .marcador{display:none}
 @media (max-aspect-ratio:1/1){
 .solo[data-fase="fin"] .centro.chico,.solo[data-fase="fin"] .franja-tv .centro.chico{position:fixed;left:50%;top:138px;transform:translate(-50%,-50%);width:92vw;font-size:clamp(22px,7vw,32px)}}
+/* Acostado y chico: las tiras empiezan debajo de los botones de arriba. */
+@media (max-height:480px){.solo[data-fase] .gente{top:74px}}

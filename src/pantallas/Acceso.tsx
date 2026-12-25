@@ -2,9 +2,9 @@
 // Estilo de videojuego (23 dic 2026): la pared de piezas detrás cambia de dibujo en cada paso; estilos en entrada.css.
 import { BotonCompleta } from "./lobby/BotonesPantalla";
 import { useEffect, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
-import { cargarCapsulasNube, entrar, esNickInvitado, guardarRegistro, nickValido, passValida, registrar, salir, type Genero } from "../servicios/cuenta";
+import { cargarCapsulasNube, entrar, guardarRegistro, nickValido, passValida, salir, type Genero } from "../servicios/cuenta";
 import { hayNube } from "../servicios/cliente";
-import { codigoLegible, crearMiCuentaRapida, recuperarCuenta, type MiCuentaRapida } from "../servicios/aparato";
+import { recuperarCuenta } from "../servicios/aparato";
 import { entrarDemo, refrescarSesion, useSesion, type Fase } from "../app/sesion";
 import { ir } from "../app/rutas";
 import { banderaV3 } from "../personajes/integracion";
@@ -175,12 +175,6 @@ export function Inicio({ fase, alTerminar }: { fase: Fase; alTerminar: () => voi
   );
 }
 
-/** Cuenta nueva: a personalizar, salvo que ya tenga figura guardada en la nube. Si no se pudo leer, va al HUB. */
-async function irAPersonalizarSiNueva(): Promise<void> {
-  const nube = await cargarCapsulasNube();
-  // Con los personajes nuevos, primero el selector rápido (23 dic, «como en LEGO Party»); de ahí puede personalizar a fondo.
-  if (nube && !nube.slots.some(Boolean)) { recordarDestinoTrasCrear(); ir(banderaV3() ? "elegir" : "personalizar"); }
-}
 /** Perfil rápido (elegido o recién creado): siempre pasa por el selector rápido antes de jugar, con su personaje de ahora
  *  ya puesto (un toque en «¡A jugar!» sigue a la sala). */
 function irAElegir(): void {
@@ -188,7 +182,6 @@ function irAElegir(): void {
   recordarDestinoTrasCrear();
   ir("elegir");
 }
-
 
 /**
  * Fecha de nacimiento: se escribe DD/MM/AAAA (teclado de números en celular) o se elige con la rueda Día / Mes / Año
@@ -248,59 +241,6 @@ function Terminos({ alVolver }: { alVolver: () => void }) {
   );
 }
 
-/**
- * Entrar sin cuenta (Elías, 27 nov): solo apodo y confirmar mayoría de edad, pero se crea una cuenta real UsuarioN con
- * contraseña aleatoria y código de recuperación (057). Los datos se ven una sola vez. Ya no hay entradas sin historial.
- */
-function Invitado({ volver }: { volver: () => void }) {
-  const [apodo, setApodo] = useState(""), [mayor, setMayor] = useState(false), [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false);
-  const [datos, setDatos] = useState<MiCuentaRapida | null>(null), [guardado, setGuardado] = useState(false);
-  const enviar = async (e?: FormEvent) => {
-    e?.preventDefault();
-    if (ocupado) return;
-    if (apodo.trim().length < 2) { setError("Escribe un apodo de 2 a 20 letras."); return; }
-    if (!mayor) { setError("ALV es solo para mayores de 18 años."); return; }
-    setOcupado(true); setError(null);
-    const r = await crearMiCuentaRapida(apodo);
-    setOcupado(false);
-    if (typeof r === "string") { setError(r); return; }
-    setDatos(r);
-  };
-  const seguir = async () => {
-    setOcupado(true);
-    await irAPersonalizarSiNueva();
-    await refrescarSesion();
-  };
-  if (datos) return (
-    <MarcoAcceso titulo="Tu acceso" foro="logros" alta>
-        <div className="ent-cuerpo">
-          <p className="ent-texto"><b>Toma foto o anótalo. Solo se ve esta vez.</b> Con esto entras desde cualquier celular y no pierdes lo que ganes.</p>
-          <dl className="ent-datos">
-            <div><dt>Usuario</dt><dd>{datos.usuario}</dd></div>
-            <div><dt>Contraseña</dt><dd>{datos.clave}</dd></div>
-            <div><dt>Código de recuperación</dt><dd>{codigoLegible(datos.codigo)}</dd></div>
-          </dl>
-          <p className="ent-texto">Puedes cambiar tu usuario y tu contraseña en Configuración, Cuenta. Si olvidas la contraseña, el código te deja poner una nueva.</p>
-          <Casilla valor={guardado} alCambiar={setGuardado}>Ya lo guardé</Casilla>
-          <Accion texto="Entrar" ocupado={ocupado} disabled={!guardado} onClick={() => void seguir()} />
-        </div>
-    </MarcoAcceso>
-  );
-  return (
-    <MarcoAcceso titulo="Entrar sin cuenta" foro="jugar" alVolver={volver}>
-        <form onSubmit={e => void enviar(e)} className="ent-cuerpo">
-          <p className="ent-texto">Solo escribe tu apodo. Te damos un usuario y una contraseña para que no pierdas lo que ganes.</p>
-          <CampoIcono etiqueta="Tu apodo" icono="usuario" value={apodo} maxLength={20} onChange={e => setApodo(e.target.value)} autoComplete="off" autoFocus required />
-          <Casilla valor={mayor} alCambiar={setMayor}>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</Casilla>
-          {error && <Fallo>{error}</Fallo>}
-          <Accion texto="Entrar" ocupado={ocupado} onClick={() => void enviar()} />
-          <button type="submit" hidden />
-          <button type="button" className="ent-enlace" onClick={volver}>Tengo cuenta o quiero crear una</button>
-        </form>
-    </MarcoAcceso>
-  );
-}
-
 /** 053: personaje rápido que olvidó su contraseña: usuario + código de recuperación + contraseña nueva. */
 function Recuperar({ volver }: { volver: () => void }) {
   const [usuario, setUsuario] = useState(""), [codigo, setCodigo] = useState(""), [clave, setClave] = useState("");
@@ -335,7 +275,6 @@ function Recuperar({ volver }: { volver: () => void }) {
   );
 }
 
-/** Entrar o crear cuenta. `alVolver`: regresa a la pantalla de inicio (si se llegó desde ahí). */
 /**
  * Entrar solo con el nombre (Elías, 22 dic): como los perfiles de Netflix. El aparato recuerda los perfiles que entraron
  * en él; se toca el tuyo y listo. Uno nuevo solo escribe su nombre (es su usuario y su llave) y elige su personaje. Si el
@@ -344,7 +283,7 @@ function Recuperar({ volver }: { volver: () => void }) {
 function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?: () => void }) {
   const [lista, setLista] = useState(() => leerGuardados());
   const [paso, setPaso] = useState<"lista" | "nombre" | "eresTu" | "nuevo">(() => (leerGuardados().length ? "lista" : "nombre"));
-  const [nombre, setNombre] = useState(""), [mayor, setMayor] = useState(false), [editar, setEditar] = useState(false);
+  const [nombre, setNombre] = useState(""), [mayor, setMayor] = useState(false), [terminos, setTerminos] = useState(false), [editar, setEditar] = useState(false);
   const [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState<string | null>(null);
   const [tu, setTu] = useState<{ slug: string; nombre: string; figura: FiguraV2 | null } | null>(null);
   const figuraNube = async () => { const n = await cargarCapsulasNube(); return n ? figuraActiva(n) : null; };
@@ -408,7 +347,7 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
       {error && <Fallo>{error}</Fallo>}
       <div className="ent-pie">
         <button type="button" className="ent-enlace" onClick={() => setEditar(v => !v)}>{editar ? "Listo" : "Quitar perfiles de este aparato"}</button>
-        <button type="button" className="ent-enlace" onClick={alClasico}>Entrar con usuario y contraseña</button>
+        <button type="button" className="ent-enlace" onClick={alClasico}>Administrador</button>
       </div>
     </MarcoAcceso>
   );
@@ -423,12 +362,14 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
         </div>
     </MarcoAcceso>
   );
+  if (paso === "nuevo" && terminos) return <Terminos alVolver={() => setTerminos(false)} />;
   if (paso === "nuevo") return (
     <MarcoAcceso titulo="Jugador nuevo" foro="personaje" alVolver={() => { setError(null); setPaso("nombre"); }}>
         <div className="ent-cuerpo">
           <p className="ent-nombre">{nombreLimpio(nombre)}</p>
           <p className="ent-texto">Tu nombre es tu llave: para volver a entrar desde otro celular solo escribe <b>{nombreLimpio(nombre)}</b>. Tus puntos, monedas y personaje se guardan.</p>
           <Casilla valor={mayor} alCambiar={setMayor}>Soy mayor de 18 y acepto jugar con respeto: nadie está obligado a tomar ni a cumplir un reto.</Casilla>
+          <button type="button" className="ent-enlace" onClick={() => setTerminos(true)}>Leer términos y privacidad</button>
           {error && <Fallo>{error}</Fallo>}
           <Accion texto="Crear y elegir personaje" ocupado={ocupado === "crear"} onClick={() => void crear()} />
         </div>
@@ -442,7 +383,7 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
           {error && <Fallo>{error}</Fallo>}
           <Accion texto="¡Entrar!" ocupado={ocupado === "buscar"} onClick={() => void buscar()} />
           <button type="submit" hidden />
-          <button type="button" className="ent-enlace" onClick={alClasico}>Entrar con usuario y contraseña</button>
+          <button type="button" className="ent-enlace" onClick={alClasico}>Administrador</button>
         </form>
     </MarcoAcceso>
   );
@@ -455,11 +396,10 @@ export function CompletarRegistro() { return conPared(<PasoRegistro />); }
 export function SoloMayores() { return conPared(<PasoMenor />); }
 
 function PasosAcceso({ alVolver }: { alVolver?: () => void }) {
-  const [tab, setTab] = useState<"entrar" | "crear">("entrar");
-  const [invitado, setInvitado] = useState(false), [terminos, setTerminos] = useState(false), [recuperar, setRecuperar] = useState(false);
-  const [nick, setNick] = useState(""), [pass, setPass] = useState(""), [nac, setNac] = useState(""), [genero, setGenero] = useState<GeneroUI | "">("");
-  const [acepto, setAcepto] = useState(false), [mayor, setMayor] = useState(false), [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false);
-  // Con servidor se entra primero solo con el nombre (perfiles); la entrada con contraseña queda a un toque.
+  const [recuperar, setRecuperar] = useState(false);
+  const [nick, setNick] = useState(""), [pass, setPass] = useState(""), [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false);
+  // Se entra solo con el nombre (perfiles). La entrada con contraseña es del administrador y de las cuentas de antes; ahí ya
+  // no se crean cuentas (Elías, 24 dic 2026: «solo se debe entrar y elegirlo, no pedir nada más»).
   const [clasico, setClasico] = useState(false);
 
   if (!hayNube) {
@@ -474,52 +414,31 @@ function PasosAcceso({ alVolver }: { alVolver?: () => void }) {
     );
   }
 
-  if (!clasico && hayNube) return <QuienJuega alClasico={() => setClasico(true)} alVolver={alVolver} />;
-  if (invitado) return <Invitado volver={() => setInvitado(false)} />;
+  if (!clasico) return <QuienJuega alClasico={() => setClasico(true)} alVolver={alVolver} />;
   if (recuperar) return <Recuperar volver={() => setRecuperar(false)} />;
-  // Los términos se ven encima del formulario: al volver sigue lo que ya se había llenado.
-  if (terminos) return <Terminos alVolver={() => setTerminos(false)} />;
-  const verTerminos = (e: { preventDefault: () => void }) => { e.preventDefault(); setTerminos(true); };
 
   const enviar = async (e?: FormEvent) => {
     e?.preventDefault();
     if (ocupado) return;
     setError(null);
-    if (tab === "crear" && esNickInvitado(nick)) { setError("Ese apodo no se puede usar. Prueba con otro."); return; }
     if (!nickValido(nick) || !passValida(pass)) { setError("Apodo de 3 a 20 letras, números o guion bajo. Contraseña de 8 o más."); return; }
-    if (tab === "crear") {
-      if (!nac || !genero) { setError("Falta tu fecha de nacimiento o tu género."); return; }
-      if (edadDe(nac) < 18) { setError("ALV es solo para mayores de 18 años."); return; }
-      if (!acepto) { setError("Falta aceptar los Términos y Condiciones."); return; }
-      if (!mayor) { setError("Falta confirmar que eres mayor de 18 años."); return; }
-    }
     setOcupado(true);
-    const fallo = tab === "crear" ? await registrar(nick, pass) : await entrar(nick, pass);
-    if (!fallo && tab === "crear" && genero) await guardarRegistro(nac, generoServidor(genero));
+    const fallo = await entrar(nick, pass);
     setOcupado(false);
-    if (fallo) { setError(tab === "crear" ? "No se pudo crear. Puede que ese apodo ya exista." : "Apodo o contraseña incorrectos."); return; }
-    if (tab === "crear") await irAPersonalizarSiNueva();
+    if (fallo) { setError("Apodo o contraseña incorrectos."); return; }
     await refrescarSesion();
   };
 
-  const cambiar = (t: "entrar" | "crear") => { setTab(t); setError(null); };
   return (
-    <MarcoAcceso foro="ajustes" alVolver={alVolver} alta={tab === "crear"}
-      titulo={<SubPestanas etiqueta="Acceso" opciones={[{ id: "entrar", texto: "Iniciar sesión" }, { id: "crear", texto: "Registrarse" }]} valor={tab} alElegir={cambiar} />}>
+    <MarcoAcceso foro="ajustes" alVolver={() => setClasico(false)} titulo="Administrador">
         <form onSubmit={e => void enviar(e)} className="ent-cuerpo">
           <CampoIcono etiqueta="Usuario" icono="usuario" value={nick} onChange={e => setNick(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={20} required />
-          <CampoClave nueva={tab === "crear"} value={pass} onChange={e => setPass(e.target.value)} maxLength={72} required />
-          {tab === "crear" && <>
-            <DatosEdad nac={nac} setNac={setNac} genero={genero} setGenero={setGenero} />
-            <Casilla valor={acepto} alCambiar={setAcepto}>Acepto los <button type="button" className="a-enlace" onClick={verTerminos}>Términos y Condiciones</button> y <button type="button" className="a-enlace" onClick={verTerminos}>Política de Privacidad</button></Casilla>
-            <Casilla valor={mayor} alCambiar={setMayor}>Confirmo que soy mayor de 18 años y jugaré con respeto.</Casilla>
-          </>}
+          <CampoClave nueva={false} value={pass} onChange={e => setPass(e.target.value)} maxLength={72} required />
           {error && <Fallo>{error}</Fallo>}
-          <Accion texto={tab === "crear" ? "Registrarme" : "Entrar"} ocupado={ocupado} onClick={() => void enviar()} />
+          <Accion texto="Entrar" ocupado={ocupado} onClick={() => void enviar()} />
           <button type="submit" hidden />
-          {tab === "entrar" && <p className="ent-texto">¿Olvidaste tu contraseña? <button type="button" className="a-enlace" onClick={() => setRecuperar(true)}>Tengo código de recuperación</button> o pídele a Elías que te ponga una nueva.</p>}
-          {hayNube ? <button type="button" className="ent-enlace" onClick={() => setClasico(false)}>Entrar solo con tu nombre</button>
-            : <button type="button" className="ent-enlace" onClick={() => setInvitado(true)}>Entrar sin cuenta (te damos usuario y contraseña)</button>}
+          <p className="ent-texto">¿Olvidaste tu contraseña? <button type="button" className="a-enlace" onClick={() => setRecuperar(true)}>Tengo código de recuperación</button></p>
+          <button type="button" className="ent-enlace" onClick={() => setClasico(false)}>Entrar solo con tu nombre</button>
         </form>
     </MarcoAcceso>
   );

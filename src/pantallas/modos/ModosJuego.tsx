@@ -10,6 +10,7 @@ import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
+import { enTemporadaNavidad, useNavidad } from "../../app/temporada";
 import { hayNube } from "../../servicios/cliente";
 import { soyAdmin } from "../../servicios/admin";
 import { enlace, type SalaV } from "../../servicios/enlace";
@@ -25,19 +26,21 @@ const FiestaEnVivo = lazy(() => import("../fiesta-vivo/FiestaEnVivo").then(m => 
 const BASE = import.meta.env.BASE_URL;
 const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export type IdModo = "fisico" | "party" | "desmadre" | "tablero";
+export type IdModo = "fisico" | "party" | "desmadre" | "tablero" | "navidad";
 /** `arte` null: todavía sin ilustración (sale el sustituto con el nombre y un emoji). */
-interface Modo { id: IdModo; nombre: string; lema: string; arte: string | null; emoji?: string; /** Pared de piezas que se ve al asomarse a este modo. */ pared: SeccionPartida }
+interface Modo { id: IdModo; nombre: string; lema: string; arte: string | null; emoji?: string; /** El arte no trae el nombre dibujado. */ rotulo?: boolean; /** Pared de piezas que se ve al asomarse a este modo. */ pared: SeccionPartida }
 export const MODOS: Modo[] = [
   { id: "fisico", nombre: "ALV Físico", lema: "En persona: cartas, dados, palabras y preguntas", arte: "modo-alv-fisico", pared: "fiesta" },
   { id: "party", nombre: "ALV Party", lema: "Competitivo: Mini-Juegos de reflejos", arte: "modo-alv-party", pared: "accion" },
   { id: "desmadre", nombre: "ALV Desmadre", lema: "En línea: cada quien en su celular", arte: "modo-alv-desmadre", pared: "duelo" },
   { id: "tablero", nombre: "ALV Tablero", lema: "El plato fuerte: dado, ciudad, minijuegos y coronas", arte: "modo-tablero", pared: "noche" },
 ];
+/** Solo en temporada (Elías, 24 dic 2026): los juegos navideños van aparte. Su nombre va encima con letra de la app. */
+export const MODO_NAVIDAD: Modo = { id: "navidad", nombre: "NALVideños", lema: "En familia: regalos, villancicos, mímica y retos", arte: "modo-navidenos", pared: "navidad", rotulo: true };
 
 /** Modo elegido para esta sala (lo deja la pantalla de modos). Por omisión, En línea. */
 export function modoElegido(): IdModo {
-  try { const m = sessionStorage.getItem("alv-modo"); return m === "fisico" || m === "party" || m === "tablero" ? m : "desmadre"; } catch { return "desmadre"; }
+  try { const m = sessionStorage.getItem("alv-modo"); return m === "fisico" || m === "party" || m === "tablero" || (m === "navidad" && enTemporadaNavidad()) ? m : "desmadre"; } catch { return "desmadre"; }
 }
 
 export function ModosJuego({ codigo }: { codigo?: string }) {
@@ -81,16 +84,21 @@ function EntrarLobby() {
   );
 }
 
+/** «Retos en vivo» desde NALVideños entra directo a Fiesta en Vivo. */
+export const pedirFiesta = () => { try { sessionStorage.setItem("alv-abrir-fiesta", "1"); } catch { /* sin almacenamiento */ } };
+function quiereFiesta() { try { const si = sessionStorage.getItem("alv-abrir-fiesta") === "1"; sessionStorage.removeItem("alv-abrir-fiesta"); return si; } catch { return false; } }
+
 /** Con sala: el administrador elige el modo y sigue a la configuración; «Atrás» regresa al lobby. */
 function ElegirModo({ codigo }: { codigo: string }) {
   const [elegido, setElegido] = useState<IdModo | null>(null);
-  const [fiestaVivo, setFiestaVivo] = useState(false);
+  const [fiestaVivo, setFiestaVivo] = useState(quiereFiesta);
   // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
   const ses = useSesion();
   const [salaId, setSalaId] = useState<string>();
   useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v && x?.codigo === codigo && x.anfitrionId === ses.uid) setSalaId(x.id); }); return () => { v = false; }; }, [codigo, ses.uid]);
   useLatido(salaId, ses.uid);
-  const [viendo, setViendo] = useState(() => MODOS.find(m => m.id === modoElegido())!);
+  const modos = useNavidad() ? [MODO_NAVIDAD, ...MODOS] : MODOS;
+  const [viendo, setViendo] = useState(() => modos.find(m => m.id === modoElegido())!);
   // La animación de la carta elegida no debe mandar al configurador si ya se tocó «Lobby» (auditoría 28 nov).
   const espera = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => () => clearTimeout(espera.current), []);
@@ -119,13 +127,14 @@ function ElegirModo({ codigo }: { codigo: string }) {
         </header>
         <div className="mj-fiesta-vivo"><BotonMando b="c" className="mj-libre" disabled={!!elegido}
           onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando></div>
-        <div className="mj-pista" role="list" data-mando>
-          {MODOS.map((m, i) => (
+        <div className={"mj-pista" + (modos.length > 4 ? " cinco" : "")} role="list" data-mando>
+          {modos.map((m, i) => (
             <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>
               <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "") + (previo === m.id ? " ultima" : "")} onClick={() => entrar(m)}
                 onPointerEnter={e => { if (e.pointerType === "mouse") setViendo(m); }} onFocus={() => setViendo(m)} aria-label={`${m.nombre}. ${m.lema}.`}>
                 {m.arte ? <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
                   : <span className="mj-sustituto"><span>{m.nombre}</span><i className="mj-emoji" aria-hidden="true">{m.emoji}</i></span>}
+                {m.rotulo && <b className="mj-rotulo" aria-hidden="true">{m.nombre}</b>}
               </button>
               <p className="mj-lema">{m.lema}</p>
             </div>

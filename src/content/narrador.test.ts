@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { readdirSync } from "node:fs";
 import { MINIJUEGOS } from "./party";
 import { rutaVoz } from "../app/vozNarrador";
+import { JUEGOS_NAVIDAD } from "./configurar";
 import { EXPLICACIONES, GRABADAS } from "./narradorVoz";
-import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, sacarFrase, type Momento, type Usadas } from "./narrador";
+import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase, type Momento, type Usadas } from "./narrador";
 
 const momentos = Object.keys(FRASES) as Momento[];
 describe("frases de Don ALVur", () => {
@@ -65,7 +66,7 @@ describe("frases de Don ALVur", () => {
     for (const m of momentos.filter(x => !x.endsWith("-tu") && x !== "saludo")) expect(GRABADAS.filter(x => x.m === m && !x.p && !x.n).length, m).toBeGreaterThanOrEqual(2);
   });
   it("hay explicación de cada juego y de la Copa", () => {
-    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa"].sort());
+    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa", ...JUEGOS_NAVIDAD].sort());
     for (const e of Object.values(EXPLICACIONES)) expect(e.d).toBeLessThan(18);
   });
   it("la ruta del audio sirve en la app y en las páginas de los minijuegos", () => {
@@ -75,6 +76,16 @@ describe("frases de Don ALVur", () => {
   it("lo guardado se limpia", () => {
     expect(leerUsadas('{"gana":[1,"x",-2,3],"otra":[1]}')).toEqual({ gana: [1, 3] });
     expect(leerUsadas("no es json")).toEqual({});
+  });
+});
+describe("durante la partida", () => {
+  it("descansa entre frases, comenta golpes y caídas a veces, y rellena si nadie se pega", () => {
+    expect(momentoVivo("cae", 3000, () => 0)).toBeNull();
+    expect(momentoVivo("cae", 8000, () => 0.5)).toBe("vivo-cae");
+    expect(momentoVivo("golpe", 8000, () => 0.5)).toBeNull();
+    expect(momentoVivo("golpe", 8000, () => 0.1)).toBe("vivo-golpe");
+    expect(momentoVivo(null, 8000, () => 0)).toBeNull();
+    expect([0.1, 0.5, 0.9].map(r => momentoVivo(null, 14000, () => r))).toEqual(["vivo-dato", "vivo-canto", "vivo-charla"]);
   });
 });
 describe("qué cuenta", () => {

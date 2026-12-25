@@ -13,21 +13,18 @@
 .franja .titulo{font-size:clamp(24px,2.3vw,34px)}
 .franja .sub{display:block;font-size:clamp(12px,1.2vw,16px)}
 body:not([data-fase="lobby"]) .franja .sub{display:none}
-/* Las fichas de la gente van arriba: el semáforo y los letreros, debajo de ellas. */
-body:not([data-fase="lobby"]) .franja{padding-top:118px}
+body:not([data-fase="lobby"]) .franja{padding-top:16px;height:min(150px,22vh);background:none}
 .senal{display:flex;align-items:center;justify-content:center;gap:18px;min-height:0;flex:1;width:100%}
 .luz{flex:none;width:clamp(40px,7vh,84px);aspect-ratio:1;border:5px solid #05091d;border-radius:50%;background:#57617a}
 .luz.verde{background:#8cf09a;box-shadow:0 0 30px #8cf09a88}.luz.rojo{background:#ff4854;box-shadow:0 0 30px #ff485488}
 .franja .centro,.franja .centro.chico{font-size:clamp(24px,4vw,60px);line-height:1.1;-webkit-text-stroke:1px var(--borde);text-shadow:0 3px 0 var(--borde);overflow-wrap:anywhere}
 .franja .marcador{padding:4px 12px;font-size:18px}
-.franja .podio{position:static;transform:none;padding:4px;gap:4px;box-shadow:none;flex-wrap:wrap;justify-content:center;max-width:100%}
-.franja .podio div{font-size:clamp(12px,1.4vw,18px);padding:3px 6px}
 .etiqueta{display:none}
 /* En rojo la orilla de la pantalla se enciende: se nota aunque no estés viendo la luz. */
 body::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 30px #ff2438;opacity:0;transition:opacity .16s}
 body.alto-rojo::after{opacity:.75}
 .etiqueta.ko .placa{background:#e8343a!important;color:#fff!important}
-.boton-tv{bottom:10px;font-size:22px;padding:8px 24px}.podio:not(.oculto)~.boton-tv{bottom:10px}
+.boton-tv{bottom:10px;font-size:22px;padding:8px 24px}
 .sala{top:auto;bottom:14px;right:14px;font-size:12px;max-width:230px}.sala .qr{display:none}
 </style>
 </head>

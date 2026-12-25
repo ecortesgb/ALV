@@ -103,18 +103,24 @@ export type EventoCuarto =
   | { tipo: "despega"; id: string }
   | { tipo: "aterriza"; id: string };
 
+/** Medio ancho con el que choca una figura: una minifigura 0.6, un gigante casi todo lo que mide. */
+export const radioDeAncho = (ancho: number) => 0.6 + Math.max(0, Math.min(2.4, ancho - 1.9)) * 0.6;
+/** Lo que un cuerpo ancho estira de más el brazo: sin esto, un gigante no alcanzaría a quien tiene pegado. */
+const brazo = (c: Cuerpo) => Math.max(0, c.radio - 0.7);
+
 export function crearCuarto(cfg: Partial<ConfigCuarto> = {}): EstadoCuarto {
   return { cfg: { ...CONFIG_CUARTO, ...cfg }, cuerpos: new Map(), t: 0 };
 }
 
-/** Entra un personaje (o vuelve a entrar). `escala` = qué tan grande es respecto a una minifigura (Hulk ~1.8). */
-export function entrar(e: EstadoCuarto, id: string, escala = 1): Cuerpo {
+/** Entra un personaje (o vuelve a entrar). `escala` = qué tan grande es respecto a una minifigura (Hulk ~1.5); con `ancho`
+ *  (el de su figura) el cuerpo que choca mide lo que se ve. */
+export function entrar(e: EstadoCuarto, id: string, escala = 1, ancho?: number): Cuerpo {
   const n = e.cuerpos.size, ang = n * 2.399; // ángulo áureo: no caen encimados
   const r = Math.min(3, 1 + n * 0.6);
   const c: Cuerpo = {
     id, x: Math.cos(ang) * r, z: Math.sin(ang) * r * 0.6, y: 0, vy: 0, rot: 0,
     anim: "reposo", hasta: 0, golpeo: false, recibidos: [], empujeX: 0, empujeZ: 0,
-    radio: e.cfg.radioCuerpo * Math.max(1, escala * 0.8), enPiso: true, cayendo: false, mando: { x: 0, z: 0 }, animDesde: e.t, mandoT: e.t, vuela: false, metaY: 0,
+    radio: ancho ? radioDeAncho(ancho) : e.cfg.radioCuerpo * Math.max(1, escala * 0.8), enPiso: true, cayendo: false, mando: { x: 0, z: 0 }, animDesde: e.t, mandoT: e.t, vuela: false, metaY: 0,
     saltosHechos: 0, pisoT: e.t, saltaHasta: 0, golpeHasta: 0, agarra: null, de: null, agarreHasta: 0, tirones: 0, agarraDesde: 0, libreDesde: 0,
     rasgos: ["onda"], poderListo: 0, pega: null, velozHasta: 0, cae: false, topado: {},
   };
@@ -285,7 +291,7 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
       if (cfg.agil && fuerza > 0.08) { const mira = Math.atan2(m.x, m.z); c.rot = mira; c.empujeX += Math.sin(mira) * 1.6; c.empujeZ += Math.cos(mira) * 1.6; } // un pasito hacia el golpe
     } else if (m.agarrar && cfg.agarre && libre && e.t >= c.agarraDesde) {
       const o = [...e.cuerpos.values()].filter(k => k !== c && !k.cayendo && k.anim !== "ko" && !k.de && !k.agarra && !k.vuela && e.t >= k.libreDesde && !amigos(e, c, k) && Math.abs(k.y - c.y) < 1.2)
-        .map(k => ({ k, d: Math.hypot(k.x - c.x, k.z - c.z) - k.radio, g: Math.abs(angulo(Math.atan2(k.x - c.x, k.z - c.z) - c.rot)) }))
+        .map(k => ({ k, d: Math.hypot(k.x - c.x, k.z - c.z) - k.radio - brazo(c), g: Math.abs(angulo(Math.atan2(k.x - c.x, k.z - c.z) - c.rot)) }))
         .filter(k => k.d < cfg.alcance && k.g < 1.25).sort((a, b) => a.d - b.d)[0]?.k;
       if (o) {
         c.rot = Math.atan2(o.x - c.x, o.z - c.z); c.agarra = o.id; c.agarreHasta = e.t + cfg.agarreMs; o.de = c.id; o.tirones = 0; o.pega = null; o.velozHasta = 0;
@@ -385,7 +391,7 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     for (const o of e.cuerpos.values()) {
       if (o === c || o.anim === "ko" || o.cayendo || amigos(e, c, o)) continue;
       const dx = o.x - c.x, dz = o.z - c.z, d = Math.hypot(dx, dz);
-      if (d > cfg.alcance + o.radio || Math.abs(o.y - c.y) > 1.5) continue;
+      if (d > cfg.alcance + brazo(c) + o.radio || Math.abs(o.y - c.y) > 1.5) continue;
       if (Math.abs(angulo(Math.atan2(dx, dz) - c.rot)) > cfg.cono) continue;
       impactos.push({ c, o, ux: d > 1e-3 ? dx / d : Math.sin(c.rot), uz: d > 1e-3 ? dz / d : Math.cos(c.rot) });
     }
@@ -394,14 +400,14 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     if (o.anim === "ko") continue; // ya lo tumbó otro golpe de esta misma foto
     empujar(e, c, o, ux, uz, 1, ev);
   }
-  // Que no se encimen (se empujan por igual).
+  // Que no se encimen: chocan. El más ancho se mueve menos; dos vueltas, para cuando hay bola.
   const lista = [...e.cuerpos.values()].filter(c => !c.cayendo);
-  for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
+  for (let vuelta = 0; vuelta < 2; vuelta++) for (let i = 0; i < lista.length; i++) for (let j = i + 1; j < lista.length; j++) {
     const a = lista[i]!, b = lista[j]!;
     const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz), min = a.radio + b.radio;
     if (d >= min || Math.abs(a.y - b.y) > 1.5 || a.agarra === b.id || b.agarra === a.id) continue;
-    const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0, k = (min - d) / 2;
-    a.x -= ux * k; a.z -= uz * k; b.x += ux * k; b.z += uz * k;
+    const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0, k = min - d, ka = (k * b.radio) / min, kb = (k * a.radio) / min;
+    a.x -= ux * ka; a.z -= uz * ka; b.x += ux * kb; b.z += uz * kb;
   }
   // Paredes de la caja al final: separar cuerpos ya no puede sacar a nadie del cuarto (Codex O6).
   if (cfg.forma === "caja") for (const c of e.cuerpos.values()) {

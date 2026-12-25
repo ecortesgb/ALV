@@ -38,3 +38,10 @@
 .D .mj-fiesta-vivo { display: flex; justify-content: center; padding: 4px 12px; min-width: 0; }
 .D .mj-fiesta-vivo .mn-b { min-height: 44px; max-width: 100%; }
 .D .mj-fiesta-vivo .mn-b > b { white-space: normal; font-size: clamp(12px, 2vw, 18px); }
+/* Con NALVideños son cinco cartas. */
+.D .mj-pista.cinco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px 14px; }
+.D .mj-carta { container-type: size; }
+.D .mj-rotulo { position: absolute; --u: min(1cqw, .671cqh); left: 0; right: 0; top: calc(50% + 48 * var(--u)); translate: 0 -50%; font: italic 800 calc(15.5 * var(--u))/1 var(--mn-letra); letter-spacing: -.01em; text-align: center; color: #fff; -webkit-text-stroke: calc(1.6 * var(--u)) #10163a; paint-order: stroke fill; text-shadow: 0 calc(.9 * var(--u)) 0 #10163a; pointer-events: none; }
+.D:not(.wide) .mj-pista.cinco { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr) auto); }
+.D:not(.wide) .mj-pista.cinco .mj-hueco { grid-column: span 2; } .D:not(.wide) .mj-pista.cinco .mj-hueco:nth-child(-n+2) { grid-column: span 3; }
+.D:not(.wide) .mj-pista.cinco .mj-lema { font-size: 12px; }

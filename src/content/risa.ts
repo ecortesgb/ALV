@@ -281,7 +281,7 @@ export const RISA: Record<string, JuegoRisa> = {
   "momia-navidena": {
     etiqueta: "Reto", muestra: "publica", segundos: 90,
     pasos: [
-      "Hagan equipos. Cada equipo elige a alguien que SE OFREZCA a ser la momia (nadie va a la fuerza).",
+      "Hagan equipos (con dos personas, uno envuelve y el otro es la momia; luego cambian). Es momia quien SE OFREZCA, nadie va a la fuerza.",
       "Al empezar el tiempo, su equipo lo envuelve en papel de baño como dice la pantalla: sobre la ropa y nunca en la cara.",
       "Al acabarse el tiempo, todos sueltan el papel. Los demás votan cuál quedó mejor.",
     ],

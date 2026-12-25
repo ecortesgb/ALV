@@ -3,13 +3,14 @@ import { retoFiesta } from "../../content/fiestaVivo";
 import { iniciarFiesta, pausarFiesta, rankingFiesta, registrarRonda, sortearFiesta, terminarRonda, type Fiesta } from "../../engine/fiestaVivo";
 import { BotonMando } from "../azotea/Mando";
 import { Elenco } from "../comun";
+import type { Miembro } from "../../servicios/enlace";
 import { Ico } from "../../ds/Ico";
 import { Marcador, Presentacion, Enfrentamientos } from "./PantallaTV";
 import type { EstadoFiesta } from "./persistencia";
 
-export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra }: {
+export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra, gente }: {
   estado: EstadoFiesta & { f: Fiesta }; ahora: number;
-  cambiar: (c: Partial<EstadoFiesta>) => void; abrirTV: () => void; girar: () => void; otra: () => void;
+  cambiar: (c: Partial<EstadoFiesta>) => void; abrirTV: () => void; girar: () => void; otra: () => void; gente: Miembro[];
 }) {
   const { f, podio, orden, sorpresa, fraseFinal } = estado;
   const [tab, setTab] = useState<"reto" | "marcador">("reto");
@@ -24,7 +25,7 @@ export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra }: {
     <section className="fv-panel fv-reto">
       <Presentacion f={f} ahora={ahora} fraseFinal={fraseFinal} />
       {podioFinal.length > 0 && <div className="fv-elenco">
-        <Elenco gente={podioFinal.map(j => ({ id: "fiesta-" + j.id }))}
+        <Elenco gente={podioFinal.map(j => ({ id: "fiesta-" + j.id, figura: gente.find(g => g.nombre === j.nombre)?.figura }))}
           momentos={podioFinal.filter(j => f.puntos[j.id] === f.puntos[podioFinal[0]!.id]).map(j => ({
             id: "fiesta-" + j.id, cual: "victoria", n: 1,
           }))} alto="clamp(72px, 18vh, 150px)" />

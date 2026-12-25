@@ -18,6 +18,15 @@ export const nuevaFiesta = (): EstadoFiesta => ({
   premios: "Dulces\nRegalo sorpresa\nVale por elegir el próximo juego",
   f: null, podio: [], orden: [], usados: [], sorpresa: "", fraseFinal: "",
 });
+/** Los del lobby, en su orden y sin nombres repetidos (el segundo «Ana» queda «Ana 2»). */
+export function genteDelLobby<T extends { nombre: string }>(miembros: readonly T[]): T[] {
+  const vistos = new Set<string>();
+  return miembros.slice(0, 8).map((m, i) => {
+    const base = m.nombre.trim().slice(0, 20) || `Jugador ${i + 1}`; let nombre = base;
+    for (let k = 2; vistos.has(nombre.toLowerCase()); k++) nombre = `${base} ${k}`;
+    vistos.add(nombre.toLowerCase()); return { ...m, nombre };
+  });
+}
 export const premiosFiesta = (texto: string) => texto.split("\n").map(p => p.trim()).filter(Boolean);
 export const claveFiesta = (codigo: string) => "alv-fiesta-vivo-v1:" + codigo;
 const objeto = (x: unknown): x is Record<string, unknown> =>

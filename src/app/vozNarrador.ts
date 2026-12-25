@@ -18,9 +18,10 @@ export const useVozNarrador = () => useSyncExternalStore(suscribir, leerVozNarra
 export const suenaVozNarrador = () => { const p = preferencias(); return leerVozNarrador() && p.efectos && p.volumenEfectos > 0; };
 
 /** Las páginas de los minijuegos viven más adentro que la app: la raíz se saca de su ruta. */
-export function rutaVoz(v: string, pagina = location.pathname, base: string = import.meta.env.BASE_URL): string {
+export const rutaVoz = (v: string, pagina?: string, base?: string) => rutaAudio(`don-alvur/${v}`, pagina, base);
+export function rutaAudio(v: string, pagina = location.pathname, base: string = import.meta.env.BASE_URL): string {
   const i = pagina.indexOf("/tools/personajes/");
-  return `${i >= 0 ? pagina.slice(0, i + 1) : base}audio/don-alvur/${v}.mp3`;
+  return `${i >= 0 ? pagina.slice(0, i + 1) : base}audio/${v}.mp3`;
 }
 // Un solo elemento: al empezar otra frase se corta la anterior, y en iPhone queda desbloqueado para las siguientes.
 let el: HTMLAudioElement | null = null, diciendo = "", tope = 0;

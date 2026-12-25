@@ -1,0 +1,22 @@
+/* Cómo se juega, actuado (DemoNavidad.tsx). Los tres personajes ocupan un tercio cada uno. */
+.dn { position: relative; width: 100%; height: 100%; min-height: 190px; overflow: hidden; border-radius: 10px; background: #1b1130; container-type: size; }
+.dn-fondo { position: absolute; inset: -20px -20px -42%; background: center / cover no-repeat; filter: blur(7px) brightness(.55) saturate(1.1); }
+.dn-gente { position: absolute; inset: 4% 0 13%; }
+.dn-capa { position: absolute; inset: 0; pointer-events: none; }
+.D .dn-pie { position: absolute; left: 50%; bottom: 3%; translate: -50% 0; margin: 0; width: max-content; max-width: 94%; padding: 7px 16px; border-radius: 6px; background: #0d0e1a; color: #ffd21a; font: italic 800 clamp(18px, 5.4cqmin, 34px)/1.05 var(--mn-letra, "Barlow Condensed", system-ui); text-align: center; animation: dnPie .3s cubic-bezier(.2, 1.4, .4, 1); }
+@keyframes dnPie { from { opacity: 0; transform: translateY(14px); } }
+.dn-sobre { position: absolute; top: 5%; left: calc((var(--en) * 2 + 1) / 6 * 100%); translate: -50% 0; display: grid; place-items: center; width: 17cqmin; height: 17cqmin; border-radius: 22%; background: #0d0e1a; font-size: 11cqmin; animation: dnSalta .5s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes dnSalta { from { transform: translateY(40px) scale(.4); opacity: 0; } }
+.dn-nota { position: absolute; left: calc(16% + var(--i) * 17%); top: 30%; width: 3.4cqmin; height: 2.7cqmin; border-radius: 50%; background: #ffd21a; rotate: -18deg; animation: dnNota 1.3s ease-in-out calc(var(--i) * -.27s) infinite; }
+.dn-nota::after { content: ""; position: absolute; right: 0; bottom: 50%; width: .8cqmin; height: 9cqmin; background: inherit; }
+@keyframes dnNota { 0% { transform: translateY(12cqh); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-20cqh) rotate(16deg); opacity: 0; } }
+.con-hielo .dn-capa { background: radial-gradient(ellipse at center, #aee4ff33 30%, #bfeaffcc 100%); box-shadow: inset 0 0 0 6px #dff6ff; animation: dnHielo .25s; }
+@keyframes dnHielo { from { opacity: 0; } }
+.dn-tira { position: absolute; left: 50%; top: calc(43% + var(--i) * 7%); width: 27cqmin; height: 4cqmin; margin-left: -13.5cqmin; border-radius: 3px; background: #f6f1e6; box-shadow: 0 1px 0 #c9bfa9; rotate: calc((var(--i) - 2) * 7deg); transform-origin: left; animation: dnTira .5s ease-out calc(var(--i) * .22s) backwards; }
+@keyframes dnTira { from { transform: scaleX(0); } }
+.dn-galletita { position: absolute; left: 50%; top: 34%; width: 8cqmin; height: 8cqmin; margin-left: -4cqmin; border-radius: 50%; background: radial-gradient(circle at 30% 35%, #4a2412 0 11%, transparent 12%), radial-gradient(circle at 66% 28%, #4a2412 0 10%, transparent 11%), radial-gradient(circle at 58% 68%, #4a2412 0 12%, transparent 13%), #cf8c43; box-shadow: 0 2px 0 #8c5520; animation: dnGalleta 2.4s ease-in forwards; }
+@keyframes dnGalleta { 0%, 20% { transform: none; } 40% { transform: translate(-3cqmin, 3cqh) rotate(-30deg); } 65% { transform: translate(3cqmin, 6cqh) rotate(30deg); } 100% { transform: translate(0, 9cqh); } }
+.dn-tablero { position: absolute; top: 4%; left: 50%; translate: -50% 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 5px; border-radius: 6px; background: #0d0e1a; }
+.dn-tablero i { padding: 3px 8px; background: #1f49c9; color: #ffd21a; font: italic 800 4.4cqmin/1.1 var(--mn-letra, system-ui); text-align: center; border-radius: 3px; }
+.dn-tablero .si { background: #ffd21a; color: #0d0e1a; animation: dnPie .5s .6s backwards; }
+@media (prefers-reduced-motion: reduce) { .dn *, .dn { animation: none !important; } }

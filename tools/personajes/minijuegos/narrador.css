@@ -21,6 +21,15 @@
 .na-renglon b,.so-velo .na-renglon b{text-shadow:none;font:italic 800 16px/1 "Barlow Condensed","Barlow",system-ui,sans-serif;text-transform:uppercase;color:#ffd21a}
 /* En la tarjeta de jugar solo su frase va adentro solo cuando él no cabe en la esquina. */
 .so-fin .na-renglon{display:none}
+/* Durante la partida: chiquito, abajo a la derecha, para no tapar el juego. */
+.narrador.vivo{left:auto;right:14px;top:auto;bottom:18px;flex-direction:row-reverse;gap:10px;translate:40px 0}.narrador.vivo.dentro{translate:0 0}
+.vivo .na-marco{width:84px;height:92px;border-width:3px;border-radius:9px;box-shadow:0 3px 0 #a87400}
+.vivo .na-globo{max-width:230px;margin:0;padding:7px 11px 8px;border-radius:9px;box-shadow:0 3px 0 #b9bdd4}
+.vivo .na-globo b{font-size:13px;margin-bottom:2px}.vivo .na-globo p{font-size:15px;line-height:1.2}
+.vivo.con-figura .na-globo::after{display:none}
 @media (max-width:700px),(max-height:480px){.narrador{display:none}.so-fin .na-renglon{display:block}}
 @media (prefers-reduced-motion:reduce){.narrador{transition:opacity .2s;translate:0 0}}
 .co-tabla .na-renglon{margin:4px 0;font-size:clamp(16px,2.7vh,30px)}.co-tabla .na-renglon b{font-size:1em}
+/* Jugando solo, abajo a la derecha están los botones: el comentario va arriba, al centro. */
+.solo .narrador.vivo{left:50%;right:auto;top:14px;bottom:auto;flex-direction:row;translate:-50% -30px}.solo .narrador.vivo.dentro{translate:-50% 0}
+@media (max-aspect-ratio:1/1){.solo .narrador.vivo{top:240px}}

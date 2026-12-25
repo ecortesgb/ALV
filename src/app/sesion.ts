@@ -8,7 +8,7 @@ import { soyAdmin } from "../servicios/admin";
 import { yoLocal } from "../servicios/enlace";
 
 export type Fase = "cargando" | "fuera" | "registro" | "menor" | "dentro";
-export interface Sesion { fase: Fase; uid: string; nombre: string; acumulada: number; disponible: number; nivel: number; admin: boolean; /** Cuenta desechable de prueba. */ invitado: boolean }
+export interface Sesion { fase: Fase; uid: string; nombre: string; acumulada: number; disponible: number; nivel: number; admin: boolean; /** Cuenta desechable de prueba. */ invitado: boolean; /** Perfil que solo se elige con su nombre: nunca se le habla de contraseñas. */ rapida?: boolean }
 
 const VACIA: Sesion = { fase: "cargando", uid: "", nombre: "", acumulada: 0, disponible: 0, nivel: 1, admin: false, invitado: false };
 let sesion: Sesion = VACIA;
@@ -60,7 +60,7 @@ export async function refrescarSesion(): Promise<void> {
     const invitado = perfil.data?.invitado === true;
     // El invitado y el personaje rápido no tienen fecha de nacimiento: confirmaron ser mayores al entrar y el servidor los marcó.
     const fase: Fase = (invitado || rapida) && perfil.data?.mayor_18 === true ? "dentro" : !registro ? "registro" : perfil.data?.mayor_18 === true ? "dentro" : "menor";
-    fijar({ fase, uid, nombre, acumulada: fila?.acumulada ?? 0, disponible: fila?.disponible ?? 0, nivel: fila?.nivel ?? 1, admin, invitado });
+    fijar({ fase, uid, nombre, acumulada: fila?.acumulada ?? 0, disponible: fila?.disponible ?? 0, nivel: fila?.nivel ?? 1, admin, invitado, rapida });
     // Preferencias de «Mi experiencia» guardadas en la cuenta (039): se leen una vez por sesión.
     if (fase === "dentro") void cargarPreferenciasCuenta(uid);
   } catch (e) {

@@ -188,7 +188,7 @@ function decir(i) {
 function formar(orden) {
   const lista = orden.map(l => tv.jugadores.get(l.id)).filter(j => j && j.figura);
   const fila = []; lista.forEach((j, i) => (i % 2 ? fila.push(j) : fila.unshift(j)));
-  const anchos = fila.map(j => Math.max(1.8, j.figura.ancho() * 0.9) + 0.4), total = anchos.reduce((a, b) => a + b, 0), cabe = Math.min(1, (MITAD * 2 - 0.4) / total);
+  const anchos = fila.map(j => Math.max(1.6, j.figura.ancho()) + 0.15), total = anchos.reduce((a, b) => a + b, 0), cabe = Math.min(1, (MITAD * 2 - 0.4) / total);
   cuarto.cfg.hayPiso = () => true; losas.forEach(l => { if (l.cae) { l.cae = 0; l.sube = 1; l.m.rotation.set(0, 0, 0); } }); tv.fx.piso = (x, z) => (enPlano(x, z) ? 0 : null);
   fila.forEach(j => { if (!cuarto.cuerpos.has(j.id)) entrar(cuarto, j.id, 1); });
   colocar(cuarto, lista.map(j => j.id), 0);
@@ -250,7 +250,7 @@ setInterval(() => {
     if (partida) eventos(avanzarPiso(partida, reloj));
     for (const ev of pasoCuarto(cuarto, 1000 / 60)) {
       if (ev.tipo === "golpe") { tv.pop(tv.jugadores.get(ev.a), "¡Pum!", "#ff8a1f"); tv.impacto(tv.jugadores.get(ev.a), 0.25, 0.6); }
-      if (ev.tipo === "cae" && partida) eventos(alCaerPiso(partida, ev.id, reloj));
+      if (ev.tipo === "cae" && partida) { tv.quejarse(tv.jugadores.get(ev.id), "cae"); eventos(alCaerPiso(partida, ev.id, reloj)); }
     }
   }
 }, 8);

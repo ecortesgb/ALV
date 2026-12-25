@@ -1,0 +1,6 @@
+.D .don-vivo { position: fixed; right: max(14px, env(safe-area-inset-right)); top: max(70px, env(safe-area-inset-top)); z-index: 30; width: max-content; max-width: min(340px, 78vw); margin: 0; padding: 8px 14px 10px; border-radius: 9px; background: #f6f7fb; color: #0d0e1a; font: 700 clamp(15px, 1.4vw, 21px)/1.2 var(--f-texto); pointer-events: none; animation: donEntra .3s cubic-bezier(.2, 1.4, .4, 1); }
+.D .don-vivo b { display: block; font: italic 800 15px/1 var(--mn-letra); text-transform: uppercase; color: #9c1a3c; }
+@keyframes donEntra { from { opacity: 0; transform: translateX(40px); } }
+/* En el celular va sobre los aros, para no tapar la carta ni los botones. */
+@media (max-width: 700px) { .D .don-vivo { top: max(8px, env(safe-area-inset-top)); } }
+@media (prefers-reduced-motion: reduce) { .D .don-vivo { animation: none; } }

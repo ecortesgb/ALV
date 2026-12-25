@@ -184,6 +184,7 @@
       return { dur: seg || hasta || clip.duration, efectos: Array.isArray(pd.efectos) ? pd.efectos : [] };
     }
 
+    const escala0 = p.obj.scale.x;
     return {
       obj: p.obj, ficha, anim,
       tiene: nombre => !!elegido[nombre],
@@ -200,7 +201,9 @@
       },
       poderes: poderes.map(x => ({ id: x.id, nombre: x.nombre, efectos: Array.isArray(x.efectos) ? x.efectos : [] })), poder, hueso: p.hueso,
       movs: movs.map(x => ({ id: x.id, nombre: x.nombre })), mov, tieneMov: id => movs.some(x => x.id === id),
-      alto: p.alto, ancho: p.ancho,
+      alto: p.alto, ancho: () => p.ancho() * (p.obj.scale.x / escala0),
+      /** Un gigante no pasa de `max` de alto (una minifigura mide 2.7): sigue siendo enorme, pero los demás también caben. */
+      topar: max => { const a = p.alto(); if (a > max) p.obj.scale.multiplyScalar(max / a); },
       quitar: () => p.quitar(),
     };
   }
