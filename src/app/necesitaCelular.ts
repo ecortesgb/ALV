@@ -5,6 +5,8 @@ import type { Publico } from "../juegos/general/texto";
 export function necesitaCelular(v: Publico, yo: string, o: { explicando: boolean; soloPantalla: boolean; secreto: boolean; ultimaOportunidad?: string }): boolean {
   if (!v.jugadores.some(j => j.id === yo) || v.pausada || o.explicando || v.juegoId === "copas") return false;
   if (v.navidad?.juego === "regalos") return false;
+  // Jeopardy: cada quien escoge, pide la palabra y contesta desde su celular (Elías, 25 dic).
+  if (v.navidad?.juego === "jeopardy") return v.fase === "contestando";
   if (v.impostor?.etapa === "papeles" && v.impostor.palabras || v.aldeanos?.etapa === "papeles") return true;
   if (o.ultimaOportunidad === yo) return true;
   if (v.fase !== "contestando") return false;

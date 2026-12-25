@@ -12,6 +12,7 @@ import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
 import type { Configuracion, EjesPartida, Jugador, NivelEje, OpcionesPartida } from "./types";
 import { CONTROLES_TABLERO, limpiarOpcionesTablero, rondasDeTablero } from "./tablero/enPartida";
 import { CONTROLES_NAVIDAD, esNavidad } from "./navidad/enPartida";
+import { CONTROLES_ADMIN, type ControlAdmin } from "./ajustes";
 import type { ControlTablero } from "./tablero/tablero";
 import { vistaJugador, vistaPublica } from "./vistas";
 
@@ -221,6 +222,10 @@ export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
   if (que === "pasar-control" && typeof d.jugador === "string") return { id, tipo: "pasar-control", jugador: d.jugador };
   // ALV Tablero: lo que decide el anfitrión (podio del minijuego, «Lo cumplió», «Tirar por él», alguien salió…).
   // Navidad en familia: lo que decide el anfitrión (abrir, robar, elegir casilla, quién acertó…).
+  if (que.startsWith("admin-") && (CONTROLES_ADMIN as readonly string[]).includes(que.slice(6))) {
+    const { que: _q, ...datos } = d;
+    return { id, tipo: "ajuste", que: que.slice(6) as ControlAdmin, datos };
+  }
   if (que.startsWith("navidad-") && (CONTROLES_NAVIDAD as readonly string[]).includes(que.slice(8))) {
     const { que: _q, ...datos } = d;
     return { id, tipo: "navidad", que: que.slice(8), datos };
@@ -239,6 +244,35 @@ export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
 export const relevoNombrado = (f: FilaAccion, anfitrion: string): string | null =>
   f.tipo === "control" && f.jugador === anfitrion && f.datos.que === "relevo" && typeof f.datos.jugador === "string" ? f.datos.jugador : null;
 
+/** Cuántos pasos se pueden deshacer. */
+const PASOS_ATRAS = 20;
+/** Lo que no es una jugada: deshacer no lo cuenta como paso. */
+const SIN_PASO = new Set(["pausar", "reanudar", "comenzar", "pasar-control", "esperar"]);
+
+/**
+ * Aplica acciones en orden y recuerda los últimos estados, para que el anfitrión pueda deshacer. El estado recuperado sigue
+ * subiendo de versión (si no, nadie lo publicaría) y conserva la pausa y quién lleva la partida.
+ */
+export function crearCinta(inicio: EstadoPartida) {
+  let e = inicio, pila: EstadoPartida[] = [];
+  return {
+    get estado() { return e; },
+    dar(a: Accion): EstadoPartida {
+      if (a.tipo === "ajuste" && a.que === "deshacer") {
+        if (e.fase === "terminada" || e.accionesVistas.includes(a.id)) return e;
+        // Con todos ya contestados la ronda se revelaría sola otra vez: se regresa hasta que falte alguien.
+        let p = pila.pop();
+        while (p && pila.length && relojLogico(p).listos) p = pila.pop();
+        if (p) e = { ...p, version: e.version + 1, accionesVistas: [...p.accionesVistas, a.id], pausada: e.pausada, control: e.control, comenzada: e.comenzada, ajustes: (e.ajustes ?? 0) + 1 };
+        return e;
+      }
+      const n = aplicar(e, a, CONTENIDO);
+      if (n !== e && !SIN_PASO.has(a.tipo)) pila = [...pila, e].slice(-PASOS_ATRAS);
+      return (e = n);
+    },
+  };
+}
+
 /** Reconstruye la partida con su arranque y sus acciones en orden. Sin arranque válido devuelve null. */
 export function reconstruir(filas: FilaAccion[], anfitrion: string): EstadoPartida | null {
   const a = filas.find(f => f.tipo === "control" && f.jugador === anfitrion && f.datos.que === "arranque");
@@ -246,15 +280,15 @@ export function reconstruir(filas: FilaAccion[], anfitrion: string): EstadoParti
   const d = a.datos as unknown as Arranque & { que: string };
   const def = JUEGOS.find(j => j.id === d.juego);
   if (!def?.motor || typeof d.semilla !== "number" || !Array.isArray(d.cfg?.jugadores)) return null;
-  let e: EstadoPartida = { ...crearPartida(def, d.cfg, d.semilla, CONTENIDO, d.rondas), control: anfitrion };
+  const cinta = crearCinta({ ...crearPartida(def, d.cfg, d.semilla, CONTENIDO, d.rondas), control: anfitrion });
   let relevo = anfitrion;
   for (const f of filas) {
     if (f === a) continue;
     relevo = relevoNombrado(f, anfitrion) ?? relevo;
-    const acc = aAccion(f, [anfitrion, relevo, e.control ?? anfitrion]);
-    if (acc) e = aplicar(e, acc, CONTENIDO);
+    const acc = aAccion(f, [anfitrion, relevo, cinta.estado.control ?? anfitrion]);
+    if (acc) cinta.dar(acc);
   }
-  return e;
+  return cinta.estado;
 }
 
 /** Lo que se publica: la vista pública (con el reloj) y, por jugador, solo lo suyo. */
@@ -272,6 +306,9 @@ export function paraPublicar(e0: EstadoPartida, relojFin: number | null, esperaF
   return { publico, privados };
 }
 
+/** Tras un ajuste del anfitrión, los avisos automáticos de esa ronda son otros (los de antes ya se gastaron). */
+const marcaAjuste = (e: EstadoPartida) => (e.ajustes ? `-a${e.ajustes}` : "");
+
 /**
  * Reloj lógico: lo que el motor decide sin mirar la hora. Quien corre el motor pone la hora (Date.now en el navegador,
  * la hora del servidor después) y los temporizadores.
@@ -286,13 +323,13 @@ export function relojLogico(e: EstadoPartida) {
   const listos = e.fase === "contestando" && !e.pausada && !e.naveEtapa && e.motor !== "tablero" && !esNavidad(e.motor) && vp.esperados.every(j => vp.contestaron.includes(j)) && parejasPorDecidir(e).length === 0;
   const hayEspera = e.fase === "contestando" && !e.pausada && !listos && vp.contestaron.length > 0;
   return {
-    claveReloj: `${e.ronda}-${e.cambios}`,
+    claveReloj: `${e.ronda}-${e.cambios}${marcaAjuste(e)}`,
     conReloj: !!(e.segundos && e.fase === "contestando" && !enCarga(e) && !e.naveEtapa),
     listos,
     hayEspera,
-    claveEspera: `${e.ronda}-${e.cambios}-${e.esperas ?? 0}`,
+    claveEspera: `${e.ronda}-${e.cambios}-${e.esperas ?? 0}${marcaAjuste(e)}`,
     // Temporizador por turno (6A.11 C6): si hay clave, corre el tiempo del turno; si cambia, se rearma. Solo aparece con temporizador.
-    ...(claveTurno(e) ? { claveTurno: claveTurno(e)! } : {}),
+    ...(claveTurno(e) ? { claveTurno: claveTurno(e)! + marcaAjuste(e) } : {}),
   };
 }
 
@@ -314,4 +351,4 @@ export const idTiempo = (partida: string, clave: string) => `tiempo-${partida.sl
 /** Id de la revelación automática: el mismo en cada aparato, así una repetida no cuenta dos veces. */
 // La segunda vuelta de una votación (`desempate`) es la misma ronda y los mismos `cambios`: lleva su propia marca para que la sala
 // no descarte su revelación como repetida de la primera.
-export const idAutoRevelar = (partida: string, e: EstadoPartida) => `auto-rev-${partida.slice(0, 18)}-${e.ronda}-${e.cambios}${e.desempate ? "-d" : ""}`;
+export const idAutoRevelar = (partida: string, e: EstadoPartida) => `auto-rev-${partida.slice(0, 18)}-${e.ronda}-${e.cambios}${e.desempate ? "-d" : ""}${marcaAjuste(e)}`;

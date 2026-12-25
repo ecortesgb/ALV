@@ -6,6 +6,7 @@ import { conAldeanos, vistaAldeanos, type VistaAldeanos } from "./aldeanos";
 import type { EscenarioId, LugarId, Modalidad } from "./types";
 import type { EstadoTablero } from "./tablero/tablero";
 import type { EstadoNavidad } from "./navidad/enPartida";
+import { publicoJeopardy } from "./navidad/jeopardy";
 import { CON_OBJETIVO } from "../content/comodinesPartida";
 
 export interface VistaPublica {
@@ -151,7 +152,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     ...(porGrupos(e) ? { grupos: puntosPorEquipo(e).map(g => ({ ...g, nombre: e.cfg.equipos?.find(x => x.id === g.equipo)?.nombre ?? g.equipo, id: g.equipo })).map(({ equipo: _, ...g }) => g) } : {}),
     ...(conAldeanos(e) ? { aldeanos: vistaAldeanos(e) } : {}),
     ...(e.tablero ? { tablero: e.tablero } : {}),
-    ...(e.navidad ? { navidad: e.navidad } : {}),
+    ...(e.navidad ? { navidad: e.navidad.juego === "jeopardy" ? publicoJeopardy(e.navidad) : e.navidad } : {}),
     ...(conEliminacion(e) ? { impostor: {
       // Cuántos impostores hay es público (lo eligió el anfitrión, ya ajustado al número de jugadores); quiénes, no.
       total: Object.values(e.privado).filter(p => (p as { rol?: string }).rol === "impostor").length,

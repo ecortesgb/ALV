@@ -69,7 +69,7 @@ export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miemb
   // ALV Tablero: su pantalla lleva el final con los premios sorpresa; sin podio ni comodines aparte.
   if (p.v.motor === "tablero" && p.v.tablero) return <>{reglas}<CelularTablero {...p} /></>;
   // Navidad en familia: lo lleva el anfitrión; los demás miran. Sin comodines.
-  if (p.v.navidad) return <>{reglas}<CelularNavidad v={p.v} mi={p.mi} miembros={p.miembros} controlar={p.controlar} escenario={p.escenario} />{p.v.navidad.juego === "jeopardy" && podio}</>;
+  if (p.v.navidad) return <>{reglas}<CelularNavidad v={p.v} mi={p.mi} miembros={p.miembros} controlar={p.controlar} mandar={valor => void p.mandar("contestar", { valor })} escenario={p.escenario} />{p.v.navidad.juego === "jeopardy" && podio}</>;
   if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{emotes}{podio}</>;
   if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{emotes}{podio}</>;
   if (p.v.motor === "trivia") return <>{reglas}<CelularTrivia {...p} />{emotes}{podio}</>;

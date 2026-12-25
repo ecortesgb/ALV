@@ -2,6 +2,7 @@
 // vitrinas giratorias, como los otros modos; «¡Este!» empieza ese reto solo. La copa (varios retos seguidos) es una tarjeta más.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FotoFigura, semillaDe } from "../../app/figura3d";
+import { CUPO_LOBBY } from "../../app/cupo";
 import { sonar } from "../../app/sonido";
 import type { Miembro } from "../../servicios/enlace";
 import { COPA_NAVIDENA, RETOS_FIESTA, retoFiesta, type CategoriaFiesta, type RetoFiesta } from "../../content/fiestaVivo";
@@ -42,7 +43,7 @@ function Selector({ retos, color, gente, puede, alElegir }: { retos: RetoFiesta[
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
   });
   const toque = useRef<number | null>(null), movido = useRef(false), r = retos[i]!;
-  return <div className="vt" style={{ "--vc": color } as CSSProperties}>
+  return <div className="vt" data-giro style={{ "--vc": color } as CSSProperties}>
     <div className="vt-cab" key={r.id} aria-live="polite">
       <b className="vt-nombre">{r.nombre}</b>
       <span className="vt-datos"><span>{r.segundos} s</span><span>{r.materiales.join(" · ")}</span></span>
@@ -79,7 +80,7 @@ export function Configurar({ estado, cambiar, comenzar, gente, alLobby, vista, a
   const [abre, setAbre] = useState<"materiales" | "gente" | null>(null);
   const validos = nombres.map(n => n.trim()).filter(Boolean);
   const listo = validos.length >= 2 && new Set(validos.map(n => n.toLowerCase())).size === validos.length;
-  return <div className="fv-config">
+  return <div className="fv-config" data-mando>
     {vista === null ? <Categorias alElegir={alVista} />
       : vista !== "copa" ? <Selector key={vista} retos={de(vista)} color={vista === "todos" ? "#e8a417" : TONO[vista]} gente={gente.filter(g => nombres.includes(g.nombre))} puede={listo} alElegir={id => comenzar([id])} />
       : <section className="fv-panel fv-elegir-retos">
@@ -111,7 +112,7 @@ export function Configurar({ estado, cambiar, comenzar, gente, alLobby, vista, a
           <FotoFigura figura={g.figura} semilla={g.figura ? undefined : semillaDe(g.id)} size={64} nombre={g.nombre} redondo encuadre="busto" /><b>{g.nombre}</b>
         </button>; })}
       </div>
-      {gente.length < 8 && <button type="button" onClick={alLobby}>Agregar a alguien en el lobby</button>}
+      {gente.length < CUPO_LOBBY && <button type="button" onClick={alLobby}>Agregar a alguien en el lobby</button>}
       {!listo && <p role="status">Hacen falta al menos dos en el lobby.</p>}
       <label className="fv-premios-lb">Premios, uno por línea (opcional)
         <textarea value={premios} maxLength={1500} rows={3} onChange={e => cambiar({ premios: e.target.value })} /></label>

@@ -6,6 +6,7 @@ import { Ico } from "../../ds/Ico";
 import { ir } from "../../app/rutas";
 import { entrarDemo, refrescarSesion, sesionAhora, useSesion } from "../../app/sesion";
 import { serTele } from "../../app/tele";
+import { darPase } from "../../app/puerta";
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta } from "../../app/pantallaCompleta";
 import { soyAdmin } from "../../servicios/admin";
 import { cuentaActiva, hayNube } from "../../servicios/cliente";
@@ -43,7 +44,7 @@ export function Tele() {
       if (!codigo) { setEstado("espera"); await decir("espera"); reloj = setTimeout(() => void pasar(), 4000); return; }
       await decir("sala", { codigo });
       // Quien no abrió la sala solo la mira: su tele es la Pantalla de siempre.
-      setTimeout(() => { if (vivo) ir(manda ? "sala" : "tv", codigo!); }, 500);
+      setTimeout(() => { if (!vivo) return; ir(manda ? "sala" : "tv", codigo!); darPase(); }, 500);
     };
     const d = abrirDifusion(canalTele(clave), (e, x) => void (async () => {
       if (e !== "soy" && e !== "llave") return;
@@ -52,7 +53,8 @@ export function Tele() {
       try {
         if (e === "soy") {
           const s = sesionAhora();
-          if (s.fase === "dentro" && s.uid === dato.uid) { await pasar(); return; }
+          // Si aquí ya está el administrador, el celular de un invitado entra a su sala: nunca le cambia la cuenta a la pantalla.
+          if (s.fase === "dentro" && (s.uid === dato.uid || hayNube && await soyAdmin())) { await pasar(); return; }
           if (!hayNube && typeof dato.nombre === "string") { entrarDemo(dato.nombre); await pasar(); return; }
           await decir("pide");
         } else {
@@ -73,13 +75,13 @@ export function Tele() {
           <h1>{estado === "qr" ? "Conecta tu celular" : estado === "entrando" ? "Abriendo el lobby…" : "Falta el anfitrión"}</h1>
           {estado === "espera" ? <p>En cuanto abra su sala, aparece aquí sola.</p> : <ol>
             <li>Escanea el código con la cámara de tu celular.</li>
-            <li>Toca «Conectar esta tele». Tu celular se vuelve el control.</li>
+            <li>Toca «Conectar esta pantalla». Tu celular se vuelve el control.</li>
             <li>En el lobby sale otro código para que entren los demás.</li>
           </ol>}
           {!completa && completaPosible() && <BotonMando b="x" autoFocus onClick={() => void ponerCompleta()}>Pantalla completa</BotonMando>}
         </section>
         <section className="tl-qr"><Qr texto={enlaceTele(clave)} etiqueta="Código QR para conectar tu celular" />
-          <p>Número de esta tele <b>{numero}</b></p></section>
+          <p>Número de esta pantalla <b>{numero}</b></p></section>
       </main>
     </RaizDS>
   );
@@ -119,15 +121,15 @@ export function ControlTele({ clave: cruda }: { clave: string }) {
       <main className="ct-caja">
         <Ico id="tv" color />
         {!clave ? <><h1>Ese código no sirve</h1><p>Escanea otra vez el que sale en la tele.</p></> : <>
-          <h1>Conectar la tele</h1>
-          <p>Debe decir <b className="ct-num">{numero}</b> en la pantalla. Conecta solo una tele que tengas enfrente: ahí se abre tu cuenta.</p>
+          <h1>Conectar la pantalla</h1>
+          <p>Debe decir <b className="ct-num">{numero}</b> en la pantalla. Conecta solo una que tengas enfrente: ahí se abre tu cuenta.</p>
           {paso === "clave" ? <form onSubmit={e => { e.preventDefault(); void mandarSesion(pass); }}>
             <input type="text" name="username" autoComplete="username" value={cuentaActiva() ?? ""} readOnly hidden />
             <label>Contraseña de <b>{ses.nombre}</b><input type="password" autoComplete="current-password" autoFocus value={pass} maxLength={72} onChange={e => setPass(e.target.value)} /></label>
             <small>Solo la primera vez en esta tele. No sale de tu celular.</small>
             <button type="submit" className="ct-ya" disabled={!pass}>Entrar en la tele</button>
           </form> : paso === "espera" ? <p role="status">La tele ya está conectada. Falta que el anfitrión abra la sala.</p>
-            : <button type="button" className="ct-ya" data-b="x" disabled={paso === "llamando"} onClick={conectar}>{paso === "llamando" ? "Conectando…" : "Conectar esta tele"}</button>}
+            : <button type="button" className="ct-ya" data-b="x" disabled={paso === "llamando"} onClick={conectar}>{paso === "llamando" ? "Conectando…" : "Conectar esta pantalla"}</button>}
           {error && <p className="ct-error" role="alert">{error}</p>}
         </>}
         <BotonAtras onClick={() => ir("inicio")}>Ahora no</BotonAtras>

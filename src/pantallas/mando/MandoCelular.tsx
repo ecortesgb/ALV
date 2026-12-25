@@ -63,9 +63,9 @@ function Palanca({ girado, dar }: { girado: boolean; dar: (b: BotonMando) => voi
     <i style={{ transform: `translate(${p.x}px, ${p.y}px)` }} /></div>;
 }
 
-export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, apretar, escribir }: {
+export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, apretar, escribir, alControl }: {
   pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void;
-  apretar: (b: BotonMando) => void; escribir: (t: string) => void;
+  apretar: (b: BotonMando) => void; escribir: (t: string) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
 }) {
   const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
   useEffect(() => { menuVoluntario = false; }, []);
@@ -123,6 +123,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
         </form>}
         <footer className="mc-pie">
           {enLobby && <button type="button" className={"mc-listo" + (mio?.listo ? " si" : "")} {...pulsacion("listo", alListo)}><Ico id="si" /> {mio?.listo ? "Ya estoy listo" : "¡Listo!"}</button>}
+          {alControl && <button type="button" className="mc-control" onClick={alControl}><Ico id="lista" /> Control</button>}
           <button type="button" onClick={() => { menuVoluntario = true; ir("inicio"); }}><Ico id="menu" /> Menús</button>
           <button type="button" onClick={() => verAqui(true)}>Ver aquí</button>
           {!acostado && manda && <button type="button" onClick={() => { guardarParado(!parado); setParado(!parado); }}>{parado ? "Acostado" : "Parado"}</button>}

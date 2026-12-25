@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { crearAzar } from "../azar";
 import PREGUNTAS from "../../content/packs/jeopardy.json";
-import { CATEGORIAS_NAVIDAD, VALORES, controlJeopardy, crearJeopardy, lugaresJeopardy, respuestaDe, type EstadoJeopardy, type PreguntaJeopardy, claveJeopardy, esCorrecta, opcionesDe } from "./jeopardy";
+import { CATEGORIAS_NAVIDAD, VALORES, controlJeopardy, crearJeopardy, lugaresJeopardy, respuestaDe, type EstadoJeopardy, type PreguntaJeopardy, claveJeopardy, esCorrecta, jugadaJeopardy, opcionesDe, publicoJeopardy } from "./jeopardy";
 
 const P = PREGUNTAS as PreguntaJeopardy[];
 const EQ = [{ id: "a", nombre: "Los Reyes" }, { id: "b", nombre: "Los Pastores" }, { id: "c", nombre: "Los Renos" }];
@@ -37,7 +37,7 @@ describe("Jeopardy navideño: tablero", () => {
   it("elegir abre la pregunta; una usada o inexistente no vale", () => {
     const t = nuevo();
     const t1 = c(t, "elegir", { casilla: 3 });
-    expect(t1.etapa).toEqual({ e: "pregunta", casilla: 3 });
+    expect(t1.etapa).toEqual({ e: "pregunta", casilla: 3, responde: "a" });
     expect(c(t, "elegir", { casilla: 99 })).toBe(t);
     expect(c(t, "elegir", { casilla: "3" })).toBe(t);
     const usada = c(c(t1, "nadie"), "seguir");
@@ -64,6 +64,28 @@ describe("Jeopardy navideño: tablero", () => {
     const todos = c(c(t, "fallo", { quien: "b" }), "fallo", { quien: "c" });
     expect(todos.etapa).toMatchObject({ e: "visto", acerto: null });
     expect(todos.puntos).toEqual({ a: 0, b: 0, c: 0 });
+  });
+
+  it("contesta quien escogió; al fallar, la palabra es de quien la pida, y si solo queda uno le toca directo", () => {
+    let t = c(c(nuevo(), "elegir", { casilla: 1 }), "fallo");
+    expect(t.etapa).toMatchObject({ fallaron: ["a"], responde: null });
+    expect(jugadaJeopardy(t, "a", { pido: true })).toBe(t);
+    t = jugadaJeopardy(t, "c", { pido: true });
+    expect(t.etapa).toMatchObject({ responde: "c" });
+    expect(jugadaJeopardy(t, "b", { pido: true })).toBe(t);
+    t = c(t, "fallo");
+    expect(t.etapa).toMatchObject({ fallaron: ["a", "c"], responde: "b" });
+    expect(c(t, "acerto").puntos).toEqual({ a: 0, b: 200, c: 0 });
+  });
+
+  it("desde el celular solo escoge quien tiene el turno, y las opciones elegidas no se publican", () => {
+    const t = nuevo();
+    expect(jugadaJeopardy(t, "b", { casilla: 0 })).toBe(t);
+    expect(jugadaJeopardy(t, "zzz", { casilla: 0 })).toBe(t);
+    for (const malo of [null, "x", {}, { casilla: "0" }, { opcion: 1 }]) expect(jugadaJeopardy(t, "a", malo)).toBe(t);
+    const o = c(jugadaJeopardy(t, "a", { casilla: 0 }), "opciones", { lista: ["1", "2", "3", "4"] }), m = jugadaJeopardy(o, "b", { opcion: 2 });
+    expect(m.etapa).toMatchObject({ marcas: { b: 2 } });
+    expect(publicoJeopardy(m).etapa).toMatchObject({ marcas: { b: -1 } });
   });
 
   it("nadie no suma y pasa el turno al siguiente", () => {

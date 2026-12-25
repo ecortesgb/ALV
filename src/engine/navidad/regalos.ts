@@ -56,6 +56,26 @@ function conHistorial(antes: EstadoRegalos, despues: EstadoRegalos): EstadoRegal
   return { ...despues, historial: [...historial, foto].slice(-MAX_HISTORIAL) };
 }
 
+/** Control del anfitrión: darle el turno a alguien, sacarlo (su regalo vuelve al centro) o sumarlo al final con un regalo más. */
+export function turnoRegalos(t: EstadoRegalos, jugador: string): EstadoRegalos {
+  const i = t.orden.indexOf(jugador);
+  return t.etapa === "final" || i < 0 || t.activo === jugador ? t : { ...t, turno: i, activo: jugador, etapa: "tirar" };
+}
+export function quitarRegalos(t: EstadoRegalos, jugador: string): EstadoRegalos {
+  const i = t.orden.indexOf(jugador);
+  if (i < 0 || t.orden.length < 3) return t;
+  const orden = t.orden.filter(j => j !== jugador), regalos = t.regalos.map(r => (r.de === jugador ? { ...r, de: null } : r));
+  // El historial guarda fotos con quien ya se fue: se vacía para que «deshacer» no lo regrese a medias.
+  const n: EstadoRegalos = { ...t, orden, regalos, historial: [], turno: i < t.turno ? t.turno - 1 : t.turno };
+  if (t.activo !== jugador) return n;
+  return siguienteTurno({ ...n, turno: i - 1, activo: null });
+}
+export function agregarRegalos(t: EstadoRegalos, jugador: string): EstadoRegalos {
+  if (t.etapa === "final" || t.orden.includes(jugador)) return t;
+  const n = t.regalos.reduce((m, r) => Math.max(m, Number(r.id.slice(1)) || 0), 0);
+  return { ...t, orden: [...t.orden, jugador], regalos: [...t.regalos, { id: `r${n + 1}`, de: null, color: n }], historial: [] };
+}
+
 /** Lo inválido conserva identidad. Deshacer y repetir usa la misma semilla y el mismo n. */
 export function controlRegalos(t: EstadoRegalos, que: ControlRegalos, datos: Record<string, unknown>): EstadoRegalos {
   if (!esEstadoRegalos(t)) return t;

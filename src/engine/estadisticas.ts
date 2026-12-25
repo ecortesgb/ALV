@@ -4,8 +4,8 @@
 // acciones guardadas paso a paso (`datosDeRepeticion`), sin cambiar el motor ni su prueba de equivalencia.
 import { CONTENIDO } from "../content";
 import { JUEGOS } from "../content/catalogo";
-import { aAccion, type Arranque, type FilaAccion, relevoNombrado } from "./nucleo";
-import { aplicar, conEliminacion, crearPartida, resultados, type EstadoPartida } from "./partida";
+import { aAccion, crearCinta, type Arranque, type FilaAccion, relevoNombrado } from "./nucleo";
+import { conEliminacion, crearPartida, resultados, type EstadoPartida } from "./partida";
 
 export interface DatosJugador {
   /** Fue impostor al menos una vez. */
@@ -71,7 +71,8 @@ export function datosDeRepeticion(filas: FilaAccion[], anfitrion: string): Recor
   const d = a.datos as unknown as Arranque;
   const def = JUEGOS.find(j => j.id === d.juego);
   if (!def?.motor || typeof d.semilla !== "number" || !Array.isArray(d.cfg?.jugadores)) return {};
-  let e: EstadoPartida = { ...crearPartida(def, d.cfg, d.semilla, CONTENIDO, d.rondas), control: anfitrion };
+  const cinta = crearCinta({ ...crearPartida(def, d.cfg, d.semilla, CONTENIDO, d.rondas), control: anfitrion });
+  let e: EstadoPartida = cinta.estado;
   const out: Record<string, DatosJugador> = {};
   const de = (j: string) => (out[j] ??= {});
   let relevo = anfitrion;
@@ -81,7 +82,7 @@ export function datosDeRepeticion(filas: FilaAccion[], anfitrion: string): Recor
     const acc = aAccion(f, [anfitrion, relevo, e.control ?? anfitrion]);
     if (!acc) continue;
     const antes = e;
-    e = aplicar(e, acc, CONTENIDO);
+    e = cinta.dar(acc);
     if (antes.fase !== "revelada" && e.fase === "revelada" && e.bitacora.length > antes.bitacora.length && !(e.revelado as { saltada?: boolean } | undefined)?.saltada) {
       if (e.motor === "rol-secreto") {
         for (const [j, v] of Object.entries(antes.respuestas)) {

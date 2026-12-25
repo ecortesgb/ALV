@@ -193,3 +193,34 @@
 .D.fv .vt-datos span { font-size: 15px; } .D.fv .vt-desc { max-width: 60em; font-size: 15px; }
 @media (max-width: 700px) { .D.fv .vt-desc { font-size: 13.5px; } .D.fv .vt-datos span { font-size: 14px; } }
 @media (max-height: 480px) { .D.fv .vt { --ancho: 34vh; } .D.fv .vt-desc { font-size: 12.5px; line-height: 1.2; } .D.fv .fv-acciones { padding: 0; min-height: 0; } }
+/* Quién juega ahora (25 dic 2026): los lados en grande, con su color, y «contra» en medio. */
+.fv-toca { display: grid; gap: 5px; margin: 4px 0; }
+.fv-pantalla p.fv-toca-que { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 0; font-size: clamp(14px, 1.5vw, 20px); color: #a9bdd4; }
+.fv-toca-que b { font: italic 900 clamp(17px, 2vw, 28px)/1 var(--mn-letra, system-ui); color: #fff; text-transform: uppercase; }
+.fv-lados { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.fv-lado, .D.fv button.fv-lado { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 12px; border: 3px solid var(--fc); border-radius: 12px; text-align: left; color: #fff; background: linear-gradient(100deg, color-mix(in srgb, var(--fc) 45%, #101a30), #141e34 75%); }
+.fv-lado .av { flex: none; } .fv-caras { display: flex; flex-wrap: wrap; gap: 3px; flex: 0 1 auto; }
+.fv-lado-n { display: grid; gap: 2px; flex: 1; } .fv-lado-n b { font: italic 900 clamp(20px, 2.8vw, 44px)/1 var(--mn-letra, system-ui); overflow-wrap: anywhere; }
+.fv-lado-n small { font-size: clamp(12px, 1.1vw, 15px); line-height: 1.2; color: #d7e0f0; }
+.fv-lado-n i { display: inline-flex; gap: 5px; align-items: center; justify-self: start; padding: 4px 10px; border-radius: 99px; background: #ffda42; color: #182036; font: 800 clamp(13px, 1.2vw, 17px)/1 var(--f-texto, system-ui); }
+.fv-toca[data-forma=duelo] .fv-lado:nth-child(2), .fv-toca[data-forma=equipos] .fv-lado:nth-child(2) { flex-direction: row-reverse; text-align: right; } .fv-toca .fv-lado:nth-child(2) .fv-lado-n i { justify-self: end; }
+.fv-toca[data-forma=duelo] .fv-lados, .fv-toca[data-forma=equipos] .fv-lados { position: relative; gap: 44px; }
+.fv-toca[data-forma=duelo] .fv-lados::after, .fv-toca[data-forma=equipos] .fv-lados::after { content: "VS"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-6deg); font: italic 900 26px/1 var(--mn-letra, system-ui); color: #ffda42; }
+.fv-formas { display: flex; gap: 6px; } .fv-formas button { flex: 1 1 0; }
+.fv-panel p.fv-pregunta { text-align: center; font-size: clamp(16px, 1.8vw, 24px); font-weight: 800; color: #ffda42; }
+.fv-marca { display: flex; align-items: center; justify-content: center; gap: 18px; margin: auto; } .fv-marca strong { font: italic 900 clamp(44px, 9vw, 110px)/1 var(--mn-letra, system-ui); text-align: center; min-width: 2.4em; } .fv-marca small { display: block; font: 800 18px/1.2 var(--f-texto, system-ui); color: #ffda42; }
+.D.fv .fv-marca button { width: 76px; height: 76px; font-size: 40px; border-radius: 50%; padding: 0; }
+.fv-lugares { list-style: none; display: grid; gap: 6px; justify-content: center; padding: 0 !important; } .fv-lugares li { padding: 6px 16px; border-radius: 9px; background: #1c2c47; font-size: clamp(16px, 1.8vw, 26px); } .fv-lugares strong { color: #ffda42; }
+.fv-marcador li.ahora { background: #ffda42; color: #182036; } .fv-marcador li.ahora strong { color: #182036; } .fv-marcador li.fuera { opacity: .5; }
+.D.fv .fv-marcador.corrige button { min-width: 44px; padding: 0; font-size: 22px; } .fv-lateral { overflow: auto; }
+.fv-dialogo-fila { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+@media (min-width: 801px) and (max-height: 760px) { .fv-lateral { justify-content: flex-start; } .fv-marcador li { padding: 1px 5px; } .fv-lado .av { zoom: .75; } .fv-instrucciones .fv-demo.actuado { height: clamp(120px, 26vh, 200px); } }
+@media (max-width: 540px) { .fv-lado, .D.fv button.fv-lado { padding: 6px; gap: 6px; flex-direction: column; text-align: center !important; } .fv-toca[data-forma=duelo] .fv-lado:nth-child(2) { flex-direction: column; } .fv-lado-n i { justify-self: center !important; } .fv-toca[data-forma=duelo] .fv-lados, .fv-toca[data-forma=equipos] .fv-lados { gap: 34px; } .fv-lado .av { zoom: .7; } .fv-formas { flex-wrap: wrap; } .fv-formas button { flex: 1 1 40%; } .fv-seguridad { display: none; } .fv-instrucciones .fv-demo.actuado { height: 15vh; } }
+@media (max-height: 480px) and (orientation: landscape) { .fv-lado, .D.fv button.fv-lado { min-height: 44px; padding: 2px 8px; } .fv-lado .av { zoom: .45; } .fv-lado-n b { font-size: 20px; } .fv-toca { margin: 0; gap: 2px; } .fv-pantalla h1, .fv-ronda { display: none; } .fv-instrucciones > .fv-demo.actuado { height: 24vh; } .fv-seguridad { display: none; } .fv-reloj { font-size: clamp(56px, 24vh, 100px); } .D.fv .fv-marca button { width: 56px; height: 56px; } .fv-reto { overflow: auto; } }
+.fv-tv .fv-lado-n small { font-size: var(--fv-tv-texto); }
+/* Grupos grandes (hasta 14): las caras arriba y el nombre completo abajo, nunca en letras sueltas. */
+.fv-toca:is([data-forma=equipos], [data-forma=todos]) .fv-lado, .D.fv .fv-toca:is([data-forma=equipos], [data-forma=todos]) button.fv-lado { flex-direction: column; justify-content: center; gap: 4px; text-align: center; }
+.fv-toca:is([data-forma=equipos], [data-forma=todos]) :is(.fv-caras) { justify-content: center; } .fv-toca:is([data-forma=equipos], [data-forma=todos]) .fv-lado-n { flex: none; width: 100%; } .fv-toca:is([data-forma=equipos], [data-forma=todos]) .fv-lado-n i { justify-self: center !important; }
+.fv-toca:is([data-forma=equipos], [data-forma=todos]) .fv-lado-n b { overflow-wrap: normal; }
+@media (min-width: 801px) and (max-height: 600px) { .fv-lateral .fv-marcador { gap: 2px; } .fv-lateral .fv-marcador li { padding: 0 5px; } .fv-lateral .fv-marcador li .av { zoom: .8; } }
+.D .fv-toca:is([data-forma=equipos], [data-forma=todos]) .fv-lado:nth-child(n) { flex-direction: column; text-align: center; }

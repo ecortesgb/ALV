@@ -42,6 +42,7 @@ import { useColoresSala } from "../../pantallas/lobby/colores";
 import { useSala } from "../sala";
 import { AvisoLogro } from "../../pantallas/AvisoLogro";
 import { control, jugada, useMotor } from "./motor";
+import { PanelAdmin } from "../../pantallas/PanelAdmin";
 import { activarPantalla, anotarSala, ponerVe, usePantallaMando } from "../../app/pantallaMando";
 import { CargaParty, useAvisoParty } from "../../pantallas/party/CargaParty";
 import { useGestosSala } from "../../servicios/gestosSala";
@@ -98,6 +99,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   useEffect(() => { if (conMandos) ponerVe("tv", deTurno); }, [conMandos, deTurno.join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const acabo = conMandos && s.listo && !v;
   useEffect(() => { if (acabo) alTerminar?.(); }, [acabo]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [panel, setPanel] = useState(false);
   const traeCelular = usePantallaMando().celulares.includes(ses.uid);
   const [ruleta, setRuleta] = useState<{ quien: string; texto: string } | null>(null);
   const nRuleta = v?.ruleta?.n ?? 0;
@@ -190,6 +192,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
       {tengoControl && copas && <div className="a-tv-respaldo" aria-label="Controles de respaldo"><button type="button" onClick={() => void cerrar()}>Cerrar sala</button></div>}
       {tengoControl && !copas && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && (
         <div className={"a-tv-respaldo" + (conMandos ? " firme" : "")} aria-label="Controles de respaldo">
+          {!traeCelular && <button type="button" data-b="l1" onClick={() => setPanel(true)}>Control</button>}
           <button type="button" data-b="t" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" data-b="x" data-firme="" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
           {v.tablero || v.navidad ? null : v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
@@ -198,6 +201,8 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>
         </div>
       )}
+      {panel && tengoControl && !copas && <PanelAdmin v={v} miembros={s.miembros} mandar={(q, d) => void control(pid, q, d)} alCerrar={() => setPanel(false)}
+        alTerminar={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) { setPanel(false); void control(pid, "terminar"); } })} />}
     </>);
   }
 

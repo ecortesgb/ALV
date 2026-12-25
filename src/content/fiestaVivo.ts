@@ -1,13 +1,25 @@
+import type { FormaReto, MideReto } from "../engine/fiestaVivo";
 export type CategoriaFiesta = "vasos" | "pelotas" | "premios" | "reaccion";
 export interface RetoFiesta {
   id: string; nombre: string; categoria: CategoriaFiesta; segundos: number;
   materiales: string[]; pasos: string[]; gana: string; seguridad: string;
   voltaje: 1 | 2 | 3; esfuerzo: "bajo" | "medio"; trago: false;
+  /** Cómo se puede jugar (la primera es la sugerida) y qué se anota cuando va por turnos. */
+  formas: readonly FormaReto[]; mide: MideReto; unidad: string;
   escenario: "interior"; demo: "torre" | "pelota" | "globo" | "rollo" | "regalo" | "reaccion";
 }
+const TODAS: readonly FormaReto[] = ["duelo", "turnos", "equipos", "todos"], TURNOS: readonly FormaReto[] = ["turnos", "duelo", "equipos", "todos"];
+/** Lo que no es carrera contra el reloj. Los demás: duelo, y por turnos se anotan los segundos. */
+const JUEGO: Record<string, Pick<RetoFiesta, "formas" | "mide" | "unidad">> = {
+  pong: { formas: TURNOS, mide: "mas", unidad: "encestes" }, boliche: { formas: TURNOS, mide: "mas", unidad: "puntos" }, plinko: { formas: TURNOS, mide: "mas", unidad: "puntos" },
+  rollo: { formas: TURNOS, mide: "mas", unidad: "puntos" }, arbol: { formas: TURNOS, mide: "mas", unidad: "puntos" }, misterio: { formas: TURNOS, mide: "mas", unidad: "puntos" },
+  monos: { formas: TURNOS, mide: "mas", unidad: "moños" }, colores: { formas: TURNOS, mide: "menos", unidad: "intentos" },
+  reflejos: { formas: ["duelo"], mide: "mas", unidad: "aciertos" }, gato: { formas: ["duelo"], mide: "mas", unidad: "líneas" }, equipo: { formas: ["equipos"], mide: "tiempo", unidad: "segundos" },
+};
 const reto = (id: string, nombre: string, categoria: CategoriaFiesta, segundos: number, materiales: string[], pasos: string[], gana: string, demo: RetoFiesta["demo"], seguridad = "Dejen espacio libre y utilicen objetos ligeros."): RetoFiesta => ({
   id, nombre, categoria, segundos, materiales, pasos, gana, demo, seguridad,
-  voltaje: 2, esfuerzo: id === "sacude" || id === "gravedad" ? "medio" : "bajo", trago: false, escenario: "interior"
+  voltaje: 2, esfuerzo: id === "sacude" || id === "gravedad" ? "medio" : "bajo", trago: false, escenario: "interior",
+  ...(JUEGO[id] ?? { formas: TODAS, mide: "tiempo" as const, unidad: "segundos" })
 });
 const globos = "Solo participantes mayores capaces de inflarlos; mantener globos y fragmentos lejos de niños pequeños.";
 const pelotas = "Usen pelotas grandes de tela para niños pequeños; mantengan las de ping-pong fuera de su alcance.";

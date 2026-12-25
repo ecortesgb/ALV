@@ -1,0 +1,20 @@
+/* Control de la partida (PanelAdmin.tsx). Prefijo pa-. */
+.D .pa { position: fixed; inset: 0; z-index: 350; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: #14162f; color: #fff; font: 700 16px/1.2 var(--f-texto); }
+.D .pa button { min-height: 44px; border: 0; border-radius: 7px; cursor: pointer; font: inherit; }
+.D .pa-top { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.D .pa-top h2 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; font: italic 800 clamp(18px, 3vw, 34px)/1 var(--mn-letra); text-transform: uppercase; }
+.D .pa-hojas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; } .D .pa-hojas button { background: #2b2f63; color: #fff; font: italic 800 19px/1 var(--mn-letra); text-transform: uppercase; } .D .pa button[aria-pressed="true"] { background: #ffcc33; color: #0d0e1a; }
+.D .pa-cuerpo { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.D .pa h3 { margin: 6px 0 0; font: 700 16px/1.2 var(--f-texto); color: #ffcc33; } .D .pa-nota { margin: 0; color: #dfe3f3; font: 600 15px/1.35 var(--f-texto); }
+.D .pa-pasos { display: flex; align-items: center; gap: 6px; } .D .pa-pasos button { min-width: 62px; background: #2b2f63; color: #fff; }
+.D .pa ul { list-style: none; margin: 0; padding: 0; } .D .pa-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 5px 10px; }
+.D .pa-lista li { display: flex; align-items: center; gap: 6px; min-width: 0; padding-left: 10px; border-left: 9px solid var(--pj, #8d95b3); border-radius: 7px; background: #0d0e1f; }
+.D .pa-lista span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .pa-lista b { min-width: 56px; text-align: center; color: #ffcc33; font: italic 800 23px/1 var(--mn-letra); }
+.D .pa-lista button { width: 48px; background: #f6f7fb; color: #0d0e1a; font: 800 24px/1 var(--f-texto); } .D .pa-lista button.ancho { width: auto; padding: 0 12px; font-size: 15px; } .D .pa button:disabled { opacity: .35; } .D .pa button.no { background: #b3202c; color: #fff; }
+.D .pa-lista button { flex: none; } .D .pa .pa-lista button.equipo { width: auto; min-width: 54px; padding: 0 8px; background: var(--pj); color: var(--pj-texto); font-size: 17px; }
+.D .pa-chips { display: flex; flex-wrap: wrap; gap: 6px; } .D .pa-chips button { padding: 0 14px; border-left: 9px solid var(--pj, #8d95b3); background: #0d0e1f; color: #fff; }
+.D .pa-botones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; } .D .pa-botones button { min-height: 52px; background: #f6f7fb; color: #0d0e1a; }
+.D .pa-casillas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; } .D .pa-casillas button { background: #2b3aa0; color: #ffcc33; } .D .pa .pa-casillas button.usada { background: #0d0e1f; color: #8d95b3; text-decoration: line-through; } .D .pa .pa-casillas button[aria-pressed="true"] { background: #2b3aa0; color: #ffcc33; }
+.D .pa button:active { transform: translateY(2px); } .D .pa button:focus-visible, .D .pa [data-elegido] { outline: 4px solid #fff; outline-offset: -2px; }
+@media (max-height: 480px) { .D .pa { gap: 6px; } .D .pa-lista { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .D .pa-hojas button { font-size: 16px; } }
+.D .mc-pie .mc-control { background: #ffcc33; color: #0d0e1a; }

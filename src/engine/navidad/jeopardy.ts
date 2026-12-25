@@ -14,6 +14,7 @@ export type EtapaJeopardy =
   | { e: "elegir" }
   /** `fallaron`: quienes ya contestaron mal esta pregunta; los demás pueden robar. */
   | { e: "pregunta"; casilla: number; fallaron?: string[];
+      /** A quién le toca contestar. null: quedan varios que se la pueden robar y gana quien pida la palabra primero. */ responde?: string | null;
       /** Pidieron opciones: las cuatro, revueltas; la pregunta vale la mitad. `marcas`: la que eligió cada quien. */ opciones?: string[]; marcas?: Record<string, number>;
       /** Quien lleva el juego la enseñó a todos: solo falta decir quién acertó. */ revelada?: string }
   /** Ya se contestó: `respuesta` la pone el adaptador para la TV. */
@@ -29,7 +30,7 @@ export interface EstadoJeopardy {
   turno: number;
   etapa: EtapaJeopardy;
 }
-export type ControlJeopardy = "elegir" | "acerto" | "fallo" | "nadie" | "seguir" | "opciones" | "marcar" | "revelar";
+export type ControlJeopardy = "elegir" | "acerto" | "fallo" | "nadie" | "seguir" | "opciones" | "marcar" | "revelar" | "responde";
 
 /** Lo que vale la pregunta abierta: con opciones, la mitad. */
 export const valeJeopardy = (valor: number, conOpciones: boolean) => (conOpciones ? valor / 2 : valor);
@@ -78,7 +79,13 @@ export function controlJeopardy(t: EstadoJeopardy, que: ControlJeopardy, datos: 
   if (que === "elegir") {
     const i = datos.casilla;
     if (et.e !== "elegir" || typeof i !== "number" || !Number.isInteger(i) || !t.casillas[i] || t.casillas[i]!.usada) return t;
-    return { ...t, etapa: { e: "pregunta", casilla: i } };
+    return { ...t, etapa: { e: "pregunta", casilla: i, responde: t.participantes[t.turno]?.id ?? null } };
+  }
+  if (que === "responde") {
+    // Pidió la palabra para robarla, o el anfitrión se la dio. Solo cuando nadie la tiene.
+    const quien = datos.quien;
+    if (et.e !== "pregunta" || et.responde || et.opciones || et.revelada || typeof quien !== "string" || et.fallaron?.includes(quien) || !t.participantes.some(p => p.id === quien)) return t;
+    return { ...t, etapa: { ...et, responde: quien } };
   }
   if (que === "opciones") {
     const lista = datos.lista;
@@ -89,9 +96,8 @@ export function controlJeopardy(t: EstadoJeopardy, que: ControlJeopardy, datos: 
     const { quien, opcion } = datos;
     if (et.e !== "pregunta" || !et.opciones || typeof opcion !== "number" || !Number.isInteger(opcion) || !et.opciones[opcion]
       || typeof quien !== "string" || et.fallaron?.includes(quien) || !t.participantes.some(p => p.id === quien)) return t;
-    const { [quien]: antes, ...otros } = et.marcas ?? {};
-    // Volver a tocar la misma la quita.
-    return { ...t, etapa: { ...et, marcas: antes === opcion ? otros : { ...otros, [quien]: opcion } } };
+    // Se puede cambiar hasta que se revele.
+    return et.marcas?.[quien] === opcion ? t : { ...t, etapa: { ...et, marcas: { ...et.marcas, [quien]: opcion } } };
   }
   if (que === "revelar") {
     if (et.e !== "pregunta" || et.revelada || typeof datos.respuesta !== "string" || !datos.respuesta) return t;
@@ -108,14 +114,16 @@ export function controlJeopardy(t: EstadoJeopardy, que: ControlJeopardy, datos: 
   }
   if (que === "fallo") {
     if (et.e !== "pregunta" || et.revelada) return t;
-    const quien = datos.quien, ya = et.fallaron ?? [];
+    const quien = datos.quien ?? et.responde, ya = et.fallaron ?? [];
     if (typeof quien !== "string" || ya.includes(quien) || !t.participantes.some(p => p.id === quien)) return t;
     const fallaron = [...ya, quien];
-    return fallaron.length >= t.participantes.length ? controlJeopardy(t, "nadie", {}) : { ...t, etapa: { ...et, fallaron } };
+    const quedan = t.participantes.filter(p => !fallaron.includes(p.id));
+    // Si solo queda uno, le toca a él; si quedan varios, la palabra es de quien la pida primero.
+    return quedan.length ? { ...t, etapa: { ...et, fallaron, responde: quedan.length === 1 ? quedan[0]!.id : null } } : controlJeopardy(t, "nadie", {});
   }
   if (que === "acerto" || que === "nadie") {
     if (et.e !== "pregunta") return t;
-    const quien = que === "acerto" && typeof datos.quien === "string" ? datos.quien : null;
+    const pedido = datos.quien ?? et.responde, quien = que === "acerto" && typeof pedido === "string" ? pedido : null;
     const idx = quien === null ? -1 : t.participantes.findIndex(p => p.id === quien);
     if (que === "acerto" && (idx < 0 || et.fallaron?.includes(quien!))) return t;
     const gano = valeJeopardy(t.casillas[et.casilla]!.valor, !!et.opciones);
@@ -129,6 +137,46 @@ export function controlJeopardy(t: EstadoJeopardy, que: ControlJeopardy, datos: 
     return { ...t, etapa: t.casillas.every(c => c.usada) ? { e: "final" } : { e: "elegir" } };
   }
   return t;
+}
+
+/** Lo que un jugador manda desde su celular: escoger casilla en su turno, pedir la palabra para robar o elegir una opción. */
+export function jugadaJeopardy(t: EstadoJeopardy, de: string, valor: unknown): EstadoJeopardy {
+  if (!valor || typeof valor !== "object" || !t.participantes.some(p => p.id === de)) return t;
+  const v = valor as { casilla?: unknown; pido?: unknown; opcion?: unknown };
+  if (v.casilla !== undefined) return t.participantes[t.turno]?.id === de ? controlJeopardy(t, "elegir", { casilla: v.casilla }) : t;
+  if (v.pido === true) return controlJeopardy(t, "responde", { quien: de });
+  if (v.opcion !== undefined) return controlJeopardy(t, "marcar", { quien: de, opcion: v.opcion });
+  return t;
+}
+
+/** Lo que ve todo el mundo: antes de revelar se sabe quién ya eligió, pero no qué (−1). */
+export const publicoJeopardy = (t: EstadoJeopardy): EstadoJeopardy =>
+  t.etapa.e === "pregunta" && t.etapa.marcas ? { ...t, etapa: { ...t.etapa, marcas: Object.fromEntries(Object.keys(t.etapa.marcas).map(k => [k, -1])) } } : t;
+
+/** El anfitrión cambia la pregunta abierta por otra del mismo tema y valor que no esté en el tablero. */
+export function cambiarPregunta(t: EstadoJeopardy, preguntas: PreguntaJeopardy[], azar: Azar): EstadoJeopardy {
+  const et = t.etapa;
+  if (et.e !== "pregunta") return t;
+  const cas = t.casillas[et.casilla]!, otras = preguntas.filter(p => p.categoria === cas.categoria && p.valor === cas.valor && p.id !== cas.id);
+  if (!otras.length) return t;
+  const p = azar.elegir(otras);
+  return { ...t, casillas: t.casillas.map(c => (c === cas ? { ...c, id: p.id, pregunta: p.pregunta } : c)), etapa: { e: "pregunta", casilla: et.casilla, responde: t.participantes[t.turno]?.id ?? null } };
+}
+
+/** El anfitrión suma o saca a un participante a media partida. Nunca quedan menos de dos. */
+export const agregarJeopardy = (t: EstadoJeopardy, p: { id: string; nombre: string }): EstadoJeopardy =>
+  t.participantes.some(x => x.id === p.id) ? t : { ...t, participantes: [...t.participantes, p], puntos: { ...t.puntos, [p.id]: 0 } };
+export function quitarJeopardy(t: EstadoJeopardy, id: string): EstadoJeopardy {
+  const i = t.participantes.findIndex(p => p.id === id);
+  if (i < 0 || t.participantes.length < 3) return t;
+  const participantes = t.participantes.filter(p => p.id !== id), { [id]: _p, ...puntos } = t.puntos;
+  const n: EstadoJeopardy = { ...t, participantes, puntos, turno: (i < t.turno ? t.turno - 1 : t.turno) % participantes.length };
+  const et = t.etapa;
+  if (et.e !== "pregunta") return n;
+  const { [id]: _m, ...marcas } = et.marcas ?? {}, fallaron = et.fallaron?.filter(x => x !== id), quedan = participantes.filter(p => !fallaron?.includes(p.id));
+  // Se fue el único que faltaba por contestar.
+  if (!quedan.length) return controlJeopardy({ ...n, etapa: { ...et, fallaron: [] } }, "nadie", {});
+  return { ...n, etapa: { ...et, ...(fallaron ? { fallaron } : {}), ...(et.marcas ? { marcas } : {}), responde: et.responde === id ? (quedan.length === 1 ? quedan[0]!.id : null) : et.responde } };
 }
 
 /** Lugares por puntos; los empates comparten lugar. */

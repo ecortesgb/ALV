@@ -85,7 +85,7 @@ export function Vitrinas({ categoria, elegido, candado, alElegir, alMirar, enViv
   const cActual = actual ? candado(actual) : null;
 
   return (
-    <div className="vt" style={{ "--vc": categoria.color } as CSSProperties}>
+    <div className="vt" data-giro style={{ "--vc": categoria.color } as CSSProperties}>
       <div className="vt-cab" key={ids[i]} aria-live="polite">
         <b className="vt-nombre">{actual?.nombre}</b>
         {actual && <span className="vt-datos"><span>{gente(actual)} jugadores</span><span>{duracion(actual)}</span>{actual.sigla && <span>{actual.sigla}</span>}</span>}

@@ -63,6 +63,7 @@ import { esTele } from "../app/tele";
 import { activarPantalla, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
 import { necesitaCelular } from "../app/necesitaCelular";
 import { useMandoDeSala } from "../servicios/mandoSala";
+import { PanelAdmin } from "./PanelAdmin";
 import { MandoCelular } from "./mando/MandoCelular";
 import { hayPantalla, olvidarMando, recordarMando, useVerAqui } from "./mando/vista";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
@@ -271,7 +272,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const t = setTimeout(() => setAdivinaEnMano(atrapadoId), DURA_EXPULSION);
     return () => clearTimeout(t);
   }, [atrapadoId]);
-  const [copando, setCopando] = useState(false), [xpReto, setXpReto] = useState(false);
+  const [copando, setCopando] = useState(false), [xpReto, setXpReto] = useState(false), [panel, setPanel] = useState(false);
   const terminada = !!s.partida?.terminada;
   useEffect(() => { if (terminada) { sonar("exito"); void refrescarSesion(); } }, [terminada, s.partida?.id]);
   useEffect(() => { setRelevo(false); }, [s.partida?.id]);
@@ -318,13 +319,16 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     if (sala.modo === "tv") setRelevo(true);
   };
 
+  // El control total del anfitrión: en su celular de mando, en el juego completo y en la pantalla.
+  const controlTotal = panel && v && mando && v.juegoId !== "copas" ? <PanelAdmin v={v} miembros={s.miembros} mandar={(q, d) => void control(s.partida?.id ?? "", q, d)} alCerrar={() => setPanel(false)} alTerminar={() => void terminarPartida().then(() => setPanel(false))} /> : null;
+
   // ---------- Celular como mando: lo que pasa se ve en la pantalla ----------
   if (aviso1 && !aqui && (soyAnfitrion || aviso1.ve !== "mesa")) {
     const secreto = !!v && risaDeVista(v)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
     const pide = aviso1.ve === "tv" && !!v && necesitaCelular(v, ses.uid, { explicando: tocaExplicar(v), soloPantalla: soloEnPantalla(v), secreto, ultimaOportunidad: ultimaOportunidad(v)?.jugador });
     const a = aviso1.alcance, alcance = ses.uid === a.anfitrion || !a.conAnfitrion ? "todo" : a.equipo.includes(ses.uid) ? "turno" : "nada";
-    if (!pide) return <>
-      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir}
+    if (!pide) return <>{controlTotal}
+      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
         alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} />
       <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
     </>;
@@ -454,6 +458,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}>{icoP("hb-buena")}<small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "menos"} onClick={() => setCalificadas(calificar(cartaMesa, "menos", calificadas))}>{icoP("hb-mala")}<small>{votoCarta === "menos" ? "Fuera" : "Mala"}</small></button>
             </>)}
+            <button type="button" className="pt-hb" onClick={() => setPanel(true)}><Ico id="control" color /><small>Control</small></button>
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{icoP(v.pausada ? "hb-seguir" : "hb-pausa")}<small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
             {/* ALV Tablero tiene sus propios controles (saltar minijuego, jugar por, sacar): estos tres no le aplican. */}
             {!v.tablero && !v.navidad && <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>}
@@ -522,6 +527,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
         </div>
         {/* ALV Tablero: los demás celulares también abren su mando cuando el anfitrión empieza el minijuego. */}
         {v.tablero && !local && !mando && <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
+        {controlTotal}
         {xpReto && <XpReto v={v} cerrar={() => setXpReto(false)} alDar={(j, x) => { void enlace.darXp(sala, j, x).then(ok => { if (ok) { void control(pid, "xp-reto", { jugador: j, xp: x }); aviso(`+${x} XP para ${v.jugadores.find(p => p.id === j)?.nombre ?? ""}`); } else aviso("No se pudo dar la XP."); }); }} />}
       </Marco>
     );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { RETOS_FIESTA } from "../../content/fiestaVivo";
+import { RETOS_FIESTA, retoFiesta } from "../../content/fiestaVivo";
 import { sacarFrase } from "../../content/narrador";
 import { avanzarReloj, crearFiesta, pausarFiesta, rankingFiesta, segundosFiesta } from "../../engine/fiestaVivo";
 import { leerNarrador } from "../../app/narrador";
@@ -27,14 +27,16 @@ function cargar(codigo: string) {
 
 export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () => void }) {
   const [estado, setEstado] = useState(() => cargar(codigo));
-  const { f, premios, usados, sorpresa, orden, fraseFinal } = estado;
+  const { f, premios, usados, sorpresa, fraseFinal } = estado;
   const [ahora, setAhora] = useState(Date.now);
   const [error, setError] = useState("");
   const [vista, setVista] = useState<VistaRetos>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
+  // Un reto que quedó a medias no se abre solo: se pregunta (Elías caía siempre en la copa vieja, 25 dic).
+  const [pendiente, setPendiente] = useState(() => !!f && f.fase !== "final");
   const [visor, setVisor] = useState<HTMLElement | null>(null);
   const ventana = useRef<Window | null>(null);
-  const anterior = useRef(f ? f.ronda + ":" + f.fase : "");
+  const anterior = useRef(f ? f.ronda + ":" + f.tanda.vuelta + ":" + f.tanda.i + ":" + f.fase : "");
   const ultimoTic = useRef("");
   const cambiar = (c: Partial<EstadoFiesta>) => setEstado(e => ({ ...e, ...c }));
   // Juegan los del lobby, con su nombre y su personaje (Elías, 24 dic); ya empezada la copa, la lista no se mueve.
@@ -68,7 +70,7 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
 
   useEffect(() => {
     if (!f) return;
-    const clave = f.ronda + ":" + f.fase;
+    const clave = f.ronda + ":" + f.tanda.vuelta + ":" + f.tanda.i + ":" + f.fase;
     if (clave !== anterior.current) {
       anterior.current = clave;
       if (f.fase === "resultado") sonar("tiempo");
@@ -76,6 +78,7 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
         const tono = leerNarrador();
         if (tono !== "apagado") {
           const lista = rankingFiesta(f);
+          if (!f.puntos[lista[0]!.id]) return;
           const empate = lista.length > 1 && f.puntos[lista[0]!.id] === f.puntos[lista[1]!.id];
           const r = sacarFrase(empate ? "empate" : "copa", tono, empate ? {} : { nombre: lista[0]!.nombre },
             {}, Math.random, enTemporadaNavidad(), 7000);
@@ -96,7 +99,7 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
     try {
       const nueva = crearFiesta(estado.nombres, retos, RETOS_FIESTA);
       cambiar({ f: nueva, nombres: nueva.jugadores.map(j => j.nombre),
-        orden: [], podio: [], usados: [], sorpresa: "", fraseFinal: "" });
+        podio: [], usados: [], sorpresa: "", fraseFinal: "" });
       anterior.current = ""; ultimoTic.current = ""; setError("");
     } catch (e) { setError((e as Error).message); }
   };
@@ -121,11 +124,12 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   };
   const otra = () => {
     ventana.current?.close(); ventana.current = null; setVisor(null);
-    cambiar({ f: null, paso: 1, usados: [], sorpresa: "", podio: [], orden: [], fraseFinal: "" });
+    cambiar({ f: null, paso: 1, usados: [], sorpresa: "", podio: [], fraseFinal: "" });
     anterior.current = ""; ultimoTic.current = "";
   };
   const salir = () => {
     if (f && f.fase !== "final") setConfirmarSalida(true);
+    else if (f) otra();
     else if (!f && vista) setVista(null);
     else alSalir();
   };
@@ -138,10 +142,10 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   };
 
   return <Marco clase="az fv" fondo={<FondoPartida escena={f?.fase === "final" ? "podio" : "fiesta"} paso={f?.ronda ?? estado.paso} oscuro />}>
-    <div className="fv-wrap" data-mando>
+    <div className="fv-wrap">
       <header className="fv-top">
-        <BotonAtras onClick={salir}>{!f && vista ? "Retos" : "Modos"}</BotonAtras>
-        <h1>{f ? "Fiesta en Vivo" : vista === "copa" ? "Copa de retos" : vista ? "Elige el reto" : "Vasos, globos y pelotas"}</h1>
+        <BotonAtras onClick={salir}>{f || vista ? "Retos" : "Modos"}</BotonAtras>
+        <h1>{f ? f.retos.length > 1 ? "Copa de retos" : "Reto" : vista === "copa" ? "Copa de retos" : vista ? "Elige el reto" : "Vasos, globos y pelotas"}</h1>
         <button className="fv-sec" onClick={() => {
           if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
           else void document.documentElement.requestFullscreen?.().catch(() => setError("Pantalla completa no disponible."));
@@ -150,11 +154,12 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
       {f ? <Partida estado={{ ...estado, f }} ahora={ahora} cambiar={cambiar} abrirTV={abrirTV} girar={girar} otra={otra} gente={gente} />
         : <Configurar estado={estado} cambiar={cambiar} comenzar={comenzar} gente={gente} alLobby={() => ir("sala", codigo)} vista={vista} alVista={setVista} />}
       {error && <p className="fv-error" role="alert">{error} <button onClick={() => setError("")}>Cerrar</button></p>}
-      {confirmarSalida && <DialogoFiesta titulo="¿Volver a Modos?" cerrar={() => setConfirmarSalida(false)}>
-        <p>Lo que llevan se conserva en esta sala. Podrás continuar al regresar.</p>
-        <BotonMando b="x" onClick={guardarYSalir}>Salir</BotonMando>
+      {(confirmarSalida || pendiente) && f && <DialogoFiesta titulo={pendiente ? "Quedó un reto a medias" : "¿Dejar este reto?"} atras={pendiente ? "Seguir" : "Seguir jugando"} cerrar={() => { setConfirmarSalida(false); setPendiente(false); }}>
+        <p>«{retoFiesta(f.retos[f.ronda]!)?.nombre}»{f.retos.length > 1 ? `, reto ${f.ronda + 1} de ${f.retos.length} de la copa` : ""}.</p>
+        <div className="fv-dialogo-fila"><BotonMando b="x" onClick={() => { setConfirmarSalida(false); setPendiente(false); setVista(null); otra(); }}>Elegir otro</BotonMando>
+          {!pendiente && <button type="button" onClick={guardarYSalir}>Ir a Modos</button>}</div>
       </DialogoFiesta>}
     </div>
-    {visor && f && createPortal(<PantallaTV f={f} ahora={ahora} sorpresa={sorpresa} orden={orden} fraseFinal={fraseFinal} />, visor)}
+    {visor && f && createPortal(<PantallaTV f={f} ahora={ahora} sorpresa={sorpresa} fraseFinal={fraseFinal} gente={gente} />, visor)}
   </Marco>;
 }

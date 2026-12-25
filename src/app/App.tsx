@@ -15,6 +15,9 @@ import { refrescarSesion, useSesion } from "./sesion";
 import { instalarMando } from "./mando";
 import { instalarClics } from "./sonido";
 import { type Ruta, useRuta } from "./rutas";
+import { SinMando } from "../pantallas/mando/SinMando";
+import { sirveDePantalla } from "./pantallaMando";
+import { puertaCerrada, seExige, usePase } from "./puerta";
 import { ReceptorMando } from "../pantallas/mando/ReceptorMando";
 import { esTele } from "./tele";
 import { GuiaDon } from "../pantallas/GuiaDon";
@@ -73,14 +76,17 @@ export function App() {
   useEffect(instalarClics, []);
   useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
-  const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
+  // La pantalla grande no tiene portada: abre en el QR para conectar un celular y de ahí pasa al lobby (Elías, 25 dic).
+  const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase();
+  const cerrada = ruta === "tele" || puertaCerrada({ pantalla: grande, exige: grande, pase, ruta });
+  const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
   const terminarInicio = useCallback(() => setInicio(false), []);
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control"].includes(ruta);
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
-  const pantalla = ruta === "tele" ? <Tele /> // pide el QR antes de cualquier cosa
+  const pantalla = cerrada ? <Tele /> // pide el QR antes de cualquier cosa
     : inicio ? <Inicio fase={fase} alTerminar={terminarInicio} />
     : fase === "cargando" ? <Carga />
     : fase === "fuera" ? <Acceso />
@@ -109,7 +115,7 @@ export function App() {
   const enHub = pantalla === null;
   // El HUB se monta la primera vez que se ve y se queda (escondido) mientras se navega por el menú.
   const [hubVivo, setHubVivo] = useState(false);
-  const conservarHub = enHub || (hubVivo && fase === "dentro" && !inicio && !sinFigura && MENU_CON_HUB.has(ruta));
+  const conservarHub = enHub || (hubVivo && !cerrada && fase === "dentro" && !inicio && !sinFigura && MENU_CON_HUB.has(ruta));
   useEffect(() => { if (enHub) setHubVivo(true); else if (!conservarHub) setHubVivo(false); }, [enHub, conservarHub]);
   // Mismo árbol visible o escondido (si cambiara de forma, React lo volvería a montar).
   const hub = conservarHub ? (
@@ -118,6 +124,6 @@ export function App() {
     </div>
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
-  const pared = fase === "dentro" && !inicio && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
-  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && ruta !== "tele" && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && uid && !inicio && !sinFigura && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} figura={miFigura} />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
+  const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} figura={miFigura} />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
 }

@@ -6,16 +6,16 @@ import { crearAzar } from "../azar";
 import type { Contenido, EstadoPartida, Mecanica } from "../partida";
 import type { Configuracion } from "../types";
 import { yaSalio } from "../yaSalieron";
-import { claveJeopardy, controlJeopardy, crearJeopardy, esCorrecta, lugaresJeopardy, opcionesDe, respuestaDe, terminarJeopardy, type ControlJeopardy, type EstadoJeopardy } from "./jeopardy";
+import { claveJeopardy, controlJeopardy, crearJeopardy, esCorrecta, jugadaJeopardy, lugaresJeopardy, opcionesDe, respuestaDe, terminarJeopardy, type ControlJeopardy, type EstadoJeopardy } from "./jeopardy";
 import { controlRegalos, crearRegalos, esEstadoRegalos, type ControlRegalos, type EstadoRegalos } from "./regalos";
 
 export type EstadoNavidad = EstadoRegalos | EstadoJeopardy;
 export const MOTORES_NAVIDAD = ["regalos", "jeopardy"] as const;
 export const esNavidad = (motor: string | undefined): motor is (typeof MOTORES_NAVIDAD)[number] => motor === "regalos" || motor === "jeopardy";
 /** Lo que el anfitrión puede mandar (fila `control` con `que: "navidad-<esto>"`). */
-export const CONTROLES_NAVIDAD = ["tirar", "tomar", "deshacer", "elegir", "acerto", "fallo", "nadie", "seguir", "opciones", "marcar", "revelar"] as const;
+export const CONTROLES_NAVIDAD = ["tirar", "tomar", "deshacer", "elegir", "acerto", "fallo", "nadie", "seguir", "opciones", "marcar", "revelar", "responde"] as const;
 const DE_REGALOS: readonly string[] = ["tirar", "tomar", "deshacer"];
-const DE_JEOPARDY: readonly string[] = ["elegir", "acerto", "fallo", "nadie", "seguir", "opciones", "marcar", "revelar"];
+const DE_JEOPARDY: readonly string[] = ["elegir", "acerto", "fallo", "nadie", "seguir", "opciones", "marcar", "revelar", "responde"];
 /** Acciones de siempre que sí valen aquí; las demás (revelar, saltar…) no aplican. «siguiente» cierra el final. */
 export const GENERICAS_NAVIDAD = new Set(["terminar", "pausar", "reanudar", "comenzar", "pasar-control", "siguiente"]);
 
@@ -62,12 +62,17 @@ export function alDiaNavidad(e: EstadoPartida, t: EstadoNavidad, c: Contenido, c
  * Aplica una acción a una partida navideña. Devuelve el estado nuevo (sin subir versión: eso lo hace `aplicar`), el mismo
  * `e` si no vale, o `null` si es una acción general que debe seguir por el camino normal (pausar, comenzar…).
  */
-export function aplicarNavidad(e: EstadoPartida, a: { tipo: string; que?: string; datos?: Record<string, unknown> }, c: Contenido): EstadoPartida | null {
+export function aplicarNavidad(e: EstadoPartida, a: { tipo: string; que?: string; datos?: Record<string, unknown>; jugador?: string; valor?: unknown }, c: Contenido): EstadoPartida | null {
   const t = e.navidad;
   if (!t) return null;
   if (a.tipo === "terminar") return alDiaNavidad(e, t.juego === "regalos" ? { ...t, etapa: "final", activo: null } : terminarJeopardy(t), c, true);
   if (a.tipo === "siguiente") return e.fase === "revelada" ? alDiaNavidad(e, t, c, true) : e;
   if (GENERICAS_NAVIDAD.has(a.tipo)) return null;
+  // Desde su celular cada quien escoge casilla, pide la palabra o elige una opción. El participante sale de su cuenta, nunca de lo que mandó.
+  if (a.tipo === "contestar" && t.juego === "jeopardy" && !e.pausada && e.fase === "contestando" && !(e.cfg.explicar && !e.comenzada)) {
+    const j = e.cfg.jugadores.find(x => x.id === a.jugador), n = j ? jugadaJeopardy(t, conEquipos(e.cfg) ? j.equipo ?? "" : j.id, a.valor) : t;
+    return n === t ? e : alDiaNavidad(e, n, c);
+  }
   if (a.tipo !== "navidad" || e.pausada || e.fase === "terminada" || (e.cfg.explicar && !e.comenzada)) return e;
   const que = a.que ?? "", datos = a.datos ?? {};
   let n: EstadoNavidad = t;

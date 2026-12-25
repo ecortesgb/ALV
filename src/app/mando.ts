@@ -81,9 +81,9 @@ function mover(raiz: ParentNode, hacia: BotonMando): boolean {
   const desde = yo && lista.includes(yo) ? yo : null;
   const i = desde ? vecino(desde.getBoundingClientRect(), lista.map(e => e.getBoundingClientRect()), hacia) : -1;
   // Primer toque: el ✕ de la pantalla; si no hay, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
-  const menu = lista.filter(e => e.closest("[data-mando]"));
+  const menu = lista.filter(e => e.closest("[data-mando]") && e.dataset.b !== "o");
   if (desde && i < 0 && bajar(desde, hacia)) return true;
-  const a = desde ? lista[i] : conBoton(raiz, "x") ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista[0];
+  const a = desde ? lista[i] : conBoton(raiz, "x") ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista.find(e => e.dataset.b !== "o") ?? lista[0];
   a?.focus({ focusVisible: true } as FocusOptions);
   return !!a;
 }
@@ -101,8 +101,13 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
   const enfocado = document.activeElement, tecla = COMO_TECLA[b];
   if (!dentro && tecla && enfocado?.closest("[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
   if ((b === "izq" || b === "der") && enfocado instanceof HTMLInputElement && enfocado.type === "range" && raiz.contains(enfocado)) { correrBarra(enfocado, b); return true; }
+  // En un carrusel (`data-giro`) la palanca de lado pasa de vitrina, igual que L1 y R1; antes solo movía el foco (25 dic 2026).
+  if (b === "izq" || b === "der") {
+    const giro = [...raiz.querySelectorAll<HTMLElement>("[data-giro]")].find(seVe), lado = giro && conBoton(giro, b === "izq" ? "l1" : "r1");
+    if (giro && lado && (!enfocado || enfocado === document.body || giro.contains(enfocado))) { apretarBoton(lado); return true; }
+  }
   if (FLECHAS.has(b)) return mover(raiz, b);
-  if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
+  if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.tabIndex >= 0 && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
   const e = conBoton(raiz, b);
   if (e) { apretarBoton(e); return true; }
   // Las ventanas ya se cierran con Esc: el ○ del control hace lo mismo.

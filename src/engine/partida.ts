@@ -12,6 +12,7 @@ import { GENERICAS_TABLERO, aplicarTablero, crearTableroPartida, lugaresTablero,
 import type { ControlTablero, EstadoTablero } from "./tablero/tablero";
 import { aplicarNavidad, crearNavidad, esNavidad, lugaresNavidad, mecanicaNavidad, rondasNavidad, type EstadoNavidad } from "./navidad/enPartida";
 import type { PreguntaJeopardy } from "./navidad/jeopardy";
+import { aplicarAjuste, type ControlAdmin } from "./ajustes";
 import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, sinTrampa, trampaContra } from "./comodines";
 export { objetivoComodin, admitePareja, castigoDe, segundosTurno, comodinesUsables, objetivosComodin } from "./comodines";
 import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, OpcionesTrivia, TemaImpostor } from "./types";
@@ -101,6 +102,8 @@ export interface EstadoPartida {
   /** La verdadera, ya en la votación: quién escribió cada opción (`autores[i]`, vacío en la verdadera) y cuál es la verdadera.
    *  Nunca sale en la vista pública ni en la de un jugador: solo se publica al revelar. */
   falsas?: { autores: string[][]; real: number };
+  /** Cuántas veces el anfitrión cambió o deshizo algo. Va en las claves de los relojes para que se rearmen. */
+  ajustes?: number;
   accionesVistas: string[];
   bitacora: EventoMotor[];
 }
@@ -187,6 +190,8 @@ export type Accion =
   | { id: string; tipo: "tablero"; que: ControlTablero; datos: Record<string, unknown> }
   /** Navidad en familia: lo que decide el anfitrión (fila `control` con `que: "navidad-…"`). */
   | { id: string; tipo: "navidad"; que: string; datos: Record<string, unknown> }
+  /** Control del anfitrión sobre la partida en curso (fila `control` con `que: "admin-…"`). */
+  | { id: string; tipo: "ajuste"; que: ControlAdmin; datos: Record<string, unknown> }
   /** Papeles: el anfitrión abre la discusión (empieza la vuelta de palabras). */
   | { id: string; tipo: "discutir" };
 
@@ -1333,6 +1338,10 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
   const m = mecanica(e);
   const visto = [...e.accionesVistas, a.id];
   const sube = (n: EstadoPartida): EstadoPartida => anotarCarta(e, { ...n, version: e.version + 1, accionesVistas: visto });
+  if (a.tipo === "ajuste") {
+    const n = aplicarAjuste(e, a.que, a.datos, contenido, x => prepararRonda(x, contenido));
+    return n === e ? e : sube({ ...n, ajustes: (e.ajustes ?? 0) + 1, bitacora: registrar(n, "ajuste", undefined, { que: a.que }) });
+  }
   // ALV Tablero: sus jugadas y controles van por su propio motor; de las generales solo valen terminar, pausar, comenzar y pasar el control.
   if (e.motor === "tablero") {
     const n = aplicarTablero(e, a as never, contenido);
