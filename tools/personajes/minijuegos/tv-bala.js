@@ -169,7 +169,7 @@ function eventos(evs) {
     } else if (ev.tipo === "fin") {
       tv.fase = "fin";
       const r = ev.ranking;
-      camara(extremos[1] - extremos[0] + 2, altoFila + 1.6);
+      camara(extremos[1] - extremos[0] + 2, altoFila + 2.1);
       tv.celebrar(r, { tras: 0.5 });
       r.forEach(l => { const x = tv.jugadores.get(l.id); if (x && x.figura && l.lugar === 1) x.figura.anim("festejo", { luego: () => x.figura.anim("festejo") }); });
       tv.tabla(r);

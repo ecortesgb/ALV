@@ -10,7 +10,7 @@ import "./demo.css";
 
 const PASO_MS = 2600;
 const SUPLENTES = ["mujer-maravilla", "capitan-america", "deadpool"];
-export function DemoNavidad({ juego, arte, gente }: { juego: string; arte?: string; gente: readonly Miembro[] }) {
+export function DemoNavidad({ juego, arte, gente }: { juego: string; arte?: string; gente: readonly (Pick<Miembro, "id" | "nombre"> & Partial<Pick<Miembro, "figura">>)[] }) {
   const pasos = DEMO_NAVIDAD[juego]!, [n, setN] = useState(0);
   useEffect(() => { const t = setInterval(() => setN(x => x + 1), PASO_MS); return () => clearInterval(t); }, []);
   // Siempre tres, y siempre personajes del catálogo: si faltan, o alguien no ha elegido el suyo, entran los suplentes.

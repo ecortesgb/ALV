@@ -71,7 +71,7 @@ export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra, gente }:
           cambiar({ f: registrarRonda(f, podio), podio: [], orden: [] })}>
           {podio.length ? "Guardar resultado" : "Continuar sin puntos"}
         </BotonMando>}
-        {f.fase === "final" && <BotonMando b="x" onClick={otra}>Otra copa</BotonMando>}
+        {f.fase === "final" && <BotonMando b="x" onClick={otra}>{f.retos.length > 1 ? "Otra copa" : "Otro reto"}</BotonMando>}
       </div>
     </footer>
   </div>;

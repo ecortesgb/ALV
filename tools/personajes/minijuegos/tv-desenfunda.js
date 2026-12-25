@@ -149,7 +149,7 @@ function eventos(evs) {
       puntos(); if (pronto) tv.narrador.decir("adelantado", pronto, 2200);
     } else if (ev.tipo === "sinGanador") { letrero("Nadie disparó a tiempo", true); tv.narrador.decir(pronto ? "adelantado" : "nadieDispara", pronto, 2200); }
     else if (ev.tipo === "fin") {
-      tv.fase = "fin"; tension = 0; altoFinal = 1.7; camara(); tv.celebrar(ev.ranking);
+      tv.fase = "fin"; tension = 0; altoFinal = 2.2; camara(); tv.celebrar(ev.ranking);
       $("marcador").classList.add("oculto");
       tv.tabla(ev.ranking, l => `${l.rondas} ${l.rondas === 1 ? "duelo" : "duelos"}`);
       const ganadores = ev.ranking.filter(l => l.lugar === 1);

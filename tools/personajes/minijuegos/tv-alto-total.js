@@ -207,7 +207,7 @@ function eventos(evs) {
       }
       const b = bots.get(ev.id); if (b) b.proximo = partida.jugadores.find(x => x.id === ev.id).koHasta + 80;
     } else if (ev.tipo === "fin") {
-      tv.fase = "fin"; document.body.classList.remove("alto-rojo"); podioEnMeta(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.3 });
+      tv.fase = "fin"; document.body.classList.remove("alto-rojo"); podioEnMeta(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.3, deLado: true });
       tv.tabla(ev.ranking, l => `${l.distancia.toFixed(2)} s`);
       ev.ranking.forEach(l => { const j = tv.jugadores.get(l.id); if (j) animar(j.figura, l.lugar === 1 ? "festejo" : "derrota"); }); const ganadores = ev.ranking.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!");

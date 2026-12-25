@@ -11,7 +11,7 @@
 .fv-top h1 { font: italic 900 clamp(19px, 3.5vw, 38px)/1 var(--mn-letra,system-ui); margin: 0; text-align: center; color: var(--mn-amar); text-transform: uppercase; }
 .fv .ico, .fv-tv .ico { width: 22px; height: 22px; vertical-align: middle; flex: none; }
 .fv-config, .fv-partida { display: grid; min-height: 0; min-width: 0; gap: 8px; }
-.fv-config { grid-template-rows: auto minmax(0,1fr) auto; }
+.fv-config { grid-template-rows: minmax(0,1fr) auto; }
 .fv-partida { grid-template: "reto lateral" minmax(0,1fr) "acciones acciones" auto / minmax(0,2fr) minmax(0,1fr); }
 .fv-reto { grid-area: reto; }
 .fv-lateral { grid-area: lateral; }
@@ -26,7 +26,7 @@
 .fv-panel-head { display: flex; gap: 5px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
 .fv-panel-head h2 { flex: 1; }
 .fv-panel-head h2 small { font: 700 12px/1 system-ui; color: #a8b4cc; }
-.D.fv button:not(.mn-b), .fv-dialogo button:not(.mn-b) {
+.D.fv button:not(.mn-b, .mn-lr, .vt-cat, .vt-caja), .fv-dialogo button:not(.mn-b) {
   min-height: 44px; cursor: pointer; color: #fff; border: 1px solid #56647f; background: #26334d;
   border-radius: 7px; padding: 6px 10px; font: 700 clamp(12px,1.2vw,15px)/1.15 var(--f-texto, system-ui); overflow-wrap: anywhere;
 }
@@ -188,3 +188,8 @@
 .fv-tv .fv-instrucciones .fv-demo.actuado { height: clamp(150px, 38vh, 420px); background: radial-gradient(90% 90% at 50% 20%, #2f7a4b, #10203a 75%); }
 @media (max-width: 540px) { .fv-instrucciones:has(.actuado) { grid-template-columns: minmax(0, 1fr); } .fv-instrucciones .fv-demo.actuado { height: 24vh; } }
 @media (max-height: 480px) and (orientation: landscape) { .fv-instrucciones > .fv-demo.actuado { display: block; height: 38vh; } .fv-instrucciones:has(.actuado) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); } }
+/* Menú de retos con las mismas tarjetas y vitrinas de los demás modos. */
+.D.fv .fv-acciones > button { flex: 0 0 auto; } .fv-config > .vt { min-height: 0; height: 100%; } .fv-premios-lb { display: grid; gap: 5px; font: 700 14px/1.2 var(--f-texto, system-ui); }
+.D.fv .vt-datos span { font-size: 15px; } .D.fv .vt-desc { max-width: 60em; font-size: 15px; }
+@media (max-width: 700px) { .D.fv .vt-desc { font-size: 13.5px; } .D.fv .vt-datos span { font-size: 14px; } }
+@media (max-height: 480px) { .D.fv .vt { --ancho: 34vh; } .D.fv .vt-desc { font-size: 12.5px; line-height: 1.2; } .D.fv .fv-acciones { padding: 0; min-height: 0; } }

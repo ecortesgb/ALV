@@ -77,9 +77,22 @@ camaraFija(); addEventListener("resize", () => { if (!partida) camaraFija(); });
 // ALVacío: más baja y cerca que en el cuarto. Sigue a los que quedan en pie y se cierra con ellos, sin perder de vista
 // la orilla que tienen al lado.
 const vista = { x: 0, z: 0, r: 8, alto: 2.7 };
+/** Final: toda la fila entra en la toma, de la placa a la cabeza del más alto, aunque haya gigantes. */
+function camaraPodio() {
+  const fila = [...cuarto.cuerpos.values()].map(b => ({ x: b.x, f: tv.jugadores.get(b.id) })).filter(o => o.f && o.f.figura);
+  if (!fila.length) return false;
+  const lado = o => Math.max(1.9, o.f.figura.ancho()) / 2 + 0.4;
+  const izq = Math.min(...fila.map(o => o.x - lado(o))), der = Math.max(...fila.map(o => o.x + lado(o)));
+  const alto = Math.max(2.7, ...fila.map(o => o.f.alto || 2.7)) + 2.2, x = (izq + der) / 2, sube = 0.2;
+  const tanV = Math.tan((c.fov * Math.PI) / 360), d = Math.max((der - izq) / 2 / (tanV * c.aspect), (alto * 0.62) / tanV) * 1.06 + 2;
+  c.position.set(x, alto * 0.42 + Math.sin(sube) * d, Math.cos(sube) * d); c.lookAt(x, alto * 0.42, 0);
+  escena.alcance = d;
+  return true;
+}
 function camaraVacio(dt) {
+  if (partida.fase === "fin" && camaraPodio()) return;
   const vivos = [...partida.vivos].map(id => cuarto.cuerpos.get(id)).filter(b => b && !b.cayendo);
-  const lista = partida.fase === "fin" ? [...cuarto.cuerpos.values()] : vivos;
+  const lista = vivos;
   let x = 0, z = 0, r = 3;
   if (lista.length) {
     const xs = lista.map(b => b.x), zs = lista.map(b => b.z);
@@ -90,7 +103,7 @@ function camaraVacio(dt) {
   const k = dt ? 2.4 : 1e9; vista.x = seguir(vista.x, x * 0.8, dt || 1, k); vista.z = seguir(vista.z, z * 0.8, dt || 1, k); vista.r = seguir(vista.r, r, dt || 1, k);
   // Con alguien muy alto (Hulk) la cámara sube y se aleja: de espaldas a ella tapaba la plataforma entera.
   const alto = Math.max(2.7, ...lista.map(b => tv.jugadores.get(b.id)?.alto || 2.7)); vista.alto = seguir(vista.alto, alto, dt || 1, k);
-  const tanV = Math.tan((c.fov * Math.PI) / 360), sube = partida.fase === "fin" ? 0.36 : 0.6 + Math.min(0.22, (vista.alto - 2.7) * 0.08); // radianes sobre el piso
+  const tanV = Math.tan((c.fov * Math.PI) / 360), sube = 0.6 + Math.min(0.22, (vista.alto - 2.7) * 0.08); // radianes sobre el piso
   const d = Math.max(vista.r / (tanV * c.aspect) * 1.12, (vista.r * Math.sin(sube) + 2.4) / tanV, vista.alto * 4.4);
   c.position.set(vista.x, 0.8 + Math.sin(sube) * d, vista.z + Math.cos(sube) * d); c.lookAt(vista.x, 1.1, vista.z);
   escena.alcance = d;

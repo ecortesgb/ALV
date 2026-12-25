@@ -13,3 +13,13 @@
 @container (min-width: 641px) { .D .pz.dibuja .pz-hoja { width: min(calc(100cqw - 176px), 160cqh); } .D .pz-barra { width: 160px; flex-wrap: wrap; align-content: center; } .D .pz-tinta:not(.goma) { width: 48px; } .D .pz-tinta.goma, .D .pz-b { flex: 1 1 74px; padding: 0 4px; } }
 .D .pz.dibuja { flex-wrap: nowrap; } @media (min-width: 701px) { .D .pz.dibuja { flex-direction: row; gap: 14px; } }
 @media (max-height: 480px) { .D .pz-barra { gap: 4px; } .D .pz-barra button { height: 36px; min-width: 36px; font-size: 13px; } .D .pz-tinta:not(.goma) { width: 36px; } }
+/* Hoja a pantalla completa. Celular parado: todo girado un cuarto, para aprovechar el largo. */
+.D.pz-lleno { position: fixed; inset: 0; z-index: 9000; background: #10122a; overflow: hidden; touch-action: none; }
+.D .pz-giro { position: absolute; inset: 0; padding: 8px; box-sizing: border-box; }
+@media (orientation: portrait) { .D .pz-giro { inset: auto; top: 0; left: 100%; width: 100dvh; height: 100dvw; transform: rotate(90deg); transform-origin: 0 0; } }
+.D .pz-giro .pz.dibuja { flex-direction: row; gap: 12px; } .D .pz-giro .pz.dibuja .pz-hoja { width: min(calc(100cqw - 124px), 160cqh); }
+.D .pz-giro .pz-barra { width: 112px; flex-wrap: wrap; align-content: center; gap: 5px; } .D .pz-giro .pz-tinta:not(.goma) { width: 52px; } .D .pz-giro .pz-tinta.goma, .D .pz-giro .pz-b { flex: 1 1 100%; } .D .pz-giro .pz-barra button { height: 40px; }
+.D .pz-barra .pz-grande { background: #ffcc33; }
+@media (max-height: 420px), (max-width: 420px) { .D .pz-giro .pz-barra button { height: 36px; } }
+/* Celular: se dibuja a pantalla completa (al tocar la hoja), así que aquí solo queda ese botón. */
+@media (max-width: 520px), (max-height: 520px) { .D .pz:not(.grande) .pz-barra > :not(.pz-grande) { display: none; } }

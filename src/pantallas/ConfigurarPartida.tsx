@@ -26,6 +26,9 @@ import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
 import { iniciarPartida } from "../roles/pantalla/motor";
 import { modoElegido, pedirFiesta } from "./modos/ModosJuego";
+import { DEMO_NAVIDAD } from "../content/demoNavidad";
+import { DemoNavidad } from "../juegos/navidad/DemoNavidad";
+import { TarjetaRetos } from "./fiesta-vivo/TarjetaRetos";
 import { marcarArranque, useSala } from "../roles/sala";
 import { esLocal, modoLocal } from "../servicios/enlace";
 import { mascaraSalieron, olvidarMazos, salieronDe } from "../app/cartasSalieron";
@@ -222,7 +225,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, modoNavidad = false, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, modoNavidad = false, alRetos, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId }: {
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
@@ -232,7 +235,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   modoFisico?: boolean;
   /** Se entró por «ALV Tablero» en Modos: arranca con ese juego. */
   modoTablero?: boolean;
-  /** Se entró por NALVideños: solo sus juegos. */ modoNavidad?: boolean;
+  /** Se entró por NALVideños: solo sus juegos. */ modoNavidad?: boolean; /** Los retos de vasos, globos y pelotas (Fiesta en Vivo). */ alRetos?: () => void;
   /** Sala Local (un solo aparato): el tablero juega «Para el reloj» en lugar de los minijuegos con mando. */
   local?: boolean;
   /** Con `inicial`: abrir directo en el resumen (si no, en el paso 1 con lo de `inicial` ya marcado). */
@@ -470,8 +473,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     const categoria = cats.find(c => c.id === filtro);
     contenido = categoria
       ? <Vitrinas categoria={categoria} elegido={juego} alMirar={setViendo} candado={d => candadoJuego(d, n) ?? candadoModo(d.id, n)}
+          enVivo={modoNavidad ? id => DEMO_NAVIDAD[id] && <DemoNavidad juego={id} arte={ARTE_JUEGOS[id]} gente={miembros} /> : undefined}
           alElegir={id => { if (id !== juego) { setJuego(id); setInstrumento(undefined); } setAvanzar(x => x + 1); }} />
-      : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} alMirar={setViendo} />;
+      : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} alMirar={setViendo} extra={modoNavidad && alRetos && <TarjetaRetos indice={cats.length} onClick={alRetos} />} />;
   } else if (sec === "intensidad") {
     contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!(j?.motor === "trivia" ? castigoTrivia : esAldeanos(j) ? castigoAld : castigoNave)} />;
   } else if (sec === "opciones") {
@@ -749,10 +753,9 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
   return marco(<ConfigurarPartida miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
     cabExtra={<>
-      {modoNavidad && <BotonMando b="c" className="cz-chico" onClick={() => { pedirFiesta(); ir("modos", codigo); }} aria-label="Retos navideños en vivo, con cronómetro y premios">Retos</BotonMando>}
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Cambiar de modo sin salir del lobby">Modo</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}
     </>} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
-    modoFisico={modoFisico} modoTablero={modoTablero} modoNavidad={modoNavidad} local={salaLocal}
+    modoFisico={modoFisico} modoTablero={modoTablero} modoNavidad={modoNavidad} alRetos={() => { pedirFiesta(); ir("modos", codigo); }} local={salaLocal}
     iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alFondo={alFondo} />);
 }

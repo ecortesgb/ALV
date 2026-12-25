@@ -86,12 +86,13 @@ function EntrarLobby() {
 
 /** «Retos en vivo» desde NALVideños entra directo a Fiesta en Vivo. */
 export const pedirFiesta = () => { try { sessionStorage.setItem("alv-abrir-fiesta", "1"); } catch { /* sin almacenamiento */ } };
-function quiereFiesta() { try { const si = sessionStorage.getItem("alv-abrir-fiesta") === "1"; sessionStorage.removeItem("alv-abrir-fiesta"); return si; } catch { return false; } }
+function quiereFiesta() { try { return sessionStorage.getItem("alv-abrir-fiesta") === "1"; } catch { return false; } }
 
 /** Con sala: el administrador elige el modo y sigue a la configuración; «Atrás» regresa al lobby. */
 function ElegirModo({ codigo }: { codigo: string }) {
   const [elegido, setElegido] = useState<IdModo | null>(null);
   const [fiestaVivo, setFiestaVivo] = useState(quiereFiesta);
+  useEffect(() => { try { sessionStorage.removeItem("alv-abrir-fiesta"); } catch { /* sin almacenamiento */ } }, []);
   // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
   const ses = useSesion();
   const [salaId, setSalaId] = useState<string>();

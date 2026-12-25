@@ -49,3 +49,11 @@
   .D .er2.mando .er2-puntos.muchos { padding-right: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { .D .er2-palabra { animation: none; } }
+/* Dibujar: la hoja ocupa todo el alto y lo demás va en una columna a la derecha (Elías, 24 dic: «la pantalla más grande»). */
+@media (min-width: 701px) and (orientation: landscape) {
+  .D .er2.con-dibujo { display: grid; grid-template: "hoja quien" auto "hoja puntos" minmax(0, 1fr) "hoja ctrl" auto / minmax(0, 1fr) clamp(150px, 16vw, 300px); gap: 8px 14px; }
+  .D .er2.con-dibujo .er2-centro { grid-area: hoja; } .D .er2.con-dibujo .er2-quien { grid-area: quien; flex-direction: column; flex-wrap: nowrap; align-items: stretch; } .D .er2.con-dibujo .er2-quien .fi-crono { align-self: center; }
+  .D .er2.con-dibujo .er2-puntos, .D .er2.con-dibujo .er2-puntos.muchos { grid-area: puntos; display: flex; flex-direction: column; justify-content: center; padding: 0; gap: 6px; } .D .er2.con-dibujo .er2-puntos li { flex: 0 1 auto; max-width: none; }
+  .D .er2.con-dibujo .er2-ctrl { grid-area: ctrl; flex-direction: column; } .D .er2.con-dibujo .er2-ctrl button { min-height: 44px; padding: 0 8px; }
+  .D .er2.con-dibujo .er2-puntos button:not(.mas) { display: none; }
+}

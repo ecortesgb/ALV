@@ -13,7 +13,7 @@ import { useSesion } from "../../app/sesion";
 import { useSala } from "../../roles/sala";
 import { Marco } from "../comun";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
-import { Configurar } from "./Configurar";
+import { Configurar, type VistaRetos } from "./Configurar";
 import { Partida } from "./Partida";
 import { PantallaTV } from "./PantallaTV";
 import { DialogoFiesta } from "./DialogoFiesta";
@@ -30,6 +30,7 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   const { f, premios, usados, sorpresa, orden, fraseFinal } = estado;
   const [ahora, setAhora] = useState(Date.now);
   const [error, setError] = useState("");
+  const [vista, setVista] = useState<VistaRetos>(null);
   const [confirmarSalida, setConfirmarSalida] = useState(false);
   const [visor, setVisor] = useState<HTMLElement | null>(null);
   const ventana = useRef<Window | null>(null);
@@ -90,10 +91,11 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
     }
   }, [f, ahora]);
 
-  const comenzar = () => {
+  /** `retos`: uno solo, o los de la copa (que se quedan guardados para la próxima). */
+  const comenzar = (retos: string[]) => {
     try {
-      const nueva = crearFiesta(estado.nombres, estado.retos, RETOS_FIESTA);
-      cambiar({ f: nueva, nombres: nueva.jugadores.map(j => j.nombre), retos: nueva.retos,
+      const nueva = crearFiesta(estado.nombres, retos, RETOS_FIESTA);
+      cambiar({ f: nueva, nombres: nueva.jugadores.map(j => j.nombre),
         orden: [], podio: [], usados: [], sorpresa: "", fraseFinal: "" });
       anterior.current = ""; ultimoTic.current = ""; setError("");
     } catch (e) { setError((e as Error).message); }
@@ -124,6 +126,7 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   };
   const salir = () => {
     if (f && f.fase !== "final") setConfirmarSalida(true);
+    else if (!f && vista) setVista(null);
     else alSalir();
   };
   const guardarYSalir = () => {
@@ -137,18 +140,18 @@ export function FiestaEnVivo({ codigo, alSalir }: { codigo: string; alSalir: () 
   return <Marco clase="az fv" fondo={<FondoPartida escena={f?.fase === "final" ? "podio" : "fiesta"} paso={f?.ronda ?? estado.paso} oscuro />}>
     <div className="fv-wrap" data-mando>
       <header className="fv-top">
-        <BotonAtras onClick={salir}>Modos</BotonAtras>
-        <h1>Fiesta en Vivo</h1>
+        <BotonAtras onClick={salir}>{!f && vista ? "Retos" : "Modos"}</BotonAtras>
+        <h1>{f ? "Fiesta en Vivo" : vista === "copa" ? "Copa de retos" : vista ? "Elige el reto" : "Vasos, globos y pelotas"}</h1>
         <button className="fv-sec" onClick={() => {
           if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
           else void document.documentElement.requestFullscreen?.().catch(() => setError("Pantalla completa no disponible."));
         }}>Pantalla completa</button>
       </header>
       {f ? <Partida estado={{ ...estado, f }} ahora={ahora} cambiar={cambiar} abrirTV={abrirTV} girar={girar} otra={otra} gente={gente} />
-        : <Configurar estado={estado} cambiar={cambiar} comenzar={comenzar} gente={gente} alLobby={() => ir("sala", codigo)} />}
+        : <Configurar estado={estado} cambiar={cambiar} comenzar={comenzar} gente={gente} alLobby={() => ir("sala", codigo)} vista={vista} alVista={setVista} />}
       {error && <p className="fv-error" role="alert">{error} <button onClick={() => setError("")}>Cerrar</button></p>}
       {confirmarSalida && <DialogoFiesta titulo="¿Volver a Modos?" cerrar={() => setConfirmarSalida(false)}>
-        <p>La copa se conservará en esta sala. Podrás continuar al regresar.</p>
+        <p>Lo que llevan se conserva en esta sala. Podrás continuar al regresar.</p>
         <BotonMando b="x" onClick={guardarYSalir}>Salir</BotonMando>
       </DialogoFiesta>}
     </div>

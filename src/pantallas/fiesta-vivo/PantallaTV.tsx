@@ -35,11 +35,11 @@ export function Presentacion({ f, ahora, fraseFinal, gente }: { f: Fiesta; ahora
   if (f.fase === "final") return <div className="fv-pantalla fv-finale">
     <Ico id="medalla" color />
     <h1>{campeones.map(j => j.nombre).join(" y ")}</h1>
-    <p>{campeones.length === 1 ? "Campeón de Fiesta en Vivo" : "¡Empate en el primer lugar!"}</p>
+    <p>{campeones.length === 1 ? f.retos.length > 1 ? "Campeón de Fiesta en Vivo" : `¡Ganó «${r.nombre}»!` : "¡Empate en el primer lugar!"}</p>
     {fraseFinal && <p className="fv-don"><Ico id="megafono" color /> Don ALVur · {fraseFinal}</p>}
   </div>;
   return <div className={"fv-pantalla" + (reloj ? " fv-en-reloj" : "")}>
-    <p className="fv-ronda">Reto {f.ronda+1} de {f.retos.length} · {GRUPOS[r.categoria]}</p>
+    <p className="fv-ronda">{f.retos.length > 1 ? `Reto ${f.ronda+1} de ${f.retos.length} · ` : ""}{GRUPOS[r.categoria]}</p>
     <h1>{r.nombre}</h1>
     {reloj ? <div className={"fv-reloj" + (segundosFiesta(f, ahora) <= 5 ? " urgente" : "")}>
       {segundosFiesta(f, ahora)}<small>{f.fase === "cuenta" ? "PREPÁRENSE" : f.fase === "pausa" ? "EN PAUSA" : "SEGUNDOS"}</small>

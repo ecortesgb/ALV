@@ -34,7 +34,7 @@ export const ARTE_JUEGOS: Record<string, string> = {
   "sombras": "juegos/sombras.webp",
   // Navidad en familia (22 dic 2026), con su Gemini (originales en arte-portadas/navidad).
   regalos: "juegos/regalos.webp", jeopardy: "juegos/jeopardy.webp", "mimica-navidad": "juegos/mimica-navidad.webp", tararea: "juegos/tararea.webp",
-  dibujalo: "juegos/retrato-hablado.webp", "globos-vasos": "juegos/sopla-y-tira.webp",
+  dibujalo: "juegos/dibujalo.webp", "globos-vasos": "juegos/globos-vasos.webp",
   congelados: "juegos/congelados.webp", "momia-navidena": "juegos/momia-navidena.webp", "galleta-frente": "juegos/galleta-frente.webp",
   // ALV Tablero (18 dic): la ciudad de noche con el camino de casillas.
   tablero: "juegos/tablero.webp",

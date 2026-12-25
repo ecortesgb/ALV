@@ -64,3 +64,7 @@
 /* Celular acostado */
 @media (max-height: 480px) { .D .vt-cats { gap: 11px; } .D .vt-cat-txt { min-height: 34px; padding: 3px 10px; } .D .vt-cat-txt b { font-size: 19px; } .D .vt { --ancho: 40vh; gap: 5px; } .D .vt-datos { display: none; } .D .vt-nombre { font-size: 28px; padding: 2px 16px; } .D .vt-desc { padding: 3px 10px; font-size: 13.5px; } .D .vt-puntos { display: none; } .D .vt-escena { height: calc(var(--ancho) * .75 + 26px); } .D .vt-caja { bottom: 22px; } .D .vt-plataforma { height: 14px; } .D .vt-mando .mn-b.ya.cz-seguir { min-height: 44px; } .D .vt-mando .mn-b.ya.cz-seguir > b { font-size: 25px; } .D .vt-mando .mn-b.ya.cz-seguir > .mn-f { font-size: 31px; } }
 @media (prefers-reduced-motion: reduce) { .D .vt-cat, .D .vt-cab { animation: none !important; } .D .vt-caja, .D .vt-cat, .D .vt-cat-carta { transition: none; } }
+/* Lo que se mueve dentro de una vitrina: los personajes jugando (NALVideños) o la mesa del reto. */
+.D .vt-cristal { isolation: isolate; } .D .vt-cristal > * { grid-area: 1 / 1; min-width: 0; min-height: 0; } .D .vt-vivo { position: relative; z-index: 1; animation: vtVivo .35s; } .D .vt-vivo .dn { min-height: 0; border-radius: 0; } @keyframes vtVivo { from { opacity: 0; } }
+.D .vt-reto { background: radial-gradient(90% 90% at 50% 20%, #2f7a4b, #10203a 75%); } .D .vt-cat-carta.vt-reto .mr-lienzo, .D .vt-cristal.vt-reto > .mr-lienzo { position: static; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: reduce) { .D .vt-vivo { animation: none; } }
