@@ -1,0 +1,14 @@
+// ¿Este jugador tiene algo suyo que ver o contestar ahora? Si no, su celular se queda como mando (Elías, 24 dic 2026).
+import type { Publico } from "../juegos/general/texto";
+
+/** `secreto`: lo privado que llegó para esta persona en la ronda. `soloPantalla`: juego que se lleva completo en la pantalla. */
+export function necesitaCelular(v: Publico, yo: string, o: { explicando: boolean; soloPantalla: boolean; secreto: boolean; ultimaOportunidad?: string }): boolean {
+  if (!v.jugadores.some(j => j.id === yo) || v.pausada || o.explicando || v.juegoId === "copas") return false;
+  if (v.impostor?.etapa === "papeles" && v.impostor.palabras || v.aldeanos?.etapa === "papeles") return true;
+  if (o.ultimaOportunidad === yo) return true;
+  if (v.fase !== "contestando") return false;
+  // Mímica, dibujo, Jeopardy…: el celular solo sirve a quien le toca y tiene algo secreto (la palabra que dibuja o tararea).
+  if (o.soloPantalla) return !v.navidad && v.turnoDe === yo && o.secreto;
+  if (v.tablero) return v.turnoDe === yo || v.esperados.includes(yo) && !v.contestaron.includes(yo);
+  return v.esperados.includes(yo) && !v.contestaron.includes(yo);
+}

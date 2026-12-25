@@ -1,0 +1,119 @@
+// El celular como control de consola (Elías, 24 dic 2026): lo que pasa se ve en la pantalla; aquí solo hay botones.
+// Cambia a lo suyo solo cuando esa persona tiene algo que ver o contestar (necesitaCelular).
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as Toque } from "react";
+import type { BotonMando } from "../../app/mando";
+import { vibrar } from "../../app/preferencias";
+import { colorDe, varsColor } from "../../app/colorJugador";
+import { ir, useRuta } from "../../app/rutas";
+import { pedirGesto, type Gesto } from "../../app/animaciones";
+import type { AvisoPantalla } from "../../app/pantallaMando";
+import type { Miembro } from "../../servicios/enlace";
+import { Ico } from "../../ds/Ico";
+import { RaizDS } from "../../ds";
+import { Ficha } from "../azotea/Mando";
+import { BotonCompleta } from "../lobby/BotonesPantalla";
+import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
+import { Burbuja } from "../Identidad";
+import { useMandoDeSala } from "../../servicios/mandoSala";
+import { aviso } from "../comun";
+import { leerPalanca } from "./palanca";
+import { guardarParado, leerParado, useHayPantalla, useSalaRecordada, useVerAqui, verAqui } from "./vista";
+import "../azotea/azotea.css";
+import { GuiaDon } from "../GuiaDon";
+import "./mando-celular.css";
+
+const EscuchaParty = lazy(() => import("../party/CargaParty").then(m => ({ default: m.EscuchaParty })));
+
+const NOMBRE: Record<BotonMando, string> = { x: "Aceptar", o: "Regresar", c: "Cuadrado", t: "Triángulo", l1: "L1", r1: "R1", arr: "Arriba", aba: "Abajo", izq: "Izquierda", der: "Derecha" };
+/** Las flechas son para animar a tu personaje; el centro abre la rueda completa. */
+const GESTOS = [["arr", "saludar", "mano", "Saludar"], ["izq", "victoria", "trofeo", "Festejar"], ["der", "especial", "rayo", "Especial"], ["aba", "derrota", "triste", "Perder"]] as const;
+const ACOSTADO = "(orientation: landscape)";
+const useAcostado = () => useSyncExternalStore(f => { const m = matchMedia(ACOSTADO); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, () => matchMedia(ACOSTADO).matches, () => false);
+
+/** Joystick: mueve lo elegido en la pantalla. Sosteniéndolo se repite. */
+function Palanca({ girado, dar }: { girado: boolean; dar: (b: BotonMando) => void }) {
+  const [p, setP] = useState({ x: 0, y: 0 }), hacia = useRef<BotonMando | null>(null), rep = useRef(0), base = useRef<HTMLDivElement>(null), darYa = useRef(dar);
+  darYa.current = dar;
+  const parar = () => { clearInterval(rep.current); clearTimeout(rep.current); };
+  const soltar = () => { parar(); hacia.current = null; setP({ x: 0, y: 0 }); };
+  useEffect(() => parar, []);
+  const mover = (e: Toque) => {
+    const r = base.current!.getBoundingClientRect(), l = leerPalanca(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2, r.width * .36, girado);
+    setP({ x: l.x, y: l.y });
+    if (l.hacia === hacia.current) return;
+    parar(); hacia.current = l.hacia; const b = l.hacia; if (!b) return;
+    darYa.current(b); rep.current = window.setTimeout(() => { rep.current = window.setInterval(() => darYa.current(b), 170); }, 380);
+  };
+  return <div ref={base} className="mc-palanca" role="group" aria-label="Joystick para moverse" onContextMenu={e => e.preventDefault()}
+    onPointerDown={e => { e.preventDefault(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* sin captura */ } mover(e); }} onPointerMove={e => { if (e.buttons || e.pointerType === "touch") mover(e); }} onPointerUp={soltar} onPointerCancel={soltar}>
+    <i style={{ transform: `translate(${p.x}px, ${p.y}px)` }} /></div>;
+}
+
+export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, apretar, escribir }: {
+  pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void;
+  apretar: (b: BotonMando) => void; escribir: (t: string) => void;
+}) {
+  const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
+  const conTexto = pantalla.texto !== null && alcance !== "nada", manda = alcance !== "nada";
+  useEffect(() => { if (conTexto) setTexto(pantalla.texto ?? ""); }, [conTexto]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Acostado como un mando de consola. Si el celular no gira solo, se dibuja girado; para escribir se endereza por el teclado.
+  const acostado = useAcostado(), [parado, setParado] = useState(leerParado), girado = !acostado && !parado && !conTexto && manda;
+  const dar = (b: BotonMando) => { vibrar(12); apretar(b); };
+  const animar = (g: Gesto) => { vibrar(12); pedirGesto(yo, g, mio?.figura); };
+  const abrirRueda = () => { const c = caja.current; if (c) rueda.current?.abrir(c.clientWidth * (acostado || girado ? .3 : .5), c.clientHeight / 2); };
+  const boton = (b: BotonMando, clase: string, dentro: React.ReactNode) => <button key={b} type="button" className={`mc-b ${clase}`} aria-label={NOMBRE[b]} onPointerDown={e => { e.preventDefault(); dar(b); }}
+    onClick={e => { if (e.detail === 0) dar(b); }} onContextMenu={e => e.preventDefault()}>{dentro}</button>;
+  const color = colorDe(yo, miembros.map(m => m.id));
+  return (
+    <RaizDS className="alv az mc-raiz">
+      <div ref={caja} className={"mc" + (manda ? "" : " mira") + (acostado || girado ? " hor" : "") + (girado ? " girado" : "")} style={varsColor(color)}>
+        <header className="mc-top">
+          {mio && <Burbuja p={{ id: yo, nombre: mio.nombre, figura: mio.figura, color }} tamano={44} />}
+          <span className="mc-quien"><b>{mio?.nombre ?? "Jugador"}</b><small role="status">{pantalla.titulo || "Mira la pantalla"}</small></span>
+          <BotonCompleta />
+          <button type="button" className="mc-chico" onClick={alSalir} aria-label="Salir de la sala"><Ico id="salir" /></button>
+        </header>
+        {manda && <>{boton("l1", "mc-lr l", "L1")}{boton("r1", "mc-lr r", "R1")}</>}
+        <div className="mc-izq">
+          {manda && <Palanca girado={girado} dar={dar} />}
+          <div className="mc-cruz" role="group" aria-label="Animar a tu personaje">
+            {GESTOS.map(([lado, g, ico, txt]) => <button key={g} type="button" className={"mc-b mc-f " + lado} aria-label={txt} title={txt} onClick={() => animar(g)}><Ico id={ico} /></button>)}
+            <button type="button" className="mc-b mc-f mc-rueda" aria-label="Todas las animaciones" title="Todas las animaciones" onClick={abrirRueda}><Ico id="estrella" /></button>
+          </div>
+        </div>
+        {manda ? <div className="mc-rombo" role="group" aria-label="Botones">{(["t", "c", "o", "x"] as const).map(b => boton(b, `mc-s ${b}`, <Ficha b={b} />))}</div>
+          : <div className="mc-mira"><Ico id="tv" color /><b>Mira la pantalla</b><p>{enLobby ? "El anfitrión arma la partida." : "Aquí sale lo tuyo cuando te toque."}</p></div>}
+        {conTexto && <form className="mc-texto" onSubmit={e => { e.preventDefault(); dar("x"); (document.activeElement as HTMLElement | null)?.blur(); }}>
+          <input value={texto} maxLength={120} aria-label="Escribe para la pantalla" placeholder="Escribe aquí" autoComplete="off" onChange={e => { setTexto(e.target.value); escribir(e.target.value); }} />
+        </form>}
+        <footer className="mc-pie">
+          {enLobby && <button type="button" className={"mc-listo" + (mio?.listo ? " si" : "")} onClick={alListo}><Ico id="si" /> {mio?.listo ? "Ya estoy listo" : "¡Listo!"}</button>}
+          <button type="button" onClick={() => ir("inicio")}><Ico id="menu" /> Menús</button>
+          <button type="button" onClick={() => verAqui(true)}>Ver aquí</button>
+          {!acostado && manda && <button type="button" onClick={() => { guardarParado(!parado); setParado(!parado); }}>{parado ? "Acostado" : "Parado"}</button>}
+        </footer>
+        {manda && <GuiaDon tema="mando" dentro />}
+        <RuedaFigura ref={rueda} jugador={yo} figura={mio?.figura} />
+      </div>
+    </RaizDS>
+  );
+}
+
+/** En los menús normales con una pantalla esperándote: el camino de regreso. Al empezar la partida, te regresa solo. */
+export function RegresoAlMando({ uid, figura }: { uid: string; figura?: unknown }) {
+  const { ruta } = useRuta(), s = useSalaRecordada(), fuera = !!s && !["sala", "tv", "control", "configurar", "party"].includes(ruta);
+  const { pantalla } = useMandoDeSala(fuera ? s?.id : undefined, uid), ve = pantalla?.ve, antes = useRef<string>();
+  useEffect(() => {
+    if (!fuera) { antes.current = undefined; return; }
+    if (antes.current === "menu" && ve === "tv" && s) { aviso("Empezó la partida."); ir("sala", s.codigo); }
+    if (ve) antes.current = ve;
+  }, [fuera, ve]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!fuera || !s || !pantalla) return null;
+  return <div className="D az"><button type="button" className="mc-volver" onClick={() => ir("sala", s.codigo)}><Ico id="control" /> Volver al mando</button><Suspense fallback={null}><EscuchaParty salaId={s.id} rol="mando" figura={figura} /></Suspense></div>;
+}
+
+/** Con «Ver aquí» puesto, el camino de regreso al mando. */
+export function VolverAlMando() {
+  const hay = useHayPantalla(), aqui = useVerAqui();
+  return hay && aqui ? <div className="D az"><button type="button" className="mc-volver" onClick={() => verAqui(false)}><Ico id="tv" /> Volver al mando</button></div> : null;
+}

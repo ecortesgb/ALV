@@ -17,6 +17,8 @@ import type { Miembro } from "../../servicios/enlace";
 import { DEMO_NAVIDAD } from "../../content/demoNavidad";
 import { DemoNavidad } from "../navidad/DemoNavidad";
 import { useExplicaNavidad } from "../navidad/DonEnVivo";
+import { DonFigura } from "../navidad/DonFigura";
+import { leerNarrador } from "../../app/narrador";
 import { Presentacion } from "./Presentacion";
 import "./carga.css";
 
@@ -87,6 +89,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
   /** Celular del anfitrión mientras la TV presenta: el aviso va arriba del pie y «¡Iniciar!» espera. */ aviso?: ReactNode;
 }) {
   const total = tarjetas.length;
+  const [conDon] = useState(() => leerNarrador() !== "apagado" && matchMedia("(min-width: 900px) and (min-height: 500px)").matches);
   const [i, setI] = useState(0);
   const [vuelta, setVuelta] = useState(0); // reinicia la barra de la tarjeta actual
   const [cargado, setCargado] = useState(false);
@@ -158,6 +161,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
         </div>
       </div>
 
+      {conDon && <DonFigura className="cg-don" cual={i % 2 ? "bailar" : "saludar"} n={i + 1} />}
       {aviso}
       <footer className="cg-pie">
         {modo === "celular" ? <>

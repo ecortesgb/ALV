@@ -3,6 +3,7 @@
 // Las preferencias se aplican al momento en este aparato (app/preferencias.ts) y, con sesión, se guardan en la cuenta
 // (migración 039, servicios/preferencias.ts). Nombre visible y borrar cuentas también son de la 039. Sin botones que no hagan nada.
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta, quitarCompleta } from "../../app/pantallaCompleta";
+import { repetirGuia } from "../GuiaDon";
 import { guardarNarrador, useNarrador, type TonoNarrador } from "../../app/narrador";
 import { decirVoz, guardarVozNarrador, useVozNarrador } from "../../app/vozNarrador";
 import { enTemporadaNavidad, guardarTemporada, preferenciaModo, usePreferenciaTemporada } from "../../app/temporada";
@@ -290,6 +291,8 @@ function PanelExperiencia() {
           control={<Segmentado valor={narrador} opciones={NARRADOR} alCambiar={guardarNarrador} etiqueta="Don ALVur" />} />
         <Fila titulo="Voz de Don ALVur" ayuda="Habla con frases grabadas y sigue el volumen de efectos. Voz creada con ElevenLabs."
           control={<Interruptor valor={conVoz} alCambiar={v => { guardarVozNarrador(v); if (v) decirVoz("saludo-1"); }} etiqueta="Voz de Don ALVur" />} />
+        <Fila titulo="Explicaciones de Don ALVur" ayuda="Vuelve a explicar cada sección la próxima vez que la abras."
+          control={<button type="button" className="cf-chip" onClick={() => { repetirGuia(); aviso("Listo. Don ALVur vuelve a explicar todo."); }}>Repetir</button>} />
       </Bloque>
       <Bloque titulo="Temporada">
         <Fila titulo="Modo Navidad" ayuda="Nieve, focos, gorros de Santa y los juegos NALVideños. Se enciende solo del 1 de diciembre al 6 de enero."

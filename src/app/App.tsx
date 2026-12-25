@@ -14,7 +14,12 @@ import { Avisos } from "../pantallas/comun";
 import { refrescarSesion, useSesion } from "./sesion";
 import { instalarMando } from "./mando";
 import { instalarClics } from "./sonido";
-import { useRuta } from "./rutas";
+import { type Ruta, useRuta } from "./rutas";
+import { ReceptorMando } from "../pantallas/mando/ReceptorMando";
+import { esTele } from "./tele";
+import { GuiaDon } from "../pantallas/GuiaDon";
+import type { TemaGuia } from "../content/guiaDon";
+import { RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
 import { foroDeRuta } from "../foro/vista";
@@ -31,7 +36,9 @@ const PaginaParty = lazy(() => import("../pantallas/party/ConfigurarParty").then
 const EsperaLobby = lazy(() => import("../pantallas/lobby/EsperaLobby").then(m => ({ default: m.EsperaLobby })));
 const PaginaSolo = lazy(() => import("../pantallas/party/Solo").then(m => ({ default: m.PaginaSolo })));
 const ModosJuego = lazy(() => import("../pantallas/modos/ModosJuego").then(m => ({ default: m.ModosJuego })));
-const Sala = lazy(() => import("../pantallas/Sala").then(m => ({ default: m.Sala })));
+const Sala = lazy(() => import("../pantallas/mando/SalaOPantalla").then(m => ({ default: m.SalaOPantalla })));
+const Tele = lazy(() => import("../pantallas/mando/Tele").then(m => ({ default: m.Tele })));
+const ControlTele = lazy(() => import("../pantallas/mando/Tele").then(m => ({ default: m.ControlTele })));
 const Logros = lazy(() => import("../pantallas/logros/Logros").then(m => ({ default: m.Logros })));
 const Ranking = lazy(() => import("../pantallas/ranking/Ranking").then(m => ({ default: m.Ranking })));
 const Perfil = lazy(() => import("../pantallas/perfil/Perfil").then(m => ({ default: m.Perfil })));
@@ -42,6 +49,8 @@ const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ 
  *  la escena 3D (velocidad, 28 nov). Salas, Pantalla y partidas no: ahí se libera para dejar memoria al juego. */
 const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "perfil", "ajustes", "modos", "jugar"]);
 
+// Secciones que Don ALVur explica la primera vez. El lobby y el mando la ponen ellos.
+const DE_GUIA: Partial<Record<Ruta, TemaGuia>> = { inicio: "inicio", modos: "modos", configurar: "configurar", party: "party", personalizar: "personalizar", tienda: "tienda", ranking: "ranking", logros: "logros", perfil: "perfil", ajustes: "ajustes", solo: "solo" };
 export function App() {
   const { ruta, arg } = useRuta();
   const { fase, invitado, uid, nombre } = useSesion();
@@ -64,14 +73,15 @@ export function App() {
   useEffect(instalarClics, []);
   useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
-  const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo");
+  const [inicio, setInicio] = useState(() => ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
   const terminarInicio = useCallback(() => setInicio(false), []);
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
-  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes"].includes(ruta);
+  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control"].includes(ruta);
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
-  const pantalla = inicio ? <Inicio fase={fase} alTerminar={terminarInicio} />
+  const pantalla = ruta === "tele" ? <Tele /> // pide el QR antes de cualquier cosa
+    : inicio ? <Inicio fase={fase} alTerminar={terminarInicio} />
     : fase === "cargando" ? <Carga />
     : fase === "fuera" ? <Acceso />
     : fase === "registro" ? <CompletarRegistro />
@@ -83,6 +93,7 @@ export function App() {
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
     : ruta === "configurar" && arg ? <PaginaConfigurar key={arg} codigo={arg} />
     : ruta === "party" && arg ? <PaginaParty key={arg} codigo={arg} />
+    : ruta === "control" && arg ? <ControlTele key={arg} clave={arg} />
     : ruta === "solo" ? <PaginaSolo />
     : ruta === "elegir" ? <ElegirRapido />
     : ruta === "personalizar" ? <Personalizar />
@@ -108,5 +119,5 @@ export function App() {
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
   const pared = fase === "dentro" && !inicio && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
-  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && <TemaMusical />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && ruta !== "tele" && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && uid && !inicio && !sinFigura && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} figura={miFigura} />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
 }

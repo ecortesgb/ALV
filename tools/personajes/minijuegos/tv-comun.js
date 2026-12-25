@@ -167,7 +167,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   const capa = document.getElementById("capa");
   // Copa ALV: tarjeta antes de cada juego, tabla al terminar y el siguiente juego en esta misma sala.
   const fotoDe = p => { const x = catalogo.get(p); if (!x) return ""; const f = x.ficha.fotos && typeof x.ficha.fotos.tarjeta === "string" ? x.ficha.fotos.tarjeta : `${p}-tarjeta.webp`; try { return new URL(f, new URL(x.base, location.href)).href; } catch { return ""; } };
-  const copa = COPA ? crearCopa({ sala, jugadores, nivel: SOLO, alSalir: salirAAlv, foto: fotoDe, alCambiar: () => difundir() }) : null;
+  const copa = COPA ? crearCopa({ sala, jugadores, nivel: SOLO, alSalir: () => cerrarTodos(), foto: fotoDe, alCambiar: () => difundir() }) : null;
   const seq = crearSecuencias();
   let fase = "lobby", extra = () => ({}), anfitrionServidor = null;
 
@@ -355,6 +355,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (m.tipo === "adios") return quitar(m.de);
     if (copa && m.tipo === "otra") { if (fase === "fin" && j && j.id === anfitrionId()) copa.seguir(); return; } // «Siguiente juego» desde el celular
     if (m.tipo === "pausa") { if (j && j.id === anfitrionId()) pausar(d.si); return; }
+    if (m.tipo === "cerrar") { if (j && j.id === anfitrionId()) cerrarTodos(); return; } // el anfitrión sale desde su celular: la pantalla y los demás también
     if (pausaDesde !== null) return; // en pausa no cuenta ningún toque
     if (j && !j.desconectado && alMensaje) alMensaje(j, m);
   };
@@ -373,6 +374,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
    * Anfitrión: con WebSocket lo asigna el servidor (primer celular conectado). En pestañas no hay quién lo garantice:
    * se toma el primero de la fila (solo pruebas).
    */
+  /** Se acaba el juego para todos: los celulares regresan a ALV (a su mando) junto con la pantalla. */
+  let cerrando = false;
+  function cerrarTodos() { if (cerrando) return; cerrando = true; canal.enviar("cierra", {}); setTimeout(salirAAlv, SOLO ? 0 : 300); }
   function anfitrionId() {
     if (!SOLO && !PESTANAS && !NUBE) { const j = jugadores.get(anfitrionServidor); return j && !j.desconectado ? j.id : null; }
     const vivos = [...jugadores.values()].filter(j => !j.bot && !j.desconectado).sort((a, b) => a.n - b.n);
@@ -539,11 +543,11 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     <button type="button" class="b-seguir">▶ Reanudar</button><button type="button" class="b-salir2">Salir al menú</button></div>`;
   document.body.appendChild(velo);
   // Salir a media partida pausa primero: desde el letrero se confirma con «Salir al menú».
-  barra.querySelector(".b-salir").onclick = () => { if (enJuego()) pausar(true); else salirAAlv(); };
+  barra.querySelector(".b-salir").onclick = () => { if (enJuego()) pausar(true); else cerrarTodos(); };
   recordarCompleta(); const bc = barra.querySelector(".b-completa"); if (bc) bc.onclick = () => (completaActiva() ? quitarCompleta() : void ponerCompleta());
   barra.querySelector(".b-pausa").onclick = () => pausar(true);
   velo.querySelector(".b-seguir").onclick = () => pausar(false);
-  velo.querySelector(".b-salir2").onclick = () => salirAAlv();
+  velo.querySelector(".b-salir2").onclick = () => cerrarTodos();
   addEventListener("keydown", e => {
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "Escape" || e.key === "p" || e.key === "P") pausar(pausaDesde === null);

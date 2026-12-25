@@ -58,10 +58,10 @@ export function tarjetasParty(aviso: Pick<AvisoParty, "juego" | "ambiente" | "mo
  * La misma pantalla de carga de los juegos de mesa (PantallaCarga). En el celular, «¡Iniciar!» u «Omitir» abren el
  * mando (o la TV si este aparato muestra el juego); en la Pantalla se abre sola al pasar todas las tarjetas.
  */
-export function CargaParty({ aviso, rol, nombre, figura, alCancelar }: { aviso: AvisoParty; rol: "tv" | "mando"; nombre?: string; figura?: unknown; alCancelar?: () => void }) {
+export function CargaParty({ aviso, rol, nombre, figura, alCancelar, soloMuestra = false }: { aviso: AvisoParty; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown; alCancelar?: () => void }) {
   const m = miniDe(aviso.juego)!;
   // Sin Pantalla, el aparato del anfitrión muestra el juego y además es su mando (botones encima).
-  const destino = urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !!alCancelar)[rol];
+  const destino = urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !!alCancelar && !soloMuestra)[rol];
   const abrir = () => location.assign(destino);
   // En una TV del lobby nadie toca: se abre sola. Si este aparato muestra el juego y nadie toca, también.
   const solo = rol === "tv";

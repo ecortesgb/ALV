@@ -107,6 +107,7 @@ const alLlegar = m => {
   } else if (m.tipo === "estado") estado(m.d);
   else if (m.tipo === "eco" && m.d.para === yo) diag(m.d.ok ? `toque aceptado · llegó ${m.d.atraso} ms después` : `toque rechazado (${m.d.motivo || "?"})`);
   else if (m.tipo === "evento") evento(m.d);
+  else if (m.tipo === "cierra") salirAAlv();
   else if (m.tipo === "secreto" && m.d.para === yo && typeof m.d.palabra === "string") $("secreta").textContent = m.d.palabra.slice(0, 40);
   else if (m.tipo === "lleno" && m.d.para === yo) $("estado").textContent = "La sala está llena o ya empezó";
 };
@@ -677,7 +678,9 @@ function menuPartida(d, anfitrion) {
   $("pausa-txt").textContent = anfitrion ? "Tú reanudas cuando estén listos" : "El anfitrión reanuda la partida";
   if (enPausa) $("menu").classList.add("oculto");
 }
+let saliendo = false;
 function salirAAlv() {
+  if (saliendo) return; saliendo = true;
   canal.enviar("adios");
   const raiz = new URL("../../../", location.href);
   let mismo = false;
@@ -685,13 +688,15 @@ function salirAAlv() {
   if (mismo) history.back(); else location.assign(new URL("#/inicio", raiz).href);
 }
 $("menu-b").onclick = () => {
-  $("m-salir").textContent = pausable ? "Salir a ALV (dejas la partida)" : "Salir a ALV";
+  $("m-salir").textContent = soyAnfitrion ? "Terminar y volver a ALV" : pausable ? "Salir a ALV (dejas la partida)" : "Salir a ALV";
   $("menu").classList.remove("oculto");
 };
 $("m-cerrar").onclick = () => $("menu").classList.add("oculto");
-$("m-salir").onclick = salirAAlv;
+/** El anfitrión cierra el juego para todos; si la pantalla ya no contesta, sale solo él. */
+const salirDelJuego = () => { if (!soyAnfitrion) return salirAAlv(); canal.enviar("cerrar", {}); $("menu").classList.add("oculto"); setTimeout(salirAAlv, 1500); };
+$("m-salir").onclick = salirDelJuego;
 $("volver-tablero").onclick = () => { canal.enviar("adios"); location.assign(new URL(`#/sala/${TABLERO.codigo}`, new URL("../../../", location.href)).href); };
-$("p-salir").onclick = salirAAlv;
+$("p-salir").onclick = salirDelJuego;
 $("m-pausa").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: true }); $("menu").classList.add("oculto"); };
 $("p-seguir").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: false }); };
 

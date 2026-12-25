@@ -3,7 +3,7 @@
 // Sale arriba en el lobby, al configurar y en la partida. Nada se guarda: la presencia es el latido de la Pantalla.
 import { useEffect, useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
-import { ir } from "../../app/rutas";
+import { activarPantalla, anotarSala } from "../../app/pantallaMando";
 import type { SalaV } from "../../servicios/enlace";
 import { pedirSalirPantalla } from "../../servicios/difusion";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
@@ -50,14 +50,14 @@ export function BotonCast({ sala, pantalla, className = "" }: { sala: SalaV; pan
             <h2 className="lb-res-tit">¿Dónde se juega?</h2>
             {proyectando ? <>
               <p className="cs-estado on"><IconoCast activo />Se está jugando en la <b>pantalla externa</b>. Los celulares solo muestran a cada quien su personaje y lo que le toca hacer.</p>
-              <button type="button" className="cs-op peligro" onClick={() => { pedirSalirPantalla(sala.id); setAbierto(false); aviso("La pantalla deja de proyectar. Se juega en los celulares."); }}>
+              <button type="button" className="cs-op peligro" onClick={() => { pedirSalirPantalla(sala.id); activarPantalla(false); setAbierto(false); aviso("La pantalla deja de proyectar. Se juega en los celulares."); }}>
                 <b>Dejar de proyectar</b><small>La pantalla vuelve a ser un aparato normal y cada celular ve todo.</small>
               </button>
             </> : <>
               <p className="cs-estado">Ahora se juega <b>en celulares</b>: cada quien ve todo en el suyo.</p>
               {/* Solo en pantallas anchas: si el anfitrión proyectara en su único celular, nadie correría el motor. */}
-              {ancho ? <button type="button" className="cs-op" onClick={() => ir("tv", sala.codigo)}>
-                <b>Proyectar en este aparato</b><small>Esta laptop o TV se vuelve la pantalla. Tú sigues jugando desde tu celular.</small>
+              {ancho ? <button type="button" className="cs-op" onClick={() => { anotarSala({ id: sala.id, codigo: sala.codigo, anfitrion: sala.anfitrionId }); activarPantalla(true); setAbierto(false); }}>
+                <b>Que todo se vea aquí</b><small>Esta es la pantalla de todos y los celulares son los mandos. Entra en tu celular con tu misma cuenta.</small>
               </button> : <EspejoTele />}
               <div className="cs-op cs-otra">
                 <b>{ancho ? "En otra pantalla" : "O abre la pantalla del juego"}</b>

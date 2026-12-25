@@ -38,12 +38,13 @@ export function Pizarra({ clave, dibuja }: { clave: string; dibuja: boolean }) {
   useEffect(() => {
     hoja.current = guardada.clave === clave ? guardada.hoja : []; n.current = 1 + Math.max(0, ...hoja.current.map(t => t.i)); pend.current = null; ver();
     const d = abrirDifusion(`dibujo-${leerRuta(location.hash).arg ?? "sala"}`, (e, x) => {
-      if (dibuja) { if (e === "pide") { d.enviar("limpia", { clave }); for (const t of enPedazos(hoja.current)) d.enviar("trazo", { clave, ...t }); } return; }
+      // Quien dibuja puede tener la hoja en dos aparatos (la pantalla y su celular): cada uno también oye al otro.
+      if (e === "pide") { if (dibuja && hoja.current.length) { d.enviar("limpia", { clave }); for (const t of enPedazos(hoja.current)) d.enviar("trazo", { clave, ...t }); } return; }
       if (x.clave !== clave) return;
-      if (e === "limpia") hoja.current = []; else if (e === "trazo") { const t = leerTrazo(x); if (!t) return; hoja.current = sumarTrazo(hoja.current, t); } else return;
+      if (e === "limpia") hoja.current = []; else if (e === "trazo") { const t = leerTrazo(x); if (!t) return; hoja.current = sumarTrazo(hoja.current, t); n.current = Math.max(n.current, t.i + 1); } else return;
       ver();
     });
-    dif.current = d; if (!dibuja) d.enviar("pide", { clave });
+    dif.current = d; d.enviar("pide", { clave });
     return () => { d.cerrar(); dif.current = null; };
   }, [clave, dibuja]); // eslint-disable-line react-hooks/exhaustive-deps
 

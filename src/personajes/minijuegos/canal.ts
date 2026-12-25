@@ -48,7 +48,7 @@ const id40 = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.t
 
 /**
  * Lo que manda un celular a la TV, ya limpio, o null si no cumple. Todos llevan `n` (número creciente por celular).
- * - hola {nombre, personaje} · ping {t0} · adios · empezar · otra
+ * - hola {nombre, personaje} · ping {t0} · adios · empezar · otra · cerrar (el anfitrión saca a todos)
  * - salto {pid, s, inc}: pid = partida; s = hora del toque en el reloj de la TV; inc = incertidumbre del reloj (ms)
  * - corre {pid, s, inc, a}: a = aprieta | suelta | latido (Alto total)
  * - mando {x, z} en [-1, 1] · boton {b}
@@ -68,7 +68,7 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
       return cuenta ? { n, nombre, personaje, cuenta } : { n, nombre, personaje };
     }
     case "ping": { const t0 = num(d.t0); return t0 !== null ? { n, t0 } : null; }
-    case "adios": case "otra": return { n };
+    case "adios": case "otra": case "cerrar": return { n };
     // empezar: en ALVacío el anfitrión elige modalidad (solos o equipos).
     case "empezar": { const e = txt(d.escenario, 12);
       return { n, ...(d.modalidad === "solos" || d.modalidad === "equipos" || d.modalidad === "parejas" ? { modalidad: d.modalidad } : {}), ...(e && /^[a-z]{3,12}$/.test(e) ? { escenario: e } : {}) }; }

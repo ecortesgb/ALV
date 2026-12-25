@@ -34,7 +34,8 @@ export function vecino(de: Caja, otros: readonly Caja[], hacia: BotonMando): num
     if (avance < 4) return;
     // Lo que se separa de lado se mide entre orillas: dos botones encimados a lo ancho no se castigan.
     const lado = horizontal ? Math.max(0, r.top - (de.top + de.height), de.top - (r.top + r.height)) : Math.max(0, r.left - (de.left + de.width), de.left - (r.left + r.width));
-    const costo = avance + lado * 3 + Math.abs(horizontal ? dy : dx) * .2;
+    // Uno de otra fila solo gana si en la mía ya no hay nada de ese lado.
+    const costo = avance + (lado > 0 ? 600 : 0) + lado * 3 + Math.abs(horizontal ? dy : dx) * .2;
     if (costo < menos) { menos = costo; mejor = i; }
   });
   return mejor;
@@ -55,6 +56,24 @@ function apretarBoton(e: HTMLElement) {
   e.classList.add("toca"); setTimeout(() => e.classList.remove("toca"), 140);
   e.click();
 }
+/** Ya no hay botones a la vista hacia ese lado: corre la lista donde está el elegido, para poder seguir. */
+function bajar(desde: HTMLElement, hacia: BotonMando): boolean {
+  const alto = hacia === "arr" || hacia === "aba", signo = hacia === "aba" || hacia === "der" ? 1 : -1;
+  for (let e: HTMLElement | null = desde.parentElement; e; e = e!.parentElement) {
+    const queda = alto ? (signo > 0 ? e.scrollHeight - e.clientHeight - e.scrollTop : e.scrollTop) : signo > 0 ? e.scrollWidth - e.clientWidth - e.scrollLeft : e.scrollLeft;
+    if (queda < 4 || !/auto|scroll/.test(getComputedStyle(e)[alto ? "overflowY" : "overflowX"])) continue;
+    e.scrollBy({ [alto ? "top" : "left"]: signo * (alto ? e.clientHeight : e.clientWidth) * .5, behavior: "smooth" });
+    return true;
+  }
+  return false;
+}
+/** Una barra (volumen, tiempo) se mueve con las flechas de lado, como con el teclado. */
+function correrBarra(e: HTMLInputElement, hacia: BotonMando) {
+  const antes = e.value; if (hacia === "der") e.stepUp(); else e.stepDown();
+  const nuevo = e.value; e.value = antes;
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, nuevo); // React solo se entera por el valor nativo
+  e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
+}
 function mover(raiz: ParentNode, hacia: BotonMando): boolean {
   const lista = [...raiz.querySelectorAll<HTMLElement>(TOCABLES)].filter(e => !(e as HTMLButtonElement).disabled && e.tabIndex >= 0 && seVe(e));
   if (!lista.length) return false;
@@ -63,23 +82,33 @@ function mover(raiz: ParentNode, hacia: BotonMando): boolean {
   const i = desde ? vecino(desde.getBoundingClientRect(), lista.map(e => e.getBoundingClientRect()), hacia) : -1;
   // Primer toque: el ✕ de la pantalla; si no hay, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
   const menu = lista.filter(e => e.closest("[data-mando]"));
+  if (desde && i < 0 && bajar(desde, hacia)) return true;
   const a = desde ? lista[i] : conBoton(raiz, "x") ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista[0];
   a?.focus({ focusVisible: true } as FocusOptions);
   return !!a;
 }
 
+/** Deja marcada la opción de un menú para que el primer ✕ ya la apriete. Con un ✕ propio en la pantalla no hace falta. */
+export function marcarInicial(): void {
+  const foco = document.activeElement; if (foco && foco !== document.body) return;
+  const raiz: ParentNode = dialogo() ?? document;
+  if (!conBoton(raiz, "x") && [...raiz.querySelectorAll("[data-mando]")].some(seVe)) mover(raiz, "aba");
+}
 /** Aprieta un botón del control en la pantalla de ahora. Devuelve si hizo algo. */
-export function pulsar(b: BotonMando): boolean {
-  const caja = dialogo(), raiz: ParentNode = caja ?? document;
+export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es anfitrión, en su turno). */ dentro?: ParentNode): boolean {
+  const caja = dialogo(); if (dentro && caja) return false;
+  const raiz: ParentNode = dentro ?? caja ?? document;
   const enfocado = document.activeElement, tecla = COMO_TECLA[b];
-  if (tecla && enfocado?.closest("[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
+  if (!dentro && tecla && enfocado?.closest("[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
+  if ((b === "izq" || b === "der") && enfocado instanceof HTMLInputElement && enfocado.type === "range" && raiz.contains(enfocado)) { correrBarra(enfocado, b); return true; }
   if (FLECHAS.has(b)) return mover(raiz, b);
   if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
   const e = conBoton(raiz, b);
   if (e) { apretarBoton(e); return true; }
   // Las ventanas ya se cierran con Esc: el ○ del control hace lo mismo.
   if (b === "o" && caja) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }
-  return false;
+  // Nada elegido todavía: el primer ✕ elige, el siguiente ya aprieta.
+  return b === "x" && mover(raiz, "aba");
 }
 
 let puesto = false;

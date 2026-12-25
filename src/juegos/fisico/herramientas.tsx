@@ -220,15 +220,26 @@ export function RuedaBotella({ gente, elegido, clave, quiere = true, semilla = 0
 // ---------- Cronómetro ----------
 // Hora de fin de cada uso: si el componente se vuelve a montar, la cuenta sigue donde iba en lugar de empezar otra vez.
 const FIN = new Map<string, number>();
+/** Segundos que le quedan al cronómetro de esta ronda en este aparato, o null si no hay uno. */
+export function quedaCrono(v: Publico): number | null {
+  const h = selFisico(v).herr, fin = h?.tipo === "cronometro" ? FIN.get(`fi|${v.juegoId}|${v.ronda}|${h.n}|${h.tipo}`) : undefined;
+  return fin === undefined ? null : Math.max(0, Math.ceil((fin - Date.now()) / 1000));
+}
 const C = 2 * Math.PI * 52;
 
 /** Cuenta regresiva con anillo. Arranca cuando este aparato lo ve; los últimos 5 segundos laten en rojo. */
-function Cronometro({ segundos, clave }: { segundos: number; clave: string }) {
-  const [fin] = useState(() => { const f = FIN.get(clave); return f != null && f - Date.now() < segundos * 1000 + 1000 ? f : Date.now() + segundos * 1000; });
+function Cronometro({ segundos, clave, pausado }: { segundos: number; clave: string; /** La partida está en pausa: el tiempo se detiene y sigue donde iba. */ pausado?: boolean }) {
+  const [fin, setFin] = useState(() => { const f = FIN.get(clave); return f != null && f - Date.now() < segundos * 1000 + 1000 ? f : Date.now() + segundos * 1000; });
   const quedanDe = () => Math.max(0, Math.ceil((fin - Date.now()) / 1000));
   const [quedan, setQuedan] = useState(quedanDe);
   const anillo = useRef<SVGCircleElement>(null);
   useEffect(() => {
+    if (!pausado) return;
+    const queda = Math.max(0, fin - Date.now());
+    return () => { const f = Date.now() + queda; FIN.set(clave, f); setFin(f); };
+  }, [pausado]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (pausado) return;
     FIN.set(clave, fin);
     // El anillo se mueve suave cada cuadro sin volver a dibujar React; el número solo cambia cada segundo.
     let raf = 0;
@@ -240,7 +251,7 @@ function Cronometro({ segundos, clave }: { segundos: number; clave: string }) {
     };
     raf = requestAnimationFrame(paso);
     return () => cancelAnimationFrame(raf);
-  }, [fin, segundos]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fin, segundos, pausado]); // eslint-disable-line react-hooks/exhaustive-deps
   const m = Math.floor(quedan / 60), s = quedan % 60;
   const ms0 = Math.max(0, fin - Date.now());
   return (
@@ -334,7 +345,7 @@ export function ResultadoHerramienta({ v, miembros, grande }: { v: Publico; miem
       </div>
     );
   } else if (h.tipo === "cronometro" && h.segundos) {
-    cuerpo = <Cronometro key={h.n} segundos={h.segundos} clave={clave} />;
+    cuerpo = <Cronometro key={h.n} segundos={h.segundos} clave={clave} pausado={v.pausada} />;
   }
   return <Marco key={h.n} clave={clave} tipo={h.tipo} grande={grande} nombre={info.nombre} icono={info.icono}>{cuerpo}</Marco>;
 }

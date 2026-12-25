@@ -28,6 +28,7 @@ describe("mando de los menús", () => {
     const de = caja(0, 0);
     expect(vecino(de, [caja(120, 400), caja(320, 0)], "der")).toBe(1);
     expect(vecino(de, [caja(200, 0)], "izq")).toBe(-1);
+    expect(vecino(de, [caja(60, 90), caja(140, 0)], "der")).toBe(1);
   });
 });
 

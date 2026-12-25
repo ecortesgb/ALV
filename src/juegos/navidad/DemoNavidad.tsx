@@ -10,7 +10,7 @@ import "./demo.css";
 
 const PASO_MS = 2600;
 const SUPLENTES = ["mujer-maravilla", "capitan-america", "deadpool"];
-export function DemoNavidad({ juego, arte, gente }: { juego: string; arte?: string; gente: readonly (Pick<Miembro, "id" | "nombre"> & Partial<Pick<Miembro, "figura">>)[] }) {
+export function DemoNavidad({ juego, arte, gente, gano }: { juego: string; /** Ya se está jugando: quien acaba de ganar un punto festeja. */ gano?: string; arte?: string; gente: readonly (Pick<Miembro, "id" | "nombre"> & Partial<Pick<Miembro, "figura">>)[] }) {
   const pasos = DEMO_NAVIDAD[juego]!, [n, setN] = useState(0);
   useEffect(() => { const t = setInterval(() => setN(x => x + 1), PASO_MS); return () => clearInterval(t); }, []);
   // Siempre tres, y siempre personajes del catálogo: si faltan, o alguien no ha elegido el suyo, entran los suplentes.
@@ -20,7 +20,8 @@ export function DemoNavidad({ juego, arte, gente }: { juego: string; arte?: stri
     return { id: `demo-${i}-${m?.id ?? "x"}`, figura: suya ?? ((cat && trajeDe(cat, sup)) as Miembro["figura"]) ?? m?.figura };
   }), [quienes, cat]); // eslint-disable-line react-hooks/exhaustive-deps
   const p = pasos[n % pasos.length]!;
-  const momentos = useMemo(() => p.hacen.map(([q, cual]) => ({ id: tres[q]!.id, cual, n: n + 1 })), [n, tres]); // eslint-disable-line react-hooks/exhaustive-deps
+  const suyo = gano ? gente.findIndex(g => g.id === gano) : -1;
+  const momentos = useMemo(() => suyo >= 0 && suyo < 3 ? [{ id: tres[suyo]!.id, cual: "victoria" as const, n: n + 1 }] : p.hacen.map(([q, cual]) => ({ id: tres[q]!.id, cual, n: n + 1 })), [n, tres, suyo]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={"dn" + (p.efecto ? ` con-${p.efecto}` : "")} aria-label={`Así se juega: ${p.pie}`}>
       {arte && <div className="dn-fondo" aria-hidden="true" style={{ backgroundImage: `url("${srcArte(arte)}")` }} />}

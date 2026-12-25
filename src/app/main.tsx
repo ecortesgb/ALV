@@ -5,6 +5,7 @@ import { instalarMusica } from "./musica";
 import { instalarPreferencias } from "./preferencias";
 import { instalarMovimiento } from "./movimiento";
 import { recordarCompleta } from "./pantallaCompleta";
+import { ajustarTele } from "./tele";
 import "../fuentes.css";
 import "../pantallas/alv.css";
 import "./preferencias.css";
@@ -25,6 +26,7 @@ instalarMusica();
 instalarMovimiento();
 
 recordarCompleta();
+ajustarTele();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

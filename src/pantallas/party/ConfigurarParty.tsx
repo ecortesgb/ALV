@@ -15,6 +15,7 @@ import { elegirCopa, tamanosCopa } from "../../content/copa";
 import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
 import { useSala } from "../../roles/sala";
 import { useLatido } from "../../app/latido";
+import { usePantallaMando } from "../../app/pantallaMando";
 import { sostenidos } from "../../servicios/aparato";
 import { usePantalla } from "../Sala";
 import { srcArte } from "../TarjetasConfig";
@@ -270,11 +271,12 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   const [carga, setCarga] = useState<AvisoParty | null>(null);
   // Aquí cada quien juega con su propio celular (Elías, 24 dic): los que se agregaron en este aparato no cuentan como mando,
   // o la pantalla se quedaría esperándolos.
+  const mandos = usePantallaMando(), dePantalla = mandos.activa && mandos.sala?.codigo === codigo.toUpperCase();
   const sinCelular = soyAnfitrion && s.sala ? sostenidos.de(s.sala.id).filter(id => id !== ses.uid && s.miembros.some(m => m.id === id)) : [];
   const nombresSin = sinCelular.map(id => s.miembros.find(m => m.id === id)!.nombre).join(", ");
   const comenzar = (c: ConfigParty) => {
     // Mandos que se esperan: cada miembro del lobby (sin Pantalla, este aparato muestra el juego y también es mando).
-    const esperados = Math.min(MAX_JUGADORES_PARTY, Math.max(1, s.miembros.length - sinCelular.length));
+    const esperados = Math.min(MAX_JUGADORES_PARTY, Math.max(1, dePantalla && mandos.celulares.length ? mandos.celulares.length : s.miembros.length - sinCelular.length));
     const a: AvisoParty = { ...c, sala: salaParty(), jugadores: esperados };
     sonar("exito");
     if (s.sala) avisarParty(s.sala.id, a);
@@ -287,7 +289,7 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   else cuerpo = <>
     <ConfigurarParty alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
-    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}
+    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;
 }

@@ -4,7 +4,7 @@ import { MINIJUEGOS } from "./party";
 import { rutaVoz } from "../app/vozNarrador";
 import { JUEGOS_NAVIDAD } from "./configurar";
 import { EXPLICACIONES, EXPLICACIONES_POR_GRABAR, GRABADAS } from "./narradorVoz";
-import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase, type Momento, type Usadas } from "./narrador";
+import { deTu, FRASES, hechoMesa, puntosNuevos, rellenoMesa, type PulsoMesa, hechoNavidad, rellenoNavidad, type PulsoNavidad, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase, type Momento, type Usadas } from "./narrador";
 
 const momentos = Object.keys(FRASES) as Momento[];
 describe("frases de Don ALVur", () => {
@@ -63,7 +63,7 @@ describe("frases de Don ALVur", () => {
     expect(sacarFrase("gana-tu", "familiar", {}, {}, () => 0)!.v).toBeUndefined();
   });
   it("todo lo que dice en familiar tiene al menos dos grabadas para no aburrir", () => {
-    for (const m of momentos.filter(x => !x.endsWith("-tu") && x !== "saludo")) expect(GRABADAS.filter(x => x.m === m && !x.p && !x.n).length, m).toBeGreaterThanOrEqual(2);
+    for (const m of momentos.filter(x => !x.endsWith("-tu") && x !== "saludo" && !x.startsWith("nav-") && !x.startsWith("mesa-"))) expect(GRABADAS.filter(x => x.m === m && !x.p && !x.n).length, m).toBeGreaterThanOrEqual(2);
   });
   it("hay explicación de cada juego y de la Copa", () => {
     expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa", ...JUEGOS_NAVIDAD.filter(id => !(id in EXPLICACIONES_POR_GRABAR))].sort());
@@ -79,6 +79,24 @@ describe("frases de Don ALVur", () => {
   });
 });
 describe("durante la partida", () => {
+  it("juegos navideños: comenta cada hecho una vez", () => {
+    const p = (x: Partial<PulsoNavidad>): PulsoNavidad => ({ ronda: 1, crono: 1, queda: null, puntos: "a", ...x });
+    expect(hechoNavidad(p({}), p({ queda: 60 }))).toBe("nav-arranca");
+    expect(hechoNavidad(p({ queda: 30 }), p({ queda: 29 }))).toBeNull();
+    expect(hechoNavidad(p({ queda: 11 }), p({ queda: 10 }))).toBe("nav-ultimos");
+    expect(hechoNavidad(p({ queda: 10 }), p({ queda: 9 }))).toBeNull();
+    expect(hechoNavidad(p({ queda: 1 }), p({ queda: 0 }))).toBe("nav-tiempo");
+    expect(hechoNavidad(p({ queda: 0 }), p({ queda: 0 }))).toBeNull();
+    expect(hechoNavidad(p({ queda: 0 }), p({ queda: 60, crono: 2 }))).toBe("nav-arranca");
+    expect(hechoNavidad(p({}), p({ puntos: "b" }))).toBe("nav-punto");
+    expect(hechoNavidad(p({}), p({ ronda: 2 }))).toBe("nav-ronda");
+  });
+  it("juegos navideños: con el reloj corriendo sigue hablando, con frases del juego", () => {
+    expect(rellenoNavidad("tararea", false, 9000, () => 0)).toBeNull();
+    expect(rellenoNavidad("tararea", true, 9000, () => 0)).toBe("nav-tararea");
+    expect(rellenoNavidad("jeopardy", true, 9000, () => 0)).toBe("vivo-dato");
+    for (const id of JUEGOS_NAVIDAD.filter(x => x !== "jeopardy")) expect(FRASES[`nav-${id}` as Momento].length).toBeGreaterThanOrEqual(4);
+  });
   it("descansa entre frases, comenta golpes y caídas a veces, y rellena si nadie se pega", () => {
     expect(momentoVivo("cae", 3000, () => 0)).toBeNull();
     expect(momentoVivo("cae", 8000, () => 0.5)).toBe("vivo-cae");
@@ -107,5 +125,28 @@ describe("qué cuenta", () => {
     expect(momentosDelFin(r(["a", 1], ["b", 1], ["c", 1]))).toEqual([{ momento: "empate" }]);
     expect(momentosDelFin(r(["a", 1], ["b", 2], ["c", 2]))).toEqual([{ momento: "gana", id: "a" }]);
     expect(momentosDelFin([])).toEqual([]);
+  });
+});
+
+describe("Don ALVur en los demás juegos", () => {
+  const p = (x: Partial<PulsoMesa> = {}): PulsoMesa => ({ ronda: 1, crono: 0, queda: null, puntos: "{}", revelada: false, faltan: 3, esperados: 3, ...x });
+  it("comenta ronda, respuestas completas, revelación y reloj", () => {
+    expect(hechoMesa(p(), p())).toBeNull();
+    expect(hechoMesa(p(), p({ ronda: 2 }))).toBe("mesa-ronda");
+    expect(hechoMesa(p({ faltan: 1 }), p({ faltan: 0 }))).toBe("mesa-todos");
+    expect(hechoMesa(p(), p({ revelada: true }))).toBe("mesa-revela");
+    expect(hechoMesa(p({ queda: 11 }), p({ queda: 10 }))).toBe("mesa-ultimos");
+  });
+  it("da los puntos con nombre y cantidad; las restas no se cantan", () => {
+    expect(puntosNuevos({ a: 1 }, { a: 2, b: 0 })).toEqual({ momento: "mesa-punto", id: "a", cuantos: 1 });
+    expect(puntosNuevos({}, { a: 3 })).toEqual({ momento: "mesa-puntos", id: "a", cuantos: 3 });
+    expect(puntosNuevos({}, { a: 1, b: 1 })).toEqual({ momento: "mesa-varios" });
+    expect(puntosNuevos({ a: 3 }, { a: 1 })).toBeNull();
+    expect(sacarFrase("mesa-puntos", "familiar", { nombre: "Ana", otro: "3" }, {}, () => 0)!.texto).toMatch(/3.*Ana/);
+  });
+  it("de relleno usa lo propio de la mecánica y no interrumpe seguido", () => {
+    expect(rellenoMesa("trivia", false, 5000)).toBeNull();
+    expect(rellenoMesa("trivia", false, 30000, () => 0)).toBe("mesa-trivia");
+    expect(rellenoMesa("otro", false, 30000, () => 0)).toBe("mesa-relleno");
   });
 });

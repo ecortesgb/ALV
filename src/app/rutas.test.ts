@@ -43,6 +43,16 @@ describe("rutas", () => {
   });
 });
 
+describe("la tele y su QR", () => {
+  const c = "ABCDEFGHJKLMNPQRSTUVWX23";
+  it("abre la tele y el control, y vuelve al control tras entrar", () => {
+    expect(leerRuta("#/tele")).toEqual({ ruta: "tele" });
+    expect(leerRuta("#/control/" + c)).toEqual({ ruta: "control", arg: c });
+    expect(leerRuta("#/control/abc")).toEqual({ ruta: "inicio" });
+    expect(destinoJornada("#/control/" + c)).toBe("#/control/" + c);
+  });
+});
+
 describe("destinoJornada (a qué sala volver tras elegir personaje)", () => {
   it("reconoce el QR corto #/s/CÓDIGO y lo deja en su forma larga", () => {
     expect(destinoJornada("#/s/abc123")).toBe("#/sala/ABC123");

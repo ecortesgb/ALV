@@ -57,3 +57,13 @@
   .D .er2.con-dibujo .er2-ctrl { grid-area: ctrl; flex-direction: column; } .D .er2.con-dibujo .er2-ctrl button { min-height: 44px; padding: 0 8px; }
   .D .er2.con-dibujo .er2-puntos button:not(.mas) { display: none; }
 }
+/* Juegan todos (congelados, momia, galleta): los personajes lo hacen al lado de la carta. */
+.D .er2.con-todos .er2-gente { flex: 1.5; min-height: 150px; width: min(100%, 1000px); align-self: center; }
+.D .er2 .dn { min-height: 0; }
+.D .er2.con-dibujo .er2-gente { display: none; }
+@media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
+  .D .er2.con-dibujo:not(:has(.muchos)) { grid-template: "hoja quien" auto "hoja gente" 17vh "hoja puntos" minmax(0, 1fr) "hoja ctrl" auto / minmax(0, 1fr) clamp(150px, 16vw, 300px); }
+  .D .er2.con-dibujo:not(:has(.muchos)) .er2-gente { display: block; grid-area: gente; height: 100%; width: 100%; }
+}
+@media (min-width: 900px) and (min-height: 600px) { .D .er2.mando .er2-quien .fi-crono { width: 78px; height: 78px; } .D .er2.mando .er2-quien .fi-crono b { font-size: 31px; } .D .er2.mando .er2-quien .fi-crono.fin b { font-size: 21px; } }
+.D .er2.mando.con-piso .er2-palabra { font-size: clamp(34px, min(10.5vh, 7vw), 120px); }

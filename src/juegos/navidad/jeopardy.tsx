@@ -36,7 +36,7 @@ function Marcador({ t }: { t: EstadoJeopardy }) {
 /** El tablero de 5×5. Con `alElegir`, las casillas libres son botones. */
 function Tablero({ t, alElegir }: { t: EstadoJeopardy; alElegir?: (i: number) => void }) {
   return (
-    <div className="nv-tablero" role="grid" aria-label="Tablero" style={{ gridTemplateColumns: `repeat(${t.categorias.length}, minmax(0, 1fr))` }}>
+    <div className="nv-tablero" data-equipo={alElegir ? "" : undefined} role="grid" aria-label="Tablero" style={{ gridTemplateColumns: `repeat(${t.categorias.length}, minmax(0, 1fr))` }}>
       {t.categorias.map(c => <span key={c} className="nv-cat dsp" role="columnheader">{c}</span>)}
       {[0, 1, 2, 3, 4].flatMap(fila => t.categorias.map(c => {
         const i = t.casillas.findIndex(x => x.categoria === c && x.valor === (fila + 1) * 100);

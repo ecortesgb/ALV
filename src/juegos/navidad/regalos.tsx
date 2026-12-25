@@ -69,7 +69,7 @@ export function CelularRegalos({ v, miembros, controlar }: { v: Publico; miembro
   const robables = t.regalos.filter(r => puedeRobar(t, r.id));
   const yaTiene = !!t.activo && t.regalos.some(r => r.de === t.activo);
   return (
-    <section className="nv-juego nv-cel" aria-label="Robo de regalos">
+    <section className="nv-juego nv-cel" data-equipo="" aria-label="Robo de regalos">
       <p className="nv-linea dsp" role="status">{lineaRegalos(v, t)}</p>
       {t.etapa === "jugando" && !yaTiene && (
         <form className="nv-abrir" onSubmit={abrir}>

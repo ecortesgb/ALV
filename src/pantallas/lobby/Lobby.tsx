@@ -17,7 +17,10 @@ import { hayNube } from "../../servicios/cliente";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { BotonCast } from "./Cast";
 import { BotonCompleta, BotonTele } from "./BotonesPantalla";
-import { BotonInvitar, HojaQr } from "./QrUnirse";
+import { BotonInvitar, HojaQr, QrUnirse } from "./QrUnirse";
+import { DonResultado } from "../../juegos/navidad/DonEnVivo";
+import { sirveDePantalla, usePantallaMando } from "../../app/pantallaMando";
+import { GuiaDon } from "../GuiaDon";
 import { ConfigEnVivo, useConfigEnVivo } from "../ConfigEnVivo";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
 import type { Publico } from "../../juegos/general/texto";
@@ -67,7 +70,7 @@ const CLAVE_RESULTADOS = "alv-resultados-vistos";
 const leerResVistos = () => { try { return sessionStorage.getItem(CLAVE_RESULTADOS); } catch { return null; } };
 
 export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", sinAnfitrion = false, red, refrescar, alSalir, alCopas, copando, pantalla = "desconocida" }: PropsLobby) {
-  const ancho = useAncho();
+  const ancho = useAncho(), enPantalla = usePantallaMando().activa;
   const p = preparados(miembros);
   const fiesta = useCelebracion(miembros.length ? p.todos : null);
   // Vida automática de TU figura (etapa 3): solo este aparato la decide y la manda a la sala; las demás llegan por la red.
@@ -239,6 +242,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
             {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
           </div>
+          {!verResultados && <GuiaDon tema="lobby" />}
+          {enPantalla && !local && miembros.length < CUPO_LOBBY && <div className="lb-qr-pantalla"><QrUnirse codigo={sala.codigo} /></div>}
           {red !== "vivo" && <span className="lb-red">{red === "respaldo" ? "Reconectando…" : "Conectando…"}</span>}
         </header>
         <footer className="lb-pie">
@@ -264,6 +269,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
       )}
       {vivo && <div className={"cv-lobby" + (vivoMin ? " min" : "")} role="button" tabIndex={0} aria-expanded={!vivoMin} onClick={() => setVivoMin(x => !x)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setVivoMin(x => !x); }}><ConfigEnVivo e={vivo} /></div>}
       {final && !verResultados && <button type="button" className="lb-ver-res" onClick={() => setResVistos(null)}><b>Resultados</b></button>}
+      {final && verResultados && <DonResultado key={finalId} v={final} suena={sirveDePantalla()} />}
       {final && verResultados && (
         <div className="a-velo lb-res-velo" onClick={cerrarResultados}>
           <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Resultados de la partida anterior" onClick={e => e.stopPropagation()}>

@@ -10,7 +10,9 @@ import { desenlace, instruccion, nombreDe, nombreJuego, type Publico } from "./t
 import { TvImpostor } from "../impostor/tv";
 import { TvAldeanos } from "../aldeanos/tv";
 import { TvTablero } from "../tablero/tv";
-import { TvNavidad } from "../navidad/navidad";
+import { CelularNavidad, TvNavidad, type Controlar } from "../navidad/navidad";
+import type { MiVista } from "./celular";
+import { CelularFisico } from "../fisico/celular";
 import { TvVerdadReto } from "../verdadReto/tv";
 import { TvFisico } from "../fisico/tv";
 import { TvTrivia } from "../trivia/tv";
@@ -36,14 +38,17 @@ function Esperando({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   );
 }
 
-export function EscenaTv({ v, miembros, sala }: { v: Publico; miembros: Miembro[]; /** Id de la sala: con él, presentación de concursantes antes de la carga. */ sala?: string }) {
+/** La pantalla que manejan los celulares: trae los botones de quien lleva la partida. `mi`: solo lo del anfitrión que no trae celular. */
+export interface ManejoTv { mi: MiVista; mandar: (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>; controlar: Controlar; alComenzar: () => void }
+
+export function EscenaTv({ v, miembros, sala, manejo }: { v: Publico; miembros: Miembro[]; manejo?: ManejoTv; /** Id de la sala: con él, presentación de concursantes antes de la carga. */ sala?: string }) {
   // «Cómo jugar» encima de la escena hasta que la partida arranca.
   // Copas de la noche: la ceremonia ocupa toda la escena.
   if (v.juegoId === "copas") return <CeremoniaCopas v={v} miembros={miembros} modo="tv" />;
-  return <>{tocaExplicar(v) && <ComoJugar v={v} modo="tv" presentar={sala ? { sala, miembros } : undefined} />}{!tocaExplicar(v) && <DonEnVivo v={v} />}<Escena v={v} miembros={miembros} />{esFinalDeJuego(v) && v.motor !== "tablero" && v.motor !== "regalos" && <PodioJuego v={v} miembros={miembros} modo="tv" />}</>;
+  return <>{tocaExplicar(v) && <ComoJugar v={v} modo={manejo ? "celular" : "tv"} alCerrar={manejo?.alComenzar} presentar={sala ? { sala, miembros } : undefined} />}{!tocaExplicar(v) && <DonEnVivo v={v} />}<Escena v={v} miembros={miembros} manejo={manejo} />{esFinalDeJuego(v) && v.motor !== "tablero" && v.motor !== "regalos" && <PodioJuego v={v} miembros={miembros} modo="tv" />}</>;
 }
 
-function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
+function Escena({ v, miembros, manejo }: { v: Publico; miembros: Miembro[]; manejo?: ManejoTv }) {
   const revelada = v.fase === "revelada";
   const d = revelada ? desenlace(v) : null;
   const r = (v.revelado ?? {}) as { votos?: Record<string, number>; impostor?: string };
@@ -51,6 +56,8 @@ function Escena({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   if (v.motor === "rol-secreto" && v.impostor) return <TvImpostor v={v} miembros={miembros} />;
   if (v.motor === "aldeanos" && v.aldeanos) return <TvAldeanos v={v} miembros={miembros} />;
   if (v.motor === "tablero" && v.tablero) return <TvTablero v={v} miembros={miembros} />;
+  if (manejo && v.navidad) return <CelularNavidad v={v} mi={manejo.mi} miembros={miembros} controlar={manejo.controlar} escenario />;
+  if (manejo && v.motor === "fisico") return <CelularFisico v={v} mi={manejo.mi} miembros={miembros} mandar={manejo.mandar} escenario />;
   if (v.navidad) return <TvNavidad v={v} miembros={miembros} />;
   if (v.motor === "turnos-cartas" && v.verdadReto) return <TvVerdadReto v={v} miembros={miembros} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;

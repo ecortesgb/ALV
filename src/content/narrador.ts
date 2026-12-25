@@ -11,7 +11,11 @@ export type JuegoTv = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaida
 export type MomentoTu = "remontada" | "punta" | "trampa" | "adelantado" | "estrella" | "gana" | "ultimo" | "copa";
 /** Mientras se juega: por un golpe, por una caída, o de relleno. */
 export type MomentoVivo = "vivo-golpe" | "vivo-cae" | "vivo-dato" | "vivo-canto" | "vivo-charla";
-export type Momento = MomentoFin | MomentoRonda | MomentoVivo | `${MomentoTu}-tu` | `regla-${JuegoTv}` | "saludo";
+/** Juegos navideños en persona: lo que pasa en la ronda, y lo propio de cada juego mientras se juega. Todavía sin grabar. */
+export type MomentoNavidad = "nav-ronda" | "nav-arranca" | "nav-ultimos" | "nav-tiempo" | "nav-punto" | `nav-${"regalos" | "mimica-navidad" | "dibujalo" | "globos-vasos" | "tararea" | "congelados" | "momia-navidena" | "galleta-frente"}`;
+/** Los demás juegos de mesa y físicos en la pantalla de todos: lo que pasa en la ronda y lo propio de cada mecánica. Sin grabar. */
+export type MomentoMesa = `mesa-${"ronda" | "arranca" | "ultimos" | "tiempo" | "todos" | "revela" | "punto" | "puntos" | "varios" | "relleno" | "impostor" | "aldeanos" | "trivia" | "verdad" | "fisico" | "tablero"}`;
+export type Momento = MomentoFin | MomentoRonda | MomentoVivo | MomentoNavidad | MomentoMesa | `${MomentoTu}-tu` | `regla-${JuegoTv}` | "saludo";
 /** v y d: su audio y lo que dura en segundos, si está grabada. */
 export interface Frase { t: string; p?: true; n?: true; v?: string; d?: number }
 const f = (...t: string[]): Frase[] => t.map(x => ({ t: x }));
@@ -21,6 +25,37 @@ const n = (...t: string[]): Frase[] => t.map(x => ({ t: x, n: true as const }));
 export const FRASES: Record<Momento, Frase[]> = {
   "vivo-golpe": [], "vivo-cae": [], "vivo-dato": [], "vivo-canto": [], "vivo-charla": [], // todas grabadas (narradorVoz.ts)
   saludo: [],
+  // ---------- Juegos navideños en persona ----------
+  "nav-ronda": f("¿Quién sigue? No se hagan, que los estoy viendo.", "Otra ronda. El que se esconda en el baño también juega.", "Acomódense, que esto se va a poner bueno.", "Pásenle, pásenle, que no muerde.", "Siguiente ronda. Suelten el ponche tantito."),
+  "nav-arranca": f("¡Ya corre el tiempo, y corre más que yo!", "¡Arrancan! Con ganas, que es Navidad.", "¡Échenle, que el reloj no espera a nadie!", "¡Fuera! Digo… ¡empiecen!", "¡Se soltó el reloj! Muévanse."),
+  "nav-ultimos": f("¡Diez segundos! ¡Córranle!", "¡Ya se acaba, ya se acaba!", "¡Últimos segundos! ¡Con todo!", "¡Apúrenle, que se enfría la cena!"),
+  "nav-tiempo": f("¡Tiempo! Suelten todo.", "¡Se acabó! Manos arriba.", "¡Tiempo! El que siga, lava los trastes.", "¡Alto ahí! Ya no cuenta."),
+  "nav-punto": f("¡Punto! Anótenlo antes de que lo discutan.", "¡Eso! Hasta el pavo aplaudió.", "Punto bien ganado. O bien robado, no vi.", "¡Va para arriba el marcador!", "¡Punto! Y todavía falta el postre."),
+  "nav-regalos": f("Agarren bien su regalo, que aquí hay mucha mano larga.", "Ese regalo ya tiene más dueños que mi camioneta.", "No se encariñen, que todavía se los roban.", "Si suena a calcetines, son calcetines."),
+  "nav-mimica-navidad": f("¿Eso es un reno o un calambre?", "Sin hablar. Los ruiditos también cuentan.", "Con más ganas, que parece que espera el camión.", "¡Díganle algo, aunque sea mentira!", "Yo ya supe qué es. No les voy a decir."),
+  "nav-dibujalo": f("¿Es un reno o una mesa con cuernos?", "Picasso empezó igual. Bueno, no.", "Más grande, que la abuelita trae lentes.", "Se vale borrar. Se vale llorar.", "¿Eso qué es? ¡Griten lo que sea!"),
+  "nav-globos-vasos": f("Pulso de cirujano, no de licuadora.", "¡Con calma, que los vasos se huelen el miedo!", "Si se cae, se levanta. Como en la vida.", "Respire. El globo no muerde.", "Esa torre está más chueca que mi compadre."),
+  "nav-tararea": f("¡Qué voz! Ya lloró el perro del vecino.", "Sin letra, que esa sí me la sé.", "Esa suena en todos los mercados.", "Afina o desafina, pero no pares."),
+  "nav-congelados": f("¡Bailen, que ahorita los congelo!", "Más duros que tamal de ayer.", "Vi una pestaña moverse. Una.", "Ni respiren. Bueno, poquito."),
+  "nav-momia-navidena": f("Más papel, que se le ve el suéter.", "En la cara no, que luego no sale en la foto.", "Quedó como tamal bien amarrado.", "¡Denle vueltas, no besos!"),
+  "nav-galleta-frente": f("La galleta tiene su propia opinión.", "Haga caras, que nadie lo va a olvidar.", "Va por el ojo. Mala ruta.", "Con la nariz también se empuja."),
+  // ---------- Los demás juegos, en la pantalla de todos ----------
+  "mesa-ronda": f("Otra ronda. Acomódense, que apenas voy calentando.", "¿Listos? No importa, ya empezó.", "Va de nuevo. Lo de antes ya se olvidó. Yo no.", "Siguiente ronda. Se aceptan milagros.", "Va otra. Pónganse abusados."),
+  "mesa-arranca": f("¡Ya corre el tiempo! No me vean a mí.", "¡Arrancan! Con ganas, que no es trámite.", "¡Empiecen, que el reloj cobra por minuto!", "¡Se soltó el reloj! Agárrenlo."),
+  "mesa-ultimos": f("¡Diez segundos! ¡Muévanse!", "¡Se acaba el tiempo y la paciencia!", "¡Últimos segundos! Ahora sí, en serio.", "¡Córranle, que cierro la tienda!"),
+  "mesa-tiempo": f("¡Tiempo! Lo hecho, hecho está.", "¡Se acabó! Manos donde las vea.", "¡Tiempo! Ya no se vale ni respirar.", "¡Hasta ahí! No insistan."),
+  "mesa-todos": f("Ya están todos. Ahora vienen las consecuencias.", "Contestaron todos. Qué obedientes, sospechoso.", "Completos. Vamos a ver quién la regó.", "Ya quedó. No se arrepientan tan pronto."),
+  "mesa-revela": f("A ver, a ver… ¿qué tenemos aquí?", "Se destapó la olla.", "Miren nada más. Yo no digo nombres.", "Ahí está la verdad. Discútanla con calma."),
+  "mesa-punto": f("¡Punto para {nombre}! Apúntenlo.", "Un punto para {nombre}. Se lo ganó sudando.", "{nombre} suma uno. Vigílenle las manos.", "¡Uno más para {nombre}! Ya va agarrando vuelo."),
+  "mesa-puntos": f("¡{otro} puntos para {nombre}! Qué abuso.", "{nombre} se lleva {otro} puntos y ni saluda.", "¡{otro} puntos! {nombre} no vino a jugar, vino a cobrar.", "Van {otro} para {nombre}. Yo nada más cuento."),
+  "mesa-varios": f("Hay puntos para varios. Hoy ando generoso.", "Suman varios. Repartidos, como buen pan.", "Se mueve el marcador. No parpadeen.", "Puntos para más de uno. No se peleen."),
+  "mesa-relleno": f("Piénsenle, pero que se note.", "Silencio… huele a cerebro quemándose.", "Con calma. Bueno, no tanta.", "Yo ya me sé el final. Está bueno.", "Alguien aquí está haciendo cara de que sabe.", "Sin presión. Nada más los vemos todos."),
+  "mesa-impostor": f("Alguien aquí está mintiendo. Y sonríe muy bonito.", "Miren las manos. Las manos no saben mentir.", "Quien habla mucho, algo esconde. Yo hablo mucho.", "Desconfíen. Hasta del que trajo la botana.", "Esa cara de inocente no se la cree ni su mamá."),
+  "mesa-aldeanos": f("El pueblo está muy callado. Mala señal.", "En este pueblo hasta el gato tiene coartada.", "Cierren bien la puerta. Y la ventana.", "Alguien aquí durmió muy poco anoche.", "Acusen con educación, que somos vecinos."),
+  "mesa-trivia": f("Esa me la sé. Bueno, me la soplaron.", "La primera que se te ocurra. O la otra.", "En mi rancho esa la contestan los niños.", "Si no la sabes, contesta con seguridad.", "No se vale preguntarle al celular."),
+  "mesa-verdad": f("La verdad libera. El reto, avergüenza.", "Aquí se dicen cosas que no salen de la sala.", "Piénsale bien, que tengo buena memoria.", "Se vale reír. Se vale arrepentirse, no.", "Eso que vas a contar, ya lo sospechábamos."),
+  "mesa-fisico": f("Con cuidado, que los muebles no juegan.", "Más ganas, que parece junta de lunes.", "Así mero. Con estilo y sin seguro.", "Hagan espacio, que viene lo bueno.", "Si se cae alguien, primero la foto."),
+  "mesa-tablero": f("Tira con fe, que el dado huele el miedo.", "En este tablero nadie está a salvo.", "Avanza con cuidado. O sin cuidado, es más divertido.", "Una casilla cambia todo. Pregúntenle a mi primo.", "Las monedas van y vienen. Más se van."),
   // ---------- Reglas: qué hacer, en una línea ----------
   "regla-bala": [...f("Salta cuando llegue la bala. Ni antes ni después, que no es camión para alcanzarla.", "Viene la bala y tú saltas. Como cuando ves la chancla volar.", "Brinca a tiempo. La bala no trae frenos ni seguro."), ...p("Brinca cuando la veas llegar. Ya que pasó, ni para qué."), ...n("Salta la bala como quien esquiva la pregunta: «¿y para cuándo la boda?»")],
   "regla-desenfunda": [...f("Dispara con el ¡YA! Si te adelantas, quedas fuera, como quien aplaude antes de tiempo.", "Quietos hasta el ¡YA! Sí, tú también. Ya te vi el dedo.", "Voy a decir puras mentiras hasta que diga ¡YA!"), ...p("Aguántense hasta el ¡YA! Terminar antes de tiempo aquí se castiga."), ...n("Quietos hasta el ¡YA!, como con la cena: nadie toca nada todavía.")],
@@ -107,6 +142,48 @@ export function momentoVivo(hecho: "golpe" | "cae" | null, callado: number, azar
   if (hecho) return azar() < VIVO[hecho] ? `vivo-${hecho}` : null;
   if (callado < VIVO.rellenoMs) return null;
   const r = azar(); return r < 0.4 ? "vivo-dato" : r < 0.65 ? "vivo-canto" : "vivo-charla";
+}
+
+/** Lo que pasa en una ronda navideña en persona, visto de un segundo a otro. `queda`: segundos del cronómetro, o null si no corre. */
+export interface PulsoNavidad { ronda: number; crono: number; queda: number | null; puntos: string }
+/** El hecho que Don ALVur comenta al pasar de un pulso a otro, o null. */
+export function hechoNavidad(antes: PulsoNavidad, ahora: PulsoNavidad): "nav-ronda" | "nav-arranca" | "nav-ultimos" | "nav-tiempo" | "nav-punto" | null {
+  if (ahora.puntos !== antes.puntos) return "nav-punto";
+  if (ahora.ronda !== antes.ronda) return "nav-ronda";
+  if (ahora.queda !== null && ahora.queda > 0 && (ahora.crono !== antes.crono || antes.queda === null)) return "nav-arranca";
+  if (antes.queda === null || ahora.queda === null) return null;
+  if (antes.queda > 0 && ahora.queda <= 0) return "nav-tiempo";
+  return antes.queda > 10 && ahora.queda <= 10 ? "nav-ultimos" : null;
+}
+/** De relleno habla más seguido con el cronómetro corriendo; alterna lo del juego con datos, coplas y plática. */
+export function rellenoNavidad(juego: string, corre: boolean, callado: number, azar: () => number = Math.random): Momento | null {
+  if (callado < (corre ? 8000 : 16000)) return null;
+  const propio = `nav-${juego}` as Momento, r = azar();
+  return propio in FRASES && r < 0.45 ? propio : r < 0.65 ? "vivo-dato" : r < 0.78 ? "vivo-canto" : "vivo-charla";
+}
+
+const DE_MOTOR: Record<string, MomentoMesa> = { "rol-secreto": "mesa-impostor", aldeanos: "mesa-aldeanos", trivia: "mesa-trivia", verdadera: "mesa-trivia", mejor: "mesa-trivia", pareja: "mesa-verdad", "verdad-reto": "mesa-verdad", "turnos-cartas": "mesa-verdad", fisico: "mesa-fisico", conteo: "mesa-fisico", competencia: "mesa-fisico", tablero: "mesa-tablero" };
+export interface PulsoMesa extends PulsoNavidad { revelada: boolean; faltan: number; esperados: number }
+/** Lo que comenta en cualquier otro juego al pasar de un pulso a otro. Los puntos van aparte (`puntosNuevos`). */
+export function hechoMesa(antes: PulsoMesa, ahora: PulsoMesa): MomentoMesa | null {
+  if (ahora.puntos !== antes.puntos) return "mesa-varios";
+  if (ahora.ronda !== antes.ronda) return "mesa-ronda";
+  if (ahora.revelada && !antes.revelada) return "mesa-revela";
+  if (!ahora.revelada && ahora.esperados > 1 && antes.faltan > 0 && ahora.faltan === 0) return "mesa-todos";
+  const h = hechoNavidad(antes, ahora);
+  return h === "nav-arranca" ? "mesa-arranca" : h === "nav-ultimos" ? "mesa-ultimos" : h === "nav-tiempo" ? "mesa-tiempo" : null;
+}
+/** De relleno en los demás juegos: más espaciado, porque se está leyendo o platicando. */
+export function rellenoMesa(motor: string, corre: boolean, callado: number, azar: () => number = Math.random): Momento | null {
+  if (callado < (corre ? 11000 : 20000)) return null;
+  const r = azar(); return r < 0.5 ? DE_MOTOR[motor] ?? "mesa-relleno" : r < 0.7 ? "mesa-relleno" : r < 0.85 ? "vivo-dato" : r < 0.92 ? "vivo-canto" : "vivo-charla";
+}
+/** Quién sumó entre dos marcadores: uno solo se dice con nombre y cuánto; varios, en general; nadie (o restas), null. */
+export function puntosNuevos(antes: Record<string, number>, ahora: Record<string, number>): { momento: "mesa-punto" | "mesa-puntos" | "mesa-varios"; id?: string; cuantos?: number } | null {
+  const suben = Object.keys(ahora).map(id => ({ id, d: ahora[id]! - (antes[id] ?? 0) })).filter(x => x.d > 0);
+  if (!suben.length) return null;
+  if (suben.length > 1) return { momento: "mesa-varios" };
+  return { momento: suben[0]!.d === 1 ? "mesa-punto" : "mesa-puntos", id: suben[0]!.id, cuantos: suben[0]!.d };
 }
 
 export interface Puesto { id: string; puntos: number }

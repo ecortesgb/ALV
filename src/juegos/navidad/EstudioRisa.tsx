@@ -13,10 +13,14 @@ import { nombreDe, type Publico } from "../general/texto";
 import { ResultadoHerramienta, selFisico } from "../fisico/herramientas";
 import { CartaRisa, Secreto, segundoVista } from "../fisico/risa";
 import { MesaReto } from "./MesaReto";
+import { DemoNavidad } from "./DemoNavidad";
 import { Pizarra } from "./Pizarra";
 import "./estudioRisa.css";
 
 export const conEstudioRisa = (v: Pick<Publico, "juegoId" | "motor">) => v.motor === "fisico" && JUEGOS_NAVIDAD.includes(v.juegoId);
+/** Se lleva completo en la pantalla: los celulares solo mandan botones (salvo quien tiene algo secreto en su turno). */
+export const soloEnPantalla = (v: Pick<Publico, "juegoId" | "motor" | "navidad">) => !!v.navidad || conEstudioRisa(v);
+const ACTUA: Momento[] = ["bailar", "saludar", "punto", "bailar"], ADIVINA: Momento[] = ["espera", "saludar", "espera", "punto"];
 type Mio = { secreto?: string; respuesta?: string } | undefined;
 interface P { v: Publico; r: JuegoRisa; miembros: Miembro[]; yo?: string; mio?: Mio; /** Sin esto (TV) solo se mira. */ enviar?: (valor: unknown) => void; soyAdmin?: boolean }
 
@@ -38,7 +42,12 @@ export function EstudioRisa({ v, r, miembros, yo, mio, enviar, soyAdmin }: P) {
   const grupo = v.grupos?.find(g => g.jugadores.includes(turno ?? "")), grupos = v.grupos ? [...v.grupos].sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true })) : null;
   const [cerrando, setCerrando] = useState(false);
   useEffect(() => setCerrando(false), [v.ronda, v.fase]);
-  const gente = [turno, otro].filter((x): x is string => !!x), momentos: { id: string; cual: Momento; n: number }[] = s.ultimo ? gente.filter(id => id === s.ultimo!.jugador).map(id => ({ id, cual: s.ultimo!.delta > 0 ? "victoria" : "derrota", n: s.ultimo!.n })) : [];
+  const gente = [turno, otro].filter((x): x is string => !!x);
+  // Actúan toda la ronda; al ganar o perder un punto, quien lo hizo lo festeja unos segundos.
+  const [paso, setPaso] = useState(0), [recien, setRecien] = useState(false), nUltimo = s.ultimo?.n;
+  useEffect(() => { if (!jugando || v.pausada) return; const t = setInterval(() => setPaso(x => x + 1), 2600); return () => clearInterval(t); }, [jugando, v.pausada]);
+  useEffect(() => { if (!nUltimo) return; setRecien(true); const t = setTimeout(() => setRecien(false), 3500); return () => clearTimeout(t); }, [nUltimo]);
+  const momentos: { id: string; cual: Momento; n: number }[] = !recien && jugando ? gente.map((id, i) => ({ id, cual: (i ? ADIVINA : ACTUA)[paso % 4]!, n: 1000 + paso })) : s.ultimo ? gente.filter(id => id === s.ultimo!.jugador).map(id => ({ id, cual: s.ultimo!.delta > 0 ? "victoria" : "derrota", n: s.ultimo!.n })) : [];
   const dar = (jugador: string, delta: number) => enviar?.({ puntos: { jugador, delta } });
   let centro: JSX.Element;
   if (r.escena === "mesa") centro = <Reto v={v} miembros={miembros} />;
@@ -49,9 +58,11 @@ export function EstudioRisa({ v, r, miembros, yo, mio, enviar, soyAdmin }: P) {
     : <div className="er2-voltea"><Ico id="oculto" /><b className="dsp">{otro ? `${nombreDe(v, otro)}, dale la espalda a la pantalla` : "Quien adivina, de espaldas a la pantalla"}</b>
       <p>{enviar ? "Cuando ya no vea, toquen «Mostrar en la pantalla»." : "Cuando ya no vea, el anfitrión muestra la palabra."}</p></div>;
   else centro = <CartaRisa v={v} r={r} mio={mio} grande />;
-  const conPiso = gente.length > 0 && r.escena !== "dibujo";
+  const conPiso = gente.length > 0, todos = !gente.length && r.escena !== "mesa";
+  // Sin turnos juegan todos: salen de tres en tres, y otros tres en la siguiente ronda.
+  const tres = todos ? ids.slice(0, 3).map((_, i) => ids[(i + v.ronda * 3 - 3) % ids.length]!).map(id => ({ id, nombre: nombreDe(v, id), figura: miembros.find(m => m.id === id)?.figura })) : [];
   return (
-    <section className={"er2" + (enviar ? " mando" : " tv") + (r.escena ? ` con-${r.escena}` : "") + (conPiso ? " con-piso" : "")} aria-label="El juego">
+    <section className={"er2" + (enviar ? " mando" : " tv") + (r.escena ? ` con-${r.escena}` : "") + (conPiso ? " con-piso" : "") + (todos ? " con-todos" : "")} aria-label="El juego">
       <div className="er2-quien">
         {grupo && <span className="er2-ficha eq">{grupo.nombre}</span>}
         {gente.map((id, i) => <span key={id} className="er2-ficha" style={varsColor(colorDe(id, ids))}><small>{i ? r.turno!.segundo : r.turno!.rol}</small><b>{nombreDe(v, id)}</b></span>)}
@@ -60,6 +71,7 @@ export function EstudioRisa({ v, r, miembros, yo, mio, enviar, soyAdmin }: P) {
         {s.herr?.tipo === "cronometro" && jugando && <ResultadoHerramienta v={v} miembros={miembros} />}
       </div>
       <div className="er2-centro">{centro}</div>
+      {todos && <div className="er2-gente" aria-hidden="true"><DemoNavidad juego={v.juegoId} gente={tres} gano={recien && (s.ultimo?.delta ?? 0) > 0 ? s.ultimo!.jugador : undefined} /></div>}
       {conPiso && <div className="er2-gente" aria-hidden="true"><Elenco gente={gente.map(id => ({ id, figura: miembros.find(m => m.id === id)?.figura }))} momentos={momentos} alto="100%" /></div>}
       {manda && <div className="er2-ctrl" role="group" aria-label="Controles">
         {r.muestra !== "publica" && !abierto && <button type="button" className="fuerte" onClick={() => enviar!({ mostrar: true })}>{r.muestra === "pantalla" ? "Mostrar en la pantalla" : "Decir qué era"}</button>}

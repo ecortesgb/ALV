@@ -40,7 +40,7 @@ export function CelularFisico({ v, mi, miembros, mandar, escenario }: { v: Publi
     </div>
   );
 
-  if (escenario && r && conEstudioRisa(v) && !v.pausada && !s.castigo) return <EstudioRisa v={v} r={r} miembros={miembros} yo={yo} mio={mi.mio as { secreto?: string } | undefined} soyAdmin={soyAdmin} enviar={x => void enviar(x)} />;
+  if (escenario && r && conEstudioRisa(v) && !s.castigo) return <EstudioRisa v={v} r={r} miembros={miembros} yo={yo} mio={mi.mio as { secreto?: string } | undefined} soyAdmin={soyAdmin} enviar={x => void enviar(x)} />;
   const cas = s.castigo;
   // La persona castigada decide aunque no sea administradora ni tenga el turno (y aunque la ronda ya esté revelada).
   const pregunta = cas && cas.estado === "pregunta" && cas.jugador === yo ? (

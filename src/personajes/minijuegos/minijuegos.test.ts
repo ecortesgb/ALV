@@ -770,6 +770,7 @@ describe("contrato del canal", () => {
   it("el celular solo le cree a la TV", () => {
     expect(deLaTv({ de: "tv", tipo: "estado", d: {} })).toBe(true);
     expect(deLaTv({ de: "c9", tipo: "estado", d: {} })).toBe(false);
+    expect(validarDeCelular({ de: "c9", tipo: "cerrar", d: { n: 3, x: 1 } })).toEqual({ n: 3 });
   });
   it("descarta repetidos y atrasados por remitente", () => {
     const s = crearSecuencias();

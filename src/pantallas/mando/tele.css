@@ -1,0 +1,14 @@
+.D.tl { position: fixed; inset: 0; overflow: hidden; color: #fff; background: radial-gradient(90% 80% at 78% 50%, #3b3f9a, transparent 70%), linear-gradient(160deg, #1b1e47, #0d0e1f); }
+.D.tl h1 { margin: 0; font: italic 800 clamp(34px, 5vw, 76px)/.95 var(--mn-letra); text-transform: uppercase; }
+.D .tl-caja { position: absolute; inset: 0; box-sizing: border-box; padding: 4vh 5vw; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 5vw; }
+.D .tl-izq { display: flex; flex-direction: column; align-items: flex-start; gap: 2.4vh; min-width: 0; } .D .tl-logo { max-height: 24vh; }
+.D .tl-izq ol { margin: 0; padding: 0 0 0 1.3em; } .D .tl-izq li, .D .tl-izq p { margin: 0 0 1.2vh; font: 700 clamp(18px, 2vw, 32px)/1.3 var(--f-texto); }
+.D .tl-izq li::marker { color: #ffcc33; }
+.D .tl-qr { text-align: center; } .D .tl-qr .cs-qr { display: block; width: min(62vh, 36vw); height: auto; aspect-ratio: 1; border-radius: 14px; box-shadow: 0 10px 0 #05060d; }
+.D .tl-qr p { margin: 3.4vh 0 0; font: 700 clamp(17px, 1.7vw, 28px)/1 var(--f-texto); } .D .tl-qr b { margin-left: .3em; font: italic 800 1.6em/1 var(--mn-letra); color: #ffcc33; letter-spacing: .06em; }
+.D .ct-caja { position: absolute; inset: 0; box-sizing: border-box; max-width: 440px; margin: auto; padding: 20px; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 14px; text-align: center; overflow-y: auto; }
+.D .ct-caja > .ico, .D .ct-caja > svg { align-self: center; font-size: 60px; } .D .ct-caja p { margin: 0; font: 600 17px/1.4 var(--f-texto); color: #dfe3f3; } .D .ct-num { font: italic 800 28px/1 var(--mn-letra); color: #ffcc33; letter-spacing: .06em; }
+.D .ct-caja form { display: flex; flex-direction: column; gap: 10px; text-align: left; } .D .ct-caja label { font: 700 16px/1.3 var(--f-texto); } .D .ct-caja small { font: 600 14px/1.3 var(--f-texto); color: #c5cbe2; }
+.D .ct-caja input[type=password] { width: 100%; box-sizing: border-box; height: 52px; margin-top: 6px; padding: 0 14px; border: 3px solid #ffcc33; border-radius: 9px; background: #fff; color: #0d0e1a; font: 700 18px/1 var(--f-texto); }
+.D .ct-ya { min-height: 58px; border: 0; border-radius: 9px; background: #ffcc33; color: #0d0e1a; font: italic 800 25px/1 var(--mn-letra); text-transform: uppercase; box-shadow: 0 5px 0 #05060d; } .D .ct-ya:disabled { opacity: .55; }
+.D .ct-caja .ct-error { padding: 10px; border-radius: 8px; background: #8f1420; color: #fff; }

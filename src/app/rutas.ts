@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 export type Ruta =
   | "inicio" | "modos" | "jugar" | "sala" | "tv" | "configurar" | "personalizar" | "editor"
-  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo";
-const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo"];
+  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo" | "tele" | "control";
+const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo", "tele", "control"];
 /** Nombres viejos o alternos que siguen funcionando (enlaces guardados y QR ya impresos). */
 const ALIAS: Record<string, Ruta> = {
   hub: "inicio", "hub-prototipo": "inicio", s: "sala", unirse: "sala", mesa: "sala", proyectar: "jugar", lobby: "jugar", juegos: "jugar", catalogo: "jugar", juego: "jugar",
@@ -29,6 +29,8 @@ export function leerRuta(hash: string): Destino {
   const ruta = (RUTAS as string[]).includes(r) ? (r as Ruta) : ALIAS[r];
   if (!ruta) return { ruta: "inicio" };
   if (CON_CODIGO.has(ruta)) { const c = codigo(arg); return c ? { ruta, arg: c } : { ruta: "jugar" }; }
+  // El QR de la tele: su clave es larga. Sin una buena, al inicio.
+  if (ruta === "control") { const c = (arg ?? "").toUpperCase(); return /^[A-Z0-9]{24}$/.test(c) ? { ruta, arg: c } : { ruta: "inicio" }; }
   // Modos: con código, el administrador elige el modo de esa sala; sin código, «¡Jugar!» entra al lobby.
   if (ruta === "modos") { const c = codigo(arg); return c ? { ruta, arg: c } : { ruta }; }
   // Configuración: la categoría abierta (en celular, sin categoría se ve la lista).
@@ -43,7 +45,7 @@ export const href = (r: Ruta, arg?: string) => `#/${r}${arg ? `/${encodeURICompo
  *  Es adonde se vuelve tras crear la cuenta o elegir personaje. */
 export function destinoJornada(hash: string): string | null {
   const d = leerRuta(hash);
-  return (d.ruta === "sala" || d.ruta === "configurar" || d.ruta === "party") && d.arg ? href(d.ruta, d.arg) : null;
+  return (d.ruta === "sala" || d.ruta === "configurar" || d.ruta === "party" || d.ruta === "control") && d.arg ? href(d.ruta, d.arg) : null;
 }
 /** Va a una pantalla. */
 export const ir = (r: Ruta, arg?: string) => { location.hash = href(r, arg).slice(1); };

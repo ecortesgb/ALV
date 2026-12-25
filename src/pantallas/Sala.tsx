@@ -47,7 +47,8 @@ import { Lobby } from "./lobby/Lobby";
 import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
 import { BotonCompleta, BotonTele } from "./lobby/BotonesPantalla";
-import { conEstudioRisa } from "../juegos/navidad/EstudioRisa";
+import { conEstudioRisa, soloEnPantalla } from "../juegos/navidad/EstudioRisa";
+import { risaDeVista } from "../juegos/fisico/risa";
 import { MesaJuego } from "./MesaJuego";
 import { useGestosSala } from "../servicios/gestosSala";
 import { calificar, esCalificable, leerCalificadas, marcarSubidas, pendientesDeSubir } from "../app/cartasCalificadas";
@@ -57,6 +58,12 @@ import { anotarCarta } from "../app/cartasSalieron";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
 import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
 import { MedallonNivel } from "./medallon/MedallonNivel";
+import { esTele } from "../app/tele";
+import { activarPantalla, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
+import { necesitaCelular } from "../app/necesitaCelular";
+import { useMandoDeSala } from "../servicios/mandoSala";
+import { MandoCelular } from "./mando/MandoCelular";
+import { hayPantalla, olvidarMando, recordarMando, useVerAqui } from "./mando/vista";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 
 /** Mantiene la pantalla encendida mientras `activo` (la Pantalla y el celular que hace de Pantalla). */
@@ -128,13 +135,13 @@ function XpReto({ v, alDar, cerrar }: { v: Publico; alDar: (jugador: string, xp:
   );
 }
 
-export function Sala({ codigo }: { codigo: string }) {
+export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato es la pantalla de todos: al empezar la partida se pasa a la vista de TV. */ alPantalla?: () => void }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
   // Colores del lobby (anfitrión P1 rojo; los demás por entrada y género) y los miembros en orden de lugares.
   const ordenados = useColoresSala(s.sala, s.miembros);
   // Gestos de la figura (rueda de gestos): los ve toda la sala y la TV.
-  useGestosSala(s.sala?.id, ses.uid, s.miembros);
+  useGestosSala(s.sala?.id, alPantalla ? "" /* la pantalla solo oye: los gestos salen del celular */ : ses.uid, s.miembros);
   const soyAnfitrion = !!s.sala && s.sala.anfitrionId === ses.uid;
   // Modo Local: un solo teléfono. Juega quien lo tiene en la mano (`enMano`); vacío = el anfitrión.
   const local = esLocal(s.sala?.id);
@@ -148,6 +155,13 @@ export function Sala({ codigo }: { codigo: string }) {
   const miAro = useMiAro();
   const nivelDe = useMemo(() => (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro), [niveles, ses.uid, ses.nivel, miAro]);
   usePublicarNiveles(nivelDe); // todas las burbujas y fichas de la partida toman de aquí su aro y su medalla
+  // Celulares como mandos (24 dic): la computadora del anfitrión es la pantalla; los celulares la oyen y la manejan.
+  const deCompu = useMemo(sirveDePantalla, []), soyPantalla = !!alPantalla;
+  const mandoSala = useMandoDeSala(!local && !deCompu && !soyPantalla ? salaId : undefined, ses.uid), aviso1 = mandoSala.pantalla;
+  const aqui = useVerAqui();
+  useEffect(() => { hayPantalla(!!aviso1); if (aviso1 && salaId) recordarMando({ id: salaId, codigo }); return () => hayPantalla(false); }, [!!aviso1]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.sala && soyAnfitrion && !local && deCompu) { anotarSala({ id: s.sala.id, codigo: s.sala.codigo, anfitrion: ses.uid }); if (esTele()) activarPantalla(true); } }, [s.sala?.id, soyAnfitrion, local, deCompu]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); } }, [s.cerrada, salaId]);
   // Quién se ha oído alguna vez en esta sala: quien ya se oyó y calla se cayó (aviso al anfitrión).
   const [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => { setOidos(new Set()); }, [salaId]);
@@ -207,16 +221,17 @@ export function Sala({ codigo }: { codigo: string }) {
   const otroLleva = sinAnfitrion && !llevo && suplente && enSuCelular.includes(suplente) ? s.miembros.find(m => m.id === suplente)?.nombre : undefined;
   /** Quien maneja la partida en este momento: el anfitrión o su relevo. */
   const mando = soyAnfitrion || llevo;
-  const corroMotor = llevo || soyAnfitrion && (s.sala?.modo === "mesa" || relevo || sinTv);
+  // Con la pantalla de mandos, la partida corre en ella: el celular del anfitrión no la lleva a la vez.
+  const corroMotor = !aviso1 && (llevo || soyAnfitrion && (s.sala?.modo === "mesa" || relevo || sinTv));
   useMotor(s.sala, s.partida, corroMotor, s.tic, () => void refrescarSesion());
-  useDespierta(corroMotor && !!v);
+  useDespierta(corroMotor && !!v || !!aviso1);
   // ALV Tablero: al volver del minijuego, el podio guardado en este aparato va al motor (una vez).
   useRegresoMinijuego(v, s.partida?.id ?? "", mando, control);
   // Con pantalla (modo tv) la partida solo avanza si la Pantalla está. Sin ella, el celular no deja contestar ni avanzar.
   // ¿Hay una Pantalla conectada? Con ella se juega «en pantalla externa» (Elías, 24 nov); se vigila siempre (no en Local).
   const pantalla = usePantalla(s.sala, false, !!s.sala && !local, sinTv);
   const sinPantalla = s.sala?.modo === "tv" && !!v && pantalla === "ausente";
-  const conPantalla = pantalla === "presente";
+  const conPantalla = pantalla === "presente" || !!aviso1 && aviso1.ve !== "mesa";
   const quedanS = useQuedan(v);
   // Sonidos: cuenta atrás de los últimos 5 s (si hay pantalla, suena en ella) y «te toca» en el celular de quien le toca.
   const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
@@ -270,6 +285,10 @@ export function Sala({ codigo }: { codigo: string }) {
   // Si la partida no llega en 12 s, se vuelve a pintar (sale el lobby y nadie se queda atorado).
   const [, setReintento] = useState(0);
   useEffect(() => { if (hayJuego || !arrancando(codigo)) return; const t = setTimeout(() => setReintento(x => x + 1), 12_100); return () => clearTimeout(t); }, [hayJuego, codigo]);
+  // Soy la pantalla: la partida se ve como en la TV, salvo que alguien juegue en este aparato y tenga algo secreto.
+  const conCelular = usePantallaMando().celulares.includes(ses.uid);
+  const enTv = !!v && soyPantalla && (soloEnPantalla(v) && risaDeVista(v)?.muestra !== "tapada" || aquiJuegan.length === 0 && conCelular);
+  useEffect(() => { if (!soyPantalla) return; if (enTv) alPantalla!(); else ponerVe(v ? "mesa" : "menu"); }, [soyPantalla, enTv, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
   const nRuleta = v?.ruleta?.n ?? 0;
   useEffect(() => { if (v?.ruleta && nRuleta > 0) aviso(`Ruleta: ${v.jugadores.find(j => j.id === v.ruleta!.jugador)?.nombre ?? ""} · ${v.ruleta.texto}`); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [nRuleta]);
 
@@ -282,6 +301,7 @@ export function Sala({ codigo }: { codigo: string }) {
   const sala = s.sala, pid = s.partida?.id ?? "";
 
   const salir = async () => {
+    olvidarMando();
     const caja = { lobby: colorDe(ses.uid, s.miembros.map(m => m.id)) };
     if (!(await confirmar(local ? { titulo: "¿Terminar la sesión local?", texto: "Todos salen de este aparato. Las cuentas se quedan con sus puntos; los personajes sin cuenta se borran.", si: "Terminar sesión", peligro: true, ...caja }
       : soyAnfitrion ? { titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true, ...caja } : { titulo: "¿Salir de la sala?", si: "Salir", ...caja }))) return;
@@ -293,6 +313,18 @@ export function Sala({ codigo }: { codigo: string }) {
     await control(pid, "terminar");
     if (sala.modo === "tv") setRelevo(true);
   };
+
+  // ---------- Celular como mando: lo que pasa se ve en la pantalla ----------
+  if (aviso1 && !aqui && (soyAnfitrion || aviso1.ve !== "mesa")) {
+    const secreto = !!v && risaDeVista(v)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
+    const pide = aviso1.ve === "tv" && !!v && necesitaCelular(v, ses.uid, { explicando: tocaExplicar(v), soloPantalla: soloEnPantalla(v), secreto, ultimaOportunidad: ultimaOportunidad(v)?.jugador });
+    const a = aviso1.alcance, alcance = ses.uid === a.anfitrion || !a.conAnfitrion ? "todo" : a.equipo.includes(ses.uid) ? "turno" : "nada";
+    if (!pide) return <>
+      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir}
+        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} />
+      <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
+    </>;
+  }
 
   // ---------- En partida ----------
   if (v) {
@@ -503,7 +535,7 @@ export function Sala({ codigo }: { codigo: string }) {
   };
   return <>
     <Lobby sala={sala} miembros={ordenados} yo={ses.uid} soyAnfitrion={soyAnfitrion} final={final} finalId={final ? s.partida?.id ?? "" : ""} sinAnfitrion={anfitrionAusente} red={s.red} refrescar={s.refrescar}
-      alSalir={() => void salir()} alCopas={() => void copasNoche()} copando={copando} pantalla={pantalla} />
+      alSalir={() => void salir()} alCopas={() => void copasNoche()} copando={copando} pantalla={soyPantalla ? "presente" : pantalla} />
     {/* ALV PARTY: si el anfitrión empieza un minijuego, aquí sale el tutorial y este celular se vuelve mando. */}
     {!local && !soyAnfitrion && <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
   </>;
