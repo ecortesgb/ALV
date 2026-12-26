@@ -1,7 +1,8 @@
 // El celular como control de consola (Elías, 24 dic 2026; acomodo de control con logo, 26 dic): lo que pasa se ve en la
 // pantalla; aquí solo hay botones. Siempre va acostado: si el celular no gira solo, se dibuja girado.
 // Cambia a lo suyo solo cuando esa persona tiene algo que ver o contestar (necesitaCelular).
-import { MenuAlv, moverEnMenu, OPCIONES_ALV, type OpcionAlv } from "./MenuAlv";
+import { MenuAlv, type OpcionAlv } from "./MenuAlv";
+import type { PerfilGuardado } from "../../servicios/perfiles";
 import { ponerForma } from "../../app/forma";
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as Toque } from "react";
 import { pulsar, traducir, type BotonMando } from "../../app/mando";
@@ -79,7 +80,7 @@ function Palanca({ girado, dar, derecha, apagada }: { girado: boolean; dar: (b: 
 }
 
 export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo }: {
-  pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void; alCambiarPerfil: () => void;
+  pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void; /** Sin perfil: a escribir otro nombre. */ alCambiarPerfil: (p?: PerfilGuardado) => void;
   apretar: (b: BotonMando) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
 }) {
   const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
@@ -87,7 +88,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   const conTexto = pantalla.texto !== null && alcance !== "nada", manda = alcance !== "nada";
   useEffect(() => { if (conTexto) setTexto(pantalla.texto ?? ""); }, [conTexto]); // eslint-disable-line react-hooks/exhaustive-deps
   const acostado = useAcostado(), girado = !acostado, a = useAjustesMando();
-  const [abierta, setAbierta] = useState(false), [escribe, setEscribe] = useState(false), [menu, setMenu] = useState<number | null>(null);
+  const [abierta, setAbierta] = useState(false), [escribe, setEscribe] = useState(false), [menu, setMenu] = useState(false);
   useEffect(() => { if (!conTexto) setEscribe(false); }, [conTexto]);
   const completa = useSyncExternalStore(alCambiarCompleta, completaActiva, () => false);
   const abrirRueda = () => { const c = caja.current; if (c) rueda.current?.abrir(c.clientWidth / 2, c.clientHeight * .36); };
@@ -97,10 +98,6 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   const empezar = () => { if (enElLobby && !mio?.listo) alListo(); else if (alControl) alControl(); else if (manda) apretar("start"); else if (enElLobby) alListo(); };
   const dar = (b: BotonMando) => {
     vibrar(12);
-    if (menu !== null) { // el menú de ALV también se recorre aquí mismo
-      if (b === "x") elegirMenu(OPCIONES_ALV[menu]!.id); else if (b === "o" || b === "sel" || b === "start") setMenu(null); else setMenu(moverEnMenu(menu, b));
-      return;
-    }
     if (abierta) { // el círculo está en este celular: aquí mismo se recorre
       if (b === "sel" || b === "start" || b === "o") rueda.current?.cerrar(); else if (b === "c") rueda.current?.repetir();
       else if (b === "t") enRueda("cat:poderes"); else if (b === "l1") enRueda("volver"); else if (b === "r1") enRueda("mas");
@@ -137,10 +134,10 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   };
   const rotulo = (f: BotonMando) => f === "sel" ? (abierta ? "Cerrar" : "Movimientos") : f === "start" ? (enElLobby && !mio?.listo ? "¡Listo!" : alControl ? "Pausa" : manda ? "Jugar" : enElLobby ? "Ya no" : "") : FUNCIONES.menus[f] ?? "";
   const boton = (b: BotonFisico) => {
-    const f = traducir(b), sirve = abierta || menu !== null || manda || f === "sel" || f === "start" && enElLobby;
+    const f = traducir(b), sirve = abierta || manda || f === "sel" || f === "start" && enElLobby;
     return <button key={b} type="button" className={`pad-b l-${b}${sirve ? "" : " apagado"}${f === "start" && enElLobby && !mio?.listo ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...pulsacion(b, () => dar(f))}>{caraDe(b)}{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
   };
-  const palanca = (derecha: boolean) => <Palanca key={String(derecha)} derecha={derecha} girado={girado} dar={dar} apagada={!derecha && !manda && !abierta && menu === null} />;
+  const palanca = (derecha: boolean) => <Palanca key={String(derecha)} derecha={derecha} girado={girado} dar={dar} apagada={!derecha && !manda && !abierta} />;
   const color = colorDe(yo, miembros.map(m => m.id));
   // Cuatro hojas (Elías, 25 dic): quien manda abre en Juegos mientras no hay partida; al empezar una, todos al mando.
   const enMenu = pantalla.ve === "menu", [hoja, setHoja] = useState<Hoja>(enMenu && alcance === "todo" && !alosBotones ? "juegos" : "mando");
@@ -167,15 +164,15 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   const irA = (ruta: Ruta, arg?: string) => { menuVoluntario = true; ir(ruta, arg); };
   const cambiarModo = () => { ponerForma(null); irA("formas"); };
   const elegirMenu = (o: OpcionAlv) => {
-    setMenu(null);
-    if (o === "modo") cambiarModo(); else if (o === "perfil") alCambiarPerfil(); else setHoja(o);
+    setMenu(false);
+    if (o === "modo") cambiarModo(); else setHoja(o);
   };
   if (hoja !== "mando") return (
     <RaizDS className="alv az mc-raiz mh-raiz">
       <div className="mh" style={varsColor(color)}>
         {hoja === "juegos" ? <HojaJuegos gente={miembros.length} abriendo={!!pedido} alPedir={pedir} motivo={alcance !== "todo" ? "Lo abre quien tiene el mando" : enMenu ? null : "Primero terminen la partida"} />
           : hoja === "sala" ? <HojaSala codigo={codigo} miembros={miembros} yo={yo} pantalla={pantalla} prestar={prestar} />
-          : <HojaTu yo={mio} alVerAqui={() => verAqui(true)} alIr={irA} alModo={cambiarModo} alPerfil={alCambiarPerfil} alSalir={alSalir} />}
+          : <HojaTu yo={mio} alVerAqui={() => verAqui(true)} alIr={irA} alModo={cambiarModo} alPerfil={() => alCambiarPerfil()} alSalir={alSalir} />}
         <BarraMando hoja={hoja} alCambiar={setHoja} />
       </div>
     </RaizDS>
@@ -185,13 +182,12 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
       <div ref={caja} className={"mc pad" + (girado ? " girado" : "") + (abierta ? " rueda-abierta" : "")} style={varsColor(color)}>
         <div className="pad-cuerpo" data-mueve-rueda>
           {boton("l1")}{boton("r1")}
-          {menu !== null && <MenuAlv marcada={menu} alElegir={elegirMenu} />}
           <div className="pad-lado izq">
             {palanca(a.zurdo)}
             <div className="pad-cruz" role="group" aria-label="Flechas">{FLECHAS.map(([b, txt, d]) => <button key={b} type="button" className={"pad-f " + b} aria-label={txt} {...pulsacion(b, () => dar(b))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg></button>)}</div>
           </div>
           <div className="pad-cen">
-            <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu !== null} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(m => m === null ? 0 : null); })}><img src={srcLogo(a.logo)} alt="" draggable={false} /></button>
+            <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(true); })}><img src={srcLogo(a.logo)} alt="" draggable={false} /></button>
             {boton("sel")}{boton("start")}
             <p className="pad-dice" role="status"><b>{manda ? pantalla.titulo || "ALV" : "Mira la pantalla"}</b><small>{mio?.nombre ?? "Jugador"}</small></p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>
@@ -202,7 +198,8 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
             {palanca(!a.zurdo)}
           </div>
         </div>
-        {manda && !abierta && menu === null && <GuiaDon tema="mando" dentro />}
+        {menu && <MenuAlv yo={mio} miembros={miembros} codigo={codigo} color={color} enPartida={!enLobby} alElegir={elegirMenu} alPerfil={p => { setMenu(false); alCambiarPerfil(p); }} alCerrar={() => setMenu(false)} />}
+        {manda && !abierta && !menu && <GuiaDon tema="mando" dentro />}
         <RuedaFigura ref={rueda} jugador={yo} figura={mio?.figura} fija alCambiar={setAbierta} />
       </div>
       {escribe && conTexto && <form className="mc-texto" onSubmit={e => { e.preventDefault(); setEscribe(false); }}>

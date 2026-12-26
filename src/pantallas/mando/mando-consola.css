@@ -48,7 +48,3 @@
 
 /* El círculo de movimientos sale arriba al centro, entre las palancas y las flechas; SELECT baja para poder cerrarlo. */
 .pad.rueda-abierta .pad-cen > :not(.l-sel) { visibility: hidden; } .pad.rueda-abierta .pad-cen > .l-sel { left: calc(var(--u) * 51); top: calc(var(--u) * 262); }
-/* El menú del botón ALV: dos filas de tres sobre el centro del mando. */
-.pad .pad-menu { position: absolute; z-index: 7; left: 50%; top: calc(var(--u) * 6); width: calc(var(--u) * 384); translate: -50% 0; box-sizing: border-box; padding: calc(var(--u) * 10); display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); border-radius: calc(var(--u) * 18); background: #10122a; box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) #0d0e1a80; }
-.pad .pad-menu button { min-width: 0; min-height: max(44px, calc(var(--u) * 84)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 8); padding: 4px; border: 0; border-radius: calc(var(--u) * 12); background: #262a4d; color: #fff; font: 800 max(13px, calc(var(--u) * 17))/1.05 var(--mn-letra, sans-serif); text-align: center; }
-.pad .pad-menu button.on { background: #ffcc33; color: #0d0e1a; } .pad .pad-menu button:active { transform: translateY(2px); } .pad .pad-menu .ico, .pad .pad-menu svg { width: calc(var(--u) * 30); height: calc(var(--u) * 30); }

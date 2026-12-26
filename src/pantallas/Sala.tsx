@@ -7,7 +7,8 @@ import { AnfitrionCaido, EsperandoA } from "../juegos/general/espera";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
 import { ir } from "../app/rutas";
-import { refrescarSesion, salirDemo, useSesion } from "../app/sesion";
+import { entrarDemo, refrescarSesion, salirDemo, useSesion } from "../app/sesion";
+import { entrarPerfil, esNickPerfil, recordarPerfil, type PerfilGuardado } from "../servicios/perfiles";
 import { salirAqui } from "../servicios/cuenta";
 import { sonar } from "../app/sonido";
 import { EscuchaParty } from "./party/CargaParty";
@@ -28,7 +29,7 @@ import { conCartaTapada, manoRisa } from "../juegos/fisico/manoRisa";
 import { latidosEnSala } from "../servicios/difusion";
 import type { PresenciaPantalla } from "../servicios/tiempoReal";
 import { sostenidos } from "../servicios/aparato";
-import { hayNube } from "../servicios/cliente";
+import { cuentaActiva, hayNube } from "../servicios/cliente";
 import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
 import { vistaDeJuego } from "../juegos/tablero/logica";
 import { DonEnVivo } from "../juegos/navidad/DonEnVivo";
@@ -322,13 +323,20 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     if (aviso1) { ponerForma(null); ir("formas"); } else ir("inicio");
   };
   // Cambiar de perfil desde el mando: la dirección no cambia, así que el otro perfil entra a esta misma sala.
-  const cambiarPerfil = async () => {
+  const cambiarPerfil = async (p?: PerfilGuardado) => {
     if (v) { aviso("Primero terminen la partida."); return; }
-    if (!(await confirmar({ titulo: "¿Cambiar de perfil?", si: "Cambiar", lobby: colorDe(ses.uid, s.miembros.map(m => m.id)),
-      texto: ses.invitado && hayNube ? "Entraste sin cuenta: no podrás volver a este apodo ni a su XP."
-        : soyAnfitrion ? `La sala sigue abierta en la pantalla con ${ses.nombre}. Tu otro perfil entra como un jugador más.` : "Este perfil sale de la sala y entras con el otro." }))) return;
+    const conClave = hayNube && !ses.invitado && !esNickPerfil(cuentaActiva());
+    const texto = [soyAnfitrion ? `La sala sigue abierta en la pantalla con ${ses.nombre}.` : `${ses.nombre} sale de la sala.`,
+      ses.invitado && hayNube ? "Entraste sin cuenta: no podrás volver a este apodo ni a su XP." : conClave ? "Para regresar a esta cuenta vas a necesitar tu contraseña." : ""].join(" ").trim();
+    if (!(await confirmar({ titulo: p ? `¿Entrar como ${p.nombre}?` : "¿Cambiar de perfil?", si: p ? "Entrar" : "Cambiar", lobby: colorDe(ses.uid, s.miembros.map(m => m.id)), texto }))) return;
     if (!soyAnfitrion) await enlace.salir(sala);
-    if (hayNube) { await salirAqui(); await refrescarSesion(); } else salirDemo();
+    if (!hayNube) { salirDemo(); if (p) entrarDemo(p.nombre); return; }
+    await salirAqui();
+    if (p) {
+      const r = await entrarPerfil(p.slug);
+      if (r === "ok") recordarPerfil(p); else aviso(r === "no-existe" ? `El perfil «${p.nombre}» ya no existe.` : r.error);
+    }
+    await refrescarSesion();
   };
   const terminarPartida = async () => {
     if (!(await confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }))) return;
@@ -348,7 +356,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
     if (!pide) return <>{controlTotal}
       <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
-        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={() => void cambiarPerfil()} />
+        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)} />
       <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
     </>;
   }
