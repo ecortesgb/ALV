@@ -51,6 +51,6 @@ export function LaminaMando({ a, e }: { a: AjustesMando; e: EscenaMando }) {
   const r = rotulos(e, a), lista = (["pal", "cruz", "der", ...BOTONES_MANDO] as Control[]).filter(k => r[k]);
   return <div className="cmd-lamina">
     <DibujoMando a={a} r={r} className="ancho" />
-    <div className="cmd-corta"><DibujoMando a={a} r={null} /><ul>{lista.map(k => <li key={k}><SelloBoton b={k} /><span>{r[k]}</span></li>)}<li><img src={srcLogo(a.logo)} alt="Botón de ALV" /><span>Menú de ALV</span></li></ul></div>
+    <div className="cmd-corta"><DibujoMando a={a} r={null} /><ul>{lista.map(k => <li key={k} className={r[k].length > 20 || k === "pal" || k === "cruz" || k === "der" ? "ancha" : undefined}><SelloBoton b={k} /><span>{r[k]}</span></li>)}<li><img src={srcLogo(a.logo)} alt="Botón de ALV" /><span>Menú de ALV</span></li></ul></div>
   </div>;
 }

@@ -31,6 +31,7 @@ import type { PresenciaPantalla } from "../servicios/tiempoReal";
 import { sostenidos } from "../servicios/aparato";
 import { cuentaActiva, hayNube } from "../servicios/cliente";
 import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
+import { SelectorComodines } from "../juegos/general/SelectorComodines";
 import { vistaDeJuego } from "../juegos/tablero/logica";
 import { DonEnVivo } from "../juegos/navidad/DonEnVivo";
 import { EmotesVolando } from "../juegos/general/Emotes";
@@ -354,9 +355,14 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const invitadoNecesita = aviso1.ve === "tv" && soyAnfitrion && !!v && s.miembros.some(m => m.invitado && !esCpu(m.id) && enAparato(m.id) && necesitaCelular(vj!, m.id, { ...opciones, secreto: true }));
     const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(vj!, ses.uid, opciones) || invitadoNecesita);
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
+    // Mientras el celular es mando también sirven tus comodines (Mesero, Candado, Doble castigo…): SELECT sostenido.
+    const sm = (s.secreto ?? {}) as { misComodines?: unknown; misObjetivos?: unknown };
+    const miMando: MiVista = { yo: ses.uid, mio: null, miRespuesta: null, miMano: [], misComodines: Array.isArray(sm.misComodines) ? sm.misComodines as string[] : [],
+      misObjetivos: sm.misObjetivos && typeof sm.misObjetivos === "object" ? sm.misObjetivos as Record<string, string[]> : {}, partida: s.partida?.id, cuenta: !local };
     if (!pide) return <>{controlTotal}
       <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
-        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)} />
+        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)}
+        comodines={v?.comodines && v.jugadores.some(j => j.id === ses.uid) ? en => <SelectorComodines v={v} mi={miMando} mandar={(t, d) => jugada(s.partida?.id ?? "", t, d)} enMando={en} /> : undefined} />
       <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
     </>;
   }

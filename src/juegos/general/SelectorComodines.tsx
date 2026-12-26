@@ -9,6 +9,7 @@ import { CON_OBJETIVO, EFECTO_EN_PARTIDA, TEXTO_SUERTE, esComodinPartida } from 
 import { cargarTienda, inventarioDe, usarComodin, useTienda, type Inventario } from "../../servicios/tienda";
 import type { MiVista } from "./celular";
 import { nombreDe, type Publico } from "./texto";
+import { Ficha } from "../../pantallas/azotea/Mando";
 import "./comodines.css";
 
 const arte = (n: string) => `${import.meta.env.BASE_URL}arte/tienda/${n}`;
@@ -41,9 +42,13 @@ function useInventario(mi: MiVista): { inv: Inventario | null; fijar: (id: strin
 
 type MandarCarta = (tipo: "carta", datos: Record<string, unknown>) => Promise<boolean>;
 
-export function SelectorComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; /** Para decir a quién va un comodín dirigido. */ mandar?: MandarCarta }) {
+/** El celular hecho mando los abre con SELECT sostenido: ahí van dentro del mando (que puede estar girado), sin botón flotante. */
+export interface EnMando { abierto: boolean; alCerrar: () => void; /** Cuántos sirven ahora; 0 si no se puede usar ninguno. */ alPoder: (cuantos: number) => void }
+
+export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: MiVista; /** Para decir a quién va un comodín dirigido. */ mandar?: MandarCarta; enMando?: EnMando }) {
   const { inv, fijar } = useInventario(mi);
-  const [abierto, setAbierto] = useState(false);
+  const [flota, setFlota] = useState(false), abierto = enMando ? enMando.abierto : flota;
+  const setAbierto = (a: boolean) => { if (!enMando) setFlota(a); else if (!a) enMando.alCerrar(); };
   const [enviando, setEnviando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Comodín dirigido (Maestro v1.74): primero se elige a quién va y luego se paga.
@@ -53,10 +58,12 @@ export function SelectorComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; 
   // Al cambiar de momento (otra etapa, otra ronda, otra persona con el teléfono) se cierra y se limpia el aviso.
   const clave = `${v.ronda}-${mi.yo}-${usables.join(",")}`;
   useEffect(() => { setAviso(null); setEligiendo(null); if (!usables.length) setAbierto(false); }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!v.comodines || !mi.cuenta || !mi.partida || !usables.length || !inv) return null;
   // Sin forma de decir a quién va, los dirigidos no se ofrecen.
-  const lista = usables.filter(id => !CON_OBJETIVO.includes(id) || (!!mandar && (mi.misObjetivos?.[id]?.length ?? 0) > 0));
-  if (!lista.length) return null;
+  const lista = !v.comodines || !mi.cuenta || !mi.partida || !inv ? [] : usables.filter(id => !CON_OBJETIVO.includes(id) || (!!mandar && (mi.misObjetivos?.[id]?.length ?? 0) > 0));
+  const cuantos = lista.length, alPoder = enMando?.alPoder;
+  useEffect(() => { alPoder?.(cuantos); }, [cuantos, alPoder]);
+  useEffect(() => () => alPoder?.(0), [alPoder]);
+  if (!cuantos || !inv) return null;
 
   const usar = async (id: string, comprar: boolean, a?: string) => {
     if (CON_OBJETIVO.includes(id as never) && !a) { setEligiendo({ id, comprar }); return; }
@@ -69,8 +76,7 @@ export function SelectorComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; 
 
   // Elías (28 nov): un botón abajo a la izquierda (junto a Herramientas si eres anfitrión) abre un panel con scroll;
   // cada carta muestra imagen, nombre y botón, y la explicación solo al tocar «?».
-  return createPortal(
-    <PanelFlotante abierto={abierto} setAbierto={setAbierto} cuantos={lista.length}>
+  const contenido = <>
       {eligiendo ? (() => {
         const c = comodinPorId(eligiendo.id);
         return <div className="cm-elige" role="group" aria-label={`${c?.nombre ?? "Comodín"}: elige a quién`}>
@@ -111,9 +117,12 @@ export function SelectorComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; 
         </ul>
         {aviso && <p className="cm-aviso" role="alert">{aviso}</p>}
       </>}
-    </PanelFlotante>,
-    document.body,
-  );
+  </>;
+  if (enMando) return abierto ? <section className="cm-mando" role="dialog" aria-modal="true" aria-label="Tus comodines">
+    {contenido}
+    <button type="button" className="cm-mando-cerrar" data-b="o" aria-label="Cerrar comodines" onClick={enMando.alCerrar}><Ficha b="o" /></button>
+  </section> : null;
+  return createPortal(<PanelFlotante abierto={abierto} setAbierto={setAbierto} cuantos={cuantos}>{contenido}</PanelFlotante>, document.body);
 }
 
 /** Botón fijo abajo a la izquierda y, al abrir, el panel encima con scroll. Se cierra con Escape o tocando fuera. */

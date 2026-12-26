@@ -10,6 +10,7 @@ import { enTemporadaNavidad, guardarTemporada, preferenciaModo, usePreferenciaTe
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
 import { cambiarPreferencias, hayVibracion, usePreferencias, type Calidad, type Letra } from "../../app/preferencias";
+import { usePantallaMando } from "../../app/pantallaMando";
 import { atras, href, ir, useRuta } from "../../app/rutas";
 import { refrescarSesion, salirDemo, useSesion } from "../../app/sesion";
 import { fijarEfectos, fijarVolumenEfectos } from "../../app/sonido";
@@ -36,12 +37,15 @@ export type Categoria = "cuenta" | "experiencia" | "mando" | "admin" | "acerca";
 export function Configuracion({ forzar }: { forzar?: Categoria }) {
   const s = useSesion();
   const ruta = useRuta();
+  // En la pantalla que manejan los celulares no se abre sola «Mi cuenta»: desde el mando no se puede tocar.
+  const conMando = usePantallaMando().activa;
+  useEffect(() => { if (conMando && !forzar && !ruta.arg) location.replace(href("ajustes", "experiencia")); }, [conMando, forzar, ruta.arg]);
   const categorias: { id: Categoria; texto: string }[] = [
     { id: "cuenta", texto: "Mi cuenta" }, { id: "experiencia", texto: "Mi experiencia" }, { id: "mando", texto: "Mando" },
     ...(s.admin ? [{ id: "admin" as const, texto: "Administración" }] : []), { id: "acerca", texto: "Acerca de ALV" },
   ];
   const pedida = (forzar ?? ruta.arg) as Categoria | undefined;
-  const abierta = categorias.find(c => c.id === pedida)?.id ?? "cuenta";
+  const abierta = categorias.find(c => c.id === pedida)?.id ?? (conMando ? "experiencia" : "cuenta");
   // Cambiar de categoría reemplaza la página en el historial: «Atrás» regresa de una vez a donde estabas (no recorre cada toque).
   const abrir = (c: Categoria) => location.replace(href("ajustes", c));
 

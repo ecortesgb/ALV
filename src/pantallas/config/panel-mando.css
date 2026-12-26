@@ -37,3 +37,5 @@
   .D .cmd-logos button { padding: 8px 8px 7px; gap: 6px; } .D .cmd-funciones { grid-template-columns: repeat(4, minmax(0, 1fr)); } .D .cmd-funciones .cf-chip { padding: 0 6px; font-size: 16px; }
 }
 @media (max-height: 620px) and (min-width: 600px) { body:has(.mc-volver) .D .cmd { padding-right: 104px; } }
+/* Celular angosto: las palancas y SELECT llevan texto largo y ocupan toda la fila. */
+@media (max-width: 480px) { .D .cmd-corta li.ancha { grid-column: 1 / -1; } .D .cmd-corta li { min-height: 34px; } .D .cmd-corta .cmd-dibujo { max-height: 17vh; } .D .cmd-corta ul { gap: 4px 8px; margin-top: 6px; } }

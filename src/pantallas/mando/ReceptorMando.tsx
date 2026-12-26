@@ -20,8 +20,8 @@ const titulo = () => {
   const t = d ?? document.querySelector(".lb-banner-t, h1, .cz-tit")?.textContent ?? "";
   return t.trim().replace(/^\d\/\d\s*/, "").slice(0, 60);
 };
-/** Cuenta y administración se manejan con el teclado de la pantalla, nunca a distancia. */
-const cerrado = () => { const d = leerRuta(location.hash); return d.ruta === "admin" || d.ruta === "ajustes" && (d.arg === "cuenta" || d.arg === "admin"); };
+/** Cuenta y administración se manejan con el teclado de la pantalla, nunca a distancia (desde el celular solo se puede regresar). */
+const cerrado = () => { const d = leerRuta(location.hash); return d.ruta === "admin" || d.ruta === "ajustes" && (d.arg !== "experiencia" && d.arg !== "mando" && d.arg !== "acerca"); };
 
 /** Abre el juego que pidió un celular. Devuelve por qué no se pudo, o null. */
 function abrirPedido(x: unknown): string | null {
@@ -54,7 +54,7 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
       boton: (de, b) => {
         const e = leerPantallaMando(), boton = leerBoton(b), que = alcanceDe(de, e);
-        if (!e.activa || !boton || cerrado()) return;
+        if (!e.activa || !boton || cerrado() && boton !== "o") return;
         // Girar a su propio personaje lo puede hacer cualquiera, aunque no mande.
         if (que !== "todo" && (boton === "vizq" || boton === "vder")) { pedirGiro(de, boton === "vder" ? .5 : -.5, false); return; }
         if (que === "nada") return;
