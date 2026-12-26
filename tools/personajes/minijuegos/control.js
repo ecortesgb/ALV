@@ -57,15 +57,31 @@ function finTablero(d) {
   if (TABLERO.partida.startsWith("serie-")) $("volver-tablero").textContent = "Volver al torneo";
   $("volver-tablero").classList.remove("oculto");
 }
+// El juego en el que va este celular: ALV lo ofrece al volver a abrirse (src/app/volverJuego.ts).
+let saliendo = false, pausable = false, soyAnfitrion = false;
+const CLAVE_VUELTA = "alv-juego-vuelta"; let anotado = 0;
+const anotarVuelta = () => { if (Date.now() - anotado < 5000) return; anotado = Date.now(); try { localStorage.setItem(CLAVE_VUELTA, JSON.stringify({ url: location.href, t: anotado })); } catch { /* sin almacenamiento */ } };
+const borrarVuelta = () => { anotado = 0; try { localStorage.removeItem(CLAVE_VUELTA); } catch { /* sin almacenamiento */ } };
+// Escaneó el código de la pantalla a media partida: regresa con el mismo jugador con el que iba.
+if (!q.get("nombre")) try {
+  const x = JSON.parse(localStorage.getItem(CLAVE_VUELTA) || "null"), u = x && typeof x.url === "string" ? new URL(x.url) : null;
+  if (u && u.origin === location.origin && u.pathname === location.pathname && u.searchParams.get("nombre") && u.searchParams.get("sala") === q.get("sala") && Date.now() - x.t < 1800000) location.replace(u.href);
+} catch { /* sin almacenamiento */ }
 const sala = (q.get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 // Quién soy: con WebSocket lo dice el servidor al conectar, a partir de una llave secreta que solo guarda este
-// navegador (al recargar conserva su lugar y sus puntos; nadie más la conoce). En pestañas, un id local nuevo.
-let yo = PESTANAS ? "c" + Math.random().toString(36).slice(2, 9) : "";
+// navegador (al recargar conserva su lugar y sus puntos; nadie más la conoce).
+let yo = "";
 const llave = (() => {
   const k = "alv-mj-llave-" + sala + "-" + (q.get("nombre") || ""); // con el nombre: en la mesa los iframes comparten el almacenamiento
   const nueva = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join("");
-  try { let v = sessionStorage.getItem(k); if (!v) { v = nueva(); sessionStorage.setItem(k, v); } return v; } catch { return nueva(); }
+  // En este aparato y no solo en esta pestaña: si se cierra ALV a media partida, al volver sigue siendo el mismo jugador.
+  try {
+    let v = localStorage.getItem(k) || sessionStorage.getItem(k);
+    if (!v) { v = nueva(); Object.keys(localStorage).filter(x => x.startsWith("alv-mj-llave-") && !x.startsWith("alv-mj-llave-" + sala + "-")).forEach(x => localStorage.removeItem(x)); }
+    localStorage.setItem(k, v); return v;
+  } catch { return nueva(); }
 })();
+if (PESTANAS) yo = q.get("nombre") ? idDeLlave(llave) : "c" + Math.random().toString(36).slice(2, 9); // con nombre, regresa a su lugar como en la nube
 // ?desfase=ms: simula que el reloj de este celular está corrido (prueba de Codex O4: otro aparato, otra hora).
 const DESFASE = Number(q.get("desfase")) || 0;
 const ahora = () => ahoraPc() + DESFASE;
@@ -124,10 +140,22 @@ let reloj = null;
 $("sala-txt").textContent = sala ? `Sala ${sala}` : "Sin sala: abre esta página desde la TV";
 $("nombre").value = q.get("nombre") || "";
 
+// La pantalla dejó de contestar: se dice y se intenta volver, sin perder el lugar.
+let vistaTv = 0, perdida = false;
+function buscarTv(si) { perdida = si; $("perdida").classList.toggle("oculto", !si); }
+$("perdida-otra").onclick = () => location.reload(); $("perdida-salir").onclick = () => salirAAlv();
+setInterval(() => {
+  if (!dentro || !vistaTv || document.hidden || saliendo) return;
+  const calla = Date.now() - vistaTv; if (calla < 6000) return;
+  buscarTv(true);
+  // Una sola recarga automática por minuto: abre la conexión desde cero.
+  if (calla > 14000 && !PESTANAS) try { if (Date.now() - Number(sessionStorage.getItem("alv-mj-recarga") || 0) > 60000) { sessionStorage.setItem("alv-mj-recarga", String(Date.now())); location.reload(); } } catch { /* sin almacenamiento */ }
+}, 1000);
 const oyentes = []; // solo para las pruebas automáticas (__control.oir)
 const alLlegar = m => {
   if (m.de === SERVIDOR) { if (m.tipo === "bienvenida" && typeof m.d.yo === "string") yo = m.d.yo; return; }
   if (!deLaTv(m)) return; // el celular solo le cree a la TV (Codex O3)
+  vistaTv = Date.now(); if (perdida) buscarTv(false);
   oyentes.forEach(f => { try { f(m); } catch { /* prueba */ } });
   if (m.tipo === "pong" && m.d.para === yo) {
     const s = muestra(Number(m.d.t0), Number(m.d.t), ahora());
@@ -162,7 +190,8 @@ const canal = PESTANAS && q.get("directo") !== "si" ? abrirCanal(sala, yo, alLle
 
 // Reloj: rápido al principio, luego cada 2 s.
 let pings = 0;
-(function pingear() { canal.enviar("ping", { t0: ahora() }); pings++; setTimeout(pingear, pings < 12 ? 250 : 2000); })();
+const dormido = () => document.hidden && !PESTANAS; // en segundo plano no juega: la pantalla lo espera
+(function pingear() { if (!dormido()) canal.enviar("ping", { t0: ahora() }); pings++; setTimeout(pingear, pings < 12 ? 250 : 2000); })();
 
 // Cuadrícula por páginas (no hay scroll): caben las filas que entren en la pantalla; se pasa con ‹ › o deslizando.
 let pagina = 0, porPagina = 9;
@@ -219,7 +248,7 @@ function entrar() {
   if (!elegido) elegido = personajes[Math.floor(Math.random() * personajes.length)];
   if (!PESTANAS && !yo) { setTimeout(entrar, 300); return; } // todavía no llega la bienvenida del servidor
   if (!cuentaLista) { setTimeout(entrar, 200); return; } // primero saber mi cuenta de ALV (XP desde la sala)
-  canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}) });
+  canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}), ...(q.get("manda") === "1" ? { manda: true } : {}) });
   dentro = true;
   $("unirse").classList.add("oculto");
   if ($("unirse").dataset.reintento) { fallidos.delete(elegido); $("estado").textContent = "Cargando tu personaje en la TV…"; }
@@ -233,10 +262,25 @@ if (q.get("entrar") === "1") {
   $("abriendo-salir").onclick = () => salirAAlv();
 }
 // Sigue diciendo «aquí estoy» (si la TV se recarga, vuelve a entrar).
-function anunciarme() { canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}) }); }
-setInterval(() => { if (dentro && miJ === null) anunciarme(); }, 1500);
-document.addEventListener("visibilitychange", () => { if (!document.hidden && dentro) anunciarme(); });
+function anunciarme() { canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}), ...(q.get("manda") === "1" ? { manda: true } : {}) }); }
+setInterval(() => { if (dentro && miJ === null && !dormido()) anunciarme(); }, 1500);
+document.addEventListener("visibilitychange", () => {
+  if (!dentro) return;
+  if (!document.hidden) { vistaTv = Date.now(); anunciarme(); } else if (dormido() && pausable) canal.enviar("adios"); // la pantalla pausa enseguida
+});
 addEventListener("pagehide", () => canal.enviar("adios"));
+addEventListener("pageshow", e => { if (e.persisted) location.reload(); }); // regresó con «atrás»: las conexiones viejas ya no sirven
+
+// La pantalla del celular no se apaga a media partida (al apagarse se cortaba la conexión).
+let cerrojo = null;
+async function despierta() { if (document.hidden || cerrojo || !("wakeLock" in navigator)) return; try { cerrojo = await navigator.wakeLock.request("screen"); cerrojo.addEventListener("release", () => { cerrojo = null; }); } catch { cerrojo = null; } }
+void despierta(); document.addEventListener("visibilitychange", () => void despierta()); addEventListener("pointerdown", () => void despierta());
+
+// El gesto de «atrás» se confundía con mover la palanca y sacaba del juego: ahora abre el menú.
+let guardia = false;
+const cuidar = () => { if (!guardia) { guardia = true; history.pushState({ alvJuego: 1 }, ""); } };
+addEventListener("pointerup", cuidar);
+addEventListener("popstate", () => { if (saliendo) return; guardia = false; if (!dentro) { salirAAlv(); return; } $("menu-b").click(); });
 
 /** Copa ALV: cómo va este jugador y qué dice el botón del anfitrión. */
 function textoCopa(d, corto = false) {
@@ -277,6 +321,7 @@ function estado(d) {
   // El anfitrión lo asigna el servidor de sala y la TV lo repite en el estado.
   const anfitrion = d.anfitrionId === yo;
   $("p-nombre").textContent = j.nombre;
+  if (d.fase === "fin" && !d.copa) borrarVuelta(); else anotarVuelta();
   menuPartida(d, anfitrion);
   // Su personaje no cargó en la TV (Codex O7): se queda el aviso y vuelve el selector para elegir otro o reintentar.
   if (j.estado === "error") return pedirOtro(j.personaje);
@@ -787,7 +832,6 @@ setInterval(() => diag(), 2000);
 window.__control = { oir: f => oyentes.push(f), get yo() { return yo; }, get reloj() { return reloj; }, get ultimo() { return ultimo; } };
 
 // ---------- Menú ☰: salir a ALV desde cualquier pantalla; el anfitrión pausa y reanuda (Elías, 27 nov) ----------
-let pausable = false, soyAnfitrion = false;
 function menuPartida(d, anfitrion) {
   soyAnfitrion = anfitrion;
   pausable = d.fase === "cuenta" || d.fase === "juego";
@@ -796,19 +840,21 @@ function menuPartida(d, anfitrion) {
   $("pausa").classList.toggle("oculto", !enPausa);
   $("p-seguir").classList.toggle("oculto", !anfitrion);
   $("pausa-txt").textContent = anfitrion ? "Tú reanudas cuando estén listos" : "El anfitrión reanuda la partida";
+  const faltan = Array.isArray(d.faltan) ? d.faltan.filter(x => typeof x === "string").map(x => x.slice(0, 16)).slice(0, 14) : [];
+  if (faltan.length) $("pausa-txt").textContent = `Se desconectó ${faltan.join(", ")}. El juego sigue solo cuando vuelva.`;
+  $("p-seguir").textContent = faltan.length ? "Seguir sin esperar" : "Reanudar";
   if (enPausa) $("menu").classList.add("oculto");
 }
-let saliendo = false;
 function salirAAlv() {
-  if (saliendo) return; saliendo = true;
-  canal.enviar("adios");
+  if (saliendo) return; saliendo = true; borrarVuelta();
+  canal.enviar("adios", { va: true });
   const raiz = new URL("../../../", location.href);
   // Venía de manejar una pantalla: regresa a su sala, no al inicio (Elías, 26 dic).
   let deSala = null; try { deSala = JSON.parse(sessionStorage.getItem("alv-mando-de") || "null"); } catch { deSala = null; }
   if (deSala && /^[A-Z0-9]{6}$/i.test(deSala.codigo)) { location.replace(new URL(`#/sala/${deSala.codigo}`, raiz).href); return; }
   let mismo = false;
   try { mismo = !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; } catch { mismo = false; }
-  if (mismo) history.back(); else location.assign(new URL("#/inicio", raiz).href);
+  if (mismo) history.go(guardia ? -2 : -1); else location.assign(new URL("#/inicio", raiz).href);
 }
 $("menu-b").onclick = () => {
   $("m-salir").textContent = soyAnfitrion ? "Terminar y volver a ALV" : pausable ? "Salir a ALV (dejas la partida)" : "Salir a ALV";
@@ -818,7 +864,7 @@ $("m-cerrar").onclick = () => $("menu").classList.add("oculto");
 /** El anfitrión cierra el juego para todos; si la pantalla ya no contesta, sale solo él. */
 const salirDelJuego = () => { if (!soyAnfitrion) return salirAAlv(); canal.enviar("cerrar", {}); $("menu").classList.add("oculto"); setTimeout(salirAAlv, 1500); };
 $("m-salir").onclick = salirDelJuego;
-$("volver-tablero").onclick = () => { canal.enviar("adios"); location.assign(new URL(`#/sala/${TABLERO.codigo}`, new URL("../../../", location.href)).href); };
+$("volver-tablero").onclick = () => { saliendo = true; borrarVuelta(); canal.enviar("adios", { va: true }); location.assign(new URL(`#/sala/${TABLERO.codigo}`, new URL("../../../", location.href)).href); };
 $("p-salir").onclick = salirDelJuego;
 $("m-pausa").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: true }); $("menu").classList.add("oculto"); };
 $("p-seguir").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: false }); };

@@ -53,7 +53,7 @@ const SERIE = !!TABLERO && TABLERO.partida.startsWith("serie-");
 /** ¿Esta pestaña lleva el marcador? Entonces aquí se guarda el podio y se vuelve a la sala, no a la TV. */
 const llevaSerie = () => { try { return SERIE && "serie-" + JSON.parse(sessionStorage.getItem("alv-serie") || "null").sala === TABLERO.partida; } catch { return false; } };
 const salaDeAlv = tipo => new URL(`#/${tipo}/${TABLERO.codigo}`, new URL("../../../", location.href)).href;
-const SIN_SENAL_MS = 15000;
+const SIN_SENAL_MS = 15000, /** Jugando se nota antes: el juego se pausa y lo espera. */ SIN_SENAL_JUEGO_MS = 7000;
 // Solo para pruebas: ?fallar=hulk,thor hace que esos personajes «no carguen» en la TV (prueba de Codex O7).
 const FALLAR = new Set((q.get("fallar") || "").split(",").filter(Boolean));
 
@@ -402,25 +402,32 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   cambioDeFase("lobby");
 
+  const sesiones = new Map(); // de → sesión: un celular recargado empieza a contar desde 1
   const alLlegar = crudo => {
     // Avisos del servidor de sala: quién entró o salió y quién es el anfitrión (lo decide él, no los mensajes).
     if (crudo.de === SERVIDOR) {
       if (crudo.tipo === "bienvenida") mostrarDirecciones(Array.isArray(crudo.d.direcciones) ? crudo.d.direcciones : [], !!crudo.d.red);
       else if (crudo.tipo === "entro" && typeof crudo.d.id === "string") seq.olvidar(crudo.d.id); // celular recargado: su cuenta empieza en 1
-      else if (crudo.tipo === "salio" && typeof crudo.d.id === "string") quitar(crudo.d.id);
+      else if (crudo.tipo === "salio" && typeof crudo.d.id === "string") {
+        // Un parpadeo de internet no lo saca si sigue contestando (por wifi o ya reconectado): si de veras se fue, lo nota el reloj.
+        const j = jugadores.get(crudo.d.id); if (j && !(NUBE && Date.now() - j.visto < 5000)) quitar(crudo.d.id);
+      }
       else if (crudo.tipo === "anfitrion") { anfitrionServidor = typeof crudo.d.id === "string" ? crudo.d.id : null; avisarAnfitrion(); difundir(); }
       return;
     }
     const d = validarDeCelular(crudo);
     if (!d) return;
+    if (typeof crudo.d._v === "string" && sesiones.get(crudo.de) !== crudo.d._v) { sesiones.set(crudo.de, crudo.d._v); seq.olvidar(crudo.de); }
     // Pings y holas no se ordenan (pueden cruzarse con los demás); lo de juego sí, por tipo.
     if (!["ping", "hola"].includes(crudo.tipo) && !seq.nueva(crudo.de + "|" + crudo.tipo, d.n)) return;
     const m = { de: crudo.de, tipo: crudo.tipo, d };
     const j = jugadores.get(m.de);
-    if (j) { j.visto = Date.now(); if (j.desconectado && m.tipo !== "adios") reconectar(j); }
+    if (j) { j.visto = Date.now(); 
+      // Al cerrarse, el celular suelta la palanca después de despedirse: eso no es haber vuelto.
+      if (m.tipo === "adios") j.despedida = Date.now(); else if (j.desconectado && (m.tipo === "hola" || Date.now() - (j.despedida || 0) > 1500)) reconectar(j); }
     if (m.tipo === "ping") { canal.enviar("pong", { para: m.de, t0: d.t0, t: ahora() }); return; }
     if (m.tipo === "hola") return unir(m.de, d);
-    if (m.tipo === "adios") return quitar(m.de);
+    if (m.tipo === "adios") return quitar(m.de, d.va === true);
     if (copa && m.tipo === "otra") { if (fase === "fin" && j && j.id === anfitrionId()) copa.seguir(); return; } // «Siguiente juego» desde el celular
     if (META_SERIE && serieFinalizada && m.tipo === "otra") return;
     if (META_SERIE && serieAutoPendiente && m.tipo === "otra") return;
@@ -450,11 +457,14 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function cerrarTodos() { if (cerrando) return; cerrando = true; canal.enviar("cierra", {}); setTimeout(salirAAlv, SOLO ? 0 : 300); }
   function anfitrionId() {
     if (!SOLO && !PESTANAS && !NUBE) { const j = jugadores.get(anfitrionServidor); return j && !j.desconectado ? j.id : null; }
-    const vivos = [...jugadores.values()].filter(j => !j.bot && !j.desconectado).sort((a, b) => a.n - b.n);
+    const vivos = [...jugadores.values()].filter(j => !j.bot && !j.desconectado).sort((a, b) => Number(!!b.manda) - Number(!!a.manda) || a.n - b.n); // el celular del anfitrión; si no está, el primero que entró
     return vivos.length ? vivos[0].id : null;
   }
 
   /** Cómo entran los celulares: dirección de la casa + QR (solo si el servidor escucha en la red). */
+  let dirControl = null;
+  function urlControl() { return dirControl; }
+  function svgQr(url, cellSize) { const c = qrcode(0, "M"); c.addData(url); c.make(); return c.createSvgTag({ cellSize, margin: 2 }); } // SVG generado aquí, sin texto de jugadores
   function mostrarDirecciones(ips, enRed) {
     const caja = document.getElementById("sala");
     if (!caja || !estadoConexion) return;
@@ -462,11 +472,10 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const ip = ips[0];
     if (!enRed || !ip) { estadoConexion.textContent = "Solo esta PC (servidor sin --red)"; return; }
     const url = NUBE ? `${location.origin}${ruta}?canal=nube&sala=${sala}` : `http://${ip}:${location.port || 80}${ruta}?sala=${sala}`;
-    estadoConexion.textContent = url;
+    estadoConexion.textContent = url; dirControl = url;
     let qr = caja.querySelector(".qr");
     if (!qr) { qr = document.createElement("div"); qr.className = "qr"; caja.appendChild(qr); }
-    const codigo = qrcode(0, "M"); codigo.addData(url); codigo.make();
-    qr.innerHTML = codigo.createSvgTag({ cellSize: 3, margin: 2 }); // SVG generado aquí, sin texto de jugadores
+    qr.innerHTML = svgQr(url, 3);
   }
 
   // ---------- Fichas de arriba: aro del color de cada quien con su cara, su nombre y lo que ponga cada juego ----------
@@ -520,7 +529,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       ponerFicha(j);
     }
     j.nombre = nombre;
-    j.cuenta = typeof d.cuenta === "string" ? d.cuenta : null;
+    j.cuenta = typeof d.cuenta === "string" ? d.cuenta : null; j.manda = d.manda === true;
     // Sobre la figura solo va una punta de su color; el nombre está arriba, en su ficha (Elías, 24 dic: tapaban a los personajes).
     for (const x of [j.etiqueta, j.ficha]) { x.classList.toggle("yo", !!SOLO && id === YO); x.style.setProperty("--c", j.color.base); x.style.setProperty("--ct", j.color.texto); }
     j.ficha.style.order = j.n; j.ficha.classList.toggle("der", j.n % 2 === 1); j.ficha.querySelector("b").textContent = nombre;
@@ -572,16 +581,26 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
 
   /** Se fue (adiós o sin señal). En el lobby se borra; en partida queda desconectado y sigue en la fila. */
-  function quitar(id) {
+  /** Los que se cayeron a media partida: el juego se pausa y los espera (Elías, 26 dic 2026). */
+  const ausentes = new Set(); let pausaSola = false, regreso = null;
+  function quitar(id, aProposito = false) {
     const j = jugadores.get(id);
     if (!j) return;
     if (fase !== "lobby") {
-      if (!j.desconectado) { j.desconectado = true; j.etiqueta.classList.add("fuera"); if (alDesconectar) alDesconectar(j); difundir(); }
+      if (!j.desconectado) { j.desconectado = true; j.etiqueta.classList.add("fuera");
+        if (!SOLO && !aProposito && !j.bot && enJuego()) {
+          clearTimeout(regreso); regreso = null; ausentes.add(id);
+          if (pausaDesde === null) { pausaSola = true; pausar(true); } else pintarPausa();
+        } else if (alDesconectar) alDesconectar(j);
+        difundir(); }
       return;
     }
     borrar(j);
   }
-  function reconectar(j) { j.desconectado = false; j.etiqueta.classList.remove("fuera"); difundir(); }
+  function reconectar(j) { j.desconectado = false; j.etiqueta.classList.remove("fuera");
+    // Volvieron todos: sigue solo, con un respiro para que tomen el celular.
+    if (ausentes.delete(j.id) && !ausentes.size && pausaSola && pausaDesde !== null) { clearTimeout(regreso); regreso = setTimeout(() => pausar(false), 3000); }
+    pintarPausa(); difundir(); }
   function borrar(j) {
     if (j.figura) j.figura.quitar();
     if (j.aro) escena.scene.remove(j.aro);
@@ -606,6 +625,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (si === (pausaDesde !== null)) return;
     if (si) pausaDesde = ahora(); else { enPausa += ahora() - pausaDesde; pausaDesde = null; }
     escena.pausa = si;
+    // Se decidió seguir sin ellos: hasta ahora cuenta como que dejaron la partida.
+    if (!si) { clearTimeout(regreso); regreso = null; pausaSola = false; const sin = [...ausentes]; ausentes.clear(); sin.forEach(id => { const j = jugadores.get(id); if (j && j.desconectado && alDesconectar) alDesconectar(j); }); }
     pintarPausa();
     difundir();
   }
@@ -616,7 +637,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   document.body.appendChild(barra);
   const velo = document.createElement("div");
   velo.className = "pausa-tv oculto";
-  velo.innerHTML = `<div><b>Pausa</b><small>El anfitrión reanuda desde su celular</small>
+  velo.innerHTML = `<div><b>Pausa</b><small>El anfitrión reanuda desde su celular</small><div class="qr oculto"></div>
     <button type="button" class="b-seguir">▶ Reanudar</button><button type="button" class="b-salir2">Salir al menú</button></div>`;
   document.body.appendChild(velo);
   // Salir a media partida pausa primero: desde el letrero se confirma con «Salir al menú».
@@ -629,8 +650,17 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     if (e.key === "Escape" || e.key === "p" || e.key === "P") pausar(pausaDesde === null);
   });
+  function nombresAusentes() { return [...ausentes].map(id => jugadores.get(id)?.nombre).filter(Boolean); }
   function enJuego() { return fase !== "lobby" && fase !== "fin"; }
   function pintarPausa() {
+    const quienes = nombresAusentes(), espera = quienes.length > 0;
+    velo.querySelector("b").textContent = espera ? `Se desconectó ${quienes.join(", ")}` : regreso ? "¡Ya volvió!" : "Pausa";
+    velo.querySelector("small").textContent = espera ? "El juego espera. Abre ALV en tu celular y toca «Reconectar», o escanea el código." : regreso ? "Seguimos en 3 segundos" : "El anfitrión reanuda desde su celular";
+    velo.querySelector(".b-seguir").textContent = espera ? "▶ Seguir sin esperar" : "▶ Reanudar";
+    velo.classList.toggle("espera", espera || !!regreso);
+    const caja = velo.querySelector(".qr"), url = espera ? urlControl() : null;
+    caja.classList.toggle("oculto", !url);
+    if (url && caja.dataset.url !== url) { caja.dataset.url = url; caja.innerHTML = svgQr(url, 5); }
     velo.classList.toggle("oculto", pausaDesde === null);
     barra.querySelector(".b-pausa").classList.toggle("oculto", !enJuego() || pausaDesde !== null);
   }
@@ -644,7 +674,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
         poderes: j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
-      anfitrionId: anfitrionId(), pausa: pausaDesde !== null, ...(copa ? { copa: copa.info() } : {}),
+      anfitrionId: anfitrionId(), pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());
     canal.enviar("estado", datos);
     volverAlTablero(datos);
@@ -710,7 +740,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   });
   { const caja = document.getElementById("sala"); if (caja && locales) { const a = document.createElement("small"); a.className = "locales"; a.textContent = locales.ayuda; caja.appendChild(a); } }
   // Un celular que no da señales en 15 s se va (en pestañas no hay quien avise; con WebSocket avisa el servidor).
-  setInterval(() => { const t = Date.now(); jugadores.forEach(j => { if (!j.bot && !j.desconectado && t - j.visto > SIN_SENAL_MS) quitar(j.id); }); }, 3000);
+  setInterval(() => { const t = Date.now(); jugadores.forEach(j => { if (!j.bot && !j.desconectado && t - j.visto > (enJuego() && !SOLO ? SIN_SENAL_JUEGO_MS : SIN_SENAL_MS)) quitar(j.id); }); }, 1000);
 
   const v = new THREE.Vector3();
   let medidas = 0;

@@ -31,7 +31,7 @@ export function useRegresoMinijuego(v: Publico | null, pid: string, mando: boole
   }, [mando, pid, enMini, ronda]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, figura, control }: {
+export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, figura, control, alMando }: { /** Hay una pantalla con mandos: la carga sale allá y este celular vuelve a ser mando. */ alMando?: (a: AvisoParty) => void;
   v: Publico; pid: string; salaId: string; codigo: string; conPantalla: boolean; nombre: string; figura?: unknown; control: Control;
 }) {
   const t = v.tablero!, et = t.etapa;
@@ -51,7 +51,7 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
   const abrirMini = (mini: IdMini) => {
     const a: AvisoParty = { juego: mini, ambiente: "noche", sala: salaParty(), jugadores: Math.min(MAX_JUGADORES_PARTY, v.jugadores.length), tablero: { partida: pid, ronda: t.ronda, codigo } };
     avisarParty(salaId, a);
-    setCarga(a);
+    if (alMando) alMando(a); else setCarga(a);
   };
   return <>
     {!sacar && et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente" && <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "tablero-cumplio")}>Lo cumplió (+5)</BotonMando>}
@@ -81,6 +81,6 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
         <BotonMando b="x" grande className="pt-momento" onClick={() => { setSacar(false); void control(pid, "tablero-salio", { jugador: esperado }); }}>Sí, sacarlo</BotonMando>
       </div>
     </div>}
-    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={nombre} figura={figura} alCancelar={() => setCarga(null)} />}
+    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} soyAnfitrion nombre={nombre} figura={figura} alCancelar={() => setCarga(null)} />}
   </>;
 }

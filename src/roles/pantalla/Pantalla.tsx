@@ -45,6 +45,8 @@ import { control, jugada, useMotor } from "./motor";
 import { PanelAdmin } from "../../pantallas/PanelAdmin";
 import { quitarPase } from "../../app/puerta";
 import { activarPantalla, anotarSala, olvidarSala, ponerVe, usePantallaMando } from "../../app/pantallaMando";
+import { PausaSinMando } from "../../pantallas/mando/PausaSinMando";
+import { tocaExplicar } from "../../juegos/general/ComoJugar";
 import { CargaParty, useAvisoParty } from "../../pantallas/party/CargaParty";
 import { useGestosSala } from "../../servicios/gestosSala";
 import { letreroAldea } from "../../juegos/aldeanos/logica";
@@ -129,7 +131,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   useEffect(() => { if (!s.sala) return; return escucharSalirPantalla(s.sala.id, dejar); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [s.sala?.id]);
   // Resultados (Elías, 26 nov): el fondo del tema del ganador y ~8 s de su canción (temas.ts). Con empate, el cuarto.
   // ALV PARTY: el anfitrión empezó un minijuego; esta Pantalla enseña el tutorial y abre la TV del juego.
-  const [avisoParty] = useAvisoParty(s.sala?.id);
+  const [avisoParty, quitarParty] = useAvisoParty(s.sala?.id);
   const podio = final ? marcador(final) : [];
   const ganador = podio.length && podio.filter(j => j.lugar === 1).length === 1 ? podio[0]!.id : null;
   const figuraGanador = ganador ? s.miembros.find(m => m.id === ganador)?.figura ?? null : null;
@@ -153,7 +155,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   if (!s.sala) return marco(<div className="lb-vacio a-tv-msj"><b>Abriendo la sala…</b></div>);
   const pid = s.partida?.id ?? "";
   // ALV Tablero: el minijuego de cada ronda se abre igual, con la partida en curso.
-  if (avisoParty && (!v || (vMesa?.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty salaId={s.sala?.id} aviso={avisoParty} rol="tv" />);
+  if (avisoParty && (!v || (vMesa?.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty salaId={s.sala?.id} aviso={avisoParty} rol="tv" soloMuestra alCancelar={conMandos ? quitarParty : undefined} />);
 
   if (v) {
     const ultima = esFinalDeJuego(v);
@@ -210,6 +212,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>
         </div>
       )}
+      {conMandos && tengoControl && !copas && s.sala && <PausaSinMando key={pid} pausada={!!vMesa!.pausada} puede={!tocaExplicar(v) && !(ultima && v.fase === "revelada")} jugadores={vMesa!.jugadores.map(j => j.id)} miembros={s.miembros} codigo={s.sala.codigo} pausar={si => void control(pid, si ? "pausar" : "reanudar")} />}
       {panel && tengoControl && !copas && <PanelAdmin v={vMesa!} miembros={s.miembros} mandar={(q, d) => void control(pid, q, d)} alCerrar={() => setPanel(false)}
         alTerminar={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) { setPanel(false); void control(pid, "terminar"); } })} />}
     </>);

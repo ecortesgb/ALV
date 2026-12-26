@@ -197,7 +197,7 @@ export function salaParty(azar = Math.random): string {
  * `base` es la raíz de la app (import.meta.env.BASE_URL resuelto contra la página).
  */
 export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string, base: string, nombre?: string, personaje?: string | null,
-  /** Este aparato muestra el juego y también es el mando de quien lo tiene (sin Pantalla en el lobby). */ tactil = false): { tv: string; mando: string } {
+  /** Este aparato muestra el juego y también es el mando de quien lo tiene (sin Pantalla en el lobby). */ tactil = false, /** Este celular es el del anfitrión: manda en el juego aunque no entre primero. */ anfitrion = false): { tv: string; mando: string } {
   const m = miniDe(c.juego)!;
   const dir = new URL("tools/personajes/minijuegos/", base);
   const tv = new URL(m.tv, dir);
@@ -209,7 +209,7 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   const mando = new URL("control.html", dir);
   // El mando entra solo con el personaje que el jugador ya tiene en ALV (sin elegir otra vez).
   mando.search = new URLSearchParams({ sala, ...paramsTablero(c.tablero), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
-    ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}), entrar: "1" }).toString();
+    ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}), ...(anfitrion ? { manda: "1" } : {}), entrar: "1" }).toString();
   return { tv: tv.href, mando: mando.href };
 }
 

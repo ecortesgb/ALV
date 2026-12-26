@@ -12,6 +12,8 @@ import { entrarPerfil, esNickPerfil, recordarPerfil, type PerfilGuardado } from 
 import { salirAqui } from "../servicios/cuenta";
 import { sonar } from "../app/sonido";
 import { EscuchaParty } from "./party/CargaParty";
+import { borrarVuelta, guardarVuelta } from "../app/volverJuego";
+import { useAlControl } from "./party/alControl";
 import { ControlesTablero, useRegresoMinijuego } from "../juegos/tablero/anfitrion";
 import { enlace, esLocal, modoLocal, type SalaV } from "../servicios/enlace";
 import type { FiguraV2 } from "../content/personaje";
@@ -71,7 +73,7 @@ import { quitarPase } from "../app/puerta";
 import { useMandoDeSala } from "../servicios/mandoSala";
 import { PanelAdmin } from "./PanelAdmin";
 import { MandoCelular } from "./mando/MandoCelular";
-import { hayPantalla, olvidarMando, recordarMando, useVerAqui } from "./mando/vista";
+import { hayPantalla, olvidarMando, recordarMando, useVerAqui, verAqui } from "./mando/vista";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 import { esCpu, esInvitado } from "../servicios/invitados";
 
@@ -168,9 +170,11 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const deCompu = useMemo(sirveDePantalla, []), soyPantalla = !!alPantalla;
   const mandoSala = useMandoDeSala(!local && !deCompu && !soyPantalla ? salaId : undefined, ses.uid), aviso1 = mandoSala.pantalla;
   const aqui = useVerAqui();
+  // Mientras la pantalla enseña la carga de un minijuego, este celular sigue siendo mando.
+  const alControl = useAlControl({ salaId: local || soyPantalla ? undefined : salaId, mando: !!aviso1 && !aqui, hayPantalla: !!aviso1, soyAnfitrion, nombre: ses.nombre, figura: s.miembros.find(m => m.id === ses.uid)?.figura });
   useEffect(() => { hayPantalla(!!aviso1); if (aviso1 && salaId) recordarMando({ id: salaId, codigo }); return () => hayPantalla(false); }, [!!aviso1]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.sala && soyAnfitrion && !local && deCompu) { anotarSala({ id: s.sala.id, codigo: s.sala.codigo, anfitrion: ses.uid }); if (esTele()) activarPantalla(true); } }, [s.sala?.id, soyAnfitrion, local, deCompu]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); if (soyPantalla) { quitarPase(); ir("inicio"); } } }, [s.cerrada, salaId]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); borrarVuelta(); if (soyPantalla) { quitarPase(); ir("inicio"); } } }, [s.cerrada, salaId]); // eslint-disable-line react-hooks/exhaustive-deps
   // Quién se ha oído alguna vez en esta sala: quien ya se oyó y calla se cayó (aviso al anfitrión).
   const [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => { setOidos(new Set()); }, [salaId]);
@@ -295,6 +299,13 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const enJuego = !!s.partida && !s.partida.terminada;
   useEffect(() => { if (enJuego && listoYo && s.sala) void enlace.marcarListo(s.sala, false).then(s.refrescar); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [enJuego, s.partida?.id, listoYo]);
   const hayJuego = !!v;
+  // Si este celular se cierra a media partida, al abrir ALV ofrece volver. Con la pantalla aquí, el minijuego ya terminó.
+  const conMando = !!aviso1, sigueJuego = hayJuego && conMando && v!.juegoId !== "copas";
+  useEffect(() => { if (conMando) borrarVuelta("url"); }, [conMando]);
+  useEffect(() => {
+    if (!sigueJuego) { if (s.listo && !hayJuego) borrarVuelta("codigo"); return; }
+    guardarVuelta(codigo); const r = setInterval(() => guardarVuelta(codigo), 30_000); return () => clearInterval(r);
+  }, [sigueJuego, s.listo, hayJuego, codigo]);
   useEffect(() => { if (hayJuego) quitarArranque(codigo); }, [hayJuego, codigo]);
   // Si la partida no llega en 12 s, se vuelve a pintar (sale el lobby y nadie se queda atorado).
   const [, setReintento] = useState(0);
@@ -310,7 +321,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   if (s.cerrada) return <AvisoCuarto titulo="La sala se cerró" texto="El anfitrión terminó la sesión."><BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Ir al inicio</BotonMando></AvisoCuarto>;
   if (!s.sala) return <AvisoCuarto titulo="Entrando al lobby…" />;
   // Auditoría 28 nov: al iniciar, la sala ya no enseña el lobby unos segundos mientras llega la partida.
-  if (!v && arrancando(codigo)) return <AvisoCuarto titulo="Empezando la partida…" />;
+  if (!v && !aviso1 && arrancando(codigo)) return <AvisoCuarto titulo="Empezando la partida…" />;
   if (!v && !s.listo && !s.partida && s.miembros.length === 0) return <AvisoCuarto titulo="Entrando al lobby…" />;
   const sala = s.sala, pid = s.partida?.id ?? "";
 
@@ -318,7 +329,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const caja = { lobby: colorDe(ses.uid, s.miembros.map(m => m.id)) };
     if (!(await confirmar(local ? { titulo: "¿Terminar la sesión local?", texto: "Todos salen de este aparato. Las cuentas se quedan con sus puntos; los personajes sin cuenta se borran.", si: "Terminar sesión", peligro: true, ...caja }
       : soyAnfitrion ? { titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true, ...caja } : { titulo: "¿Salir de la sala?", si: "Salir", ...caja }))) return;
-    olvidarMando();
+    olvidarMando(); borrarVuelta();
     await (soyAnfitrion ? enlace.cerrar(sala) : enlace.salir(sala));
     // Quien manejaba una pantalla vuelve a elegir la modalidad; su pantalla regresa sola al código.
     if (aviso1) { ponerForma(null); ir("formas"); } else ir("inicio");
@@ -349,9 +360,10 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const controlTotal = panel && v && mando && v.juegoId !== "copas" ? <PanelAdmin v={v} miembros={s.miembros} mandar={(q, d) => void control(s.partida?.id ?? "", q, d)} alCerrar={() => setPanel(false)} alTerminar={() => void terminarPartida().then(() => setPanel(false))} /> : null;
 
   // ---------- Celular como mando: lo que pasa se ve en la pantalla ----------
-  if (aviso1 && !aqui && (soyAnfitrion || aviso1.ve !== "mesa")) {
+  const explicando = !!v && tocaExplicar(v);
+  if (aviso1 && !aqui && (soyAnfitrion || explicando || aviso1.ve !== "mesa")) {
     const secreto = !!vj && risaDeVista(vj)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
-    const opciones = { explicando: !!v && tocaExplicar(v), soloPantalla: !!vj && soloEnPantalla(vj), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined };
+    const opciones = { explicando, soloPantalla: !!vj && soloEnPantalla(vj), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined };
     const invitadoNecesita = aviso1.ve === "tv" && soyAnfitrion && !!v && s.miembros.some(m => m.invitado && !esCpu(m.id) && enAparato(m.id) && necesitaCelular(vj!, m.id, { ...opciones, secreto: true }));
     const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(vj!, ses.uid, opciones) || invitadoNecesita);
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
@@ -359,11 +371,10 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const sm = (s.secreto ?? {}) as { misComodines?: unknown; misObjetivos?: unknown };
     const miMando: MiVista = { yo: ses.uid, mio: null, miRespuesta: null, miMano: [], misComodines: Array.isArray(sm.misComodines) ? sm.misComodines as string[] : [],
       misObjetivos: sm.misObjetivos && typeof sm.misObjetivos === "object" ? sm.misObjetivos as Record<string, string[]> : {}, partida: s.partida?.id, cuenta: !local };
-    if (!pide) return <>{controlTotal}
-      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
+    if (!pide || alControl.aviso) return <>{controlTotal}
+      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} cargando={explicando || !!alControl.aviso} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
         alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)}
         comodines={v?.comodines && v.jugadores.some(j => j.id === ses.uid) ? en => <SelectorComodines v={v} mi={miMando} mandar={(t, d) => jugada(s.partida?.id ?? "", t, d)} enMando={en} /> : undefined} />
-      <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
     </>;
   }
 
@@ -482,7 +493,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && !sinPantalla && <BotonMando b="t" grande className="pt-momento" onClick={() => void control(pid, "discutir")}>¡A votar!</BotonMando>}
-          {v.tablero && !sinPantalla && <ControlesTablero v={v} pid={pid} salaId={sala.id} codigo={sala.codigo} conPantalla={conPantalla} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} control={control} />}
+          {v.tablero && !sinPantalla && <ControlesTablero v={v} pid={pid} salaId={sala.id} codigo={sala.codigo} conPantalla={conPantalla} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} control={control} alMando={aviso1 ? a => { alControl.poner(a); verAqui(false); } : undefined} />}
           {v.fase === "revelada" && !sinPantalla && (ultimaOportunidad(v)
             ? <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</BotonMando>
             : <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "siguiente")}>{v.anidada ? (esFinalDeJuego(vj!) ? "Al tablero" : "Siguiente") : ultima ? "Ver resultados" : "Siguiente ronda"}</BotonMando>)}

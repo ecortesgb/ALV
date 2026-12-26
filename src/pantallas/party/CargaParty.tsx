@@ -63,30 +63,33 @@ export function tarjetasParty(aviso: Pick<AvisoParty, "juego" | "ambiente" | "cl
  * La misma pantalla de carga de los juegos de mesa (PantallaCarga). En el celular, «¡Iniciar!» u «Omitir» abren el
  * mando (o la TV si este aparato muestra el juego); en la Pantalla se abre sola al pasar todas las tarjetas.
  */
-export function CargaParty({ aviso, rol, nombre, figura, alCancelar, salaId, soloMuestra = false }: { aviso: AvisoParty; /** Para avisarse entre el celular y la pantalla; la pantalla con celulares ya la sabe. */ salaId?: string; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown; alCancelar?: () => void }) {
+export function CargaParty({ aviso, rol, nombre, figura, alCancelar, salaId, soloMuestra = false, soyAnfitrion = false }: { aviso: AvisoParty; soyAnfitrion?: boolean; /** Para avisarse entre el celular y la pantalla; la pantalla con celulares ya la sabe. */ salaId?: string; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown; alCancelar?: () => void }) {
   const m = miniDe(aviso.juego)!;
   // Sin Pantalla, el aparato del anfitrión muestra el juego y además es su mando (botones encima).
-  const destino = urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !!alCancelar && !soloMuestra)[rol];
+  const destino = urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !!alCancelar && !soloMuestra, soyAnfitrion)[rol];
   const ses = useSesion(), p = usePantallaMando(), canalId = salaId ?? p.sala?.id, difusion = useRef<Difusion | null>(null), fue = useRef(false);
   const [habia] = useState(p.celulares), [listos, setListos] = useState<string[]>([]);
   const abrir = () => {
     if (fue.current) return; fue.current = true;
     // El celular avisa antes de irse a su control; el respiro es para que el aviso alcance a salir.
-    if (rol === "mando" && difusion.current) { difusion.current.enviar("ya", { id: ses.uid }); setTimeout(() => location.assign(destino), 250); } else location.assign(destino);
+    // La pantalla avisa «abre»: los celulares que se quedaron como mando se van a su control en ese momento.
+    if (!difusion.current) { location.assign(destino); return; }
+    if (rol === "mando") difusion.current.enviar("ya", { id: ses.uid }); else difusion.current.enviar("abre", { ...aviso }); setTimeout(() => location.assign(destino), 250);
   };
+  const oir = useRef({ abrir, alCancelar }); oir.current = { abrir, alCancelar };
   useEffect(() => {
     if (!canalId) return;
-    const d = abrirDifusion(`party-${canalId}`, (e, x) => { if (rol === "tv" && e === "ya" && typeof x.id === "string") { const id = x.id.slice(0, 60); setListos(l => (l.includes(id) || l.length > 20 ? l : [...l, id])); } });
+    const d = abrirDifusion(`party-${canalId}`, (e, x) => { if (rol === "tv" && e === "ya" && typeof x.id === "string") { const id = x.id.slice(0, 60); setListos(l => (l.includes(id) || l.length > 20 ? l : [...l, id])); } else if (rol === "mando" && e === "abre") oir.current.abrir(); else if (rol === "mando" && e === "quita") oir.current.alCancelar?.(); });
     difusion.current = d; return () => { difusion.current = null; d.cerrar(); };
   }, [canalId, rol]);
   useEffect(() => (rol === "tv" ? abriendoJuego() : undefined), [rol]);
   useEffect(() => { if (rol === "tv" && yaAbre({ anfitrion: p.sala?.anfitrion, habia, listos, quedan: p.celulares })) abrir(); }, [rol, listos, p.celulares]); // eslint-disable-line react-hooks/exhaustive-deps
   // En una TV del lobby nadie toca: se abre sola. Si este aparato muestra el juego y nadie toca, también.
   const solo = rol === "tv";
-  const cancelar = alCancelar && <BotonMando b="t" className="cg-omitir" onClick={alCancelar}>Cambiar</BotonMando>;
+  const cancelar = alCancelar && <BotonMando b="t" className="cg-omitir" onClick={() => { if (rol === "tv") difusion.current?.enviar("quita"); alCancelar(); }}>Cambiar</BotonMando>;
   return (
     <div className="D pt-carga">
-      <PantallaCarga nombre={aviso.copa ? "Copa ALV" : m.nombre} color={m.color} tarjetas={tarjetasParty(aviso)} don={explicaTexto(aviso.copa ? "copa" : m.id)} arte={aviso.copa ? PORTADA_COPA : m.portada} modo={rol === "mando" || alCancelar ? "celular" : "tv"}
+      <PantallaCarga nombre={aviso.copa ? "Copa ALV" : m.nombre} color={m.color} tarjetas={tarjetasParty(aviso)} don={explicaTexto(aviso.copa ? "copa" : m.id)} arte={aviso.copa ? PORTADA_COPA : m.portada} modo={rol === "mando" || alCancelar || p.activa ? "celular" : "tv"}
         alCerrar={abrir} alVuelta={solo ? abrir : undefined} menu={cancelar}
         notaTv={`Entren con su celular a la sala ${aviso.sala}. El juego se abre al terminar.`} />
     </div>

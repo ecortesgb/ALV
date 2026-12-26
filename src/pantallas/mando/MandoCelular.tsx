@@ -4,7 +4,7 @@
 import { MenuAlv, type OpcionAlv } from "./MenuAlv";
 import type { PerfilGuardado } from "../../servicios/perfiles";
 import { ponerForma } from "../../app/forma";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as Toque, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as Toque, type ReactNode } from "react";
 import { pulsar, traducir, type BotonMando } from "../../app/mando";
 import { ajustesMando, alCambiarMando, FUNCIONES, srcLogo, type BotonFisico } from "../../app/mandoAjustes";
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta, quitarCompleta } from "../../app/pantallaCompleta";
@@ -26,13 +26,14 @@ import { BarraMando, HojaJuegos, HojaSala, HojaTu, type Hoja } from "./HojasMand
 import { textoPedido, type Pedido } from "../../app/pedidoJuego";
 import { tomarEspera } from "../../app/forma";
 import { tarjetaDe } from "./catalogoMando";
+import { useAvisoParty } from "../party/CargaParty";
+import { guardarAviso } from "../party/alControl";
 import { useHayPantalla, useSalaRecordada, useVerAqui, verAqui } from "./vista";
 import "../azotea/azotea.css";
 import { GuiaDon } from "../GuiaDon";
 import "./mando-consola.css";
 import "./mando-celular.css";
 
-const EscuchaParty = lazy(() => import("../party/CargaParty").then(m => ({ default: m.EscuchaParty })));
 let menuVoluntario = false;
 /** «Volver al mando» abre los botones, no el catálogo. */
 let alosBotones = false;
@@ -82,7 +83,7 @@ function Palanca({ girado, dar, derecha, apagada }: { girado: boolean; dar: (b: 
     <i style={{ transform: `translate(${p.x}px, ${p.y}px)` }} /></div>;
 }
 
-export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines }: {
+export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines, cargando = false }: { /** La pantalla enseña la carga de un juego: aquí sigue el mando. */ cargando?: boolean;
   pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void; /** Sin perfil: a escribir otro nombre. */ alCambiarPerfil: (p?: PerfilGuardado) => void;
   apretar: (b: BotonMando) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
   /** En partida: tus comodines, que se abren con SELECT sostenido. */ comodines?: (en: EnMando) => ReactNode;
@@ -104,7 +105,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   const enRueda = (cual: string) => document.querySelector(`.pad .rg [data-cual="${cual}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const enElLobby = enLobby && pantalla.ve === "menu" && pantalla.titulo === "Lobby";
   /** START: en el lobby «¡Listo!», en la partida la pausa de quien manda, y en los menús el botón principal de la pantalla. */
-  const empezar = () => { if (enElLobby && !mio?.listo) alListo(); else if (alControl) alControl(); else if (manda) apretar("start"); else if (enElLobby) alListo(); };
+  const empezar = () => { if (cargando) { if (manda) apretar("x"); return; } if (enElLobby && !mio?.listo) alListo(); else if (alControl) alControl(); else if (manda) apretar("start"); else if (enElLobby) alListo(); };
   const dar = (b: BotonMando) => {
     vibrar(12);
     if (abierta) { // el círculo está en este celular: aquí mismo se recorre
@@ -150,10 +151,10 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) tocar(e.currentTarget, -1); }, onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     };
   };
-  const rotulo = (f: BotonMando) => f === "sel" ? (abierta ? "Cerrar" : "Movimientos") : f === "start" ? (enElLobby && !mio?.listo ? "¡Listo!" : alControl ? "Pausa" : manda ? "Jugar" : enElLobby ? "Ya no" : "") : FUNCIONES.menus[f] ?? "";
+  const rotulo = (f: BotonMando) => f === "sel" ? (abierta ? "Cerrar" : "Movimientos") : f === "start" ? (cargando ? manda ? "¡Iniciar!" : "" : enElLobby && !mio?.listo ? "¡Listo!" : alControl ? "Pausa" : manda ? "Jugar" : enElLobby ? "Ya no" : "") : FUNCIONES.menus[f] ?? "";
   const boton = (b: BotonFisico) => {
-    const f = traducir(b), sirve = abierta || manda || f === "sel" || f === "start" && enElLobby;
-    return <button key={b} type="button" className={`pad-b l-${b}${sirve ? "" : " apagado"}${f === "start" && enElLobby && !mio?.listo ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...(f === "sel" && cuantas && !abierta ? conSosten(pulsacion(b, () => {})) : pulsacion(b, () => dar(f)))}>{caraDe(b)}{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
+    const f = traducir(b), sirve = abierta || manda || f === "sel" || f === "start" && enElLobby && !cargando;
+    return <button key={b} type="button" className={`pad-b l-${b}${sirve ? "" : " apagado"}${f === "start" && (cargando ? manda : enElLobby && !mio?.listo) ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...(f === "sel" && cuantas && !abierta ? conSosten(pulsacion(b, () => {})) : pulsacion(b, () => dar(f)))}>{caraDe(b)}{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
   };
   const palanca = (derecha: boolean) => <Palanca key={String(derecha)} derecha={derecha} girado={girado} dar={dar} apagada={!derecha && !manda && !abierta} />;
   const color = colorDe(yo, miembros.map(m => m.id));
@@ -161,6 +162,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   const enMenu = pantalla.ve === "menu", [hoja, setHoja] = useState<Hoja>(enMenu && alcance === "todo" && !alosBotones ? "juegos" : "mando");
   const veAntes = useRef(pantalla.ve);
   useEffect(() => { if (veAntes.current === pantalla.ve) return; veAntes.current = pantalla.ve; setHoja(enMenu && alcance === "todo" ? "juegos" : "mando"); }, [pantalla.ve]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (cargando) { setHoja("mando"); setMenu(false); } }, [cargando]);
   const prestado = pantalla.alcance.manda === yo && yo !== pantalla.alcance.anfitrion;
   useEffect(() => { if (prestado) aviso("Te prestaron el mando: puedes elegir los juegos."); }, [prestado]);
   // El pedido se repite hasta que la pantalla conteste: por internet puede perderse un aviso.
@@ -207,7 +209,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
           <div className="pad-cen">
             <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(true); })}><img src={srcLogo(a.logo)} alt="" draggable={false} /></button>
             {boton("sel")}{boton("start")}
-            <p className="pad-dice" role="status"><b>{manda ? pantalla.titulo || "ALV" : "Mira la pantalla"}</b><small>{mio?.nombre ?? "Jugador"}</small></p>
+            <p className="pad-dice" role="status"><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>
               : cuantas > 0 ? <button type="button" className="pad-pild ya" aria-label={`Comodines (${cuantas}). También con SELECT sostenido`} {...pulsacion("cartas", verCartas)}><Ico id="rayo" /> Comodines</button>
               : completaPosible() && <button type="button" className="pad-pild" onClick={() => void (completa ? quitarCompleta() : ponerCompleta())}>{completa ? "Ver barras" : "Agrandar"}</button>}
@@ -232,7 +234,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
 }
 
 /** En los menús normales con una pantalla esperándote: el camino de regreso. Al empezar la partida, te regresa solo. */
-export function RegresoAlMando({ uid, figura }: { uid: string; figura?: unknown }) {
+export function RegresoAlMando({ uid }: { uid: string }) {
   const { ruta } = useRuta(), s = useSalaRecordada(), fuera = !!s && !["sala", "tv", "control", "configurar", "party", "formas", "rapido"].includes(ruta);
   const { pantalla } = useMandoDeSala(fuera ? s?.id : undefined, uid), ve = pantalla?.ve, antes = useRef<string>();
   useEffect(() => {
@@ -241,8 +243,11 @@ export function RegresoAlMando({ uid, figura }: { uid: string; figura?: unknown 
     if (debeVolverAlMando(fuera, ve, antes.current, menuVoluntario) && s) { verAqui(false); aviso("La partida está en la pantalla."); ir("sala", s.codigo); }
     if (ve) antes.current = ve;
   }, [fuera, ve]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Empezó un minijuego en la pantalla: de los menús se regresa al mando, con el aviso guardado.
+  const [party] = useAvisoParty(fuera ? s?.id : undefined);
+  useEffect(() => { if (!party || !s) return; guardarAviso(s.id, party); alosBotones = true; verAqui(false); ir("sala", s.codigo); }, [party]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!fuera || !s || !pantalla) return null;
-  return <div className="D az"><button type="button" className="mc-volver" onClick={() => { alosBotones = true; ir("sala", s.codigo); }}><Ico id="control" /> Volver al mando</button><Suspense fallback={null}><EscuchaParty salaId={s.id} rol="mando" figura={figura} /></Suspense></div>;
+  return <div className="D az"><button type="button" className="mc-volver" onClick={() => { alosBotones = true; ir("sala", s.codigo); }}><Ico id="control" /> Volver al mando</button></div>;
 }
 
 /** Con «Ver aquí» puesto, el camino de regreso al mando. */

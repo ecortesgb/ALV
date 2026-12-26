@@ -27,6 +27,7 @@ import { PortadasPrivadas } from "./PortadasPrivadas";
 import { suscribirPortadas, versionPortadas } from "./portadas";
 import { usePedidoN } from "./pedidoJuego";
 import { ponerForma, preguntaForma, useForma } from "./forma";
+import { VolverAlJuego } from "../pantallas/mando/VolverAlJuego";
 import { RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
@@ -138,5 +139,5 @@ export function App() {
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
   const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
-  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} figura={miFigura} />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} />}{fase === "dentro" && uid && !cerrada && <VolverAlJuego />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
 }

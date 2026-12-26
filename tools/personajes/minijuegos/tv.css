@@ -111,3 +111,9 @@ body:not([data-fase="lobby"])>.sub{display:none}
 body:not([data-fase="lobby"])>.centro.chico,.franja-tv>.centro.chico{max-width:94vw;white-space:normal;text-align:center;text-wrap:balance}
 /* En la toma del ganador el letrero ya dice su nombre: la placa encima solo le tapaba la cara. */
 body[data-fase="fin"] .capa.toma .etiqueta{visibility:hidden}
+/* Se cayó un celular: el juego espera y enseña el código para volver. */
+.pausa-tv.espera>div{max-width:min(860px,88vw);text-align:center}
+.pausa-tv.espera b{font-size:clamp(30px,4.6vw,58px);overflow-wrap:anywhere}
+.pausa-tv.espera small{font-size:clamp(16px,1.8vw,24px)}
+.pausa-tv .qr{background:#fff;border-radius:12px;padding:6px}
+.pausa-tv .qr svg{display:block;width:min(30vh,240px);height:auto}

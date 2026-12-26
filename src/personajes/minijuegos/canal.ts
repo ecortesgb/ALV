@@ -67,10 +67,12 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
       if (nombre === null || personaje === null) return null;
       // cuenta (opcional): id de la cuenta de ALV del celular, para la XP desde la sala (049). El servidor la revisa.
       const cuenta = typeof d.cuenta === "string" && /^[0-9a-f-]{36}$/i.test(d.cuenta) ? d.cuenta : null;
-      return cuenta ? { n, nombre, personaje, cuenta } : { n, nombre, personaje };
+      return { n, nombre, personaje, ...(cuenta ? { cuenta } : {}), ...(d.manda === true ? { manda: true } : {}) };
     }
     case "ping": { const t0 = num(d.t0); return t0 !== null ? { n, t0 } : null; }
-    case "adios": case "otra": case "cerrar": return { n };
+    // adios {va}: se fue a propósito (con «Salir»); sin `va` se cayó y la TV lo espera.
+    case "adios": return d.va === true ? { n, va: true } : { n };
+    case "otra": case "cerrar": return { n };
     // empezar: en ALVacío el anfitrión elige modalidad (solos o equipos).
     case "empezar": { const e = txt(d.escenario, 12);
       return { n, ...(d.modalidad === "solos" || d.modalidad === "equipos" || d.modalidad === "parejas" ? { modalidad: d.modalidad } : {}), ...(e && /^[a-z]{3,12}$/.test(e) ? { escenario: e } : {}) }; }
@@ -231,31 +233,45 @@ export function idDeLlave(llave: string): string {
  */
 export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, alMensaje: (m: Mensaje) => void,
   red: Red = { lat: 0, jit: 0, perdida: 0 }, alConexion?: (abierto: boolean, motivo?: string) => void): Canal {
-  let cerrado = false, listo = false, n = 0;
+  let cerrado = false, listo = false, n = 0, c: CanalRealtime | null = null, vuelta = 0, reloj: ReturnType<typeof setTimeout> | undefined;
   const cola: unknown[] = [];
-  const c = cli.channel(`alv-mj-${sala}`, { config: { broadcast: { self: false }, presence: { key: yo } } });
   const deServidor = (tipo: string, d: Record<string, unknown>) => { if (!cerrado) alMensaje({ de: SERVIDOR, tipo, d }); };
   const llaves = (lista: unknown[] | undefined) =>
     (lista || []).map(p => (p as { id?: unknown })?.id).filter((x): x is string => typeof x === "string" && x !== yo && x.length <= 40);
-  c.on("broadcast", { event: "mj" }, ({ payload }) => {
-    if (cerrado) return;
+  // Si el servidor cierra el canal o se va la red, se levanta otra vez solo (Elías, 26 dic): antes el control quedaba muerto.
+  const reabrir = (ms: number) => { clearTimeout(reloj); reloj = setTimeout(() => { if (!cerrado && !listo) levantar(); }, ms); };
+  const levantar = () => {
+    const mia = ++vuelta, viejo = c; c = null;
+    if (!viejo) { abrir(); return; }
+    void Promise.resolve(cli.removeChannel(viejo)).catch(() => { /* ya estaba cerrado */ }).then(() => { if (!cerrado && mia === vuelta) abrir(); });
+  };
+  const abrir = () => {
+  const x = c = cli.channel(`alv-mj-${sala}`, { config: { broadcast: { self: false }, presence: { key: yo } } });
+  x.on("broadcast", { event: "mj" }, ({ payload }) => {
+    if (cerrado || c !== x) return;
     const m = leer(payload);
     if (m && m.de !== yo && m.de !== SERVIDOR) alMensaje(m);
   });
-  c.on("presence", { event: "join" }, ({ newPresences }) => llaves(newPresences).forEach(id => deServidor("entro", { id })));
-  c.on("presence", { event: "leave" }, ({ leftPresences }) => llaves(leftPresences).forEach(id => deServidor("salio", { id })));
-  c.subscribe(estado => {
-    if (cerrado) return;
+  x.on("presence", { event: "join" }, ({ newPresences }) => llaves(newPresences).forEach(id => deServidor("entro", { id })));
+  x.on("presence", { event: "leave" }, ({ leftPresences }) => { if (c === x) llaves(leftPresences).forEach(id => deServidor("salio", { id })); });
+  x.subscribe(estado => {
+    if (cerrado || c !== x) return;
     if (estado === "SUBSCRIBED") {
-      listo = true;
-      void c.track({ id: yo });
+      listo = true; clearTimeout(reloj);
+      void x.track({ id: yo });
       deServidor("bienvenida", { yo });
       alConexion?.(true);
-      for (const p of cola.splice(0)) void c.send({ type: "broadcast", event: "mj", payload: p });
-    } else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") { listo = false; alConexion?.(false, estado); }
+      for (const p of cola.splice(0)) void x.send({ type: "broadcast", event: "mj", payload: p });
+    } else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") { listo = false; alConexion?.(false, estado); reabrir(estado === "CLOSED" ? 1000 : 5000); }
   });
+  if (!listo) reabrir(10_000);
+  };
+  const volver = () => { if (!listo && !(typeof document !== "undefined" && document.hidden)) reabrir(200); };
+  globalThis.addEventListener?.("online", volver);
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", volver);
+  levantar();
   const salir = (p: unknown) => {
-    if (listo) void c.send({ type: "broadcast", event: "mj", payload: p });
+    if (listo && c) void c.send({ type: "broadcast", event: "mj", payload: p });
     else if (cola.length < 50) cola.push(p);
   };
   return {
@@ -266,7 +282,11 @@ export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, a
       const espera = red.lat + (red.jit ? (Math.random() * 2 - 1) * red.jit : 0);
       if (espera <= 0) salir(p); else setTimeout(() => { if (!cerrado) salir(p); }, espera);
     },
-    cerrar: () => { cerrado = true; void cli.removeChannel(c); },
+    cerrar: () => {
+      cerrado = true; clearTimeout(reloj); globalThis.removeEventListener?.("online", volver);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", volver);
+      if (c) void cli.removeChannel(c);
+    },
     yo: () => yo, tipo: "nube",
   };
 }

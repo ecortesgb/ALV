@@ -18,3 +18,7 @@
 .D .sm-tapa .cs-qr { width: min(56vh, 34vw); height: auto; aspect-ratio: 1; border-radius: 12px; }
 .D .sm-esquina { position: fixed; right: 14px; bottom: 14px; z-index: 400; display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: #0d0e1a; color: #fff; box-shadow: 0 0 0 3px #ffcc33; }
 .D .sm-esquina .cs-qr { width: 108px; height: 108px; border-radius: 6px; } .D .sm-esquina p { max-width: 190px; margin: 0; font: 700 15px/1.25 var(--f-texto); } .D .sm-esquina b { display: block; color: #ffcc33; font: italic 800 23px/1.1 var(--mn-letra); text-transform: uppercase; }
+/* El juego en pausa porque se cayó un celular, y en el celular el camino de regreso. */
+.D .sm-pausa { z-index: 410; } .D .sm-pausa .pt-momento { margin-top: 2.4vh; } .D .sm-pausa h2, .D .sm-volver h2 { overflow-wrap: anywhere; }
+.D .sm-volver { z-index: 410; grid-template-columns: minmax(0, 420px); text-align: center; } .D .sm-volver .pt-momento { width: 100%; margin-top: 12px; }
+@media (max-height: 480px) { .D .sm-volver { padding: 10px 20px; } .D .sm-volver h2 { font-size: 30px; margin-bottom: 4px; } .D .sm-volver p { margin-bottom: 4px; } .D .sm-volver .pt-momento { margin-top: 8px; } }
