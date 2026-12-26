@@ -1,5 +1,5 @@
--- 079 — Todos los perfiles para elegir, como en Netflix, y su administración (Elías, 25 dic 2026). ESCRITA, SIN APLICAR:
--- pide el «aplícala» de Elías.
+-- 079 — Todos los perfiles para elegir, como en Netflix, y su administración (Elías, 25 dic 2026). 
+-- Aplicada el 26 dic 2026 con autorización de Elías.
 --
 -- perfiles_para_elegir: nombre, personaje, nivel y aro de los perfiles rápidos. Solo los ve quien tiene sesión o quien trae el
 -- código de una sala abierta (el QR). Sin código no se listan: el nombre es la llave de cada perfil (074) y la lista completa
