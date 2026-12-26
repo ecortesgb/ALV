@@ -40,7 +40,7 @@ export function usePantallaViva() {
   useEffect(() => {
     if (hay || fase !== "dentro" || sirveDePantalla()) return;
     let v = true;
-    const ver = () => void enlace.miSala().then(x => { if (v && x) setHallada(h => (h?.id === x.id ? h : { id: x.id, codigo: x.codigo })); });
+    const ver = () => void enlace.miSala("mando").then(async x => x ?? await enlace.miSala()).then(x => { if (v && x) setHallada(h => (h?.id === x.id ? h : { id: x.id, codigo: x.codigo })); });
     ver(); const r = setInterval(ver, 4000);
     return () => { v = false; clearInterval(r); };
   }, [hay, uid, fase]);
@@ -85,7 +85,7 @@ export function FormasJuego({ directo = false }: { directo?: boolean }) {
     if (f === "solo" && viva?.mia && viva.otros > 0) {
       const antes = location.hash, todos = await confirmar({ titulo: "¿Quién cambia de modo?", texto: "Todos: la pantalla se suelta y cada quien sigue en su celular. Solo yo: los demás siguen en la pantalla.", si: "Todos", no: "Solo yo" });
       if (location.hash !== antes) return;
-      if (todos) { viva.soltar(); await new Promise(r => setTimeout(r, 500)); viva.soltar(); await new Promise(r => setTimeout(r, 400)); olvidarMando(); ponerForma("solo"); ir("sala", viva.codigo); return; }
+      if (todos) { viva.soltar(); await new Promise(r => setTimeout(r, 500)); viva.soltar(); await new Promise(r => setTimeout(r, 400)); await enlace.mover({ id: viva.id, codigo: viva.codigo, modo: "mesa", anfitrionId: sesionAhora().uid }, "solo"); olvidarMando(); ponerForma("solo"); ir("sala", viva.codigo); return; }
     }
     if (f === "mando") { void irALaPantalla().then(si => { if (!si) setGuia(true); }); return; }
     ponerForma(f); ir(f === "rapido" ? "rapido" : "inicio");

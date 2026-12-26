@@ -14,6 +14,8 @@ import { Avisos } from "../pantallas/comun";
 import { refrescarSesion, useSesion } from "./sesion";
 import { instalarMando } from "./mando";
 import { instalarClics } from "./sonido";
+import { soloAnfitrion, usePuedeEmpezar } from "./anfitrion";
+import { modoLocal } from "../servicios/enlace";
 import { href, type Ruta, useRuta } from "./rutas";
 import { SinMando } from "../pantallas/mando/SinMando";
 import { sirveDePantalla } from "./pantallaMando";
@@ -88,8 +90,11 @@ export function App() {
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
   // La pantalla grande no tiene portada: abre en el QR para conectar un celular y de ahí pasa al lobby (Elías, 25 dic).
   const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase(), pedidoN = usePedidoN(), forma = useForma();
-  const pregunta = preguntaForma({ ruta, forma, grande, pase, tele: esTele() });
-  const cerrada = ruta === "tele" || puertaCerrada({ pantalla: grande, exige: grande, pase, ruta, forma });
+  // Quien no es el administrador solo entra a la sala de él: ni elige modo ni necesita celular en la computadora.
+  const puede = usePuedeEmpezar(), sinPermiso = fase === "dentro" && !puede && !esTele();
+  const vedada = fase === "dentro" && !puede && soloAnfitrion(ruta, !!arg && modoLocal.abierto()?.codigo === arg);
+  const pregunta = !sinPermiso && preguntaForma({ ruta, forma, grande, pase, tele: esTele() });
+  const cerrada = ruta === "tele" || !sinPermiso && puertaCerrada({ pantalla: grande, exige: grande, pase, ruta, forma });
   const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && ruta !== "modo" && !esTele());
   // Enlace directo a una forma de jugar. «Mando» en un celular se queda aquí: busca la pantalla o dice cómo ponerla.
   const directa = ruta === "modo" ? limpiarForma(arg) : null, aqui = directa === "mando" && !grande;
@@ -118,6 +123,7 @@ export function App() {
     : fase === "registro" ? <CompletarRegistro />
     : fase === "menor" ? <SoloMayores />
     : sinFigura ? <Personalizar />
+    : vedada ? <EsperaLobby />
     : pregunta || ruta === "formas" ? <FormasJuego />
     : directa ? <FormasJuego directo />
     : ruta === "rapido" ? <JuegoRapido />

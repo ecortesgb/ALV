@@ -9,6 +9,7 @@ import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
 import { hayNube } from "../../servicios/cliente";
+import { leerForma } from "../../app/forma";
 import { soyAdmin } from "../../servicios/admin";
 import { enlace, esLocal, type SalaV } from "../../servicios/enlace";
 import { useSala } from "../../roles/sala";
@@ -39,7 +40,7 @@ function EntrarLobby() {
   // Si la persona se regresa mientras se abre el lobby, ya no se le cambia de pantalla (auditoría 28 nov).
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
-  useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v) setSala(x); }); return () => { v = false; }; }, [s.uid]);
+  useEffect(() => { let v = true; void enlace.miSala(leerForma()).then(x => { if (v) setSala(x); }); return () => { v = false; }; }, [s.uid]);
   // El aviso del lobby abierto llega por la red: se le da un momento antes de concluir que no hay ninguno.
   useEffect(() => { const t = setTimeout(() => setEspero(false), 1500); return () => clearTimeout(t); }, []);
   useEffect(() => {
@@ -52,7 +53,7 @@ function EntrarLobby() {
       const puede = hayNube ? await soyAdmin() : true;
       if (!montado.current) return;
       if (!puede) { ir("jugar"); return; }
-      const r = await enlace.abrir("mesa");
+      const r = await enlace.abrir("mesa", leerForma() ?? "solo");
       if (!montado.current) return;
       if (typeof r === "string") { aviso(r); ir("inicio"); return; }
       ir("sala", r.codigo);

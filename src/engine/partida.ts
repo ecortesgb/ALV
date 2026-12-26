@@ -900,7 +900,7 @@ const senalar: Mecanica = {
   },
 };
 
-const capturaCompetencia = (e: EstadoPartida) => (ids(e).includes(anfitrionDe(e)) ? anfitrionDe(e) : e.cfg.jugadores[0]?.id);
+const capturaCompetencia = (e: EstadoPartida) => anfitrionDe(e);
 
 /** Reto del lugar: una competencia real; el anfitrión marca quién ganó (+3), un empate (+1 a cada quien empató) o «Nadie». */
 const competencia: Mecanica = {
@@ -908,7 +908,7 @@ const competencia: Mecanica = {
     const carta = sacarCarta(e, c, ["competencia"]);
     return { privado: {}, turnoDe: e.cfg.jugadores[0]?.id, carta: carta && { id: carta.id, texto: carta.texto, tipo: carta.descripcion ?? "" } };
   },
-  // Lo captura el dispositivo del anfitrión (quien tiene el control; si no juega, el primer jugador del grupo).
+  // Lo captura el dispositivo del anfitrión (quien tiene el control, aunque solo conduzca y no juegue).
   // Auditoría 28 nov: antes era siempre el primero de la lista, aunque el anfitrión fuera otro.
   quienes: e => { const a = capturaCompetencia(e); return a ? [a] : []; },
   valida: (e, _j, v) => v === "nadie" || (typeof v === "string" && ids(e).includes(v))

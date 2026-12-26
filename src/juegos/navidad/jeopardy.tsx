@@ -193,7 +193,9 @@ function Jueces({ t, respuesta, controlar, asomarse, yo, marcarMio, mia }: { t: 
   const et = t.etapa, [ver, setVer] = useState(false), [elegido, setElegido] = useState<string | null>(null), [otro, setOtro] = useState(false);
   if (et.e !== "pregunta") return null;
   const fallaron = et.fallaron ?? [], quedan = t.participantes.filter(p => !fallaron.includes(p.id));
-  const mirar = asomarse && !et.revelada && <button type="button" aria-expanded={ver} onClick={() => setVer(x => !x)}>{ver && respuesta ? respuesta : "Ver solo yo"}</button>;
+  // Quien solo conduce (sin equipo) no se echa a perder nada: ve la respuesta de una vez.
+  const mirar = asomarse && !et.revelada && !yo ? respuesta && <p className="je-resp" role="status">Respuesta: <b>{respuesta}</b></p>
+    : asomarse && !et.revelada && <button type="button" aria-expanded={ver} onClick={() => setVer(x => !x)}>{ver && respuesta ? respuesta : "Ver solo yo"}</button>;
   const fichas = (alTocar: (id: string) => void, activa?: string | null) => <div className="je-chips">{quedan.map(p => <button key={p.id} type="button" style={colorP(t, p.id)} aria-pressed={p.id === activa} onClick={() => alTocar(p.id)}><span>{p.nombre}</span>{et.opciones && et.marcas?.[p.id] !== undefined && <Ico id="si" />}</button>)}</div>;
   if (et.opciones) {
     const orden = quedan.map((_, i) => quedan[(quedan.findIndex(p => p.id === t.participantes[t.turno]?.id) + i + quedan.length) % quedan.length]!);
@@ -284,7 +286,10 @@ export function CelularJeopardy({ v, mi, miembros, controlar, mandar, escenario 
   const respuesta = (mi.mio as { respuesta?: string } | null)?.respuesta;
   // La pantalla no dice qué eligió cada quien: este celular recuerda la suya mientras la pregunta sigue abierta.
   const clave = et.e === "pregunta" ? `${et.casilla}|${t.casillas[et.casilla]!.id}` : "", [mia, setMia] = useState<{ clave: string; i: number } | null>(null);
-  if (controlar && escenario) return <Estudio v={v} miembros={miembros} suena={puedeHablar(v)} respuesta={respuesta} controlar={controlar} />;
+  // Sin pantalla aparte, este aparato es la de todos. Pero si quien lo trae solo conduce y es un celular, lo tiene en la mano:
+  // ve su versión privada, con la respuesta. En una laptop a la vista del grupo la respuesta sigue oculta.
+  const amplio = useAmplio();
+  if (controlar && escenario && (yo || amplio)) return <Estudio v={v} miembros={miembros} suena={puedeHablar(v)} respuesta={respuesta} controlar={controlar} />;
   const elegida = mia?.clave === clave ? mia.i : undefined, puedo = !!yo && !!mandar && et.e === "pregunta" && !et.revelada && !et.fallaron?.includes(yo);
   const marcar = (i: number) => { setMia({ clave, i }); mandar?.({ opcion: i }); };
   const miTurno = et.e === "elegir" && t.participantes[t.turno]?.id === yo && !!mandar;

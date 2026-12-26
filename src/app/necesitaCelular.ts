@@ -3,7 +3,10 @@ import type { Publico } from "../juegos/general/texto";
 
 /** `secreto`: lo privado que llegó para esta persona en la ronda. `soloPantalla`: juego que se lleva completo en la pantalla. */
 export function necesitaCelular(v: Publico, yo: string, o: { explicando: boolean; soloPantalla: boolean; secreto: boolean; ultimaOportunidad?: string }): boolean {
-  if (!v.jugadores.some(j => j.id === yo) || v.pausada || o.explicando || v.juegoId === "copas") return false;
+  if (v.pausada || o.explicando || v.juegoId === "copas") return false;
+  // El anfitrión que solo conduce: en Jeopardy lee ahí la pregunta y la respuesta; en los demás, marca quién ganó (26 dic).
+  if (!v.jugadores.some(j => j.id === yo)) return v.control === yo && v.fase === "contestando"
+    && (v.navidad?.juego === "jeopardy" || !o.soloPantalla && v.esperados.includes(yo) && !v.contestaron.includes(yo));
   if (v.navidad?.juego === "regalos") return false;
   // Jeopardy: cada quien escoge, pide la palabra y contesta desde su celular (Elías, 25 dic).
   if (v.navidad?.juego === "jeopardy") return v.fase === "contestando";

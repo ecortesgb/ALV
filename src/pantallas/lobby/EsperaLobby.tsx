@@ -11,12 +11,13 @@ import "./lobby.css";
 import { FondoLobby } from "../../foro/FondoLobby";
 import { jugarEnEsteAparato } from "./Lobby";
 import { useSesion } from "../../app/sesion";
+import { usePuedeEmpezar } from "../../app/anfitrion";
 import { figuraActiva, useCapsulas } from "../../app/figura3d";
 
 const VACIO = foroDeLugares(lugaresLobby([]), .8);
 
 export function EsperaLobby() {
-  const info = useLobbyAbierto();
+  const info = useLobbyAbierto(), puede = usePuedeEmpezar();
   const anunciado = useLobby();
   const codigo = info?.codigo ?? anunciado;
   const ses = useSesion();
@@ -31,12 +32,13 @@ export function EsperaLobby() {
           <span className="lb-top-der" />
         </header>
         <div className="lb-vacio">
-          <b>Esperando al administrador</b>
-          <p>En cuanto abra el lobby entras solo. Sin él no se puede empezar.</p>
+          <b>{puede ? "No hay una sala abierta" : "Esperando al administrador"}</b>
+          <p>{puede ? "Ábrela desde «¡Jugar!» o juega aquí." : "En cuanto abra su sala entras sin hacer nada. Sin él no se puede jugar."}</p>
           <span className="lb-puntitos" aria-hidden="true"><i /><i /><i /></span>
           {/* 053: sin esperar a nadie: todos juegan en este aparato y cada cuenta gana sus puntos. */}
-          <BotonMando b="x" grande className="pt-momento" onClick={() => jugarEnEsteAparato({ id: ses.uid, nombre: ses.nombre, figura: figuraActiva(caps) })}>Jugar en este aparato</BotonMando>
-          <BotonMando b="t" onClick={() => ir("solo")}>Jugar solo contra rivales</BotonMando>
+          {puede ? <><BotonMando b="x" grande className="pt-momento" onClick={() => jugarEnEsteAparato({ id: ses.uid, nombre: ses.nombre, figura: figuraActiva(caps) })}>Jugar en este aparato</BotonMando>
+          <BotonMando b="t" onClick={() => ir("solo")}>Jugar solo contra rivales</BotonMando></>
+            : <BotonMando b="t" onClick={() => ir("personalizar")}>Cambiar personaje</BotonMando>}
         </div>
       </div>
     </Marco>

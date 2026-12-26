@@ -3,13 +3,17 @@ import { passValida } from "./cuenta";
 import { cliente, cuentaActiva } from "./cliente";
 
 /** ¿La cuenta abierta es administradora? */
+// Si la red falla se repite la última respuesta de esta cuenta: solo cambia lo que se enseña, la base valida cada permiso.
+const CLAVE = "alv-anfitrion";
+const ultima = () => { try { return localStorage.getItem(CLAVE) === cuentaActiva(); } catch { return false; } };
+const recordar = (si: boolean) => { try { if (si) localStorage.setItem(CLAVE, cuentaActiva() ?? ""); else if (ultima()) localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } return si; };
 export async function soyAdmin(): Promise<boolean> {
   if (!cliente || !cuentaActiva()) return false;
   try {
     const { data, error } = await cliente.rpc("soy_admin");
     if (error) console.error("soyAdmin", error.message); // una falla de red no es lo mismo que «no soy admin»: queda en el registro
-    return !error && data === true;
-  } catch (e) { console.error("soyAdmin", e); return false; }
+    return error ? ultima() : recordar(data === true);
+  } catch (e) { console.error("soyAdmin", e); return ultima(); }
 }
 
 export interface CuentaAdmin { id: string; nombre: string; acumulada: number; disponible: number; delEvento: number }

@@ -62,7 +62,7 @@ function Armar({ t, alVolver }: { t: Tarjeta; alVolver: () => void }) {
     setOcupado(true);
     try {
       if (quien === "celulares") {
-        const mia = await enlace.miSala(), sala = mia ?? await enlace.abrir("mesa");
+        const mia = await enlace.miSala("rapido"), sala = mia ?? await enlace.abrir("mesa", "rapido");
         if (typeof sala === "string") { aviso("El lobby para conectar celulares lo abre el administrador."); return; }
         if (sala.anfitrionId === ses.uid) { armarSerie(sala, t.p); pedirJuego(sala.codigo, t.p); }
         ir("sala", sala.codigo); return;

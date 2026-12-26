@@ -43,9 +43,9 @@ export function Tele() {
     /** Ya con sesión: abre (o encuentra) el lobby, se lo dice al celular y entra. */
     const pasar = async () => {
       setEstado("entrando");
-      const manda = hayNube ? await soyAdmin() : true, mia = await enlace.miSala();
+      const manda = hayNube ? await soyAdmin() : true, mia = await enlace.miSala("mando");
       let codigo = mia?.codigo ?? (await enlace.lobbyAbierto())?.codigo;
-      if (!codigo && manda) { const r = await enlace.abrir("mesa"); if (typeof r !== "string") codigo = r.codigo; }
+      if (!codigo && manda) { const r = await enlace.abrir("mesa", "mando"); if (typeof r !== "string") codigo = r.codigo; }
       if (!vivo) return;
       if (!codigo) { setEstado("espera"); await decir("espera"); reloj = setTimeout(() => void pasar(), 4000); return; }
       await decir("sala", { codigo });
@@ -79,11 +79,11 @@ export function Tele() {
     if (!uid || !pidioPantalla()) return;
     let vivo = true;
     void (async () => {
-      let mia = await enlace.miSala();
+      let mia = await enlace.miSala("mando");
       if (!vivo) return;
       if (!mia && (!hayNube || await soyAdmin())) {
         if (!vivo || !pidioPantalla()) return;
-        gastarPantalla(); const r = await enlace.abrir("mesa");
+        gastarPantalla(); const r = await enlace.abrir("mesa", "mando");
         if (typeof r === "string") return;
         mia = abierta.current = r;
       }

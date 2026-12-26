@@ -317,6 +317,8 @@ export function paraPublicar(e0: EstadoPartida, relojFin: number | null, esperaF
     ...(turnoFin && (e.partida ?? e).cfg.temporizador ? { turnoReloj: { fin: turnoFin, total: turnoTotal ?? (e.partida ?? e).cfg.temporizador! } } : {}),
   };
   const privados: Record<string, unknown> = {};
+  // El anfitrión que solo conduce también recibe lo suyo (la respuesta del Jeopardy o del juego en persona).
+  if (e.control && e.privado[e.control] && !e.cfg.jugadores.some(j => j.id === e.control)) privados[e.control] = { mio: e.privado[e.control], miRespuesta: e.respuestas[e.control] ?? null, miMano: [] };
   for (const j of e.cfg.jugadores) { const v = vistaJugador(e, j.id); privados[j.id] = { mio: v.mio ?? null, miRespuesta: v.miRespuesta ?? null, miMano: v.miMano, ...(v.misComodines.length ? { misComodines: v.misComodines } : {}), ...(Object.keys(v.misObjetivos).length ? { misObjetivos: v.misObjetivos } : {}) }; }
   return { publico, privados };
 }

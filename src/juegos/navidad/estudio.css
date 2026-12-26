@@ -84,6 +84,7 @@
 .D .je-jueces .je-fallo .si { background: #1f8a4c; } .D .je-jueces .je-fallo .no { background: #b3202c; }
 .D .je-centro .nv-pregunta .nv-texto { font-size: clamp(22px, 6.4vh, 72px); } .D .je-estudio.con-opciones .nv-pregunta .nv-texto { font-size: clamp(20px, 5vh, 56px); }
 /* El botón de Herramientas vive abajo a la izquierda: el marcador se recorre para que no lo tape. */
+.D.az.pt .con-barra .je-estudio.corto .je-marcador { width: calc(100% - 84px); margin-left: 84px; }
 .D.az.pt .con-barra .je-estudio.abierta:not(.corto) .je-marcador, .D.az.pt .con-barra .je-estudio.con-opciones:not(.corto) .je-marcador { width: calc(100% - 92px); margin-left: 92px; }
 /* Celular acostado: la pregunta y los puntos a la izquierda, lo que se toca a la derecha. */
 @media (max-height: 480px) and (orientation: landscape) {
@@ -136,3 +137,4 @@
   .D .je-estudio.con-opciones:not(.corto) .je-opciones li > div { min-height: 46px; padding-block: 4px; gap: 2px 10px; font-size: 20px; }
   .D .je-estudio.con-opciones .nv-pregunta { padding-block: 6px; gap: 3px; }
 }
+.D .je-resp { flex: 1 0 100%; margin: 0; text-align: center; color: #fff; font: 700 17px/1.25 var(--f-texto); } .D .je-resp b { color: #ffcc33; }

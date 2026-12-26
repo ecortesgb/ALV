@@ -4,6 +4,7 @@
 import { partir, unir } from "./trozos";
 import { nombreLibre } from "../app/nombreLibre";
 import { CUPO_LOBBY } from "../app/cupo";
+import type { Forma } from "../app/forma";
 import type { FiguraV2 } from "../content/personaje";
 import { desdeBase } from "../personajes/integracion";
 import { cliente, hayNube, uidActual } from "./cliente";
@@ -52,10 +53,13 @@ export function copasParaNube(copas: CopasParaGuardar): CopasParaGuardar {
 }
 
 export interface Enlace {
-  abrir(modo: ModoSala): Promise<SalaV | string>;
+  /** Abre la sala de esa forma de jugar, o entra a la que ya está abierta: hay una por modo (080). */
+  abrir(modo: ModoSala, forma?: Forma | null): Promise<SalaV | string>;
+  /** Al cambiar de modo con todos, la sala pasa a ser la de ese modo. */
+  mover(sala: SalaV, forma: Forma): Promise<void>;
   unirse(codigo: string): Promise<SalaV | string>;
-  /** La sala abierta más reciente en la que está la cuenta. */
-  miSala(): Promise<SalaV | null>;
+  /** La sala abierta más reciente en la que está la cuenta. Con `forma`, las propias de otro modo no cuentan. */
+  miSala(forma?: Forma | null): Promise<SalaV | null>;
   miembros(sala: SalaV): Promise<Miembro[] | null>;
   marcarListo(sala: SalaV, listo: boolean): Promise<void>;
   gesto(sala: SalaV, g: Gesto): Promise<void>;
@@ -98,19 +102,24 @@ export interface Enlace {
 const CODIGO = /^[A-Z0-9]{6}$/;
 const MODOS: Record<string, ModoSala> = { "ALV con pantalla": "tv", "ALV sin pantalla": "mesa" };
 const NOMBRE_MODO: Record<ModoSala, string> = { tv: "ALV con pantalla", mesa: "ALV sin pantalla" };
+/** Cómo se llama en la base la sala de cada forma de jugar. */
+export const NOMBRE_FORMA: Record<Forma, string> = { mando: "ALV pantalla", solo: NOMBRE_MODO.mesa, rapido: "ALV juego rápido" };
 const log = (donde: string, e: unknown) => console.error(donde, e instanceof Error ? e.message : e);
 /** El servidor todavía no tiene la función o el tipo nuevo (migraciones 017 y 018 sin aplicar). */
 const esFalta = (e: { code?: string; message?: string } | null) => !!e && (e.code === "PGRST202" || e.code === "42883" || e.code === "23514" || /check constraint|Could not find the function/.test(e.message ?? ""));
 
 // ---------- Nube ----------
 const nube: Enlace = {
-  async abrir(modo) {
+  async abrir(modo, forma) {
     try {
-      const { data, error } = await cliente!.rpc("crear_evento", { p_nombre: NOMBRE_MODO[modo], p_adulto: true, p_drunk: true });
+      const { data, error } = await cliente!.rpc("crear_evento", { p_nombre: modo === "mesa" && forma ? NOMBRE_FORMA[forma] : NOMBRE_MODO[modo], p_adulto: true, p_drunk: true });
       const fila = (data as { id: string; codigo: string }[] | null)?.[0];
-      if (error || !fila) { log("abrir", error); return error?.message.includes("mayores") ? "ALV es solo para mayores de 18." : "No se pudo abrir la sala."; }
+      if (error || !fila) { log("abrir", error); return error?.message.includes("mayores") ? "ALV es solo para mayores de 18." : error?.message.includes("administrador") ? "La sala la abre el administrador." : "No se pudo abrir la sala."; }
       return { id: fila.id, codigo: fila.codigo, modo, anfitrionId: (await uidActual()) ?? "" };
     } catch (e) { log("abrir", e); return "No se pudo abrir la sala."; }
+  },
+  async mover(sala, forma) {
+    try { const { error } = await cliente!.rpc("mover_sala", { p_evento: sala.id, p_nombre: NOMBRE_FORMA[forma] }); if (error && !esFalta(error)) log("mover", error); } catch (e) { log("mover", e); }
   },
   async unirse(codigo) {
     const c = codigo.trim().toUpperCase();
@@ -126,11 +135,11 @@ const nube: Enlace = {
       return { id: ev.data.id, codigo: ev.data.codigo, modo: MODOS[ev.data.nombre as string] ?? "mesa", anfitrionId: ev.data.anfitrion };
     } catch (e) { log("unirse", e); return "No se pudo entrar a la sala."; }
   },
-  async miSala() {
+  async miSala(forma) {
     try {
       // La sala espejo de un aparato (053) no es un lobby al que se entre desde otro celular.
-      const { data, error } = await cliente!.from("eventos").select("id, codigo, nombre, anfitrion").eq("cerrado", false).neq("nombre", NOMBRE_ESPEJO).order("inicia", { ascending: false }).limit(1);
-      const e = data?.[0];
+      const { data, error } = await cliente!.from("eventos").select("id, codigo, nombre, anfitrion").eq("cerrado", false).neq("nombre", NOMBRE_ESPEJO).order("inicia", { ascending: false }).limit(6);
+      const uid = forma ? await uidActual() : null, e = data?.find(x => !forma || x.anfitrion !== uid || x.nombre === NOMBRE_FORMA[forma]);
       return error || !e ? null : { id: e.id, codigo: e.codigo, modo: MODOS[e.nombre as string] ?? "mesa", anfitrionId: e.anfitrion };
     } catch (e) { log("miSala", e); return null; }
   },
@@ -292,7 +301,7 @@ export interface MiembroLocal { id: string; nombre: string; listo: boolean; gest
   /** Jugador de prueba: contesta solo (lo maneja el motor de la sala, `engine/bot.ts`). */
   bot?: boolean }
 /** `nube`: la sala espejo de la nube (053) donde están las cuentas, para que el servidor les dé sus puntos. */
-interface SalaLocal { sala: SalaV; cerrada: boolean; miembros: MiembroLocal[]; partidas: PartidaLocal[]; nube?: Espejo | null; relevo?: string }
+interface SalaLocal { sala: SalaV; cerrada: boolean; miembros: MiembroLocal[]; partidas: PartidaLocal[]; nube?: Espejo | null; relevo?: string; forma?: Forma }
 /** Quién soy en el respaldo local: lo fija la sesión de demostración. */
 export const yoLocal = { id: "", nombre: "" };
 const azarCodigo = () => Array.from({ length: 6 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[Math.floor(Math.random() * 32)]).join("");
@@ -332,11 +341,19 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
   };
   return {
     leer, cambiar,
-    async abrir(modo) {
+    async abrir(modo, forma) {
       const yo = quien();
+      const ya = forma && Object.values(leer()).find(s => !s.cerrada && s.sala.anfitrionId === yo.id && (s.forma ?? "solo") === forma);
+      if (ya) return ya.sala;
       const sala: SalaV = { id: prefijo + "sala-" + azarCodigo(), codigo: azarCodigo(), modo, anfitrionId: yo.id };
-      cambiar(t => { t[sala.codigo] = { sala, cerrada: false, miembros: [{ id: yo.id, nombre: yo.nombre, listo: false }], partidas: [] }; });
+      cambiar(t => { t[sala.codigo] = { sala, cerrada: false, ...(forma ? { forma } : {}), miembros: [{ id: yo.id, nombre: yo.nombre, listo: false }], partidas: [] }; });
       return sala;
+    },
+    async mover(sala, forma) {
+      cambiar(t => {
+        for (const s of Object.values(t)) if (s.sala.anfitrionId === sala.anfitrionId && s.sala.codigo !== sala.codigo && !s.cerrada && (s.forma ?? "solo") === forma) s.cerrada = true;
+        const s = t[sala.codigo]; if (s) s.forma = forma;
+      });
     },
     async unirse(codigo) {
       const c = codigo.trim().toUpperCase(), yo = quien();
@@ -348,7 +365,7 @@ function crearRespaldo(clave: string, canal: string | null, quien: () => { id: s
       }
       return s.sala;
     },
-    async miSala() { const yo = quien(); return Object.values(leer()).reverse().find(s => !s.cerrada && s.miembros.some(m => m.id === yo.id))?.sala ?? null; },
+    async miSala(forma) { const yo = quien(); return Object.values(leer()).reverse().find(s => !s.cerrada && s.miembros.some(m => m.id === yo.id) && (!forma || s.sala.anfitrionId !== yo.id || (s.forma ?? "solo") === forma))?.sala ?? null; },
     async miembros(sala) {
       const s = leer()[sala.codigo];
       if (!s || s.cerrada) return null;
@@ -548,13 +565,14 @@ const porSala = (sala: SalaV): Enlace => (esLocal(sala.id) ? localApp : base);
 const porPartida = (partida: string): Enlace => (esLocal(partida) ? localApp : base);
 /** El enlace que usa toda la app: las salas y partidas locales van al teléfono; el resto, a la nube (o la demostración). */
 export const enlace: Enlace = {
-  abrir: modo => base.abrir(modo),
+  abrir: (modo, forma) => base.abrir(modo, forma),
+  mover: (sala, forma) => porSala(sala).mover(sala, forma),
   async unirse(codigo) {
     const c = codigo.trim().toUpperCase(), s = localApp.leer()[c];
     if (s && !s.cerrada) { modoLocal.recuperar(s.sala); return s.sala; }
     return base.unirse(codigo);
   },
-  miSala: () => base.miSala(),
+  miSala: forma => base.miSala(forma),
   miembros: sala => porSala(sala).miembros(sala),
   marcarListo: (sala, l) => porSala(sala).marcarListo(sala, l),
   gesto: (sala, g) => porSala(sala).gesto(sala, g),

@@ -17,6 +17,7 @@ import { MedallonNivel } from "../medallon/MedallonNivel";
 import { srcArte } from "../TarjetasConfig";
 import { TARJETAS } from "./catalogoMando";
 import { DibujoMando } from "./DibujoMando";
+import { usePuedeEmpezar } from "../../app/anfitrion";
 import { useAjustesMando } from "./MandoCelular";
 import "./menu-alv.css";
 
@@ -38,7 +39,7 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
   yo?: Miembro; miembros: Miembro[]; codigo: string; color: ColorJugador | null; enPartida: boolean;
   alElegir: (o: OpcionAlv) => void; /** Sin perfil: escribir otro nombre. */ alPerfil: (p?: PerfilGuardado) => void; alCerrar: () => void;
 }) {
-  const s = useSesion(), a = useAjustesMando(), forma = useForma() ?? "mando", caja = useRef<HTMLDivElement>(null), [sale, setSale] = useState(false);
+  const puede = usePuedeEmpezar(), s = useSesion(), a = useAjustesMando(), forma = useForma() ?? "mando", caja = useRef<HTMLDivElement>(null), [sale, setSale] = useState(false);
   const [guardados] = useState(() => leerGuardados(hayNube ? undefined : almacenDemo())), [nube, setNube] = useState<PerfilGuardado[] | null>(null);
   useEffect(() => { let v = true; void perfilesNube(codigo).then(n => { if (v && n) setNube(n); }); return () => { v = false; }; }, [codigo]);
   const nombre = yo?.nombre ?? s.nombre, otros = otrosPerfiles(juntarPerfiles(guardados, nube), nombre), dentro = new Set(miembros.map(m => slugPerfil(m.nombre)));
@@ -65,10 +66,10 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
           <li style={orden(otros.length)}><button type="button" disabled={enPartida} onClick={() => salir(() => alPerfil())}><span className="ga-mas" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Otro nombre</b></button></li>
         </ul>
       </section>
-      <div className="ga-tarjetas">
+      <div className={"ga-tarjetas" + (puede ? "" : " sin-modo")}>
         <button type="button" className="ga-t juegos" style={orden(0)} onClick={ir("juegos")}><Portadas /><span className="ga-txt"><b>Juegos</b><small>{TARJETAS.length} para escoger</small></span></button>
         <button type="button" className="ga-t sala" style={orden(1)} onClick={ir("sala")}><span className="ga-arte"><img className="ve" src={srcArte("lobby/fondo-cuarto-1100.webp")} alt="" draggable={false} decoding="async" /></span><span className="ga-caras">{miembros.slice(0, 4).map(m => <Retrato key={m.id} id={m.id} figura={m.figura} nombre={m.nombre} size={54} />)}{miembros.length > 4 && <em>+{miembros.length - 4}</em>}</span><span className="ga-txt"><b>Sala</b><small>{codigo} · {miembros.length === 1 ? "solo tú" : `son ${miembros.length}`}</small></span></button>
-        <button type="button" className="ga-t modo" style={orden(2)} onClick={ir("modo")}><span className="ga-arte"><img className="ve" src={srcArte(ARTE_FORMAS[forma]!)} alt="" draggable={false} decoding="async" /></span><span className="ga-txt"><b>Modo</b><small>{NOMBRE_FORMA[forma]}</small></span></button>
+        {puede && <button type="button" className="ga-t modo" style={orden(2)} onClick={ir("modo")}><span className="ga-arte"><img className="ve" src={srcArte(ARTE_FORMAS[forma]!)} alt="" draggable={false} decoding="async" /></span><span className="ga-txt"><b>Modo</b><small>{NOMBRE_FORMA[forma]}</small></span></button>}
         <button type="button" className="ga-t control" style={orden(3)} onClick={ir("mando")}><DibujoMando a={a} r={null} /><span className="ga-txt"><b>Mando</b><small>Tus botones</small></span></button>
       </div>
       <button type="button" className="ga-cerrar" data-b="o" aria-label="Cerrar el menú" onClick={() => salir(alCerrar)}><Ficha b="o" /></button>

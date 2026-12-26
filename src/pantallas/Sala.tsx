@@ -66,6 +66,8 @@ import { AccionesALaVista } from "./lobby/AccionesALaVista";
 import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 import { esTele } from "../app/tele";
+import { puedeEmpezar } from "../app/anfitrion";
+import { soloMira } from "../app/conduzco";
 import { activarPantalla, alcanceEn, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
 import { necesitaCelular } from "../app/necesitaCelular";
 import { ponerForma, useForma } from "../app/forma";
@@ -339,7 +341,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     olvidarMando(); borrarVuelta();
     await (soyAnfitrion ? enlace.cerrar(sala) : enlace.salir(sala));
     // Quien manejaba una pantalla vuelve a elegir la modalidad; su pantalla regresa sola al código.
-    if (aviso1) { ponerForma(null); ir("formas"); } else ir("inicio");
+    if (aviso1 && puedeEmpezar(ses)) { ponerForma(null); ir("formas"); } else ir("inicio");
   };
   // Cambiar de perfil desde el mando: la dirección no cambia, así que el otro perfil entra a esta misma sala.
   const cambiarPerfil = async (p?: PerfilGuardado) => {
@@ -563,7 +565,8 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           {v.fase === "revelada" && v.ausentes?.includes(yo) && <div className="pt-aviso" role="status"><b>La ronda se cerró sin tu respuesta</b><p>No sumaste puntos en esta ronda. Sigues en la partida y juegas la siguiente.</p></div>}
           {/* Mesa (Elías, 24 nov): en celulares, todos a los lados con sus puntos y reacciones; tu herramienta al centro. */}
           {(() => {
-            const juego = estoy ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}>{mando && !conPantalla && !tocaExplicar(v) && <DonEnVivo v={v} />}<HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} presentar={mando && conPantalla ? { sala: sala.id, miembros: s.miembros } : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} controlar={mando && !sinPantalla ? (q, d) => void control(pid, q, d) : undefined} escenario={mando && !conPantalla} /></div>
+            const juego = estoy || mando && (!soloMira(vj!.motor) || tocaExplicar(v)) ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}>{mando && !conPantalla && !tocaExplicar(v) && <DonEnVivo v={v} />}<HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} presentar={mando && conPantalla ? { sala: sala.id, miembros: s.miembros } : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} controlar={mando && !sinPantalla ? (q, d) => void control(pid, q, d) : undefined} escenario={mando && !conPantalla} /></div>
+              : mando ? <div className="pt-aviso" role="status"><b>Tú conduces</b>{v.carta?.texto && <p>{v.carta.texto}</p>}<p>{v.fase === "contestando" ? `Contestaron ${v.contestaron.length} de ${v.esperados.length}.` : "Ya salió el resultado."} Pausar, saltar y terminar están en Herramientas.</p></div>
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
             // Trivia: con las caras de todos a los lados, los botones de respuesta se salían de la pantalla (25 dic).
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).

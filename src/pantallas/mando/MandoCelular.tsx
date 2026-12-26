@@ -1,6 +1,7 @@
 // El celular como control de consola (Elías, 24 dic 2026; acomodo de control con logo, 26 dic): lo que pasa se ve en la
 // pantalla; aquí solo hay botones. Siempre va acostado: si el celular no gira solo, se dibuja girado.
 // Cambia a lo suyo solo cuando esa persona tiene algo que ver o contestar (necesitaCelular).
+import { usePuedeEmpezar } from "../../app/anfitrion";
 import { MenuAlv, type OpcionAlv } from "./MenuAlv";
 import type { PerfilGuardado } from "../../servicios/perfiles";
 import { ponerForma } from "../../app/forma";
@@ -180,7 +181,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
   const puedeAbrir = enMenu && alcance === "todo";
   useEffect(() => { if (!puedeAbrir) return; const p = tomarEspera(); if (p) pedir(p, tarjetaDe(p)?.nombre ?? "El juego"); }, [puedeAbrir]); // eslint-disable-line react-hooks/exhaustive-deps
   const irA = (ruta: Ruta, arg?: string) => { menuVoluntario = true; ir(ruta, arg); };
-  const cambiarModo = () => { ponerForma(null); irA("formas"); };
+  const puede = usePuedeEmpezar(), cambiarModo = () => { ponerForma(null); irA("formas"); };
   const elegirMenu = (o: OpcionAlv) => {
     setMenu(false);
     if (o === "modo") cambiarModo(); else setHoja(o);
@@ -190,7 +191,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
       <div className="mh" style={varsColor(color)}>
         {hoja === "juegos" ? <HojaJuegos gente={miembros.length} abriendo={!!pedido} alPedir={pedir} motivo={alcance !== "todo" ? "Lo abre quien tiene el mando" : enMenu ? null : "Primero terminen la partida"} />
           : hoja === "sala" ? <HojaSala codigo={codigo} miembros={miembros} yo={yo} pantalla={pantalla} prestar={prestar} />
-          : <HojaTu yo={mio} color={color} alVerAqui={() => verAqui(true)} alIr={irA} alModo={cambiarModo} alPerfil={() => alCambiarPerfil()} alSalir={alSalir} />}
+          : <HojaTu yo={mio} color={color} alVerAqui={() => verAqui(true)} alIr={irA} alModo={puede ? cambiarModo : undefined} alPerfil={() => alCambiarPerfil()} alSalir={alSalir} />}
         <BarraMando hoja={hoja} alCambiar={setHoja} />
       </div>
     </RaizDS>

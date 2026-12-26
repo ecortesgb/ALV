@@ -5,6 +5,7 @@
 // `ConfigurarPartida` recibe los miembros y devuelve la configuración; no habla con la base.
 // `PaginaConfigurar` (#/configurar/código) la envuelve: arranca la partida en la sala y regresa a ella.
 import { guardarUltima, leerUltima } from "../app/ultimaPartida";
+import { conduzcoGuardado, guardarConduzco, puedeConducir, quienesJuegan } from "../app/conduzco";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../content";
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
@@ -236,7 +237,8 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido, juegosTablero }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido, juegosTablero, conducir }: {
+  /** El anfitrión decide si juega o solo conduce este juego. */ conducir?: { solo: boolean; alCambiar: () => void };
   /** ALV Tablero: la selección pedida desde fuera («juego:<id>», «mini:<id>»); se valida. */ juegosTablero?: string[];
   /** El juego que se eligió en el celular: abre en su siguiente paso. */ pedido?: string | null;
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
@@ -661,7 +663,10 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
             <div className="cfg-casilla rz-gente">
               <span className="cfg-casilla-t dsp">Jugadores<span className="rz-act"> activos</span></span>
               <ul className="rz-burbujas" aria-label={`${n} jugadores`}>{miembros.map(x => <li key={x.id} style={varsColor(color(x.id))}><MedallonNivel id={x.id} figura={x.figura} nombre={x.nombre} {...nivelYAro(niveles, x.id, ses.uid, ses.nivel, miAro)} color={color(x.id)} tamano="calc(var(--rz-b) * var(--rz-x, 1.2))" /><span className="rz-nom">{x.nombre}</span></li>)}</ul>
-              {alCancelar && <button type="button" className="rz-editar dsp" onClick={alCancelar}>Editar jugadores</button>}
+              {(alCancelar || conducir) && <span className="rz-botones">
+                {conducir && <button type="button" className="rz-editar dsp" aria-pressed={conducir.solo} onClick={conducir.alCambiar}>{conducir.solo ? "Yo solo conduzco" : "Yo juego"}</button>}
+                {alCancelar && <button type="button" className="rz-editar dsp" onClick={alCancelar} aria-label="Editar jugadores">Editar</button>}
+              </span>}
             </div>
           </div>
         </div>
@@ -733,6 +738,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const [pedido] = useState(() => pedidoDe(codigo, "juego")), [solaCon] = useState(() => pedidoYa(codigo, "juego"));
   const [juegosTablero] = useState(() => listaPedida(codigo) ?? undefined); // ALV Tablero: los juegos que se eligieron al pedirlo
   useEffect(() => olvidarPedido("juego"), []);
+  const [conduzco, setConduzco] = useState(conduzcoGuardado);
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
   const [vivo, setVivo] = useState<EstadoConfig | null>(null);
@@ -756,10 +762,16 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return marco(<p className="cz-nota a-pulso" role="status">Preparando la partida…</p>, true);
   const sala = s.sala;
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
-  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && (!pedido || ultima.juego === pedido);
+  const juegan = (juego: string) => quienesJuegan(s.miembros, ses.uid, juego, conduzco);
+  const juegoVivo = vivo?.juego ?? pedido ?? ultima?.juego ?? "";
+  const conducir = puedeConducir(s.miembros, ses.uid, juegoVivo) ? { solo: conduzco.includes(juegoVivo), alCambiar: () => {
+    const l = conduzco.includes(juegoVivo) ? conduzco.filter(x => x !== juegoVivo) : [...conduzco, juegoVivo];
+    guardarConduzco(l); setConduzco(l);
+  } } : undefined;
+  const ultimaSirve = !!ultima && !motivoConfig(ultima, juegan(ultima.juego)) && (!pedido || ultima.juego === pedido);
   const iniciar = async (c: PartidaConfigurada) => {
     setIniciando(true);
-    const ok = await iniciarPartida(sala, s.miembros, c.juego, c.rondas, intensidadVieja(c.ejes), c.opciones);
+    const ok = await iniciarPartida(sala, juegan(c.juego), c.juego, c.rondas, intensidadVieja(c.ejes), c.opciones);
     setIniciando(false);
     if (!ok) { aviso("No se pudo iniciar. Intenta otra vez."); return; }
     sonar("exito");
@@ -768,7 +780,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     ir("sala", codigo);
   };
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
-  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} juegosTablero={juegosTablero} miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
+  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} juegosTablero={juegosTablero} miembros={juegan(juegoVivo)} conducir={conducir} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
     cabExtra={<>
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Elegir otro juego sin salir del lobby">Otro juego</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}

@@ -155,6 +155,8 @@
 /* Jugadores */
 .D.az.cfg-pagina .rz-gente { --rz-b: clamp(46px, 7.4vh, 62px); display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; cursor: default; padding: 12px 14px; }
 .D .rz-gente .rz-editar { grid-area: 1 / 2; min-height: 44px; padding: 0 14px; font-size: 18px; }
+.D .rz-gente .rz-botones { grid-area: 1 / 2; display: flex; gap: 8px; } .D .rz-gente .rz-botones .rz-editar { grid-area: auto; }
+.D .rz-gente .rz-editar[aria-pressed="true"] { background: var(--mn-am, #ffc21a); color: var(--mn-tinta); }
 .D .rz-burbujas { grid-column: 1 / -1; display: flex; justify-content: space-around; gap: 4px; margin: 0; padding: 4px 0 0; list-style: none; min-width: 0; }
 .D .rz-burbujas li { flex: 1 1 0; min-width: 0; display: grid; justify-items: center; gap: 10px; }
 .D .rz-gente:has(.rz-burbujas > li:nth-child(7)) { --rz-b: clamp(40px, 3.5vw, 58px); }

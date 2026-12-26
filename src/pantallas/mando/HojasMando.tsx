@@ -109,7 +109,8 @@ export function HojaSala({ codigo, miembros, yo, pantalla, prestar }: { codigo: 
   </>;
 }
 
-export function HojaTu({ yo, color, alVerAqui, alIr, alModo, alPerfil, alSalir }: { yo?: Miembro; color: ColorJugador | null; alVerAqui: () => void; alModo: () => void; alPerfil: () => void; alIr: (r: Ruta, arg?: string) => void; alSalir: () => void }) {
+/** `alModo` falta en quien no puede empezar juegos. */
+export function HojaTu({ yo, color, alVerAqui, alIr, alModo, alPerfil, alSalir }: { yo?: Miembro; color: ColorJugador | null; alVerAqui: () => void; alModo?: () => void; alPerfil: () => void; alIr: (r: Ruta, arg?: string) => void; alSalir: () => void }) {
   return <>
     <header className="mh-top"><h1>{yo?.nombre ?? "Tú"}</h1><BotonCompleta /></header>
     <div className="mh-tu">
@@ -118,7 +119,7 @@ export function HojaTu({ yo, color, alVerAqui, alIr, alModo, alPerfil, alSalir }
         <button type="button" className="si" onClick={() => alIr("personalizar")}><Ico id="antifaz" /> Cambiar personaje</button>
         <button type="button" onClick={alPerfil}><Ico id="cambio" /> Cambiar de perfil</button>
         <button type="button" onClick={() => alIr("inicio")}><Ico id="menu" /> Perfil, tienda y ajustes</button>
-        <button type="button" onClick={alModo}><Ico id="dado" /> Cambiar modo de juego</button>
+        {alModo && <button type="button" onClick={alModo}><Ico id="dado" /> Cambiar modo de juego</button>}
         <button type="button" onClick={alVerAqui}><Ico id="tv" /> Ver el juego en mi celular</button>
         <button type="button" onClick={() => alIr("ajustes", "mando")}><Ico id="control" /> Configurar mi mando</button>
         <button type="button" className="mh-salir" onClick={alSalir}><Ico id="salir" /> Salir de la sala</button>

@@ -288,7 +288,7 @@ describe("arreglos de la auditoría", () => {
     expect(juega(e, { tipo: "contestar", jugador: "j0", valor: "j1" }).respuestas).toEqual({});
     e = juega(juega(e, { tipo: "contestar", jugador: "j2", valor: "j1" }), { tipo: "revelar" });
     expect(e.puntos.j1).toBe(3);
-    // Si el anfitrión no está en la partida, como antes: el primero de la lista.
-    expect(quienesContestan({ ...e, fase: "contestando", control: "tv" })).toEqual(["j0"]);
+    // Si el anfitrión solo conduce y no juega, marca él (Elías, 26 dic 2026; antes marcaba el primero de la lista).
+    expect(quienesContestan({ ...e, fase: "contestando", control: "fuera" })).toEqual(["fuera"]);
   });
 });

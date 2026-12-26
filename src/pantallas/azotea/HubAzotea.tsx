@@ -6,7 +6,8 @@ import { horaDePrueba, useMomentoDia } from "../../app/horaDelDia";
 import { abrirChat, useFigurasDe, useHubVivo } from "../../app/hubVivo";
 import { useLobby } from "../../app/lobby";
 import { movimientoReducido } from "../../app/preferencias";
-import { ponerForma } from "../../app/forma";
+import { leerForma, ponerForma } from "../../app/forma";
+import { usePuedeEmpezar } from "../../app/anfitrion";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
@@ -56,8 +57,8 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   const vivo = useHubVivo();
 
   const [sala, setSala] = useState<SalaV | null>(null);
-  useEffect(() => { if (oculto) return; let v = true; void enlace.miSala().then(x => { if (v) setSala(x); }); return () => { v = false; }; }, [s.uid, oculto]);
-  const lobby = useLobby();
+  useEffect(() => { if (oculto) return; let v = true; void enlace.miSala(leerForma()).then(x => { if (v) setSala(x); }); return () => { v = false; }; }, [s.uid, oculto]);
+  const lobby = useLobby(), puede = usePuedeEmpezar();
 
   // El chat tapa el foro: la figura y las piezas dejan de dibujarse mientras está abierto.
   const quieto = vivo.abierto || oculto;
@@ -93,7 +94,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     salida.current = setTimeout(() => { setSale(false); ir("modos"); }, 430);
   };
   const hayLobby = Boolean(sala || lobby);
-  const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : "Juegos de mesa, minijuegos y retos";
+  const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : !puede ? "Entras cuando el administrador abra su sala" : "Juegos de mesa, minijuegos y retos";
   const accion = sala ? "Volver al lobby" : lobby ? "Unirme al lobby" : "¡Jugar!";
   const abrirGestos = () => {
     const c = document.querySelector(".hub .az-figura")?.getBoundingClientRect();
@@ -116,8 +117,8 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
           <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar} disabled={sale} aria-busy={sale}>{accion}</BotonMando>
           <div className="hub-fila">
-            <button type="button" className="mn-b hub-solo" onClick={() => ir("solo")} disabled={sale}><Ico id="control" /><b>Jugar solo</b></button>
-            <button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button>
+            {puede && <><button type="button" className="mn-b hub-solo" onClick={() => ir("solo")} disabled={sale}><Ico id="control" /><b>Jugar solo</b></button>
+            <button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button></>}
             <BotonMando b="t" data-gestos onClick={abrirGestos}>Gestos</BotonMando>
             <BotonChat mando={mando} />
           </div>
