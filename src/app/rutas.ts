@@ -4,8 +4,8 @@ import { useEffect, useState } from "react";
 
 export type Ruta =
   | "inicio" | "modos" | "jugar" | "sala" | "tv" | "configurar" | "personalizar" | "editor"
-  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo" | "tele" | "control" | "formas" | "rapido";
-const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo", "tele", "control", "formas", "rapido"];
+  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo" | "tele" | "control" | "formas" | "rapido" | "modo";
+const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo", "tele", "control", "formas", "rapido", "modo"];
 /** Nombres viejos o alternos que siguen funcionando (enlaces guardados y QR ya impresos). */
 const ALIAS: Record<string, Ruta> = {
   hub: "inicio", "hub-prototipo": "inicio", s: "sala", unirse: "sala", mesa: "sala", proyectar: "jugar", lobby: "jugar", juegos: "jugar", catalogo: "jugar", juego: "jugar",
@@ -33,6 +33,8 @@ export function leerRuta(hash: string): Destino {
   if (ruta === "control") { const c = (arg ?? "").toUpperCase(); return /^[A-Z0-9]{24}$/.test(c) ? { ruta, arg: c } : { ruta: "inicio" }; }
   // Modos: con código, el administrador elige el modo de esa sala; sin código, «¡Jugar!» entra al lobby.
   if (ruta === "modos") { const c = codigo(arg); return c ? { ruta, arg: c } : { ruta }; }
+  // Enlace directo a una forma de jugar (/ALV/mando, /ALV/solo, /ALV/rapido). Mal escrito: se pregunta.
+  if (ruta === "modo") return arg && /^(mando|solo|rapido)$/.test(arg) ? { ruta, arg } : { ruta: "inicio" };
   // Configuración: la categoría abierta (en celular, sin categoría se ve la lista).
   if (ruta === "ajustes") return arg && /^(cuenta|experiencia|mando|admin|acerca)$/.test(arg) ? { ruta, arg } : { ruta };
   return { ruta };
@@ -45,7 +47,7 @@ export const href = (r: Ruta, arg?: string) => `#/${r}${arg ? `/${encodeURICompo
  *  Es adonde se vuelve tras crear la cuenta o elegir personaje. */
 export function destinoJornada(hash: string): string | null {
   const d = leerRuta(hash);
-  return (d.ruta === "sala" || d.ruta === "configurar" || d.ruta === "party" || d.ruta === "control") && d.arg ? href(d.ruta, d.arg) : null;
+  return (d.ruta === "sala" || d.ruta === "configurar" || d.ruta === "party" || d.ruta === "control" || d.ruta === "modo") && d.arg ? href(d.ruta, d.arg) : null;
 }
 /** Va a una pantalla. */
 export const ir = (r: Ruta, arg?: string) => { location.hash = href(r, arg).slice(1); };

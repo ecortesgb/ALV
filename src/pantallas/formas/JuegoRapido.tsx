@@ -42,7 +42,7 @@ function fichaDe(p: Pedido): Tarjeta {
 const QUIEN: { id: Quien; nombre: string }[] = [{ id: "cpu", nombre: "El CPU" }, { id: "yo", nombre: "Los llevo yo" }, { id: "celulares", nombre: "Con su celular" }];
 
 function Armar({ t, alVolver }: { t: Tarjeta; alVolver: () => void }) {
-  const ses = useSesion(), figura = figuraActiva(useCapsulas(ses.uid)), viva = usePantallaViva(), irALaPantalla = useIrALaPantalla(), grande = sirveDePantalla();
+  const ses = useSesion(), figura = figuraActiva(useCapsulas(ses.uid)), viva = usePantallaViva(), irALaPantalla = useIrALaPantalla(viva), grande = sirveDePantalla();
   const torneo = t.p.modo === "torneo", mini = t.p.tipo === "mini" && !torneo, r = rango(t);
   const conMini = mini || !!(torneo && t.p.lista!.some(x => x.startsWith("mini:")));
   // Un minijuego con más gente se juega en una pantalla con mandos; en un solo celular es contra el CPU.

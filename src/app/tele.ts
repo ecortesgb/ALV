@@ -7,4 +7,6 @@ export function ajustarTele() {
   document.documentElement.dataset.tele = "";
   if (screen.width < 1200) document.querySelector("meta[name=viewport]")?.setAttribute("content", "width=1280");
 }
+/** Vuelve a ser una computadora normal. */
+export const dejarTele = () => { try { sessionStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } if (typeof document !== "undefined") delete document.documentElement.dataset.tele; };
 export const serTele = () => { try { sessionStorage.setItem(CLAVE, "si"); } catch { /* sin almacenamiento */ } ajustarTele(); };

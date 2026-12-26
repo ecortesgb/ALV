@@ -44,6 +44,13 @@ describe("rutas", () => {
   });
 });
 
+describe("ligas directas por modo", () => {
+  it("abren su modo; una mal escrita pregunta", () => {
+    for (const m of ["mando", "solo", "rapido"]) { expect(leerRuta("#/modo/" + m)).toEqual({ ruta: "modo", arg: m }); expect(destinoJornada("#/modo/" + m)).toBe("#/modo/" + m); }
+    for (const x of ["#/modo", "#/modo/otra"]) expect(leerRuta(x)).toEqual({ ruta: "inicio" });
+  });
+});
+
 describe("la tele y su QR", () => {
   const c = "ABCDEFGHJKLMNPQRSTUVWX23";
   it("abre la tele y el control, y vuelve al control tras entrar", () => {

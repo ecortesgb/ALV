@@ -4,6 +4,7 @@
 //   rapido: se escoge un juego de la lista y empieza, sin pasar por el menú.
 import { useSyncExternalStore } from "react";
 import { type Pedido, leerPedido, textoPedido } from "./pedidoJuego";
+import { LIBRES } from "./puerta";
 import type { Ruta } from "./rutas";
 
 export type Forma = "mando" | "solo" | "rapido";
@@ -26,8 +27,17 @@ export const useForma = () => useSyncExternalStore(o => { oyentes.add(o); return
 /** La de la vez pasada: sale marcada, pero siempre se pregunta. */
 export const formaPasada = () => limpiarForma(leer(aparato, ULTIMA));
 
-/** ¿Toca preguntar? Solo en el inicio: quien llega por un QR ya viene a algo, y la pantalla grande tiene su propio código. */
-export const preguntaForma = (o: { ruta: Ruta; forma: Forma | null; grande: boolean }) => !o.grande && !o.forma && o.ruta === "inicio";
+/** ¿Toca preguntar? En el celular, en el inicio: quien llega por un QR ya viene a algo. En la computadora, antes que nada
+ *  (Elías, 26 dic 2026), menos si ya es la pantalla de una sala o se abrió con la liga que solo proyecta (`tele`). */
+export const preguntaForma = (o: { ruta: Ruta; forma: Forma | null; grande: boolean; pase?: boolean; tele?: boolean }) =>
+  !o.forma && (o.grande ? !o.pase && !o.tele && o.ruta !== "tele" && o.ruta !== "modo" && !LIBRES.has(o.ruta) : o.ruta === "inicio");
+
+// Tocar «Pantalla» en una computadora que ya tiene la cuenta busca (o abre) su sala para que el celular se conecte sin escanear.
+// Vale una vez por toque: al volver de una sala cerrada solo sale el código.
+let tocoPantalla = false;
+export const pedirPantalla = () => { tocoPantalla = true; };
+export const pidioPantalla = () => tocoPantalla;
+export const gastarPantalla = () => { tocoPantalla = false; };
 
 // El juego que se eligió en «Juego rápido» para verlo en una pantalla que aún no se conecta: el mando lo pide al conectarse.
 export const guardarEspera = (p: Pedido | null) => poner(pestana, ESPERA, p && textoPedido(p));

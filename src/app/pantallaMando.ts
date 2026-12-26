@@ -8,7 +8,7 @@ import { esTele } from "./tele";
 /** Qué enseña la pantalla: «menu» (lobby y configurar), «tv» (la partida, sin secretos) o «mesa» (alguien juega en este aparato). */
 export type VePantalla = "menu" | "tv" | "mesa";
 export interface SalaMando { id: string; codigo: string; anfitrion: string }
-export interface EstadoPantallaMando { sala: SalaMando | null; activa: boolean; ve: VePantalla; /** Quién trae celular conectado. */ celulares: string[]; /** A quién le toca elegir en la pantalla sin ser el anfitrión. */ equipo: string[]; /** A quién le prestó el control el anfitrión (él no lo pierde). */ manda: string | null }
+export interface EstadoPantallaMando { sala: SalaMando | null; activa: boolean; ve: VePantalla; /** Quién trae celular conectado. */ celulares: string[]; /** A quién le toca elegir en la pantalla sin ser el anfitrión. */ equipo: string[]; /** A quién le prestó el control el anfitrión (él no lo pierde). */ manda: string | null; /** La apagaron a propósito: el celular del anfitrión no la vuelve a encender. */ quieta?: boolean }
 
 const CLAVE = "alv-pantalla-mando";
 const VACIO: EstadoPantallaMando = { sala: null, activa: false, ve: "menu", celulares: [], equipo: [], manda: null };
@@ -35,8 +35,10 @@ export const sirveDePantalla = () => esTele() || typeof matchMedia !== "undefine
 
 /** El anfitrión abrió su sala en este aparato. */
 export const anotarSala = (sala: SalaMando) => { if (estado.sala?.id !== sala.id) poner({ ...VACIO, sala }); };
+/** Este aparato deja de ser la pantalla de su sala; los celulares ven el juego completo. */
+export const soltarPantalla = () => { activarPantalla(false); poner(VACIO); };
 export const olvidarSala = (id: string) => { if (estado.sala?.id === id) poner(VACIO); };
-export const activarPantalla = (si: boolean) => poner({ activa: si, ...(si ? {} : { ve: "menu", equipo: [] }) });
+export const activarPantalla = (si: boolean) => poner({ activa: si, quieta: !si, ...(si ? {} : { ve: "menu", equipo: [] }) });
 /** El anfitrión le presta el control a alguien, o lo recoge (null). */
 export const prestarMando = (manda: string | null) => poner({ manda });
 export const ponerCelulares = (celulares: string[]) => poner({ celulares });

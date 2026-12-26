@@ -1,7 +1,7 @@
 // La pantalla de todos: recibe los botones de los celulares y los aprieta aquí, en cualquier parte de la app.
 import { useEffect, useRef } from "react";
 import { marcarInicial, pulsar } from "../../app/mando";
-import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
+import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, soltarPantalla, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
 import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
 import { alCambiarMando, ajustesMando, recibirMando } from "../../app/mandoAjustes";
 import { pedirGiro } from "../../app/giro";
@@ -11,6 +11,8 @@ import { armarSerie } from "../catalogo/serieAbrir";
 import { ir, leerRuta, useRuta } from "../../app/rutas";
 import { abrirPantallaDeMandos } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
+import { leerForma, ponerForma } from "../../app/forma";
+import { quitarPase } from "../../app/puerta";
 
 const campo = () => { const e = document.activeElement; return e instanceof HTMLTextAreaElement || e instanceof HTMLInputElement && /^(text|search|)$/.test(e.type) ? e : null; };
 /** Lo que se está viendo, para que el celular lo diga arriba. */
@@ -49,8 +51,9 @@ export function ReceptorMando({ uid }: { uid: string }) {
       celulares: ids => {
         ponerCelulares(ids);
         // El anfitrión conectó su propio celular: esta pantalla pasa a ser la de todos.
-        const e = leerPantallaMando();
-        if (!e.activa && e.sala && ids.includes(e.sala.anfitrion)) { activarPantalla(true); aviso("Tu celular es el control. Todo se ve aquí."); c.avisar(); }
+        // Si aquí se eligió «En esta computadora» o «Juego rápido», se respeta: solo se vuelve pantalla con «Proyectar».
+        const e = leerPantallaMando(), aqui = leerForma() === "solo" || leerForma() === "rapido";
+        if (!aqui && !e.activa && !e.quieta && e.sala && ids.includes(e.sala.anfitrion)) { activarPantalla(true); aviso("Tu celular es el control. Todo se ve aquí."); c.avisar(); }
       },
       boton: (de, b) => {
         const e = leerPantallaMando(), boton = leerBoton(b), que = alcanceDe(de, e);
@@ -73,6 +76,12 @@ export function ReceptorMando({ uid }: { uid: string }) {
         const e = leerPantallaMando();
         if (!e.activa || de !== e.sala?.anfitrion || a !== null && !e.celulares.includes(a)) return;
         prestarMando(a); c.avisar();
+      },
+      // «Que cambien todos» desde el celular del anfitrión: aquí se vuelve al código y cada quien sigue en su celular.
+      soltar: de => {
+        const e = leerPantallaMando();
+        if (!e.activa || de !== e.sala?.anfitrion) return;
+        activarPantalla(false); c.avisar(); soltarPantalla(); ponerForma("mando"); quitarPase(); ir("inicio");
       },
       mando: (de, a) => { if (de === leerPantallaMando().sala?.anfitrion) recibirMando(a); },
       texto: (de, t) => {

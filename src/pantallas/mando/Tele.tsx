@@ -5,16 +5,17 @@ import { RaizDS } from "../../ds";
 import { Ico } from "../../ds/Ico";
 import { ir } from "../../app/rutas";
 import { entrarDemo, refrescarSesion, sesionAhora, useSesion } from "../../app/sesion";
-import { serTele } from "../../app/tele";
+import { dejarTele, serTele } from "../../app/tele";
+import { activarPantalla, anotarSala, soltarPantalla, usePantallaMando } from "../../app/pantallaMando";
 import { darPase } from "../../app/puerta";
-import { ponerForma } from "../../app/forma";
+import { gastarPantalla, leerForma, pidioPantalla, ponerForma } from "../../app/forma";
 import { recordarPantalla, deRegreso } from "../../app/pantallaMia";
 import { recordarMando } from "./vista";
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta } from "../../app/pantallaCompleta";
 import { soyAdmin } from "../../servicios/admin";
 import { cuentaActiva, hayNube } from "../../servicios/cliente";
 import { abrirDifusion, type Difusion } from "../../servicios/difusion";
-import { enlace } from "../../servicios/enlace";
+import { enlace, type SalaV } from "../../servicios/enlace";
 import { canalTele, cifrar, claveNueva, descifrar, enlaceTele, entrarConSesion, leerClaveTele, numeroTele, sesionParaTele, teleConClave } from "../../servicios/tele";
 import { LogoALV } from "../Logo";
 import { Qr } from "../lobby/Cast";
@@ -31,6 +32,8 @@ const claveDeEstaTele = () => {
 export function Tele() {
   const clave = useMemo(claveDeEstaTele, []), [numero, setNumero] = useState(""), [estado, setEstado] = useState<"qr" | "entrando" | "espera">("qr");
   const dif = useRef<Difusion | null>(null);
+  // Con la liga /tv esto solo proyecta; si se llegó por la pregunta, se puede cambiar de modo.
+  const [elegida] = useState(() => leerForma() === "mando"), ses = useSesion(), p = usePantallaMando(), abierta = useRef<SalaV | null>(null);
   const [completa, setCompleta] = useState(completaActiva);
   useEffect(() => alCambiarCompleta(setCompleta), []);
   const decir = useCallback(async (e: string, x: unknown = {}) => { dif.current?.enviar(e, { ...(await cifrar(clave, x)) }); }, [clave]);
@@ -70,6 +73,33 @@ export function Tele() {
     dif.current = d;
     return () => { vivo = false; clearTimeout(reloj); dif.current = null; setTimeout(d.cerrar, 300); };
   }, [clave, decir]);
+  // Con la cuenta ya puesta aquí, el celular de esa misma cuenta se conecta sin escanear: basta con que la sala exista.
+  const uid = ses.fase === "dentro" ? ses.uid : "", [lista, setLista] = useState(false);
+  useEffect(() => {
+    if (!uid || !pidioPantalla()) return;
+    let vivo = true;
+    void (async () => {
+      let mia = await enlace.miSala();
+      if (!vivo) return;
+      if (!mia && (!hayNube || await soyAdmin())) {
+        if (!vivo || !pidioPantalla()) return;
+        gastarPantalla(); const r = await enlace.abrir("mesa");
+        if (typeof r === "string") return;
+        mia = abierta.current = r;
+      }
+      gastarPantalla();
+      if (!vivo || !mia || mia.anfitrionId !== uid) return;
+      anotarSala({ id: mia.id, codigo: mia.codigo, anfitrion: uid }); activarPantalla(true); setLista(true);
+    })();
+    return () => { vivo = false; };
+  }, [uid]);
+  const llego = lista && !!p.sala && p.celulares.includes(uid), suCodigo = p.sala?.codigo;
+  useEffect(() => { if (llego && suCodigo) { ir("sala", suCodigo); darPase(); } }, [llego, suCodigo]);
+  const cambiar = async () => {
+    const s = abierta.current; abierta.current = null; gastarPantalla(); soltarPantalla(); dejarTele(); ponerForma(null); ir("inicio");
+    // La sala que se abrió solo para esperar no se queda abierta si nadie entró.
+    if (s && ((await enlace.miembros(s))?.length ?? 2) <= 1) await enlace.cerrar(s);
+  };
   return (
     <RaizDS className="alv az tl">
       <main className="tl-caja">
@@ -79,9 +109,10 @@ export function Tele() {
           {estado === "espera" ? <p>En cuanto abra su sala, aparece aquí sola.</p> : <ol>
             <li>Escanea el código con la cámara de tu celular.</li>
             <li>Toca «Conectar esta pantalla». Tu celular se vuelve el control.</li>
-            <li>En el lobby sale otro código para que entren los demás.</li>
+            {lista ? <li>¿Ya estás en ALV en tu celular como <b>{ses.nombre}</b>? Elige «Mando» y se conecta solo.</li> : <li>En el lobby sale otro código para que entren los demás.</li>}
           </ol>}
           {!completa && completaPosible() && <BotonMando b="x" autoFocus onClick={() => void ponerCompleta()}>Pantalla completa</BotonMando>}
+          {elegida && estado === "qr" && <BotonMando b="t" onClick={() => void cambiar()}>Cambiar modo</BotonMando>}
         </section>
         <section className="tl-qr"><Qr texto={enlaceTele(clave)} etiqueta="Código QR para conectar tu celular" />
           <p>Número de esta pantalla <b>{numero}</b></p></section>

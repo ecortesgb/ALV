@@ -171,6 +171,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const deCompu = useMemo(sirveDePantalla, []), soyPantalla = !!alPantalla;
   const mandoSala = useMandoDeSala(!local && !deCompu && !soyPantalla ? salaId : undefined, ses.uid), aviso1 = mandoSala.pantalla;
   const aqui = useVerAqui(), formaMia = useForma(), recordada = useSalaRecordada(), eraMando = !deCompu && !soyPantalla && !local && recordada?.codigo === codigo.toUpperCase();
+  useEffect(() => { if (mandoSala.fin) olvidarMando(); }, [mandoSala.fin]);
   const [tardaPantalla, setTardaPantalla] = useState(false), sinAviso = eraMando && !aviso1;
   useEffect(() => { setTardaPantalla(false); if (!sinAviso) return; const t = setTimeout(() => setTardaPantalla(true), 20_000); return () => clearTimeout(t); }, [sinAviso]);
   // Mientras la pantalla enseña la carga de un minijuego, este celular sigue siendo mando.

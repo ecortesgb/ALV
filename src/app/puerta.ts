@@ -22,5 +22,6 @@ export const useAbriendoJuego = () => useSyncExternalStore(f => { oyentes.add(f)
 export const seExige = () => !esFiesta && (hayNube || new URLSearchParams(location.search).get("mando") !== "no");
 
 /** Rutas que no pasan por la puerta: la pantalla que solo proyecta, el celular que conecta, y una sala abierta por su liga (puede ser un invitado). */
-const LIBRES: ReadonlySet<Ruta> = new Set<Ruta>(["tv", "control", "ds", "sala"]);
-export const puertaCerrada = (o: { pantalla: boolean; exige: boolean; pase: boolean; ruta: Ruta }) => o.pantalla && o.exige && !o.pase && !LIBRES.has(o.ruta);
+export const LIBRES: ReadonlySet<Ruta> = new Set<Ruta>(["tv", "control", "ds", "sala"]);
+export const puertaCerrada = (o: { pantalla: boolean; exige: boolean; pase: boolean; ruta: Ruta; /** En «solo» y «rápido» la computadora se usa sin celular. */ forma?: string | null }) =>
+  o.pantalla && o.exige && !o.pase && o.forma !== "solo" && o.forma !== "rapido" && !LIBRES.has(o.ruta);

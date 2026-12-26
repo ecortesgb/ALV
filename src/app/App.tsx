@@ -14,7 +14,7 @@ import { Avisos } from "../pantallas/comun";
 import { refrescarSesion, useSesion } from "./sesion";
 import { instalarMando } from "./mando";
 import { instalarClics } from "./sonido";
-import { type Ruta, useRuta } from "./rutas";
+import { href, type Ruta, useRuta } from "./rutas";
 import { SinMando } from "../pantallas/mando/SinMando";
 import { sirveDePantalla } from "./pantallaMando";
 import { puertaCerrada, seExige, usePase } from "./puerta";
@@ -26,7 +26,7 @@ import { ActivarVoz } from "./ActivarVoz";
 import { PortadasPrivadas } from "./PortadasPrivadas";
 import { suscribirPortadas, versionPortadas } from "./portadas";
 import { usePedidoN } from "./pedidoJuego";
-import { ponerForma, preguntaForma, useForma } from "./forma";
+import { limpiarForma, pedirPantalla, ponerForma, preguntaForma, useForma } from "./forma";
 import { useSalaRecordada } from "../pantallas/mando/vista";
 import { VolverAlJuego } from "../pantallas/mando/VolverAlJuego";
 import { MandoEspera, RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
@@ -87,19 +87,31 @@ export function App() {
   useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
   // La pantalla grande no tiene portada: abre en el QR para conectar un celular y de ahí pasa al lobby (Elías, 25 dic).
-  const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase(), pedidoN = usePedidoN();
-  const cerrada = ruta === "tele" || puertaCerrada({ pantalla: grande, exige: grande, pase, ruta });
-  const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
+  const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase(), pedidoN = usePedidoN(), forma = useForma();
+  const pregunta = preguntaForma({ ruta, forma, grande, pase, tele: esTele() });
+  const cerrada = ruta === "tele" || puertaCerrada({ pantalla: grande, exige: grande, pase, ruta, forma });
+  const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && ruta !== "modo" && !esTele());
+  // Enlace directo a una forma de jugar. «Mando» en un celular se queda aquí: busca la pantalla o dice cómo ponerla.
+  const directa = ruta === "modo" ? limpiarForma(arg) : null, aqui = directa === "mando" && !grande;
+  useEffect(() => {
+    if (!directa) return;
+    setInicio(false);
+    if (aqui) { ponerForma("mando"); return; }
+    if (directa === "mando") pedirPantalla();
+    ponerForma(directa); location.replace(href(directa === "rapido" ? "rapido" : "inicio"));
+  }, [directa, aqui]);
   const terminarInicio = useCallback(() => { ponerForma(null); setInicio(false); }, []); // cada inicio vuelve a preguntar la modalidad (Elías, 26 dic)
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
-  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido"].includes(ruta);
+  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido", "modo"].includes(ruta);
 
-  // Primero la forma de jugar (Elías, 25 dic): cada una va por su camino.
-  const forma = useForma(), deMando = useSalaRecordada(), pregunta = preguntaForma({ ruta, forma, grande });
+  const deMando = useSalaRecordada();
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
-  const pantalla = cerrada ? <Tele /> // pide el QR antes de cualquier cosa
+  // Primero la forma de jugar (Elías, 25 dic): cada una va por su camino. La computadora la pregunta antes de pedir la cuenta.
+  const pantalla = pregunta && grande ? <FormasJuego />
+    : directa && !aqui ? <Carga />
+    : cerrada ? <Tele /> // pide el QR antes de cualquier cosa
     : inicio ? <Inicio fase={fase} alTerminar={terminarInicio} />
     : fase === "cargando" ? (ruta === "sala" && arg && deMando?.codigo === arg && !grande ? <MandoEspera codigo={arg} /> : <Carga />)
     : fase === "fuera" ? <Acceso />
@@ -107,6 +119,7 @@ export function App() {
     : fase === "menor" ? <SoloMayores />
     : sinFigura ? <Personalizar />
     : pregunta || ruta === "formas" ? <FormasJuego />
+    : directa ? <FormasJuego directo />
     : ruta === "rapido" ? <JuegoRapido />
     : ruta === "modos" ? <ModosJuego key={(arg ?? "") + pedidoN} codigo={arg} />
     : ruta === "jugar" ? <EsperaLobby />

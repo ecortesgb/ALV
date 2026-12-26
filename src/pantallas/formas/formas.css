@@ -35,3 +35,4 @@
 .D .fj-cuantos button svg { width: 24px; height: 24px; fill: none; stroke: #0d0e1a; stroke-width: 3.6; stroke-linecap: round; display: block; margin: auto; } .D:not(.wide) .fj-carta > .mn-f { top: auto; bottom: 14px; }
 .D .fj-port { min-width: 0; min-height: 0; display: grid; justify-items: center; gap: 8px; } .D .fj-port p { margin: 0; padding: 7px 12px; border-radius: 8px; background: #0d0e1ae6; font: 700 14px/1.25 var(--f-texto); text-align: center; text-wrap: balance; }
 .D:not(.wide) .fj-rap .fj-port img { max-height: 22dvh; }
+.D .fj-esta { min-height: 44px; margin-left: 8px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--mn-amar); color: #0d0e1a; font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; cursor: pointer; }
