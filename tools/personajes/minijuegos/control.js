@@ -223,7 +223,13 @@ function entrar() {
   if ($("unirse").dataset.reintento) { fallidos.delete(elegido); $("estado").textContent = "Cargando tu personaje en la TV…"; }
 }
 $("entrar").onclick = entrar;
-if (q.get("entrar") === "1") setTimeout(entrar, 300);
+if (q.get("entrar") === "1") {
+  setTimeout(entrar, 300);
+  // Mientras la pantalla abre el juego, el celular lo dice: antes parecía trabado.
+  $("abriendo").classList.remove("oculto");
+  setTimeout(() => { $("abriendo-txt").textContent = "La pantalla está tardando. Revisa que siga en ALV."; $("abriendo-salir").classList.remove("oculto"); }, 15000);
+  $("abriendo-salir").onclick = () => salirAAlv();
+}
 // Sigue diciendo «aquí estoy» (si la TV se recarga, vuelve a entrar).
 function anunciarme() { canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}) }); }
 setInterval(() => { if (dentro && miJ === null) anunciarme(); }, 1500);
@@ -246,6 +252,7 @@ function otroJuego(juego) {
 }
 function estado(d) {
   ultimo = d;
+  $("abriendo").classList.add("oculto");
   if (Array.isArray(d.personajes) && d.personajes.length && d.personajes.join() !== personajes.join()) {
     personajes = d.personajes.filter(id => typeof id === "string").slice(0, 300);
     if (!dentro) { irAElegido(); pintarGrid(); }
@@ -760,6 +767,9 @@ function salirAAlv() {
   if (saliendo) return; saliendo = true;
   canal.enviar("adios");
   const raiz = new URL("../../../", location.href);
+  // Venía de manejar una pantalla: regresa a su sala, no al inicio (Elías, 26 dic).
+  let deSala = null; try { deSala = JSON.parse(sessionStorage.getItem("alv-mando-de") || "null"); } catch { deSala = null; }
+  if (deSala && /^[A-Z0-9]{6}$/i.test(deSala.codigo)) { location.replace(new URL(`#/sala/${deSala.codigo}`, raiz).href); return; }
   let mismo = false;
   try { mismo = !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; } catch { mismo = false; }
   if (mismo) history.back(); else location.assign(new URL("#/inicio", raiz).href);

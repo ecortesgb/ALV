@@ -13,6 +13,11 @@ export const darPase = () => poner(true);
 export const quitarPase = () => poner(false);
 export const usePase = () => useSyncExternalStore(f => { oyentes.add(f); return () => { oyentes.delete(f); }; }, () => pase, () => false);
 
+// Al empezar un minijuego los celulares se van a su control y dejan de contestar un momento: no es que se hayan desconectado.
+let abriendo = 0;
+export const abriendoJuego = () => { abriendo++; oyentes.forEach(f => f()); return () => { abriendo--; oyentes.forEach(f => f()); }; };
+export const useAbriendoJuego = () => useSyncExternalStore(f => { oyentes.add(f); return () => { oyentes.delete(f); }; }, () => abriendo > 0, () => false);
+
 /** El Modo Fiesta corre en la red de la casa y las pruebas sin nube pueden pedir `?mando=no`. En la página publicada no hay atajo. */
 export const seExige = () => !esFiesta && (hayNube || new URLSearchParams(location.search).get("mando") !== "no");
 

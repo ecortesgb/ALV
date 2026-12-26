@@ -2,7 +2,7 @@
 // Sirve el celular de cualquiera de la sala: si el del anfitrión no está, manda el que haya.
 import { useEffect, useState } from "react";
 import { olvidarSala, sirveDePantalla, usePantallaMando } from "../../app/pantallaMando";
-import { darPase, quitarPase, seExige, usePase } from "../../app/puerta";
+import { darPase, quitarPase, seExige, useAbriendoJuego, usePase } from "../../app/puerta";
 import { ir, useRuta } from "../../app/rutas";
 import { enlace, enlaceSala } from "../../servicios/enlace";
 import { Qr } from "../lobby/Cast";
@@ -10,13 +10,13 @@ import "../azotea/azotea.css";
 import "./tele.css";
 
 /** Lo que tarda un celular en avisar que está al abrir o recargar. */
-const GRACIA_MS = 5000;
+const GRACIA_MS = 5000, GRACIA_CARGA_MS = 12_000;
 
 export function SinMando() {
   const p = usePantallaMando(), { ruta } = useRuta(), pase = usePase(), [pide] = useState(() => sirveDePantalla() && seExige());
-  const hay = p.celulares.length > 0, solo = pide && !!p.sala && !hay && ruta !== "tv", [falta, setFalta] = useState(false);
+  const abriendo = useAbriendoJuego(), hay = p.celulares.length > 0, solo = pide && !!p.sala && !hay && !abriendo && ruta !== "tv", [falta, setFalta] = useState(false);
   useEffect(() => { if (pide && hay) darPase(); }, [pide, hay]);
-  useEffect(() => { if (!solo) { setFalta(false); return; } const t = setTimeout(() => setFalta(true), GRACIA_MS); return () => clearTimeout(t); }, [solo]);
+  useEffect(() => { if (!solo) { setFalta(false); return; } const t = setTimeout(() => setFalta(true), performance.now() < 20_000 ? GRACIA_CARGA_MS : GRACIA_MS); return () => clearTimeout(t); }, [solo]);
   // La cerraron desde el celular: el QR de esa sala ya no sirve. La pantalla vuelve a su código, listo para conectarse otra vez.
   const id = p.sala?.id, codigo = p.sala?.codigo, anfitrion = p.sala?.anfitrion;
   useEffect(() => {

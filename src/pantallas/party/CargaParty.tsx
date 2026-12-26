@@ -3,15 +3,18 @@
 // Proyectar se decide en el lobby: si la sala tiene Pantalla, el juego se abre ahí y cada celular queda como mando.
 // El anfitrión avisa por la difusión de la sala («party-<sala>»); la Pantalla y los celulares del lobby lo oyen,
 // enseñan el tutorial y abren su parte. Lo que llega se valida (leerAvisoParty); nunca decide nada del juego.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSesion } from "../../app/sesion";
 import { AMBIENTES_PARTY, CLIMAS_PARTY, CATEGORIAS_PARTY, MODALIDADES_PARTY, PORTADA_COPA, miniDe, urlsParty, leerAvisoParty, type AvisoParty } from "../../content/party";
 import { PUNTOS_COPA } from "../../content/copa";
 import { PantallaCarga, type TarjetaCarga } from "../../juegos/general/ComoJugar";
 import { explicaTexto } from "../../content/narradorVoz";
 import { personajeDeFigura } from "../../personajes/integracion";
+import { usePantallaMando } from "../../app/pantallaMando";
+import { abriendoJuego } from "../../app/puerta";
 import { BotonMando } from "../azotea/Mando";
-import { abrirDifusion } from "../../servicios/difusion";
+import { abrirDifusion, type Difusion } from "../../servicios/difusion";
+import { yaAbre } from "./arranque";
 import "./party.css";
 
 const BASE = () => new URL(import.meta.env.BASE_URL, location.href).href;
@@ -60,11 +63,24 @@ export function tarjetasParty(aviso: Pick<AvisoParty, "juego" | "ambiente" | "cl
  * La misma pantalla de carga de los juegos de mesa (PantallaCarga). En el celular, «¡Iniciar!» u «Omitir» abren el
  * mando (o la TV si este aparato muestra el juego); en la Pantalla se abre sola al pasar todas las tarjetas.
  */
-export function CargaParty({ aviso, rol, nombre, figura, alCancelar, soloMuestra = false }: { aviso: AvisoParty; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown; alCancelar?: () => void }) {
+export function CargaParty({ aviso, rol, nombre, figura, alCancelar, salaId, soloMuestra = false }: { aviso: AvisoParty; /** Para avisarse entre el celular y la pantalla; la pantalla con celulares ya la sabe. */ salaId?: string; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown; alCancelar?: () => void }) {
   const m = miniDe(aviso.juego)!;
   // Sin Pantalla, el aparato del anfitrión muestra el juego y además es su mando (botones encima).
   const destino = urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !!alCancelar && !soloMuestra)[rol];
-  const abrir = () => location.assign(destino);
+  const ses = useSesion(), p = usePantallaMando(), canalId = salaId ?? p.sala?.id, difusion = useRef<Difusion | null>(null), fue = useRef(false);
+  const [habia] = useState(p.celulares), [listos, setListos] = useState<string[]>([]);
+  const abrir = () => {
+    if (fue.current) return; fue.current = true;
+    // El celular avisa antes de irse a su control; el respiro es para que el aviso alcance a salir.
+    if (rol === "mando" && difusion.current) { difusion.current.enviar("ya", { id: ses.uid }); setTimeout(() => location.assign(destino), 250); } else location.assign(destino);
+  };
+  useEffect(() => {
+    if (!canalId) return;
+    const d = abrirDifusion(`party-${canalId}`, (e, x) => { if (rol === "tv" && e === "ya" && typeof x.id === "string") { const id = x.id.slice(0, 60); setListos(l => (l.includes(id) || l.length > 20 ? l : [...l, id])); } });
+    difusion.current = d; return () => { difusion.current = null; d.cerrar(); };
+  }, [canalId, rol]);
+  useEffect(() => (rol === "tv" ? abriendoJuego() : undefined), [rol]);
+  useEffect(() => { if (rol === "tv" && yaAbre({ anfitrion: p.sala?.anfitrion, habia, listos, quedan: p.celulares })) abrir(); }, [rol, listos, p.celulares]); // eslint-disable-line react-hooks/exhaustive-deps
   // En una TV del lobby nadie toca: se abre sola. Si este aparato muestra el juego y nadie toca, también.
   const solo = rol === "tv";
   const cancelar = alCancelar && <BotonMando b="t" className="cg-omitir" onClick={alCancelar}>Cambiar</BotonMando>;
@@ -81,5 +97,5 @@ export function CargaParty({ aviso, rol, nombre, figura, alCancelar, soloMuestra
 export function EscuchaParty({ salaId, rol, figura }: { salaId: string | undefined; rol: "tv" | "mando"; figura?: unknown }) {
   const ses = useSesion();
   const [aviso, quitar] = useAvisoParty(salaId);
-  return aviso ? <CargaParty aviso={aviso} rol={rol} nombre={ses.nombre} figura={figura} alCancelar={quitar} /> : null;
+  return aviso ? <CargaParty salaId={salaId} aviso={aviso} rol={rol} nombre={ses.nombre} figura={figura} alCancelar={quitar} /> : null;
 }

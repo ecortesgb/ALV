@@ -1,0 +1,18 @@
+import { describe, expect, it } from "vitest";
+import { yaAbre } from "./arranque";
+const A = "ana", B = "beto";
+describe("abrir el minijuego en la pantalla", () => {
+  it("en cuanto el anfitrión toca «¡Iniciar!»", () => { expect(yaAbre({ anfitrion: A, habia: [A, B], listos: [A], quedan: [A, B] })).toBe(true); });
+  it("un invitado con prisa no les corta la explicación a los demás", () => {
+    expect(yaAbre({ anfitrion: A, habia: [A, B], listos: [B], quedan: [A] })).toBe(false);
+    expect(yaAbre({ anfitrion: A, habia: [B], listos: [B], quedan: [B] })).toBe(true);
+  });
+  it("si el aviso se pierde, basta con que ya no quede ningún celular", () => {
+    expect(yaAbre({ anfitrion: A, habia: [A], listos: [], quedan: [] })).toBe(true);
+    expect(yaAbre({ anfitrion: A, habia: [A], listos: [], quedan: [A] })).toBe(false);
+  });
+  it("una pantalla que no sabe quién hay espera al primer aviso", () => {
+    expect(yaAbre({ habia: [], listos: [], quedan: [] })).toBe(false);
+    expect(yaAbre({ habia: [], listos: [B], quedan: [] })).toBe(true);
+  });
+});

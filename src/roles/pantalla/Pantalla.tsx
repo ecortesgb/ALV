@@ -153,7 +153,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   if (!s.sala) return marco(<div className="lb-vacio a-tv-msj"><b>Abriendo la sala…</b></div>);
   const pid = s.partida?.id ?? "";
   // ALV Tablero: el minijuego de cada ronda se abre igual, con la partida en curso.
-  if (avisoParty && (!v || (vMesa?.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty aviso={avisoParty} rol="tv" />);
+  if (avisoParty && (!v || (vMesa?.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty salaId={s.sala?.id} aviso={avisoParty} rol="tv" />);
 
   if (v) {
     const ultima = esFinalDeJuego(v);
