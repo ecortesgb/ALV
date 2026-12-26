@@ -16,6 +16,7 @@ import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
 import { crearSolo, YO } from "./solo.js";
 import { COPA, crearCopa } from "./copa.js";
+import { leerAvance, puntosAlVolver } from "/src/personajes/minijuegos/avance.ts";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
 import { crearNarrador, explicando } from "./narrador.js";
@@ -572,10 +573,24 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   const nombreDe = p => String(catalogo.get(p)?.ficha.nombre || p);
   /** Rivales del juego: los de jugar solo, o ?bots=N para probar sin celulares. Cada uno con el nombre de su personaje. */
   let rivalesPuestos = false;
+  // Si la pantalla se recarga a media partida, los juegos por rondas siguen en la ronda en la que iban (avance.ts).
+  const claveAvance = `alv-mj-avance-${juego}-${sala}`;
+  let avance = null; try { avance = leerAvance(sessionStorage.getItem(claveAvance), Date.now()); } catch { /* sin almacenamiento */ }
+  const olvidarAvance = () => { avance = null; try { sessionStorage.removeItem(claveAvance); } catch { /* sin almacenamiento */ } };
+  /** Al abrir cada ronda: { ronda, puntos, … }. */
+  function guardarAvance(d) {
+    const rivales = [...jugadores.values()].filter(j => j.bot).sort((a, b) => Number(a.id.slice(3)) - Number(b.id.slice(3))).map(j => j.personaje);
+    try { sessionStorage.setItem(claveAvance, JSON.stringify({ t: Date.now(), rivales, ...d })); } catch { /* sin almacenamiento */ }
+  }
+  /** Al empezar: el avance con los puntos de quienes están, o null si la partida es nueva. Se usa una sola vez. */
+  function retomar(ids) {
+    const a = avance; avance = null; if (!a) return null;
+    const puntos = puntosAlVolver(a, ids); return puntos ? { ...a, puntos } : null;
+  }
   async function ponerRivales() {
     await listo;
     const n = Math.max(SOLO ? 1 : 0, Math.min(13, Number(q.get("bots")) || (SOLO ? RIVALES_SOLO : 0)));
-    const mismos = copa ? copa.rivales() : null; // en la Copa, los rivales son los mismos de principio a fin
+    const deAntes = avance?.rivales.filter(p => catalogo.has(p)), mismos = copa ? copa.rivales() : deAntes?.length === n ? deAntes : null; // en la Copa, los rivales son los mismos de principio a fin
     await Promise.all((mismos || elegirRivales(disponibles(), q.get("personaje"), n)).map((p, i) => unir("bot" + (i + 1), { nombre: nombreDe(p), personaje: p }, true)));
     rivalesPuestos = true;
   }
@@ -788,13 +803,14 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     esAnfitrion: j => !!j && j.id === anfitrionId(), difundir, etiquetas, pop, disponibles, limpiarDesconectados, control: control.href,
     /** Todos cargaron su personaje (para dejar empezar; Codex O7). */
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
-    get fase() { return fase; }, set fase(f) { const anterior = fase; if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (f === "fin" && anterior !== "fin") registrarSerie(extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
+    get fase() { return fase; }, set fase(f) { const anterior = fase; if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (f === "lobby" || f === "fin") olvidarAvance(); if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (f === "fin" && anterior !== "fin") registrarSerie(extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     /** Cámara y efectos: impacto y mirar en los momentos clave, celebrar al terminar (ver arriba). */
     fx, entrar: () => camara.entrar(director), mirar, impacto, quejarse, polvo, celebrar, tabla, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
     get pausada() { return pausaDesde !== null; }, pausar,
     /** Don ALVur (o null en Físico): ronda(ranking, hecho, ms) entre rondas. */
     narrador,
     set extra(f) { extra = f; },
+    guardarAvance, retomar,
     catalogo: () => catalogo,
   };
 }

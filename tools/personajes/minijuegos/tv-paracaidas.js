@@ -205,8 +205,10 @@ function iniciar() {
   if (tv.fase !== "lobby" || !tv.todosListos()) return;
   acomodar(); numPartida++; bajada = null;
   participantes = fila().map(j => j.id); partida = crearPartida(fila()); pid = "";
+  // La pantalla se recargó a media partida: sigue en la misma ronda.
+  const antes = tv.retomar(participantes); if (antes && antes.ronda <= 3) { partida.ronda = antes.ronda - 1; partida.puntos = new Map(Object.entries(antes.puntos)); }
   ["empezar", "podio", "sala"].forEach(id => $(id).classList.add("oculto"));
-  $("marcador").classList.remove("oculto"); $("ronda").textContent = "1";
+  $("marcador").classList.remove("oculto"); $("ronda").textContent = partida.ronda + 1;
   cuenta = ahora() + 3000; tv.fase = "cuenta";
 }
 function aLobby() {
@@ -224,7 +226,7 @@ function eventos(evs) {
   for (const ev of evs) {
     if (ev.tipo === "ronda") {
       pid = `${numPartida}-${ev.ronda}-${Math.random().toString(36).slice(2, 8)}`; bajada = null;
-      $("ronda").textContent = ev.ronda;
+      $("ronda").textContent = ev.ronda; tv.guardarAvance({ ronda: ev.ronda, puntos: Object.fromEntries(partida.puntos) });
       ["centro", "podio"].forEach(id => $(id).classList.add("oculto"));
       acomodar();
       fila().forEach(j => { j.etiqueta.classList.remove("fuera"); animar(j, "caer"); });

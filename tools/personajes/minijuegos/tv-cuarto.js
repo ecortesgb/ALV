@@ -226,7 +226,8 @@ function letrero(texto, chico = false) {
 function iniciar(m) {
   if (partida) return;
   if (m === "solos" || m === "equipos" || m === "parejas") modalidad = m;
-  const ids = enPie().map(j => j.id);
+  const ids = enPie().map(j => j.id), antes = tv.retomar(ids); // la pantalla se recargó a media partida: sigue en la misma ronda
+  if (antes?.modalidad) modalidad = antes.modalidad;
   talla = tallaDeEscenario(ids.map(id => cuarto.cuerpos.get(id).radio));
   const p = crearPlataforma(ids, modalidad, reloj, { ...(SOLO ? SOLO_VACIO : {}), radio: 7.5 * talla, radioMin: (SOLO ? 2 : 2.4) * talla }, pedidos);
   if (!p) { letrero("Se necesitan 2 o más", true); return; }
@@ -234,7 +235,8 @@ function iniciar(m) {
   // Sin paredes: la caja se va y queda la azotea. Nadie vuela; el que cae no vuelve.
   caja.visible = false;
   document.body.classList.toggle("por-bandos", porBandos(p));
-  azotea = EscenaMJ.azotea(escena.scene, p.cfg.radio); empieza = Math.floor(Math.random() * ESCENARIOS.length);
+  azotea = EscenaMJ.azotea(escena.scene, p.cfg.radio); empieza = antes?.empieza ?? Math.floor(Math.random() * ESCENARIOS.length);
+  if (antes && antes.ronda <= p.cfg.rondas) { p.ronda = antes.ronda - 1; Object.assign(p.puntos, antes.puntos); if (antes.equipo && ids.every(id => id in antes.equipo)) ids.forEach(id => { p.equipo[id] = antes.equipo[id]; }); }
   Object.assign(cuarto.cfg, { forma: "plataforma", radio: p.cfg.radio, reaparecer: false, sinVuelo: true, empuje: 5.5, golpesKo: 99, combate: true,
     amigos: porBandos(p) ? (a, b) => p.equipo[a] === p.equipo[b] : undefined });
   ["sala", "empezar", "podio"].forEach(id => $(id)?.classList.add("oculto"));
@@ -314,7 +316,7 @@ function marcador() {
 }
 function eventos(evs) {
   for (const ev of evs) {
-    if (ev.tipo === "ronda") { prepararRonda(); const x = ESCENARIOS.find(k => k.id === escenario); letrero(`Ronda ${ev.n}: ${x.nombre}`); setTimeout(() => { if (partida && partida.fase === "ronda" && escenario !== "azotea") letrero(x.aviso, true); }, 2000); }
+    if (ev.tipo === "ronda") { prepararRonda(); tv.guardarAvance({ ronda: ev.n, puntos: partida.puntos, modalidad, equipo: partida.equipo, empieza }); const x = ESCENARIOS.find(k => k.id === escenario); letrero(`Ronda ${ev.n}: ${x.nombre}`); setTimeout(() => { if (partida && partida.fase === "ronda" && escenario !== "azotea") letrero(x.aviso, true); }, 2000); }
     else if (ev.tipo === "fuera") {
       const j = tv.jugadores.get(ev.id), por = ev.por && tv.jugadores.get(ev.por);
       if (por) tv.pop(por, "+1 ¡Lo tiraste!", "#8cf09a");

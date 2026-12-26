@@ -96,10 +96,12 @@ function iniciar() {
   acomodar(); numPartida++;
   participantes = fila().map(j => j.id);
   partida = crearPartida(fila(), {}, Date.now()); pid = "";
+  // La pantalla se recargó a media partida: sigue en la misma ronda.
+  const antes = tv.retomar(participantes); if (antes && antes.ronda <= partida.cfg.rondasMax) { partida.ronda = antes.ronda - 1; partida.puntos = new Map(Object.entries(antes.puntos)); }
   fila().forEach(j => { j.fuera = false; j.etiqueta.classList.remove("fuera"); j.figura?.anim("nervios"); });
   puntos();
   ["empezar", "podio", "sala"].forEach(id => $(id).classList.add("oculto"));
-  $("marcador").classList.remove("oculto"); $("ronda").textContent = "1";
+  $("marcador").classList.remove("oculto"); $("ronda").textContent = partida.ronda + 1;
   cuenta = ahora() + 3000; tv.fase = "cuenta"; altoFinal = 0; camara();
 }
 function aLobby() {
@@ -116,7 +118,7 @@ function eventos(evs) {
     if (ev.tipo === "ronda") {
       // Un token nuevo por ronda, dentro de los 20 caracteres admitidos por canal.ts.
       pid = `${numPartida}-${ev.ronda}-${Math.random().toString(36).slice(2, 8)}`;
-      $("ronda").textContent = ev.ronda;
+      $("ronda").textContent = ev.ronda; tv.guardarAvance({ ronda: ev.ronda, puntos: Object.fromEntries(partida.puntos) });
       fila().forEach(j => { j.fuera = false; j.etiqueta.classList.toggle("fuera", j.desconectado); j.figura?.anim("nervios"); });
       letrero("Quietos…", true);
       tension = ahora(); pronto = null;

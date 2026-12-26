@@ -95,11 +95,14 @@ function iniciar() {
   acomodar(); numPartida++; elegidos = []; trueno = false;
   participantes = fila().map(j => j.id);
   partida = crearPartida(fila(), {}, Date.now()); pid = "";
+  // La pantalla se recargó a media partida: sigue en la misma ronda.
+  const antes = tv.retomar(participantes); if (antes && antes.ronda <= partida.cfg.rondas.length) { partida.ronda = antes.ronda - 1; partida.suma = new Map(Object.entries(antes.puntos)); }
   limpiarPuestos();
   fila().forEach(j => { if (j.figura) puestos.set(j.id, crearMartillo(escena.scene, j)); });
+  if (partida.ronda) puestos.forEach((p, id) => p.altura(altura(partida, id), partida.cfg.digno));
   puntos();
   ["empezar", "podio", "sala"].forEach(id => $(id).classList.add("oculto"));
-  $("marcador").classList.remove("oculto"); $("ronda").textContent = "1";
+  $("marcador").classList.remove("oculto"); $("ronda").textContent = partida.ronda + 1;
   cuenta = ahora() + 3000; tv.fase = "cuenta"; altoFinal = 0; camara();
 }
 function aLobby() {
@@ -234,7 +237,7 @@ function eventos(evs) {
   for (const ev of evs) {
     if (ev.tipo === "ronda") {
       pid = `${numPartida}-${ev.ronda}-${Math.random().toString(36).slice(2, 8)}`;
-      $("ronda").textContent = ev.ronda;
+      $("ronda").textContent = ev.ronda; tv.guardarAvance({ ronda: ev.ronda, puntos: Object.fromEntries(partida.suma) });
       letrero(`Ronda ${ev.ronda}: ${partida.cfg.rondas[ev.ronda - 1].nombre}`, true, NOTAS[ev.ronda - 1] || "");
       bots(); cayo = null;
     } else if (ev.tipo === "juicio") juicio(ev);
