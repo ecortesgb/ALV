@@ -28,15 +28,16 @@ import { useRecursos } from "../Recursos";
 import { BotonMando } from "../azotea/Mando";
 import { SeccionMenu, SubPestanas } from "../SeccionMenu";
 import { Deslizador, Fila, Interruptor, Segmentado } from "./controles";
+import { PanelMando } from "./PanelMando";
 import "./config.css";
 
-export type Categoria = "cuenta" | "experiencia" | "admin" | "acerca";
+export type Categoria = "cuenta" | "experiencia" | "mando" | "admin" | "acerca";
 
 export function Configuracion({ forzar }: { forzar?: Categoria }) {
   const s = useSesion();
   const ruta = useRuta();
   const categorias: { id: Categoria; texto: string }[] = [
-    { id: "cuenta", texto: "Mi cuenta" }, { id: "experiencia", texto: "Mi experiencia" },
+    { id: "cuenta", texto: "Mi cuenta" }, { id: "experiencia", texto: "Mi experiencia" }, { id: "mando", texto: "Mando" },
     ...(s.admin ? [{ id: "admin" as const, texto: "Administración" }] : []), { id: "acerca", texto: "Acerca de ALV" },
   ];
   const pedida = (forzar ?? ruta.arg) as Categoria | undefined;
@@ -46,9 +47,10 @@ export function Configuracion({ forzar }: { forzar?: Categoria }) {
 
   return (
     <SeccionMenu clase="cf" titulo="Configuración" alAtras={atras} subs={<SubPestanas etiqueta="Categorías" valor={abierta} opciones={categorias} alElegir={abrir} />}>
-      <div className="sm-cuerpo" key={abierta}><section className="cf-panel" aria-label={categorias.find(c => c.id === abierta)?.texto}>
+      <div className="sm-cuerpo" key={abierta}><section className={abierta === "mando" ? "cmd" : "cf-panel"} aria-label={categorias.find(c => c.id === abierta)?.texto}>
         {abierta === "cuenta" && <PanelCuenta />}
         {abierta === "experiencia" && <PanelExperiencia />}
+        {abierta === "mando" && <PanelMando />}
         {abierta === "admin" && <PanelAdmin />}
         {abierta === "acerca" && <PanelAcerca />}
       </section></div>

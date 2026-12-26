@@ -2,6 +2,7 @@
 // Aquí vive lo que sabe la pantalla: de qué sala es, si ya la manejan desde celulares y qué está enseñando.
 import { useSyncExternalStore } from "react";
 import type { BotonMando } from "./mando";
+import { limpiarAjustes, type AjustesMando } from "./mandoAjustes";
 import { esTele } from "./tele";
 
 /** Qué enseña la pantalla: «menu» (lobby y configurar), «tv» (la partida, sin secretos) o «mesa» (alguien juega en este aparato). */
@@ -48,7 +49,7 @@ export function alcanceDe(id: string, e: Pick<EstadoPantallaMando, "sala" | "cel
   return e.equipo.includes(id) ? "turno" : "nada";
 }
 
-const BOTONES: ReadonlySet<string> = new Set<BotonMando>(["x", "o", "c", "t", "l1", "r1", "arr", "aba", "izq", "der", "varr", "vaba", "vizq", "vder"]);
+const BOTONES: ReadonlySet<string> = new Set<BotonMando>(["x", "o", "c", "t", "l1", "r1", "arr", "aba", "izq", "der", "varr", "vaba", "vizq", "vder", "sel", "start"]);
 /** Lo que llega de un celular no es confiable: solo pasan los botones que existen. */
 export const leerBoton = (x: unknown): BotonMando | null => (typeof x === "string" && BOTONES.has(x) ? (x as BotonMando) : null);
 
@@ -64,11 +65,11 @@ export const alcanceEn = (id: string, a: AvisoPantalla["alcance"]): "todo" | "tu
   (id === a.anfitrion || id === a.manda || !a.conAnfitrion ? "todo" : a.equipo.includes(id) ? "turno" : "nada");
 
 /** Lo que la pantalla les cuenta a los celulares. */
-export interface AvisoPantalla { ve: VePantalla; titulo: string; alcance: { anfitrion: string; conAnfitrion: boolean; equipo: string[]; manda: string | null }; /** Quién trae celular. */ celulares: string[]; /** Cuáles van directo por wifi. */ directos: string[]; /** Lo que pasó con el último juego que pidió un celular. */ respuesta: Respuesta | null; /** Hay un campo de texto elegido: el celular ofrece su teclado. */ texto: string | null }
+export interface AvisoPantalla { ve: VePantalla; titulo: string; alcance: { anfitrion: string; conAnfitrion: boolean; equipo: string[]; manda: string | null }; /** Quién trae celular. */ celulares: string[]; /** Cuáles van directo por wifi. */ directos: string[]; /** Lo que pasó con el último juego que pidió un celular. */ respuesta: Respuesta | null; /** Hay un campo de texto elegido: el celular ofrece su teclado. */ texto: string | null; /** El mando del anfitrión: si lo cambia en la pantalla, le llega a su celular. */ mando?: AjustesMando }
 export function leerAvisoPantalla(d: Record<string, unknown>): AvisoPantalla | null {
-  const { ve, titulo, alcance, texto, celulares, directos, respuesta } = d as Partial<AvisoPantalla>;
+  const { ve, titulo, alcance, texto, celulares, directos, respuesta, mando } = d as Partial<AvisoPantalla>;
   if (ve !== "menu" && ve !== "tv" && ve !== "mesa") return null;
   return { ve, titulo: typeof titulo === "string" ? titulo.slice(0, 60) : "", texto: typeof texto === "string" ? texto.slice(0, 120) : null,
     alcance: { anfitrion: String(alcance?.anfitrion ?? "").slice(0, 60), conAnfitrion: alcance?.conAnfitrion === true, equipo: ids(alcance?.equipo), manda: typeof alcance?.manda === "string" ? alcance.manda.slice(0, 60) : null },
-    celulares: ids(celulares), directos: ids(directos), respuesta: leerRespuesta(respuesta) };
+    celulares: ids(celulares), directos: ids(directos), respuesta: leerRespuesta(respuesta), ...(mando ? { mando: limpiarAjustes(mando) } : {}) };
 }

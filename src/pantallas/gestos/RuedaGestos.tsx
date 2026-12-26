@@ -52,7 +52,7 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
   useEffect(() => { if (!fija) botones.current[0]?.focus({ preventScroll: true }); }, [fija]);
   useEffect(() => {
     if (fija) return;
-    const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) onCerrar("fuera"); };
+    const fuera = (e: PointerEvent) => { const t = e.target as Element; if (!caja.current?.contains(t) && !t.closest?.("[data-mueve-rueda]")) onCerrar("fuera"); };
     const tecla = (e: globalThis.KeyboardEvent) => { if (e.key === "Escape") onCerrar("tecla"); };
     const t = setTimeout(() => addEventListener("pointerdown", fuera, true), 0);
     addEventListener("keydown", tecla);
@@ -90,7 +90,7 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
           const a = ang[i]!, d = gajo(a - medio + HUECO / 2, a + medio - HUECO / 2, R0, R1);
           const t = (a * Math.PI) / 180, cx = 66 * Math.cos(t), cy = 66 * Math.sin(t);
           return (
-            <g key={g.cual} ref={el => { botones.current[i] = el; }} className={"rg-gajo" + (sale === g.cual ? " on" : "")} role="menuitem" tabIndex={foco === i ? 0 : -1}
+            <g key={g.cual} ref={el => { botones.current[i] = el; }} className={"rg-gajo" + (sale === g.cual ? " on" : "")} role="menuitem" data-cual={g.cual} tabIndex={foco === i ? 0 : -1}
               aria-label={g.txt} {...toque(g.cual)} onKeyDown={e => mover(e, i)}
               onPointerEnter={() => setSenal(g.cual)} onPointerLeave={() => setSenal(x => (x === g.cual ? null : x))}
               style={{ "--c1": g.c1, "--c2": g.c2, "--i": i, "--dx": `${(Math.cos(t) * 6).toFixed(1)}px`, "--dy": `${(Math.sin(t) * 6).toFixed(1)}px` } as CSSProperties}>
@@ -102,7 +102,7 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
           );
         })}
         {boton
-          ? <g className={"rg-gajo rg-boton" + (sale === boton.cual ? " on" : "")} role="menuitem" tabIndex={-1} aria-label={boton.txt} {...toque(boton.cual)}
+          ? <g className={"rg-gajo rg-boton" + (sale === boton.cual ? " on" : "")} role="menuitem" data-cual={boton.cual} tabIndex={-1} aria-label={boton.txt} {...toque(boton.cual)}
               onPointerEnter={() => setSenal(boton.cual)} onPointerLeave={() => setSenal(x => (x === boton.cual ? null : x))}
               style={{ "--c1": boton.c1, "--c2": boton.c2, "--i": 0, "--dx": "0px", "--dy": "0px" } as CSSProperties}>
               <circle r={R0 - 3} className="rg-centro" />

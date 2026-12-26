@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 import type { FiguraV2 } from "../content/personaje";
 import { paramsEscena } from "./preferencias";
 import { alPedirGesto, animacionDe, esGesto, terminarGesto } from "./animaciones";
+import { alPedirGiro } from "./giro";
 import { alPedirPoder, alPrepararPoderes } from "./poderes";
 import { PRIORIDAD_VIDA, animPerfil, perfilEfectivo, soloApariencia, type Contexto } from "./perfiles";
 import { alVida, nombreVida, useVidaPerfil } from "./vidaPerfil";
@@ -314,6 +315,7 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   const ultimas = useRef({ figuras, columnas, asientos, alVolar, alCabezas, vida, v3, alAviso });
   ultimas.current = { figuras, columnas, asientos, alVolar, alCabezas, vida, v3, alAviso };
   const listoRef = useRef(false);
+  const modoRef = useRef(modo); modoRef.current = modo;
   // Animaciones de la biblioteca que tiene ESTA escena (las avisa biblioteca-anim.js).
   const bib = useRef(new Set<string>());
   const hay = (n: string) => bib.current.has(n);
@@ -346,8 +348,14 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
     });
     // Poderes (rueda o mando): la escena toca el clip del juego y dibuja sus efectos.
     const fueraPoder = alPedirPoder(p => { pedido(p.jugador, { tipo: "poder", id: p.jugador, poder: p.poder }); });
+    // Palanca derecha del mando: gira a uno; sin decir a quién, solo si hay una figura sola (en un grupo no se sabe cuál).
+    const fueraGiro = alPedirGiro((j, cuanto) => {
+      const l = ultimas.current.figuras, id = j ?? (l.length === 1 ? l[0]!.id : null);
+      if (!listoRef.current || modoRef.current !== "sala" || !id || !l.some(x => x.id === id && !x.narrador) || !ref.current?.getClientRects().length) return false;
+      enviar({ tipo: "girar", id, cuanto }); return true;
+    });
     const fueraPreparar = alPrepararPoderes(j => { if (listoRef.current && ultimas.current.figuras.some(x => x.id === j)) enviar({ tipo: "preparar", id: j }); });
-    return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); };
+    return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); fueraGiro(); };
   }, []);
   // Ciudad: quien camina empieza antes de recibir su casilla nueva (si no, la escena lo pondría de golpe al final).
   const movido = useRef(-1);

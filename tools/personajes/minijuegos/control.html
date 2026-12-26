@@ -43,29 +43,13 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 #salto small{font:800 16px Nunito,sans-serif;text-shadow:none;opacity:.85}
 #salto.fuera{filter:grayscale(1) brightness(.6)}
 #salto.espera{filter:saturate(.3) brightness(.75)}
-.girar{position:absolute;left:0;right:0;top:4px;text-align:center;color:var(--suave);font-weight:800;font-size:14px}
 .estado{margin-top:10px;font:italic 800 22px/1.1 "Barlow Condensed",sans-serif;text-align:center;min-height:26px}
 .diag{position:fixed;right:8px;bottom:4px;font:700 10px ui-monospace,monospace;color:var(--suave);opacity:.7;white-space:pre;text-align:right}
 .cuatro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;min-height:0}
 .cuatro .cruz{--l:clamp(84px,29vw,132px)}.cuatro b{min-height:1.2em;text-align:center;font:italic 800 clamp(22px,7vw,34px)/1.15 "Barlow Condensed",sans-serif}
 @media (orientation:landscape){.cuatro{flex-direction:row}.cuatro b{flex:1}.cuatro .cruz{flex:none;--l:min(24vh,120px)}}
-/* Mando del cuarto */
-#mando{flex:1;position:relative;margin-top:10px}
-.zona-palanca{position:absolute;left:0;top:0;bottom:0;width:58%}
-.palanca{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:4px solid rgba(255,255,255,.5);background:rgba(10,16,48,.45)}
-.palanca i{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7484bd,#242d5a 68%);filter:drop-shadow(0 4px 0 rgba(5,8,26,.8))}
-/* Acciones del mando del cuarto. */
-.botones{position:absolute;right:4px;bottom:16px;width:min(50vw,250px);height:min(50vw,250px)}
-.botones button{position:absolute;border-radius:50%;border:4px solid #05081a;box-shadow:0 6px 0 #05081a,inset 0 -6px 10px rgba(0,0,0,.45);
-  background:radial-gradient(circle at 50% 30%,#3a3f4d,#14161d 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
-.botones button b{font:900 clamp(26px,9vw,44px)/1 Nunito,system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.6)}
-.botones button small{position:absolute;bottom:-18px;left:-20%;right:-20%;font:800 11px/1 Nunito,sans-serif;color:#dfe4ff;letter-spacing:.04em;text-transform:uppercase;text-align:center}
-.botones button:active,.botones button.toca{transform:translateY(4px) scale(.96);filter:brightness(.85)}
-/* Los símbolos están dibujados con texto; no dependen de arte externo. */
 .zafate{position:absolute;z-index:6;inset:0;border:0;background:rgba(232,36,47,.55);color:#fff;font:italic 800 clamp(34px,9vw,64px)/1 "Barlow Condensed",sans-serif;text-shadow:0 4px 0 var(--borde);touch-action:none}
 .zafate:active{background:rgba(232,36,47,.8)}
-@media (orientation:landscape) and (max-height:480px){.botones{width:min(42vw,56vh);height:min(42vw,56vh)}}
-body:has(.pbar button:not(.oculto)) .girar{display:none}
 /* Rueda de animaciones (Elías, 27 nov: en lugar de ¡Eh!, «nuestro círculo de animaciones» al centro, siempre visible).
    Mismo vidrio, colores e íconos que la rueda del HUB (src/pantallas/gestos): Saludar, Ganar, Especial y Perder. */
 .rueda{position:absolute;z-index:3;left:50%;top:50%;width:min(44vh,36vw,190px);aspect-ratio:1;translate:-50% -50%;touch-action:none}
@@ -81,12 +65,7 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
 .rueda .logo{pointer-events:none}
 .rueda .centro{cursor:pointer}
 /* ALVacío: barra de arriba (el anfitrión elige modalidad e inicia; durante la partida, ronda y si sigues en pie). */
-.pbar{position:absolute;z-index:4;top:-4px;left:0;right:0;justify-content:center;flex-wrap:wrap;display:flex;gap:6px;align-items:center;white-space:nowrap}
-.pbar span{font:italic 800 15px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
-.pbar button{font:italic 800 15px "Barlow Condensed",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:5px 10px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
-.pbar #pini{background:var(--amarillo)}
 .rueda .mov{font:italic 800 11px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;pointer-events:none;text-shadow:0 1px 2px rgba(10,16,48,.6)}
-@media (orientation:portrait){.rueda{top:24%;width:min(46vw,190px)}}
 /* Sala de Físico */
 #fisico{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;margin-top:8px}
 .mis-pts{font:italic 800 20px/1 "Barlow Condensed",sans-serif;text-align:center}
@@ -123,7 +102,7 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
 </head>
 <body>
 <!-- Control del celular para Mini-Juegos y el cuarto de Físico (prototipo, zona aparte). ?sala=ABCD (de la TV),
-     ?nombre=, ?personaje=, ?entrar=1 (entra directo), ?mando=flotante (fija por omisión), ?lat=&jit= (latencia simulada), ?desfase=ms (reloj corrido). -->
+     ?nombre=, ?personaje=, ?entrar=1 (entra directo), ?lat=&jit= (latencia simulada), ?desfase=ms (reloj corrido). -->
 <main>
   <div class="top"><h1 id="titulo">ALV</h1><div class="der"><span class="chip oculto" id="chip">P1</span><button id="completa" class="menu-b oculto" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button><button id="menu-b" class="menu-b" aria-label="Menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 4.5h18v3h-18zM3 10.5h18v3h-18zM3 16.5h18v3h-18z"/></svg></button></div></div>
   <section id="unirse" style="display:flex;flex-direction:column;flex:1;min-height:0">
@@ -148,27 +127,35 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
   </section>
   <button id="salto" class="oculto"><span id="salto-letra" class="letra">✕</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
   <div id="cuatro" class="cuatro oculto"><b id="cuatro-dice" role="status"></b><div class="cruz" id="cruz"></div></div>
-  <div id="mando" class="oculto">
-    <div class="girar oculto" id="girar">Gira tu celular para jugar más cómodo</div>
-    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pausa-mando" aria-label="Abrir pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 3.5h5v17h-5zM14 3.5h5v17h-5z"/></svg></button><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
-    <div class="zona-palanca" id="zona"><div class="stick-titulo">MOVER</div><div class="palanca" id="palanca"><i id="bolita"></i></div></div>
-    <div class="zona-palanca zona-derecha" id="zona-derecha"><div class="stick-titulo">AGARRAR</div><div class="palanca" id="palanca-derecha"><i id="bolita-derecha"></i></div></div>
-    <div class="mando-cruz" aria-label="Animaciones rápidas">
-      <button class="flecha arriba" data-gesto="saludo" aria-label="Saludar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 12V5.2a1.5 1.5 0 0 1 3 0V10h.8V3.5a1.5 1.5 0 0 1 3 0V10h.8V4.7a1.5 1.5 0 0 1 3 0V11h.7V8a1.4 1.4 0 0 1 2.8 0v7c0 4-2.8 7-6.8 7-3.2 0-5-1.4-6.6-4L3.9 13.4c-.9-1.6 1.2-2.9 2.3-1.7z"/></svg></button>
-      <button class="flecha izquierda" data-gesto="festejo" aria-label="Festejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.5 2.5h11v6.2a5.5 5.5 0 0 1-4.2 5.3v3.2h3.2v4h-9v-4h3.2V14a5.5 5.5 0 0 1-4.2-5.3z"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M6.5 5h-3c0 3 1 5 3.6 5.3M17.5 5h3c0 3-1 5-3.6 5.3"/></svg></button>
-      <button class="centro-rueda" id="abrir-rueda" aria-label="Abrir movimientos"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12.00 1.80L15.06 8.59L22.46 9.40L16.95 14.41L18.47 21.70L12.00 18.00L5.53 21.70L7.05 14.41L1.54 9.40L8.94 8.59z"/></svg></button>
-      <button class="flecha derecha" data-gesto="especial" aria-label="Movimiento especial"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13.5 1.5L4 13.5h6L8.5 22.5 20 9.5h-6.5z"/></svg></button>
-      <button class="flecha abajo" data-gesto="derrota" aria-label="Perder"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2.3 12a9.7 9.7 0 1 0 19.4 0a9.7 9.7 0 1 0 -19.4 0zM7.2 9.8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM14 9.8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM7.3 17.4c1-2 2.7-3.2 4.7-3.2s3.7 1.2 4.7 3.2l-1.7.8c-.7-1.3-1.7-2-3-2s-2.3.7-3 2z"/></svg></button>
+  <div id="mando" class="oculto pad">
+    <div class="pad-cuerpo" id="cuerpo">
+      <div class="pad-lado izq" id="lado-izq">
+        <div class="zona" id="zona" aria-label="Palanca para moverte"><div class="pad-pal" id="palanca"><i id="bolita"></i></div></div>
+        <div class="pad-cruz" role="group" aria-label="Flechas: gestos rápidos">
+          <button class="pad-f arr" data-gesto="saludo" aria-label="Arriba: saludar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6l7 9H5z"/></svg></button><button class="pad-f izq" data-gesto="festejo" aria-label="Izquierda: festejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12l9-7v14z"/></svg></button>
+          <button class="pad-f der" data-gesto="especial" aria-label="Derecha: especial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 12l-9 7V5z"/></svg></button><button class="pad-f aba" data-gesto="derrota" aria-label="Abajo: perder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 18L5 9h14z"/></svg></button>
+        </div>
+      </div>
+      <div class="pad-cen" id="centro">
+        <button class="pad-logo" id="logo-alv" aria-label="Menú de ALV"><img id="logo-img" alt="" draggable="false"></button>
+        <p class="pad-dice" role="status"><b id="ptxt"></b><small id="p-nombre"></small></p>
+        <div class="pbar" id="pbar"><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
+      </div>
+      <div class="pad-lado der" id="lado-der">
+        <div class="zona" id="zona-derecha" aria-label="Palanca para agarrar"><div class="pad-pal" id="palanca-derecha"><i id="bolita-derecha"></i></div></div>
+        <!-- Cada uno hace siempre lo mismo; en qué botón del mando queda lo decide quien juega (colocar(), control.js). -->
+        <button class="pad-b" data-b="poder"><i class="cara"></i><small id="rt-txt">Poder</small></button>
+        <button class="pad-b" id="boton-patada" data-b="patada"><i class="cara"></i><small>Patada</small></button>
+        <button class="pad-b boton-golpe" data-b="golpe"><i class="cara"></i><small>Golpe</small></button>
+        <button class="pad-b boton-saltar" data-b="saltar"><i class="cara"></i><small>Salta</small></button>
+        <button class="pad-b" id="boton-lt" data-b="poder2"><i class="cara"></i><small id="x-txt">Poder</small></button>
+        <button class="pad-b" data-b="festejo"><i class="cara"></i><small>Festejo</small></button>
+        <button class="pad-b" id="abrir-rueda" data-b="movs"><i class="cara"></i><small>Movimientos</small></button>
+        <button class="pad-b" id="pausa-mando" data-b="pausa"><i class="cara"></i><small id="pausa-rot">Pausa</small></button>
+      </div>
     </div>
-    <button class="zafate oculto" id="zafate" data-b="golpe">¡ZÁFATE!<br>Toca rápido</button>
     <div class="rueda" id="rueda" role="menu" aria-label="Animaciones de tu personaje"><span class="vidrio"></span></div>
-    <div class="botones">
-      <button class="boton-poder" data-b="poder" aria-label="Triángulo: poder"><b>△</b><small id="rt-txt">Poder</small></button>
-      <button class="boton-patada" id="boton-patada" data-b="patada" aria-label="Cuadrado: patada"><b>□</b><small>Patada</small></button>
-      <button class="boton-golpe" data-b="golpe" aria-label="Círculo: golpe"><b>○</b><small>Golpe</small></button>
-      <button class="boton-saltar" data-b="saltar" aria-label="Equis: saltar"><b>✕</b><small>Salta</small></button>
-    </div>
-    <div class="hombros"><button class="boton-l1" id="boton-lt" data-b="poder2" aria-label="L1: segundo poder"><b>L1</b><small id="x-txt">Poder</small></button><button class="boton-r1" data-b="festejo" aria-label="R1: festejo"><b>R1</b><small>Festejo</small></button></div>
+    <button class="zafate oculto" id="zafate" data-b="golpe">¡ZÁFATE!<br>Toca rápido</button>
   </div>
   <section id="fisico" class="oculto">
     <div class="mis-pts" id="mis-pts">0 pts</div>
@@ -197,6 +184,7 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
 <div class="hoja oculto" id="menu"><div>
   <b>Menú</b>
   <button id="m-pausa" class="si oculto">Pausar la partida</button>
+  <button id="m-completa" class="oculto">Pantalla completa</button>
   <button id="m-salir">Salir a ALV</button>
   <button id="m-cerrar">Seguir aquí</button>
 </div></div>

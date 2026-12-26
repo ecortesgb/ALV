@@ -9,6 +9,8 @@ import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/persona
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
+import { ajustesMando, alCambiarMando, BOTONES_MANDO, srcLogo } from "/src/app/mandoAjustes.ts";
+import "/src/pantallas/mando/mando-consola.css";
 import "./control.css";
 
 const q = new URLSearchParams(location.search);
@@ -274,6 +276,7 @@ function estado(d) {
   $("salto").classList.toggle("duelo", d.juego === "paracaidas" || d.juego === "alto" || d.juego === "desenfunda");
   // El anfitrión lo asigna el servidor de sala y la TV lo repite en el estado.
   const anfitrion = d.anfitrionId === yo;
+  $("p-nombre").textContent = j.nombre;
   menuPartida(d, anfitrion);
   // Su personaje no cargó en la TV (Codex O7): se queda el aviso y vuelve el selector para elegir otro o reintentar.
   if (j.estado === "error") return pedirOtro(j.personaje);
@@ -290,11 +293,11 @@ function estado(d) {
     $("x-txt").textContent = volar(pod[1] || "");
     document.querySelector(".boton-saltar small").textContent = vuela ? "Sube" : "Salta";
     document.querySelector(".boton-golpe small").textContent = vuela ? "Baja" : "Golpe";
-    $("boton-lt").classList.toggle("oculto", !pod[1] || d.juego === "piso");
-    $("boton-patada").classList.toggle("oculto", d.juego === "piso");
+    $("boton-lt").classList.toggle("apagado", !pod[1] || d.juego === "piso");
+    $("boton-patada").classList.toggle("apagado", d.juego === "piso");
     $("zafate").classList.toggle("oculto", !(Array.isArray(d.atrapados) && d.atrapados.includes(yo)));
     const movs = Array.isArray(j.movs) ? j.movs.filter(m => m && typeof m.id === "string" && typeof m.nombre === "string").slice(0, 24) : [];
-    ["poder"].forEach(b => document.querySelector(`.botones [data-b="${b}"]`).classList.toggle("oculto", d.juego === "piso"));
+    ["poder"].forEach(b => document.querySelector(`.pad-b[data-b="${b}"]`).classList.toggle("apagado", d.juego === "piso"));
     if (movs.map(m => m.id).join() !== misMovs.map(m => m.id).join()) { misMovs = movs; rueda.pintar(); }
     barraPartida(d, anfitrion);
     if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
@@ -458,63 +461,52 @@ $("salto").addEventListener("pointerdown", e => {
 });
 
 // ---------- Mando del cuarto: palanca y botones ----------
-// Decidió Codex (D7): palanca fija y celular horizontal por omisión; ?mando=flotante para la otra.
-const FIJO = q.get("mando") !== "flotante";
-let palanca = { x: 0, z: 0 }, dedo = null, centro = null, mandoVisto = false;
+// Las palancas son fijas. El mando siempre va acostado: con el celular parado se dibuja girado y el dedo se lee girado.
+let palanca = { x: 0, z: 0 }, dedo = null, mandoVisto = false, girado = false;
 function verMando() {
   if (mandoVisto) return;
   mandoVisto = true;
   ["unirse", "espera", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto"));
   $("mando").classList.remove("oculto");
-  recentrar();
+  acomodar();
 }
-/** Centro de la palanca fija; se recalcula al girar el celular o cambiar el tamaño (Codex O9). */
-function recentrar() {
-  if (!mandoVisto || dedo !== null) return;
-  const z = $("zona").getBoundingClientRect();
-  ponerPalanca(z.width / 2, z.height * 0.5);
-  if (!FIJO) $("palanca").style.opacity = "0.35";
-  $("girar").classList.toggle("oculto", innerWidth > innerHeight);
+function acomodar() { girado = innerHeight > innerWidth; $("mando").classList.toggle("girado", girado); }
+addEventListener("resize", acomodar);
+addEventListener("orientationchange", () => setTimeout(acomodar, 200));
+acomodar();
+/** Hacia dónde va el dedo desde el centro de su palanca, entre -1 y 1; mueve la bolita de paso. */
+function vector(e, zona, bolita, R) {
+  const r = zona.getBoundingClientRect(), px = e.clientX - r.left - r.width / 2, py = e.clientY - r.top - r.height / 2;
+  let dx = girado ? py : px, dy = girado ? -px : py;
+  const l = Math.hypot(dx, dy);
+  if (l > R) { dx *= R / l; dy *= R / l; }
+  bolita.style.transform = `translate(${dx * .4}px,${dy * .4}px)`;
+  return { x: +(dx / R).toFixed(2), z: +(dy / R).toFixed(2) }; // abajo en el mando = hacia la cámara (+z)
 }
-addEventListener("resize", recentrar);
-addEventListener("orientationchange", () => setTimeout(recentrar, 200));
 /** Al ocultar la página (otra app, pantalla apagada) se suelta todo (Codex O5). */
 function soltarTodo() {
   dedo = null; palanca = { x: 0, z: 0 }; $("bolita").style.transform = "";
   agarreDedo = null; direccionAgarre = { x: 0, z: 0 }; $("bolita-derecha").style.transform = "";
   if (mandoVisto) canal.enviar("mando", palanca);
-  if (!FIJO) $("palanca").style.opacity = "0.35";
 }
 document.addEventListener("visibilitychange", () => { if (document.hidden) soltarTodo(); });
 addEventListener("pagehide", soltarTodo);
 addEventListener("blur", soltarTodo);
-function ponerPalanca(x, y) { centro = { x, y }; const p = $("palanca"); p.style.left = x + "px"; p.style.top = y + "px"; $("bolita").style.transform = ""; }
 const zona = $("zona");
 zona.addEventListener("pointerdown", e => {
   if (dedo !== null) return;
   e.preventDefault(); dedo = e.pointerId; try { zona.setPointerCapture(dedo); } catch { /* sin captura */ }
-  const r = zona.getBoundingClientRect();
-  if (!FIJO) { ponerPalanca(e.clientX - r.left, e.clientY - r.top); $("palanca").style.opacity = "1"; }
   mover(e);
 });
 zona.addEventListener("pointermove", e => { if (e.pointerId === dedo) mover(e); });
 const soltar = e => {
   if (e.pointerId !== dedo) return;
   dedo = null; palanca = { x: 0, z: 0 }; $("bolita").style.transform = ""; mandarPalanca(true);
-  if (!FIJO) $("palanca").style.opacity = "0.35";
 };
 zona.addEventListener("pointerup", soltar); zona.addEventListener("pointercancel", soltar);
 zona.addEventListener("lostpointercapture", soltar);
 addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
-function mover(e) {
-  const r = zona.getBoundingClientRect(), R = 60;
-  let dx = e.clientX - r.left - centro.x, dy = e.clientY - r.top - centro.y;
-  const l = Math.hypot(dx, dy);
-  if (l > R) { dx *= R / l; dy *= R / l; }
-  $("bolita").style.transform = `translate(${dx}px,${dy}px)`;
-  palanca = { x: +(dx / R).toFixed(2), z: +(dy / R).toFixed(2) }; // abajo en la pantalla = hacia la cámara (+z)
-  mandarPalanca();
-}
+function mover(e) { palanca = vector(e, zona, $("bolita"), 60); mandarPalanca(); }
 let ultimoEnvio = 0, ultimaPalanca = "";
 function mandarPalanca(ya) {
   const t = performance.now(), firma = palanca.x + "," + palanca.z;
@@ -527,12 +519,7 @@ setInterval(() => { if (mandoVisto && !document.hidden) { ultimaPalanca = ""; ma
 let agarreDedo = null, direccionAgarre = { x: 0, z: 0 };
 const zonaDerecha = $("zona-derecha");
 function vectorAgarre(e, enviar = false) {
-  const r = zonaDerecha.getBoundingClientRect(), R = 48;
-  let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height * 0.5;
-  const largo = Math.hypot(dx, dy);
-  if (largo > R) { dx *= R / largo; dy *= R / largo; }
-  $("bolita-derecha").style.transform = `translate(${dx}px,${dy}px)`;
-  direccionAgarre = { x: +(dx / R).toFixed(2), z: +(dy / R).toFixed(2) };
+  direccionAgarre = vector(e, zonaDerecha, $("bolita-derecha"), 48);
   if (enviar) canal.enviar("boton", { b: "agarrar", ...direccionAgarre });
 }
 zonaDerecha.addEventListener("pointerdown", e => {
@@ -550,20 +537,54 @@ const soltarAgarre = e => {
 zonaDerecha.addEventListener("pointerup", soltarAgarre);
 zonaDerecha.addEventListener("pointercancel", soltarAgarre);
 zonaDerecha.addEventListener("lostpointercapture", soltarAgarre);
-document.querySelectorAll(".botones button, .hombros button, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault();
+
+// ---------- Cada función, en el botón que eligió quien juega (Configuración → Mando) ----------
+const TRAZO = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CARA = { x: TRAZO('<path d="M5 5l14 14M19 5L5 19"/>'), o: TRAZO('<circle cx="12" cy="12" r="8"/>'), c: TRAZO('<rect x="4.5" y="4.5" width="15" height="15"/>'), t: TRAZO('<path d="M12 4l9 15.5H3z"/>'), l1: "<b>L1</b>", r1: "<b>R1</b>",
+  sel: TRAZO('<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" d="M4 4h11v11H4zM9 19h11V8"/>'), start: TRAZO('<path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>') };
+const EN_MEDIO = new Set(["sel", "start"]), ARRIBA = new Set(["l1", "r1"]);
+function colocar() {
+  const a = ajustesMando();
+  for (const lugar of BOTONES_MANDO) {
+    const b = document.querySelector(`.pad-b[data-b="${a.juego[lugar]}"]`); if (!b) continue;
+    BOTONES_MANDO.forEach(k => b.classList.remove("l-" + k)); b.classList.add("l-" + lugar);
+    b.dataset.lugar = lugar; b.querySelector(".cara").innerHTML = CARA[lugar];
+    (EN_MEDIO.has(lugar) ? $("centro") : ARRIBA.has(lugar) ? $("cuerpo") : $("lado-der")).append(b);
+  }
+  $(a.zurdo ? "lado-der" : "lado-izq").prepend(zona); $(a.zurdo ? "lado-izq" : "lado-der").prepend(zonaDerecha);
+  $("logo-img").src = srcLogo(a.logo);
+}
+colocar(); alCambiarMando(colocar);
+const destello = b => { b.classList.add("toca"); setTimeout(() => b.classList.remove("toca"), 110); };
+const abiertaRueda = () => $("mando").classList.contains("rueda-abierta");
+document.querySelectorAll(".pad-b, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault(); destello(b);
+  if (b.id !== "zafate" && (abiertaRueda() || b.dataset.b === "movs")) return enRueda(b);
+  if (b.dataset.b === "pausa") return empezarOPausar();
+  if (b.classList.contains("apagado")) return;
   canal.enviar("boton", { b: b.dataset.b });
   vibrar(10);
-  b.classList.add("toca"); setTimeout(() => b.classList.remove("toca"), 110);
 }));
-document.querySelectorAll(".mando-cruz [data-gesto]").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault(); canal.enviar("gesto", { g: b.dataset.gesto }); vibrar(8);
-  b.classList.add("toca"); setTimeout(() => b.classList.remove("toca"), 110);
+/** Con el círculo abierto los botones lo manejan, igual que en los menús. */
+function enRueda(b) {
+  const f = ajustesMando().menus[b.dataset.lugar]; vibrar(6);
+  if (!abiertaRueda()) { rueda.apuntar(null); $("mando").classList.add("rueda-abierta"); }
+  else if (b.dataset.b === "movs" || f === "o" || f === "sel" || f === "start") $("mando").classList.remove("rueda-abierta");
+  else if (f === "x") rueda.hacer(); else if (f === "c") rueda.repetir();
+  else if (f === "l1") rueda.pasar(-1); else if (f === "r1") rueda.pasar(1);
+}
+/** START: el anfitrión empieza (o vuelve a empezar) y en la partida pausa; los demás abren el menú. */
+function empezarOPausar() {
+  if (!$("pini").classList.contains("oculto")) { if (!$("pini").disabled) $("pini").click(); }
+  else if (!$("m-pausa").classList.contains("oculto")) $("m-pausa").click(); else $("menu-b").click();
+}
+$("logo-alv").onclick = () => $("menu-b").click();
+// Las flechas: gestos rápidos; con el círculo abierto, eligen el movimiento de ese lado.
+const LADO = { festejo: 0, saludo: 1, especial: 2, derrota: 3 };
+document.querySelectorAll(".pad-cruz [data-gesto]").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault(); destello(b); vibrar(8);
+  if (abiertaRueda()) rueda.apuntar(LADO[b.dataset.gesto]); else canal.enviar("gesto", { g: b.dataset.gesto });
 }));
-$("abrir-rueda").addEventListener("pointerdown", e => {
-  e.preventDefault(); $("mando").classList.toggle("rueda-abierta"); vibrar(6);
-});
-$("pausa-mando").addEventListener("pointerdown", e => { e.preventDefault(); $("menu-b").click(); });
 
 // ---------- Rueda de animaciones del mando (Elías, 27 nov) ----------
 // Al centro y siempre visible. Mismos gajos, colores e íconos que la rueda del HUB: izquierda Saludar, arriba Ganar,
@@ -587,7 +608,7 @@ const rueda = (function armarRueda() {
   const logo = el("image", { href: ICONOS + "centro-logo-alv.webp", x: -40, y: -29, width: 80, height: 59, class: "logo" });
   const nombre = el("text", { y: 6, class: "nombre" });
   const pagina = el("text", { y: 6, class: "nombre" });
-  let quitar = 0, pag = 0;
+  let quitar = 0, pag = 0, puesto = null, ultimo = null;
   const gajos = ANG.map((a, i) => {
     const t = (a * Math.PI) / 180, cx = 66 * Math.cos(t), cy = 66 * Math.sin(t);
     const g = el("g", { class: "gajo", role: "menuitem",
@@ -596,9 +617,9 @@ const rueda = (function armarRueda() {
     const txt = el("text", { x: cx, y: cy + 4, class: "mov" });
     g.append(el("path", { d: gajo(a - 45 + HUECO / 2, a + 45 - HUECO / 2), class: "forma" }), img, txt);
     const item = { g, img, txt, que: null };
-    g.addEventListener("pointerdown", e => {
-      e.preventDefault();
+    item.hacer = () => {
       if (!item.que) return;
+      ultimo = item.que;
       if (item.que.g) canal.enviar("gesto", { g: item.que.g }); else canal.enviar("mov", { m: item.que.id });
       vibrar(10);
       svg.querySelectorAll(".gajo.on").forEach(o => o.classList.remove("on"));
@@ -606,7 +627,8 @@ const rueda = (function armarRueda() {
       nombre.textContent = item.que.txt || item.que.nombre; logo.style.display = "none"; pagina.style.display = "none";
       clearTimeout(quitar);
       quitar = setTimeout(() => { g.classList.remove("on"); nombre.textContent = ""; pintarCentro(); $("mando").classList.remove("rueda-abierta"); }, 700);
-    });
+    };
+    g.addEventListener("pointerdown", e => { e.preventDefault(); item.hacer(); });
     svg.append(g);
     return item;
   });
@@ -626,11 +648,21 @@ const rueda = (function armarRueda() {
     pintarCentro();
   }
   const centro = el("circle", { r: R0 - 3, class: "centro" });
-  centro.addEventListener("pointerdown", e => { e.preventDefault(); if (paginas() > 1) { pag = (pag + 1) % paginas(); pintar(); vibrar(6); } });
+  centro.addEventListener("pointerdown", e => { e.preventDefault(); pasar(1); vibrar(6); });
+  /** Las flechas marcan un gajo y la equis lo hace. */
+  function apuntar(i) {
+    clearTimeout(quitar); puesto = i !== null && gajos[i].que ? i : null;
+    gajos.forEach((it, k) => it.g.classList.toggle("on", k === puesto));
+    const q = puesto === null ? null : gajos[puesto].que; nombre.textContent = q ? String(q.txt || q.nombre).slice(0, 12) : "";
+    if (q) { logo.style.display = "none"; pagina.style.display = "none"; } else pintarCentro();
+  }
+  function pasar(n) { if (paginas() < 2) return; pag = (pag + n + paginas()) % paginas(); pintar(); apuntar(null); }
+  const hacer = () => { if (puesto !== null) gajos[puesto].hacer(); };
+  function repetir() { if (!ultimo) return; if (ultimo.g) canal.enviar("gesto", { g: ultimo.g }); else canal.enviar("mov", { m: ultimo.id }); $("mando").classList.remove("rueda-abierta"); }
   svg.append(centro, logo, nombre, pagina);
   $("rueda").append(svg);
   pintar();
-  return { pintar };
+  return { pintar, apuntar, pasar, hacer, repetir };
 })();
 
 // ---------- ALVacío (cuarto): barra del anfitrión y estado de la partida ----------
@@ -655,6 +687,10 @@ function barraPartida(d, anfitrion) {
   $("pini").dataset.va = fin ? "otra" : "empezar";
   $("pini").disabled = piso && !fin && !d.puedeEmpezar;
   $("pini").textContent = fin && d.copa ? copaBoton(d) : fin ? (piso ? "Otra vez" : "Volver al cuarto") : piso || d.copa ? "¡Empezar!" : "ALVacío";
+  // START dice lo que hace en este momento.
+  const inicia = !$("pini").classList.contains("oculto"), pausa = $("pausa-mando");
+  $("pausa-rot").textContent = !inicia ? (anfitrion ? "Pausa" : "Menú") : $("pini").disabled ? "Cargando…" : d.copa && fin ? $("pini").textContent : fin ? "Otra vez" : "¡Empezar!";
+  pausa.classList.toggle("ya", inicia && !$("pini").disabled); pausa.setAttribute("aria-label", $("pausa-rot").textContent);
   let t = "";
   if (piso && enJuego) {
     const vivo = Array.isArray(d.vivos) && d.vivos.includes(yo);
@@ -667,7 +703,7 @@ function barraPartida(d, anfitrion) {
     const l = d.ranking.find(x => x.id === yo);
     t = textoCopa(d, true) || (l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "Fin");
   }
-  $("ptxt").textContent = t;
+  $("ptxt").textContent = t || (fin || enJuego ? "" : "Mira la pantalla");
 }
 $("pmodo").onclick = () => { modoElegido = sigue(MODOS, modoElegido || Object.keys(MODOS).find(k => MODOS[k] === $("pmodo").textContent)); $("pmodo").textContent = MODOS[modoElegido]; };
 $("pescena").onclick = () => { escenaElegida = sigue(ESCENAS, escenaElegida || Object.keys(ESCENAS).find(k => ESCENAS[k] === $("pescena").textContent)); $("pescena").textContent = ESCENAS[escenaElegida]; };
@@ -789,4 +825,5 @@ $("p-seguir").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: fa
 
 // Pantalla completa: al girar el celular ya no estorban las barras del navegador.
 recordarCompleta(); $("completa").classList.toggle("oculto", !completaPosible());
+$("m-completa").classList.toggle("oculto", !completaPosible()); $("m-completa").onclick = () => { $("menu").classList.add("oculto"); $("completa").click(); };
 $("completa").onclick = () => (completaActiva() ? quitarCompleta() : void ponerCompleta());

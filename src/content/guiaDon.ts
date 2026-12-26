@@ -13,5 +13,5 @@ export const GUIA_DON: Record<TemaGuia, { titulo: string; pasos: string[]; visit
   perfil: { titulo: "Su perfil", pasos: ["Aquí están su nivel, su experiencia y sus partidas. Se guardan solitos, jueguen desde el celular que jueguen."] },
   ajustes: { titulo: "Configuración", pasos: ["Aquí se cambian el sonido, los efectos y la temporada. También cómo hablo yo, o si me callo. Ojalá que no."] },
   solo: { titulo: "Jugar solo", pasos: ["Compites contra la máquina y ganas experiencia igual. Escoge minijuego y nivel.", "Es buen lugar para practicar sin testigos."] },
-  mando: { titulo: "Su celular es el control", pasos: ["Todo se ve en la pantalla grande. La palanca izquierda mueve, la equis acepta y el círculo regresa.", "L1 y R1 cambian de sección. Las flechitas animan a su personaje.", "Jugando: equis salta, cuadro patea, círculo pega, triángulo es su poder y la palanca derecha agarra. Lo secreto sale aquí en su celular."] },
+  mando: { titulo: "Su celular es el control", pasos: ["Todo se ve en la pantalla grande. La palanca y las flechitas eligen, la equis acepta y el círculo regresa.", "La otra palanca le da vueltas a su personaje. Con SELECT salen los movimientos: escojan con las flechitas y denle equis.", "START dice que están listos, empieza o pone pausa. El botón de ALV abre los juegos y la sala. ¿No les acomoda? En Tú cambian los botones."] },
 };

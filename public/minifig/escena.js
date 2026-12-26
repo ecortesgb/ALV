@@ -1297,7 +1297,7 @@
     while (pedestales.length < n) pedestales.push(pedestalSala());
     pedestales.forEach((p, i) => { p.visible = i < n && !SALA_SIN_PED; if (i < n) p.position.set(x0(i), 0, 0); });
     const color = new Map();
-    orden.forEach(id => { const e = figuras.get(id); e.obj.position.set(x0(e.columna), 0, 0); e.obj.rotation.y = -x0(e.columna) * 0.05; e.obj.scale.setScalar(1); color.set(e.columna, e.color); });
+    orden.forEach(id => { const e = figuras.get(id); e.obj.position.set(x0(e.columna), 0, 0); e.obj.rotation.y = -x0(e.columna) * 0.05 + (e.girado || 0); e.obj.scale.setScalar(1); color.set(e.columna, e.color); });
     pedestales.forEach((p, i) => { if (i < n) pintarPedestal(p, color.get(i)); });
   }
   const lugares = () => Math.max(1, orden.length, columnas, ...orden.map(id => (figuras.get(id).columna | 0) + 1));
@@ -2538,6 +2538,9 @@
       if ("fuego" in d) AL.fuegoMeta = d.fuego === "vivo" ? 1.45 : d.fuego === "bajo" ? 0.55 : 1;
     }
     else if (ALDEA && d.tipo === "matar") { const e = figuras.get(String(d.id)); if (e && e.cae == null && e.vuela == null) e.cae = reloj.getElapsedTime(); }
+    else if (SALA && d.tipo === "girar" && figuras.has(String(d.id)) && Number.isFinite(d.cuanto)) { // palanca derecha del mando
+      const e = figuras.get(String(d.id)), c = Math.max(-1, Math.min(1, d.cuanto)); e.girado = (e.girado || 0) + c; e.obj.rotation.y += c;
+    }
     else if (SALA && d.tipo === "frente") {
       FRENTE.clear();
       if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 12).forEach(id => FRENTE.add(String(id)));

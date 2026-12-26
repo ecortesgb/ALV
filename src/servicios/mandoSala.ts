@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { leerAvisoPantalla, type AvisoPantalla } from "../app/pantallaMando";
 import type { BotonMando } from "../app/mando";
+import { ajustesMando, recibirMando } from "../app/mandoAjustes";
 import { abrirDifusion } from "./difusion";
 import { azarCorto, crearDirecto, crearFiltro } from "./directo";
 import { esFiesta } from "./fiesta";
@@ -45,10 +46,11 @@ export function useMandoDeSala(salaId: string | undefined, yo: string): MandoDeS
     const d = abrirDoble(salaId, "celular", yo, (e, x) => {
       if (e === "adios") { visto.current = 0; setPantalla(null); return; }
       const a = e === "pantalla" ? leerAvisoPantalla(x) : null; if (!a) return;
-      visto.current = Date.now(); setPantalla(p => (JSON.stringify(p) === JSON.stringify(a) ? p : a));
+      const { mando, ...resto } = a; if (mando && a.alcance.anfitrion === yo) recibirMando(mando);
+      visto.current = Date.now(); setPantalla(p => (JSON.stringify(p) === JSON.stringify(resto) ? p : resto));
     });
     dif.current = d;
-    const decir = () => { d.enviar("aqui", { id: yo }); if (visto.current && Date.now() - visto.current > SILENCIO_MANDO_MS) { visto.current = 0; setPantalla(null); } };
+    const decir = () => { d.enviar("aqui", { id: yo, m: ajustesMando() }); if (visto.current && Date.now() - visto.current > SILENCIO_MANDO_MS) { visto.current = 0; setPantalla(null); } };
     decir(); const r = setInterval(decir, LATIDO_MANDO_MS);
     return () => { clearInterval(r); d.cerrar(); dif.current = null; };
   }, [salaId, yo]);
@@ -57,12 +59,12 @@ export function useMandoDeSala(salaId: string | undefined, yo: string): MandoDeS
 }
 
 /** Lado de la pantalla. */
-export function abrirPantallaDeMandos(salaId: string, al: { celulares: (ids: string[]) => void; boton: (id: string, b: unknown) => void; texto: (id: string, t: string) => void; abrir: (id: string, juego: unknown, n: number) => void; prestar: (id: string, a: string | null) => void }, aviso: () => Omit<AvisoPantalla, "directos"> | null): { avisar: () => void; cerrar: () => void } {
+export function abrirPantallaDeMandos(salaId: string, al: { celulares: (ids: string[]) => void; boton: (id: string, b: unknown) => void; /** Cómo tiene su mando ese celular. */ mando: (id: string, a: unknown) => void; texto: (id: string, t: string) => void; abrir: (id: string, juego: unknown, n: number) => void; prestar: (id: string, a: string | null) => void }, aviso: () => Omit<AvisoPantalla, "directos"> | null): { avisar: () => void; cerrar: () => void } {
   const vistos = new Map<string, number>();
   const contar = () => { const ya = Date.now(); al.celulares([...vistos].filter(([, t]) => ya - t < SILENCIO_MANDO_MS).map(([id]) => id).sort()); };
   const d = abrirDoble(salaId, "pantalla", azarCorto(), (e, x) => {
     const id = typeof x.id === "string" ? x.id.slice(0, 60) : ""; if (!id) return;
-    if (e === "aqui") { const nuevo = !vistos.has(id); vistos.set(id, Date.now()); if (nuevo) contar(); }
+    if (e === "aqui") { const nuevo = !vistos.has(id); vistos.set(id, Date.now()); al.mando(id, x.m); if (nuevo) contar(); }
     else if (e === "boton") al.boton(id, x.b);
     else if (e === "texto" && typeof x.t === "string") al.texto(id, x.t.slice(0, 120));
     else if (e === "abrir" && typeof x.n === "number") al.abrir(id, x.g, x.n);

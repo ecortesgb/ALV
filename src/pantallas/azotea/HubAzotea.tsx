@@ -118,7 +118,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <div className="hub-fila">
             <button type="button" className="mn-b hub-solo" onClick={() => ir("solo")} disabled={sale}><Ico id="control" /><b>Jugar solo</b></button>
             <button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button>
-            <BotonMando b="t" onClick={abrirGestos}>Gestos</BotonMando>
+            <BotonMando b="t" data-gestos onClick={abrirGestos}>Gestos</BotonMando>
             <BotonChat mando={mando} />
           </div>
         </section>

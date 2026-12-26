@@ -21,11 +21,14 @@ const marcarVista = () => { try { localStorage.setItem(VISTA, "vista"); } catch 
 export interface MandoRueda {
   /** Abre la rueda junto al punto tocado (coordenadas de la ventana). */
   abrir(x: number, y: number): void;
+  cerrar(): void;
+  /** Hace otra vez el último movimiento que se eligió aquí. */
+  repetir(): void;
 }
 
 export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: FiguraV2 | null;
   /** Selector de lo que se toca (tu figura): el aviso de primera vez sale sobre su parte de abajo. Sin él, no hay aviso. */
-  pistaSobre?: string }>(function RuedaFigura({ jugador, figura, pistaSobre }, mando) {
+  pistaSobre?: string; /** Sale justo en ese punto, sin acomodarse a la ventana (el mando del celular, que puede ir girado). */ fija?: boolean; alCambiar?: (abierta: boolean) => void }>(function RuedaFigura({ jugador, figura, pistaSobre, fija, alCambiar }, mando) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const [pista, setPista] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
@@ -60,14 +63,20 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
       const ancho = innerWidth >= 860, haciaDerecha = x < innerWidth / 2;
       const cx = ancho ? x + (haciaDerecha ? 1 : -1) * (radio + 80) : haciaDerecha ? innerWidth - borde : borde;
       const cy = y;
-      setPos({ x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)) });
+      setPos(fija ? { x, y } : { x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)) });
       sonar("clic");
       prepararPoderes(jugador); // se bajan ya, para que el primer poder no espere
       setPista(null); marcarVista();
     },
-  }), [jugador]);
+    cerrar: () => cerrar(),
+    repetir: () => { if (ultima.current) accion(ultima.current); },
+  }), [jugador, figura]); // eslint-disable-line react-hooks/exhaustive-deps
+  const abierta = !!pos, avisar = useRef(alCambiar); avisar.current = alCambiar;
+  useEffect(() => { avisar.current?.(abierta); }, [abierta]);
 
+  const ultima = useRef<Accion | null>(null);
   const accion = (a: Accion) => {
+    ultima.current = a;
     if (a.tipo === "transformar") { sonar(transformar(jugador, figura) ? "poder" : "tic"); return; }
     if (a.tipo === "poder") { sonar(pedirPoder(jugador, a.id) ? (a.id.includes("-") ? "clic" : "poder") : "tic"); return; }
     // Voz del personaje en «Especial» (temas.ts).

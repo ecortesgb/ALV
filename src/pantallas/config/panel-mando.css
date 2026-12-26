@@ -1,0 +1,39 @@
+/* Configuración → Mando: cada vista cabe en la pantalla. */
+.D .cmd { display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; width: 100%; max-width: 1180px; height: 100%; min-height: 0; margin-inline: auto; padding: 0 6px 8px; }
+.D .cmd-arriba { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; }
+.D .cmd-partes { flex: none; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; } .D .cmd-partes button { flex: none; }
+.D .cmd-lamina { flex: 1; min-height: 0; display: grid; place-items: center; padding: 6px; border-radius: 12px; background: #10122aeb; } .D .cmd-dibujo { display: block; width: 100%; height: 100%; min-height: 0; }
+.cmd-t { font: italic 800 21px "Barlow Condensed", sans-serif; }
+.D .cmd-corta { display: none; }
+.D .cmd-sello { flex: none; display: grid; place-items: center; min-width: 38px; height: 28px; padding: 0 6px; border-radius: 6px; background: #f6f7fb; color: #0d0e1a; font: italic 800 14px/1 var(--mn-letra); text-align: center; }
+.D .cmd .mn-f, .D .cmd-hoja .mn-f { flex: none; width: 34px; height: 34px; }
+.D .cmd-botones { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: center; }
+.D .cmd-lista { min-width: 0; } .D .cmd-lista ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.D .cmd-lista li button { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 54px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--sm-placa); color: #fff; font: 800 19px/1.05 var(--mn-letra); text-align: left; cursor: pointer; } .D .cmd-lista li button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D .cmd-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; font: 800 18px/1.1 var(--mn-letra); } .D .cmd-pie .cf-chip { margin-left: auto; } .D .cmd-pie .cf-chip:disabled { opacity: .45; }
+.D .cmd-nota { margin: 8px 0 0; font: 700 14px/1.35 var(--f-texto); color: var(--sm-suave); }
+.D .cmd-logos { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-content: center; }
+.D .cmd-logos button { display: grid; justify-items: center; gap: 12px; min-width: 0; padding: 18px 10px 14px; border: 0; border-radius: 12px; background: var(--sm-placa); color: #fff; cursor: pointer; } .D .cmd-logos img { width: min(100%, 24vh, 190px); aspect-ratio: 1; } .D .cmd-logos b { font: italic 800 24px/1 var(--mn-letra); text-transform: uppercase; }
+.D .cmd-logos button[aria-checked="true"] { background: var(--mn-amar); color: var(--mn-tinta); } .D .cmd-logos button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D.cmd-velo { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; box-sizing: border-box; padding: 12px; background: #05060dcc; }
+.D .cmd-hoja { box-sizing: border-box; width: min(100%, 520px); max-height: 100%; overflow-y: auto; padding: 16px; border-radius: 12px; background: #161937; color: #fff; } .D .cmd-hoja h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; font: italic 800 28px/1 var(--mn-letra); text-transform: uppercase; }
+.D .cmd-funciones { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .D .cmd-hoja .mn-atras { margin-top: 12px; }
+@media (max-width: 760px), (max-height: 620px) {
+  .D .cmd-lamina .ancho { display: none; }
+  .D .cmd-corta { display: block; }
+  .D .cmd-corta ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; } .D .cmd-corta li { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 38px; font: 800 16px/1.05 var(--mn-letra); } .D .cmd-corta li img { width: 34px; height: 34px; } .D .cmd-corta .cmd-sello { max-width: 62px; height: auto; min-height: 28px; font-size: 12px; }
+}
+@media (max-width: 760px) {
+  .D .cmd-lamina { place-items: start stretch; } .D .cmd-corta .cmd-dibujo { height: auto; max-height: 26vh; }
+  .D .cmd-botones { grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; } .D .cmd-botones > .cmd-dibujo { height: auto; max-height: 22vh; } .D .cmd-lista li button { min-height: 48px; padding: 0 9px; gap: 8px; font-size: 17px; }
+  .D .cmd-logos { grid-template-columns: repeat(2, minmax(0, 1fr)); } .D .cmd-logos img { width: min(100%, 17vh); }
+}
+/* Celular acostado: las partes van junto a las pestañas y los botones en cuatro columnas. */
+@media (max-height: 620px) and (min-width: 600px) {
+  .D .cmd { display: grid; grid-template: auto minmax(0, 1fr) / auto minmax(0, 1fr); gap: 6px 10px; } .D .cmd-arriba { grid-column: 1; } .D .cmd-arriba:not(:has(+ .cmd-partes)), .D .cmd-lamina, .D .cmd-botones, .D .cmd-logos { grid-column: 1 / -1; }
+  .D .cmd-corta { display: grid; grid-template-columns: 26% minmax(0, 1fr); align-items: center; gap: 12px; width: 100%; } .D .cmd-corta ul { margin: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 8px; } .D .cmd-corta li { min-height: 34px; }
+  .D .cmd-corta .mn-f { width: 28px; height: 28px; } .D .cmd-corta li img { width: 28px; height: 28px; } .D .cmd-corta .cmd-sello { min-height: 24px; }
+  .D .cmd-botones { grid-template-columns: 24% minmax(0, 1fr); gap: 12px; } .D .cmd-lista ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .D .cmd-lista li button { min-height: 48px; padding: 0 8px; gap: 7px; font-size: 16px; } .D .cmd-pie { margin-top: 6px; font-size: 16px; } .D .cmd-lista .cmd-nota { margin-top: 4px; font-size: 12px; }
+  .D .cmd-logos button { padding: 8px 8px 7px; gap: 6px; } .D .cmd-funciones { grid-template-columns: repeat(4, minmax(0, 1fr)); } .D .cmd-funciones .cf-chip { padding: 0 6px; font-size: 16px; }
+}
+@media (max-height: 620px) and (min-width: 600px) { body:has(.mc-volver) .D .cmd { padding-right: 104px; } }

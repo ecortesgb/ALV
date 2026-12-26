@@ -1,5 +1,4 @@
 // Lo que el celular enseña además del mando (Elías, 25 dic 2026): el catálogo para elegir el juego, la sala y lo tuyo.
-import { ponerForma } from "../../app/forma";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { FotoFigura, semillaDe } from "../../app/figura3d";
@@ -107,17 +106,18 @@ export function HojaSala({ codigo, miembros, yo, pantalla, prestar }: { codigo: 
   </>;
 }
 
-export function HojaTu({ yo, acostado, alAcostar, alVerAqui, alIr, alSalir }: { yo?: Miembro; acostado: boolean; alAcostar?: () => void; alVerAqui: () => void; alIr: (r: Ruta) => void; alSalir: () => void }) {
+export function HojaTu({ yo, alVerAqui, alIr, alModo, alPerfil, alSalir }: { yo?: Miembro; alVerAqui: () => void; alModo: () => void; alPerfil: () => void; alIr: (r: Ruta, arg?: string) => void; alSalir: () => void }) {
   return <>
     <header className="mh-top"><h1>{yo?.nombre ?? "Tú"}</h1><BotonCompleta /></header>
     <div className="mh-tu">
       <div className="mh-foto">{yo && <FotoFigura figura={yo.figura} semilla={yo.figura ? undefined : semillaDe(yo.id)} size={220} nombre={yo.nombre} />}</div>
       <div className="mh-lista">
-        <button type="button" onClick={() => alIr("personalizar")}><Ico id="cambio" /> Cambiar personaje</button>
+        <button type="button" onClick={() => alIr("personalizar")}><Ico id="antifaz" /> Cambiar personaje</button>
+        <button type="button" onClick={alPerfil}><Ico id="cambio" /> Cambiar de perfil</button>
         <button type="button" onClick={() => alIr("inicio")}><Ico id="menu" /> Perfil, tienda y ajustes</button>
-        <button type="button" onClick={() => { ponerForma(null); alIr("formas"); }}><Ico id="control" /> Cambiar modo de juego</button>
+        <button type="button" onClick={alModo}><Ico id="dado" /> Cambiar modo de juego</button>
         <button type="button" onClick={alVerAqui}><Ico id="tv" /> Ver el juego en mi celular</button>
-        {alAcostar && <button type="button" onClick={alAcostar}><Ico id="control" /> Poner el mando {acostado ? "parado" : "acostado"}</button>}
+        <button type="button" onClick={() => alIr("ajustes", "mando")}><Ico id="control" /> Configurar mi mando</button>
         <button type="button" className="mh-salir" onClick={alSalir}><Ico id="salir" /> Salir de la sala</button>
       </div>
     </div>

@@ -17,4 +17,3 @@
 .D .pa-casillas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; } .D .pa-casillas button { background: #2b3aa0; color: #ffcc33; } .D .pa .pa-casillas button.usada { background: #0d0e1f; color: #8d95b3; text-decoration: line-through; } .D .pa .pa-casillas button[aria-pressed="true"] { background: #2b3aa0; color: #ffcc33; }
 .D .pa button:active { transform: translateY(2px); } .D .pa button:focus-visible, .D .pa [data-elegido] { outline: 4px solid #fff; outline-offset: -2px; }
 @media (max-height: 480px) { .D .pa { gap: 6px; } .D .pa-lista { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } .D .pa-hojas button { font-size: 16px; } }
-.D .mc-pie .mc-control { background: #ffcc33; color: #0d0e1a; }

@@ -3,6 +3,8 @@ import { useEffect, useRef } from "react";
 import { marcarInicial, pulsar } from "../../app/mando";
 import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
 import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
+import { alCambiarMando, ajustesMando, recibirMando } from "../../app/mandoAjustes";
+import { pedirGiro } from "../../app/giro";
 import { rellenarHasta } from "../../app/relleno";
 import { enlace } from "../../servicios/enlace";
 import { armarSerie } from "../catalogo/serieAbrir";
@@ -52,9 +54,12 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
       boton: (de, b) => {
         const e = leerPantallaMando(), boton = leerBoton(b), que = alcanceDe(de, e);
-        if (!e.activa || !boton || que === "nada" || cerrado()) return;
+        if (!e.activa || !boton || cerrado()) return;
+        // Girar a su propio personaje lo puede hacer cualquiera, aunque no mande.
+        if (que !== "todo" && (boton === "vizq" || boton === "vder")) { pedirGiro(de, boton === "vder" ? .5 : -.5, false); return; }
+        if (que === "nada") return;
         const suyo = que === "turno" ? document.querySelector("[data-equipo]") : undefined;
-        if (suyo !== null) pulsar(boton, suyo);
+        if (suyo !== null) pulsar(boton, suyo, de);
         setTimeout(() => c.avisar(), 120);
       },
       abrir: (de, g, n) => {
@@ -69,6 +74,7 @@ export function ReceptorMando({ uid }: { uid: string }) {
         if (!e.activa || de !== e.sala?.anfitrion || a !== null && !e.celulares.includes(a)) return;
         prestarMando(a); c.avisar();
       },
+      mando: (de, a) => { if (de === leerPantallaMando().sala?.anfitrion) recibirMando(a); },
       texto: (de, t) => {
         const e = leerPantallaMando(), i = campo();
         if (!i || !e.activa || cerrado()) return;
@@ -79,10 +85,11 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
     }, () => {
       const e = leerPantallaMando();
-      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current } : null;
+      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current, mando: ajustesMando() } : null;
     });
     canal.current = c;
-    return () => { canal.current = null; c.cerrar(); };
+    const fuera = alCambiarMando(() => c.avisar());
+    return () => { fuera(); canal.current = null; c.cerrar(); };
   }, [id, mia]);
   // Al cambiar de pantalla se avisa enseguida, sin esperar el latido.
   useEffect(() => { const t = setTimeout(() => canal.current?.avisar(), 150); return () => clearTimeout(t); }, [p.activa, p.ve, p.equipo.join(), p.manda, ruta]); // eslint-disable-line react-hooks/exhaustive-deps

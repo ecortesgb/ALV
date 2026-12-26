@@ -10,8 +10,9 @@ const TRAZO: Record<Simbolo, ReactNode> = {
   x: <path d="M5 5l14 14M19 5L5 19" />, o: <circle cx="12" cy="12" r="8.4" />, c: <path d="M4.4 4.4h15.2v15.2H4.4z" />, t: <path d="M12 3.6l9 15.8H3z" />,
 };
 
+export const Trazo = ({ b }: { b: Simbolo }) => <svg viewBox="0 0 24 24" aria-hidden="true">{TRAZO[b]}</svg>;
 /** Ficha redonda con el símbolo del botón (adorno: el texto del botón dice qué hace). */
-export const Ficha = ({ b }: { b: Simbolo }) => <span className={`mn-f ${b}`} aria-hidden="true"><svg viewBox="0 0 24 24">{TRAZO[b]}</svg></span>;
+export const Ficha = ({ b }: { b: Simbolo }) => <span className={`mn-f ${b}`} aria-hidden="true"><Trazo b={b} /></span>;
 
 export function BotonMando({ b, children, className = "", grande, ...resto }: { b: Simbolo; children: ReactNode; grande?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" data-b={b} className={`mn-b${grande ? " ya" : ""} ${className}`.trim()} {...resto}><Ficha b={b} />{Children.toArray(children).every(c => typeof c !== "object") ? <b>{children}</b> : children}</button>;

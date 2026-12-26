@@ -34,7 +34,7 @@ export function leerRuta(hash: string): Destino {
   // Modos: con código, el administrador elige el modo de esa sala; sin código, «¡Jugar!» entra al lobby.
   if (ruta === "modos") { const c = codigo(arg); return c ? { ruta, arg: c } : { ruta }; }
   // Configuración: la categoría abierta (en celular, sin categoría se ve la lista).
-  if (ruta === "ajustes") return arg && /^(cuenta|experiencia|admin|acerca)$/.test(arg) ? { ruta, arg } : { ruta };
+  if (ruta === "ajustes") return arg && /^(cuenta|experiencia|mando|admin|acerca)$/.test(arg) ? { ruta, arg } : { ruta };
   return { ruta };
 }
 

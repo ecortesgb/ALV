@@ -3,56 +3,27 @@ button.toca { transform: translateY(3px); }
 @media (prefers-reduced-motion: reduce) { button { transition: none !important; } }
 .menu-b { display: grid; place-items: center; padding: 0; min-width: 44px; min-height: 44px; } .menu-b svg { width: 22px; height: 22px; }
 
-/* Mando táctil de ALVacío y Piso falso: el mismo acomodo y colores que el mando del menú (mando-celular.css). */
-body:has(#mando:not(.oculto)) #menu-b, body:has(#mando:not(.oculto)) .diag { display: none; }
-#mando { --cr: 128px; --fc: 176px; --pl: 134px; margin: 8px 0 0; min-height: 0; }
-#mando button { touch-action: none; }
-.hombros { position: absolute; z-index: 5; inset: 0 0 auto; display: flex; justify-content: space-between; pointer-events: none; }
-.hombros button { box-sizing: border-box; width: 38%; height: 48px; padding: 0 10px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; color: #fff; background: #2a2e52; box-shadow: 0 4px 0 #0d0e1a; pointer-events: auto; }
-.hombros .boton-r1 { margin-left: auto; }
-.hombros b { font: italic 800 20px/1 "Barlow Condensed", sans-serif; }
-.hombros small { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 13px/1.2 Nunito, sans-serif; color: #dfe4ff; }
-#mando .pbar { top: 60px; left: 0; right: 0; z-index: 6; }
-#mando .pbar span:empty { display: none; }
-#mando .pbar span { max-width: 60%; overflow: hidden; text-overflow: ellipsis; font-size: 18px; }
-#mando .pbar button { min-height: 44px; padding: 0 12px; border: 0; border-radius: 9px; font-size: 18px; box-shadow: 0 4px 0 #0d0e1a; }
-#mando #pausa-mando { order: -1; display: grid; place-items: center; width: 52px; padding: 0; background: #fff; } #pausa-mando svg { width: 20px; height: 20px; }
-
-.mando-cruz { position: absolute; z-index: 4; left: 0; top: 34%; width: var(--cr); height: var(--cr); translate: 0 -50%; }
-.mando-cruz button { position: absolute; display: grid; place-items: center; width: 34.5%; height: 34.5%; padding: 0; border: 0; color: #fff; background: #2a2e52; box-shadow: 0 4px 0 #0d0e1a; }
-.mando-cruz svg { width: 54%; height: 54%; }
-.mando-cruz .arriba { left: 32.75%; top: 0; border-radius: 10px 10px 0 0; } .mando-cruz .abajo { left: 32.75%; bottom: 0; border-radius: 0 0 10px 10px; }
-.mando-cruz .izquierda { left: 0; top: 32.75%; border-radius: 10px 0 0 10px; } .mando-cruz .derecha { right: 0; top: 32.75%; border-radius: 0 10px 10px 0; }
-.mando-cruz .centro-rueda { left: 32.75%; top: 32.75%; color: #ffcc33; box-shadow: none; }
-.mando-cruz button:active, .mando-cruz button.toca { background: #ffcc33; color: #0d0e1a; transform: none; }
-
-.botones { z-index: 4; right: 0; top: 34%; bottom: auto; translate: 0 -50%; width: var(--fc) !important; height: var(--fc) !important; }
-.botones button { width: 35%; height: 35%; border: 4px solid #1d2145; color: #fff; box-shadow: 0 4px 0 #0d0e1a; }
-.botones button b { font: 900 30px/1 Nunito, system-ui, sans-serif; text-shadow: none; }
-.botones button small { left: -30%; right: -30%; bottom: -17px; overflow: hidden; text-overflow: ellipsis; font: 700 12px/1.1 Nunito, sans-serif; letter-spacing: 0; text-transform: none; white-space: nowrap; }
-.botones .boton-poder { left: 32.5%; top: 0; background: #4c9f50; } .botones .boton-patada { left: 0; top: 32.5%; background: #f2c03a; color: #0d0e1a; }
-.botones .boton-golpe { right: 0; top: 32.5%; background: #cf3a33; } .botones .boton-saltar { left: 32.5%; bottom: 0; background: #3f68e4; }
-
-#mando .zona-palanca { z-index: 2; left: 0; top: auto; bottom: 0; width: 48%; height: calc(var(--pl) + 26px); touch-action: none; }
-#mando .zona-derecha { left: auto; right: 0; }
-#mando .palanca { box-sizing: border-box; width: var(--pl); height: var(--pl); margin: calc(var(--pl) / -2) 0 0 calc(var(--pl) / -2); border: 10px solid #2d3060; background: #0a0b1c; box-shadow: 0 5px 0 #0d0e1a; }
-#mando .zona-derecha .palanca { left: 50%; top: 50%; }
-#mando .palanca i { box-sizing: border-box; width: 58%; height: 58%; margin: -29% 0 0 -29%; border: 4px solid #4b4a78; background: radial-gradient(circle at 50% 38%, #51579a, #333a72 75%); filter: none; }
-#mando .zona-derecha .palanca i { background: radial-gradient(circle at 50% 38%, #6a559c, #43366f 75%); }
-.stick-titulo { position: absolute; z-index: 3; top: 50%; left: 0; right: 0; translate: 0 -50%; text-align: center; font: italic 800 15px/1 "Barlow Condensed", sans-serif; color: #fff; pointer-events: none; }
-#mando .rueda { z-index: 7; left: 50%; top: 50%; width: min(64vw, 62vh, 260px); display: none; border-radius: 50%; background: #0d0e1af2; }
+/* Mando de ALVacío y Piso falso: el mismo de la app (mando-consola.css). Con el celular parado se dibuja acostado. */
+main:has(#mando:not(.oculto)) .top, body:has(#mando:not(.oculto)) .diag { display: none; }
+#mando { position: fixed; inset: 0; }
+#mando.girado { inset: auto; top: 0; left: 100%; width: 100dvh; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg); }
+#mando .pad-cuerpo { left: env(safe-area-inset-left); right: env(safe-area-inset-right); } #mando.girado .pad-cuerpo { left: env(safe-area-inset-top); right: env(safe-area-inset-bottom); }
+.cara { display: contents; }
+/* La zona que siente el pulgar es más grande que la palanca. */
+.zona { position: absolute; touch-action: none; } .pad .zona > .pad-pal { left: 50%; top: 50%; translate: -50% -50%; }
+.izq > .zona { left: 0; top: calc(var(--u) * 50); width: calc(var(--u) * 216); height: calc(var(--u) * 172); }
+.der > .zona { left: 0; top: calc(var(--u) * 222); width: calc(var(--u) * 144); height: calc(var(--u) * 144); }
+/* El letrero de cada símbolo va donde no lo tapa el de al lado. */
+.pad .l-t small { left: auto; right: calc(100% + var(--u) * 7); top: 26%; translate: none; max-width: calc(var(--u) * 150); }
+.pad .l-c small, .pad .l-o small { max-width: calc(var(--u) * 72); }
+#mando .pad-dice { top: calc(var(--u) * 176); left: calc(var(--u) * 17); right: calc(var(--u) * 17); margin: 0; } #mando .pad-dice b { font-size: calc(var(--u) * 19); }
+.pbar { position: absolute; z-index: 3; top: calc(var(--u) * 212); left: calc(var(--u) * 17); right: calc(var(--u) * 17); display: grid; gap: 4px; }
+#mando .pbar button { min-height: 44px; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; border-radius: 9px; background: #d3d6e6; color: #0d0e1a; font: 800 14px/1.05 Nunito, sans-serif; touch-action: none; }
+.pbar:has(#pequipo:not(.oculto)):has(#pmodo:not(.oculto)) #pequipo { white-space: normal; }
+.pbar:has(#pmodo:not(.oculto)) { top: calc(var(--u) * 200); } #mando:has(#pmodo:not(.oculto)) .pad-dice small { display: none; }
+/* Empezar lo hace START (o el botón donde cada quien puso la pausa). */
+#mando #pini { display: none; }
+#mando .rueda { z-index: 7; left: 50%; top: 36%; width: min(100cqw * 200 / 780, 100cqh * 200 / 379); display: none; border-radius: 50%; background: #1a1d3a; }
 #mando.rueda-abierta .rueda { display: block; }
 #mando .zafate { z-index: 9; }
-
-/* Acostado: palanca arriba a la izquierda y cruz abajo; botones arriba a la derecha y palanca de agarre abajo. */
-@media (orientation: landscape) {
-  main:has(#mando:not(.oculto)) .top { position: absolute; z-index: 9; top: calc(12px + env(safe-area-inset-top)); left: 50%; translate: -50% 0; } main:has(#mando:not(.oculto)) h1 { display: none; }
-  main:has(#mando:not(.oculto)) .estado { position: absolute; left: 34%; right: 36%; bottom: 10px; margin: 0; }
-  #mando { --cr: min(33vh, 150px); --fc: min(42vh, 200px); --pl: min(37vh, 170px); margin: 0; }
-  .hombros button { width: 25%; }
-  #mando .pbar { top: 62px; left: 30%; right: 30%; }
-  #mando .zona-palanca { top: 54px; bottom: auto; width: 27%; height: calc(var(--pl) + 8px); }
-  .mando-cruz { left: 18%; top: auto; bottom: 4px; translate: 0 0; }
-  .botones { top: 60px; translate: 0 0; }
-  #mando .zona-derecha { --pl: min(31vh, 150px); top: auto; bottom: 0; right: 18%; width: 24%; height: calc(var(--pl) + 4px); }
-}
+main:has(#mando:not(.oculto)) .estado { position: fixed; z-index: 10; left: 50%; bottom: 10px; translate: -50% 0; margin: 0; min-height: 0; padding: 7px 14px; border-radius: 10px; background: #0d0e1a; font-size: 18px; } main:has(#mando:not(.oculto)) .estado:empty { display: none; }

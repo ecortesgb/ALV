@@ -80,7 +80,7 @@ export function Pedestales({ miembros, lugares, yo, sobre, libre, tocar, vida, s
       <ul className="lb-lugares" aria-label="Jugadores en el lobby">
         {lugares.map(({ m, c }, i) => (
           <li key={i} className={"lb-l " + (m ? (m.listo ? "listo" : "espera") : "libre") + (m && m.id === yo ? " yo" : "")} style={varsColor(c)}>
-            {m && tocar && m.id === yo && <button type="button" className="lb-toca" aria-label="Gestos de tu figura" onClick={e => tocar(m, e.clientX, e.clientY)} />}
+            {m && tocar && m.id === yo && <button type="button" className="lb-toca" data-gestos aria-label="Gestos de tu figura" onClick={e => tocar(m, e.clientX, e.clientY)} />}
             {m && sobre?.(m)}
             {m ? <>
               <span className="lb-placa"><b className="lb-jn">{c.etiqueta.replace("P", "J")}</b><span className="lb-nom">{m.anfitrion && <Corona />}<NombreJugador nombre={m.nombre} figura={m.figura} /></span></span>

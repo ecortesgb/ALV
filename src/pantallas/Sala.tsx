@@ -7,7 +7,8 @@ import { AnfitrionCaido, EsperandoA } from "../juegos/general/espera";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
 import { ir } from "../app/rutas";
-import { refrescarSesion, useSesion } from "../app/sesion";
+import { refrescarSesion, salirDemo, useSesion } from "../app/sesion";
+import { salirAqui } from "../servicios/cuenta";
 import { sonar } from "../app/sonido";
 import { EscuchaParty } from "./party/CargaParty";
 import { ControlesTablero, useRegresoMinijuego } from "../juegos/tablero/anfitrion";
@@ -320,6 +321,15 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     // Quien manejaba una pantalla vuelve a elegir la modalidad; su pantalla regresa sola al código.
     if (aviso1) { ponerForma(null); ir("formas"); } else ir("inicio");
   };
+  // Cambiar de perfil desde el mando: la dirección no cambia, así que el otro perfil entra a esta misma sala.
+  const cambiarPerfil = async () => {
+    if (v) { aviso("Primero terminen la partida."); return; }
+    if (!(await confirmar({ titulo: "¿Cambiar de perfil?", si: "Cambiar", lobby: colorDe(ses.uid, s.miembros.map(m => m.id)),
+      texto: ses.invitado && hayNube ? "Entraste sin cuenta: no podrás volver a este apodo ni a su XP."
+        : soyAnfitrion ? `La sala sigue abierta en la pantalla con ${ses.nombre}. Tu otro perfil entra como un jugador más.` : "Este perfil sale de la sala y entras con el otro." }))) return;
+    if (!soyAnfitrion) await enlace.salir(sala);
+    if (hayNube) { await salirAqui(); await refrescarSesion(); } else salirDemo();
+  };
   const terminarPartida = async () => {
     if (!(await confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }))) return;
     await control(pid, "terminar");
@@ -338,7 +348,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
     if (!pide) return <>{controlTotal}
       <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
-        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} />
+        alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={() => void cambiarPerfil()} />
       <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />
     </>;
   }

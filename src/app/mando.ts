@@ -1,15 +1,18 @@
 // Manejar los menús con control, teclado o dedo (estilo aprobado por Elías, 23 dic 2026). Un botón de la pantalla dice qué
 // tecla lo aprieta con data-b: ✕ confirmar, ○ regresar, △ y □ acciones, L1/R1 cambiar de sección.
 //   Teclado: Enter o espacio ✕ · Esc ○ · T △ · C □ · Q/E L1/R1 · flechas para moverse (solo donde hay data-mando).
-//   Control: cruceta o palanca para moverse y sus botones tal cual, en toda la app.
+//   Control: cruceta o palanca para moverse y sus botones, con los cambios de cada quien (mandoAjustes.ts).
+//   SELECT (`sel`) abre los movimientos y START (`start`) aprieta el botón principal de la pantalla.
 import { aviso } from "../pantallas/comun";
+import { pedirGiro } from "./giro";
+import { ajustesMando, type BotonFisico } from "./mandoAjustes";
 
-/** `v*`: la palanca derecha, que en los menús corre la lista sin mover lo elegido. */
-export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "arr" | "aba" | "izq" | "der" | "varr" | "vaba" | "vizq" | "vder";
+/** `v*`: la palanca derecha. De lado gira al personaje que se vea; de arriba abajo corre la lista sin mover lo elegido. */
+export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "arr" | "aba" | "izq" | "der" | "varr" | "vaba" | "vizq" | "vder" | "sel" | "start";
 const FLECHAS: ReadonlySet<BotonMando> = new Set(["arr", "aba", "izq", "der"]);
 const TECLA: Record<string, BotonMando> = { enter: "x", " ": "x", escape: "o", t: "t", c: "c", q: "l1", e: "r1", arrowup: "arr", arrowdown: "aba", arrowleft: "izq", arrowright: "der" };
 /** Botones del control en orden estándar (PlayStation, Xbox o genérico). */
-const DEL_CONTROL: Record<number, BotonMando> = { 0: "x", 1: "o", 2: "c", 3: "t", 4: "l1", 5: "r1", 12: "arr", 13: "aba", 14: "izq", 15: "der" };
+const DEL_CONTROL: Record<number, BotonMando> = { 0: "x", 1: "o", 2: "c", 3: "t", 4: "l1", 5: "r1", 8: "sel", 9: "start", 12: "arr", 13: "aba", 14: "izq", 15: "der" };
 
 export const botonDeTecla = (tecla: string): BotonMando | null => TECLA[tecla.toLowerCase()] ?? null;
 
@@ -22,6 +25,8 @@ export function apretados(g: { buttons: readonly { pressed: boolean }[]; axes: r
   for (const [i, b] of Object.entries(DEL_CONTROL)) if (g.buttons[+i]?.pressed) s.add(b);
   const x = g.axes[0] ?? 0, y = g.axes[1] ?? 0;
   if (Math.max(Math.abs(x), Math.abs(y)) > .6) s.add(Math.abs(x) > Math.abs(y) ? (x > 0 ? "der" : "izq") : y > 0 ? "aba" : "arr");
+  const vx = g.axes[2] ?? 0, vy = g.axes[3] ?? 0;
+  if (Math.max(Math.abs(vx), Math.abs(vy)) > .6) s.add(Math.abs(vx) > Math.abs(vy) ? (vx > 0 ? "vder" : "vizq") : vy > 0 ? "vaba" : "varr");
   return s;
 }
 
@@ -101,8 +106,13 @@ export function marcarInicial(): void {
   const raiz: ParentNode = dialogo() ?? document;
   if (!conBoton(raiz, "x") && [...raiz.querySelectorAll("[data-mando]")].some(seVe)) mover(raiz, "aba");
 }
+/** Cuánto gira cada toque de la palanca derecha (radianes). */
+const GIRO = .5;
+/** Lo que cada quien puso en ese botón para los menús; las palancas y las flechas no se cambian. */
+export const traducir = (b: BotonMando): BotonMando => (ajustesMando().menus[b as BotonFisico] as BotonMando | undefined) ?? b;
 /** Aprieta un botón del control en la pantalla de ahora. Devuelve si hizo algo. */
-export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es anfitrión, en su turno). */ dentro?: ParentNode): boolean {
+export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es anfitrión, en su turno). */ dentro?: ParentNode, /** Quién lo apretó: la palanca derecha gira primero a su personaje. */ de: string | null = null): boolean {
+  if ((b === "vizq" || b === "vder") && pedirGiro(de, b === "vder" ? GIRO : -GIRO, !dentro)) return true;
   const caja = dialogo(); if (dentro && caja) return false;
   const raiz: ParentNode = dentro ?? caja ?? document;
   const enfocado = document.activeElement, tecla = COMO_TECLA[b];
@@ -113,6 +123,8 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
     const giro = [...raiz.querySelectorAll<HTMLElement>("[data-giro]")].find(seVe), lado = giro && conBoton(giro, b === "izq" ? "l1" : "r1");
     if (giro && lado && (!enfocado || enfocado === document.body || giro.contains(enfocado))) { apretarBoton(lado); return true; }
   }
+  if (b === "start") { const e = conBoton(raiz, "start") ?? [...raiz.querySelectorAll<HTMLElement>(".mn-b.ya")].find(e => !(e as HTMLButtonElement).disabled && seVe(e)); if (e) apretarBoton(e); return !!e; }
+  if (b === "sel") { if (caja?.matches(".rg")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; } const e = [...raiz.querySelectorAll<HTMLElement>("[data-gestos]")].find(seVe); if (e) apretarBoton(e); return !!e; }
   if (b.length === 4) {
     const hacia = b.slice(1) as BotonMando;
     if (correrLista(raiz, hacia)) return true;
@@ -157,7 +169,10 @@ export function instalarMando() {
     const g = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
     if (!g) return;
     const ahora = apretados(g);
-    if (!document.hidden) for (const b of ahora) if (!antes.has(b)) pulsar(b);
+    if (!document.hidden) for (const b of ahora) {
+      if (!antes.has(b)) pulsar(traducir(b));
+      else if (b === "vizq" || b === "vder") pedirGiro(null, b === "vder" ? .09 : -.09); // sostenida, sigue girando
+    }
     antes = ahora;
   };
   addEventListener("gamepadconnected", () => { aviso("Control conectado"); if (!reloj) reloj = window.setInterval(leer, 33); });

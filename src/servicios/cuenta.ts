@@ -112,6 +112,13 @@ export async function salir(): Promise<void> {
   fijarArticulos([]);
 }
 
+/** Sale solo en este aparato: la pantalla abierta con la misma cuenta sigue. Sirve para cambiar de perfil. */
+export async function salirAqui(): Promise<void> {
+  try { await cliente?.auth.signOut({ scope: "local" }); } catch (e) { console.error("salirAqui", e); }
+  fijarUsuario(null);
+  fijarArticulos([]);
+}
+
 /** Hechos de una partida para la cuenta. La XP la calcula el servidor con la misma fórmula del motor. */
 export interface HechosPartida { juego: string; rondas: number; retos: number; lugar: number; jugadores: number }
 

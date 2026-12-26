@@ -17,7 +17,3 @@ const ponerSala = (x: SalaRecordada | null) => { sala = x; try { if (x) sessionS
 export const recordarMando = (x: SalaRecordada) => { if (sala?.id !== x.id) ponerSala(x); };
 export const olvidarMando = () => { if (sala) ponerSala(null); };
 export const useSalaRecordada = () => useSyncExternalStore(suscribir, () => sala, () => null);
-/** El mando se acomoda a como se tenga el celular. Quien lo tenga bloqueado en vertical puede pedirlo dibujado de lado. */
-const PARADO = "alv-mando-parado";
-export const leerParado = () => { try { return localStorage.getItem(PARADO) !== "no"; } catch { return true; } };
-export const guardarParado = (si: boolean) => { try { localStorage.setItem(PARADO, si ? "si" : "no"); } catch { /* sin almacenamiento */ } };

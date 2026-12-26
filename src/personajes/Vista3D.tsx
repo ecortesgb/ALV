@@ -1,6 +1,7 @@
 // Una figura en 3D (iframe tools/personajes/escena.html): recibe el plano ya resuelto, gira arrastrando y hace
 // `alLlegar` (saludo por omisión) cada vez que cambia. Lo usan la galería y el constructor.
 import { useEffect, useRef, useState } from "react";
+import { alPedirGiro } from "../app/giro";
 import "./vista-3d.css";
 
 const quieto = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -88,6 +89,8 @@ export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vist
   }, [listo, momento?.n]);
   useEffect(() => { if (listo && orden && orden.n > 0) enviar(orden.msg); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, orden?.n]);
   useEffect(() => { if (listo && giro && giro.n > 0) enviar({ tipo: "girar", cuanto: giro.cuanto }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, giro?.n]);
+  // Palanca derecha del mando.
+  useEffect(() => (listo ? alPedirGiro((_, cuanto) => { if (!ref.current?.getClientRects().length) return false; enviar({ tipo: "girar", cuanto }); return true; }) : undefined), [listo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (listo && correr) enviar({ tipo: "correr", x: correr.x, ms: correr.ms }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, correr?.x, correr?.ms]);
   return (
     <div className={className}>

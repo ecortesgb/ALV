@@ -4,6 +4,7 @@ import { sonarPoder } from "../../app/sonido";
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { avisoDelMotor, huella, semillaDe } from "../../app/figura3d";
 import { alPedirGesto, animacionDe } from "../../app/animaciones";
+import { alPedirGiro } from "../../app/giro";
 import { alPedirPoder, alPrepararPoderes } from "../../app/poderes";
 import { calidadAzotea, movimientoReducido, paramBiblioteca } from "../../app/preferencias";
 import type { FiguraV2 } from "../../content/personaje";
@@ -102,8 +103,9 @@ export const EscenaAzotea = forwardRef<MandoAzotea, { id: string; figura: Figura
         enviar({ tipo: "momento", id: v.jugador, cual: nombreVida(v, hay), prio: PRIORIDAD_VIDA, vel: v.vel, int: v.int, ...(v.dur ? { dur: v.dur } : {}) });
       });
       const fueraPoder = alPedirPoder(p => { pedido(p.jugador, { tipo: "poder", id: p.jugador, poder: p.poder }); });
+      const fueraGiro = alPedirGiro((j, cuanto) => { if (!listoRef.current || j !== null && j !== datos.current.id || !ref.current?.getClientRects().length) return false; enviar({ tipo: "girar", cuanto }); return true; });
       const fueraPreparar = alPrepararPoderes(j => { if (listoRef.current && j === datos.current.id) enviar({ tipo: "preparar", id: j }); });
-      return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); };
+      return () => { removeEventListener("message", f); fuera(); fueraVida(); fueraPoder(); fueraPreparar(); fueraGiro(); };
     }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Recolocar al cambiar el tamaño de la ventana o cuando el fondo ya tiene su tamaño.

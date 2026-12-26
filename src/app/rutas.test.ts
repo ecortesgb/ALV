@@ -24,6 +24,7 @@ describe("rutas", () => {
   });
   it("las secciones y los nombres viejos llegan a su pantalla", () => {
     for (const r of ["jugar", "personalizar", "editor", "ranking", "logros", "perfil", "ajustes", "admin", "ds"] as const) expect(leerRuta(`#/${r}`)).toEqual({ ruta: r });
+    expect(leerRuta("#/ajustes/mando")).toEqual({ ruta: "ajustes", arg: "mando" });
     expect(leerRuta("#/hub")).toEqual({ ruta: "inicio" });
     expect(leerRuta("#/lobby")).toEqual({ ruta: "jugar" });
     expect(leerRuta("#/proyectar")).toEqual({ ruta: "jugar" });

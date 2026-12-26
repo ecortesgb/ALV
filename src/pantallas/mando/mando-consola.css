@@ -1,0 +1,54 @@
+/* El mando de ALV (logo y acomodo elegidos por Elías, 26 dic 2026). Siempre acostado, como un control de consola.
+   Lo usan el celular en la app (MandoCelular.tsx) y el control de los minijuegos (control.html): un solo acomodo.
+   Las medidas son las de un dibujo de 780 × 379; --u es una de sus unidades en este celular. */
+.pad { container-type: size; background: #f6f7fb; color: #0d0e1a; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.pad::after { content: ""; position: absolute; left: 50%; bottom: -9cqh; width: 36cqw; height: 18cqh; translate: -50% 0; border-radius: 50%; background: #10122a; pointer-events: none; }
+.pad-cuerpo { --u: min(100cqw / 780, 100cqh / 379); position: absolute; inset: 0; }
+.pad-lado { position: absolute; z-index: 1; top: 50%; width: calc(var(--u) * 336); height: calc(var(--u) * 379); translate: 0 -50%; pointer-events: none; }
+.pad-lado > * { pointer-events: auto; } .pad-lado.izq { left: 0; } .pad-lado.der { right: 0; }
+.pad-cen { position: absolute; z-index: 2; left: 50%; top: 50%; width: calc(var(--u) * 152); height: calc(var(--u) * 379); translate: -50% -50%; pointer-events: none; }
+.pad-cen > * { pointer-events: auto; }
+
+/* Cualquier botón: `l-` es el lugar del mando; lo que hace lo pone quien lo usa. */
+.pad .pad-b { position: absolute; z-index: 3; box-sizing: border-box; display: grid; place-items: center; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; color: #fff; background: #262a4d; touch-action: none; cursor: pointer; transform: none; -webkit-tap-highlight-color: transparent; }
+.pad .pad-b svg { pointer-events: none; }
+.pad .pad-b.apagado { opacity: .38; }
+.pad .pad-b:focus-visible { outline: 3px solid #0d0e1a; outline-offset: 2px; }
+.pad .l-x, .pad .l-o, .pad .l-c, .pad .l-t { --r: calc(var(--u) * 33); left: calc(var(--x) - var(--r)); top: calc(var(--y) - var(--r)); width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; background: var(--c); box-shadow: 0 calc(var(--u) * 6) 0 var(--o); }
+.pad .l-t { --x: calc(var(--u) * 214); --y: calc(var(--u) * 92); --c: #17a34a; --o: #0a6330; } .pad .l-c { --x: calc(var(--u) * 150); --y: calc(var(--u) * 156); --c: #ffc400; --o: #a87400; color: #0d0e1a; }
+.pad .l-o { --x: calc(var(--u) * 278); --y: calc(var(--u) * 156); --c: #e8242f; --o: #8d0f18; } .pad .l-x { --x: calc(var(--u) * 214); --y: calc(var(--u) * 220); --c: #1f63f2; --o: #103a9a; }
+.pad .l-x svg, .pad .l-o svg, .pad .l-c svg, .pad .l-t svg { width: 50%; height: 50%; fill: none; stroke: currentColor; stroke-width: 3.6; stroke-linejoin: round; stroke-linecap: round; }
+.pad .l-x.toca, .pad .l-o.toca, .pad .l-c.toca, .pad .l-t.toca, .pad .l-x:active, .pad .l-o:active, .pad .l-c:active, .pad .l-t:active { transform: translateY(calc(var(--u) * 5)); box-shadow: 0 calc(var(--u) * 1) 0 var(--o); }
+.pad .l-l1, .pad .l-r1 { top: 0; width: calc(var(--u) * 200); height: max(44px, calc(var(--u) * 48)); color: #0d0e1a; background: #cdd1e4; font: italic 800 calc(var(--u) * 22)/1 "Barlow Condensed", sans-serif; }
+.pad .l-l1 { left: 0; border-radius: 0 0 calc(var(--u) * 16) 0; } .pad .l-r1 { right: 0; border-radius: 0 0 0 calc(var(--u) * 16); }
+.pad .l-l1.toca, .pad .l-r1.toca, .pad .l-l1:active, .pad .l-r1:active { background: #a4a9c4; }
+.pad .l-sel, .pad .l-start { top: calc(var(--u) * 100); width: max(44px, calc(var(--u) * 50)); height: max(44px, calc(var(--u) * 50)); border-radius: 50%; box-shadow: 0 calc(var(--u) * 4) 0 #a4a9c4; font-size: calc(var(--u) * 21); }
+.pad .l-sel { left: 0; } .pad .l-start { right: 0; } .pad .l-sel svg, .pad .l-start svg { width: 46%; height: 46%; }
+.pad .l-sel.toca, .pad .l-start.toca, .pad .l-sel:active, .pad .l-start:active { transform: translateY(calc(var(--u) * 3)); box-shadow: none; } .pad .l-sel.ya, .pad .l-start.ya { background: #ffc400; color: #0d0e1a; }
+/* El letrero de cada botón: debajo, y dentro en L1 y R1. */
+.pad .pad-b small { position: absolute; left: 50%; top: calc(100% + var(--u) * 7); width: max-content; max-width: calc(var(--u) * 96); translate: -50% 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #3d4372; font: 800 max(12px, calc(var(--u) * 13))/1.1 Nunito, system-ui, sans-serif; letter-spacing: 0; text-transform: none; text-shadow: none; pointer-events: none; }
+.pad .l-l1:has(small:not(:empty)), .pad .l-r1:has(small:not(:empty)) { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px; } .pad .l-l1 small, .pad .l-r1 small { position: static; translate: none; max-width: none; min-width: 0; }
+
+.pad .pad-pal { position: absolute; box-sizing: border-box; width: calc(var(--u) * 124); height: calc(var(--u) * 124); display: grid; place-items: center; border: calc(var(--u) * 17) solid #1a1d3a; border-radius: 50%; background: #0d0e1a; box-shadow: 0 calc(var(--u) * 5) 0 #a4a9c4; touch-action: none; cursor: grab; }
+.pad .pad-pal i { box-sizing: border-box; width: 86%; height: 86%; border: calc(var(--u) * 11) solid #3b4176; border-radius: 50%; background: #2c3160; pointer-events: none; }
+.pad .izq > .pad-pal { left: calc(var(--u) * 46); top: calc(var(--u) * 74); } .pad .der > .pad-pal { left: calc(var(--u) * 10); top: calc(var(--u) * 232); } .pad .pad-pal.apagado { opacity: .38; }
+.pad-cruz { position: absolute; left: calc(var(--u) * 190); top: calc(var(--u) * 212); width: calc(var(--u) * 142); height: calc(var(--u) * 142); border-radius: 50%; background: #1a1d3a; box-shadow: 0 calc(var(--u) * 5) 0 #a4a9c4; }
+.pad-cruz::before { content: ""; position: absolute; left: 36%; top: 36%; width: 28%; height: 28%; background: #3b4176; }
+.pad .pad-f { position: absolute; box-sizing: border-box; display: grid; place-items: center; width: 30%; height: 32%; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; color: #fff; background: #3b4176; box-shadow: none; touch-action: none; cursor: pointer; transform: none; }
+/* La zona que siente el dedo es más ancha que el brazo de la cruz. */
+.pad .pad-f::after { content: ""; position: absolute; inset: 0 -26%; } .pad .pad-f.izq::after, .pad .pad-f.der::after { inset: -26% 0; }
+.pad .pad-f.arr { left: 35%; top: 6%; border-radius: 9px 9px 0 0; } .pad .pad-f.aba { left: 35%; bottom: 6%; border-radius: 0 0 9px 9px; }
+.pad .pad-f.izq, .pad .pad-f.der { width: 32%; height: 30%; top: 35%; } .pad .pad-f.izq { left: 6%; border-radius: 9px 0 0 9px; } .pad .pad-f.der { right: 6%; border-radius: 0 9px 9px 0; }
+.pad .pad-f svg { width: 50%; height: 50%; fill: currentColor; pointer-events: none; } .pad .pad-f.toca, .pad .pad-f:active { background: #ffc400; color: #0d0e1a; transform: none; }
+
+.pad .pad-logo { position: absolute; left: 50%; top: calc(var(--u) * 14); width: calc(var(--u) * 82); height: calc(var(--u) * 82); min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: 0 calc(var(--u) * 5) 0 #a4a9c4; translate: -50% 0; touch-action: none; cursor: pointer; } .pad .pad-logo img { display: block; width: 100%; height: 100%; pointer-events: none; }
+.pad .pad-logo.toca, .pad .pad-logo:active { transform: translateY(calc(var(--u) * 4)); box-shadow: none; } .pad .pad-logo:focus-visible { outline: 3px solid #0d0e1a; outline-offset: 3px; }
+.pad-dice { position: absolute; left: 0; right: 0; top: calc(var(--u) * 186); text-align: center; } .pad-dice b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font: italic 800 calc(var(--u) * 21)/1.05 "Barlow Condensed", sans-serif; } .pad-dice small { display: block; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 max(12px, calc(var(--u) * 13))/1.2 Nunito, system-ui, sans-serif; color: #3d4372; }
+.pad .pad-pild { position: absolute; left: 50%; top: calc(var(--u) * 266); display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 64px; height: 44px; margin: 0; padding: 0 14px; border: 0; border-radius: 22px; background: #d3d6e6; color: #0d0e1a; font: 800 15px/1 Nunito, system-ui, sans-serif; white-space: nowrap; translate: -50% 0; touch-action: none; cursor: pointer; } .pad .pad-pild.ya { background: #ffc400; }
+
+/* El círculo de movimientos sale arriba al centro, entre las palancas y las flechas; SELECT baja para poder cerrarlo. */
+.pad.rueda-abierta .pad-cen > :not(.l-sel) { visibility: hidden; } .pad.rueda-abierta .pad-cen > .l-sel { left: calc(var(--u) * 51); top: calc(var(--u) * 262); }
+/* El menú del botón ALV: dos filas de tres sobre el centro del mando. */
+.pad .pad-menu { position: absolute; z-index: 7; left: 50%; top: calc(var(--u) * 6); width: calc(var(--u) * 384); translate: -50% 0; box-sizing: border-box; padding: calc(var(--u) * 10); display: grid; grid-template-columns: repeat(3, 1fr); gap: calc(var(--u) * 8); border-radius: calc(var(--u) * 18); background: #10122a; box-shadow: 0 calc(var(--u) * 6) calc(var(--u) * 24) #0d0e1a80; }
+.pad .pad-menu button { min-width: 0; min-height: max(44px, calc(var(--u) * 84)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 8); padding: 4px; border: 0; border-radius: calc(var(--u) * 12); background: #262a4d; color: #fff; font: 800 max(13px, calc(var(--u) * 17))/1.05 var(--mn-letra, sans-serif); text-align: center; }
+.pad .pad-menu button.on { background: #ffcc33; color: #0d0e1a; } .pad .pad-menu button:active { transform: translateY(2px); } .pad .pad-menu .ico, .pad .pad-menu svg { width: calc(var(--u) * 30); height: calc(var(--u) * 30); }
