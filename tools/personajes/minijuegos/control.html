@@ -11,7 +11,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#2a2f7a,#141a3a 60%,#0a1030);color:#fff;
   font:700 16px/1.3 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
-main{position:fixed;inset:0;display:flex;flex-direction:column;padding:14px 16px calc(14px + env(safe-area-inset-bottom))}
+main{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
 h1{margin:0;font:400 26px/1 "Lilita One",sans-serif;text-shadow:0 3px 0 var(--borde)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .chip{font:400 15px/1 "Lilita One",sans-serif;padding:6px 10px 7px;border:3px solid var(--borde);border-radius:12px;background:var(--yo);color:var(--yo-texto);box-shadow:0 3px 0 var(--borde)}
@@ -38,10 +38,8 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 /* «¡DISPARA!», «¡GOLPEA!», «¡CORRE!» y «¡ABRE!»: texto más chico para celulares angostos. */
 #salto.duelo #salto-accion{font-size:clamp(30px,11vw,80px)}
 #salto.toca{transform:translateY(8px);box-shadow:0 2px 0 var(--borde)}
-/* Letra estilo Xbox del botón del minijuego (A salta, B golpea, RT dispara). */
-.letra{display:block;width:clamp(72px,22vw,110px);height:clamp(72px,22vw,110px);background:url(../../../arte/ui/mando/x-a.webp) center/contain no-repeat;
-  font-size:0;color:transparent;filter:drop-shadow(0 5px 0 rgba(5,8,26,.8))}
-.letra.b{background-image:url(../../../arte/ui/mando/x-b.webp)}.letra.rt{background-image:url(../../../arte/ui/mando/x-rt.webp);height:clamp(86px,26vw,128px)}
+/* Símbolo grande del botón de minijuego. */
+.letra{display:grid;place-items:center;width:clamp(72px,22vw,110px);height:clamp(72px,22vw,110px);font:900 clamp(46px,13vw,72px)/1 Nunito,sans-serif;color:#fff}
 #salto small{font:800 16px Nunito,sans-serif;text-shadow:none;opacity:.85}
 #salto.fuera{filter:grayscale(1) brightness(.6)}
 #salto.espera{filter:saturate(.3) brightness(.75)}
@@ -55,27 +53,18 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 #mando{flex:1;position:relative;margin-top:10px}
 .zona-palanca{position:absolute;left:0;top:0;bottom:0;width:58%}
 .palanca{position:absolute;width:140px;height:140px;margin:-70px 0 0 -70px;border-radius:50%;border:4px solid rgba(255,255,255,.5);background:rgba(10,16,48,.45)}
-.palanca i{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:url(../../../arte/ui/mando/x-stick.webp) center/contain no-repeat;filter:drop-shadow(0 4px 0 rgba(5,8,26,.8))}
-/* Mando estilo Xbox (Elías, 27 nov): solo los botones que hacen algo. A salta, B golpe, RT poder (movimiento especial);
-   los gestos van en la rueda del centro. X (patada) y Y (transformación) se agregan cuando existan sus movimientos. */
+.palanca i{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7484bd,#242d5a 68%);filter:drop-shadow(0 4px 0 rgba(5,8,26,.8))}
+/* Acciones del mando del cuarto. */
 .botones{position:absolute;right:4px;bottom:16px;width:min(50vw,250px);height:min(50vw,250px)}
 .botones button{position:absolute;border-radius:50%;border:4px solid #05081a;box-shadow:0 6px 0 #05081a,inset 0 -6px 10px rgba(0,0,0,.45);
   background:radial-gradient(circle at 50% 30%,#3a3f4d,#14161d 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0}
 .botones button b{font:900 clamp(26px,9vw,44px)/1 Nunito,system-ui,sans-serif;text-shadow:0 2px 0 rgba(0,0,0,.6)}
 .botones button small{position:absolute;bottom:-18px;left:-20%;right:-20%;font:800 11px/1 Nunito,sans-serif;color:#dfe4ff;letter-spacing:.04em;text-transform:uppercase;text-align:center}
 .botones button:active,.botones button.toca{transform:translateY(4px) scale(.96);filter:brightness(.85)}
-/* Botones con el arte de Elías (recortado de su hoja, sin fondo): public/arte/ui/mando/x-*.webp */
-.botones .img{background-color:transparent!important;background-position:center!important;background-size:contain!important;background-repeat:no-repeat!important;border:0!important;box-shadow:none!important;filter:drop-shadow(0 5px 0 rgba(5,8,26,.8))}
-.botones .img b{display:none}
-.botones .x-a{width:38%;height:38%;left:31%;bottom:0;background-image:url(../../../arte/ui/mando/x-a.webp)!important}
-.botones .x-b{width:38%;height:38%;right:0;top:31%;background-image:url(../../../arte/ui/mando/x-b.webp)!important}
-.botones .x-x{width:38%;height:38%;left:-8%;top:31%;background-image:url(../../../arte/ui/mando/x-x.webp)!important}
-.botones .x-y{width:38%;height:38%;left:31%;top:-2%;background-image:url(../../../arte/ui/mando/x-y.webp)!important}
-.botones .x-lt{width:30%!important;height:34%!important;left:-6%;top:-20%;border-radius:0!important;background-image:url(../../../arte/ui/mando/x-lt.webp)!important}
+/* Los símbolos están dibujados con texto; no dependen de arte externo. */
 .zafate{position:absolute;z-index:6;inset:0;border:0;background:rgba(232,36,47,.55);color:#fff;font:400 clamp(34px,9vw,64px)/1 "Lilita One",sans-serif;text-shadow:0 4px 0 var(--borde);touch-action:none}
 .zafate:active{background:rgba(232,36,47,.8)}
-.botones .x-rt{width:34%!important;height:38%!important;right:-2%;top:-20%;border-radius:0!important;background-image:url(../../../arte/ui/mando/x-rt.webp)!important}
-@media (orientation:landscape) and (max-height:480px){.botones{width:min(42vw,56vh);height:min(42vw,56vh)}.botones .x-rt{width:30%!important;height:32%!important;top:-9%}.botones .x-lt{width:28%!important;height:30%!important;top:-9%}}
+@media (orientation:landscape) and (max-height:480px){.botones{width:min(42vw,56vh);height:min(42vw,56vh)}}
 body:has(.pbar button:not(.oculto)) .girar{display:none}
 /* Rueda de animaciones (Elías, 27 nov: en lugar de ¡Eh!, «nuestro círculo de animaciones» al centro, siempre visible).
    Mismo vidrio, colores e íconos que la rueda del HUB (src/pantallas/gestos): Saludar, Ganar, Especial y Perder. */
@@ -157,22 +146,29 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
     <button class="grande oculto" id="otra">Otra vez</button>
     <button class="grande oculto" id="volver-tablero">Volver al tablero</button>
   </section>
-  <button id="salto" class="oculto"><span id="salto-letra" class="letra">A</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
+  <button id="salto" class="oculto"><span id="salto-letra" class="letra">✕</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
   <div id="cuatro" class="cuatro oculto"><b id="cuatro-dice" role="status"></b><div class="cruz" id="cruz"></div></div>
   <div id="mando" class="oculto">
     <div class="girar oculto" id="girar">Gira tu celular para jugar más cómodo ⟳</div>
-    <div class="zona-palanca" id="zona"><div class="palanca" id="palanca"><i id="bolita"></i></div></div>
-    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
+    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pausa-mando" aria-label="Abrir pausa">Ⅱ</button><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
+    <div class="zona-palanca" id="zona"><div class="stick-titulo">MOVER</div><div class="palanca" id="palanca"><i id="bolita"></i></div></div>
+    <div class="zona-palanca zona-derecha" id="zona-derecha"><div class="stick-titulo">AGARRAR</div><div class="palanca" id="palanca-derecha"><i id="bolita-derecha"></i></div></div>
+    <div class="mando-cruz" aria-label="Animaciones rápidas">
+      <button class="flecha arriba" data-gesto="saludo" aria-label="Saludar">↑</button>
+      <button class="flecha izquierda" data-gesto="festejo" aria-label="Festejar">←</button>
+      <button class="centro-rueda" id="abrir-rueda" aria-label="Abrir movimientos">✦</button>
+      <button class="flecha derecha" data-gesto="especial" aria-label="Movimiento especial">→</button>
+      <button class="flecha abajo" data-gesto="derrota" aria-label="Perder">↓</button>
+    </div>
     <button class="zafate oculto" id="zafate" data-b="golpe">¡ZÁFATE!<br>Toca rápido</button>
     <div class="rueda" id="rueda" role="menu" aria-label="Animaciones de tu personaje"><span class="vidrio"></span></div>
     <div class="botones">
-      <button class="x-rt img" data-b="poder" aria-label="RT: poder"><b>RT</b><small id="rt-txt">Poder</small></button>
-      <button class="x-lt img oculto" id="boton-lt" data-b="poder2" aria-label="LT: segundo poder"><b>LT</b><small id="x-txt">Poder</small></button>
-      <button class="x-x img" id="boton-x" data-b="agarrar" aria-label="X: agarra"><b>X</b><small>Agarra</small></button>
-      <button class="x-y img" id="boton-y" data-b="festejo" aria-label="Y: festeja"><b>Y</b><small>Festeja</small></button>
-      <button class="x-b img" data-b="golpe" aria-label="B: golpe"><b>B</b><small>Golpe</small></button>
-      <button class="x-a img" data-b="saltar" aria-label="A: salta"><b>A</b><small>Salta</small></button>
+      <button class="boton-poder" data-b="poder" aria-label="Triángulo: poder"><b>△</b><small id="rt-txt">Poder</small></button>
+      <button class="boton-patada" id="boton-patada" data-b="patada" aria-label="Cuadrado: patada"><b>□</b><small>Patada</small></button>
+      <button class="boton-golpe" data-b="golpe" aria-label="Círculo: golpe"><b>○</b><small>Golpe</small></button>
+      <button class="boton-saltar" data-b="saltar" aria-label="Equis: saltar"><b>✕</b><small>Salta</small></button>
     </div>
+    <div class="hombros"><button class="boton-l1" id="boton-lt" data-b="poder2" aria-label="L1: segundo poder"><b>L1</b><small id="x-txt">Poder</small></button><button class="boton-r1" data-b="festejo" aria-label="R1: festejo"><b>R1</b><small>Festejo</small></button></div>
   </div>
   <section id="fisico" class="oculto">
     <div class="mis-pts" id="mis-pts">0 pts</div>

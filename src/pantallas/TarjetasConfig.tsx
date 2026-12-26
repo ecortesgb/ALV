@@ -3,6 +3,7 @@
 // Si un juego todavía no tiene ilustración en `public/arte/juegos/`, va una placa de vidrio con el icono de jugar.
 import { useState, useRef, type CSSProperties } from "react";
 import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS } from "../content/arteJuegos";
+import { portadaPrivada } from "../app/portadas";
 import type { Modalidad } from "../engine/types";
 import { Icono } from "../ds";
 
@@ -22,7 +23,7 @@ export function SinArte({ className = "", emoji }: { className?: string; /** El 
 }
 
 /** Dirección de una imagen de `public/arte/` para `<img decoding="async" src>`. */
-export const srcArte = (nombre: string) => new URL(`${import.meta.env.BASE_URL}arte/${nombre}`, document.baseURI).href;
+export const srcArte = (nombre: string) => portadaPrivada(nombre) ?? new URL(`${import.meta.env.BASE_URL}arte/${nombre}`, document.baseURI).href;
 
 /** Inclina la tarjeta hacia donde está el dedo (variables --rx y --ry). Sin efecto con movimiento reducido (lo apaga el CSS). */
 export function useInclina() {

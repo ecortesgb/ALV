@@ -1,48 +1,27 @@
-// «Elige cómo jugar» (decisión de Elías, 27 nov 2026; Maestro v1.67). «¡Jugar!» entra directo al lobby; ahí se juntan
-// todos (registrados o creados en el momento) y, al «Continuar», el administrador elige el modo aquí, sin salir del lobby:
-// ALV FÍSICO (herramientas para jugar en persona), ALV PARTY (Competitivo: Mini-Juegos) y ALV DESMADRE (En línea: cada quien
-// en su celular, con o sin Pantalla). El modo queda en sessionStorage «alv-modo» = fisico | party | desmadre y lo lee el
-// configurador. Modo libre (sala de pruebas de los personajes) va aparte, en el botón chico de abajo.
-// Las ilustraciones de Elías van tal cual (628×936, marco y título dibujados; no se les pone texto encima).
-// Sin código de sala (#/modos): entra al lobby como antes hacía «En línea».
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
+// Elegir a qué se juega (Elías, 25 dic 2026). «¡Jugar!» entra al lobby; al «Continuar», el anfitrión escoge aquí el juego por
+// tema y el formato (una partida, al mejor de 3 o torneo). Antes había modos (Físico, Party, Desmadre, Tablero y NALVideños):
+// ya no existen, todos los juegos están juntos. Sin código de sala (#/modos): abre o encuentra el lobby.
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ir } from "../../app/rutas";
-import { olvidarPedido, pedidoDe } from "../../app/pedidoJuego";
+import { olvidarPedido, pedidoDe, pedirJuego, textoPedido, type Pedido } from "../../app/pedidoJuego";
+import { JUEGOS_TORNEO, nuevaSerie, ponerSerie, siguienteJuego, tituloSerie, useSerie, type Formato } from "../../app/serie";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
-import { enTemporadaNavidad, guardarTemporada, preferenciaModo, useNavidad } from "../../app/temporada";
 import { hayNube } from "../../servicios/cliente";
 import { soyAdmin } from "../../servicios/admin";
-import { enlace, type SalaV } from "../../servicios/enlace";
+import { enlace, esLocal, type SalaV } from "../../servicios/enlace";
+import { useSala } from "../../roles/sala";
+import { nombreJuego } from "../../juegos/general/texto";
+import { ElegirJuego } from "../catalogo/ElegirJuego";
+import type { Tarjeta } from "../mando/catalogoMando";
 import { FondoPartida } from "../../foro/FondoPartida";
-import type { SeccionPartida } from "../../foro/partida";
 import { Marco, aviso } from "../comun";
-import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { BotonMando } from "../azotea/Mando";
 import "../azotea/azotea.css";
 import "../perfil/perfil.css";
 import "./modos.css";
 const FiestaEnVivo = lazy(() => import("../fiesta-vivo/FiestaEnVivo").then(m => ({ default: m.FiestaEnVivo })));
-
-const BASE = import.meta.env.BASE_URL;
-const MENOS_MOV = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-export type IdModo = "fisico" | "party" | "desmadre" | "tablero" | "navidad";
-/** `arte` null: todavía sin ilustración (sale el sustituto con el nombre y un emoji). */
-interface Modo { id: IdModo; nombre: string; lema: string; arte: string | null; emoji?: string; /** El arte no trae el nombre dibujado. */ rotulo?: boolean; /** Pared de piezas que se ve al asomarse a este modo. */ pared: SeccionPartida }
-export const MODOS: Modo[] = [
-  { id: "fisico", nombre: "ALV Físico", lema: "En persona: cartas, dados, palabras y preguntas", arte: "modo-alv-fisico", pared: "fiesta" },
-  { id: "party", nombre: "ALV Party", lema: "Competitivo: Mini-Juegos de reflejos", arte: "modo-alv-party", pared: "accion" },
-  { id: "desmadre", nombre: "ALV Desmadre", lema: "En línea: cada quien en su celular", arte: "modo-alv-desmadre", pared: "duelo" },
-  { id: "tablero", nombre: "ALV Tablero", lema: "El plato fuerte: dado, ciudad, minijuegos y coronas", arte: "modo-tablero", pared: "noche" },
-];
-/** Solo en temporada (Elías, 24 dic 2026): los juegos navideños van aparte. Su nombre va encima con letra de la app. */
-export const MODO_NAVIDAD: Modo = { id: "navidad", nombre: "NALVideños", lema: "En familia: regalos, villancicos, mímica y retos", arte: "modo-navidenos", pared: "navidad", rotulo: true };
-
-/** Modo elegido para esta sala (lo deja la pantalla de modos). Por omisión, En línea. */
-export function modoElegido(): IdModo {
-  try { const m = sessionStorage.getItem("alv-modo"); return m === "fisico" || m === "party" || m === "tablero" || (m === "navidad" && enTemporadaNavidad()) ? m : "desmadre"; } catch { return "desmadre"; }
-}
 
 export function ModosJuego({ codigo }: { codigo?: string }) {
   return codigo ? <ElegirModo codigo={codigo} /> : <EntrarLobby />;
@@ -85,70 +64,41 @@ function EntrarLobby() {
   );
 }
 
-/** «Retos en vivo» desde NALVideños entra directo a Fiesta en Vivo. */
-export const pedirFiesta = () => { try { sessionStorage.setItem("alv-abrir-fiesta", "1"); } catch { /* sin almacenamiento */ } };
-function quiereFiesta() { try { return sessionStorage.getItem("alv-abrir-fiesta") === "1"; } catch { return false; } }
-
-/** Con sala: el administrador elige el modo y sigue a la configuración; «Atrás» regresa al lobby. */
+/** Con sala: el anfitrión elige el tema, el juego y el formato; «Atrás» regresa al lobby. */
 function ElegirModo({ codigo }: { codigo: string }) {
-  const [elegido, setElegido] = useState<IdModo | null>(null);
-  const [fiestaVivo, setFiestaVivo] = useState(() => quiereFiesta() || !!pedidoDe(codigo, "reto"));
-  const [reto] = useState(() => pedidoDe(codigo, "reto"));
-  useEffect(() => { olvidarPedido("reto"); try { sessionStorage.removeItem("alv-abrir-fiesta"); } catch { /* sin almacenamiento */ } }, []);
-  // Mientras elige modo, los demás del lobby siguen oyendo al anfitrión.
-  const ses = useSesion();
-  const [salaId, setSalaId] = useState<string>();
-  useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v && x?.codigo === codigo && x.anfitrionId === ses.uid) setSalaId(x.id); }); return () => { v = false; }; }, [codigo, ses.uid]);
-  useLatido(salaId, ses.uid);
-  const navidad = useNavidad(), modos = navidad ? [MODO_NAVIDAD, ...MODOS] : MODOS;
-  const [viendo, setViendo] = useState(() => modos.find(m => m.id === modoElegido())!);
-  // La animación de la carta elegida no debe mandar al configurador si ya se tocó «Lobby» (auditoría 28 nov).
-  const espera = useRef<ReturnType<typeof setTimeout>>();
-  useEffect(() => () => clearTimeout(espera.current), []);
-
-  const entrar = (m: Modo) => {
-    if (elegido) return;
-    setElegido(m.id);
-    try { sessionStorage.setItem("alv-modo", m.id); } catch { /* sin almacenamiento */ }
-    const seguir = () => {
-      // ALV Party tiene su propio configurador de Mini-Juegos en #/party/código.
-      ir(m.id === "party" ? "party" : "configurar", codigo);
-    };
-    if (MENOS_MOV) seguir(); else espera.current = setTimeout(seguir, 420);
+  const [reto, setReto] = useState(() => pedidoDe(codigo, "reto")), [fiestaVivo, setFiestaVivo] = useState(!!reto);
+  useEffect(() => olvidarPedido("reto"), []);
+  // «Juego rápido» con celulares: ya se sabía a qué iban, el catálogo no se vuelve a preguntar.
+  const [directo] = useState(() => pedidoDe(codigo, "juego") ? "configurar" as const : pedidoDe(codigo, "mini") ? "party" as const : null);
+  useEffect(() => { if (directo) ir(directo, codigo); }, [directo, codigo]);
+  const ses = useSesion(), s = useSala(codigo, ses.uid), sala = s.sala?.anfitrionId === ses.uid ? s.sala : null, serie = useSerie(sala?.id ?? "");
+  useLatido(sala && !esLocal(sala.id) ? sala.id : undefined, ses.uid);
+  const [formato, setFormato] = useState<Formato>("normal"), [lista, setLista] = useState<string[]>([]), ids = lista.map(x => x.slice(6));
+  const abrir = (p: Pedido) => {
+    if (p.tipo === "reto") { setReto(p.id); setFiestaVivo(true); return; }
+    pedirJuego(codigo, p); ir(p.tipo === "mini" ? "party" : "configurar", codigo);
   };
-  const previo = modoElegido();
-  if (fiestaVivo) return <Suspense fallback={<Marco clase="az mj a-centro" fondo={<FondoPartida escena="fiesta" />}>
-    <p role="status">Preparando Fiesta en Vivo…</p>
-  </Marco>}><FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => setFiestaVivo(false)} /></Suspense>;
-  return (
-    <Marco clase="az mj" fondo={<FondoPartida escena={viendo.pared} paso={elegido ? 1 : 0} />}>
-      <div className={"mj-caja" + (elegido ? " eligiendo" : "")}>
-        <header className="mj-top">
-          <BotonAtras onClick={() => ir("sala", codigo)}>Lobby</BotonAtras>
-          <h1 className="mj-titulo">Elige cómo jugar</h1>
-          <BotonMando b="t" className="mj-libre" onClick={() => location.assign(`${BASE}tools/personajes/minijuegos/tv-cuarto.html`)} aria-label="Modo libre: prueba a los personajes, sin puntos">Modo libre</BotonMando>
-        </header>
-        <div className="mj-fiesta-vivo"><BotonMando b="c" className="mj-libre" disabled={!!elegido}
-          onClick={() => setFiestaVivo(true)}>Fiesta en Vivo · Retos presenciales</BotonMando>
-          {/* Nieve, adornos, gorros y juegos NALVideños, en este aparato (Elías, 24 dic 2026). */}
-          <button type="button" role="switch" aria-checked={navidad} className="mj-navidad" disabled={!!elegido}
-            onClick={() => { if (navidad && viendo.id === MODO_NAVIDAD.id) setViendo(MODOS[0]!); guardarTemporada(preferenciaModo(!navidad)); }}><i aria-hidden="true" />Modo Navidad</button></div>
-        <div className={"mj-pista" + (modos.length > 4 ? " cinco" : "")} role="list" data-mando>
-          {modos.map((m, i) => (
-            <div key={m.id} role="listitem" className="mj-hueco" style={{ "--i": i } as CSSProperties}>
-              <div className="mj-marco">
-              <button type="button" className={"mj-carta" + (elegido === m.id ? " elegida" : "") + (previo === m.id ? " ultima" : "")} onClick={() => entrar(m)}
-                onPointerEnter={e => { if (e.pointerType === "mouse") setViendo(m); }} onFocus={() => setViendo(m)} aria-label={`${m.nombre}. ${m.lema}.`}>
-                {m.arte ? <img decoding="async" src={`${BASE}arte/modos/${m.arte}.webp`} alt="" draggable={false} width={628} height={936} />
-                  : <span className="mj-sustituto"><span>{m.nombre}</span><i className="mj-emoji" aria-hidden="true">{m.emoji}</i></span>}
-                {m.rotulo && <b className="mj-rotulo" aria-hidden="true">{m.nombre}</b>}
-              </button>
-              </div>
-              <p className="mj-lema">{m.lema}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Marco>
-  );
+  const elegir = (t: Tarjeta) => {
+    if (!sala) return;
+    if (formato === "torneo") {
+      const x = textoPedido(t.p);
+      if (t.p.tipo !== "juego") { aviso(t.p.tipo === "mini" ? "Para varios minijuegos está la Copa ALV." : "Los retos con cosas tienen su propia copa."); return; }
+      if (!lista.includes(x) && lista.length >= JUEGOS_TORNEO.max) { aviso(`El torneo lleva máximo ${JUEGOS_TORNEO.max} juegos.`); return; }
+      setLista(l => (l.includes(x) ? l.filter(y => y !== x) : [...l, x])); return;
+    }
+    // Los minijuegos y los retos llevan su formato en sus propios ajustes.
+    ponerSerie(formato === "mejor3" && t.p.tipo === "juego" ? nuevaSerie(sala.id, "mejor3", [t.p.id]) : null);
+    abrir(t.p);
+  };
+  const torneo = () => { if (!sala || lista.length < JUEGOS_TORNEO.min) return; ponerSerie(nuevaSerie(sala.id, "torneo", ids)); abrir({ tipo: "juego", id: ids[0]! }); };
+  if (directo) return null;
+  if (fiestaVivo) return <Suspense fallback={<Marco clase="az mj a-centro" fondo={<FondoPartida escena="fiesta" />}><p role="status">Preparando los retos…</p></Marco>}>
+    <FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => { setReto(null); setFiestaVivo(false); }} /></Suspense>;
+  const sigue = serie && siguienteJuego(serie);
+  return <ElegirJuego gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={elegir} elegidos={formato === "torneo" ? lista : undefined}
+    pie={<div className="ej-pie">
+      {serie && sigue && serie.hechas.length ? <><p>{tituloSerie(serie)}. Sigue {nombreJuego(sigue)}.</p><BotonMando b="t" onClick={() => abrir({ tipo: "juego", id: sigue })}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></>
+        : <><div className="ej-formato" role="group" aria-label="Formato de la partida">{([["normal", "Una partida"], ["mejor3", "Al mejor de 3"], ["torneo", "Torneo"]] as const).map(([id, t]) => <button key={id} type="button" aria-pressed={formato === id} onClick={() => { setFormato(id); setLista([]); }}>{t}</button>)}</div>
+          {formato === "torneo" && (lista.length < JUEGOS_TORNEO.min ? <p>Elige de {JUEGOS_TORNEO.min} a {JUEGOS_TORNEO.max} juegos. Van {lista.length}.</p> : <BotonMando b="t" grande onClick={torneo}>Empezar torneo ({lista.length})</BotonMando>)}</>}
+    </div>} />;
 }

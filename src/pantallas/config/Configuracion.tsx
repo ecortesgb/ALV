@@ -16,9 +16,12 @@ import { fijarEfectos, fijarVolumenEfectos } from "../../app/sonido";
 import { CREDITOS, SECCIONES_TERMINOS, TERMINOS_ACTUALIZADOS } from "../../content/terminos";
 import { tituloPorNivel } from "../../engine/economia";
 import { hayMusica } from "../../app/musica";
-import { adminAjustarXp, adminBorrarCuenta, adminBorrarInvitados, adminJugadores, restablecerClave, type CuentaAdmin } from "../../servicios/admin";
+import { adminAjustarXp, adminBorrarCuenta, adminBorrarInvitados, adminJugadores, adminRenombrarPerfil, restablecerClave, type CuentaAdmin } from "../../servicios/admin";
 import { hayNube } from "../../servicios/cliente";
 import { cambiarClaveConActual, cambiarUsuario, esNickInvitado, nickValido, salir, salirDeTodos, ultimoInicio } from "../../servicios/cuenta";
+import { crearPerfilPara, perfilesNube, type PerfilNube } from "../../servicios/perfiles";
+import { MedallonNivel } from "../medallon/MedallonNivel";
+import { esSaga } from "../../app/medallon";
 import { borrarMiCuenta, cambiarNombreVisible, nombreDeUsuario } from "../../servicios/preferencias";
 import { aviso, confirmar } from "../comun";
 import { useRecursos } from "../Recursos";
@@ -295,8 +298,8 @@ function PanelExperiencia() {
           control={<button type="button" className="cf-chip" onClick={() => { repetirGuia(); aviso("Listo. Don ALVur vuelve a explicar todo."); }}>Repetir</button>} />
       </Bloque>
       <Bloque titulo="Temporada">
-        <Fila titulo="Modo Navidad" ayuda="Nieve, focos, gorros de Santa y los juegos NALVideños. Se enciende solo del 1 de diciembre al 6 de enero."
-          control={<Interruptor valor={enTemporadaNavidad(new Date(), temporada)} alCambiar={v => guardarTemporada(preferenciaModo(v))} etiqueta="Modo Navidad" />} />
+        <Fila titulo="Decoración navideña" ayuda="Nieve, focos y gorros de Santa. Los juegos son los mismos todo el año. Se enciende sola del 1 de diciembre al 6 de enero."
+          control={<Interruptor valor={enTemporadaNavidad(new Date(), temporada)} alCambiar={v => guardarTemporada(preferenciaModo(v))} etiqueta="Decoración navideña" />} />
       </Bloque>
       <Bloque titulo={hayVibracion() ? "Sonido y vibración" : "Sonido"}>
         <Fila titulo="Efectos de sonido" ayuda="Clics, cartas, tiempo y premios." control={<Interruptor valor={p.efectos} alCambiar={fijarEfectos} etiqueta="Efectos de sonido" />} />
@@ -355,7 +358,9 @@ function PanelAdmin() {
   const s = useSesion();
   const [cuentas, setCuentas] = useState<CuentaAdmin[] | null | undefined>(undefined);
   const [abierta, setAbierta] = useState<string | null>(null), [clave, setClave] = useState(""), [busca, setBusca] = useState("");
-  const leer = () => void adminJugadores().then(setCuentas);
+  // Perfiles de los jugadores (079): todos, como los ve cada quien al entrar.
+  const [perfiles, setPerfiles] = useState<PerfilNube[] | null | undefined>(undefined), [alta, setAlta] = useState(""), [creando, setCreando] = useState(false), [cambia, setCambia] = useState<string | null>(null), [nuevo, setNuevo] = useState("");
+  const leer = () => { void adminJugadores().then(setCuentas); void perfilesNube().then(setPerfiles); };
   useEffect(() => { if (s.admin) leer(); }, [s.admin]);
   if (!s.admin) return <Bloque titulo="Administración"><p className="pf-suave">Tu cuenta no tiene este permiso.</p></Bloque>;
 
@@ -381,10 +386,23 @@ function PanelAdmin() {
     const n = await adminBorrarInvitados();
     aviso(n === null ? "No se pudo borrar." : n === 0 ? "No había invitados." : `Se borraron ${n} invitados`); leer();
   };
+  const guardarNombre = async (p: PerfilNube, e: FormEvent) => { e.preventDefault(); const n = nuevo.trim(); if (!p.id || n.length < 2) return; const r = await adminRenombrarPerfil(p.id, n); aviso(r ?? "Nombre cambiado"); if (!r) { setCambia(null); setNuevo(""); leer(); } };
+  const crear = async (e: FormEvent) => { e.preventDefault(); if (creando || alta.trim().length < 2) return; setCreando(true); const r = await crearPerfilPara(alta); setCreando(false); aviso(r ?? `Perfil «${alta.trim()}» creado`); if (!r) { setAlta(""); leer(); } };
   const lista = (cuentas ?? []).filter(c => c.nombre.toLowerCase().includes(busca.trim().toLowerCase()));
 
   return (
     <>
+      <Bloque titulo={perfiles ? `Perfiles · ${perfiles.length}` : "Perfiles"}>
+        <form className="cf-alta" onSubmit={e => void crear(e)}><label className="cf-campo"><span>Perfil nuevo</span><span className="cf-campo-caja"><input value={alta} onChange={e => setAlta(e.target.value)} maxLength={16} placeholder="Nombre" autoComplete="off" /></span></label><Boton submit desactivado={creando || alta.trim().length < 2}>{creando ? "Creando…" : "Crear"}</Boton></form>
+        {perfiles === undefined ? <p className="pf-suave" role="status">Leyendo perfiles…</p> : perfiles === null ? <p className="pf-suave">La lista con fotos necesita la actualización 079 del servidor. Mientras, los perfiles salen abajo, en Cuentas.</p>
+          : <ul className="cf-perfiles">{perfiles.map(p => <li key={p.slug}>
+            <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel} aro={p.aro && esSaga(p.aro) ? p.aro : null} tamano="58px" />
+            {cambia === p.slug ? <form onSubmit={e => void guardarNombre(p, e)}><input value={nuevo} onChange={e => setNuevo(e.target.value)} maxLength={20} autoFocus aria-label={`Nombre nuevo de ${p.nombre}`} /><button type="submit" className="cf-chip on">Guardar</button></form>
+              : <span><b>{p.nombre}</b><small>Nivel {p.nivel}</small></span>}
+            <div className="cf-chips"><button type="button" className="cf-chip" onClick={() => { setCambia(cambia === p.slug ? null : p.slug); setNuevo(p.nombre); }}>{cambia === p.slug ? "Cancelar" : "Nombre"}</button>
+              {p.id && p.id !== s.uid && <button type="button" className="cf-chip peligro" onClick={() => void borrarCuenta({ id: p.id!, nombre: p.nombre, acumulada: 0, disponible: 0, delEvento: 0 })}>Borrar</button>}</div>
+          </li>)}</ul>}
+      </Bloque>
       <Bloque titulo={cuentas ? `Cuentas · ${cuentas.length}` : "Cuentas"}>
         {cuentas === undefined ? <p className="pf-suave" role="status">Leyendo cuentas…</p> : cuentas === null ? <p className="pf-suave">No se pudo leer. Revisa la conexión.</p> : <>
           <label className="cf-campo"><span>Buscar cuenta</span><span className="cf-campo-caja"><input value={busca} onChange={e => setBusca(e.target.value)} maxLength={30} /></span></label>

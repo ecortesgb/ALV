@@ -20,11 +20,11 @@ export function armarEscenario(scene, id, talla = 1) {
   const fondo = scene.children.filter(o => o.userData.ciudad); // en el avión no hay edificios: se va volando
   if (id === "avion") fondo.forEach(o => { o.visible = false; });
   // ---------- Losas ----------
-  const colores = { lona: [0xf1f4fb, 0xdfe6f5], techo: [0x5c6272, 0x4d5363], tubo: [0xf4f6fb, 0xe6eaf4], ala: [0xd3dae8, 0xc3ccdd] }[losas[0].parte];
+  const colores = { lona: [0xf1f4fb, 0xdfe6f5], techo: [0x5c6272, 0x4d5363], tubo: [0xf4f6fb, 0xe6eaf4], ala: [0xd3dae8, 0xc3ccdd], balsa: [0x30c9ce, 0x49d9d1], gajo: [0xe83e55, 0xffc43d], roca: [0x5b5260, 0x8b5141], cubierta: [0x825238, 0x9a6746], vagon: [0x315c88, 0x3c78a8] }[losas[0].parte];
   const piezas = losas.map((l, i) => {
     const p = new T.Group(); p.position.set(l.x, 0, l.z);
     const par = Math.round(l.x / l.w) + Math.round(l.z / l.d) & 1, m = mat(l.parte === "ala" ? [0xd3dae8, 0xc3ccdd][par] : colores[par]);
-    const alto = l.parte === "ala" ? 0.42 : l.parte === "tubo" ? 0.16 : 0.7;
+    const alto = l.parte === "ala" ? 0.42 : l.parte === "tubo" ? 0.16 : l.parte === "balsa" ? 0.48 : l.parte === "gajo" ? 0.56 : l.parte === "roca" ? 0.8 : l.parte === "cubierta" ? 0.45 : l.parte === "vagon" ? 0.7 : 0.7;
     p.add(caja(l.w - 0.05, alto, l.d - 0.05, m, 0, -alto / 2, 0));
     if (l.parte === "tubo") {
       const c = tubo(2.35, 2.35, l.w - 0.02, mat(0xf4f6fb), 28); c.rotation.z = Math.PI / 2; c.position.y = -2.35; p.add(c);
@@ -54,7 +54,7 @@ export function armarEscenario(scene, id, talla = 1) {
   } else if (id === "rascacielos") {
     const torre = EscenaMJ.edificio(9, 70, 9, 2); torre.position.y = -0.75; g.add(torre);
     piezas.forEach(k => { if (Math.abs(k.l.x) > 4 && Math.abs(k.l.z) > 4) { const f = new T.Mesh(new T.SphereGeometry(0.16, 10, 8), new T.MeshBasicMaterial({ color: 0xff3b30 })); f.position.set(Math.sign(k.l.x) * 0.9, 0.14, Math.sign(k.l.z) * 0.9); k.p.add(f); } });
-  } else {
+  } else if (id === "avion") {
     const nariz = new T.Mesh(new T.SphereGeometry(2.35, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2), mat(0xe8242f)); nariz.scale.set(1, 1.5, 1); nariz.rotation.z = Math.PI / 2; nariz.position.set(-1, -2.35, 0); de(-9, 0).p.add(nariz);
     const vidrio = caja(0.1, 0.7, 2, mat(0x16305c, { roughness: 0.15 }), -1.5, -0.95, 0); vidrio.rotation.z = -0.5; de(-9, 0).p.add(vidrio);
     const cola = de(9, 0).p, cono = tubo(2.35, 0.8, 3.4, mat(0xf4f6fb), 28); cono.rotation.z = Math.PI / 2; cono.position.set(2.7, -2.35, 0); cola.add(cono);
@@ -71,6 +71,24 @@ export function armarEscenario(scene, id, talla = 1) {
       const n = new T.Sprite(new T.SpriteMaterial({ map: tx, transparent: true, opacity: 0.35 + Math.random() * 0.4, depthWrite: false, fog: false })), t = 8 + Math.random() * 16;
       n.scale.set(t * 1.7, t, 1); n.position.set((Math.random() - 0.5) * 130, -9 - Math.random() * 16, (Math.random() - 0.6) * 70); n.userData.v = 16 + Math.random() * 12; g.add(n); nubes.push(n);
     }
+  } else if (id === "alberca") {
+    const agua = mat(0x168eb0, { transparent: true, opacity: 0.8, metalness: 0.15 });
+    const poza = new T.Mesh(new T.CylinderGeometry(7.1, 7.1, 0.14, 48), agua); poza.position.y = -0.62; g.add(poza);
+    piezas.forEach((q, i) => { q.m.color.set(col(i % 2 ? 0x30c9ce : 0x49d9d1)); const flotador = tubo(0.28, 0.28, 0.12, mat(0xffcf2e), 12); flotador.rotation.x = Math.PI / 2; flotador.position.set(0, 0.27, 0); q.p.add(flotador); });
+  } else if (id === "feria") {
+    piezas.forEach((q, i) => { q.m.color.set(col([0xe83e55, 0xffc43d, 0x39b9a0, 0x5a74d6][i % 4])); });
+    const eje = tubo(0.48, 0.48, 3.8, mat(0xffd441), 16); eje.position.y = 1.8; g.add(eje);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, poste = tubo(0.09, 0.09, 2.6, mat(0xffcf2e), 8); poste.position.set(Math.cos(a) * 4, 1.3, Math.sin(a) * 4); g.add(poste); }
+  } else if (id === "volcan") {
+    piezas.forEach((q, i) => { q.m.color.set(col(i % 3 ? 0x5b5260 : 0x8b5141)); const lava = new T.Mesh(new T.BoxGeometry(q.l.w * 0.62, 0.06, q.l.d * 0.62), mat(0xff5729, { emissive: col(0xc52b0b) })); lava.position.y = 0.02; q.p.add(lava); });
+    const brillo = new T.Mesh(new T.ConeGeometry(4.2, 4.8, 8), mat(0x783c37)); brillo.position.set(0, -2.7, 0); g.add(brillo);
+  } else if (id === "barco") {
+    piezas.forEach(q => { q.m.color.set(col(0x825238)); const raya = caja(q.l.w * 0.7, 0.07, 0.12, mat(0xffcf75), 0, 0.03, 0); q.p.add(raya); });
+    const proa = new T.Mesh(new T.ConeGeometry(2.2, 5, 4), mat(0x6d3f2a)); proa.rotation.z = Math.PI / 2; proa.position.x = 4.2; g.add(proa);
+    [-1, 1].forEach(z => { const baranda = caja(7.2, 0.18, 0.2, mat(0xffd29b), 0, 1, z * 3.2); g.add(baranda); });
+  } else if (id === "tren") {
+    piezas.forEach((q, i) => { q.m.color.set(col(i % 2 ? 0x315c88 : 0x3c78a8)); q.p.add(caja(q.l.w * 0.72, 0.08, 0.12, mat(0xffd342), 0, 0.02, 0)); });
+    piezas.forEach(q => { const techo = caja(q.l.w * 0.82, 0.32, q.l.d * 0.86, mat(0xe6e9ef), 0, 0.62, 0); q.p.add(techo); for (const z of [-1, 1]) q.p.add(caja(q.l.w * 0.24, 0.34, 0.08, mat(0x66c5e8), 0, 0.5, z * q.l.d * 0.42)); });
   }
   const centro = id === "ring" ? letrero(null, "ALV", "#f1f4fb", "#e8242f", 3.4) : id === "rascacielos" ? letrero(null, "H", "#4d5363", "#ffd21a", 2.1) : null;
   if (centro && id === "ring") centro.o.material.transparent = true;

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { JUEGOS } from "../content/catalogo";
 import { ARTE_JUEGOS, EMOJI_JUEGO } from "../content/arteJuegos";
 import type { DefinicionJuego } from "../engine/types";
-import { FILAS_NAVIDAD, duracion, filasCatalogo, gente } from "./Catalogo";
+import { FILAS, duracion, gente } from "./Catalogo";
 import { srcArte } from "./TarjetasConfig";
 import { Icono } from "../ds";
 import { aviso } from "./comun";
@@ -24,10 +24,8 @@ function Portada({ id, className = "" }: { id: string; className?: string }) {
 
 export interface Categoria { id: string; nombre: string; color: string; juegos: string[] }
 
-/** Categorías con al menos un juego configurable. `navidad`: las de NALVideños; en los demás modos, su fila no sale (tiene su propia entrada). */
-export function categoriasDe(configurables: (id: string) => boolean, navidad = false): Categoria[] {
-  return (navidad ? [{ id: "nav-todos", nombre: "Todos los juegos", color: "#e8a417", juegos: FILAS_NAVIDAD.flatMap(f => f.juegos) }, ...FILAS_NAVIDAD] : filasCatalogo().filter(f => f.id !== "navidad")).map(f => ({ ...f, juegos: f.juegos.filter(configurables) })).filter(f => f.juegos.length > 0);
-}
+/** Temas con al menos un juego configurable. */
+export const categoriasDe = (configurables: (id: string) => boolean): Categoria[] => FILAS.map(f => ({ ...f, juegos: f.juegos.filter(configurables) })).filter(f => f.juegos.length);
 
 /** Tarjetas de categoría: color, nombre, cuántos juegos y un abanico con sus portadas. */
 export function Categorias({ categorias, actual, alElegir, alMirar, extra }: { /** Otra tarjeta al final (los retos en vivo de NALVideños). */ extra?: ReactNode; categorias: Categoria[]; actual?: string; alElegir: (id: string) => void; /** El juego que se asoma al pasar el cursor o el foco (cambia el fondo). */ alMirar?: (id: string | null) => void }) {

@@ -67,6 +67,7 @@ import { PanelAdmin } from "./PanelAdmin";
 import { MandoCelular } from "./mando/MandoCelular";
 import { hayPantalla, olvidarMando, recordarMando, useVerAqui } from "./mando/vista";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
+import { esCpu, esInvitado } from "../servicios/invitados";
 
 /** Mantiene la pantalla encendida mientras `activo` (la Pantalla y el celular que hace de Pantalla). */
 export function useDespierta(activo: boolean) {
@@ -153,7 +154,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const [enSuCelular, setEnSuCelular] = useState<string[]>([]);
   const salaId = s.sala?.id;
   // Nivel y aro de cada quien (072; sin ella, solo el mío) para los medallones nuevos.
-  const niveles = useNivelesSala(local ? null : salaId ?? null, s.miembros.map(m => m.id));
+  const niveles = useNivelesSala(local ? null : salaId ?? null, s.miembros.filter(m => !m.invitado).map(m => m.id));
   const miAro = useMiAro();
   const nivelDe = useMemo(() => (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro), [niveles, ses.uid, ses.nivel, miAro]);
   usePublicarNiveles(nivelDe); // todas las burbujas y fichas de la partida toman de aquí su aro y su medalla
@@ -176,11 +177,11 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   // Lobby: el invitado sabe si el anfitrión no está (lobby que se quedó abierto de otro día). Se le da un momento para oírse.
   const anfitrionAusente = useAnfitrionAusente(!!s.sala && !local && !soyAnfitrion && s.red === "vivo", !!s.sala && enSuCelular.includes(s.sala.anfitrionId), salaId);
   const aquiJuegan = !local && s.sala && s.sala.anfitrionId === ses.uid
-    ? sostenidos.de(s.sala.id).filter(id => s.miembros.some(m => m.id === id) && !enSuCelular.includes(id)) : [];
+    ? [...sostenidos.de(s.sala.id).filter(id => s.miembros.some(m => m.id === id) && !enSuCelular.includes(id)), ...s.miembros.filter(m => m.invitado && esInvitado(m.id) && !esCpu(m.id)).map(m => m.id)] : [];
   // «Compartido»: este celular juega por varios (Local, o el anfitrión con personajes que juegan aquí).
   const compartido = local || aquiJuegan.length > 0;
   // Los jugadores de prueba (Local) contestan solos: el teléfono nunca se les pasa.
-  const esBot = (id: string) => !!s.miembros.find(m => m.id === id)?.bot;
+  const esBot = (id: string) => esCpu(id) || !!s.miembros.find(m => m.id === id)?.bot;
   const enAparato = (id: string) => (local && !esBot(id)) || id === s.sala?.anfitrionId || aquiJuegan.includes(id);
   const pasarA = (id: string) => { if (local) modoLocal.pasarA(id); else sostenidos.pasarA(id); };
   // Local: la pantalla de carga se ve una vez por partida, antes de pasar el teléfono.
@@ -325,7 +326,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   // ---------- Celular como mando: lo que pasa se ve en la pantalla ----------
   if (aviso1 && !aqui && (soyAnfitrion || aviso1.ve !== "mesa")) {
     const secreto = !!v && risaDeVista(v)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
-    const pide = aviso1.ve === "tv" && !!v && necesitaCelular(v, ses.uid, { explicando: tocaExplicar(v), soloPantalla: soloEnPantalla(v), secreto, ultimaOportunidad: ultimaOportunidad(v)?.jugador });
+    const opciones = { explicando: !!v && tocaExplicar(v), soloPantalla: !!v && soloEnPantalla(v), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined };
+    const invitadoNecesita = aviso1.ve === "tv" && soyAnfitrion && !!v && s.miembros.some(m => m.invitado && !esCpu(m.id) && enAparato(m.id) && necesitaCelular(v, m.id, { ...opciones, secreto: true }));
+    const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(v, ses.uid, opciones) || invitadoNecesita);
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
     if (!pide) return <>{controlTotal}
       <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
@@ -372,7 +375,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);
       return pasaTelefono({ v, menu, nombre: m?.nombre ?? "el siguiente", id: sigue, figura: m?.figura ?? null, color: colorDe(sigue, v.jugadores.map(j => j.id)), nivel: nivelDe(sigue),
-        alListo: () => { pasarA(sigue === anf ? "" : sigue); setEnMano(sigue === anf ? "" : sigue); s.refrescar(); } });
+        alListo: () => { s.vaciarSecreto(); pasarA(sigue === anf ? "" : sigue); setEnMano(sigue === anf ? "" : sigue); s.refrescar(); } });
     }
     // Papeles de la nave: cada quien ve el suyo (en Local, por turnos); luego el anfitrión abre la discusión.
     if (etapaNave === "papeles" && (!compartido || mano === (faltaPapel ?? anf))) {

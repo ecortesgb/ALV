@@ -48,7 +48,7 @@ export function alcanceDe(id: string, e: Pick<EstadoPantallaMando, "sala" | "cel
   return e.equipo.includes(id) ? "turno" : "nada";
 }
 
-const BOTONES: ReadonlySet<string> = new Set<BotonMando>(["x", "o", "c", "t", "l1", "r1", "arr", "aba", "izq", "der"]);
+const BOTONES: ReadonlySet<string> = new Set<BotonMando>(["x", "o", "c", "t", "l1", "r1", "arr", "aba", "izq", "der", "varr", "vaba", "vizq", "vder"]);
 /** Lo que llega de un celular no es confiable: solo pasan los botones que existen. */
 export const leerBoton = (x: unknown): BotonMando | null => (typeof x === "string" && BOTONES.has(x) ? (x as BotonMando) : null);
 

@@ -1,6 +1,6 @@
 // ALV 2.0: una sola app. La entrada decide por la sesión; después manda la ruta.
 // El papel del aparato lo da la ruta: #/tv/código es la Pantalla, #/sala/código un celular.
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { figuraActiva, useCapsulas } from "./figura3d";
 import { cuentaActiva } from "../servicios/cliente";
 import { esNickPerfil, recordarPerfil } from "../servicios/perfiles";
@@ -22,7 +22,11 @@ import { ReceptorMando } from "../pantallas/mando/ReceptorMando";
 import { esTele } from "./tele";
 import { GuiaDon } from "../pantallas/GuiaDon";
 import type { TemaGuia } from "../content/guiaDon";
+import { ActivarVoz } from "./ActivarVoz";
+import { PortadasPrivadas } from "./PortadasPrivadas";
+import { suscribirPortadas, versionPortadas } from "./portadas";
 import { usePedidoN } from "./pedidoJuego";
+import { preguntaForma, useForma } from "./forma";
 import { RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
@@ -40,6 +44,8 @@ const PaginaParty = lazy(() => import("../pantallas/party/ConfigurarParty").then
 const EsperaLobby = lazy(() => import("../pantallas/lobby/EsperaLobby").then(m => ({ default: m.EsperaLobby })));
 const PaginaSolo = lazy(() => import("../pantallas/party/Solo").then(m => ({ default: m.PaginaSolo })));
 const ModosJuego = lazy(() => import("../pantallas/modos/ModosJuego").then(m => ({ default: m.ModosJuego })));
+const FormasJuego = lazy(() => import("../pantallas/formas/FormasJuego").then(m => ({ default: m.FormasJuego })));
+const JuegoRapido = lazy(() => import("../pantallas/formas/JuegoRapido").then(m => ({ default: m.JuegoRapido })));
 const Sala = lazy(() => import("../pantallas/mando/SalaOPantalla").then(m => ({ default: m.SalaOPantalla })));
 const Tele = lazy(() => import("../pantallas/mando/Tele").then(m => ({ default: m.Tele })));
 const ControlTele = lazy(() => import("../pantallas/mando/Tele").then(m => ({ default: m.ControlTele })));
@@ -51,12 +57,13 @@ const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ 
 
 /** Pantallas del menú detrás de las cuales el HUB se queda montado (escondido y en pausa): al volver no se arma de nuevo
  *  la escena 3D (velocidad, 28 nov). Salas, Pantalla y partidas no: ahí se libera para dejar memoria al juego. */
-const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "perfil", "ajustes", "modos", "jugar"]);
+const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "perfil", "ajustes", "modos", "jugar", "formas"]);
 
 // Secciones que Don ALVur explica la primera vez. El lobby y el mando la ponen ellos.
 const DE_GUIA: Partial<Record<Ruta, TemaGuia>> = { inicio: "inicio", modos: "modos", configurar: "configurar", party: "party", personalizar: "personalizar", tienda: "tienda", ranking: "ranking", logros: "logros", perfil: "perfil", ajustes: "ajustes", solo: "solo" };
 export function App() {
   const { ruta, arg } = useRuta();
+  useSyncExternalStore(suscribirPortadas, versionPortadas); // al llegar las portadas privadas, todo se vuelve a pintar
   const { fase, invitado, uid, nombre } = useSesion();
   // Perfil rápido (074): el aparato recuerda su nombre y su personaje al día para el «¿Quién va a jugar?».
   const caps = useCapsulas(uid || "nadie");
@@ -83,7 +90,10 @@ export function App() {
   const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
   const terminarInicio = useCallback(() => setInicio(false), []);
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
-  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control"].includes(ruta);
+  const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido"].includes(ruta);
+
+  // Primero la forma de jugar (Elías, 25 dic): cada una va por su camino.
+  const forma = useForma(), pregunta = preguntaForma({ ruta, forma, grande });
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
@@ -94,6 +104,8 @@ export function App() {
     : fase === "registro" ? <CompletarRegistro />
     : fase === "menor" ? <SoloMayores />
     : sinFigura ? <Personalizar />
+    : pregunta || ruta === "formas" ? <FormasJuego />
+    : ruta === "rapido" ? <JuegoRapido />
     : ruta === "modos" ? <ModosJuego key={(arg ?? "") + pedidoN} codigo={arg} />
     : ruta === "jugar" ? <EsperaLobby />
     : ruta === "sala" && arg ? <Sala key={arg} codigo={arg} />
@@ -126,5 +138,5 @@ export function App() {
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
   const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
-  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} figura={miFigura} />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<Avisos /></>;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} figura={miFigura} />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
 }

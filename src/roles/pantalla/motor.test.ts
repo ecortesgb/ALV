@@ -2,7 +2,7 @@
 // y lo publicado para la TV no lleva secretos.
 import { describe, expect, it } from "vitest";
 import type { FilaAccion } from "../../servicios/enlace";
-import { aAccion, conParejas, paraPublicar, reconstruir } from "./motor";
+import { aAccion, conParejas, hayEsperaHumana, paraPublicar, reconstruir } from "./motor";
 
 const A = "a0000000-0000-4000-8000-000000000001", B = "b0000000-0000-4000-8000-000000000002", C = "c0000000-0000-4000-8000-000000000003";
 const jugadores = [{ id: A, nombre: "Ana" }, { id: B, nombre: "Beto" }, { id: C, nombre: "Caro" }];
@@ -49,6 +49,26 @@ describe("motor de la sala", () => {
     expect(acc).toMatchObject({ tipo: "contestar", jugador: B });
     expect(aAccion(fila(B, "control", { que: "xp-reto", jugador: B, xp: 100 }), [A])).toBeNull();
     expect(aAccion(fila(A, "control", { que: "borrar-todo" }), [A])).toBeNull();
+  });
+  it("solo quien lleva la partida puede mandar una jugada por invitado", () => {
+    const cpu = "cpu-abcdefgh12";
+    const invitado = "inv-abcdefgh12";
+    const por = (jugador: string, quien = A, tipo = "contestar") => fila(quien, "control", {
+      que: "por", jugador, tipo, datos: tipo === "contestar" ? { valor: B } : tipo === "pista" ? { texto: "pista" } : { que: "visto" },
+    });
+    expect(aAccion(por(invitado), [A])).toMatchObject({ tipo: "contestar", jugador: invitado, valor: B });
+    expect(aAccion(por(cpu), [A])).toMatchObject({ tipo: "contestar", jugador: cpu, valor: B });
+    expect(aAccion(por(invitado, A, "pista"), [A])).toMatchObject({ tipo: "pista", jugador: invitado, texto: "pista" });
+    expect(aAccion(por(invitado, A, "carta"), [A])).toMatchObject({ tipo: "visto", jugador: invitado });
+    expect(aAccion(por(invitado, B), [A])).toBeNull();
+    expect(aAccion(por(A), [A])).toBeNull();
+    expect(aAccion(por(invitado, A, "control"), [A])).toBeNull();
+  });
+  it("P-03 espera invitados humanos, pero no CPUs", () => {
+    const cpu = "cpu-abcdefgh12", invitado = "inv-abcdefgh12", localBot = "loc-bot-local";
+    expect(hayEsperaHumana("contestando", false, [A, cpu, invitado], [A], false, [cpu])).toBe(true);
+    expect(hayEsperaHumana("contestando", false, [A, cpu, invitado], [A, invitado], false, [cpu])).toBe(false);
+    expect(hayEsperaHumana("contestando", false, [A, localBot], [A], false, [localBot])).toBe(false);
   });
   it("xp por reto, ruleta y pasar el control quedan en la partida", () => {
     const e = reconstruir([arranque("verdad-reto"), fila(A, "control", { que: "xp-reto", jugador: B, xp: 25 }), fila(A, "control", { que: "xp-reto", jugador: B, xp: 9999 }), fila(A, "control", { que: "ruleta" }), fila(A, "control", { que: "pasar-control", jugador: C }), fila(C, "control", { que: "pausar" })], A)!;

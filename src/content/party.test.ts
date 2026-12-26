@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AMBIENTES_PARTY, CATEGORIAS_PARTY, MINIJUEGOS, leerAvisoParty, motivoParty, salaParty, urlSolo, urlsParty } from "./party";
+import { AMBIENTES_PARTY, CLIMAS_PARTY, CATEGORIAS_PARTY, ESCENARIOS_PISTA, LUGARES_PARTY, MINIJUEGOS, leerAvisoParty, motivoParty, salaParty, urlSolo, urlsParty } from "./party";
 
 const PUBLICO = join(__dirname, "../../public");
 
@@ -27,7 +27,7 @@ describe("ALV PARTY", () => {
       expect(existsSync(join(__dirname, "../../tools/personajes/minijuegos", m.tv))).toBe(true);
       expect(existsSync(join(PUBLICO, "arte", m.portada))).toBe(true);
       expect(m.tutorial).toHaveLength(3);
-      for (const b of m.botones) expect(existsSync(join(PUBLICO, "arte/ui/mando", `x-${b}.webp`))).toBe(true);
+      for (const b of m.botones) expect(existsSync(join(PUBLICO, "arte/ui/mando", `x-${b === "stick2" ? "stick" : b}.webp`))).toBe(true);
       expect(CATEGORIAS_PARTY.some(c => c.id === m.categoria)).toBe(true);
     }
     for (const c of CATEGORIAS_PARTY) expect(MINIJUEGOS.some(m => m.categoria === c.id)).toBe(true);
@@ -37,6 +37,24 @@ describe("ALV PARTY", () => {
     expect(motivoParty({ ambiente: "noche" })).toBe("Elige un minijuego");
     expect(motivoParty({ juego: "bala", ambiente: "luna" as never })).toBe("Elige el escenario");
     expect(motivoParty({ juego: "bala", ambiente: "dia" })).toBeNull();
+  });
+  it("ofrece nuevos escenarios, decorados, horas y climas, y lleva sus ajustes a la TV", () => {
+    expect(ESCENARIOS_PISTA.map(x => x.id)).toEqual(expect.arrayContaining(["alberca", "feria", "volcan", "barco", "tren"]));
+    expect(LUGARES_PARTY.map(x => x.id)).toEqual(expect.arrayContaining(["ciudad", "playa", "desierto", "bosque-nevado"]));
+    expect(AMBIENTES_PARTY.map(x => x.id)).toEqual(expect.arrayContaining(["amanecer", "dia", "atardecer", "noche", "azar"]));
+    expect(CLIMAS_PARTY.map(x => x.id)).toEqual(expect.arrayContaining(["despejado", "nubes", "lluvia", "tormenta", "nieve", "niebla", "azar", "seco"]));
+    const u = new URL(urlsParty({ juego: "bala", ambiente: "amanecer", clima: "lluvia", lugar: "playa" }, "ABCD", "https://x.test/").tv);
+    expect([u.searchParams.get("ambiente"), u.searchParams.get("clima"), u.searchParams.get("lugar")]).toEqual(["amanecer", "lluvia", "playa"]);
+    expect(new URL(urlsParty({ juego: "bala", ambiente: "dia", clima: "seco" }, "ABCD", "https://x.test/").tv).searchParams.get("clima")).toBe("seco");
+  });
+  it("pasa el formato mejor de tres, el torneo y rivales CPU validados", () => {
+    const mejor3 = new URL(urlsParty({ juego: "bala", ambiente: "dia", formato: "mejor3", cpu: 4, nivel: "dificil" }, "ABCD", "https://x.test/").tv).searchParams;
+    expect([mejor3.get("gana"), mejor3.get("bots"), mejor3.get("nivel"), mejor3.has("copa")]).toEqual(["2", "4", "dificil", false]);
+    const torneo = new URL(urlsParty({ juego: "bala", ambiente: "dia", formato: "torneo", copa: ["bala", "alto", "piso"] }, "ABCD", "https://x.test/").tv).searchParams;
+    expect(torneo.get("copa")).toBe("bala,alto,piso");
+    expect(motivoParty({ juego: "bala", ambiente: "dia", cpu: 15 })).toBe("Elige los rivales del CPU");
+    expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "dia", formato: "mejor3", clima: "lluvia", cpu: 2, nivel: "normal" })?.formato).toBe("mejor3");
+    expect(leerAvisoParty({ sala: "ABCD", juego: "bala", ambiente: "dia", clima: "lava" })).toBeNull();
   });
   it("la TV y el mando quedan en la misma sala, con el ambiente", () => {
     const u = urlsParty({ juego: "paracaidas", ambiente: "atardecer" }, "ABCD", "https://x.test/ALV/", "Elías");
@@ -114,7 +132,7 @@ describe("jugar solo", () => {
   it("abre la TV del minijuego en este aparato, sin sala, con el nivel y el personaje", () => {
     const u = new URL(urlSolo({ juego: "plataforma", ambiente: "dia", nivel: "dificil" }, "https://alv.test/ALV/", "Un nombre larguísimo de prueba", "hulk"));
     expect(u.pathname).toBe("/ALV/tools/personajes/minijuegos/tv-plataforma.html");
-    expect(Object.fromEntries(u.searchParams)).toEqual({ solo: "dificil", ambiente: "dia", modo: "party", nombre: "Un nombre larguí", personaje: "hulk" });
+    expect(Object.fromEntries(u.searchParams)).toEqual({ solo: "dificil", bots: "3", nivel: "dificil", ambiente: "dia", modo: "party", nombre: "Un nombre larguí", personaje: "hulk" });
   });
   it("un personaje raro no viaja en la dirección", () => {
     expect(new URL(urlSolo({ juego: "bala", ambiente: "noche", nivel: "facil" }, "https://alv.test/", "", "../x")).searchParams.has("personaje")).toBe(false);

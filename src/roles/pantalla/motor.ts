@@ -5,7 +5,7 @@
 // La lógica pura (reconstruir, aAccion, paraPublicar, reloj lógico) vive en engine/nucleo.ts, sin React ni navegador,
 // para poder correrla también en el servidor. Aquí quedan los timers, la hora del aparato y el enlace con la base.
 import { useEffect, useRef } from "react";
-import { juegoParaGuardar, resultados, segundosTurno } from "../../engine/partida";
+import { juegoParaGuardar, resultados, segundosTurno, type EstadoPartida } from "../../engine/partida";
 import { datosDeRepeticion, datosPorJugador } from "../../engine/estadisticas";
 import { armarArranque, ESPERA_MS, idAutoRevelar, idTiempo, paraPublicar, reconstruir, relojLogico, SUSPENSO_MS } from "../../engine/nucleo";
 import { enlace, esLocal, modoLocal, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
@@ -14,9 +14,17 @@ import { crearAzar } from "../../engine/azar";
 import { sostenidos } from "../../servicios/aparato";
 import type { OpcionesPartida } from "../../engine/types";
 import { calcularCopas, esResultado } from "../../engine/copas";
+import { esCpu } from "../../servicios/invitados";
+import { vistaPublica } from "../../engine/vistas";
 
 export { aAccion, conParejas, ESPERA_MS, paraPublicar, reconstruir, SUSPENSO_MS, type Arranque } from "../../engine/nucleo";
 const nuevoId = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
+
+export function hayEsperaHumana(fase: EstadoPartida["fase"], pausada: boolean, esperados: readonly string[], contestaron: readonly string[], listos: boolean, botsAdicionales: readonly string[] = []): boolean {
+  const bots = new Set(botsAdicionales);
+  const pendientes = esperados.filter(id => !bots.has(id) && !contestaron.includes(id));
+  return fase === "contestando" && !pausada && !listos && esperados.some(id => !bots.has(id) && contestaron.includes(id)) && pendientes.length > 0;
+}
 
 /**
  * El anfitrión arranca una partida: crea la fila y guarda el arranque como primera acción (solo la lee quien tiene el control).
@@ -56,7 +64,11 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         if (!e || yo.cerrada) return;
         // Comodín de la colección que el motor no aceptó (llegó tarde, ya no era su turno…): el servidor lo devuelve una vez.
         for (const f of filas) if (f.tipo === "comodin" && !e.accionesVistas.includes(f.id) && !devueltos.has(f.id)) { devueltos.add(f.id); void enlace.devolverComodin(f.id); }
-        const { claveReloj, conReloj, listos, hayEspera, claveEspera, claveTurno } = relojLogico(e);
+        const reloj = relojLogico(e);
+        const botsCpu = esLocal(sala.id) ? [...modoLocal.bots(sala), ...e.cfg.jugadores.map(j => j.id).filter(esCpu)] : e.cfg.jugadores.map(j => j.id).filter(esCpu);
+        const vp = vistaPublica(e);
+        const hayEspera = hayEsperaHumana(e.fase, !!e.pausada, vp.esperados, vp.contestaron, reloj.listos, botsCpu);
+        const { claveReloj, conReloj, listos, claveEspera, claveTurno } = reloj;
         // Relevo del anfitrión: al cambiar quién lleva la partida, sus relojes empiezan de nuevo (los de este aparato pueden ser viejos).
         if (yo.control !== undefined && yo.control !== (e.control ?? null)) { yo.reloj = null; yo.turno = null; yo.espera = null; yo.pausaDesde = undefined; }
         yo.control = e.control ?? null;
@@ -93,12 +105,16 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         // Cada respuesta avisa a la sala y este mismo paso vuelve a correr con la siguiente.
         clearTimeout(yo.bot);
         // Mientras sale «cómo jugar» (y la presentación) esperan a «¡Iniciar!»: si contestaran, la pantalla se cerraría sola.
-        if (esLocal(sala.id) && e.fase !== "terminada" && !(e.cfg.explicar && !e.comenzada)) {
-          const bots = modoLocal.bots(sala);
+        if (e.fase !== "terminada" && !(e.cfg.explicar && !e.comenzada)) {
+          const bots = esLocal(sala.id) ? [...modoLocal.bots(sala), ...e.cfg.jugadores.map(j => j.id).filter(esCpu)] : e.cfg.jugadores.map(j => j.id).filter(esCpu);
           // Marca de prueba: con `localStorage["alv-bots-empate"] = "1"` los falsos fuerzan un empate en la votación del día (para ver la segunda vuelta).
           const empate = (() => { try { return localStorage.getItem("alv-bots-empate") === "1"; } catch { return false; } })();
           const [fila] = bots.length ? filasBot(e, bots, crearAzar(Math.floor(Math.random() * 2000000000)), { empate }) : [];
-          if (fila) yo.bot = setTimeout(() => modoLocal.enviarComo(partida.id, fila.jugador, `bot-${e.version}-${fila.jugador}`.slice(0, 60), fila.tipo, fila.datos), 500 + Math.random() * 600);
+          if (fila) yo.bot = setTimeout(() => {
+            const id = `bot-${e.version}-${fila.jugador}`.slice(0, 60);
+            if (esLocal(sala.id)) void modoLocal.enviarComo(partida.id, fila.jugador, id, fila.tipo, fila.datos);
+            else if (fila.tipo === "contestar" || fila.tipo === "carta" || fila.tipo === "pista") void enlace.enviar(partida.id, id, "control", { que: "por", jugador: fila.jugador, tipo: fila.tipo, datos: fila.datos });
+          }, 500 + Math.random() * 600);
         }
         if (e.fase === "terminada") {
           yo.cerrada = true;

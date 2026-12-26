@@ -229,3 +229,10 @@
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-nom { padding-inline: 6px; }
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { flex-direction: column; top: max(76px, calc(var(--pie) - var(--alto) * 1.16 - 100px)); }
 @media (max-height: 480px) { .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { top: 54px; gap: 4px; } .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-placa { font-size: .66em; } }
+
+/* Quién lleva a cada jugador sin celular, y el marcador del torneo o mejor de 3 */
+.D .lb-admin .lb-quien { width: auto; min-width: 48px; padding: 0 10px; font: 800 16px/1 var(--mn-letra); text-transform: uppercase; } .D .lb-admin .lb-quien.cpu { background: var(--mn-amar); color: var(--mn-tinta); }
+.D .pl-sin { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.D .pl-perfiles { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
+.D .lb-serie { width: min(100%, 460px); margin: 0 auto; padding: 10px 14px; border-radius: 10px; background: #0d0e1ae6; color: #fff; } .D .lb-serie h3 { margin: 0 0 6px; font: italic 800 21px/1.1 var(--mn-letra); text-transform: uppercase; color: var(--mn-amar); }
+.D .lb-serie ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; } .D .lb-serie li { display: flex; justify-content: space-between; gap: 8px; font: 700 16px/1.35 var(--f-texto); min-width: 0; } .D .lb-serie li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .lb-serie small { display: block; margin-top: 6px; font: 600 13px/1.3 var(--f-texto); color: #d6dbef; }

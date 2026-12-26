@@ -43,7 +43,7 @@ export function leer(crudo: unknown): Mensaje | null {
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const ent = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 1e9 ? v : null);
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
-const BOTONES = new Set(["saltar", "golpe", "festejo", "agarrar", "poder", "poder2"]);
+const BOTONES = new Set(["saltar", "golpe", "patada", "festejo", "agarrar", "poder", "poder2"]);
 const ACCIONES = new Set(["ronda", "revelar", "ocultar", "perdio", "puntos", "castigo", "reto", "escenario"]);
 const GESTOS = new Set(["saludo", "festejo", "derrota", "especial"]);
 const id40 = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : null);
@@ -92,7 +92,14 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
       const x = num(d.x), z = num(d.z);
       return x !== null && z !== null && Math.abs(x) <= 1.5 && Math.abs(z) <= 1.5 ? { n, x, z } : null;
     }
-    case "boton": { const b = txt(d.b, 10); return b && BOTONES.has(b) ? { n, b } : null; }
+    case "boton": {
+      const b = txt(d.b, 10);
+      if (!b || !BOTONES.has(b)) return null;
+      if (d.x === undefined && d.z === undefined) return { n, b };
+      if (b !== "agarrar") return null;
+      const x = num(d.x), z = num(d.z);
+      return x !== null && z !== null && Math.abs(x) <= 1 && Math.abs(z) <= 1 ? { n, b, x, z } : null;
+    }
     case "fx": {
       const a = txt(d.a, 12);
       if (!a || !ACCIONES.has(a)) return null;

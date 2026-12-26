@@ -17,7 +17,7 @@ Object.assign(escena.clave.shadow.camera, { left: -11, right: 11, top: 11, botto
 
 const MITAD = (CONFIG_PISO.lado * CONFIG_PISO.casilla) / 2;
 const enPlano = (x, z) => casillaEn(CONFIG_PISO, x, z) >= 0;
-const LIBRE = { reaparecer: true, golpesKo: 3, hayPiso: enPlano };
+const LIBRE = { reaparecer: true, golpesKo: 3, hayPiso: enPlano, agarre: true };
 const cuarto = crearCuarto({ forma: "plataforma", radio: MITAD, sinVuelo: true, agil: true, empuje: 7, heridoMs: 520, ...LIBRE });
 const visto = new Map();
 let partida = null, pid = "", ranking = null, reloj = 0, numPartida = 0, rapido = 1;
@@ -40,7 +40,10 @@ const tv = crearTV({
     if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) return aLobby();
     const c = cuarto.cuerpos.get(j.id); if (!c || tv.fase === "fin") return;
     if (m.tipo === "mando") mandar(cuarto, j.id, { x: m.d.x, z: m.d.z });
-    else if (m.tipo === "boton") mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, saltar: m.d.b === "saltar", golpe: m.d.b === "golpe", festejo: m.d.b === "festejo" });
+    else if (m.tipo === "boton") {
+      if (m.d.b === "agarrar") mandar(cuarto, j.id, { x: 0, z: 0, agarrar: true, agarrarX: m.d.x, agarrarZ: m.d.z });
+      else mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, saltar: m.d.b === "saltar", golpe: m.d.b === "golpe", patada: m.d.b === "patada", festejo: m.d.b === "festejo" });
+    }
     else if (m.tipo === "gesto") mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, gesto: m.d.g });
   },
 });
@@ -229,7 +232,14 @@ function moverRivales() {
     if (!j.bot || !cuarto.cuerpos.has(j.id) || reloj < (j.piensaEn || 0) || tv.fase === "fin") return;
     if (partida) {
       if (!partida.vivos.has(j.id)) return;
-      const d = pensarPiso(j.rival, j.id, cuarto, partida, reloj); mandar(cuarto, j.id, d.mando); j.piensaEn = reloj + d.esperaMs; return;
+      const d = pensarPiso(j.rival, j.id, cuarto, partida, reloj), yo = cuarto.cuerpos.get(j.id);
+      const objetivo = yo && [...cuarto.cuerpos.values()].find(o => o.id !== j.id && partida.vivos.has(o.id) && !o.cayendo
+        && Math.hypot(o.x - yo.x, o.z - yo.z) <= cuarto.cfg.patadaAlcance + o.radio
+        && Math.abs(Math.atan2(Math.sin(Math.atan2(o.x - yo.x, o.z - yo.z) - yo.rot), Math.cos(Math.atan2(o.x - yo.x, o.z - yo.z) - yo.rot))) < cuarto.cfg.cono);
+      const mando = objetivo && !yo?.de && !yo?.agarra && Math.random() < 0.16
+        ? { x: 0, z: 0, patada: true }
+        : d.mando;
+      mandar(cuarto, j.id, mando); j.piensaEn = reloj + d.esperaMs; return;
     }
     const b = cuarto.cuerpos.get(j.id), lejos = Math.hypot(b.x, b.z) > 4, a = lejos ? Math.atan2(-b.z, -b.x) : Math.random() * Math.PI * 2, f = Math.random() < 0.5 ? 0 : 0.5;
     mandar(cuarto, j.id, { x: Math.cos(a) * f, z: Math.sin(a) * f }); j.piensaEn = reloj + 700;
@@ -262,6 +272,7 @@ function animar(j, cu) {
     case "caer": if (!a || a.anim !== "saltar") f.anim("caer"); break;
     case "aterrizar": tv.polvo(j, { n: 7, tam: 0.45 }); break;
     case "golpe": f.anim("golpe", { mezcla: 0.06 }); break;
+    case "patada": f.anim("patada", { mezcla: 0.06 }); break;
     case "herido": case "ko": f.anim(cu.anim, { mezcla: 0.04 }); break;
     default: f.anim(cu.anim);
   }

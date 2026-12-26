@@ -21,15 +21,15 @@ function Velo({ titulo, alCerrar, children }: { titulo: string; alCerrar?: () =>
   );
 }
 
-export type TipoAgregar = "nuevo" | "celular" | "bot";
+export type TipoAgregar = "nuevo" | "celular" | "cpu" | "yo";
 
 /**
  * Primer paso (Elías, 24 dic 2026): los perfiles que recuerda este aparato, como al entrar; se toca uno y ya está en el
  * lobby. «Nuevo» pide nombre y personaje. Abajo, los que juegan con su propio celular (QR).
- * `conBot`: en Local también se puede agregar un jugador de prueba que contesta solo.
+ * Sin perfil (Elías, 25 dic): uno del CPU, que juega solo, o uno que se lleva pasando este celular. No ganan XP.
  */
-export function ElegirComoAgregar({ perfiles, entrando, error, conQr, conBot, alPerfil, alElegir, alCerrar }: {
-  perfiles: PerfilGuardado[]; entrando: string | null; error: string | null; conQr: boolean; conBot?: boolean;
+export function ElegirComoAgregar({ perfiles, entrando, error, conQr, alPerfil, alElegir, alCerrar }: {
+  perfiles: PerfilGuardado[]; entrando: string | null; error: string | null; conQr: boolean;
   alPerfil: (p: PerfilGuardado) => void; alElegir: (t: TipoAgregar) => void; alCerrar: () => void;
 }) {
   return (
@@ -43,10 +43,11 @@ export function ElegirComoAgregar({ perfiles, entrando, error, conQr, conBot, al
         <li><button type="button" className="pl-perfil mas" disabled={!!entrando} onClick={() => alElegir("nuevo")}><span aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Nuevo</b></button></li>
       </ul>
       {error && <p className="pl-error" role="alert">{error}</p>}
-      {conQr && <button type="button" className="pl-opcion" disabled={!!entrando} onClick={() => alElegir("celular")}><b>Con su celular</b><small>Escanea un código y elige su perfil o crea uno.</small></button>}
-      <div className="pl-otras">
-        {conBot && <button type="button" className="pl-chip" disabled={!!entrando} onClick={() => alElegir("bot")}>Jugador de prueba</button>}
+      <div className="pl-sin">
+        <button type="button" className="pl-opcion" disabled={!!entrando} onClick={() => alElegir("cpu")}><b>Del CPU</b><small>Juega solo.</small></button>
+        <button type="button" className="pl-opcion" disabled={!!entrando} onClick={() => alElegir("yo")}><b>Lo llevo yo</b><small>Pasas este celular en su turno.</small></button>
       </div>
+      {conQr && <button type="button" className="pl-opcion" disabled={!!entrando} onClick={() => alElegir("celular")}><b>Con su celular</b><small>Escanea un código y elige su perfil o crea uno.</small></button>}
     </Velo>
   );
 }

@@ -54,6 +54,8 @@
 .D .ent-libre .ent-titulo { font-size: clamp(36px, 8vh, 72px); text-align: center; text-shadow: 0 4px 0 rgba(13, 14, 26, .9), 0 0 24px rgba(13, 14, 26, .6); }
 .D .ent-perfiles { --med: clamp(76px, min(15vh, 11vw), 132px); list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(12px, 2.4vh, 20px) clamp(8px, 1.4vw, 18px); max-width: 1040px; }
 .D .ent-perfiles > li { position: relative; animation: smSube .4s var(--mn-sal) calc(var(--i) * 55ms) backwards; }
+/* Más de nueve: filas que se pasan de lado. */
+.D .ent-perfiles.muchos { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; justify-content: safe center; overflow: auto hidden; width: 100%; max-width: min(1180px, 100%); padding: 10px 6px 14px; scroll-snap-type: x proximity; scrollbar-width: none; } .D .ent-perfiles.muchos > li { scroll-snap-align: start; } .D .ent-perfiles::-webkit-scrollbar { display: none; }
 .D .ent-perfil { width: calc(var(--med) + clamp(22px, 3vw, 52px)); height: 100%; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 13px 6px 11px; border: 0; border-radius: 9px; background: var(--sm-placa); box-shadow: 0 6px 0 #05060d; color: #fff; cursor: pointer; touch-action: manipulation;
   transition: translate .16s var(--mn-sal), background .15s, box-shadow .16s; }
 .D .ent-perfil > b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 clamp(19px, 2.6vh, 24px)/1.05 var(--mn-letra); text-transform: uppercase; padding-inline: 4px; }

@@ -9,6 +9,7 @@ import type { Modalidad, OpcionesPartida } from "../engine/types";
 import type { EstadoJeopardy } from "../engine/navidad/jeopardy";
 import type { EstadoRegalos } from "../engine/navidad/regalos";
 import { partir, unir } from "../servicios/trozos";
+import { esInvitado } from "../servicios/invitados";
 
 export const bytes = (valor: unknown) => new TextEncoder().encode(JSON.stringify(valor)).length;
 export interface Escenario { juego: string; cantidad: number; modalidad: Modalidad }
@@ -20,10 +21,13 @@ export const escenarios: Escenario[] = JUEGOS.filter(j => j.motor).flatMap(j => 
       .map(cantidad => ({ juego: j.id, cantidad, modalidad })));
 });
 /** El orden entregado es el orden de llegada; cada lote mezcla celulares con azar reproducible. */
-export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: FilaAccion[]) => void, semilla = 251225) {
+export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: FilaAccion[]) => void, semilla = 251225, modo: "cuentas" | "cpu" | "inv" = "cuentas") {
   const az = crearAzar(semilla);
-  const jugadores = Array.from({ length: caso.cantidad }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`, nombre: `María José Álvarez ${i}` }));
-  const anfitrion = jugadores[0]!.id, ausente = jugadores.at(-1)!.id;
+  const jugadores = Array.from({ length: caso.cantidad }, (_, i) => ({
+    id: modo === "cuentas" || i === 0 ? `00000000-0000-4000-8000-${String(i).padStart(12, "0")}` : `${modo === "cpu" ? "cpu" : "inv"}-sim${String(i).padStart(7, "0")}`,
+    nombre: `Jugador ${i + 1}`,
+  }));
+  const anfitrion = jugadores[0]!.id, ausente = modo === "cuentas" ? jugadores.at(-1)!.id : "ausente-simulacion";
   const opciones: OpcionesPartida = { modalidad: caso.modalidad, explicar: true, comodines: false,
     grupos: Object.fromEntries(jugadores.map((j, i) => [j.id, i % 2 ? "a" : "b"])),
     tablero: { largo: "corta", social: true, minijuegos: ["bala", "martillazo"] },
@@ -51,7 +55,10 @@ export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: Fila
     revisar(estado, filas);
   };
   const mandar = (jugador: string, tipo: FilaAccion["tipo"], datos: Record<string, unknown>) => {
-    const f = nueva(jugador, tipo, datos);
+    const invitado = modo !== "cuentas" && esInvitado(jugador);
+    const f = invitado
+      ? nueva(anfitrion, "control", { que: "por", jugador, tipo, datos })
+      : nueva(jugador, tipo, datos);
     entregar(f);
     // Reintento de la misma fila, no una segunda intención del jugador.
     if (az.siguiente() < 0.3) { estadisticas.duplicados++; const anterior = estado; entregar(f); if (estado !== anterior) throw new Error("Repetición aplicada dos veces"); }

@@ -162,6 +162,8 @@ export function haciaBase(f: unknown, corte: boolean = modoCorteV3()): HaciaBase
 // ---------- Para las escenas de la app (HUB, lobby, TV, nave) ----------
 
 export interface CatalogoV3 { catalogo: Catalogo; piezas: Piezas;
+  /** Portadas de juegos con estos personajes, si la entrega las trae. */
+  portadas?: { base: string; nombres: string[] };
   /** Base genérica de minifigura (movimientos genéricos); null si la entrega no la trae. */
   base?: BaseGenerica | null;
   /** Don ALVur, si la entrega lo trae. */
@@ -202,7 +204,7 @@ export function catalogoParaEscena(): Promise<CatalogoV3 | null> {
   if (!cargaCatalogo) {
     ultimaCarga = "cargando";
     const p: Promise<CatalogoV3 | null> = fuenteDePersonajes()
-      .then(f => (f ? cargarIndice(f).then(ind => ({ catalogo: ind.catalogo, piezas: todasLasPiezas(ind), base: baseDelIndice(ind), narrador: ind.narrador })) : null))
+      .then(f => (f ? cargarIndice(f).then(ind => ({ catalogo: ind.catalogo, piezas: todasLasPiezas(ind), base: baseDelIndice(ind), narrador: ind.narrador, portadas: ind.portadas })) : null))
       .catch(err => { console.warn("personajes nuevos: no cargó el catálogo; se usan las figuras de respaldo", err); return null; })
       .then(c => { if (cargaCatalogo === p) ultimaCarga = c ? "listo" : "nulo"; return c; });
     cargaCatalogo = p;

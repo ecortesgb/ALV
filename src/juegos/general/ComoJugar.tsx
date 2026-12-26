@@ -16,6 +16,7 @@ import { avisarSalto } from "../../app/presentacionCanal";
 import type { Miembro } from "../../servicios/enlace";
 import { DEMO_NAVIDAD } from "../../content/demoNavidad";
 import { DemoNavidad } from "../navidad/DemoNavidad";
+import { explicaTexto } from "../../content/narradorVoz";
 import { useExplicaNavidad } from "../navidad/DonEnVivo";
 import { DonFigura } from "../navidad/DonFigura";
 import { leerNarrador } from "../../app/narrador";
@@ -67,7 +68,7 @@ export function ComoJugar({ v, modo, alCerrar, menu, presentar, aviso }: { v: Pu
   const tarjetas = tarjetasCarga({ juegoId: v.juegoId, modalidad: v.modalidad, herramienta: v.verdadReto?.herramienta, temporizador: v.temporizador, escenario: v.escenario, nave: v.impostor?.nave });
   const arte = ARTE_JUEGOS[v.juegoId];
   return <PantallaCarga nombre={nombreJuego(v.juegoId)} color={colorDe(v.juegoId)} tarjetas={tarjetas} arte={arte} emoji={EMOJI_JUEGO[v.juegoId]} modo={modo} menu={menu}
-    demo={DEMO_NAVIDAD[v.juegoId] && <DemoNavidad juego={v.juegoId} arte={arte} gente={presentar?.miembros ?? []} />}
+    don={explicaTexto(v.juegoId)} demo={DEMO_NAVIDAD[v.juegoId] && <DemoNavidad juego={v.juegoId} arte={arte} gente={presentar?.miembros ?? []} />}
     alCerrar={() => { if (avisando) saltar(); alCerrar?.(); }}
     aviso={avisando ? <p className="cg-aviso" role="status"><span>Presentando a los concursantes…</span><button type="button" className="cg-saltar" onClick={saltar}>Saltar <span aria-hidden="true">▶▶</span></button></p> : undefined} />;
 }
@@ -80,7 +81,8 @@ export type TarjetaCarga = Tarjeta & { botones?: { src: string; nombre: string }
  * `arte`: ilustración de respaldo (dentro de public/arte/). `notaTv`: el texto de abajo en la TV.
  * `alVuelta`: se llama cuando ya pasaron todas las tarjetas una vez.
  */
-export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCerrar, menu, notaTv, alVuelta, aviso, demo }: {
+export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCerrar, menu, notaTv, alVuelta, aviso, demo, don }: {
+  /** La explicación de Don ALVur, escrita: sale en las tarjetas del juego en vez de la regla seca. */ don?: string | null;
   /** Animación de cómo se juega, en vez de la imagen fija (tarjetas del juego). */ demo?: ReactNode;
   /** Emoji del juego cuando no hay ilustración (en vez del ícono genérico). */
   emoji?: string;
@@ -121,7 +123,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
   if (!total) return null;
   if (!raiz) return <span ref={ancla} hidden />;
   const l = tarjetas[Math.min(i, total - 1)]!;
-  const src = l.imagen && !sinImagen[i] ? srcArte(l.imagen) : arte ? srcArte(arte) : null;
+  const src = i === 0 && arte ? srcArte(arte) : l.imagen && !sinImagen[i] ? srcArte(l.imagen) : arte ? srcArte(arte) : null;
   const tocar = (x: number, ancho: number) => { if (modo === "celular") ir(x > ancho * 0.4 ? i + 1 : i - 1); };
 
   return createPortal(
@@ -155,7 +157,7 @@ export function PantallaCarga({ nombre, color, tarjetas, arte, emoji, modo, alCe
         <div className="cg-texto" key={`t${i}`}>
           <span className="cg-etq">{ETIQUETA[l.grupo]}</span>
           <h2 className="cg-titulo">{l.titulo}</h2>
-          <p>{l.texto}</p>
+          {don && i === 0 ? <blockquote className="cg-dice"><b>Don ALVur</b><p>{don}</p></blockquote> : <p>{l.texto}</p>}
           {l.consejo && <p className="cg-consejo"><span aria-hidden="true">★</span>{l.consejo}</p>}
           {"botones" in l && l.botones?.length ? <span className="cg-botones">{l.botones.map(b => <img decoding="async" key={b.src} src={b.src} alt={b.nombre} draggable={false} />)}</span> : null}
         </div>

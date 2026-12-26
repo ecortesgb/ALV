@@ -5,16 +5,32 @@
 import type { NivelRival } from "./rivales";
 
 /** Dónde se pelea ALVacío (la TV lo lee de ?escenario=; las losas de cada uno, en personajes/minijuegos/escenarios.ts). «mezcla»: uno por ronda. */
-export type IdLugar = "mezcla" | "azotea" | "ring" | "rascacielos" | "avion";
-export const LUGARES_PARTY: { id: IdLugar; nombre: string; texto: string; color: string }[] = [
+export type IdLugar = "mezcla" | "azotea" | "ring" | "rascacielos" | "avion" | "alberca" | "feria" | "volcan" | "barco" | "tren" | "ciudad" | "playa" | "desierto" | "bosque-nevado";
+const LUGARES_BASE: { id: IdLugar; nombre: string; texto: string; color: string }[] = [
   { id: "mezcla", nombre: "Mezcla", texto: "Uno distinto en cada ronda.", color: "#ffcf2e" },
   { id: "azotea", nombre: "Azotea", texto: "Plataforma redonda que se encoge.", color: "#7b4fd6" },
   { id: "ring", nombre: "Ring", texto: "Las cuerdas te rebotan.", color: "#e8242f" },
   { id: "rascacielos", nombre: "Rascacielos", texto: "Ráfagas de viento y el techo se cae.", color: "#2f7bff" },
   { id: "avion", nombre: "Avión", texto: "Volando, con el viento en contra.", color: "#1fb35c" },
 ];
+export const LUGARES_PARTY: { id: IdLugar; nombre: string; texto: string; color: string }[] = [...LUGARES_BASE,
+  { id: "alberca" as const, nombre: "Alberca", texto: "Balsas flotantes que se hunden hacia el centro.", color: "#23a8d0" },
+  { id: "feria", nombre: "Feria", texto: "La plataforma gira y sus sectores pueden caer.", color: "#e54ca4" },
+  { id: "volcan", nombre: "Volcán", texto: "Rocas que caen sobre la lava.", color: "#e95222" },
+  { id: "barco", nombre: "Barco", texto: "La cubierta se ladea con el viento.", color: "#168c94" },
+  { id: "tren", nombre: "Tren", texto: "Vagones separados y viento hacia atrás.", color: "#88714d" },
+  { id: "ciudad", nombre: "Ciudad", texto: "Edificios alrededor de la pista.", color: "#527da2" },
+  { id: "playa", nombre: "Playa", texto: "Arena y mar alrededor de la pista.", color: "#e8ba54" },
+  { id: "desierto", nombre: "Desierto", texto: "Dunas alrededor de la pista.", color: "#cf8847" },
+  { id: "bosque-nevado" as const, nombre: "Bosque nevado", texto: "Pinos y nieve alrededor de la pista.", color: "#7baac1" },
+];
+export const ESCENARIOS_PISTA = LUGARES_PARTY.filter(l => ["mezcla", "azotea", "ring", "rascacielos", "avion", "alberca", "feria", "volcan", "barco", "tren"].includes(l.id));
 const lugarDe = (id: unknown): IdLugar | null => LUGARES_PARTY.find(l => l.id === id)?.id ?? null;
-const paramsLugar = (c: { juego: IdMini; lugar?: IdLugar }): Record<string, string> => (miniDe(c.juego)?.lugares && lugarDe(c.lugar) ? { escenario: c.lugar! } : {});
+const paramsLugar = (c: { juego: IdMini; lugar?: IdLugar }): Record<string, string> => {
+  const lugar = lugarDe(c.lugar);
+  if (!lugar) return {};
+  return miniDe(c.juego)?.lugares ? { escenario: lugar } : { lugar };
+};
 
 export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma" | "piso";
 
@@ -47,7 +63,7 @@ export interface Minijuego {
   lugares?: boolean;
 }
 
-export type BotonMando = "a" | "b" | "x" | "y" | "rt" | "stick" | "equis" | "circulo" | "cuadro" | "triangulo";
+export type BotonMando = "a" | "b" | "x" | "y" | "rt" | "stick" | "stick2" | "equis" | "circulo" | "cuadro" | "triangulo";
 export type ModalidadParty = "solos" | "equipos" | "parejas";
 export const MODALIDADES_PARTY: { id: ModalidadParty; nombre: string; texto: string }[] = [
   { id: "solos", nombre: "Individual", texto: "Cada quien para sí. Gana el último en pie." },
@@ -68,40 +84,54 @@ export const CATEGORIAS_PARTY: CategoriaParty[] = [
 export const MINIJUEGOS: Minijuego[] = [
   { id: "desenfunda", idBase: "mj-desenfunda", nombre: "¡Desenfunda!", descripcion: "Dispara en cuanto salga el ¡YA! Sin adelantarte. 5 rondas.",
     mando: "Dispara", tv: "tv-desenfunda.html", categoria: "reflejos", duracion: "2 min", color: "#e8412c", emoji: "🤠",
-    portada: "party/desenfunda.webp", botones: ["rt"],
-    tutorial: ["Quietos: espera a que salga ¡YA! en la pantalla.", "Toca RT para disparar. Si te adelantas, quedas fuera de esa ronda.", "Son 5 rondas. Gana quien gane más duelos."] },
+    portada: "party/desenfunda.webp", botones: ["circulo"],
+    tutorial: ["Quietos: espera a que salga ¡YA! en la pantalla.", "Toca ○ para disparar. Si te adelantas, quedas fuera de esa ronda.", "Son 5 rondas. Gana quien gane más duelos."] },
   { id: "bala", idBase: "mj-bala", nombre: "Esquiva la bala", descripcion: "Salta cuando pase la bala. Gana el último en pie.",
     mando: "Salta", tv: "tv-bala.html", categoria: "reflejos", duracion: "1 a 3 min", color: "#f2a900", emoji: "💥",
-    portada: "party/bala.webp", botones: ["a"],
-    tutorial: ["La bala cruza la pista hacia ti.", "Toca A para saltar justo cuando pase.", "Si te pega, quedas fuera. Gana el último en pie."] },
+    portada: "party/bala.webp", botones: ["equis"],
+    tutorial: ["La bala cruza la pista hacia ti.", "Toca ✕ para saltar justo cuando pase.", "Si te pega, quedas fuera. Gana el último en pie."] },
   { id: "martillazo", idBase: "mj-martillazo", nombre: "Digno", descripcion: "Solo el digno lo levanta. Presiona el botón correcto justo a tiempo.",
     mando: "Levanta", tv: "tv-martillazo.html", categoria: "punteria", duracion: "2 min", color: "#1d8fe0", emoji: "🔨",
     portada: "party/digno.webp", botones: ["equis", "circulo", "cuadro", "triangulo"],
-    tutorial: ["Sale un botón: equis, círculo, cuadro o triángulo.", "Presiona ese mismo cuando el aro llegue al borde. Si te equivocas, el martillo no sube.", "Son 3 rondas, cada vez más rápido. En la última, si sale tachado no lo toques."] },
+    tutorial: ["Sale un botón: ✕, ○, □ o △.", "Presiona ese mismo cuando el aro llegue al borde. Si te equivocas, el martillo no sube.", "Son 3 rondas, cada vez más rápido. En la última, si sale tachado no lo toques."] },
   { id: "paracaidas", idBase: "mj-paracaidas", nombre: "Paracaídas", descripcion: "Abre el paracaídas lo más cerca del piso sin estrellarte.",
     mando: "Abre", tv: "tv-paracaidas.html", categoria: "punteria", duracion: "2 min", color: "#7b4fd6", emoji: "🪂",
-    portada: "party/paracaidas.webp", botones: ["a"],
-    tutorial: ["Vas cayendo sobre la ciudad.", "Toca A para abrir el paracaídas lo más cerca del piso.", "Si no abres a tiempo, te estrellas. Gana quien abra más abajo."] },
+    portada: "party/paracaidas.webp", botones: ["equis"],
+    tutorial: ["Vas cayendo sobre la ciudad.", "Toca ✕ para abrir el paracaídas lo más cerca del piso.", "Si no abres a tiempo, te estrellas. Gana quien abra más abajo."] },
   { id: "alto", idBase: "mj-alto-total", nombre: "Alto total", descripcion: "Mantén ¡CORRE! en verde y suelta en rojo. Llega a la meta.",
     mando: "Corre", tv: "tv-alto-total.html", categoria: "nervios", duracion: "1 min", color: "#3cb043", emoji: "🚦",
-    portada: "party/alto-total.webp", botones: ["a"],
-    tutorial: ["Mantén A apretado para correr con la luz verde.", "Suelta en cuanto se ponga roja: si te mueves en rojo, te atrapan.", "Gana quien llegue primero a la meta."] },
+    portada: "party/alto-total.webp", botones: ["equis"],
+    tutorial: ["Mantén ✕ apretado para correr con la luz verde.", "Suelta en cuanto se ponga roja: si te mueves en rojo, te atrapan.", "Gana quien llegue primero a la meta."] },
   { id: "plataforma", idBase: "mj-plataforma", nombre: "ALVacío", descripcion: "Empuja y golpea a los demás para tirarlos de la plataforma. Gana el último en pie.",
     mando: "Golpea", tv: "tv-plataforma.html", categoria: "pelea", duracion: "2 a 4 min", color: "#c2185b", emoji: "🥊",
-    portada: "party/plataforma.webp", botones: ["stick", "a", "b", "x", "rt", "y"],
-    tutorial: ["Muévete con el stick. Salta con A, y otra vez en el aire.", "Golpea con B. Agarra con X, arrástralo y lánzalo con B. Si te agarran, aprieta rápido para zafarte.", "RT saca tu poder y Y festeja. Gana el último en pie, o el último equipo."], modalidades: ["solos", "equipos", "parejas"], lugares: true },
+    portada: "party/plataforma.webp", botones: ["stick", "stick2", "equis", "circulo", "cuadro", "triangulo"],
+    tutorial: ["Muévete con la palanca izquierda. Salta con ✕, y otra vez en el aire.", "Golpea con ○. Agarra con la palanca derecha, arrástralo y lánzalo con ○. Si te agarran, aprieta rápido para zafarte.", "□ da una patada y △ saca tu poder. Gana el último en pie, o el último equipo."], modalidades: ["solos", "equipos", "parejas"], lugares: true },
   { id: "piso", idBase: "mj-piso", sinXp: true, nombre: "Piso falso", descripcion: "Sale un color: corre a una losa igual antes de que las demás se caigan. Gana el último en pie.",
     mando: "Corre", tv: "tv-piso.html", categoria: "reflejos", duracion: "1 min", color: "#2f7bff", emoji: "🟦",
-    portada: "party/piso.webp", botones: ["stick", "a", "b"],
-    tutorial: ["Muévete con el stick sobre las losas de colores.", "Cuando salga un color, corre a una losa de ese color: las demás se caen.", "Salta con A y empuja con B. Cada ronda hay menos tiempo; gana el último en pie."] },
+    portada: "party/piso.webp", botones: ["stick", "equis", "circulo"],
+    tutorial: ["Muévete con la palanca izquierda sobre las losas de colores.", "Cuando salga un color, corre a una losa de ese color: las demás se caen.", "Salta con ✕ y empuja con ○. Cada ronda hay menos tiempo; gana el último en pie."] },
 ];
 
 /** Ambientes de la TV (escena-mj.js los lee de ?ambiente=). */
-export type IdAmbiente = "noche" | "atardecer" | "dia";
+export type IdAmbiente = "amanecer" | "dia" | "atardecer" | "noche" | "azar";
 export const AMBIENTES_PARTY: { id: IdAmbiente; nombre: string; texto: string; color: string; arte: string }[] = [
+  { id: "azar", nombre: "Al azar", texto: "La hora cambia en cada partida.", color: "#a988d8", arte: "azotea-pedestal-dia-1100.webp" },
+  { id: "amanecer", nombre: "Amanecer", texto: "Luz suave al salir el sol.", color: "#e7a5a0", arte: "azotea-pedestal-atardecer-1100.webp" },
   { id: "noche", nombre: "De noche", texto: "Luces de la ciudad y cielo oscuro.", color: "#141a3a", arte: "azotea-pedestal-noche-1100.webp" },
   { id: "atardecer", nombre: "Atardecer", texto: "Cielo naranja y luz cálida.", color: "#d9693a", arte: "azotea-pedestal-atardecer-1100.webp" },
   { id: "dia", nombre: "De día", texto: "Cielo azul y sol de mediodía.", color: "#5fb2ec", arte: "azotea-pedestal-dia-1100.webp" },
+];
+
+export type IdClima = "despejado" | "nubes" | "lluvia" | "tormenta" | "nieve" | "niebla" | "azar" | "seco";
+export const CLIMAS_PARTY: { id: IdClima; nombre: string; texto: string; color: string }[] = [
+  { id: "azar", nombre: "Al azar", texto: "El clima cambia en cada partida.", color: "#a988d8" },
+  { id: "despejado", nombre: "Despejado", texto: "Cielo claro.", color: "#f2c84b" },
+  { id: "nubes", nombre: "Nubes", texto: "Cielo nublado.", color: "#8b9baa" },
+  { id: "lluvia", nombre: "Lluvia", texto: "Lluvia sobre la pista.", color: "#4388c9" },
+  { id: "tormenta", nombre: "Tormenta", texto: "Lluvia y relámpagos suaves.", color: "#5964a6" },
+  { id: "nieve", nombre: "Nieve", texto: "Caen copos sobre la pista.", color: "#b9dce8" },
+  { id: "niebla", nombre: "Niebla", texto: "La pista se cubre de niebla.", color: "#a8b2b4" },
+  { id: "seco", nombre: "Seco", texto: "Clima despejado (opción anterior).", color: "#f2c84b" },
 ];
 
 export const MAX_JUGADORES_PARTY = 14;
@@ -109,7 +139,8 @@ export const MAX_JUGADORES_PARTY = 14;
 export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
 
 /** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
-export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; nivel: NivelRival; copa?: IdMini[]; modalidad?: ModalidadParty; lugar?: IdLugar }
+export type FormatoParty = "normal" | "mejor3" | "torneo";
+export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; nivel: NivelRival; cpu?: number; formato?: FormatoParty; copa?: IdMini[]; modalidad?: ModalidadParty; lugar?: IdLugar }
 
 /** Copa ALV: varios minijuegos seguidos (reglas en copa.ts). La lista empieza con el juego que se abre primero. */
 export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
@@ -117,15 +148,20 @@ export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
 }
 /** Dentro de la Copa todos los juegos son individuales. */
 const paramsCopa = (l: IdMini[] | undefined, juego: IdMini): Record<string, string> => (copaValida(l, juego) ? { copa: l.join(","), paso: "0", modalidad: "solos" } : {});
-/** Dirección del minijuego en este aparato contra rivales del juego (tv-comun.js lee ?solo=). */
+/** Dirección del minijuego en este aparato contra rivales del juego; `solo` conserva el flujo local y `bots` define cuántos entran. */
 export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?: string | null): string {
   const u = new URL(miniDe(c.juego)!.tv, new URL("tools/personajes/minijuegos/", base));
-  u.search = new URLSearchParams({ solo: c.nivel, ambiente: c.ambiente, modo: "party", ...(c.modalidad && c.modalidad !== "solos" && miniDe(c.juego)!.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...paramsCopa(c.copa, c.juego), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
+  const formato = c.formato ?? (c.copa ? "torneo" : "normal");
+  const torneo = formato === "torneo" ? paramsCopa(c.copa, c.juego) : {};
+  u.search = new URLSearchParams({ solo: c.nivel, bots: String(Number.isInteger(c.cpu) && c.cpu! >= 1 && c.cpu! < MAX_JUGADORES_PARTY ? c.cpu : 3), nivel: c.nivel, ambiente: c.ambiente, ...(c.clima ? { clima: c.clima } : {}), ...(formato === "mejor3" ? { gana: "2" } : {}), modo: "party", ...(c.modalidad && c.modalidad !== "solos" && miniDe(c.juego)!.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...torneo, ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
     ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) }).toString();
   return u.href;
 }
 
-export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; modalidad?: ModalidadParty; lugar?: IdLugar; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
+/** Portada propia de la Copa ALV. */
+export const PORTADA_COPA = "party/copa.webp";
+
+export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; modalidad?: ModalidadParty; lugar?: IdLugar; formato?: FormatoParty; cpu?: number; nivel?: NivelRival; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
 
 /** ALV Tablero: el minijuego cierra una ronda; al terminar, la TV y los mandos vuelven a esta sala de ALV (#/tv o #/sala). */
 export interface DesdeTablero { partida: string; ronda: number; codigo: string }
@@ -140,9 +176,13 @@ const paramsTablero = (t?: DesdeTablero): Record<string, string> => (ok(t) ? { t
 export function motivoParty(c: Partial<ConfigParty>): string | null {
   const m = c.juego ? miniDe(c.juego) : undefined;
   if (!m) return "Elige un minijuego";
-  if (c.copa && !copaValida(c.copa, c.juego)) return "Elige los juegos de la Copa";
+  if ((c.formato === "torneo" || c.copa) && !copaValida(c.copa, c.juego)) return "Elige los juegos de la Copa";
+  if (c.formato !== undefined && !["normal", "mejor3", "torneo"].includes(c.formato)) return "Elige el formato";
   if (!c.copa && (m.modalidades?.length ?? 0) > 1 && !m.modalidades!.includes(c.modalidad!)) return "Elige individual o equipos";
   if (!AMBIENTES_PARTY.some(a => a.id === c.ambiente)) return "Elige el escenario";
+  if (c.clima !== undefined && !CLIMAS_PARTY.some(a => a.id === c.clima)) return "Elige el clima";
+  if (c.cpu !== undefined && (!Number.isInteger(c.cpu) || c.cpu < 0 || c.cpu > MAX_JUGADORES_PARTY)) return "Elige los rivales del CPU";
+  if (c.nivel !== undefined && !["facil", "normal", "dificil"].includes(c.nivel)) return "Elige la dificultad";
   return null;
 }
 
@@ -161,7 +201,8 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   const m = miniDe(c.juego)!;
   const dir = new URL("tools/personajes/minijuegos/", base);
   const tv = new URL(m.tv, dir);
-  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...paramsCopa(c.copa, c.juego), modo: "party",
+  const formato = c.formato ?? (c.copa ? "torneo" : "normal");
+  tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...(c.clima ? { clima: c.clima } : {}), ...(formato === "mejor3" ? { gana: "2" } : {}), ...(Number.isInteger(c.cpu) && c.cpu! >= 0 && c.cpu! <= MAX_JUGADORES_PARTY ? { bots: String(c.cpu), ...(c.nivel ? { nivel: c.nivel } : {}) } : {}), ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...(formato === "torneo" ? paramsCopa(c.copa, c.juego) : {}), modo: "party",
     // Cuántos mandos espera: al entrar todos (y cargar), la TV empieza sola.
     ...(c.jugadores && c.jugadores >= 1 && c.jugadores <= MAX_JUGADORES_PARTY ? { jugadores: String(c.jugadores) } : {}),
     ...(tactil ? { tactil: "1", ...(nombre ? { nombre: nombre.slice(0, 16) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) } : {}) }).toString();
@@ -183,6 +224,10 @@ export function leerAvisoParty(d: unknown): AvisoParty | null {
   const c: Partial<ConfigParty> = {
     juego: typeof x.juego === "string" ? (x.juego as IdMini) : undefined,
     ambiente: typeof x.ambiente === "string" ? (x.ambiente as IdAmbiente) : undefined,
+    ...(x.clima !== undefined ? { clima: x.clima as IdClima } : {}),
+    ...(x.formato !== undefined ? { formato: x.formato as FormatoParty } : {}),
+    ...(x.cpu !== undefined ? { cpu: x.cpu as number } : {}),
+    ...(x.nivel !== undefined ? { nivel: x.nivel as NivelRival } : {}),
     ...(x.modalidad === "solos" || x.modalidad === "equipos" || x.modalidad === "parejas" ? { modalidad: x.modalidad } : {}),
     ...(lugarDe(x.lugar) ? { lugar: lugarDe(x.lugar)! } : {}),
     ...(x.copa !== undefined ? { copa: x.copa as IdMini[] } : {}),

@@ -1,7 +1,7 @@
 /* El celular como control: todo cabe en una pantalla, parado o acostado, y se maneja sin verlo. */
 .D.mc-raiz { position: fixed; inset: 0; overflow: hidden; background: #10122a; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .D .mc { position: absolute; inset: 0; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
-  display: grid; gap: 10px; grid-template: "top top" auto "l r" auto "izq izq" minmax(0, 1fr) "rombo rombo" minmax(0, 1.1fr) "texto texto" auto "pie pie" auto / 1fr 1fr; color: #fff;
+  display: grid; gap: 10px 14px; grid-template: "top top pausa" auto "l r r" auto "cruz rombo rombo" minmax(0, 1.1fr) "pal der der" minmax(0, 1fr) "texto texto texto" auto "pie pie pie" auto / minmax(0, 1fr) minmax(0, 1fr) 52px; color: #fff;
   background: radial-gradient(120% 60% at 50% 0, color-mix(in srgb, var(--pj, #ffcc33) 42%, transparent), transparent 70%); }
 /* El celular está parado y no gira solo: el mando se dibuja acostado. */
 .D .mc.girado { inset: auto; top: 0; left: 100%; width: 100dvh; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg); padding: 10px max(16px, env(safe-area-inset-bottom)) 12px max(16px, env(safe-area-inset-top)); }
@@ -13,27 +13,31 @@
 .D .mc-b:active, .D .mc-b.toca { transform: translateY(4px); box-shadow: 0 1px 0 #0a0b1c; background: #3b4176; }
 .D .mc-listo.toca { transform: translateY(3px); }
 .D .mc-lr { height: 46px; width: 74%; font: italic 800 20px/1 var(--mn-letra); } .D .mc-lr.l { grid-area: l; border-radius: 22px 10px 10px 10px; } .D .mc-lr.r { grid-area: r; justify-self: end; border-radius: 10px 22px 10px 10px; }
-.D .mc-izq { grid-area: izq; position: relative; min-width: 0; min-height: 0; display: flex; align-items: center; justify-content: space-around; gap: 10px; }
-.D .mc-palanca { flex: none; width: clamp(120px, 40vw, 168px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #0a0b1c 58%, #2c3160 60%); box-shadow: 0 5px 0 #0a0b1c, inset 0 0 0 4px #0008; touch-action: none; cursor: grab; }
+.D .mc-izq, .D .mc-der { display: contents; }
+.D .mc-palanca { grid-area: pal; align-self: center; justify-self: center; width: min(100%, 23dvh, 176px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, #0a0b1c 58%, #2c3160 60%); box-shadow: 0 5px 0 #0a0b1c, inset 0 0 0 4px #0008; touch-action: none; cursor: grab; }
 .D .mc-palanca i { width: 54%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #59609f, #23274d 70%); box-shadow: 0 5px 10px #000a, inset 0 0 0 5px #ffffff1c; pointer-events: none; }
-.D .mc-cruz { flex: none; width: 138px; aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); } .D .mc-f { font-size: 21px; }
+.D .mc-palanca.der { grid-area: der; } .D .mc-palanca.der i { background: radial-gradient(circle at 40% 32%, #6d5aa8, #2b2350 70%); }
+.D .mc-cruz { grid-area: cruz; align-self: center; justify-self: center; width: min(100%, 23dvh, 168px); aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); } .D .mc-f { font-size: 21px; }
 .D .mc-f.arr { grid-area: 1 / 2; border-radius: 12px 12px 0 0; } .D .mc-f.aba { grid-area: 3 / 2; border-radius: 0 0 12px 12px; } .D .mc-f.izq { grid-area: 2 / 1; border-radius: 12px 0 0 12px; } .D .mc-f.der { grid-area: 2 / 3; border-radius: 0 12px 12px 0; }
 .D .mc-f.mc-rueda { grid-area: 2 / 2; box-shadow: none; color: #ffcc33; }
-.D .mc-rombo { grid-area: rombo; align-self: center; justify-self: center; width: min(100%, 31dvh, 250px); aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
+.D .mc-rombo { grid-area: rombo; align-self: center; justify-self: center; width: min(100%, 26dvh, 200px); aspect-ratio: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); }
 .D .mc-s { border-radius: 50%; margin: 2%; } .D .mc-s .mn-f { width: 84%; height: 84%; } .D .mc-s .mn-f svg { width: 58%; height: 58%; }
 .D .mc-s.t { grid-area: 1 / 2; } .D .mc-s.x { grid-area: 3 / 2; } .D .mc-s.c { grid-area: 2 / 1; } .D .mc-s.o { grid-area: 2 / 3; }
+.D .mc-pausa { grid-area: pausa; width: 52px; height: 44px; border: 0; border-radius: 22px; background: #f6f7fb; color: #0d0e1a; font-size: 20px; box-shadow: 0 4px 0 #a9aec8; display: grid; place-items: center; touch-action: none; } .D .mc-pausa.toca { transform: translateY(3px); box-shadow: none; }
+.D .mc.mira:not(.hor) { grid-template-areas: "top top pausa" "l r r" "rombo rombo rombo" "cruz cruz cruz" "texto texto texto" "pie pie pie"; }
 .D .mc-mira { grid-area: rombo; align-self: center; text-align: center; font-size: 54px; } .D .mc-mira b { display: block; margin-top: 8px; font: italic 800 34px/1 var(--mn-letra); text-transform: uppercase; } .D .mc-mira p { margin: 8px 0 0; font: 600 17px/1.3 var(--f-texto); color: #d6dbea; }
 .D .mc-texto { grid-area: texto; } .D .mc-texto input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px; border: 3px solid #ffcc33; border-radius: 9px; background: #fff; color: #0d0e1a; font: 700 18px/1 var(--f-texto); user-select: text; -webkit-user-select: text; }
 .D .mc-pie { grid-area: pie; display: flex; flex-wrap: wrap; gap: 8px; } .D .mc-pie button { flex: 1 1 28%; min-height: 48px; padding: 0 6px; border: 0; border-radius: 9px; background: #0d0e1acc; color: #fff; font: 700 15px/1.1 var(--f-texto); }
 .D .mc-pie .mc-listo { flex: 1 1 100%; min-height: 56px; background: #ffcc33; color: #0d0e1a; font: italic 800 24px/1 var(--mn-letra); text-transform: uppercase; } .D .mc-pie .mc-listo.si { background: #1f8a4c; color: #fff; }
-/* Acostado, como un mando de consola: joystick y flechas a la izquierda, botones a la derecha, lo demás al centro. */
-.D .mc.hor { gap: 8px 14px; grid-template: "l top r" 48px "izq pie rombo" minmax(0, 1fr) "texto texto texto" auto / minmax(0, 1fr) minmax(190px, .82fr) minmax(0, 1fr); }
-.D .mc.hor .mc-top { margin: 0 -44px; } .D .mc.hor.mira .mc-top { margin: 0; }
-.D .mc.hor .mc-lr { height: 46px; width: 66%; }
-.D .mc.hor .mc-izq { display: block; } .D .mc.hor .mc-palanca { position: absolute; left: 0; top: 0; width: min(60%, 57%, 168px); } .D .mc.hor .mc-cruz { position: absolute; right: 0; bottom: 0; width: 138px; }
-.D .mc.hor .mc-rombo { width: min(100%, 262px); max-height: 100%; }
-.D .mc.hor .mc-pie { align-self: center; flex-direction: column; flex-wrap: nowrap; } .D .mc.hor .mc-pie button { flex: 0 0 46px; min-height: 46px; } .D .mc.hor .mc-pie .mc-listo { flex-basis: 52px; font-size: 21px; }
-.D .mc.hor.mira { grid-template-areas: "top top top" "izq pie rombo" "texto texto texto"; } .D .mc.hor .mc-mira { font-size: 44px; } .D .mc.hor .mc-mira b { font-size: 26px; }
+/* Acostado, como un mando de consola: cada mano tiene su joystick y sus botones en la orilla; lo demás va al centro. */
+.D .mc.hor { gap: 8px 14px; grid-template: "l top r" 48px "izq pausa der" 48px "izq pie der" minmax(0, 1fr) "texto texto texto" auto / minmax(0, 1fr) minmax(150px, .62fr) minmax(0, 1fr); }
+.D .mc.hor .mc-top { justify-content: center; } .D .mc.hor .mc-quien { flex: 0 1 auto; } .D .mc.hor .mc-lr { height: 46px; width: 66%; }
+.D .mc.hor .mc-izq, .D .mc.hor .mc-der { display: block; position: relative; min-width: 0; min-height: 0; container-type: size; } .D .mc.hor .mc-izq { grid-area: izq; } .D .mc.hor .mc-der { grid-area: der; }
+.D .mc.hor .mc-palanca { position: absolute; left: 0; top: 0; width: min(54cqw, 56cqh, 176px); } .D .mc.hor .mc-cruz { position: absolute; right: 0; bottom: 0; width: min(48cqw, 50cqh, 150px); }
+.D .mc.hor .mc-rombo { position: absolute; right: 0; top: 0; width: min(62cqw, 66cqh, 210px); } .D .mc.hor .mc-palanca.der { left: 0; top: auto; bottom: 0; width: min(43cqw, 46cqh, 140px); }
+.D .mc.hor .mc-pausa { justify-self: center; } .D .mc.hor .mc-pie { align-self: end; flex-direction: column; flex-wrap: nowrap; gap: 6px; } .D .mc.hor .mc-pie button { flex: 0 0 44px; min-height: 44px; } .D .mc.hor .mc-pie .mc-listo { flex-basis: 48px; font-size: 20px; }
+.D .mc.hor.mira { grid-template: "top top pausa" 48px "izq rombo rombo" minmax(0, 1fr) "pie pie pie" auto "texto texto texto" auto / minmax(0, 1fr) minmax(0, 1.4fr) 52px; } .D .mc.hor.mira .mc-pie { flex-direction: row; } .D .mc.hor.mira .mc-pie button { flex: 1 1 0; }
+.D .mc.hor .mc-mira { font-size: 44px; } .D .mc.hor .mc-mira b { font-size: 26px; }
 .D .mc-volver { position: fixed; z-index: 90; right: 0; top: 46%; max-width: 96px; min-height: 60px; padding: 6px 10px; border: 0; border-radius: 12px 0 0 12px; text-align: left; background: #ffcc33; color: #0d0e1a; font: 800 15px/1.1 var(--f-texto); box-shadow: 0 4px 0 #0008; }
 /* En la pantalla: qué está elegido con el mando. */
 .D [data-elegido] { outline: 4px solid #ffcc33 !important; outline-offset: 4px; box-shadow: 0 0 0 9px #0d0e1ab0, 0 0 26px 8px #ffcc3388; }

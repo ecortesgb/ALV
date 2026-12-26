@@ -1,21 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { TARJETAS, filtrosDe, razonDe, tarjetasDe } from "../pantallas/mando/catalogoMando";
-import { destinoPedido, leerPedido, olvidarPedido, pedidoDe, pedirJuego, textoPedido } from "./pedidoJuego";
+import { FILTROS, TARJETAS, razonDe, tarjetasDe } from "../pantallas/mando/catalogoMando";
+import { destinoPedido, leerPedido, olvidarPedido, pedidoDe, pedidoYa, pedirJuego, textoPedido } from "./pedidoJuego";
 
 describe("abrir un juego desde el celular", () => {
   it("solo pasan juegos que existen", () => {
     expect(["juego:trivia", "mini:desenfunda", "mini:copa", "reto:piramide", "reto:copa"].map(leerPedido).every(Boolean)).toBe(true);
     expect(["juego:nada", "juego:copa", "juego:constructor", "juego:toString", "mini:trivia", "trivia", "reto:../x", 4, null, undefined, "juego:trivia "].map(leerPedido).filter(Boolean)).toEqual([]);
   });
-  it("cada quien a su pantalla y su modo", () => {
-    const d = (x: string) => { const r = destinoPedido(leerPedido(x)!); return [r.ruta, r.modo]; };
-    expect(d("juego:trivia")).toEqual(["configurar", "desmadre"]);
-    expect(d("juego:jeopardy")).toEqual(["configurar", "navidad"]);
-    expect(d("juego:mimica-navidad")).toEqual(["configurar", "navidad"]);
-    expect(d("juego:tablero")).toEqual(["configurar", "tablero"]);
-    expect(d("juego:pinzas")).toEqual(["configurar", "fisico"]);
-    expect(d("mini:copa")).toEqual(["party", "party"]);
-    expect(d("reto:pong")).toEqual(["modos", null]);
+  it("puede traer con cuántos se juega, hasta 13 más", () => {
+    expect(leerPedido("juego:trivia+cpu3")).toEqual({ tipo: "juego", id: "trivia", gente: { como: "cpu", n: 3 } });
+    expect(textoPedido(leerPedido("mini:copa+yo13")!)).toBe("mini:copa+yo13");
+    expect(["juego:trivia+cpu0", "juego:trivia+cpu14", "juego:trivia+bot3", "juego:trivia+cpu"].map(leerPedido)).toEqual([null, null, null, null]);
+  });
+  it("cada quien a su pantalla", () => {
+    expect(["juego:trivia", "juego:jeopardy", "juego:tablero", "mini:copa", "reto:pong"].map(x => destinoPedido(leerPedido(x)!))).toEqual(["configurar", "configurar", "configurar", "party", "modos"]);
   });
   it("el pedido es de su sala y de su pantalla, y se olvida al abrir", () => {
     pedirJuego("ABC123", { tipo: "mini", id: "desenfunda" });
@@ -32,11 +30,10 @@ describe("el catálogo del celular", () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(TARJETAS.length).toBeGreaterThan(50);
   });
-  it("fuera de temporada no salen los navideños, y cada filtro trae algo", () => {
-    expect(tarjetasDe("todos", false).some(t => t.p.id === "jeopardy")).toBe(false);
-    expect(tarjetasDe("navidad", true).some(t => t.p.id === "jeopardy")).toBe(true);
-    for (const nav of [true, false]) for (const f of filtrosDe(nav)) expect(tarjetasDe(f.id, nav).length, f.id).toBeGreaterThan(0);
-    expect(filtrosDe(false).some(f => f.id === "navidad")).toBe(false);
+  it("cada filtro trae algo y los navideños salen todo el año, en su tema", () => {
+    for (const f of FILTROS) expect(tarjetasDe(f.id).length, f.id).toBeGreaterThan(0);
+    expect(tarjetasDe("familiares").some(t => t.p.id === "jeopardy")).toBe(true);
+    expect(tarjetasDe("logica")[0]!.p.id).toBe("trivia");
   });
   it("dice cuánta gente falta", () => {
     const de = (x: string) => TARJETAS.find(t => textoPedido(t.p) === x)!;
@@ -45,5 +42,16 @@ describe("el catálogo del celular", () => {
     expect(razonDe(de("juego:impostor"), 1)).toMatch(/^Faltan \d/);
     expect(razonDe(de("juego:conoces"), 3)).toBe("Número par");
     expect(razonDe(de("reto:pong"), 14)).toBeNull();
+  });
+});
+
+describe("juego rápido", () => {
+  it("solo empieza sola cuando se pide así, y dice cuánta gente espera", () => {
+    pedirJuego("ABC123", { tipo: "juego", id: "trivia", gente: { como: "cpu", n: 3 } });
+    expect(pedidoYa("ABC123", "juego")).toBeNull();
+    pedirJuego("ABC123", { tipo: "juego", id: "trivia", gente: { como: "cpu", n: 3 } }, true);
+    expect(pedidoYa("ABC123", "juego")).toBe(4);
+    expect(pedidoYa("OTRA22", "juego")).toBeNull();
+    olvidarPedido("juego"); expect(pedidoYa("ABC123", "juego")).toBeNull();
   });
 });

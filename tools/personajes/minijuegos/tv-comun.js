@@ -20,6 +20,7 @@ import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
 import { crearNarrador, explicando } from "./narrador.js";
 import { gritar, prepararGritos } from "/src/app/gritos.ts";
+import { crearSerie, leerSerie, metaDeParametro, registrarResultado, serializarSerie, textoMarcador } from "/src/personajes/minijuegos/serie.ts";
 
 const q = new URLSearchParams(location.search);
 /** ?canal=pestanas: modo de prueba sin servidor (BroadcastChannel). Por omisión, WebSocket al servidor de sala (D8). */
@@ -38,6 +39,10 @@ export const FUENTE = (q.get("fuente") || (FIESTA ? `${location.origin}/privados
 export const MAX_JUGADORES = 14;
 /** Jugar solo (?solo=facil|normal|dificil): una persona contra rivales del juego, en este aparato y sin sala. */
 export const SOLO = nivelValido(q.get("solo")) ? q.get("solo") : null;
+/** Dificultad de los rivales de pantalla (?nivel=facil|normal|dificil). */
+const NIVEL_BOTS = nivelValido(q.get("nivel")) ? q.get("nivel") : "normal";
+/** Serie al mejor de N, solo en partidas normales con ranking. */
+const META_SERIE = !COPA ? metaDeParametro(q.get("gana")) : null;
 /** ALV Tablero: el minijuego cierra una ronda del tablero (partida, ronda y código de la sala de ALV a la que se vuelve). */
 export const TABLERO = (() => {
   const partida = q.get("tablero") || "", ronda = Number(q.get("ronda")), codigo = q.get("codigo") || "";
@@ -171,6 +176,63 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   const copa = COPA ? crearCopa({ sala, jugadores, nivel: SOLO, alSalir: () => cerrarTodos(), foto: fotoDe, alCambiar: () => difundir() }) : null;
   const seq = crearSecuencias();
   let fase = "lobby", extra = () => ({}), anfitrionServidor = null;
+  let serieFinalizada = false, serieAutoPendiente = false, serieTimer = 0;
+  let placaSerie = null;
+  if (META_SERIE) {
+    placaSerie = document.createElement("div");
+    placaSerie.id = "marcador-serie";
+    Object.assign(placaSerie.style, {
+      position: "fixed", zIndex: "30", top: "max(12px, env(safe-area-inset-top))", left: "50%",
+      transform: "translateX(-50%)", padding: "9px 16px", borderRadius: "999px",
+      background: "rgba(10, 16, 34, .92)", color: "#fff", font: "700 16px/1.2 system-ui, sans-serif",
+      boxShadow: "0 5px 22px rgba(0,0,0,.3)", textAlign: "center", whiteSpace: "nowrap", pointerEvents: "none",
+    });
+    placaSerie.classList.add("oculto");
+    document.body.appendChild(placaSerie);
+  }
+
+  function registrarSerie(ranking) {
+    if (!META_SERIE || !placaSerie || !Array.isArray(ranking) || serieFinalizada) return;
+    const ids = [...new Set(ranking.map(l => l && l.id).filter(id => typeof id === "string" && jugadores.has(id)))].sort();
+    const participantes = ids.map(id => { const j = jugadores.get(id); return { id, nombre: String(j.nombre || "Jugador").trim().slice(0, 40) || "Jugador" }; });
+    if (participantes.length < 2) return;
+    const clave = `alv-minijuegos-serie:${juego}:${sala}`;
+    let previa = null;
+    try { previa = leerSerie(sessionStorage.getItem(clave)); } catch { previa = null; }
+    const coincide = previa && previa.meta === META_SERIE && previa.jugadores.length === participantes.length &&
+      previa.jugadores.every((j, i) => j.id === participantes[i].id && j.nombre === participantes[i].nombre);
+    const base = coincide ? previa : crearSerie(META_SERIE, participantes);
+    if (!base) return;
+    const paso = registrarResultado(base, ranking.filter(l => l && l.lugar === 1).map(l => l.id));
+    try { sessionStorage.setItem(clave, serializarSerie(paso.estado)); } catch { /* la serie sigue en memoria para esta pantalla */ }
+    placaSerie.textContent = paso.decision === "finalizar"
+      ? `Serie final: ${paso.ganadores.map(id => jugadores.get(id)?.nombre || "Jugador").join(" y ")}`
+      : textoMarcador(paso.estado);
+    placaSerie.classList.remove("oculto");
+    if (paso.decision === "finalizar") {
+      serieFinalizada = true;
+      clearTimeout(serieTimer);
+      setTimeout(() => {
+        const b = document.getElementById("empezar");
+        if (b) { b.disabled = true; b.textContent = "Serie finalizada"; b.classList.add("oculto"); }
+      }, 0);
+      return;
+    }
+    serieAutoPendiente = true;
+    clearTimeout(serieTimer);
+    serieTimer = setTimeout(() => {
+      if (!serieAutoPendiente || fase !== "fin") return;
+      const b = document.getElementById("empezar");
+      if (!b || b.disabled || b.classList.contains("oculto")) return;
+      b.click(); // flujo existente «Otra vez»: regresa al lobby
+      setTimeout(() => {
+        if (!serieAutoPendiente || fase !== "lobby") return;
+        const empezar = document.getElementById("empezar");
+        if (empezar && !empezar.disabled && !empezar.classList.contains("oculto")) empezar.click();
+        serieAutoPendiente = false;
+      }, 350);
+    }, 5000);
+  }
 
   // ---------- Cámara y efectos (24 dic 2026): el juego pone el encuadre y aquí se mueve encima ----------
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -355,6 +417,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (m.tipo === "hola") return unir(m.de, d);
     if (m.tipo === "adios") return quitar(m.de);
     if (copa && m.tipo === "otra") { if (fase === "fin" && j && j.id === anfitrionId()) copa.seguir(); return; } // «Siguiente juego» desde el celular
+    if (META_SERIE && serieFinalizada && m.tipo === "otra") return;
+    if (META_SERIE && serieAutoPendiente && m.tipo === "otra") return;
     if (m.tipo === "pausa") { if (j && j.id === anfitrionId()) pausar(d.si); return; }
     if (m.tipo === "cerrar") { if (j && j.id === anfitrionId()) cerrarTodos(); return; } // el anfitrión sale desde su celular: la pantalla y los demás también
     if (pausaDesde !== null) return; // en pausa no cuenta ningún toque
@@ -426,6 +490,12 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const ya = jugadores.get(id);
     // En partida: solo los que ya estaban (y sin cambiar de personaje).
     if (fase !== "lobby" && !(bot && !ya)) { if (!ya) canal.enviar("lleno", { para: id }); return; }
+    // Los bots ceden un lugar cuando llega una persona a una sala llena; el total nunca supera 14.
+    if (!bot && !ya) while (jugadores.size >= MAX_JUGADORES) {
+      const rival = [...jugadores.values()].filter(j => j.bot).sort((a, b) => b.n - a.n)[0];
+      if (!rival) { canal.enviar("lleno", { para: id }); return; }
+      borrar(rival);
+    }
     const personaje = catalogo.has(d.personaje) ? d.personaje : disponibles()[jugadores.size % Math.max(1, disponibles().length)];
     const nombre = String(d.nombre || "Jugador").replace(/[^\p{L}\p{N} _-]/gu, "").slice(0, bot ? 24 : 16).trim() || "Jugador";
     let j = ya;
@@ -435,7 +505,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       // En la Copa cada quien conserva su lugar y su color; los nuevos toman uno que nadie haya usado, si queda.
       const mio = copa ? copa.lugarDe(id) : undefined, apartados = copa ? copa.apartados() : null;
       const n = mio !== undefined && filas.includes(mio) && libre(mio) ? mio : filas.find(k => libre(k) && !(apartados && apartados.has(k))) ?? filas.find(libre);
-      j = { id, nombre, personaje: null, n, color: colorJugador(n), figura: null, estado: "cargando", desconectado: false, bot, visto: Date.now(), rival: bot ? crearRival(SOLO || "normal") : null };
+      j = { id, nombre, personaje: null, n, color: colorJugador(n), figura: null, estado: "cargando", desconectado: false, bot, visto: Date.now(), rival: bot ? crearRival(SOLO || NIVEL_BOTS) : null };
       jugadores.set(id, j);
       j.etiqueta = document.createElement("div");
       j.etiqueta.className = "etiqueta";
@@ -477,7 +547,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
           const otro = otros[Math.floor(Math.random() * otros.length)];
           setTimeout(() => unir(id, Object.assign({}, d, { personaje: otro }, bot ? { nombre: nombreDe(otro) } : {}), bot), 0); return;
         }
-        if (SOLO && bot) { borrar(j); return; } // un rival que no carga no detiene la partida
+        if (bot) { borrar(j); return; } // un rival que no carga no detiene la partida
       }
     }
     if (alUnirse) alUnirse(j);
@@ -490,7 +560,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   let rivalesPuestos = false;
   async function ponerRivales() {
     await listo;
-    const n = SOLO ? RIVALES_SOLO : Math.max(0, Math.min(13, Number(q.get("bots")) || 0));
+    const n = Math.max(SOLO ? 1 : 0, Math.min(13, Number(q.get("bots")) || (SOLO ? RIVALES_SOLO : 0)));
     const mismos = copa ? copa.rivales() : null; // en la Copa, los rivales son los mismos de principio a fin
     await Promise.all((mismos || elegirRivales(disponibles(), q.get("personaje"), n)).map((p, i) => unir("bot" + (i + 1), { nombre: nombreDe(p), personaje: p }, true)));
     rivalesPuestos = true;
@@ -681,7 +751,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     esAnfitrion: j => !!j && j.id === anfitrionId(), difundir, etiquetas, pop, disponibles, limpiarDesconectados, control: control.href,
     /** Todos cargaron su personaje (para dejar empezar; Codex O7). */
     todosListos: () => jugadores.size > 0 && [...jugadores.values()].every(j => j.estado === "listo" && !j.desconectado),
-    get fase() { return fase; }, set fase(f) { if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
+    get fase() { return fase; }, set fase(f) { const anterior = fase; if (f !== fase) cambioDeFase(f); fase = f; if (f === "lobby") citas = []; if (copa) copa.fase(f, () => extra().ranking); else if (solo) solo.fase(f, () => extra().ranking); if (narrador) narrador.fase(f, () => extra().ranking); if (f === "fin" && anterior !== "fin") registrarSerie(extra().ranking); if (!enJuego()) pausar(false); pintarPausa(); difundir(); },
     /** Cámara y efectos: impacto y mirar en los momentos clave, celebrar al terminar (ver arriba). */
     fx, entrar: () => camara.entrar(director), mirar, impacto, quejarse, polvo, celebrar, tabla, altoTorre, soltarCamara: () => camara.soltar(director), sacudir: f => camara.golpear(director, f), enPartida: () => fase !== "lobby",
     get pausada() { return pausaDesde !== null; }, pausar,

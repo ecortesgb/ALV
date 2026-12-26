@@ -3,7 +3,8 @@ import { useEffect, useRef } from "react";
 import { marcarInicial, pulsar } from "../../app/mando";
 import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
 import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
-import { enTemporadaNavidad } from "../../app/temporada";
+import { rellenar } from "../../app/relleno";
+import { enlace } from "../../servicios/enlace";
 import { ir, leerRuta, useRuta } from "../../app/rutas";
 import { abrirPantallaDeMandos } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
@@ -26,10 +27,11 @@ function abrirPedido(x: unknown): string | null {
   if (e.ve !== "menu") return "Hay una partida en curso. Termínenla para abrir otro juego.";
   if (cerrado()) return "La pantalla está en los ajustes de la cuenta.";
   if (document.querySelector("[data-en-juego]")) return "Hay un juego en marcha en la pantalla. Termínenlo primero.";
-  const d = destinoPedido(p);
-  if (d.modo === "navidad" && !enTemporadaNavidad()) return "Enciendan el Modo Navidad en la pantalla.";
-  try { if (d.modo) sessionStorage.setItem("alv-modo", d.modo); } catch { /* sin almacenamiento */ }
-  pedirJuego(e.sala.codigo, p); ir(d.ruta, e.sala.codigo);
+  const abre = () => { pedirJuego(e.sala!.codigo, p, !!p.gente); ir(destinoPedido(p), e.sala!.codigo); };
+  // «Juego rápido» trae con cuántos se juega: primero entran al lobby y luego se abre. En los minijuegos los pone el juego.
+  if (p.gente && p.tipo !== "mini") { const sala = { id: e.sala.id, codigo: e.sala.codigo, modo: "mesa" as const, anfitrionId: e.sala.anfitrion };
+    void enlace.miembros(sala).then(m => { const hay = m ?? [], faltan = p.gente!.n + 1 - hay.length; return faltan > 0 ? rellenar(sala, { ...p.gente!, n: faltan }, hay.map(x => x.nombre)) : 0; }).finally(abre); }
+  else abre();
   return null;
 }
 

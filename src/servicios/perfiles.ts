@@ -3,10 +3,11 @@
 // entraron en él, como Netflix: al volver se elige el perfil. Migración 074 (crear_perfil_rapido).
 // OJO (aceptado por diseño): quien sepa el nombre de un perfil puede entrar a él. Las cuentas con contraseña no cambian.
 import type { FiguraV2 } from "../content/personaje";
-import { cliente, fijarUsuario, hayNube } from "./cliente";
+import { desdeBase } from "../personajes/integracion";
+import { cliente, clienteAparte, fijarUsuario, hayNube } from "./cliente";
 
 export interface Almacen { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
-export interface PerfilGuardado { slug: string; nombre: string; figura?: FiguraV2 | null }
+export interface PerfilGuardado { slug: string; nombre: string; figura?: FiguraV2 | null; nivel?: number; aro?: string | null }
 
 const CLAVE = "alv-perfiles-aparato";
 const MAX = 8;
@@ -56,6 +57,45 @@ export const perfilesLibres = (guardados: PerfilGuardado[], enLobby: string[]) =
 export const almacenDemo = (a: Almacen | null = local()): Almacen | null => a && {
   getItem: k => a.getItem(k + "-demo"), setItem: (k, v) => a.setItem(k + "-demo", v), removeItem: k => a.removeItem(k + "-demo"),
 };
+
+// ---------- Todos los perfiles (079) ----------
+export interface PerfilNube extends PerfilGuardado { /** Solo lo recibe un administrador. */ id: string | null }
+/** Lo que manda el servidor, ya revisado. */
+export function leerPerfilesNube(x: unknown): PerfilNube[] {
+  return (Array.isArray(x) ? x as Record<string, unknown>[] : []).filter(p => p && typeof p.slug === "string" && SLUG.test(p.slug) && typeof p.nombre === "string" && p.nombre.trim())
+    .map(p => ({ id: typeof p.id === "string" ? p.id : null, slug: p.slug as string, nombre: (p.nombre as string).slice(0, 20), figura: (desdeBase(p.figura) as unknown as FiguraV2 | null) ?? null,
+      nivel: Number.isFinite(p.nivel) ? Math.max(1, Math.min(100, Number(p.nivel))) : 1, aro: typeof p.aro === "string" ? p.aro : null }));
+}
+/** Los perfiles que existen, o null si no se pueden ver (sin red, sin código de sala o con la 079 sin aplicar). */
+export async function perfilesNube(codigo?: string | null): Promise<PerfilNube[] | null> {
+  if (!cliente) return null;
+  try {
+    const { data, error } = await cliente.rpc("perfiles_para_elegir", { p_codigo: codigo ?? null });
+    if (error) { if (error.code !== "PGRST202") console.error("perfiles_para_elegir", error.message); return null; }
+    const l = leerPerfilesNube(data); return l.length ? l : null;
+  } catch (e) { console.error("perfiles_para_elegir", e); return null; }
+}
+/** Primero los de este aparato; luego los demás. Con la lista del servidor a la mano, los que ya se borraron no salen. */
+export function juntarPerfiles(guardados: PerfilGuardado[], nube: PerfilGuardado[] | null): PerfilGuardado[] {
+  if (!nube) return guardados;
+  const de = new Map(nube.map(p => [p.slug, p])), aqui = guardados.filter(p => de.has(p.slug)).map(p => ({ ...p, ...de.get(p.slug)!, figura: de.get(p.slug)!.figura ?? p.figura ?? null }));
+  const ya = new Set(aqui.map(p => p.slug));
+  return [...aqui, ...nube.filter(p => !ya.has(p.slug))];
+}
+/** El administrador crea un perfil para alguien, sin salir de su cuenta. Null si salió bien, o el motivo. */
+export async function crearPerfilPara(nombre: string): Promise<string | null> {
+  const limpio = nombreLimpio(nombre), slug = slugPerfil(limpio), c = clienteAparte();
+  if (!slug || limpio.length > 20) return "Escribe un nombre de 2 a 16 letras o números.";
+  if (!c) return "Sin servidor no se pueden crear perfiles.";
+  try {
+    const { data, error } = await c.auth.signUp({ email: correoPerfil(slug), password: clavePerfil(slug) });
+    if (error || !data.session) return error && /registered|exists/i.test(error.message) ? `Ya hay un perfil «${limpio}».` : "No se pudo crear. Intenta otra vez.";
+    const r = await c.rpc("crear_perfil_rapido", { p_nombre: limpio });
+    await c.auth.signOut({ scope: "local" });
+    if (r.error) { console.error("crear_perfil_rapido", r.error.message); return "No se pudo crear. Intenta otra vez."; }
+    return null;
+  } catch (e) { console.error("crearPerfilPara", e); return "No se pudo crear. Intenta otra vez."; }
+}
 
 // ---------- Entrar y crear ----------
 export type ResultadoEntrar = "ok" | "no-existe" | { error: string };

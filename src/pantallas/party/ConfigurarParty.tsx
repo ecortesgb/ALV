@@ -9,8 +9,8 @@ import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
 import {
-  AMBIENTES_PARTY, CATEGORIAS_PARTY, LUGARES_PARTY, MAX_JUGADORES_PARTY, MINIJUEGOS, MODALIDADES_PARTY, miniDe, motivoParty, salaParty,
-  type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdCategoria, type IdLugar, type IdMini, type Minijuego,
+  AMBIENTES_PARTY, CLIMAS_PARTY, ESCENARIOS_PISTA, LUGARES_PARTY, MAX_JUGADORES_PARTY, MINIJUEGOS, MODALIDADES_PARTY, miniDe, motivoParty, salaParty,
+  type AvisoParty, type ConfigParty, type ModalidadParty, type IdAmbiente, type IdLugar, type IdMini,
 } from "../../content/party";
 import { elegirCopa, tamanosCopa } from "../../content/copa";
 import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
@@ -21,8 +21,8 @@ import { sostenidos } from "../../servicios/aparato";
 import { usePantalla } from "../Sala";
 import { srcArte } from "../TarjetasConfig";
 import { Marco, Vacio, aviso } from "../comun";
-import { BotonMando } from "../azotea/Mando";
-import { CabConfig } from "../CabConfig";
+import { Ico, type IcoId } from "../../ds/Ico";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { CargaParty, EscuchaParty, avisarParty } from "./CargaParty";
 import "../azotea/azotea.css";
@@ -31,212 +31,95 @@ import "../configurar.css";
 import "../configurar-az.css";
 import "../vitrinas.css";
 import "./party.css";
-import { portadasCategoria } from "./portadas";
 
-type Seccion = "juego" | "copa" | "modo" | "lugar" | "nivel" | "escenario";
-/** Pasos: «Modo de juego» solo si el minijuego se puede jugar solos o por equipos. Al elegir escenario, empieza. */
-const ordenDe = (m?: Minijuego): Seccion[] => ["juego", ...((m?.modalidades?.length ?? 0) > 1 ? ["modo" as const] : []), ...(m?.lugares ? ["lugar" as const] : []), "escenario"];
-/** Jugando solo se elige además qué tan buenos son los rivales. */
-const ordenSolo = (m?: Minijuego): Seccion[] => { const [j, ...resto] = ordenDe(m); return [j!, "nivel", ...resto]; };
-const TITULO: Record<Seccion, string> = { juego: "Elige el minijuego", copa: "¿Cuántos juegos?", modo: "Modo de juego", lugar: "Escenario", nivel: "Nivel de los rivales", escenario: "¿A qué hora?" };
-/** Lo último que se configuró en este aparato (para «Otra vez»). */
 const CLAVE = "alv-party-ultima";
 function leerUltima(): Partial<ConfigParty> {
-  try { const c = JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as Partial<ConfigParty>; return c && typeof c === "object" ? c : {}; } catch { return {}; }
+  try {
+    const valor = JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as Partial<ConfigParty>;
+    return valor && typeof valor === "object" ? valor : {};
+  } catch { return {}; }
 }
-function guardarUltima(c: ConfigParty) { try { localStorage.setItem(CLAVE, JSON.stringify(c)); } catch { /* sin almacenamiento */ } }
-
-/** Portada de un minijuego (arte de Elías). */
-function Portada({ m }: { m: Minijuego }) {
-  return <img decoding="async" className="vt-img pt-img" src={srcArte(m.portada)} width={800} height={598} alt="" draggable={false} loading="lazy" />;
-}
-
-/** Categorías, más «Todos» para ir directo al selector con todos. */
-function CategoriasParty({ alElegir, alCopa }: { alElegir: (c: IdCategoria | "todos") => void; alCopa: () => void }) {
-  const cats = [{ id: "copa" as const, nombre: "Copa ALV", texto: "Varios minijuegos seguidos, con puntos y campeón.", color: "#ff7a1a" }, { id: "todos" as const, nombre: "Todos", texto: "Todos los minijuegos en el selector.", color: "#ffcf2e" }, ...CATEGORIAS_PARTY];
-  return (
-    <div className="vt-cats" data-mando role="list">
-      {cats.map((c, i) => {
-        const juegos = c.id === "copa" || c.id === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(m => m.categoria === c.id);
-        return (
-          <button key={c.id} type="button" role="listitem" className={"vt-cat" + (c.id === "copa" ? " pt-copa" : "")} style={{ "--vc": c.color, "--i": i } as CSSProperties} onClick={() => (c.id === "copa" ? alCopa() : alElegir(c.id))}
-            aria-label={c.id === "copa" ? `${c.nombre}. ${c.texto}` : `${c.nombre}: ${juegos.length} ${juegos.length === 1 ? "juego" : "juegos"}. ${c.texto}`}>
-            <span className="vt-cat-fan" aria-hidden="true">
-              {portadasCategoria(c.id, juegos).map((m, k, xs) => <span key={m.id} className="vt-cat-carta" style={{ "--k": k - (xs.length - 1) / 2, zIndex: k === Math.floor(xs.length / 2) ? 3 : 1 } as CSSProperties}><Portada m={m} /></span>)}
-            </span>
-            <span className="vt-cat-txt"><b>{c.nombre}</b><small>{c.id === "copa" ? tamanosCopa().join(" · ") : juegos.length}</small></span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/** Selector giratorio: la vitrina del centro crece; flechas, deslizar, teclado o tocar una de lado. */
-function SelectorParty({ juegos, color, elegido, alElegir, solo }: { solo?: boolean; juegos: Minijuego[]; color: string; elegido?: IdMini; alElegir: (id: IdMini) => void }) {
-  const n = juegos.length;
-  const [i, setI] = useState(() => Math.max(0, juegos.findIndex(m => m.id === elegido)));
-  const girar = (k: number) => { sonar("clic"); setI(x => (((x + k) % n) + n) % n); };
-  useEffect(() => {
-    const f = (e: KeyboardEvent) => {
-      if (e.key === "ArrowRight") { e.preventDefault(); girar(1); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); girar(-1); }
-    };
-    addEventListener("keydown", f);
-    return () => removeEventListener("keydown", f);
-  });
-  const toque = useRef<number | null>(null);
-  const movido = useRef(false);
-  const actual = juegos[i]!;
-  return (
-    <div className="vt" style={{ "--vc": color } as CSSProperties}>
-      <div className="vt-cab" key={actual.id} aria-live="polite">
-        <b className="vt-nombre">{actual.nombre}</b>
-        <span className="vt-datos"><span>{solo ? `Contra ${RIVALES_SOLO} rivales` : `2 a ${MAX_JUGADORES_PARTY} jugadores`}</span><span>{actual.duracion}</span><span>Botón: {actual.mando}</span></span>
-        <p className="vt-desc">{actual.descripcion}</p>
-      </div>
-      <div className="vt-escena"
-        onPointerDown={e => { toque.current = e.clientX; movido.current = false; }}
-        onPointerMove={e => { if (toque.current !== null && Math.abs(e.clientX - toque.current) > 12) movido.current = true; }}
-        onPointerUp={e => { const x = toque.current; toque.current = null; if (x === null) return; const dx = e.clientX - x; if (Math.abs(dx) > 40) girar(dx < 0 ? 1 : -1); }}>
-        <span className="vt-plataforma" aria-hidden="true" />
-        {juegos.map((m, k) => {
-          let d = k - i; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
-          return (
-            <button key={m.id} type="button" tabIndex={d === 0 ? 0 : -1} aria-hidden={d !== 0}
-              className={"vt-caja" + (d === 0 ? " centro" : "") + (m.id === elegido ? " elegida" : "") + (Math.abs(d) > 2 ? " lejos" : "")}
-              style={{ "--d": d, "--ad": Math.abs(d) } as CSSProperties}
-              onClick={() => { if (movido.current) return; if (d === 0) alElegir(m.id); else girar(d); }}
-              aria-label={d === 0 ? `Elegir ${m.nombre}` : `Ver ${m.nombre}`}>
-              <span className="vt-cristal"><Portada m={m} /><span className="vt-brillo" aria-hidden="true" /></span>
-              <span className="vt-placa">{m.nombre}</span>
-            </button>
-          );
-        })}
-      </div>
-      <div className="vt-mando">
-        <button type="button" className="mn-lr" data-b="l1" onClick={() => girar(-1)} aria-label="Minijuego anterior" disabled={n < 2}>L1</button>
-        <BotonMando b="x" grande className="cz-seguir" onClick={() => alElegir(actual.id)}>¡Este!</BotonMando>
-        <button type="button" className="mn-lr" data-b="r1" onClick={() => girar(1)} aria-label="Siguiente minijuego" disabled={n < 2}>R1</button>
-      </div>
-      <div className="vt-puntos" aria-hidden="true">{juegos.map((m, k) => <i key={m.id} className={k === i ? "on" : ""} />)}</div>
-    </div>
-  );
-}
-
-/** Silueta de cada escenario de ALVacío. */
-const TRAZOS: Record<IdLugar, ReactNode> = {
-  mezcla: <><path d="M14 22h16l26 36h22M14 58h16l8-11M48 33l8-11h22" /><path d="M70 12l12 10-12 10M70 48l12 10-12 10" /></>,
-  azotea: <><ellipse cx="50" cy="34" rx="36" ry="13" /><path d="M14 34v9c0 7 16 13 36 13s36-6 36-13v-9M34 57v17M66 57v17" /></>,
-  ring: <><path d="M12 62h76v10H12zM16 62V20M84 62V20M16 28h68M16 40h68M16 52h68" /></>,
-  rascacielos: <><path d="M34 76V14h32v62M22 76h56M43 26h4M53 26h4M43 38h4M53 38h4M43 50h4M53 50h4M43 62h4M53 62h4M50 14V4" /></>,
-  avion: <><path d="M8 40c8-8 20-9 30-9h42l10-15 4 1-4 25c-1 5-5 7-10 7H26c-8 0-15-3-18-9z" /><path d="M46 40l20 30h10L66 40M26 36h6M40 36h6M54 36h6" /></>,
-};
-const DibujoLugar = ({ id }: { id: IdLugar }) => <span className="pt-cuantos pt-lugar" aria-hidden="true"><svg viewBox="0 0 100 80">{TRAZOS[id]}</svg></span>;
-
-/** Tarjeta de elección simple (escenario, dónde se ve, práctica). */
-function Opcion({ nombre, texto, color, elegida, alTocar, children }: { nombre: string; texto?: string; color?: string; elegida: boolean; alTocar: () => void; children?: ReactNode }) {
-  return (
-    <button type="button" className={"pt-op" + (elegida ? " on" : "")} style={{ "--pc": color ?? "#ffcf2e" } as CSSProperties} aria-pressed={elegida} onClick={alTocar}>
-      {children}
-      <b>{nombre}</b>
-      {texto && <small>{texto}</small>}
-    </button>
-  );
+function guardarUltima(c: ConfigParty) {
+  try { localStorage.setItem(CLAVE, JSON.stringify(c)); } catch { /* sin almacenamiento */ }
 }
 
 /** El configurador. No habla con la base: devuelve la configuración con `alComenzar`. */
-export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, pedido }: { /** El minijuego que se eligió en el celular («copa»: cuántos). */ pedido?: string | null; alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string;
+export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, pedido, solaCon, jugadoresHumanos }: { /** «Juego rápido»: empieza de una vez, con esta gente contando a quien juega. */ solaCon?: number | null; /** El minijuego que se eligió en el celular («copa»: cuántos). */ pedido?: string | null; alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string; jugadoresHumanos?: number;
   /** Jugar solo: el nivel de los rivales y cómo cambiarlo. */ solo?: { nivel: NivelRival; alNivel: (n: NivelRival) => void } }) {
   const ultima = useRef(leerUltima()).current;
-  const [sec, setSec] = useState<Seccion>(pedido === "copa" ? "copa" : pedido ? ordenDe(miniDe(pedido))[1]! : "juego");
-  const [filtro, setFiltro] = useState<IdCategoria | "todos" | null>(pedido && pedido !== "copa" ? "todos" : null);
-  const [juego, setJuego] = useState<IdMini | undefined>(miniDe(pedido && pedido !== "copa" ? pedido : ultima.juego ?? "")?.id);
-  const [ambiente, setAmbiente] = useState<IdAmbiente>(AMBIENTES_PARTY.some(a => a.id === ultima.ambiente) ? ultima.ambiente! : "noche");
+  const [juego, setJuego] = useState<IdMini>(miniDe(pedido && pedido !== "copa" ? pedido : ultima.juego ?? "")?.id ?? MINIJUEGOS[0]!.id);
+  const [ambiente, setAmbiente] = useState<IdAmbiente>(AMBIENTES_PARTY.some(a => a.id === ultima.ambiente) ? ultima.ambiente! : AMBIENTES_PARTY[0]!.id);
+  const [clima, setClima] = useState(() => CLIMAS_PARTY.find(x => x.id === (ultima as Partial<ConfigParty>).clima)?.id ?? CLIMAS_PARTY[0]!.id);
   const [modalidad, setModalidad] = useState<ModalidadParty>(MODALIDADES_PARTY.some(x => x.id === ultima.modalidad) ? ultima.modalidad! : "solos");
   const [lugar, setLugar] = useState<IdLugar>(LUGARES_PARTY.some(l => l.id === ultima.lugar) ? ultima.lugar! : "mezcla");
+  const [formato, setFormato] = useState<NonNullable<ConfigParty["formato"]>>(pedido === "copa" ? "torneo" : solaCon ? "normal" : (ultima as Partial<ConfigParty>).formato ?? "normal");
+  const maxCpu = Math.max(solo ? 1 : 0, MAX_JUGADORES_PARTY - Math.max(1, jugadoresHumanos ?? 1));
+  const [cpu, setCpu] = useState(() => Math.max(solo ? 1 : 0, Math.min(maxCpu, solaCon ? solaCon - 1 : (ultima as Partial<ConfigParty>).cpu ?? (solo ? RIVALES_SOLO : 0))));
+  useEffect(() => setCpu(n => Math.min(maxCpu, Math.max(solo ? 1 : 0, n))), [maxCpu, solo]);
+  const [nivel, setNivel] = useState<NivelRival>(() => (ultima as Partial<ConfigParty>).nivel ?? "normal");
+  const [tamanoCopa, setTamanoCopa] = useState(() => (ultima.copa?.length && tamanosCopa().includes(ultima.copa.length) ? ultima.copa.length : tamanosCopa()[0]!));
   const m = juego ? miniDe(juego) : undefined;
-  /** Copa ALV: los juegos que salieron (al azar), o null si se juega uno solo. */
-  const [copa, setCopa] = useState<IdMini[] | null>(() => (pedido === "copa" ? elegirCopa(tamanosCopa()[0]!) : null));
-  const pasos = (x?: Minijuego, conCopa = !!copa): Seccion[] => (conCopa ? ["juego", "copa", ...(solo ? ["nivel" as const] : []), "escenario"] : solo ? ordenSolo(x) : ordenDe(x));
-  const ORDEN = pasos(m);
-  const k = Math.max(0, ORDEN.indexOf(sec));
-  const conModo = ORDEN.includes("modo");
-
-  const comenzar = (amb: IdAmbiente) => {
-    const c: ConfigParty = copa ? { juego: copa[0]!, ambiente: amb, copa } : { juego: juego!, ambiente: amb, ...(conModo ? { modalidad } : {}), ...(m?.lugares ? { lugar } : {}) };
+  const modalidadesDisponibles: ModalidadParty[] = m?.modalidades?.length ? m.modalidades : ["solos"];
+  const escenarios = m?.lugares ? ESCENARIOS_PISTA : LUGARES_PARTY;
+  const escenariosValidos = escenarios.length ? escenarios : LUGARES_PARTY;
+  const idEscenario = escenariosValidos.some(x => x.id === lugar) ? lugar : (escenariosValidos[0]!.id as IdLugar);
+  const ciclo = <T,>(items: readonly T[], actual: T, delta: number, set: (x: T) => void) => {
+    const i = Math.max(0, items.indexOf(actual)); set(items[(i + delta + items.length) % items.length]!);
+  };
+  const comenzar = () => {
+    const listaCopa = formato === "torneo" ? (ultima.copa?.length === tamanoCopa ? ultima.copa : elegirCopa(tamanoCopa)) : undefined;
+    const c: ConfigParty = { juego: (listaCopa?.[0] ?? juego)!, ambiente, clima, formato, cpu, ...(cpu > 0 ? { nivel: solo?.nivel ?? nivel } : {}), modalidad: listaCopa ? "solos" : modalidadesDisponibles.includes(modalidad) ? modalidad : "solos", lugar: listaCopa ? "mezcla" : idEscenario, ...(listaCopa ? { copa: listaCopa } : {}) };
     const motivo = motivoParty(c);
     if (motivo) { aviso(motivo); return; }
-    if (!copa) guardarUltima(c);
+    if (!listaCopa) guardarUltima(c);
     alComenzar(c);
   };
-  const siguiente = (orden = ORDEN) => setSec(orden[Math.min(orden.length - 1, orden.indexOf(sec) + 1)]!);
-  const atras = () => {
-    if (sec === "juego" && filtro) { setFiltro(null); return; }
-    if (k <= 0) alCancelar(); else { if (sec === "copa") setCopa(null); setSec(ORDEN[k - 1]!); }
+  const sola = useRef(!!solaCon);
+  useEffect(() => { if (sola.current) { sola.current = false; comenzar(); } }); // al montar
+  const jugarIndex = Math.max(0, MINIJUEGOS.findIndex(x => x.id === juego)), torneo = formato === "torneo";
+  const actual = MINIJUEGOS[jugarIndex]!;
+  const cambiarJuego = (d: number) => { setJuego(MINIJUEGOS[(jugarIndex + d + MINIJUEGOS.length) % MINIJUEGOS.length]!.id); sonar("clic"); };
+  // Cada ajuste: su lista, el que está puesto y cómo se cambia. Las flechas dan la vuelta.
+  const lista = <T extends string>(titulo: string, icono: IcoId, items: readonly { id: T; nombre: string; texto?: string }[], puesto: T, set: (x: T) => void): AjusteV => {
+    const x = items.find(i => i.id === puesto) ?? items[0]!;
+    return { titulo, icono, valor: x.nombre, detalle: x.texto, fijo: items.length < 2, mover: d => ciclo(items.map(i => i.id), x.id, d, set) };
   };
-  const irACopa = () => { sonar("clic"); setCopa(elegirCopa(tamanosCopa()[0]!)); setSec("copa"); };
-  const elegirTamano = (n: number) => { setCopa(elegirCopa(n)); sonar("clic"); setTimeout(() => siguiente(), 220); };
-  const elegirJuego = (id: IdMini) => { setJuego(id); sonar("clic"); setTimeout(() => siguiente(pasos(miniDe(id))), 220); };
-
-  let contenido: ReactNode;
-  if (sec === "juego") {
-    if (filtro) {
-      const cat = CATEGORIAS_PARTY.find(c => c.id === filtro);
-      const juegos = filtro === "todos" ? MINIJUEGOS : MINIJUEGOS.filter(x => x.categoria === filtro);
-      contenido = <SelectorParty key={filtro} juegos={juegos} color={cat?.color ?? "#ffcf2e"} elegido={juego} alElegir={elegirJuego} solo={!!solo} />;
-    } else contenido = <CategoriasParty alElegir={setFiltro} alCopa={irACopa} />;
-  } else if (sec === "copa") {
-    contenido = (
-      <div className="pt-ops pt-tamanos" data-mando role="group" aria-label="Cuántos juegos tiene la Copa">
-        {tamanosCopa().map((n, i) => <Opcion key={n} nombre={i === 2 ? "Todos" : `${n} juegos`} texto={["Rápida, unos 6 minutos.", "La completa, unos 10 minutos.", "Los siete, unos 15 minutos."][i]} color={["#1fb35c", "#2f7bff", "#ff7a1a"][i]} elegida={copa?.length === n}
-          alTocar={() => elegirTamano(n)}><span className="pt-cuantos" aria-hidden="true">{n}</span></Opcion>)}
-      </div>
-    );
-  } else if (sec === "nivel" && solo) {
-    contenido = (
-      <div className="pt-ops pt-niveles" data-mando role="radiogroup" aria-label="Dificultad de los rivales">
-        {NIVELES_RIVAL.map((n, i) => <Opcion key={n.id} nombre={n.nombre} texto={n.texto} color={n.color} elegida={solo.nivel === n.id}
-          alTocar={() => { solo.alNivel(n.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}>
-          <span className="pt-nivel" aria-hidden="true">{NIVELES_RIVAL.map((_, k) => <i key={k} className={k <= i ? "on" : ""} />)}</span></Opcion>)}
-      </div>
-    );
-  } else if (sec === "modo") {
-    contenido = (
-      <div className="pt-ops" data-mando role="radiogroup" aria-label="Modo de juego">
-        {MODALIDADES_PARTY.filter(x => m?.modalidades?.includes(x.id)).map(x => <Opcion key={x.id} nombre={x.nombre} texto={x.texto} elegida={modalidad === x.id}
-          alTocar={() => { setModalidad(x.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}>
-          <img decoding="async" className="pt-cielo pt-tipo" src={srcArte(`tipos/${x.id === "solos" ? "individual" : x.id}.webp`)} width={600} height={994} alt="" draggable={false} /></Opcion>)}
-      </div>
-    );
-  } else if (sec === "lugar") {
-    contenido = (
-      <div className="pt-ops pt-lugares" data-mando role="radiogroup" aria-label="Escenario">
-        {LUGARES_PARTY.map(l => <Opcion key={l.id} nombre={l.nombre} texto={l.texto} color={l.color} elegida={lugar === l.id}
-          alTocar={() => { setLugar(l.id); sonar("clic"); setTimeout(() => siguiente(), 220); }}><DibujoLugar id={l.id} /></Opcion>)}
-      </div>
-    );
-  } else {
-    contenido = (
-      <div className="pt-ops" data-mando role="radiogroup" aria-label="Hora del día">
-        {AMBIENTES_PARTY.map(a => <Opcion key={a.id} nombre={a.nombre} texto={a.texto} color={a.color} elegida={ambiente === a.id}
-          alTocar={() => { setAmbiente(a.id); sonar("clic"); setTimeout(() => comenzar(a.id), 220); }}>
-          <img decoding="async" className="pt-cielo" src={srcArte(a.arte)} width={1100} height={602} alt="" draggable={false} loading="lazy" /></Opcion>)}
-      </div>
-    );
-  }
+  const nivelRival = solo?.nivel ?? nivel, ponNivel = solo?.alNivel ?? setNivel, tamanos = tamanosCopa();
+  const ajustes: AjusteV[] = [
+    lista("Formato", "trofeo", FORMATOS, formato, setFormato),
+    ...(torneo ? [{ titulo: "Juegos del torneo", icono: "lista", valor: String(tamanoCopa), detalle: "Los escoge el juego; el último vale doble.", mover: (d: number) => ciclo(tamanos, tamanoCopa, d, setTamanoCopa) } as AjusteV]
+      : [lista("Modalidad", "escudo", MODALIDADES_PARTY.filter(x => modalidadesDisponibles.includes(x.id)), modalidad, setModalidad)]),
+    lista(m?.lugares && !torneo ? "Escenario" : "Lugar", "diana", torneo ? LUGARES_PARTY.filter(x => x.id === "mezcla") : escenariosValidos, idEscenario, setLugar),
+    lista("Hora", "luna", AMBIENTES_PARTY, ambiente, setAmbiente),
+    lista("Clima", "lluvia", CLIMAS_PARTY.filter(x => x.id !== "seco"), clima, setClima),
+    { titulo: "Rivales del CPU", icono: "control", valor: String(cpu), detalle: solo ? undefined : jugadoresHumanos === 1 ? "Solo hay un celular conectado." : `Con ${jugadoresHumanos ?? 1} celulares.`, mover: d => setCpu(n => Math.min(maxCpu, Math.max(solo ? 1 : 0, n + d))) },
+    ...(cpu > 0 ? [lista("Dificultad", "fuerza", NIVELES_RIVAL, nivelRival, ponNivel)] : []),
+  ];
 
   return (
-    <div className="cfg pt">
-      <CabConfig paso={k + 1} de={ORDEN.length} titulo={sec === "juego" && filtro && filtro !== "todos" ? CATEGORIAS_PARTY.find(c => c.id === filtro)!.nombre : TITULO[sec]} alAtras={atras}>
-        <span className="pt-marca">{solo ? "Jugar solo" : "ALV PARTY"}</span>
-      </CabConfig>
-      <div className="cfg-cuerpo" key={sec}>{contenido}</div>
-      <footer className="cfg-pie">
-        {sec === "escenario" && <p className="cz-nota" aria-live="polite">{copa ? `Copa ALV · ${copa.length} juegos` : m?.nombre}{conModo ? ` · ${MODALIDADES_PARTY.find(x => x.id === modalidad)!.nombre}` : ""}{!copa && m?.lugares ? ` · ${LUGARES_PARTY.find(l => l.id === lugar)!.nombre}` : ""}{!copa && /[!?.]$/.test(m?.nombre ?? "") && !conModo ? "" : "."} {nota ?? "Toca la hora y empieza."}</p>}
-      </footer>
+    <div className="cfg pt pp">
+      <header className="pp-top"><BotonAtras onClick={alCancelar} /><h1>{torneo ? "Torneo" : "Ajustes del partido"}</h1></header>
+      <div className="pp-cuerpo">
+        <section className="pp-juego" aria-label="Minijuego" style={{ "--vc": actual.color } as CSSProperties}>
+          <img key={actual.id} src={srcArte(actual.portada)} alt="" draggable={false} decoding="async" />
+          {!torneo && <><button type="button" data-b="l1" aria-label="Minijuego anterior" onClick={() => cambiarJuego(-1)}>L1</button><button type="button" data-b="r1" aria-label="Minijuego siguiente" onClick={() => cambiarJuego(1)}>R1</button></>}
+          <div aria-live="polite"><b>{torneo ? "Copa ALV" : actual.nombre}</b><span>{torneo ? `${tamanoCopa} minijuegos seguidos, con puntos.` : actual.tutorial.at(-1)}</span></div>
+        </section>
+        <div className="pp-lista" data-mando>{ajustes.map(a => <Ajuste key={a.titulo} {...a} />)}</div>
+      </div>
+      <footer className="pp-pie"><p aria-live="polite">{nota ?? "Elige los ajustes y empieza el partido."}</p><BotonMando b="x" grande autoFocus onClick={comenzar}>Empezar</BotonMando></footer>
     </div>
   );
+}
+
+const FORMATOS = [{ id: "normal", nombre: "Partida normal", texto: "Una partida y ya." }, { id: "mejor3", nombre: "Al mejor de 3", texto: "Gana quien llegue a 2." }, { id: "torneo", nombre: "Torneo", texto: "Varios juegos con puntos." }] as const;
+interface AjusteV { titulo: string; icono: IcoId; valor: string; detalle?: string; /** Solo hay uno: no se cambia. */ fijo?: boolean; mover: (d: number) => void }
+/** Una fila de ajuste, como en los juegos de futbol: nombre, y el valor entre dos flechas. */
+function Ajuste({ titulo, icono, valor, detalle, fijo, mover }: AjusteV) {
+  const ve = (d: number) => { mover(d); sonar("clic"); };
+  return <div className="pp-fila"><Ico id={icono} /><span className="pp-que"><b>{titulo}</b>{detalle && <small>{detalle}</small>}</span>
+    <button type="button" disabled={fijo} aria-label={`${titulo}: anterior`} onClick={() => ve(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button><strong aria-live="polite">{valor}</strong>
+    <button type="button" disabled={fijo} aria-label={`${titulo}: siguiente`} onClick={() => ve(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button></div>;
 }
 
 /** Los que no son anfitrión: el anfitrión elige; cuando empiece, el tutorial sale solo. Por si acaso, entrar con código. */
@@ -278,10 +161,10 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   const mandos = usePantallaMando(), dePantalla = mandos.activa && mandos.sala?.codigo === codigo.toUpperCase();
   const sinCelular = soyAnfitrion && s.sala ? sostenidos.de(s.sala.id).filter(id => id !== ses.uid && s.miembros.some(m => m.id === id)) : [];
   const nombresSin = sinCelular.map(id => s.miembros.find(m => m.id === id)!.nombre).join(", ");
+  const jugadoresHumanos = Math.min(MAX_JUGADORES_PARTY, Math.max(1, dePantalla && mandos.celulares.length ? mandos.celulares.length : s.miembros.length - sinCelular.length));
   const comenzar = (c: ConfigParty) => {
     // Mandos que se esperan: cada miembro del lobby (sin Pantalla, este aparato muestra el juego y también es mando).
-    const esperados = Math.min(MAX_JUGADORES_PARTY, Math.max(1, dePantalla && mandos.celulares.length ? mandos.celulares.length : s.miembros.length - sinCelular.length));
-    const a: AvisoParty = { ...c, sala: salaParty(), jugadores: esperados };
+    const a: AvisoParty = { ...c, sala: salaParty(), jugadores: jugadoresHumanos };
     sonar("exito");
     if (s.sala) avisarParty(s.sala.id, a);
     setCarga(a);
@@ -291,10 +174,12 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
-    <ConfigurarParty pedido={pedido} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
+    <ConfigurarParty pedido={pedido} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
     {carga && <i data-en-juego="" hidden />}
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;
 }
+
+

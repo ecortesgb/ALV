@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { leerNarrador } from "../../app/narrador";
 import { enTemporadaNavidad } from "../../app/temporada";
-import { callarVoz, decirVoz } from "../../app/vozNarrador";
+import { callarVoz, decirVoz, suenaVozNarrador, useVozBloqueada } from "../../app/vozNarrador";
 import { JUEGOS_NAVIDAD } from "../../content/configurar";
 import { EXPLICACIONES, GRABADAS, type ClaveExplica } from "../../content/narradorVoz";
-import { hechoMesa, hechoNavidad, momentoDeRonda, momentosDelFin, puntosNuevos, rellenoMesa, rellenoNavidad, sacarFrase, type Momento, type PulsoMesa, type Usadas } from "../../content/narrador";
+import { CLAVE_MEMORIA_NARRADOR, hechoMesa, hechoNavidad, leerMemoriaNarrador, momentoDeRonda, momentosDelFin, puntosNuevos, rellenoMesa, rellenoNavidad, sacarFraseJuego, sacarFrasePersistente, type Momento, type PulsoMesa } from "../../content/narrador";
 import { quedaCrono, selFisico } from "../fisico/herramientas";
 import { nombreDe, type Publico } from "../general/texto";
 import { DonFigura } from "./DonFigura";
@@ -24,10 +24,10 @@ export function useExplicaNavidad(juego: string, suena: boolean) {
 }
 
 const GRANDE = "(min-width: 900px) and (min-height: 500px)";
-let usadas: Usadas = {};
 /** Don ALVur en la partida: está a la vista y comenta la ronda, también con el cronómetro corriendo. En pausa se calla. */
 export function DonEnVivo({ v }: { v: Publico }) {
   const [dice, setDice] = useState<{ t: string; n: number } | null>(null), ultimo = useRef(Date.now()), vista = useRef(v), n = useRef(0);
+  const bloqueada = useVozBloqueada();
   vista.current = v;
   const nav = JUEGOS_NAVIDAD.includes(v.juegoId), toca = v.juegoId !== "jeopardy" /* ahí es el anfitrión */;
   useEffect(() => {
@@ -59,13 +59,34 @@ export function DonEnVivo({ v }: { v: Publico }) {
         if (va) { m = va.momento; nombre = va.id && nombreDe(x, va.id); }
       }
       if (!m) return;
-      const f = sacarFrase(m, tono, { nombre, otro: cuantos ? String(cuantos) : undefined }, usadas, Math.random, nav || enTemporadaNavidad(), 9000); if (!f) return;
-      usadas = f.usadas; const dura = Math.max(4500, (GRABADAS.find(g => g.v === f.v)?.d ?? 0) * 1000 + 800);
-      ultimo.current = Date.now() + dura; if (f.v) decirVoz(f.v); else callarVoz();
-      setDice({ t: f.texto, n: ++n.current });
+      const tipo = ["nav-arranca", "mesa-arranca", "nav-ronda", "mesa-ronda"].includes(m) ? "arranque" : ["nav-tiempo", "mesa-revela"].includes(m) || acabo ? "cierre" : "relleno";
+      const idsPropios = [`catalogo:${x.juegoId}`, `party:${x.juegoId}`, `fiesta:${x.juegoId}`];
+      // Las de cada juego no están grabadas: con la voz encendida casi siempre habla, y de vez en cuando sale una escrita.
+      const eligePropia = Math.random() < (bloqueada || !suenaVozNarrador() ? 0.6 : 0.2);
+      let texto: string | undefined;
+      if (eligePropia) {
+        for (const id of idsPropios) {
+          let memoria;
+          try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
+          const propia = sacarFraseJuego(id, tipo, tono, nav || enTemporadaNavidad(), memoria);
+          if (!propia) continue;
+          texto = propia.texto;
+          try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(propia.memoria)); } catch { /* sin almacenamiento */ }
+          break;
+        }
+      }
+      let memoria;
+      try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
+      const f = texto ? null : sacarFrasePersistente(m, tono, { nombre, otro: cuantos ? String(cuantos) : undefined }, memoria, nav || enTemporadaNavidad(), suenaVozNarrador() && !bloqueada ? 9000 : undefined);
+      if (!texto && !f) return;
+      if (f) try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(f.memoria)); } catch { /* sin almacenamiento */ }
+      // Un comentario de texto nunca corta una grabación que ya va a la mitad.
+      const dura = Math.max(4500, (GRABADAS.find(g => g.v === f?.v)?.d ?? 0) * 1000 + 800);
+      ultimo.current = Date.now() + dura; if (f?.v) decirVoz(f.v);
+      setDice({ t: texto ?? f!.texto, n: ++n.current });
     }, 1000);
     return () => clearInterval(r);
-  }, [toca, nav, v.juegoId]);
+  }, [toca, nav, v.juegoId, bloqueada]);
   useEffect(() => { if (v.pausada) callarVoz(); }, [v.pausada]);
   useEffect(() => { if (!dice) return; const t = setTimeout(() => setDice(null), Math.max(4500, ultimo.current - Date.now())); return () => clearTimeout(t); }, [dice]);
   const [grande] = useState(() => matchMedia(GRANDE).matches);
@@ -73,20 +94,31 @@ export function DonEnVivo({ v }: { v: Publico }) {
   // En la raíz del documento: algunas mesas se escalan con transform y ahí «fixed» deja de ser la ventana.
   return createPortal(<div className="alv D az gd-raiz"><div className={"don-caja" + (grande ? " con-figura" : "")}>
     {dice && <p className="don-vivo" role="status" key={dice.n}><b>Don ALVur</b>{dice.t}</p>}
+    {bloqueada && <button type="button" aria-label="Activar sonido" style={{ position: "fixed", right: 16, bottom: 16, zIndex: 1001, minHeight: 44, fontSize: 14, padding: "8px 16px" }}>Activar sonido</button>}
     {grande && <DonFigura className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? n.current + 1000} />}
   </div></div>, document.body);
 }
 
 /** Al volver al lobby con los resultados abiertos: Don ALVur anuncia quién ganó. `suena`: solo en la pantalla que todos ven. */
 export function DonResultado({ v, suena }: { v: Publico; suena: boolean }) {
-  const [f] = useState(() => {
+  const bloqueada = useVozBloqueada();
+  const [f] = useState<{ texto: string; v?: string } | null>(() => {
     const tono = leerNarrador(); if (tono === "apagado" || v.grupos || !Object.values(v.puntos).some(x => x > 0)) return null;
     const fin = momentosDelFin(v.jugadores.map(j => ({ id: j.id, lugar: 1 + v.jugadores.filter(o => (v.puntos[o.id] ?? 0) > (v.puntos[j.id] ?? 0)).length })))[0];
-    const r = fin && fin.momento !== "ultimo" ? sacarFrase(fin.momento, tono, { nombre: fin.id && nombreDe(v, fin.id) }, usadas, Math.random, enTemporadaNavidad(), suena ? 9000 : undefined) : null;
-    if (r) usadas = r.usadas; return r;
+    if (!fin || fin.momento === "ultimo") return null;
+    let memoria;
+    try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
+    const propia = sacarFraseJuego(`catalogo:${v.juegoId}`, "cierre", tono, enTemporadaNavidad(), memoria);
+    if (!suena || bloqueada) {
+      if (propia) try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(propia.memoria)); } catch { /* sin almacenamiento */ }
+      return propia ? { texto: propia.texto } : null;
+    }
+    const r = sacarFrasePersistente(fin.momento, tono, { nombre: fin.id && nombreDe(v, fin.id) }, memoria, enTemporadaNavidad(), 9000);
+    if (r) try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(r.memoria)); } catch { /* sin almacenamiento */ }
+    return r ?? (propia ? { texto: propia.texto } : null);
   });
   const [grande] = useState(() => matchMedia(GRANDE).matches);
-  useEffect(() => { if (!f?.v || !suena) return; const t = setTimeout(() => decirVoz(f.v), 500); return () => { clearTimeout(t); callarVoz(); }; }, [f, suena]);
+  useEffect(() => { if (!f?.v || !suena || bloqueada) return; const t = setTimeout(() => decirVoz(f.v), 500); return () => clearTimeout(t); }, [f, suena, bloqueada]);
   if (!f || !grande) return null;
-  return createPortal(<div className="alv D az gd-raiz"><div className="don-caja con-figura don-final"><p className="don-vivo" role="status"><b>Don ALVur</b>{f.texto}</p><DonFigura className="don-figura" cual="bailar" n={1} /></div></div>, document.body);
+  return createPortal(<div className="alv D az gd-raiz"><div className="don-caja con-figura don-final"><p className="don-vivo" role="status"><b>Don ALVur</b>{f.texto}</p>{bloqueada && <button type="button" aria-label="Activar sonido" style={{ position: "fixed", right: 16, bottom: 16, zIndex: 1001, minHeight: 44, fontSize: 14, padding: "8px 16px" }}>Activar sonido</button>}<DonFigura className="don-figura" cual="bailar" n={1} /></div></div>, document.body);
 }

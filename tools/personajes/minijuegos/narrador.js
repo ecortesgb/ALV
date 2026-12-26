@@ -4,9 +4,9 @@
 // así no hace falta otro contexto 3D. Las frases viven en src/content/narrador.ts y el tono en src/app/narrador.ts.
 import { leerNarrador } from "/src/app/narrador.ts";
 import { enTemporadaNavidad } from "/src/app/temporada.ts";
-import { callarVoz, decirVoz, explicando, suenaVozNarrador } from "/src/app/vozNarrador.ts";
+import { callarVoz, decirVoz, explicando, suenaVozNarrador, vozBloqueada } from "/src/app/vozNarrador.ts";
 import { sonar } from "/src/app/sonido.ts";
-import { deTu, FRASES, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase } from "/src/content/narrador.ts";
+import { CLAVE_MEMORIA_NARRADOR, deTu, FRASES, leerMemoriaNarrador, momentoDeRonda, momentosDelFin, momentoVivo, sacarFraseJuego, sacarFrasePersistente } from "/src/content/narrador.ts";
 import { EXPLICACIONES, GRABADAS } from "/src/content/narradorVoz.ts";
 import { MINIJUEGOS } from "/src/content/party.ts";
 import "./narrador.css";
@@ -19,11 +19,22 @@ const GESTO = { gana: "festejo", copa: "festejo", remontada: "especial", punta: 
 const el = (tag, clase) => { const e = document.createElement(tag); e.className = clase; return e; };
 
 /** Una frase suya: { texto, v } (v: su audio), o null si está apagado. `ms`: cuánto puede durar la voz. */
-function dichoDe(momento, datos = {}, ms = Infinity) {
+function dichoDe(momento, datos = {}, ms = Infinity, juegoId = "") {
   const tono = leerNarrador(); if (tono === "apagado" || !FRASES[momento]) return null;
-  let usadas = {}; try { usadas = leerUsadas(sessionStorage.getItem(CLAVE)); } catch { /* sin almacenamiento */ }
-  const r = sacarFrase(momento, tono, datos, usadas, Math.random, enTemporadaNavidad(), suenaVozNarrador() ? ms : undefined); if (!r) return null;
-  try { sessionStorage.setItem(CLAVE, JSON.stringify(r.usadas)); } catch { /* sin almacenamiento */ }
+  const propioMomento = momento === "saludo" || momento.startsWith("regla-") ? "arranque" : ["gana", "ultimo", "empate", "copa", "nadieDigno"].includes(momento) ? "cierre" : "relleno";
+  // Las de cada juego no están grabadas: con la voz encendida casi siempre habla, y de vez en cuando sale una escrita.
+  const habla = suenaVozNarrador() && !vozBloqueada();
+  if (Math.random() < (habla ? 0.2 : 0.6)) {
+    let memoria; try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
+    for (const id of [`catalogo:${juegoId}`, `party:${juegoId}`, `fiesta:${juegoId}`]) {
+      const propia = sacarFraseJuego(id, propioMomento, tono, enTemporadaNavidad(), memoria); if (!propia) continue;
+      try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(propia.memoria)); } catch { /* sin almacenamiento */ }
+      return { texto: propia.texto };
+    }
+  }
+  let memoria; try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
+  const r = sacarFrasePersistente(momento, tono, datos, memoria, enTemporadaNavidad(), habla ? ms : undefined); if (!r) return null;
+  try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(r.memoria)); } catch { /* sin almacenamiento */ }
   return r;
 }
 const faltaExplicar = clave => {
@@ -47,7 +58,7 @@ const enCorto = juego => MINIJUEGOS.find(m => m.id === (juego === "cuarto" ? "pl
 export const renglonRegla = juego => (explicar(juego) ? conNombre(enCorto(juego)) : renglon("regla-" + juego));
 /** Renglón con su nombre para esas pantallas, o null si está apagado. */
 export function renglon(momento, datos) {
-  const t = dichoDe(momento, datos); if (!t) return null; decirVoz(t.v); return conNombre(t.texto);
+  const t = dichoDe(momento, datos); if (!t) return null; if (t.v) decirVoz(t.v); return conNombre(t.texto);
 }
 
 /** Fondo de feria: rayos guinda y oro detrás de él. */
@@ -60,9 +71,10 @@ function fondo() {
 
 /** @param {{ juego: string, escena: any, catalogo: Promise<any>, nombreDe: (id: string) => string, explicado?: boolean, yo?: string | null }} o */
 export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = false, yo = null }) {
-  const caja = el("aside", "narrador oculto"), marco = el("div", "na-marco"), lienzo = document.createElement("canvas"), globo = el("div", "na-globo"), quien = el("b", ""), texto = el("p", "");
+  const caja = el("aside", "narrador oculto"), marco = el("div", "na-marco"), lienzo = document.createElement("canvas"), globo = el("div", "na-globo"), quien = el("b", ""), texto = el("p", ""), activar = el("button", "na-activar");
   caja.setAttribute("role", "status"); lienzo.setAttribute("aria-hidden", "true"); quien.textContent = "Don ALVur";
-  marco.append(lienzo); globo.append(quien, texto); caja.append(marco, globo); document.body.append(caja);
+  activar.type = "button"; activar.textContent = "Activar sonido"; activar.setAttribute("aria-label", "Activar sonido"); activar.hidden = true;
+  marco.append(lienzo); globo.append(quien, texto); caja.append(marco, globo); document.body.append(caja, activar);
 
   // ---------- Su figura ----------
   let f = null, pidiendo = false, mini = null, cam = null, diente = null, brillo = -1, listo = false;
@@ -139,20 +151,20 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
   /** Dice algo. ms: cuánto tiempo hay antes de que siga el juego. Devuelve si lo dijo. */
   function decir(momento, datos = {}, ms = 4600) {
     if (chica.matches || document.querySelector(".co-tabla")) return false;
-    const t = dichoDe(momento, datos, ms + COLA); if (!t) return false;
-    callarVoz(); decirVoz(t.v); mostrar(momento, t.texto, ms); return true;
+    const t = dichoDe(momento, datos, ms + COLA, juego); if (!t) return false;
+    if (t.v) decirVoz(t.v); mostrar(momento, t.texto, ms); return true;
   }
   // Mientras se juega habla en chiquito, en su esquina de abajo; en celular solo se oye. En Desenfunda no: taparía el ¡YA!
   let calladoDesde = 0;
   function vivo(hecho) {
     if (fase !== "juego" || juego === "desenfunda" || explicando() || document.querySelector(".co-tabla")) return;
     const m = momentoVivo(hecho, performance.now() - calladoDesde); if (!m) return;
-    const t = dichoDe(m); if (!t) return;
+    const t = dichoDe(m, {}, Infinity, juego); if (!t) return;
     const ms = 1000 * (GRABADAS.find(x => x.v === t.v)?.d || 4) + 300;
-    calladoDesde = performance.now() + ms; decirVoz(t.v);
+    calladoDesde = performance.now() + ms; if (t.v) decirVoz(t.v);
     if (!chica.matches) mostrar(m, t.texto, ms, true);
   }
-  setInterval(() => vivo(null), 1000);
+  setInterval(() => { activar.hidden = !vozBloqueada(); vivo(null); }, 1000);
   function mostrar(momento, dice, ms, chiquito = false) {
     preparar(); clearTimeout(irse); turno++; hablando = true; caja.classList.toggle("vivo", chiquito);
     texto.textContent = dice; caja.classList.remove("oculto"); caja.classList.toggle("con-figura", listo); if (chiquito) caja.classList.remove("abajo", "derecha", "columna"); else acomodar(); void caja.offsetWidth; caja.classList.add("dentro");

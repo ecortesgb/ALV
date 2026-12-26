@@ -120,7 +120,7 @@
      */
     function anim(nombre, op2) {
       const q = op2 || {};
-      const clip = elegido[nombre] || (nombre === "eliminado" ? elegido.ko : null) || elegido.reposo;
+      const clip = elegido[nombre] || (nombre === "patada" ? elegido.golpe : null) || (nombre === "eliminado" ? elegido.ko : null) || elegido.reposo;
       if (!clip) return false;
       const bucle = q.bucle != null ? !!q.bucle : !!EN_BUCLE[nombre];
       const a = accionDe(clip);

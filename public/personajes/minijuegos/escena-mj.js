@@ -7,9 +7,12 @@
   if (!T) { raiz.EscenaMJ = null; return; }
   /** Color en sRGB (como se escribe en CSS) pasado a lineal: r128 no lo convierte solo y sin esto todo sale deslavado. */
   const col = h => new T.Color(h).convertSRGBToLinear();
+  const azarDe = xs => xs[Math.floor(Math.random() * xs.length)];
 
   /** Cielo (de arriba al horizonte), luces y cuánto se prenden las ventanas de cada ambiente. `cielo` es también el color de la bruma. */
   const AMBIENTES = {
+    amanecer: { cielo: 0x8a9eb4, degradado: ["#233557", "#725d79", "#df9272", "#ffe0ae"], cieloLuz: 0xe8cdbb, suelo: 0x4c4147, hemi: 0.78, sol: 0xffc38d, fuerza: 1.65,
+      muro: 0.78, prendidas: 0.45, astro: "sol", nube: "#f1ad91", oscuro: false },
     noche: { cielo: 0x26314d, degradado: ["#04060f", "#0c1630", "#33405f", "#6b5d62"], cieloLuz: 0xbccdf2, suelo: 0x2a2833, hemi: 0.62, sol: 0xfff0dc, fuerza: 1.5,
       muro: 0.34, prendidas: 1.25, astro: "luna", nube: "#3a4664", estrellas: true, oscuro: true },
     atardecer: { cielo: 0xb57a66, degradado: ["#1f2a4a", "#6a5476", "#cf7d5c", "#ffc98a"], cieloLuz: 0xffd2b0, suelo: 0x43323a, hemi: 0.72, sol: 0xffb47a, fuerza: 1.65,
@@ -19,22 +22,24 @@
   };
   /** Clima: nieve del 1 dic al 6 ene (como src/app/temporada.ts, que también se apaga en Configuración). ?clima=nieve|lluvia|seco lo fuerza. */
   const CLIMA = (() => {
-    const pide = new URLSearchParams(raiz.location.search).get("clima"); if (pide === "nieve" || pide === "lluvia" || pide === "seco") return pide;
-    try { const p = raiz.localStorage.getItem("alv-temporada"); if (p === "apagada") return "seco"; if (p === "encendida") return "nieve"; } catch (e) { /* sin almacenamiento */ }
-    const f = new Date(); return f.getMonth() === 11 || (f.getMonth() === 0 && f.getDate() <= 6) ? "nieve" : "seco";
+    const pide = new URLSearchParams(raiz.location.search).get("clima");
+    if (pide === "azar") return azarDe(["despejado", "nubes", "lluvia", "tormenta", "nieve", "niebla"]);
+    if (["despejado", "seco", "nubes", "lluvia", "tormenta", "nieve", "niebla"].includes(pide)) return pide === "seco" ? "despejado" : pide;
+    try { const p = raiz.localStorage.getItem("alv-temporada"); if (p === "apagada") return "despejado"; if (p === "encendida") return "nieve"; } catch (e) { /* sin almacenamiento */ }
+    const f = new Date(); return f.getMonth() === 11 || (f.getMonth() === 0 && f.getDate() <= 6) ? "nieve" : "despejado";
   })();
   const QUIETO = !!(raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let amb = AMBIENTES.noche; // el que quedó puesto en crear(): la ciudad se pinta con él
 
   /** Cielo: degradado, estrellas de noche y nubes largas y difusas cerca del horizonte. */
-  function pintarCielo(a) {
+  function pintarCielo(a, nuboso = true) {
     const c = raiz.document.createElement("canvas"); c.width = 1024; c.height = 512;
     const g = c.getContext("2d"), d = g.createLinearGradient(0, 0, 0, 512); let s = 11; const azar = () => ((s = (s * 16807) % 2147483647) / 2147483647);
     [0, 0.38, 0.68, 0.92].forEach((k, i) => d.addColorStop(k, a.degradado[i])); g.fillStyle = d; g.fillRect(0, 0, 1024, 512);
     if (a.estrellas) for (let i = 0; i < 150; i++) { g.globalAlpha = 0.15 + azar() * 0.6; g.fillStyle = "#fff"; g.beginPath(); g.arc(azar() * 1024, azar() * 230, azar() < 0.1 ? 1.3 : 0.65, 0, 7); g.fill(); }
-    g.fillStyle = a.nube;
+    if (nuboso) { g.fillStyle = a.nube;
     for (let n = 0; n < 9; n++) { const x = azar() * 1024, y = 90 + azar() * 260, w = 90 + azar() * 170; for (let i = 0; i < 26; i++) {
-      const bx = x + (azar() - 0.5) * w * 2, by = y + (azar() - 0.5) * 26, r = 18 + azar() * 44, h = g.createRadialGradient(bx, by, 0, bx, by, r); g.save(); g.globalAlpha = 0.055; h.addColorStop(0, a.nube); h.addColorStop(1, a.nube + "00"); g.fillStyle = h; g.fillRect(bx - r, by - r, r * 2, r * 2); g.restore(); } }
+      const bx = x + (azar() - 0.5) * w * 2, by = y + (azar() - 0.5) * 26, r = 18 + azar() * 44, h = g.createRadialGradient(bx, by, 0, bx, by, r); g.save(); g.globalAlpha = 0.055; h.addColorStop(0, a.nube); h.addColorStop(1, a.nube + "00"); g.fillStyle = h; g.fillRect(bx - r, by - r, r * 2, r * 2); g.restore(); } } }
     const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; return t;
   }
 
@@ -46,12 +51,15 @@
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.setPixelRatio(Math.min(raiz.devicePixelRatio || 1, 1.5));
-    const scene = new T.Scene();
+    const scene = new T.Scene(), ticksClima = [];
     // Ambiente que eligió el configurador de ALV PARTY (?ambiente=noche|atardecer|dia). Sin él, la noche de siempre.
-    amb = AMBIENTES[new URLSearchParams(raiz.location.search).get("ambiente")] || AMBIENTES.noche;
+    const qs = new URLSearchParams(raiz.location.search);
+    const hora = qs.get("ambiente");
+    amb = hora === "azar" ? azarDe(Object.values(AMBIENTES)) : AMBIENTES[hora] || AMBIENTES.noche;
     if (!o.transparente) {
-      scene.background = pintarCielo(amb);
-      scene.fog = new T.Fog(col(amb.cielo), 40, 120); if (CLIMA !== "seco" && !o.sinClima) clima(scene, CLIMA);
+      scene.background = pintarCielo(amb, CLIMA !== "despejado" && CLIMA !== "seco");
+      scene.fog = CLIMA === "niebla" ? new T.Fog(col(amb.cielo), 13, 62) : new T.Fog(col(amb.cielo), 40, 120);
+      if (CLIMA !== "despejado" && CLIMA !== "seco" && !o.sinClima) clima(scene, CLIMA);
     }
     const camera = new T.PerspectiveCamera(o.fov || 32, 1, 0.1, 300);
     scene.add(new T.HemisphereLight(amb.cieloLuz, amb.suelo, amb.hemi));
@@ -60,6 +68,10 @@
     Object.assign(clave.shadow.camera, { left: -16, right: 16, top: 14, bottom: -10, near: 1, far: 60 });
     scene.add(clave, clave.target);
     const contra = new T.DirectionalLight(0x8fb0ff, 0.55); contra.position.set(-10, 8, -12); scene.add(contra);
+    if (CLIMA === "tormenta" && !QUIETO && !o.transparente) {
+      const relampago = new T.PointLight(0xa9c8ff, 0, 95); relampago.position.set(-18, 24, -30); scene.add(relampago);
+      ticksClima.push(t => { relampago.intensity = Math.max(0, Math.sin(t * 0.31) - 0.97) * 1.1; });
+    }
 
     function medir() {
       const w = lienzo.clientWidth || raiz.innerWidth, h = lienzo.clientHeight || raiz.innerHeight;
@@ -74,6 +86,7 @@
     // mover(camera, dt): lo pone tv-comun.js. Mueve la cámara solo para este cuadro; el encuadre del juego no se toca.
     const api = { renderer, scene, camera, clave, medir, alCuadro: f => cuadros.push(f), alFinal: f => finales.push(f), mover: null, pausa: false };
     function bucle(t) {
+      ticksClima.forEach(f => f(t / 1000));
       const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
       if (!api.pausa) cuadros.forEach(f => f(dt, t));
       // En un celular parado la cámara se aleja para que quepan todos: la niebla se va con ella o los tapa.
@@ -227,9 +240,26 @@
     return g;
   }
 
+  /** Decorado ligero elegido para la pista; la pista y sus reglas permanecen iguales. */
+  function lugar(scene, nombre) {
+    if (nombre === "azar" || nombre === "mezcla") nombre = azarDe(["ciudad", "playa", "desierto", "bosque", "feria"]);
+    if (nombre === "bosque-nevado") nombre = "bosque";
+    const paletas = {
+      playa: [0xe8cf91, 0x168fa0], desierto: [0xc8894e, 0xefd08c], bosque: [0x315f45, 0xe4edf4], feria: [0xe84d65, 0xffc842], ciudad: [0x4a5367, 0x61a4c7]
+    };
+    const colores = paletas[nombre] || paletas.ciudad, g = new T.Group(), geo = nombre === "bosque" ? new T.ConeGeometry(1, 4, 6) : new T.BoxGeometry(1, 1, 1);
+    const material = new T.MeshStandardMaterial({ color: col(colores[0]), roughness: 0.9 }), inst = new T.InstancedMesh(geo, material, 24), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), e = new T.Vector3();
+    for (let i = 0; i < 24; i++) {
+      const a = i / 24 * Math.PI * 2, r = 10 + (i % 3) * 2, h = nombre === "bosque" ? 1 : 2.5 + (i % 4) * 1.2;
+      p.set(Math.cos(a) * r, nombre === "bosque" ? 1.8 : h / 2 - 0.1, Math.sin(a) * r); q.setFromAxisAngle(new T.Vector3(0, 1, 0), a); e.set(nombre === "bosque" ? 1.1 : 1.8, h, nombre === "bosque" ? 1.1 : 1.8); inst.setMatrixAt(i, m.compose(p, q, e));
+      if (nombre === "playa" || nombre === "desierto") inst.setColorAt(i, col(i % 3 ? colores[0] : colores[1]));
+    }
+    g.add(inst); g.userData.decoradoLugar = nombre; scene.add(g); return g;
+  }
+
   /** Nieve o lluvia que cae en la escena. Todo lo mueve la tarjeta de video: cuesta un dibujo por cuadro. */
   function clima(scene, tipo) {
-    const lluvia = tipo === "lluvia", n = lluvia ? 700 : 900, P = [], F = [];
+    const lluvia = tipo === "lluvia" || tipo === "tormenta", n = lluvia ? 700 : 900, P = [], F = [];
     for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 60, y = Math.random() * 30, z = Math.random() * 46 - 34, f = Math.random(); P.push(x, y, z); F.push(f, 0); if (lluvia) { P.push(x, y, z); F.push(f, 1); } }
     const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("f", new T.Float32BufferAttribute(F, 2));
     const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, alto: { value: 700 } },
@@ -279,6 +309,7 @@
   /** Pista de la bala: tarima larga con franja por donde pasa la bala y luces de aviso a los lados. */
   function pista(scene, largo) {
     ciudad(scene);
+    lugar(scene, new URLSearchParams(raiz.location.search).get("lugar") || "ciudad");
     const g = new T.Group();
     g.add(losas(Math.ceil((largo + 14) / 2) * 2, 10, 0x3b4170, 0x343a66));
     const franja = new T.Mesh(new T.BoxGeometry(largo + 14, 0.02, 1.1), new T.MeshStandardMaterial({ color: col(0xff4d3a), emissive: col(0x5a0d05), roughness: 0.6 }));
@@ -312,6 +343,7 @@
   /** Cuarto de Físico: caja con tres paredes bajas (se ve todo desde la cámara) o plataforma redonda flotante. */
   function cuarto(scene, forma, ancho, fondo, radio) {
     ciudad(scene);
+    lugar(scene, new URLSearchParams(raiz.location.search).get("lugar") || "ciudad");
     const g = new T.Group();
     if (forma === "plataforma") {
       const base = new T.Mesh(new T.CylinderGeometry(radio, radio * 0.92, 1.2, 64), new T.MeshStandardMaterial({ color: col(0x3b4170), roughness: 0.85 }));
@@ -379,5 +411,5 @@
     return m;
   }
 
-  raiz.EscenaMJ = { clima: CLIMA, crear, ciudad, edificio, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
+  raiz.EscenaMJ = { clima: CLIMA, crear, ciudad, lugar, edificio, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
 })(typeof self !== "undefined" ? self : this);

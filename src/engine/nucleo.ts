@@ -204,6 +204,21 @@ export function rondasParejas(rondas: number, n: number): number {
 /** Traduce una fila guardada a una acción del motor. Lo de control solo vale si lo mandó quien tiene el control. */
 export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
   const d = f.datos, id = f.id;
+  if (f.tipo === "control" && d.que === "por" && controlan.includes(f.jugador)) {
+    const jugador = d.jugador, tipo = d.tipo, datos = d.datos;
+    if (typeof jugador !== "string" || !/^(?:cpu|inv)-[a-z0-9]{10}$/.test(jugador) || !datos || typeof datos !== "object" || Array.isArray(datos)) return null;
+    const jugada = datos as Record<string, unknown>;
+    if (tipo === "contestar") return { id, tipo, jugador, valor: jugada.valor };
+    if (tipo === "carta") {
+      if (jugada.que === "visto") return { id, tipo: "visto", jugador };
+      if (jugada.que === "apunta" && typeof jugada.a === "string") return { id, tipo: "apuntar", jugador, a: jugada.a };
+      if (jugada.que === "camino" && (jugada.i === 0 || jugada.i === 1)) return { id, tipo: "camino", jugador, i: jugada.i };
+      if (typeof jugada.carta === "string") return { id, tipo: "usar-carta", jugador, carta: jugada.carta };
+      return null;
+    }
+    if (tipo === "pista" && typeof jugada.texto === "string") return { id, tipo, jugador, texto: jugada.texto };
+    return null;
+  }
   if (f.tipo === "contestar") return { id, tipo: "contestar", jugador: f.jugador, valor: d.valor };
   // Papeles en la mesa: «Ya lo vi» viaja como fila `carta` (tipo que la base ya acepta, sin migración).
   if (f.tipo === "carta" && d.que === "visto") return { id, tipo: "visto", jugador: f.jugador };

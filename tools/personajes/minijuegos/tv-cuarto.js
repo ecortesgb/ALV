@@ -30,7 +30,7 @@ const tv = crearTV({
       if (j.figura) j.figura.anim("saludo");
     }
     visto.delete(j.id);
-    $("sub").textContent = `${tv.jugadores.size} en el cuarto · palanca para moverte · A salta (dos veces) · B golpe · X agarra · RT poder · Y festeja · el anfitrión inicia ALVacío`;
+    $("sub").textContent = `${tv.jugadores.size} en el cuarto · ✕ salta · □ patada · ○ golpe · △ poder · el anfitrión inicia ALVacío`;
   },
   alSalir: j => { salir(cuarto, j.id); visto.delete(j.id); if (partida) eventos(salioDePartida(partida, j.id, reloj)); },
   alMensaje: (j, m) => {
@@ -42,10 +42,11 @@ const tv = crearTV({
     else if (m.tipo === "boton") {
       const c = cuarto.cuerpos.get(j.id); if (!c) return;
       const b = String(m.d.b);
-      // El botón del poder de volar (RT o X, según el personaje) despega o aterriza en lugar de tocar el poder.
+      // El botón △ del poder de volar despega o aterriza en lugar de tocar el poder.
       const vuela = !partida && (b === "poder" || b === "poder2") && slotVuelo(j) === (b === "poder" ? 0 : 1);
       if (b === "festejo") return festejar(j, c);
-      mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, saltar: b === "saltar", golpe: b === "golpe", agarrar: b === "agarrar",
+      mandar(cuarto, j.id, { x: b === "agarrar" ? 0 : c.mando.x, z: b === "agarrar" ? 0 : c.mando.z, saltar: b === "saltar", golpe: b === "golpe", patada: b === "patada", agarrar: b === "agarrar",
+        ...(b === "agarrar" && Number.isFinite(m.d.x) && Number.isFinite(m.d.z) ? { agarrarX: m.d.x, agarrarZ: m.d.z } : {}),
         poder: b === "poder" && !vuela, poder2: b === "poder2" && !vuela, volar: vuela });
     } else if (m.tipo === "mov") { // rueda, 2ª página: un movimiento de sus sets (canal.ts revisó la forma; aquí, que lo tenga)
       const c = cuarto.cuerpos.get(j.id); if (!c || !j.figura || !j.figura.tieneMov || !j.figura.tieneMov(m.d.m)) return;
@@ -348,11 +349,11 @@ function moverRivales() {
     if (partida) {
       if (partida.fase !== "ronda" || !partida.vivos.has(j.id)) return;
       const p = partida, d = pensarVacio(j.rival, j.id, cuarto, p.vivos, otro => porBandos(p) && p.equipo[otro] === p.equipo[j.id]);
-      mandar(cuarto, j.id, d.mando); j.piensaEn = reloj + d.esperaMs;
+      mandar(cuarto, j.id, { ...d.mando, patada: Math.random() < 0.08 }); j.piensaEn = reloj + d.esperaMs;
       return;
     }
     const a = Math.random() * Math.PI * 2, r = Math.random(), fuerza = r < 0.25 ? 0 : r < 0.75 ? 0.5 : 1;
-    mandar(cuarto, j.id, { x: Math.cos(a) * fuerza, z: Math.sin(a) * fuerza, saltar: Math.random() < 0.15, golpe: Math.random() < 0.25 });
+    mandar(cuarto, j.id, { x: Math.cos(a) * fuerza, z: Math.sin(a) * fuerza, saltar: Math.random() < 0.15, golpe: Math.random() < 0.25, patada: Math.random() < 0.08 });
     j.piensaEn = reloj + 900;
   });
 }

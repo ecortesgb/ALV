@@ -1,11 +1,11 @@
 // Lo que el celular enseña además del mando (Elías, 25 dic 2026): el catálogo para elegir el juego, la sala y lo tuyo.
+import { ponerForma } from "../../app/forma";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { FotoFigura, semillaDe } from "../../app/figura3d";
 import type { AvisoPantalla } from "../../app/pantallaMando";
 import { textoPedido, type Pedido } from "../../app/pedidoJuego";
 import type { Ruta } from "../../app/rutas";
-import { useNavidad } from "../../app/temporada";
 import { colorDe } from "../../app/colorJugador";
 import { Ico, type IcoId } from "../../ds/Ico";
 import { LienzoReto } from "../../juegos/navidad/MesaReto";
@@ -15,7 +15,7 @@ import { Burbuja } from "../Identidad";
 import { aviso } from "../comun";
 import { BotonCompleta } from "../lobby/BotonesPantalla";
 import { Qr } from "../lobby/Cast";
-import { filtrosDe, razonDe, tarjetasDe, type Tarjeta } from "./catalogoMando";
+import { FILTROS, razonDe, tarjetasDe, type Tarjeta } from "./catalogoMando";
 import "./hojas-mando.css";
 
 export type Hoja = "juegos" | "sala" | "mando" | "tu";
@@ -38,19 +38,19 @@ function Arte({ t }: { t: Tarjeta }) {
   return <span ref={ref} className="mh-arte" style={{ "--vc": t.color } as CSSProperties}>
     {t.arte ? <img src={srcArte(t.arte)} alt="" loading="lazy" decoding="async" draggable={false} /> : ve && <LienzoReto id={t.p.id} />}</span>;
 }
-/** Las portadas ya traen su nombre dibujado; estas no. */
-const conLetrero = (t: Tarjeta) => !t.arte || t.p.id === "copa" || t.p.id === "martillazo";
+/** Las portadas ya traen su nombre dibujado; sin portada va el letrero. */
+const conLetrero = (t: Tarjeta) => !t.arte;
 const gente = (t: Tarjeta) => `${t.min} a ${t.max}`;
 
 export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: number; /** Por qué este celular no puede abrir ninguno ahora. */ motivo: string | null; abriendo: boolean; alPedir: (p: Pedido, nombre: string) => void }) {
-  const navidad = useNavidad(), [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null);
-  const lista = useMemo(() => tarjetasDe(filtro, navidad), [filtro, navidad]), pista = useRef<HTMLDivElement>(null);
+  const [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null);
+  const lista = useMemo(() => tarjetasDe(filtro), [filtro]), pista = useRef<HTMLDivElement>(null);
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [filtro]);
   const azar = () => { const l = lista.filter(t => !razonDe(t, n)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
   return <>
     <header className="mh-top"><h1>Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
     <div className="mh-filtros" role="group" aria-label="Tipo de juego">
-      {filtrosDe(navidad).map(f => <button key={f.id} type="button" aria-pressed={f.id === filtro} onClick={e => { setFiltro(f.id); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}>{f.nombre}</button>)}
+      {FILTROS.map(f => <button key={f.id} type="button" aria-pressed={f.id === filtro} onClick={e => { setFiltro(f.id); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}>{f.nombre}</button>)}
     </div>
     <div ref={pista} className="mh-pista" role="list" aria-label={`${lista.length} juegos`}>
       {lista.map(t => { const falta = razonDe(t, n); return <div key={textoPedido(t.p)} role="listitem">
@@ -110,6 +110,7 @@ export function HojaTu({ yo, acostado, alAcostar, alVerAqui, alIr, alSalir }: { 
       <div className="mh-lista">
         <button type="button" onClick={() => alIr("personalizar")}><Ico id="cambio" /> Cambiar personaje</button>
         <button type="button" onClick={() => alIr("inicio")}><Ico id="menu" /> Perfil, tienda y ajustes</button>
+        <button type="button" onClick={() => { ponerForma(null); alIr("formas"); }}><Ico id="control" /> Cambiar modo de juego</button>
         <button type="button" onClick={alVerAqui}><Ico id="tv" /> Ver el juego en mi celular</button>
         {alAcostar && <button type="button" onClick={alAcostar}><Ico id="control" /> Poner el mando {acostado ? "parado" : "acostado"}</button>}
         <button type="button" className="mh-salir" onClick={alSalir}><Ico id="salir" /> Salir de la sala</button>

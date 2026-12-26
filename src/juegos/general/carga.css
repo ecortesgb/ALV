@@ -97,3 +97,6 @@
 /* Don ALVur da la explicación en pantallas grandes. */
 .D .cg > .cg-don { position: absolute !important; left: auto; right: 3vw; bottom: 88px; margin: 0; width: clamp(130px, 14vw, 250px); height: clamp(150px, 32vh, 380px); pointer-events: none; }
 .D .cg:has(> .cg-don) .cg-texto { align-self: start; }
+
+/* Don ALVur explica el juego, escrito */
+.D .cg-dice { margin: 0; padding: 10px 14px; border-radius: 4px 12px 12px 12px; background: #fff; color: #14152a; } .D .cg-dice b { display: block; font: italic 800 17px/1.1 var(--mn-letra); text-transform: uppercase; color: #8f2130; } .D .cg-dice p { margin: 2px 0 0; color: inherit; text-shadow: none; }

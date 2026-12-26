@@ -975,6 +975,97 @@ describe("cuarto de Físico", () => {
     }
   });
 
+  it("patada alcanza más lejos que golpe, empuja más y su impacto solo cuenta una vez", () => {
+    const e = crearCuarto();
+    const a = entrar(e, "a"), b = entrar(e, "b");
+    Object.assign(a, { x: 0, z: 0, rot: 0 }); Object.assign(b, { x: 0, z: 2.8 });
+    mandar(e, "a", { x: 0, z: 0, golpe: true });
+    const golpesCortos: string[] = [];
+    for (let i = 0; i < 40; i++) golpesCortos.push(...pasoCuarto(e, 16).map(x => x.tipo));
+    expect(golpesCortos).not.toContain("golpe");
+    Object.assign(a, { anim: "reposo", hasta: 0, golpeo: false, patadaLista: 0 });
+    Object.assign(b, { x: 0, z: 2.8, empujeX: 0, empujeZ: 0, anim: "reposo", hasta: 0 });
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    const eventos = [];
+    let empujeMax = 0;
+    for (let i = 0; i < 65; i++) { eventos.push(...pasoCuarto(e, 16)); empujeMax = Math.max(empujeMax, Math.hypot(b.empujeX, b.empujeZ)); }
+    expect(eventos.filter(x => x.tipo === "golpe")).toHaveLength(1);
+    expect(empujeMax).toBeGreaterThan(e.cfg.empuje);
+    expect(a.anim).toBe("reposo");
+  });
+
+  it("la patada tiene descanso propio cercano a 900 ms", () => {
+    const e = crearCuarto();
+    const a = entrar(e, "a"), b = entrar(e, "b");
+    Object.assign(a, { x: 0, z: 0, rot: 0 }); Object.assign(b, { x: 0, z: 1.2 });
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    let eventos = [];
+    for (let i = 0; i < 45; i++) eventos.push(...pasoCuarto(e, 16));
+    expect(eventos.filter(x => x.tipo === "golpe")).toHaveLength(1);
+    Object.assign(b, { x: 0, z: 1.2, empujeX: 0, empujeZ: 0, anim: "reposo", hasta: 0 });
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    eventos = [];
+    for (let i = 0; i < 20; i++) eventos.push(...pasoCuarto(e, 16));
+    expect(eventos.filter(x => x.tipo === "golpe")).toHaveLength(0);
+    for (let i = 0; i < 40; i++) pasoCuarto(e, 16);
+    Object.assign(b, { x: 0, z: 1.2, empujeX: 0, empujeZ: 0, anim: "reposo", hasta: 0 });
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    eventos = [];
+    for (let i = 0; i < 50; i++) eventos.push(...pasoCuarto(e, 16));
+    expect(eventos.filter(x => x.tipo === "golpe")).toHaveLength(1);
+  });
+
+  it("dos patadas cuentan como un golpe para el noqueo", () => {
+    const e = crearCuarto({ golpesKo: 1 });
+    const a = entrar(e, "a"), b = entrar(e, "b");
+    Object.assign(a, { x: 0, z: 0, rot: 0 }); Object.assign(b, { x: 0, z: 1.2 });
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    const primera = [];
+    for (let i = 0; i < 50; i++) primera.push(...pasoCuarto(e, 16));
+    expect(primera.some(x => x.tipo === "ko")).toBe(false);
+    Object.assign(b, { x: 0, z: 1.2, empujeX: 0, empujeZ: 0, anim: "reposo", hasta: 0 });
+    for (let i = 0; i < 40; i++) pasoCuarto(e, 16);
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    const segunda = [];
+    for (let i = 0; i < 45; i++) segunda.push(...pasoCuarto(e, 16));
+    expect(segunda.some(x => x.tipo === "ko")).toBe(true);
+  });
+
+  it("patada lanza a quien traes agarrado y la víctima puede zafarse con ella", () => {
+    const e = crearCuarto({ agarre: true });
+    const a = entrar(e, "a"), b = entrar(e, "b");
+    Object.assign(a, { x: 0, z: 0, rot: 0 }); Object.assign(b, { x: 0, z: 0.8 });
+    mandar(e, "a", { x: 0, z: 0, agarrar: true }); pasoCuarto(e, 16);
+    expect(a.agarra).toBe("b");
+    mandar(e, "a", { x: 0, z: 0, patada: true });
+    const lanzamiento = pasoCuarto(e, 16);
+    expect(lanzamiento).toContainEqual({ tipo: "suelta", de: "a", a: "b", modo: "lanza" });
+    expect(lanzamiento).toContainEqual({ tipo: "golpe", de: "a", a: "b" });
+    expect(a.anim).toBe("patada");
+
+    const e2 = crearCuarto({ agarre: true, tironesZafa: 2 });
+    const c = entrar(e2, "c"), d = entrar(e2, "d");
+    Object.assign(c, { x: 0, z: 0, rot: 0 }); Object.assign(d, { x: 0, z: 0.8 });
+    mandar(e2, "c", { x: 0, z: 0, agarrar: true }); pasoCuarto(e2, 16);
+    for (let i = 0; i < 2; i++) { mandar(e2, "d", { x: 0, z: 0, patada: true }); pasoCuarto(e2, 16); }
+    mandar(e2, "d", { x: 0, z: 0, patada: true });
+    expect(pasoCuarto(e2, 16)).toContainEqual({ tipo: "suelta", de: "c", a: "d", modo: "zafa" });
+    expect(d.de).toBeNull();
+  });
+
+  it("el agarre usa la dirección indicada para buscar y lanzar, acotada a un vector unitario", () => {
+    const e = crearCuarto({ agarre: true });
+    const a = entrar(e, "a"), b = entrar(e, "b");
+    Object.assign(a, { x: 0, z: 0, rot: 0 }); Object.assign(b, { x: -0.8, z: 0 });
+    mandar(e, "a", { x: 0, z: 0, agarrar: true, agarrarX: -5, agarrarZ: 0 });
+    pasoCuarto(e, 16);
+    expect(a.agarra).toBe("b");
+    mandar(e, "a", { x: 0, z: 0, agarrar: true, agarrarX: 7, agarrarZ: 0 });
+    const ev = pasoCuarto(e, 16);
+    expect(ev).toContainEqual({ tipo: "suelta", de: "a", a: "b", modo: "lanza" });
+    expect(b.empujeX).toBeGreaterThan(0);
+  });
+
   it("en la plataforma, caminar o saltar hacia fuera hace caer y reaparecer en el centro", () => {
     for (const saltando of [false, true]) {
       const e = crearCuarto({ forma: "plataforma", radio: 3 });

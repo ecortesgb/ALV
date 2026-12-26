@@ -1,13 +1,22 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PULSO_MS, SANO_MS } from "../../servicios/directo";
 import { aire, crearPar, pares } from "../../servicios/directo.falso";
-import { conDirecto, ESTADO_NUBE_MS, type Canal, type Mensaje } from "./canal";
+import { conDirecto, ESTADO_NUBE_MS, type Canal, type Mensaje, validarDeCelular } from "./canal";
 
 const pasar = async (ms = 0) => { await vi.advanceTimersByTimeAsync(ms); };
 beforeEach(() => { vi.useFakeTimers(); aire.vivo = true; pares.clear(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe("canal de los minijuegos con wifi directo", () => {
+  it("valida patada y dirección opcional de agarre", () => {
+    const mensaje = (b: string, d: Record<string, unknown> = {}) => ({ de: "ana", tipo: "boton", d: { n: 1, b, ...d } });
+    expect(validarDeCelular(mensaje("patada"))).toEqual({ n: 1, b: "patada" });
+    expect(validarDeCelular(mensaje("agarrar", { x: -1, z: 0.4 }))).toEqual({ n: 1, b: "agarrar", x: -1, z: 0.4 });
+    expect(validarDeCelular(mensaje("agarrar", { x: 0.25 }))).toBeNull();
+    expect(validarDeCelular(mensaje("agarrar", { x: 0, z: Infinity }))).toBeNull();
+    expect(validarDeCelular(mensaje("agarrar", { x: 1.01, z: 0 }))).toBeNull();
+    expect(validarDeCelular(mensaje("patada", { x: 0, z: 0 }))).toBeNull();
+  });
   /** Internet de mentira: le llega a todos los demás, como en la difusión. */
   function sala() {
     const oyen = new Map<string, (m: Mensaje) => void>(), nube: Mensaje[] = [], red = { vivo: true };

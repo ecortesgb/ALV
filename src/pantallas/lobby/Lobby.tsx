@@ -2,6 +2,12 @@
 // administrador (anfitrión) siempre es J1 rojo; los demás por orden de entrada y género. Cada jugador elige con cuál de
 // sus 3 figuras juega y da «¡Listo!». El administrador además puede sacar a alguien, dar listo por alguien y «Continuar» a
 // la configuración de la partida. Los botones van abajo con su ficha: ✕ sigue, □ cambia, △ opciones, ○ sale.
+import { campeones, ponerSerie, serieDe, siguienteJuego, sumar, tituloSerie, useSerie, type Serie } from "../../app/serie";
+import { pedirJuego } from "../../app/pedidoJuego";
+import { rellenar } from "../../app/relleno";
+import { leerForma } from "../../app/forma";
+import { cambiarControl, cambiarFiguraInvitado, esInvitado } from "../../servicios/invitados";
+import { marcador } from "../../juegos/general/texto";
 import { TemporadaNavidad } from "../navidad/Navidad";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
@@ -11,7 +17,7 @@ import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type Sa
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
 import { ElegirComoAgregar } from "./AgregarEnAparato";
 import { abrirEspejo, crearPerfilEnAparato, entrarPerfilEnAparato, sostenidos, traerGrupoFiesta, type CuentaEnAparato, type Espejo } from "../../servicios/aparato";
-import { almacenDemo, leerGuardados, olvidarPerfil, perfilesLibres, recordarPerfil, slugPerfil } from "../../servicios/perfiles";
+import { almacenDemo, leerGuardados, olvidarPerfil, perfilesLibres, recordarPerfil, slugPerfil, juntarPerfiles, perfilesNube, type PerfilGuardado } from "../../servicios/perfiles";
 import { esFiesta } from "../../servicios/fiesta";
 import { hayNube } from "../../servicios/cliente";
 import { colorDe, varsColor } from "../../app/colorJugador";
@@ -93,7 +99,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   const [entrando, setEntrando] = useState<string | null>(null), [errorPerfil, setErrorPerfil] = useState<string | null>(null);
   const [existe, setExiste] = useState<string | null>(null);
   const conNube = hayNube && (!local || modoLocal.esCuenta(sala.anfitrionId)), memoria = conNube ? undefined : almacenDemo();
-  const abrirAgregar = () => { setErrorPerfil(null); setExiste(null); setEditar({ tipo: "elegir" }); };
+  const [todos, setTodos] = useState<PerfilGuardado[] | null>(null); // los del servidor (079)
+  const abrirAgregar = () => { if (conNube) void perfilesNube(sala.codigo).then(setTodos); setErrorPerfil(null); setExiste(null); setEditar({ tipo: "elegir" }); };
   // La sala espejo se abre en cuanto el anfitrión entra a su lobby local, así también él gana sus puntos.
   useEffect(() => { if (local && soyAnfitrion) void asegurarEspejo(sala); }, [local, soyAnfitrion, sala]);
   // Modo Fiesta (Elías, 28 nov): cada lobby en línea que abre el anfitrión empieza con el grupo fijo de la laptop. Una sola
@@ -107,6 +114,12 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   // Resultados de la partida que acaba de terminar: se abren solos una vez, encima de las cabinas; luego, con su botón.
   const [resVistos, setResVistos] = useState(leerResVistos);
   const verResultados = !!final && resVistos !== finalId;
+  // Al mejor de 3 o torneo: el celular del anfitrión suma cada partida al terminar y ofrece la que sigue.
+  const serie = useSerie(sala.id), sigue = serie && siguienteJuego(serie);
+  useEffect(() => { if (!final || !finalId || !soyAnfitrion) return; const s = serieDe(sala.id); if (s && (final.juegoId === siguienteJuego(s))) ponerSerie(sumar(s, finalId, marcador(final))); }, [final, finalId, soyAnfitrion, sala.id]);
+  const jugarOtro = (id: string) => { cerrarResultados(); pedirJuego(sala.codigo, { tipo: "juego", id }); ir("configurar", sala.codigo); };
+  // «Juego rápido» en un solo aparato: al terminar se vuelve a los juegos, no al lobby.
+  const aRapido = local && leerForma() === "rapido" && !serie;
   const cerrarResultados = () => { setResVistos(finalId); try { sessionStorage.setItem(CLAVE_RESULTADOS, finalId); } catch { /* sin almacenamiento */ } };
   // En línea: «Cambiar figura» abre tus figuras guardadas en un aviso de caja de bloques (igual que en Local, Elías 26 nov).
   const [verFiguras, setVerFiguras] = useState(false), [opciones, setOpciones] = useState(false);
@@ -133,12 +146,16 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
 
   const enAparato = () => { const m = miembros.find(x => x.id === yo); jugarEnEsteAparato({ id: yo, nombre: m?.nombre ?? "Jugador", figura: m?.figura ?? null }); };
   // Botones del administrador sobre cada jugador (como X / Y de la referencia).
-  const puedeFigura = (m: Miembro) => local || sostenidos.de(sala.id).includes(m.id);
+  const puedeFigura = (m: Miembro) => local || esInvitado(m.id) || sostenidos.de(sala.id).includes(m.id);
+  // Sin cuenta ni celular propio: lo lleva el CPU o quien tiene este aparato, y se cambia con un toque.
+  const seLleva = (m: Miembro) => esInvitado(m.id) || (local && esLocal(m.id));
+  const cambiarQuien = (m: Miembro) => { if (local) modoLocal.llevaCpu(sala, m.id, !m.bot); else cambiarControl(sala.id, m.id, !m.bot); aviso(m.bot ? `A ${m.nombre} lo llevas tú.` : `A ${m.nombre} lo lleva el CPU.`); refrescar(); };
   const botonesAdmin = (m: Miembro) => soyAnfitrion && m.id !== yo ? (
     <span className="lb-admin">
+      {seLleva(m) && <button type="button" className={"lb-quien" + (m.bot ? " cpu" : "")} onClick={() => cambiarQuien(m)} aria-label={`${m.nombre}: ${m.bot ? "lo lleva el CPU" : "lo llevas tú"}. Cambiar`} title="Quién lo lleva">{m.bot ? "CPU" : "Yo"}</button>}
       {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
       {puedeFigura(m) && <button type="button" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><Trazo d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" /></button>}
-      {!local && <button type="button" className={m.listo ? "si" : ""} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><Trazo d="M4 13l5 5L20 6" /></button>}
+      {!local && !esInvitado(m.id) && <button type="button" className={m.listo ? "si" : ""} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><Trazo d="M4 13l5 5L20 6" /></button>}
       <button type="button" className="no" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><Trazo d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4" /></button>
     </span>
   ) : null;
@@ -151,7 +168,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   // «Agregar jugador» en el primer lugar libre (hasta 14). En Local: con cuenta, cuenta existente o sin cuenta.
   // En línea (Elías, 27 nov): crea un personaje rápido que entra a esta sala. Si entra con su UsuarioN en su celular juega ahí;
   // si no, juega en el celular del anfitrión (se le pasa el turno).
-  const agregaEnLinea = !local && soyAnfitrion && hayNube;
+  const agregaEnLinea = !local && soyAnfitrion;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
     ? <button type="button" className="lb-agregar" onClick={abrirAgregar}><b>Agregar jugador</b></button> : null) : undefined;
   // A qué altura pisan las figuras: abajo deja lugar para la placa y mis botones.
@@ -169,6 +186,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
     if (editar?.tipo === "figura") {
       const m = editar.m;
       if (local) modoLocal.figura(sala, m.id, d.figura);
+      if (esInvitado(m.id)) { cambiarFiguraInvitado(sala.id, m.id, d.figura); setEditar(null); refrescar(); return; }
       // Una cuenta que juega en este aparato (personaje rápido o cuenta que entró aquí): la figura también se guarda en su
       // cuenta, así la ven la TV, la sala en línea y su HUB. En Local la sesión está registrada con la sala espejo.
       const salaSost = local ? modoLocal.espejo(sala)?.id : sala.id;
@@ -277,7 +295,10 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Resultados de la partida anterior" onClick={e => e.stopPropagation()}>
             <h2 className="lb-res-tit">{nombreJuego(final.juegoId)}</h2>
             <PodioJuego v={final} miembros={miembros} modo="celular" />
-            <BotonMando b="x" grande className="pt-momento" autoFocus onClick={cerrarResultados}>Seguir</BotonMando>
+            {serie && serie.hechas.includes(finalId) && <TablaSerie serie={serie} />}
+            {soyAnfitrion && sigue && serie?.hechas.includes(finalId) ? <div className="lb-hoja-fila"><BotonMando b="t" onClick={() => { ponerSerie(null); cerrarResultados(); }}>Terminar aquí</BotonMando><BotonMando b="x" grande autoFocus onClick={() => jugarOtro(sigue)}>{serie.formato === "torneo" ? `Sigue ${nombreJuego(sigue)}` : "Siguiente partida"}</BotonMando></div>
+              : <div className="lb-hoja-fila">{soyAnfitrion && !serie && <>{!aRapido && <BotonMando b="t" onClick={() => { cerrarResultados(); ir("modos", sala.codigo); }}>Otro juego</BotonMando>}<BotonMando b="c" onClick={() => jugarOtro(final.juegoId)}>Otra vez</BotonMando></>}
+                <BotonMando b="x" grande className="pt-momento" autoFocus onClick={() => { if (serie && !sigue) ponerSerie(null); cerrarResultados(); if (aRapido) ir("rapido"); }}>{aRapido ? "Otro juego" : "Seguir"}</BotonMando></div>}
           </section>
         </div>
       )}
@@ -304,9 +325,9 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           </section>
         </div>
       )}
-      {editar?.tipo === "elegir" && <ElegirComoAgregar perfiles={perfilesLibres(leerGuardados(memoria), miembros.map(m => m.nombre))} entrando={entrando} error={errorPerfil}
-        conQr={!local} conBot={local} alCerrar={() => setEditar(null)} alPerfil={p => void agregarPerfil(p.nombre, p.slug, p.figura ?? null)}
-        alElegir={t => { setErrorPerfil(null); if (t === "bot") { if (!modoLocal.agregarBot(sala)) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); setEditar(null); refrescar(); return; } setEditar({ tipo: t }); }} />}
+      {editar?.tipo === "elegir" && <ElegirComoAgregar perfiles={perfilesLibres(juntarPerfiles(leerGuardados(memoria), todos), miembros.map(m => m.nombre))} entrando={entrando} error={errorPerfil}
+        conQr={!local} alCerrar={() => setEditar(null)} alPerfil={p => void agregarPerfil(p.nombre, p.slug, p.figura ?? null)}
+        alElegir={t => { setErrorPerfil(null); if (t === "cpu" || t === "yo") { void rellenar(sala, { como: t, n: 1 }, miembros.map(m => m.nombre)).then(n => { if (!n) aviso(`No se pudo agregar (máximo ${CUPO_LOBBY}).`); refrescar(); }); setEditar(null); return; } setEditar({ tipo: t }); }} />}
       {editar?.tipo === "celular" && <HojaQr codigo={sala.codigo} alCerrar={() => setEditar(null)} />}
       {editar?.tipo === "nuevo" && <PersonajeLocal titulo="Jugador nuevo" rapido ocupado={!!entrando} error={errorPerfil} alListo={d => void crearJugador(d)} alCerrar={() => { if (!entrando) setEditar(null); }}
         extra={existe && <button type="button" className="pl-chip si" disabled={!!entrando} onClick={soyYo}>Sí, soy yo</button>} />}
@@ -314,6 +335,13 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
         color={colorDe(editar.m.id, miembros.map(x => x.id))} propio={editar.m.id === yo} alListo={guardarPersonaje} alCerrar={() => setEditar(null)} />}
     </Marco>
   );
+}
+
+/** Cómo va el torneo o el mejor de 3, junto al podio de la partida. */
+function TablaSerie({ serie }: { serie: Serie }) {
+  const c = campeones(serie), que = serie.formato === "torneo" ? "puntos" : "ganadas";
+  return <section className="lb-serie" aria-label="Marcador de la serie"><h3>{c.length ? `${c.length > 1 ? "Empate" : "Campeón"}: ${c.map(x => x.nombre).join(" y ")}` : tituloSerie(serie)}</h3>
+    <ol>{serie.marcador.slice(0, 6).map(x => <li key={x.id}><span>{x.nombre}</span><b>{x.puntos}</b></li>)}</ol><small>{serie.formato === "torneo" ? "Primero 5 puntos, segundo 3, tercero 2 y los demás 1." : `Partidas ${que}. Gana quien llegue a 2.`}</small></section>;
 }
 
 /** Celular: los lugares en fila, uno por pantalla; arranca en el tuyo y avisa cuál se ve. En compu caben todos. */

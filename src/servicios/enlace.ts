@@ -11,6 +11,8 @@ import { anunciarLobby, buscarLobby, escucharSala, vigilarPantalla, type EstadoR
 import { vigilarPantallaSinNube } from "./difusion";
 import { almacenFiesta, esFiesta } from "./fiesta";
 import { NOMBRE_ESPEJO, sostenidos, type Espejo } from "./aparato";
+import { esInvitado, quitarInvitado } from "./invitados";
+import { paraPublicar, reconstruir } from "../engine/nucleo";
 
 export type ModoSala = "tv" | "mesa";
 export interface SalaV { id: string; codigo: string; modo: ModoSala; anfitrionId: string }
@@ -23,7 +25,7 @@ export interface Miembro { id: string; nombre: string; figura: FiguraV2 | null; 
   /** Último gesto y su contador: cuando sube el contador, la figura lo hace. */
   gesto?: string | null; gestoN?: number;
   /** Jugador de prueba (Local): contesta solo, sin cuenta. */
-  bot?: boolean }
+  bot?: boolean; invitado?: boolean }
 export interface PartidaPub { id: string; juego: string; version: number; estado: Record<string, unknown>; terminada: boolean }
 export type TipoFila = "contestar" | "carta" | "pista" | "control" | "comodin";
 export interface FilaAccion { id: string; jugador: string; tipo: TipoFila; datos: Record<string, unknown>; creada: string }
@@ -35,6 +37,18 @@ export interface CopasParaGuardar {
   parejas?: { nombre: string; jugadores: string[]; puntos: number }[];
   equipos?: { nombre: string; jugadores: string[]; puntos: number }[];
   alversus?: { nombre: string; jugadores: string[]; puntos: number }[];
+}
+
+export const privadosParaNube = (privados: Record<string, unknown>) => Object.fromEntries(Object.entries(privados).filter(([id]) => !esInvitado(id)));
+export const resultadosParaNube = (resultados: ResultadoFinal[]) => resultados.filter(r => !esInvitado(r.jugador));
+export const datosPublicarNube = (version: number, estado: unknown, privados: Record<string, unknown>) => ({ p_version: version, p_estado: estado, p_privados: privadosParaNube(privados) });
+export const datosTerminarNube = (juego: string, jugadores: number, resultados: ResultadoFinal[]) => ({ p_juego: juego, p_jugadores: jugadores, p_resultados: resultadosParaNube(resultados) });
+export function copasParaNube(copas: CopasParaGuardar): CopasParaGuardar {
+  const grupo = (xs: { nombre: string; jugadores: string[]; puntos: number }[] | undefined) => xs?.map(x => ({ ...x, jugadores: x.jugadores.filter(id => !esInvitado(id)) })).filter(x => x.jugadores.length);
+  const parejas = grupo(copas.parejas), equipos = grupo(copas.equipos), alversus = grupo(copas.alversus);
+  return { individual: copas.individual.filter(x => !esInvitado(x.id)),
+    ...(parejas?.length ? { parejas } : {}), ...(equipos?.length ? { equipos } : {}), ...(alversus?.length ? { alversus } : {}),
+  };
 }
 
 export interface Enlace {
@@ -216,14 +230,15 @@ const nube: Enlace = {
     } catch (e) { log("acciones", e); return []; }
   },
   async publicar(partida, version, estado, privados) {
-    try { const r = await cliente!.rpc("publicar_partida", { p_partida: partida, p_version: version, p_estado: estado, p_privados: privados }); if (r.error) { log("publicar", r.error); return false; } return true; } catch (e) { log("publicar", e); return false; }
+    try { const r = await cliente!.rpc("publicar_partida", { p_partida: partida, ...datosPublicarNube(version, estado, privados) }); if (r.error) { log("publicar", r.error); return false; } return true; } catch (e) { log("publicar", e); return false; }
   },
   async terminar(partida, juego, jugadores, resultados) {
-    try { const r = await cliente!.rpc("terminar_partida_sala", { p_partida: partida, p_juego: juego, p_jugadores: jugadores, p_resultados: resultados }); if (r.error) log("terminar", r.error); } catch (e) { log("terminar", e); }
+    try { const r = await cliente!.rpc("terminar_partida_sala", { p_partida: partida, ...datosTerminarNube(juego, jugadores, resultados) }); if (r.error) log("terminar", r.error); } catch (e) { log("terminar", e); }
   },
   async guardarCopas(partida, copas) {
     try {
-      const r = await cliente!.rpc("guardar_copas", { p_partida: partida, p_copas: copas });
+      const limpio = copasParaNube(copas);
+      const r = await cliente!.rpc("guardar_copas", { p_partida: partida, p_copas: limpio });
       if (r.error && !esFalta(r.error)) log("guardarCopas", r.error);
     } catch (e) { log("guardarCopas", e); }
   },
@@ -231,6 +246,7 @@ const nube: Enlace = {
     try { const r = await cliente!.rpc("devolver_comodin", { p_accion: accion }); if (r.error) log("devolverComodin", r.error); } catch (e) { log("devolverComodin", e); }
   },
   async darXp(sala, jugador, xp) {
+    if (esInvitado(jugador)) return false;
     try { const r = await cliente!.rpc("dar_xp_reto", { p_evento: sala.id, p_jugador: jugador, p_xp: xp }); if (r.error) log("darXp", r.error); return !r.error; } catch (e) { log("darXp", e); return false; }
   },
   async activarCapsula(n) {
@@ -249,12 +265,15 @@ const nube: Enlace = {
     } catch (e) { log("lobbyAbierto", e); return undefined; }
   },
   async expulsar(sala, jugador) {
+    if (esInvitado(jugador)) { quitarInvitado(sala.id, jugador); return true; }
     try { const r = await cliente!.rpc("expulsar_de_sala", { p_evento: sala.id, p_jugador: jugador }); if (r.error) log("expulsar", r.error); return !r.error; } catch (e) { log("expulsar", e); return false; }
   },
   async listoDe(sala, jugador, listo) {
+    if (esInvitado(jugador)) return true;
     try { const r = await cliente!.rpc("marcar_listo_de", { p_evento: sala.id, p_jugador: jugador, p_listo: listo }); if (r.error) log("listoDe", r.error); return !r.error; } catch (e) { log("listoDe", e); return false; }
   },
   async nombrarRelevo(sala, jugador) {
+    if (esInvitado(jugador)) return false;
     try {
       const { error } = await cliente!.rpc("nombrar_relevo", { p_evento: sala.id, p_jugador: jugador });
       if (error && !esFalta(error)) log("nombrarRelevo", error);
@@ -473,18 +492,20 @@ export const modoLocal = {
     localApp.cambiar(t => { const s = t[sala.codigo]; if (!s || s.miembros.length >= CUPO_LOBBY) return; s.miembros.push({ id, nombre: nombreLibre(s.miembros.map(m => m.nombre), nombre), listo: true, figura: p.figura, genero: p.genero }); ok = true; });
     return ok ? id : null;
   },
-  /** Agrega un jugador de prueba que contesta solo (máximo 14 en la sala). Devuelve su id o null. */
-  agregarBot(sala: SalaV): string | null {
+  /** Agrega un jugador del CPU, que contesta solo (máximo 14 en la sala). Devuelve su id o null. */
+  agregarBot(sala: SalaV, como?: { nombre: string; figura: FiguraV2 | null }): string | null {
     const id = PREFIJO_LOCAL + "bot-" + azarCodigo().toLowerCase();
     let ok = false;
     localApp.cambiar(t => {
       const s = t[sala.codigo]; if (!s || s.miembros.length >= CUPO_LOBBY) return;
       const n = s.miembros.filter(m => m.bot).length + 1;
-      s.miembros.push({ id, nombre: `Prueba ${n}`.slice(0, 20), listo: true, figura: null, bot: true }); ok = true;
+      s.miembros.push({ id, nombre: nombreLibre(s.miembros.map(m => m.nombre), (como?.nombre ?? `CPU ${n}`).slice(0, 20)), listo: true, figura: como?.figura ?? null, bot: true }); ok = true;
     });
     return ok ? id : null;
   },
-  /** Los jugadores de prueba de esta sala. */
+  /** Quién lleva a un jugador agregado aquí: el CPU o quien tiene el teléfono. */
+  llevaCpu(sala: SalaV, jugador: string, cpu: boolean) { localApp.cambiar(t => { const m = t[sala.codigo]?.miembros.find(x => x.id === jugador); if (m && m.id !== t[sala.codigo]!.sala.anfitrionId) m.bot = cpu; }); },
+  /** Los que lleva el CPU en esta sala. */
   bots(sala: SalaV): string[] { return (localApp.leer()[sala.codigo]?.miembros ?? []).filter(m => m.bot).map(m => m.id); },
   /** Un jugador de prueba contesta: la fila sale a su nombre (no al de quien tiene el teléfono). */
   enviarComo(partida: string, jugador: string, id: string, tipo: TipoFila, datos: Record<string, unknown>) {
@@ -549,9 +570,23 @@ export const enlace: Enlace = {
   },
   partida: sala => porSala(sala).partida(sala),
   historial: sala => porSala(sala).historial(sala),
-  secreto: partida => porPartida(partida).secreto(partida),
+  secreto: async partida => {
+    const enMano = esLocal(partida) ? modoLocal.activo() : sostenidos.enMano();
+    if (!esInvitado(enMano)) return porPartida(partida).secreto(partida);
+    const filas = await porPartida(partida).acciones(partida);
+    const arranque = filas.find(f => f.tipo === "control" && f.datos.que === "arranque");
+    if (!arranque) return null;
+    // Una cuenta distinta del anfitrión no puede usar este camino para leer el secreto de un invitado.
+    if (hayNube && !esLocal(partida) && (await uidActual()) !== arranque.jugador) return null;
+    const e = reconstruir(filas, arranque.jugador);
+    return e ? paraPublicar(e, null).privados[enMano] as Record<string, unknown> | undefined ?? null : null;
+  },
   crearPartida: (sala, juego) => porSala(sala).crearPartida(sala, juego),
-  enviar: (partida, id, tipo, datos) => porPartida(partida).enviar(partida, id, tipo, datos),
+  enviar: (partida, id, tipo, datos) => {
+    const jugador = esLocal(partida) ? modoLocal.activo() : sostenidos.enMano();
+    if (tipo !== "control" && esInvitado(jugador)) return porPartida(partida).enviar(partida, id, "control", { que: "por", jugador, tipo, datos });
+    return porPartida(partida).enviar(partida, id, tipo, datos);
+  },
   acciones: partida => porPartida(partida).acciones(partida),
   publicar: (partida, v, e, p) => porPartida(partida).publicar(partida, v, e, p),
   terminar: async (partida, j, n, r) => {
@@ -560,6 +595,7 @@ export const enlace: Enlace = {
   },
   guardarCopas: (partida, c) => porPartida(partida).guardarCopas(partida, c),
   darXp: async (sala, j, x) => {
+    if (esInvitado(j)) return false;
     // 053: en la sala local, la XP por reto en vivo de una cuenta va a la nube por su sala espejo.
     const espejo = esLocal(sala.id) && hayNube && UUID.test(j) ? modoLocal.espejo(sala) : null;
     if (espejo) return nube.darXp({ id: espejo.id, codigo: espejo.codigo, modo: "mesa", anfitrionId: sala.anfitrionId }, j, x);
@@ -573,6 +609,7 @@ export const enlace: Enlace = {
   buscarLobby: f => base.buscarLobby(f),
   lobbyAbierto: () => base.lobbyAbierto(),
   expulsar: async (sala, j) => {
+    if (esInvitado(j)) { quitarInvitado(sala.id, j); return true; }
     const ok = await porSala(sala).expulsar(sala, j);
     if (ok) await sostenidos.soltar(j);
     // 053: quitar a una cuenta del lobby local también la saca de la sala espejo (deja de ganar puntos aquí).
@@ -580,8 +617,8 @@ export const enlace: Enlace = {
     if (espejo) await nube.expulsar({ id: espejo.id, codigo: espejo.codigo, modo: "mesa", anfitrionId: sala.anfitrionId }, j);
     return ok;
   },
-  listoDe: (sala, j, l) => porSala(sala).listoDe(sala, j, l),
-  nombrarRelevo: (sala, j) => porSala(sala).nombrarRelevo(sala, j),
+  listoDe: (sala, j, l) => esInvitado(j) ? Promise.resolve(true) : porSala(sala).listoDe(sala, j, l),
+  nombrarRelevo: (sala, j) => esInvitado(j) ? Promise.resolve(false) : porSala(sala).nombrarRelevo(sala, j),
 };
 /** Dirección que el QR abre: deja a la persona dentro de la sala. */
 export const enlaceSala = (codigo: string) => `${location.origin}${location.pathname}#/s/${codigo}`;

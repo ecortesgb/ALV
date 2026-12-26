@@ -8,6 +8,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { FiguraV2 } from "../content/personaje";
 import { desdeBase, haciaBase } from "../personajes/integracion";
 import { cliente, clienteAparte, clienteSostenido, fijarUsuario, hayNube } from "./cliente";
+import { esInvitado } from "./invitados";
 import { nickValido, passValida } from "./cuenta";
 import { clavePerfil, correoPerfil, nombreLimpio, slugPerfil } from "./perfiles";
 
@@ -297,6 +298,6 @@ export const sostenidos = {
     } catch (e) { log("cambiarFigura", e); return false; }
   },
   /** Quién tiene el celular del anfitrión en este momento ("" = el anfitrión). */
-  pasarA(id: string) { enMano = id && sostenidos.cliente(id) ? id : ""; },
+  pasarA(id: string) { enMano = id && (esInvitado(id) || sostenidos.cliente(id)) ? id : ""; },
   enMano: () => enMano,
 };

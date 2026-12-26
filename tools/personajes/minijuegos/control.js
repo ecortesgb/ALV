@@ -261,9 +261,8 @@ function estado(d) {
   $("chip").textContent = `P${j.n + 1} ${j.nombre}`; $("chip").classList.remove("oculto");
   $("titulo").textContent = d.copa && typeof d.copa.nombre === "string" ? d.copa.nombre.slice(0, 24) : d.juego === "piso" ? "Piso falso" : d.juego === "paracaidas" ? "Paracaídas" : d.juego === "alto" ? "Alto total" : d.juego === "martillazo" ? "Digno" : d.juego === "desenfunda" ? "¡Desenfunda!" : d.juego === "bala" ? "Esquiva la bala" : d.ronda ? "ALVacío" : "El cuarto";
   document.title = $("titulo").textContent + " · control";
-  const letra = d.juego === "desenfunda" ? "RT" : "A";
-  if ($("salto-letra").textContent !== letra) { $("salto-letra").textContent = letra; $("salto-letra").className = "letra " + letra.toLowerCase(); }
   $("salto-accion").textContent = d.juego === "paracaidas" ? "¡ABRE!" : d.juego === "alto" ? "¡CORRE!" : d.juego === "desenfunda" ? "¡DISPARA!" : "SALTA";
+  $("salto-letra").textContent = d.juego === "desenfunda" ? "○" : "✕";
   $("salto").classList.toggle("duelo", d.juego === "paracaidas" || d.juego === "alto" || d.juego === "desenfunda");
   // El anfitrión lo asigna el servidor de sala y la TV lo repite en el estado.
   const anfitrion = d.anfitrionId === yo;
@@ -274,17 +273,17 @@ function estado(d) {
   const vivo = !Array.isArray(d.vivos) || d.vivos.includes(yo);
   if (CON_PALANCA.has(d.juego)) {
     if ($("estado").textContent === "Entrando…") $("estado").textContent = "";
-    // Nombre de sus poderes en RT y X (la TV los manda); sin segundo poder no sale X.
+    // Nombre de los poderes en triángulo y L1 (la TV los manda).
     const pod = Array.isArray(j.poderes) ? j.poderes.filter(x => typeof x === "string").map(x => x.slice(0, 22)) : [];
-    // En vuelo (la TV manda quiénes vuelan): A sube, B baja y el botón de volar aterriza.
+    // En vuelo la equis sube y el círculo baja; el poder de vuelo aterriza.
     const vuela = Array.isArray(d.vuelan) && d.vuelan.includes(yo);
     const volar = t => (vuela && /^(Volar|Levitar)$/.test(t) ? "Aterrizar" : t);
     $("rt-txt").textContent = volar(pod[0] || "Poder");
     $("x-txt").textContent = volar(pod[1] || "");
-    document.querySelector(".x-a small").textContent = vuela ? "Sube" : "Salta";
-    document.querySelector(".x-b small").textContent = vuela ? "Baja" : "Golpe";
+    document.querySelector(".boton-saltar small").textContent = vuela ? "Sube" : "Salta";
+    document.querySelector(".boton-golpe small").textContent = vuela ? "Baja" : "Golpe";
     $("boton-lt").classList.toggle("oculto", !pod[1] || d.juego === "piso");
-    ["boton-x"].forEach(b => $(b).classList.toggle("oculto", d.juego === "piso"));
+    $("boton-patada").classList.toggle("oculto", d.juego === "piso");
     $("zafate").classList.toggle("oculto", !(Array.isArray(d.atrapados) && d.atrapados.includes(yo)));
     const movs = Array.isArray(j.movs) ? j.movs.filter(m => m && typeof m.id === "string" && typeof m.nombre === "string").slice(0, 24) : [];
     ["poder"].forEach(b => document.querySelector(`.botones [data-b="${b}"]`).classList.toggle("oculto", d.juego === "piso"));
@@ -474,6 +473,7 @@ addEventListener("orientationchange", () => setTimeout(recentrar, 200));
 /** Al ocultar la página (otra app, pantalla apagada) se suelta todo (Codex O5). */
 function soltarTodo() {
   dedo = null; palanca = { x: 0, z: 0 }; $("bolita").style.transform = "";
+  agarreDedo = null; direccionAgarre = { x: 0, z: 0 }; $("bolita-derecha").style.transform = "";
   if (mandoVisto) canal.enviar("mando", palanca);
   if (!FIJO) $("palanca").style.opacity = "0.35";
 }
@@ -516,12 +516,46 @@ function mandarPalanca(ya) {
 }
 // Reenvío cada 200 ms: la TV suelta la palanca si pasan 500 ms sin noticias.
 setInterval(() => { if (mandoVisto && !document.hidden) { ultimaPalanca = ""; mandarPalanca(true); } }, 200);
-document.querySelectorAll(".botones button, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
+let agarreDedo = null, direccionAgarre = { x: 0, z: 0 };
+const zonaDerecha = $("zona-derecha");
+function vectorAgarre(e, enviar = false) {
+  const r = zonaDerecha.getBoundingClientRect(), R = 48;
+  let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height * 0.62;
+  const largo = Math.hypot(dx, dy);
+  if (largo > R) { dx *= R / largo; dy *= R / largo; }
+  $("bolita-derecha").style.transform = `translate(${dx}px,${dy}px)`;
+  direccionAgarre = { x: +(dx / R).toFixed(2), z: +(dy / R).toFixed(2) };
+  if (enviar) canal.enviar("boton", { b: "agarrar", ...direccionAgarre });
+}
+zonaDerecha.addEventListener("pointerdown", e => {
+  if (agarreDedo !== null) return;
+  e.preventDefault(); agarreDedo = e.pointerId;
+  try { zonaDerecha.setPointerCapture(agarreDedo); } catch { /* sin captura */ }
+  vectorAgarre(e, true); vibrar(8);
+});
+zonaDerecha.addEventListener("pointermove", e => { if (e.pointerId === agarreDedo) vectorAgarre(e); });
+const soltarAgarre = e => {
+  if (e.pointerId !== agarreDedo) return;
+  canal.enviar("boton", { b: "agarrar", ...direccionAgarre });
+  agarreDedo = null; $("bolita-derecha").style.transform = "";
+};
+zonaDerecha.addEventListener("pointerup", soltarAgarre);
+zonaDerecha.addEventListener("pointercancel", soltarAgarre);
+zonaDerecha.addEventListener("lostpointercapture", soltarAgarre);
+document.querySelectorAll(".botones button, .hombros button, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
   e.preventDefault();
   canal.enviar("boton", { b: b.dataset.b });
   vibrar(10);
   b.classList.add("toca"); setTimeout(() => b.classList.remove("toca"), 110);
 }));
+document.querySelectorAll(".mando-cruz [data-gesto]").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault(); canal.enviar("gesto", { g: b.dataset.gesto }); vibrar(8);
+  b.classList.add("toca"); setTimeout(() => b.classList.remove("toca"), 110);
+}));
+$("abrir-rueda").addEventListener("pointerdown", e => {
+  e.preventDefault(); $("mando").classList.toggle("rueda-abierta"); vibrar(6);
+});
+$("pausa-mando").addEventListener("pointerdown", e => { e.preventDefault(); $("menu-b").click(); });
 
 // ---------- Rueda de animaciones del mando (Elías, 27 nov) ----------
 // Al centro y siempre visible. Mismos gajos, colores e íconos que la rueda del HUB: izquierda Saludar, arriba Ganar,
@@ -563,7 +597,7 @@ const rueda = (function armarRueda() {
       g.classList.add("on");
       nombre.textContent = item.que.txt || item.que.nombre; logo.style.display = "none"; pagina.style.display = "none";
       clearTimeout(quitar);
-      quitar = setTimeout(() => { g.classList.remove("on"); nombre.textContent = ""; pintarCentro(); }, 700);
+      quitar = setTimeout(() => { g.classList.remove("on"); nombre.textContent = ""; pintarCentro(); $("mando").classList.remove("rueda-abierta"); }, 700);
     });
     svg.append(g);
     return item;

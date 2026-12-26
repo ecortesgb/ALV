@@ -1,0 +1,87 @@
+// Juego rápido (Elías, 25 dic 2026): escoger uno y empezar. Sin menú ni lobby: con quién y dónde se ve, y ya.
+import { useEffect, useState } from "react";
+import { figuraActiva, useCapsulas } from "../../app/figura3d";
+import { guardarEspera, leerForma, ponerForma } from "../../app/forma";
+import { sirveDePantalla } from "../../app/pantallaMando";
+import { destinoPedido, pedirJuego, type Pedido } from "../../app/pedidoJuego";
+import { rellenar } from "../../app/relleno";
+import { ir } from "../../app/rutas";
+import { useSesion } from "../../app/sesion";
+import { FondoPartida } from "../../foro/FondoPartida";
+import { hayNube } from "../../servicios/cliente";
+import { enlace, modoLocal } from "../../servicios/enlace";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { ElegirJuego } from "../catalogo/ElegirJuego";
+import { Marco, aviso } from "../comun";
+import type { Tarjeta } from "../mando/catalogoMando";
+import { srcArte } from "../TarjetasConfig";
+import { GuiaPantalla, usePantallaViva } from "./FormasJuego";
+import { conCpu, deInicio, rango, type Quien } from "./rapido";
+
+/** Los minijuegos sin sala viven en #/solo: su pedido se guarda con este código. */
+export const CODIGO_SOLO = "solo";
+
+export function JuegoRapido() {
+  const [t, setT] = useState<Tarjeta | null>(null);
+  useEffect(() => { if (leerForma() !== "rapido") ponerForma("rapido"); }, []);
+  if (!t) return <ElegirJuego gente={null} titulo="Juego rápido" volver="Cambiar modo" alVolver={() => { ponerForma(null); ir("inicio"); }} alElegir={setT} />;
+  return <Armar key={t.p.id} t={t} alVolver={() => setT(null)} />;
+}
+
+const QUIEN: { id: Quien; nombre: string }[] = [{ id: "cpu", nombre: "El CPU" }, { id: "yo", nombre: "Los llevo yo" }, { id: "celulares", nombre: "Con su celular" }];
+
+function Armar({ t, alVolver }: { t: Tarjeta; alVolver: () => void }) {
+  const ses = useSesion(), figura = figuraActiva(useCapsulas(ses.uid)), viva = usePantallaViva(), grande = sirveDePantalla();
+  const mini = t.p.tipo === "mini", r = rango(t);
+  // Un minijuego con más gente se juega en una pantalla con mandos; en un solo celular es contra el CPU.
+  const [donde, setDonde] = useState<"aqui" | "pantalla">(viva ? "pantalla" : "aqui");
+  const opciones = QUIEN.filter(q => (q.id !== "cpu" || conCpu(t)) && (q.id !== "yo" || !mini) && !(mini && donde === "aqui" && !grande && q.id === "celulares"));
+  const [elegido, setQuien] = useState<Quien>("cpu"), quien = opciones.some(q => q.id === elegido) ? elegido : opciones[0]!.id;
+  const [n, setN] = useState(deInicio(t)), [ocupado, setOcupado] = useState(false), [guia, setGuia] = useState(false);
+  const p: Pedido = quien === "celulares" ? t.p : { ...t.p, gente: { como: quien, n } };
+
+  /** Con `ajustar` abre los ajustes; sin él, la partida empieza de una vez. */
+  const empezar = async (ajustar = false) => {
+    if (ocupado) return;
+    if (donde === "pantalla" && !grande) { guardarEspera(p); if (viva) { ponerForma("mando"); ir("sala", viva); } else setGuia(true); return; }
+    if (mini && quien === "cpu") { pedirJuego(CODIGO_SOLO, p, !ajustar); ir("solo"); return; }
+    setOcupado(true);
+    try {
+      if (quien === "celulares") {
+        const mia = await enlace.miSala(), sala = mia ?? await enlace.abrir("mesa");
+        if (typeof sala === "string") { aviso("El lobby para conectar celulares lo abre el administrador."); return; }
+        if (sala.anfitrionId === ses.uid) pedirJuego(sala.codigo, t.p);
+        ir("sala", sala.codigo); return;
+      }
+      // Un solo aparato: sala nueva solo para este juego, sin tocar el lobby de los demás.
+      const vieja = modoLocal.abierto(); if (vieja) await enlace.cerrar(vieja);
+      const sala = modoLocal.abrir({ id: ses.uid, nombre: ses.nombre, figura });
+      await rellenar(sala, { como: quien, n }, [ses.nombre]);
+      pedirJuego(sala.codigo, p, !ajustar); ir(destinoPedido(t.p), sala.codigo);
+    } catch (e) { console.error("juego rápido", e); aviso("No se pudo abrir. Intenta otra vez."); } finally { setOcupado(false); }
+  };
+  if (guia) return <GuiaPantalla juego={t.nombre} alVolver={() => { guardarEspera(null); setGuia(false); }} />;
+  return (
+    <Marco clase="az fj" fondo={<FondoPartida escena="accion" />}>
+      <main className="fj-caja">
+        <h1>{t.nombre}</h1>
+        <div className="fj-rap">
+          <img src={srcArte(t.arte ?? "")} alt="" draggable={false} decoding="async" />
+          <div className="fj-ops" data-mando>
+            {!grande && <fieldset><legend>¿Dónde se ve?</legend><div className="fj-seg">
+              <button type="button" aria-pressed={donde === "aqui"} onClick={() => setDonde("aqui")}>En este celular</button>
+              <button type="button" aria-pressed={donde === "pantalla"} onClick={() => setDonde("pantalla")}>En la pantalla</button></div></fieldset>}
+            <fieldset><legend>¿Quién más juega?</legend><div className="fj-seg">
+              {opciones.map(q => <button key={q.id} type="button" aria-pressed={quien === q.id} onClick={() => setQuien(q.id)}>{q.nombre}</button>)}</div>
+              {quien === "celulares" ? <small>{hayNube ? "Sale un código QR. Cada quien elige su perfil y entra." : "Sin servidor no se pueden conectar celulares."}</small>
+                : <div className="fj-cuantos"><span>{quien === "cpu" ? "Cuántos rivales" : "Cuántos más, pasando el celular"}</span>
+                  <button type="button" aria-label="Menos" disabled={n <= r.min} onClick={() => setN(n - r.paso)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg></button><b aria-live="polite">{n}</b>
+                  <button type="button" aria-label="Más" disabled={n >= r.max} onClick={() => setN(n + r.paso)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg></button></div>}
+            </fieldset>
+          </div>
+        </div>
+        <div className="fj-pie"><BotonAtras onClick={alVolver}>Otro juego</BotonAtras>{quien !== "celulares" && donde === "aqui" && <BotonMando b="t" disabled={ocupado} onClick={() => void empezar(true)}>Ajustes</BotonMando>}<BotonMando b="x" grande autoFocus disabled={ocupado || (quien === "celulares" && !hayNube)} onClick={() => void empezar()}>{ocupado ? "Abriendo…" : "Jugar"}</BotonMando></div>
+      </main>
+    </Marco>
+  );
+}

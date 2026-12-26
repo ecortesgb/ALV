@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { enlace, type Miembro, type PartidaPub, type SalaV } from "../servicios/enlace";
 import type { EstadoRed } from "../servicios/tiempoReal";
+import { cerrarInvitadosSala, configurarInvitadosSala, esCpu, useInvitados } from "../servicios/invitados";
 
 export interface EstadoSala {
   sala: SalaV | null; error: string | null; cerrada: boolean; miembros: Miembro[]; red: EstadoRed;
@@ -10,7 +11,7 @@ export interface EstadoSala {
   /** Sube con cada lectura: sirve de reloj al motor. */
   tic: number; refrescar: () => void;
   /** Ya terminó la primera lectura de este montaje (antes de eso no se sabe si hay partida). */
-  listo: boolean;
+  listo: boolean; vaciarSecreto: () => void;
 }
 
 /** Lo último que se supo de cada sala en este aparato (auditoría 28 nov): al pasar del configurador a la sala, la sala
@@ -41,6 +42,16 @@ export function useSala(codigo: string | undefined, yo: string): EstadoSala {
   const [secreto, setSecreto] = useState<Record<string, unknown> | null>(inicial?.secreto ?? null);
   const [tic, setTic] = useState(0);
   const [listo, setListo] = useState(false);
+  const vaciarSecreto = useCallback(() => setSecreto(null), []);
+  const invitados = useInvitados(sala?.id ?? "");
+  const invitadosRef = useRef(invitados);
+  invitadosRef.current = invitados;
+  useEffect(() => {
+    if (!sala) return;
+    const reales = miembros.filter(m => !m.invitado);
+    const todos: Miembro[] = [...reales, ...invitados.map(p => ({ id: p.id, nombre: p.nombre, figura: p.figura, anfitrion: false, listo: true, bot: esCpu(p.id), invitado: true }))];
+    setMiembros(prev => JSON.stringify(prev) === JSON.stringify(todos) ? prev : todos);
+  }, [sala?.id, invitados]);
   const ocupado = useRef(false), otra = useRef(false), ultima = useRef<{ id: string; version: number } | null>(inicial?.partida ? { id: inicial.partida.id, version: inicial.partida.version } : null);
 
   useEffect(() => {
@@ -73,7 +84,12 @@ export function useSala(codigo: string | undefined, yo: string): EstadoSala {
         // La partida no espera a la lista de miembros (que son varias consultas): cada una avanza por su lado.
         const gente = enlace.miembros(sala).then(ms => {
           if (ms === null) setCerrada(true);
-          else setMiembros(prev => (JSON.stringify(prev) === JSON.stringify(ms) ? prev : ms));
+          else {
+            const reales = ms.filter(m => !m.invitado);
+            configurarInvitadosSala(sala.id, { anfitrion: sala.anfitrionId === yo, miembrosReales: reales.length || 1, enPartida: !!partida && !partida.terminada });
+            const todos: Miembro[] = [...reales, ...invitadosRef.current.map(p => ({ id: p.id, nombre: p.nombre, figura: p.figura, anfitrion: false, listo: true, bot: esCpu(p.id), invitado: true }))];
+            setMiembros(prev => JSON.stringify(prev) === JSON.stringify(todos) ? prev : todos);
+          }
         });
         const p = await enlace.partida(sala);
         const u = ultima.current;
@@ -99,5 +115,19 @@ export function useSala(codigo: string | undefined, yo: string): EstadoSala {
     return enlace.escuchar(sala, refrescar, setRed);
   }, [sala, refrescar]);
 
-  return { sala, error, cerrada, miembros, red, partida, secreto, tic, refrescar, listo };
+  useEffect(() => {
+    if (!sala) return;
+    return () => cerrarInvitadosSala(sala.id);
+  }, [sala?.id]);
+
+  useEffect(() => {
+    if (!sala) return;
+    configurarInvitadosSala(sala.id, {
+      anfitrion: sala.anfitrionId === yo,
+      miembrosReales: miembros.filter(m => !m.invitado).length || 1,
+      enPartida: !!partida && !partida.terminada,
+    });
+  }, [sala?.id, sala?.anfitrionId, yo, miembros, partida?.id, partida?.terminada]);
+
+  return { sala, error, cerrada, miembros, red, partida, secreto, tic, refrescar, listo, vaciarSecreto };
 }

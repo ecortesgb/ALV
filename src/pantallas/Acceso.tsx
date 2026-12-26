@@ -6,7 +6,7 @@ import { cargarCapsulasNube, entrar, guardarRegistro, nickValido, passValida, sa
 import { hayNube } from "../servicios/cliente";
 import { recuperarCuenta } from "../servicios/aparato";
 import { entrarDemo, refrescarSesion, useSesion, type Fase } from "../app/sesion";
-import { ir } from "../app/rutas";
+import { ir, leerRuta } from "../app/rutas";
 import { banderaV3 } from "../personajes/integracion";
 import { recordarDestinoTrasCrear } from "./Personalizar";
 import { pantallaDeCarga } from "../app/musica";
@@ -16,7 +16,7 @@ import { LogoALV } from "./Logo";
 import { edadDe, fechaDeTexto, formatoFecha } from "../app/fecha";
 import { RuedaFecha } from "./RuedaFecha";
 import { CREDITOS, SECCIONES_TERMINOS, TERMINOS_ACTUALIZADOS } from "../content/terminos";
-import { crearPerfil, entrarPerfil, leerGuardados, miNombrePerfil, nombreLimpio, olvidarPerfil, recordarPerfil, slugPerfil, type PerfilGuardado } from "../servicios/perfiles";
+import { crearPerfil, entrarPerfil, leerGuardados, miNombrePerfil, nombreLimpio, olvidarPerfil, recordarPerfil, slugPerfil, type PerfilGuardado, juntarPerfiles, perfilesNube } from "../servicios/perfiles";
 import { figuraActiva } from "../app/figura3d";
 import { precargarForo } from "../foro/Foro";
 import { foroMenu, ForoEntrada } from "../foro/ForoMenu";
@@ -31,6 +31,7 @@ import { telon } from "./inicio/telon";
 import "./entrada.css";
 import type { FiguraV2 } from "../content/personaje";
 import { MedallonNivel } from "./medallon/MedallonNivel";
+import type { Saga } from "../app/medallon";
 
 export { edadDe, fechaDeTexto, formatoFecha };
 
@@ -281,11 +282,17 @@ function Recuperar({ volver }: { volver: () => void }) {
  * nombre ya existe, se pregunta «¿Eres tú?» con su personaje antes de entrar. Perfiles en el servidor (074).
  */
 function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?: () => void }) {
-  const [lista, setLista] = useState(() => leerGuardados());
+  const [guardados, setLista] = useState(() => leerGuardados()), [nube, setNube] = useState<PerfilGuardado[] | null>(null), lista = juntarPerfiles(guardados, nube);
   const [paso, setPaso] = useState<"lista" | "nombre" | "eresTu" | "nuevo">(() => (leerGuardados().length ? "lista" : "nombre"));
   const [nombre, setNombre] = useState(""), [mayor, setMayor] = useState(false), [terminos, setTerminos] = useState(false), [editar, setEditar] = useState(false);
   const [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState<string | null>(null);
   const [tu, setTu] = useState<{ slug: string; nombre: string; figura: FiguraV2 | null } | null>(null);
+  // Quien llega por el QR de una sala ve a todos los jugadores que existen, no solo a los de su celular (Elías, 25 dic).
+  useEffect(() => {
+    let v = true; const d = leerRuta(location.hash);
+    void perfilesNube(d.ruta === "control" ? null : d.arg).then(n => { if (!v || !n) return; setNube(n); setPaso(p => (p === "nombre" && !document.querySelector<HTMLInputElement>(".ent-cuerpo input")?.value ? "lista" : p)); });
+    return () => { v = false; };
+  }, []);
   const figuraNube = async () => { const n = await cargarCapsulasNube(); return n ? figuraActiva(n) : null; };
   const listo = async (p: { slug: string; nombre: string; figura: FiguraV2 | null }) => {
     recordarPerfil(p);
@@ -332,21 +339,21 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
 
   if (paso === "lista") return (
     <MarcoAcceso titulo="¿Quién va a jugar?" foro="personaje" alVolver={alVolver} sinPanel>
-      <ul className="ent-perfiles" data-mando>
+      <ul className={"ent-perfiles" + (lista.length > 9 ? " muchos" : "")} data-mando>
         {lista.map((p, i) => (
           <li key={p.slug} style={{ "--i": i } as CSSProperties}>
             <button type="button" className="ent-perfil" onClick={() => void elegir(p)} disabled={!!ocupado && ocupado !== p.slug} aria-label={`Entrar como ${p.nombre}`}>
-              <MedallonNivel id={p.slug} figura={p.figura ?? null} tamano="var(--med)" />
+              <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel ?? null} aro={(p.aro ?? null) as Saga | null} tamano="var(--med)" />
               <b>{ocupado === p.slug ? "Entrando…" : p.nombre}</b>
             </button>
-            {editar && <button type="button" className="ent-quitar" onClick={() => { olvidarPerfil(p.slug); const l = leerGuardados(); setLista(l); if (!l.length) { setEditar(false); setPaso("nombre"); } }} aria-label={`Quitar a ${p.nombre} de este aparato`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>}
+            {editar && guardados.some(g => g.slug === p.slug) && <button type="button" className="ent-quitar" onClick={() => { olvidarPerfil(p.slug); const l = leerGuardados(); setLista(l); if (!l.length) { setEditar(false); if (!nube) setPaso("nombre"); } }} aria-label={`Quitar a ${p.nombre} de este aparato`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>}
           </li>
         ))}
         <li style={{ "--i": lista.length } as CSSProperties}><button type="button" className="ent-perfil mas" aria-label="Jugador nuevo" onClick={nuevo} disabled={!!ocupado}><span className="ent-cruz" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Nuevo</b></button></li>
       </ul>
       {error && <Fallo>{error}</Fallo>}
       <div className="ent-pie">
-        <button type="button" className="ent-enlace" onClick={() => setEditar(v => !v)}>{editar ? "Listo" : "Quitar perfiles de este aparato"}</button>
+        {guardados.length > 0 && <button type="button" className="ent-enlace" onClick={() => setEditar(v => !v)}>{editar ? "Listo" : "Quitar perfiles de este aparato"}</button>}
         <button type="button" className="ent-enlace" onClick={alClasico}>Administrador</button>
       </div>
     </MarcoAcceso>

@@ -5,9 +5,10 @@
 // enseñan el tutorial y abren su parte. Lo que llega se valida (leerAvisoParty); nunca decide nada del juego.
 import { useEffect, useState } from "react";
 import { useSesion } from "../../app/sesion";
-import { AMBIENTES_PARTY, CATEGORIAS_PARTY, MODALIDADES_PARTY, miniDe, urlsParty, leerAvisoParty, type AvisoParty } from "../../content/party";
+import { AMBIENTES_PARTY, CLIMAS_PARTY, CATEGORIAS_PARTY, MODALIDADES_PARTY, PORTADA_COPA, miniDe, urlsParty, leerAvisoParty, type AvisoParty } from "../../content/party";
 import { PUNTOS_COPA } from "../../content/copa";
 import { PantallaCarga, type TarjetaCarga } from "../../juegos/general/ComoJugar";
+import { explicaTexto } from "../../content/narradorVoz";
 import { personajeDeFigura } from "../../personajes/integracion";
 import { BotonMando } from "../azotea/Mando";
 import { abrirDifusion } from "../../servicios/difusion";
@@ -34,16 +35,17 @@ export function useAvisoParty(salaId: string | undefined): [AvisoParty | null, (
 }
 
 /** Tarjetas de la carga: de qué se trata, los 3 pasos (con los botones del mando) y el escenario. */
-export function tarjetasParty(aviso: Pick<AvisoParty, "juego" | "ambiente" | "modalidad" | "copa">): TarjetaCarga[] {
+export function tarjetasParty(aviso: Pick<AvisoParty, "juego" | "ambiente" | "clima" | "modalidad" | "copa">): TarjetaCarga[] {
   const m = miniDe(aviso.juego)!;
   const cat = CATEGORIAS_PARTY.find(c => c.id === m.categoria);
   const amb = AMBIENTES_PARTY.find(a => a.id === aviso.ambiente);
   const mod = aviso.modalidad ? MODALIDADES_PARTY.find(x => x.id === aviso.modalidad) : undefined;
-  const botones = m.botones.map(b => ({ src: `${import.meta.env.BASE_URL}arte/ui/mando/x-${b}.webp`, nombre: b === "stick" ? "Stick" : b.toUpperCase() }));
-  const escenario: TarjetaCarga[] = amb ? [{ grupo: "escenario", titulo: amb.nombre, texto: amb.texto, imagen: amb.arte }] : [];
+  const clima = CLIMAS_PARTY.find(c => c.id === aviso.clima);
+  const botones = m.botones.map(b => ({ src: `${import.meta.env.BASE_URL}arte/ui/mando/x-${b === "stick2" ? "stick" : b}.webp`, nombre: b === "stick" ? "Palanca izquierda: moverse" : b === "stick2" ? "Palanca derecha: agarrar" : ({ equis: "✕", circulo: "○", cuadro: "□", triangulo: "△" } as Record<string, string>)[b] ?? b.toUpperCase() }));
+  const escenario: TarjetaCarga[] = amb ? [{ grupo: "escenario", titulo: `${amb.nombre} · ${clima?.nombre ?? "Al azar"}`, texto: [amb.texto, clima?.texto].filter(Boolean).join(" · "), imagen: amb.arte }] : [];
   // En la Copa cada juego enseña cómo se juega justo antes de empezar; aquí solo va lo de la Copa.
   if (aviso.copa) return [
-    { grupo: "juego", titulo: `Copa de ${aviso.copa.length}`, texto: aviso.copa.map(id => miniDe(id)!.nombre).join(", "), imagen: m.portada, consejo: "Antes de cada juego sale cómo se juega." },
+    { grupo: "juego", titulo: `Copa de ${aviso.copa.length}`, texto: aviso.copa.map(id => miniDe(id)!.nombre).join(", "), imagen: PORTADA_COPA, consejo: "Antes de cada juego sale cómo se juega." },
     { grupo: "juego", titulo: "Puntos", texto: `Del primero al cuarto: ${PUNTOS_COPA.join(", ")}. El último juego vale doble.`, imagen: miniDe(aviso.copa[1]!)!.portada },
     ...escenario,
   ];
@@ -68,7 +70,7 @@ export function CargaParty({ aviso, rol, nombre, figura, alCancelar, soloMuestra
   const cancelar = alCancelar && <BotonMando b="t" className="cg-omitir" onClick={alCancelar}>Cambiar</BotonMando>;
   return (
     <div className="D pt-carga">
-      <PantallaCarga nombre={aviso.copa ? "Copa ALV" : m.nombre} color={m.color} tarjetas={tarjetasParty(aviso)} arte={m.portada} modo={rol === "mando" || alCancelar ? "celular" : "tv"}
+      <PantallaCarga nombre={aviso.copa ? "Copa ALV" : m.nombre} color={m.color} tarjetas={tarjetasParty(aviso)} don={explicaTexto(aviso.copa ? "copa" : m.id)} arte={aviso.copa ? PORTADA_COPA : m.portada} modo={rol === "mando" || alCancelar ? "celular" : "tv"}
         alCerrar={abrir} alVuelta={solo ? abrir : undefined} menu={cancelar}
         notaTv={`Entren con su celular a la sala ${aviso.sala}. El juego se abre al terminar.`} />
     </div>

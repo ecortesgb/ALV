@@ -9,9 +9,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { CONTENIDO } from "../content";
 import { EJE_DE_MAZO, ESCENARIOS, JUEGOS, NIVELES_EJE, TEMAS_TRIVIA } from "../content/catalogo";
 import { ARTE_ESCENARIOS, ARTE_JUEGOS, ARTE_TIPOS, EMOJI_JUEGO } from "../content/arteJuegos";
-import { INSTRUMENTOS, JUEGOS_FISICO, JUEGOS_NAVIDAD, MODALIDADES, MODALIDADES_JUEGO, admite } from "../content/configurar";
+import { INSTRUMENTOS, JUEGOS_NAVIDAD, MODALIDADES, MODALIDADES_JUEGO, admite } from "../content/configurar";
 import { OpcionesRegalos } from "../juegos/navidad/OpcionesRegalos";
-import { RISA, esRisa } from "../content/risa";
+import { RISA } from "../content/risa";
 import { MOTORES_CON_COMODINES } from "../content/comodinesPartida";
 import { GRUPOS_EQUIPOS, JUEGOS_CON_TEMPORIZADOR, armarArranque, armarGrupos, conParejas, intensidadVieja } from "../engine/nucleo";
 import { adultoPorEjes, cartasPermitidas } from "../engine/filtros";
@@ -20,16 +20,16 @@ import type { DefinicionJuego, EscenarioId, Modalidad, OpcionesPartida } from ".
 import { colorJugador, varsColor } from "../app/colorJugador";
 import { bandosIniciales, parejasIniciales } from "../app/bandos";
 import { generosSala, type Genero } from "../servicios/cuenta";
-import { olvidarPedido, pedidoDe } from "../app/pedidoJuego";
+import { olvidarPedido, pedidoDe, pedidoYa } from "../app/pedidoJuego";
 import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
 import { iniciarPartida } from "../roles/pantalla/motor";
-import { modoElegido, pedirFiesta } from "./modos/ModosJuego";
+import { leerForma } from "../app/forma";
+import { serieDe } from "../app/serie";
 import { DEMO_NAVIDAD } from "../content/demoNavidad";
 import { DemoNavidad } from "../juegos/navidad/DemoNavidad";
-import { TarjetaRetos } from "./fiesta-vivo/TarjetaRetos";
 import { marcarArranque, useSala } from "../roles/sala";
 import { esLocal, modoLocal } from "../servicios/enlace";
 import { mascaraSalieron, olvidarMazos, salieronDe } from "../app/cartasSalieron";
@@ -235,18 +235,16 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, modoFisico, modoTablero, modoNavidad = false, alRetos, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido }: {
   /** El juego que se eligió en el celular: abre en su siguiente paso. */ pedido?: string | null;
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
   nombreAnfitrion?: string;
   /** Algo más en la cabecera (el botón «cast»). */
   cabExtra?: ReactNode;
-  /** Se entró por «Juego físico» en Modos de juego: arranca con ese juego y la categoría de competencias. */
-  modoFisico?: boolean;
-  /** Se entró por «ALV Tablero» en Modos: arranca con ese juego. */
-  modoTablero?: boolean;
-  /** Se entró por NALVideños: solo sus juegos. */ modoNavidad?: boolean; /** Los retos de vasos, globos y pelotas (Fiesta en Vivo). */ alRetos?: () => void;
+  /** Volver al catálogo a elegir otro juego (sin él, se elige aquí mismo). */ alCatalogo?: () => void;
+  /** «Juego rápido» o la que sigue de un torneo: abre con todo puesto, listo para comenzar. */ directo?: boolean;
+  /** «Juego rápido»: empieza sola cuando ya están estas personas. */ solaCon?: number | null;
   /** Sala Local (un solo aparato): el tablero juega «Para el reloj» en lugar de los minijuegos con mando. */
   local?: boolean;
   /** Con `inicial`: abrir directo en el resumen (si no, en el paso 1 con lo de `inicial` ya marcado). */
@@ -272,7 +270,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   usePublicarNiveles(nivelDeCfg); // fichas de «Armar equipos» y demás medallones del configurador
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
   // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
-  const [sec, setSec] = useState<Seccion>(() => pedido ? pasoDePedido(pedido, miembros.length) : inicial && abrirEnResumen ? "resumen" : modoTablero && !inicial ? "tipo" : "juego");
+  const [sec, setSec] = useState<Seccion>(() => pedido ? directo && pasoDePedido(pedido, miembros.length) !== "juego" ? "resumen" : pasoDePedido(pedido, miembros.length) : inicial && abrirEnResumen ? "resumen" : "juego");
   // Si se entró a una sección desde el resumen, «Listo» regresa al resumen.
   const [desdeResumen, setDesdeResumen] = useState(false);
   const cuerpo = useRef<HTMLDivElement>(null);
@@ -282,7 +280,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const [grupos, setGrupos] = useState<Record<string, string>>(inicial?.opciones.grupos ?? {});
   // Nombre que el anfitrión le pone a cada equipo, pareja o bando (vacío = el de siempre).
   const [nombres, setNombres] = useState<Record<string, string>>(inicial?.opciones.nombres ?? {});
-  const [juego, setJuego] = useState(inicial?.juego ?? pedido ?? (modoTablero ? "tablero" : modoNavidad ? JUEGOS_NAVIDAD[0]! : modoFisico ? JUEGOS_FISICO[0]! : miembros.length < 3 ? "trivia" : "impostor"));
+  const [juego, setJuego] = useState(inicial?.juego ?? pedido ?? (miembros.length < 3 ? "trivia" : "impostor"));
   const [ejes, setEjes] = useState<ValorIntensidad>(inicial?.ejes ?? EJES_INICIALES);
   const adulto = adultoPorEjes(ejes);
   const [rondas, setRondas] = useState(inicial?.rondas ?? 8);
@@ -329,7 +327,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Categoría abierta en «Elige el juego» (null: las tarjetas de categoría). En Físico abre directo la de competencias.
   // ALV FÍSICO (Elías, 27 nov): en ese modo solo salen los juegos físicos (herramientas de complemento).
   // Los juegos de risa (content/risa.ts) solo salen en ALV FÍSICO; ahí se abre la lista de categorías (competir y las dos de risa).
-  const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO && (modoNavidad || (modoFisico ? JUEGOS_FISICO.includes(id) : !esRisa(id))), modoNavidad), [modoFisico, modoNavidad]);
+  const cats = useMemo(() => categoriasDe(id => id in MODALIDADES_JUEGO), []);
   const catDe = (id: string) => cats.find(c => c.juegos.includes(id))?.id ?? null;
   const [filtro, setFiltro] = useState<string | null>(() => (pedido ? catDe(pedido) : null));
   // Se pidió desde el celular y no alcanza la gente: se queda en su vitrina, con la razón.
@@ -396,6 +394,13 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const nuevas = useMemo(() => cuentaNuevas(miembros, juego, rondas, conQuitadas, salieronDe(mazosJuego)), [miembros, juego, rondas, JSON.stringify(conQuitadas), deCero]); // eslint-disable-line react-hooks/exhaustive-deps
   const conMazo = !!nuevas && nuevas.total > 0 && !conOpcionesPropias(j);
   const motivo = motivoConfig(config, miembros);
+  const comenzar = () => {
+    marcarJugado(juego);
+    alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } }
+      : esNavidadJ(j) && j?.motor === "jeopardy" && mascaraSalieron() ? { ...config, opciones: { ...config.opciones, yaSalieron: mascaraSalieron() } } : config);
+  };
+  const sola = useRef(solaCon ?? null);
+  useEffect(() => { if (sola.current !== null && sec === "resumen" && !motivo && n >= sola.current) { sola.current = null; comenzar(); } });
   const gruposOk = !!armarGrupos(conParejas(miembros), opciones, !!j?.soloParejas);
 
   // Pasos sin nada que elegir se saltan (modo con uno solo, herramientas sin nada, intensidad sin ejes); El impostor
@@ -431,10 +436,10 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     // Dentro de una categoría, «Atrás» regresa a las categorías.
     if (sec === "juego" && filtro) { setFiltro(null); return; }
     if (desdeResumen) { setDesdeResumen(false); setSec("resumen"); return; }
-    if (k <= 0) alCancelar?.(); else setSec(orden[k - 1]!);
+    if (k <= 0) alCancelar?.(); else if (orden[k - 1] === "juego" && alCatalogo) alCatalogo(); else setSec(orden[k - 1]!);
   };
   const juegoAlEditar = useRef(juego);
-  const editar = (s: Seccion) => { juegoAlEditar.current = juego; if (s === "juego") setFiltro(catDe(juego)); setDesdeResumen(true); setSec(s); };
+  const editar = (s: Seccion) => { juegoAlEditar.current = juego; if (s === "juego" && alCatalogo) { alCatalogo(); return; } if (s === "juego") setFiltro(catDe(juego)); setDesdeResumen(true); setSec(s); };
   // Elegir y seguir (Elías, 24 nov): en pasos de una sola elección, tocar la tarjeta avanza sola tras una pausa corta.
   const [avanzar, setAvanzar] = useState(0);
   const avanzado = useRef(0); // cada toque avanza una sola vez (aunque el efecto se vuelva a correr)
@@ -483,9 +488,9 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     const categoria = cats.find(c => c.id === filtro);
     contenido = categoria
       ? <Vitrinas categoria={categoria} elegido={juego} alMirar={setViendo} candado={d => candadoJuego(d, n) ?? candadoModo(d.id, n)}
-          enVivo={modoNavidad ? id => DEMO_NAVIDAD[id] && <DemoNavidad juego={id} arte={ARTE_JUEGOS[id]} gente={miembros} /> : undefined}
+          enVivo={id => DEMO_NAVIDAD[id] && <DemoNavidad juego={id} arte={ARTE_JUEGOS[id]} gente={miembros} />}
           alElegir={id => { if (id !== juego) { setJuego(id); setInstrumento(undefined); } setAvanzar(x => x + 1); }} />
-      : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} alMirar={setViendo} extra={modoNavidad && alRetos && <TarjetaRetos indice={cats.length} onClick={alRetos} />} />;
+      : <Categorias categorias={cats} actual={cats.find(c => c.juegos.includes(juego))?.id} alElegir={setFiltro} alMirar={setViendo} />;
   } else if (sec === "intensidad") {
     contenido = <SeccionIntensidad juego={juego} valor={ejes} alCambiar={setEjes} cuenta={cuenta} sinCastigo={!(j?.motor === "trivia" ? castigoTrivia : esAldeanos(j) ? castigoAld : castigoNave)} />;
   } else if (sec === "opciones") {
@@ -682,7 +687,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         alCambiar={q => { setQuitadas(q); guardarQuitadas(q); }} alCerrar={() => setRevisando(false)} />}
       <footer className="cfg-pie">
         {sec === "resumen"
-          ? <SeguirConfig grande texto={iniciando ? "Iniciando…" : "¡Comenzar!"} falta={motivo} desactivado={!!iniciando} onClick={() => { marcarJugado(juego); alIniciar(conMazo ? { ...config, opciones: { ...conQuitadas, ...(soloNuevas && mascaraSalieron() ? { yaSalieron: mascaraSalieron() } : {}) } } : esNavidadJ(j) && j?.motor === "jeopardy" && mascaraSalieron() ? { ...config, opciones: { ...config.opciones, yaSalieron: mascaraSalieron() } } : config); }} />
+          ? <SeguirConfig grande texto={iniciando ? "Iniciando…" : "¡Comenzar!"} falta={motivo} desactivado={!!iniciando} onClick={comenzar} />
           : sec === "tipo" && soloTocar ? <p className="cz-nota" aria-live="polite">{MODALIDADES.find(x => x.id === tipo)!.gana}</p>
           : soloTocar ? null // tocar la tarjeta ya elige y sigue
           : <SeguirConfig texto={desdeResumen ? "Listo" : "Siguiente"} falta={falta(sec)} onClick={siguiente} />}
@@ -717,14 +722,10 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const alFondo = useCallback((pared: SeccionPartida, paso: number) => setFondo({ pared, paso }), []);
   const soyAnfitrion = !!s.sala && s.sala.anfitrionId === ses.uid;
   const [generos, setGeneros] = useState<Record<string, Genero> | undefined>(undefined);
-  // Modo por el que se entró (Modos de juego lo deja en la pestaña).
-  const [modoFisico] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "fisico"; } catch { return false; } });
-  const [modoTablero] = useState(() => { try { return sessionStorage.getItem("alv-modo") === "tablero"; } catch { return false; } });
-  const [modoNavidad] = useState(() => modoElegido() === "navidad");
   // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
   const [ultima] = useState(() => leerUltima(codigo));
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
-  const [pedido] = useState(() => pedidoDe(codigo, "juego"));
+  const [pedido] = useState(() => pedidoDe(codigo, "juego")), [solaCon] = useState(() => pedidoYa(codigo, "juego"));
   useEffect(() => olvidarPedido("juego"), []);
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
@@ -748,10 +749,8 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // El anfitrión espera a los jugadores: con ellos se decide si abre en el resumen o en el paso 1.
   if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return marco(<p className="cz-nota a-pulso" role="status">Preparando la partida…</p>, true);
   const sala = s.sala;
-  // Lo recordado solo sirve si es del modo por el que se entró (Físico: sus juegos; ALV Tablero: el tablero).
-  const delModo = (juego: string) => (modoTablero ? juego === "tablero" : modoNavidad ? JUEGOS_NAVIDAD.includes(juego) : !JUEGOS_NAVIDAD.includes(juego) && (!modoFisico || JUEGOS_FISICO.includes(juego)));
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
-  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && delModo(ultima.juego) && (!pedido || ultima.juego === pedido);
+  const ultimaSirve = !!ultima && !motivoConfig(ultima, s.miembros) && (!pedido || ultima.juego === pedido);
   const iniciar = async (c: PartidaConfigurada) => {
     setIniciando(true);
     const ok = await iniciarPartida(sala, s.miembros, c.juego, c.rondas, intensidadVieja(c.ejes), c.opciones);
@@ -765,9 +764,9 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
   return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
     cabExtra={<>
-      <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Cambiar de modo sin salir del lobby">Modo</BotonMando>
+      <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Elegir otro juego sin salir del lobby">Otro juego</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}
     </>} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
-    modoFisico={modoFisico} modoTablero={modoTablero} modoNavidad={modoNavidad} alRetos={() => { pedirFiesta(); ir("modos", codigo); }} local={salaLocal}
+    alCatalogo={() => ir("modos", codigo)} solaCon={solaCon} directo={leerForma() === "rapido" || !!serieDe(sala.id)?.hechas.length} local={salaLocal}
     iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alFondo={alFondo} />);
 }

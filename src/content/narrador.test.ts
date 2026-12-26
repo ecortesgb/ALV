@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { readdirSync } from "node:fs";
 import { MINIJUEGOS } from "./party";
+import { JUEGOS } from "./catalogo";
+import { RETOS_FIESTA } from "./fiestaVivo";
 import { rutaVoz } from "../app/vozNarrador";
 import { JUEGOS_NAVIDAD } from "./configurar";
-import { EXPLICACIONES, EXPLICACIONES_POR_GRABAR, GRABADAS } from "./narradorVoz";
+import { explicaTexto, EXPLICACIONES, EXPLICACIONES_POR_GRABAR, GRABADAS } from "./narradorVoz";
 import { deTu, FRASES, hechoMesa, puntosNuevos, rellenoMesa, type PulsoMesa, hechoNavidad, rellenoNavidad, type PulsoNavidad, leerUsadas, momentoDeRonda, momentosDelFin, momentoVivo, sacarFrase, type Momento, type Usadas } from "./narrador";
 
 const momentos = Object.keys(FRASES) as Momento[];
@@ -69,6 +71,19 @@ describe("frases de Don ALVur", () => {
   it("hay explicación de cada juego y de la Copa", () => {
     expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa", ...JUEGOS_NAVIDAD.filter(id => !(id in EXPLICACIONES_POR_GRABAR))].sort());
     for (const e of Object.values(EXPLICACIONES)) expect(e.d).toBeLessThan(18);
+  });
+  it("explica cada juego, minijuego y reto; lo pendiente tiene 15 a 30 palabras", () => {
+    for (const id of [...JUEGOS.map(j => j.id), ...MINIJUEGOS.map(m => m.id), ...RETOS_FIESTA.map(r => r.id)]) {
+      expect(explicaTexto(id), id).not.toBeNull();
+    }
+    for (const [id, texto] of Object.entries(EXPLICACIONES_POR_GRABAR)) {
+      const palabras = texto.trim().split(/\s+/).length;
+      expect(palabras, id).toBeGreaterThanOrEqual(15);
+      expect(palabras, id).toBeLessThanOrEqual(30);
+    }
+    expect(explicaTexto("plataforma")).toBe(EXPLICACIONES.cuarto.t);
+    expect(explicaTexto("cuarto")).toBe(EXPLICACIONES.cuarto.t);
+    expect(explicaTexto("no-existe")).toBeNull();
   });
   it("la ruta del audio sirve en la app y en las páginas de los minijuegos", () => {
     expect(rutaVoz("gana-1", "/ALV/", "./")).toBe("./audio/don-alvur/gana-1.mp3");

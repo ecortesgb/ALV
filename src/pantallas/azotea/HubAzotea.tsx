@@ -6,6 +6,7 @@ import { horaDePrueba, useMomentoDia } from "../../app/horaDelDia";
 import { abrirChat, useFigurasDe, useHubVivo } from "../../app/hubVivo";
 import { useLobby } from "../../app/lobby";
 import { movimientoReducido } from "../../app/preferencias";
+import { ponerForma } from "../../app/forma";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
@@ -92,7 +93,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     salida.current = setTimeout(() => { setSale(false); ir("modos"); }, 430);
   };
   const hayLobby = Boolean(sala || lobby);
-  const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : "Con amigos: local, en línea o físico";
+  const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : "Juegos de mesa, minijuegos y retos";
   const accion = sala ? "Volver al lobby" : lobby ? "Unirme al lobby" : "¡Jugar!";
   const abrirGestos = () => {
     const c = document.querySelector(".hub .az-figura")?.getBoundingClientRect();
@@ -116,6 +117,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar} disabled={sale} aria-busy={sale}>{accion}</BotonMando>
           <div className="hub-fila">
             <button type="button" className="mn-b hub-solo" onClick={() => ir("solo")} disabled={sale}><Ico id="control" /><b>Jugar solo</b></button>
+            <button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button>
             <BotonMando b="t" onClick={abrirGestos}>Gestos</BotonMando>
             <BotonChat mando={mando} />
           </div>

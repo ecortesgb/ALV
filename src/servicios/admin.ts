@@ -60,6 +60,17 @@ export async function adminBorrarCuenta(jugador: string): Promise<string | null>
   } catch (e) { console.error("adminBorrarCuenta", e); return "No se pudo borrar."; }
 }
 
+/** Cambia el nombre que se ve de un perfil (079). Con el que se entra no cambia. Null si salió bien. */
+export async function adminRenombrarPerfil(jugador: string, nombre: string): Promise<string | null> {
+  if (!cliente || !cuentaActiva()) return "No hay cuenta abierta.";
+  try {
+    const { error } = await cliente.rpc("admin_renombrar_perfil", { p_jugador: jugador, p_nombre: nombre });
+    if (!error) return null;
+    if (error.message.includes("no válido")) return "El nombre va de 2 a 20 letras.";
+    console.error("adminRenombrarPerfil", error.message); return "No se pudo cambiar el nombre.";
+  } catch (e) { console.error("adminRenombrarPerfil", e); return "No se pudo cambiar el nombre."; }
+}
+
 /** Borra todas las cuentas de invitado con su XP, figuras y salas. Devuelve cuántas borró, o null si no se pudo. */
 export async function adminBorrarInvitados(): Promise<number | null> {
   if (!cliente || !cuentaActiva()) return null;

@@ -3,6 +3,7 @@
 // Se escriben sin género para {nombre}: puede ser cualquiera.
 
 import { GRABADAS } from "./narradorVoz";
+import { frasesJuego, type MomentoFraseJuego } from "./narradorJuegos";
 
 export type MomentoFin = "gana" | "ultimo" | "empate" | "nadieDigno" | "copa";
 export type MomentoRonda = "remontada" | "punta" | "parejos" | "trampa" | "adelantado" | "nadieDispara" | "todosCaen" | "estrella";
@@ -23,7 +24,10 @@ const p = (...t: string[]): Frase[] => t.map(x => ({ t: x, p: true as const }));
 const n = (...t: string[]): Frase[] => t.map(x => ({ t: x, n: true as const }));
 
 export const FRASES: Record<Momento, Frase[]> = {
-  "vivo-golpe": [], "vivo-cae": [], "vivo-dato": [], "vivo-canto": [], "vivo-charla": [], // todas grabadas (narradorVoz.ts)
+  "vivo-golpe": [], "vivo-cae": [],
+  "vivo-dato": f("Las nutrias duermen agarradas de la mano. Ustedes ni se pasan la sal.", "Los cuervos no olvidan una cara. Mi cuñada tampoco.", "La jirafa tiene en el cuello los mismos huesos que usted. Nomás que mejor aprovechados.", "El pulpo tiene tres corazones y ni así contesta los mensajes.", "El colibrí vuela pa' atrás. Mi camioneta también, pero sin querer.", "La miel no se echa a perder. El que se echa a perder es uno.", "No hay dos cebras con las mismas rayas. Se fijan más que en los uniformes de la escuela.", "La vaca tiene un estómago con cuatro partes. Igual que mi compadre en las bodas.", "El caracol puede dormir como tres años. Ya sé a quién me recuerda.", "Las abejas bailan pa' decir dónde está la comida. Aquí nomás gritan.", "La luna se va alejando poquito a poquito, como los que deben.", "El avestruz tiene el ojo más grande que el cerebro. Sin indirectas."),
+  "vivo-canto": [...f("De la sierra vengo, señores, cansado de tanto andar; me dijeron que había juego, ¡pónganse a jugar!", "Pasé ayer por tu casa y me aventaste un limón. Me cayó dentro del caldo, ¡y qué bueno está el sazón!", "Que perder no duele nada, eso dice el que ganó; al que le duele hasta el hueso es a este que perdió.", "Mi caballo ya no corre, mi gallo ya no cantó; pregúntenles a los viejos cuál de los dos era yo.", "Arriba de aquel cerrito tengo un puesto de elote; al que pierda esta partida le tocan puros olotes.", "Al que nace pa' tamal del cielo le caen hojas; al que nace pa' jugar ni la suerte se le enoja.", "Una vieja y un viejito se cayeron en un pozo; y la viejita decía: «¡qué viejito tan sabroso!»", "Échenle leña a la lumbre y chile al chicharrón, que esta partida se gana con maña y con corazón.", "Tengo una vaca lechera, pero no es vaca cualquiera: cuando pierde la partida me patea la escalera.", "Ya se va el último burro, ya se fue por el camino; el que llegue de último, que se traiga al vecino.", "Una rana en el pantano le decía a su comadre: «no me enseñe a brincar, que brinco como mi madre»."), ...p("En la puerta de mi casa tengo un palo de limón; el que se arrima a la sombra ya no sale, patrón.")],
+  "vivo-charla": [...f("Yo una vez gané un torneo. De comer. Pero lo gané.", "Me pidieron que fuera imparcial. Me salió caro el favor.", "Mi compadre dice que el secreto es respirar. Por eso ronca.", "Si van perdiendo, pónganse contentos. Es más barato que enojarse.", "Traigo este sombrero porque adentro guardo los chistes buenos.", "A mí me contrataron por la voz. Por la cara no iba a ser.", "Tengo un gallo que juega mejor, pero no lo dejan entrar.", "En mis tiempos jugábamos con un bote y una piedra. Y la piedra hacía trampa.", "¿Alguien pidió pizza? No, nomás pregunto. Con hambre.", "Los veo muy unidos. ¿Quién debe dinero?", "No es que yo sepa mucho. Es que ustedes saben poquito.", "Mi señora dice que hablo de más. Llevo media hora contestándole."), ...p("Tranquilos, que lo bueno entra despacito. La confianza, digo.", "Agárrenlo bien, con las dos manos. El control, ¿qué pensaron?")],
   saludo: [],
   // ---------- Juegos navideños en persona ----------
   "nav-ronda": f("¿Quién sigue? No se hagan, que los estoy viendo.", "Otra ronda. El que se esconda en el baño también juega.", "Acomódense, que esto se va a poner bueno.", "Pásenle, pásenle, que no muerde.", "Siguiente ronda. Suelten el ponche tantito."),
@@ -107,6 +111,80 @@ for (const { m, ...x } of GRABADAS) FRASES[m as Momento].push(x);
 export const deTu = (m: Momento): Momento => (`${m}-tu` in FRASES ? `${m}-tu` as Momento : m);
 
 export type Usadas = Record<string, number[]>;
+/** Memoria compartida por la app y las páginas de minijuegos. */
+export interface MemoriaNarrador {
+  version: 1;
+  grupos: Record<string, string[]>;
+  recientes: { id: string; at: number }[];
+}
+export const CLAVE_MEMORIA_NARRADOR = "alv-narrador-memoria-v1";
+const VENTANA_RECIENTE_MS = 20 * 60 * 1000;
+const memoriaVacia = (): MemoriaNarrador => ({ version: 1, grupos: {}, recientes: [] });
+
+/** Lee memoria local compartida; valida tipos, fechas y topes antes de usarla. */
+export function leerMemoriaNarrador(crudo: string | null, ahora = Date.now()): MemoriaNarrador {
+  try {
+    const x = JSON.parse(crudo ?? "null") as Partial<MemoriaNarrador> | null;
+    if (!x || x.version !== 1 || !x.grupos || typeof x.grupos !== "object" || !Array.isArray(x.recientes)) return memoriaVacia();
+    const grupos: Record<string, string[]> = {};
+    for (const [grupo, ids] of Object.entries(x.grupos).slice(-100)) {
+      if (grupo.length > 100 || !Array.isArray(ids)) continue;
+      grupos[grupo] = [...new Set(ids.filter((id): id is string => typeof id === "string" && id.length > 0 && id.length <= 180))].slice(-100);
+    }
+    const recientes = x.recientes.filter((r): r is { id: string; at: number } => !!r && typeof r.id === "string" && r.id.length <= 180 && Number.isFinite(r.at) && r.at <= ahora && ahora - r.at < VENTANA_RECIENTE_MS).slice(-300);
+    return { version: 1, grupos, recientes };
+  } catch { return memoriaVacia(); }
+}
+
+/** Selecciona por grupo sin repetirlo hasta agotarlo y evita frases usadas en los últimos 20 min. */
+export function elegirIdNarrador(grupo: string, ids: readonly string[], memoria: MemoriaNarrador, ahora = Date.now(), azar: () => number = Math.random): { id: string; memoria: MemoriaNarrador } | null {
+  if (!ids.length) return null;
+  const anteriores = memoria.grupos[grupo] ?? [];
+  const disponibles = ids.filter(id => !anteriores.includes(id));
+  const porGrupo = disponibles.length ? disponibles : [...ids];
+  const recientes = new Set(memoria.recientes.map(x => x.id));
+  const queNoRepiten = porGrupo.filter(id => !recientes.has(id));
+  const elegibles = queNoRepiten.length ? queNoRepiten : porGrupo;
+  const indice = Math.min(elegibles.length - 1, Math.max(0, Math.floor(azar() * elegibles.length)));
+  const id = elegibles[indice]!;
+  return {
+    id,
+    memoria: {
+      version: 1,
+      grupos: { ...memoria.grupos, [grupo]: disponibles.length ? [...anteriores, id].slice(-100) : [id] },
+      recientes: [...memoria.recientes.filter(x => ahora - x.at < VENTANA_RECIENTE_MS), { id, at: ahora }].slice(-300),
+    },
+  };
+}
+
+export const guardarMemoriaNarrador = (memoria: MemoriaNarrador): string => JSON.stringify(memoria);
+/** Elige una frase propia con el mismo historial que usan la app y las páginas de minijuegos. */
+export function sacarFraseJuego(id: string, momento: MomentoFraseJuego, tono: "familiar" | "picaro", navidad: boolean, memoria: MemoriaNarrador, ahora = Date.now(), azar: () => number = Math.random): { texto: string; memoria: MemoriaNarrador; fraseId: string } | null {
+  const frases = frasesJuego(id, momento).map((frase, indice) => ({ frase, indice })).filter(x => (tono === "picaro" || !x.frase.p) && (navidad || !x.frase.n));
+  const ids = frases.map(x => `${id}:${momento}:${x.indice}`);
+  const elegida = elegirIdNarrador(`${id}:${momento}`, ids, memoria, ahora, azar);
+  if (!elegida) return null;
+  const indice = ids.indexOf(elegida.id);
+  return { texto: frases[indice]!.frase.texto, memoria: elegida.memoria, fraseId: elegida.id };
+}
+/** Selección persistente para los grupos generales grabados y de texto. */
+export function sacarFrasePersistente(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, memoria: MemoriaNarrador, navidad = false, voz?: number, ahora = Date.now(), azar: () => number = Math.random): { texto: string; v?: string; memoria: MemoriaNarrador; fraseId: string } | null {
+  if (voz !== undefined && momento.endsWith("-tu")) {
+    const base = sacarFrasePersistente(momento.slice(0, -3) as Momento, tono, {}, memoria, navidad, voz, ahora, azar);
+    if (base?.v) return base;
+  }
+  const todas = FRASES[momento].map((frase, indice) => ({ frase, indice })).filter(x => (tono === "picaro" || !x.frase.p) && (navidad || !x.frase.n) && (datos.nombre || !x.frase.t.includes("{nombre}")) && (datos.otro || !x.frase.t.includes("{otro}")));
+  const conVoz = voz === undefined ? [] : todas.filter(x => x.frase.v && (x.frase.d ?? 0) * 1000 <= voz);
+  const texto = voz === undefined ? [] : todas.filter(x => !x.frase.v);
+  // Casi siempre con voz; de vez en cuando una escrita, para que las grabadas no se repitan tanto.
+  const opciones = conVoz.length && texto.length ? (azar() < 0.3 ? texto : conVoz) : conVoz.length ? conVoz : todas;
+  const ids = opciones.map(x => `frase:${momento}:${x.indice}`);
+  const elegida = elegirIdNarrador(`frase:${momento}`, ids, memoria, ahora, azar);
+  if (!elegida) return null;
+  const item = opciones[ids.indexOf(elegida.id)]!.frase;
+  const textoBase = item.t.replace(/\{(nombre|otro)\}/g, (_, k: "nombre" | "otro") => datos[k] ?? "");
+  return { texto: item.v && datos.nombre ? `${datos.nombre}: ${textoBase}` : textoBase, v: item.v, memoria: elegida.memoria, fraseId: elegida.id };
+}
 /** Saca una frase sin repetir hasta que salgan todas las de ese momento. null si faltan datos para decirla.
  *  `voz`: con la voz encendida, los milisegundos que hay para hablar; busca primero una grabada que quepa (también al hablar de tú). */
 export function sacarFrase(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, usadas: Usadas, azar: () => number = Math.random, navidad = false, voz?: number): { texto: string; usadas: Usadas; v?: string } | null {

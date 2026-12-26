@@ -4,7 +4,8 @@
 //   Control: cruceta o palanca para moverse y sus botones tal cual, en toda la app.
 import { aviso } from "../pantallas/comun";
 
-export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "arr" | "aba" | "izq" | "der";
+/** `v*`: la palanca derecha, que en los menús corre la lista sin mover lo elegido. */
+export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "arr" | "aba" | "izq" | "der" | "varr" | "vaba" | "vizq" | "vder";
 const FLECHAS: ReadonlySet<BotonMando> = new Set(["arr", "aba", "izq", "der"]);
 const TECLA: Record<string, BotonMando> = { enter: "x", " ": "x", escape: "o", t: "t", c: "c", q: "l1", e: "r1", arrowup: "arr", arrowdown: "aba", arrowleft: "izq", arrowright: "der" };
 /** Botones del control en orden estándar (PlayStation, Xbox o genérico). */
@@ -67,6 +68,12 @@ function bajar(desde: HTMLElement, hacia: BotonMando): boolean {
   }
   return false;
 }
+/** Palanca derecha: corre la lista más grande que esté a la vista hacia ese lado. */
+function correrLista(raiz: ParentNode, hacia: BotonMando): boolean {
+  const dentro = [...raiz.querySelectorAll<HTMLElement>("button, a[href], [role=listitem], p")].filter(seVe).map(e => e.getBoundingClientRect().width * e.getBoundingClientRect().height > 0 ? e : null);
+  for (const e of dentro) if (e && bajar(e, hacia)) return true;
+  return false;
+}
 /** Una barra (volumen, tiempo) se mueve con las flechas de lado, como con el teclado. */
 function correrBarra(e: HTMLInputElement, hacia: BotonMando) {
   const antes = e.value; if (hacia === "der") e.stepUp(); else e.stepDown();
@@ -105,6 +112,13 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
   if (b === "izq" || b === "der") {
     const giro = [...raiz.querySelectorAll<HTMLElement>("[data-giro]")].find(seVe), lado = giro && conBoton(giro, b === "izq" ? "l1" : "r1");
     if (giro && lado && (!enfocado || enfocado === document.body || giro.contains(enfocado))) { apretarBoton(lado); return true; }
+  }
+  if (b.length === 4) {
+    const hacia = b.slice(1) as BotonMando;
+    if (correrLista(raiz, hacia)) return true;
+    // Sin lista que correr, de lado pasa de sección o de vitrina, como L1 y R1.
+    const e = hacia === "izq" ? conBoton(raiz, "l1") : hacia === "der" ? conBoton(raiz, "r1") : null;
+    if (e) apretarBoton(e); return !!e;
   }
   if (FLECHAS.has(b)) return mover(raiz, b);
   if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.tabIndex >= 0 && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
