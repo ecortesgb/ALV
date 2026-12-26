@@ -81,7 +81,7 @@ function Palanca({ girado, dar, derecha, apagada }: { girado: boolean; dar: (b: 
     <i style={{ transform: `translate(${p.x}px, ${p.y}px)` }} /></div>;
 }
 
-export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines, cargando = false }: { /** La pantalla enseña la carga de un juego: aquí sigue el mando. */ cargando?: boolean;
+export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines, cargando = false }: { /** En vez de «Mira la pantalla» mientras carga. */ nota?: string; /** La pantalla enseña la carga de un juego: aquí sigue el mando. */ cargando?: boolean;
   pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void; /** Sin perfil: a escribir otro nombre. */ alCambiarPerfil: (p?: PerfilGuardado) => void;
   apretar: (b: BotonMando) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
   /** En partida: tus comodines, que se abren con SELECT sostenido. */ comodines?: (en: EnMando) => ReactNode;
@@ -207,7 +207,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
           <div className="pad-cen">
             <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(true); })}><img src={srcLogo(a.logo)} alt="" draggable={false} /></button>
             {boton("sel")}{boton("start")}
-            <p className="pad-dice" role="status"><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></p>
+            <p className="pad-dice" role="status"><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>
               : cuantas > 0 ? <button type="button" className="pad-pild ya" aria-label={`Comodines (${cuantas}). También con SELECT sostenido`} {...pulsacion("cartas", verCartas)}><Ico id="rayo" /> Comodines</button>
               : completaPosible() && <button type="button" className="pad-pild" onClick={() => void (completa ? quitarCompleta() : ponerCompleta())}>{completa ? "Ver barras" : "Agrandar"}</button>}
@@ -229,6 +229,13 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
       </form>}
     </RaizDS>
   );
+}
+
+const SIN_PANTALLA: AvisoPantalla = { ve: "menu", titulo: "Conectando…", alcance: { anfitrion: "", conAnfitrion: true, equipo: [], manda: null }, celulares: [], directos: [], respuesta: null, texto: null };
+const nada = () => {};
+/** El mando mientras la pantalla vuelve o abre: nunca se enseña otra cosa en medio (Elías, 26 dic 2026). */
+export function MandoEspera({ codigo, yo = "", miembros = [], tarda = false, alSalir = nada, alCambiarPerfil = nada }: { codigo: string; yo?: string; miembros?: Miembro[]; tarda?: boolean; alSalir?: () => void; alCambiarPerfil?: (p?: PerfilGuardado) => void }) {
+  return <MandoCelular cargando pantalla={tarda ? { ...SIN_PANTALLA, titulo: "La pantalla no contesta" } : SIN_PANTALLA} nota={tarda ? "Toca ALV para otra opción" : undefined} alcance="nada" miembros={miembros} yo={yo} enLobby alListo={nada} alSalir={alSalir} alCambiarPerfil={alCambiarPerfil} apretar={nada} escribir={nada} abrir={nada} prestar={nada} codigo={codigo} />;
 }
 
 /** En los menús normales con una pantalla esperándote: el camino de regreso. Al empezar la partida, te regresa solo. */

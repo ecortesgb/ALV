@@ -49,3 +49,5 @@
 .D .a-aviso.a-aviso { border: 0; border-radius: 7px; color: #0d0e1a; background: #ffd21a; box-shadow: 0 10px 24px #0007; }
 .D .v3d-error button { border: 0; border-radius: 7px; color: #0d0e1a; background: #ffd21a; box-shadow: none; }
 .D .vv-badge { border: 0; }
+/* Sostener un botón nunca selecciona su letrero ni abre «Copiar» (26 dic 2026). */
+.D :is(button, [role="button"]), .D :is(button, [role="button"]) * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

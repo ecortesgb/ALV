@@ -15,6 +15,11 @@ export const pedirRegreso = (ahora = Date.now()) => { regreso = ahora; };
 /** Vale un momento y no se gasta al leerla: React puede armar la pantalla dos veces. Se apaga al conectar. */
 export const deRegreso = (ahora = Date.now()) => ahora - regreso < REGRESO_MS;
 
+/** ¿Se queda como mando mientras su pantalla vuelve? Al terminar un minijuego el celular regresa antes que ella y enseñaba el
+ *  lobby completo (Elías, 26 dic 2026). Con una partida en marcha espera un rato y luego se puede seguir en el celular. */
+export const esperaPantalla = (o: { /** Ya manejó una pantalla de esta sala. */ eraMando: boolean; forma: string | null; conecta: boolean; verAqui: boolean; partida: boolean; toca: boolean; tarda: boolean }) =>
+  o.eraMando && (o.forma === null || o.forma === "mando") && !o.conecta && !o.verAqui && (!o.partida || !o.toca && !o.tarda);
+
 /** Qué hacer al elegir «Mando». `viva`: la pantalla ya contesta; `sala`: la última que se manejó. */
 export function caminoAlMando(o: { viva: string | null; sala: string | null; recien: boolean; clave: string | null }): { a: "sala"; codigo: string } | { a: "conectar"; clave: string } | { a: "guia" } {
   if (o.viva) return { a: "sala", codigo: o.viva };

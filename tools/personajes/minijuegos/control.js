@@ -38,6 +38,8 @@ document.addEventListener("click", e => {
 for (const tipo of ["pointerup", "pointercancel", "lostpointercapture"]) addEventListener(tipo, soltarBotones);
 addEventListener("blur", () => soltarBotones()); addEventListener("pagehide", () => soltarBotones());
 document.addEventListener("visibilitychange", () => { if (document.hidden) soltarBotones(); });
+// Con el dedo sostenido, el navegador no abre su menú de copiar.
+addEventListener("contextmenu", e => { if (!(e.target instanceof Element && e.target.closest("input, textarea"))) e.preventDefault(); });
 // Las fotos de las tarjetas: del servidor privado en la misma máquina que sirvió la página (en la casa, la PC).
 // Modo Fiesta: personajes de la laptop en /privados-fiesta/ (sin internet no hay entrega privada ni 4193).
 const FIESTA = import.meta.env.VITE_ALV_FIESTA === "1";
@@ -256,10 +258,9 @@ function entrar() {
 $("entrar").onclick = entrar;
 if (q.get("entrar") === "1") {
   setTimeout(entrar, 300);
-  // Mientras la pantalla abre el juego, el celular lo dice: antes parecía trabado.
-  $("abriendo").classList.remove("oculto");
-  setTimeout(() => { $("abriendo-txt").textContent = "La pantalla está tardando. Revisa que siga en ALV."; $("abriendo-salir").classList.remove("oculto"); }, 15000);
-  $("abriendo-salir").onclick = () => salirAAlv();
+  // Mientras la pantalla abre el juego, el celular sigue siendo el mando y lo dice en su letrero (Elías, 26 dic 2026).
+  setTimeout(() => { $("unirse").classList.add("oculto"); verEspera("Abriendo el juego…", "Mira la pantalla"); document.documentElement.classList.add("listo"); }, 0);
+  setTimeout(() => { if (!ultimo) verEspera("La pantalla tarda", "Revisa que siga en ALV"); }, 15000);
 }
 // Sigue diciendo «aquí estoy» (si la TV se recarga, vuelve a entrar).
 function anunciarme() { canal.enviar("hola", { nombre: $("nombre").value.trim() || "Jugador", personaje: elegido, ...(cuenta ? { cuenta } : {}), ...(q.get("manda") === "1" ? { manda: true } : {}) }); }
@@ -293,12 +294,11 @@ const CON_PALANCA = new Set(["cuarto", "piso"]);
 /** La TV pasó a otro juego sin que este celular cambiara de página (Copa ALV): se guarda el mando del anterior. */
 let juegoVisto = null;
 function otroJuego(juego) {
-  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); mandoVisto = false; disparoEnviado = ""; misMovs = []; ["mando", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto")); $("estado").textContent = ""; }
+  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); dejarEspera(); mandoVisto = false; disparoEnviado = ""; misMovs = []; ["mando", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto")); $("estado").textContent = ""; }
   juegoVisto = juego;
 }
 function estado(d) {
   ultimo = d;
-  $("abriendo").classList.add("oculto");
   if (Array.isArray(d.personajes) && d.personajes.length && d.personajes.join() !== personajes.join()) {
     personajes = d.personajes.filter(id => typeof id === "string").slice(0, 300);
     if (!dentro) { irAElegido(); pintarGrid(); }
@@ -310,7 +310,7 @@ function estado(d) {
   pid = typeof d.pid === "string" ? d.pid : "";
   miJ = j ? j.n : null;
   if (!dentro) return;
-  if (!j) { $("estado").textContent = "Entrando…"; return; }
+  if (!j) { if (enEspera) verEspera("Entrando…", "Mira la pantalla"); else $("estado").textContent = "Entrando…"; return; }
   document.documentElement.style.setProperty("--yo", j.color);
   $("chip").textContent = `P${j.n + 1} ${j.nombre}`; $("chip").classList.remove("oculto");
   $("titulo").textContent = d.copa && typeof d.copa.nombre === "string" ? d.copa.nombre.slice(0, 24) : d.juego === "piso" ? "Piso falso" : d.juego === "paracaidas" ? "Paracaídas" : d.juego === "alto" ? "Alto total" : d.juego === "martillazo" ? "Digno" : d.juego === "desenfunda" ? "¡Desenfunda!" : d.juego === "bala" ? "Esquiva la bala" : d.ronda ? "ALVacío" : "El cuarto";
@@ -344,15 +344,27 @@ function estado(d) {
     const movs = Array.isArray(j.movs) ? j.movs.filter(m => m && typeof m.id === "string" && typeof m.nombre === "string").slice(0, 24) : [];
     ["poder"].forEach(b => document.querySelector(`.pad-b[data-b="${b}"]`).classList.toggle("apagado", d.juego === "piso"));
     if (movs.map(m => m.id).join() !== misMovs.map(m => m.id).join()) { misMovs = movs; rueda.pintar(); }
+    finTablero(d);
     barraPartida(d, anfitrion);
     if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
-    finTablero(d);
     return verMando();
   }
-  if (d.juego === "fisico") return verFisico(d, j);
+  if (d.juego === "fisico") { dejarEspera(); return verFisico(d, j); }
   // Los de un botón comparten botón y reloj; Martillazo cambia ese botón por los cuatro del control. Solo la TV juzga.
   const enJuego = d.fase === "cuenta" || d.fase === "juego";
   const martillo = d.juego === "martillazo";
+  // Antes de empezar y al terminar, el mando; el botón grande solo sale mientras se juega.
+  if (!enJuego) {
+    if (d.juego === "alto") soltarCarrera();
+    if ($("estado").textContent) $("estado").textContent = "";
+    if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
+    finTablero(d);
+    const l = d.fase === "fin" && Array.isArray(d.ranking) ? d.ranking.find(x => x.id === yo) : null;
+    verEspera(d.fase !== "fin" ? "Mira la pantalla" : textoCopa(d, true) || (l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "Fin de la partida"), j.nombre);
+    botonInicio(d, anfitrion, d.fase === "fin", d.fase === "lobby" && !d.puedeEmpezar);
+    return;
+  }
+  dejarEspera();
   $("salto").classList.toggle("oculto", martillo || !enJuego && d.fase !== "fin");
   $("cuatro").classList.toggle("oculto", !martillo || !enJuego);
   $("espera").classList.toggle("oculto", enJuego);
@@ -382,7 +394,7 @@ function pedirOtro(fallo) {
   if (fallo) fallidos.add(fallo);
   if (elegido === fallo) elegido = null;
   ["espera", "salto", "cuatro", "mando"].forEach(id => $(id).classList.add("oculto"));
-  mandoVisto = false;
+  dejarEspera(); mandoVisto = false;
   const u = $("unirse");
   if (!u.dataset.reintento) { u.dataset.reintento = "1"; pintarGrid(); }
   u.classList.remove("oculto");
@@ -507,10 +519,20 @@ $("salto").addEventListener("pointerdown", e => {
 
 // ---------- Mando del cuarto: palanca y botones ----------
 // Las palancas son fijas. El mando siempre va acostado: con el celular parado se dibuja girado y el dedo se lee girado.
-let palanca = { x: 0, z: 0 }, dedo = null, mandoVisto = false, girado = false;
+let palanca = { x: 0, z: 0 }, dedo = null, mandoVisto = false, girado = false, enEspera = false;
+/** El mando mientras no se juega: START y el botón ALV sirven; lo demás se apaga y no manda nada. */
+function verEspera(titulo, nota) {
+  if (!enEspera) {
+    enEspera = true; if (mandoVisto) soltarTodo(); mandoVisto = false;
+    ["unirse", "espera", "salto", "cuatro", "pmodo", "pescena", "pequipo", "pini"].forEach(id => $(id).classList.add("oculto"));
+    $("mando").classList.add("en-espera"); $("mando").classList.remove("oculto", "rueda-abierta"); $("zafate").classList.add("oculto"); $("pausa-rot").textContent = "Menú"; $("pausa-mando").classList.remove("ya"); acomodar();
+  }
+  $("ptxt").textContent = titulo; $("p-nombre").textContent = nota || "";
+}
+function dejarEspera() { if (!enEspera) return; enEspera = false; $("mando").classList.remove("en-espera"); $("mando").classList.add("oculto"); }
 function verMando() {
   if (mandoVisto) return;
-  mandoVisto = true;
+  dejarEspera(); mandoVisto = true;
   ["unirse", "espera", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto"));
   $("mando").classList.remove("oculto");
   acomodar();
@@ -604,8 +626,9 @@ const destello = b => { b.classList.add("toca"); setTimeout(() => b.classList.re
 const abiertaRueda = () => $("mando").classList.contains("rueda-abierta");
 document.querySelectorAll(".pad-b, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
   e.preventDefault(); destello(b);
-  if (b.id !== "zafate" && (abiertaRueda() || b.dataset.b === "movs")) return enRueda(b);
+  if (!enEspera && b.id !== "zafate" && (abiertaRueda() || b.dataset.b === "movs")) return enRueda(b);
   if (b.dataset.b === "pausa") return empezarOPausar();
+  if (enEspera) return;
   if (b.classList.contains("apagado")) return;
   canal.enviar("boton", { b: b.dataset.b });
   vibrar(10);
@@ -627,7 +650,7 @@ $("logo-alv").onclick = () => $("menu-b").click();
 // Las flechas: gestos rápidos; con el círculo abierto, eligen el movimiento de ese lado.
 const LADO = { festejo: 0, saludo: 1, especial: 2, derrota: 3 };
 document.querySelectorAll(".pad-cruz [data-gesto]").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault(); destello(b); vibrar(8);
+  e.preventDefault(); if (enEspera) return; destello(b); vibrar(8);
   if (abiertaRueda()) rueda.apuntar(LADO[b.dataset.gesto]); else canal.enviar("gesto", { g: b.dataset.gesto });
 }));
 
@@ -715,6 +738,16 @@ let modoElegido = null, escenaElegida = null;
 const MODOS = { solos: "Solos", equipos: "Equipos", parejas: "Parejas" }, BANDOS = [["Rojo", "#ff4d4d"], ["Azul", "#3d8bff"], ["Verde", "#3cc95a"], ["Amarillo", "#ffc400"], ["Morado", "#a15cff"], ["Rosa", "#ff6fb5"], ["Turquesa", "#1fc7c1"]];
 const ESCENAS = { mezcla: "Mezcla", azotea: "Azotea", ring: "Ring", rascacielos: "Rascacielos", avion: "Avión" };
 const sigue = (o, v) => { const k = Object.keys(o); return k[(k.indexOf(v) + 1) % k.length]; };
+/** START dice y hace lo que toca en este momento: empezar, otra vez, volver al tablero, pausar o abrir el menú. */
+function botonInicio(d, anfitrion, fin, cargando) {
+  const enJuego = d.fase === "juego" || d.fase === "cuenta", vuelve = fin && !!TABLERO, inicia = vuelve || anfitrion && !enJuego;
+  $("pini").classList.toggle("oculto", !inicia);
+  $("pini").dataset.va = vuelve ? "tablero" : fin ? "otra" : "empezar";
+  $("pini").disabled = inicia && cargando;
+  $("pini").textContent = vuelve ? $("volver-tablero").textContent : fin ? copaBoton(d) || "Otra vez" : "¡Empezar!";
+  $("pausa-rot").textContent = !inicia ? (anfitrion && enJuego ? "Pausa" : "Menú") : cargando ? "Cargando…" : $("pini").textContent;
+  $("pausa-mando").classList.toggle("ya", inicia && !cargando); $("pausa-mando").setAttribute("aria-label", $("pausa-rot").textContent);
+}
 function barraPartida(d, anfitrion) {
   const modo = modoElegido || (MODOS[d.modalidad] ? d.modalidad : "solos");
   const enJuego = d.fase === "juego", fin = d.fase === "fin";
@@ -728,14 +761,7 @@ function barraPartida(d, anfitrion) {
   $("pequipo").classList.toggle("oculto", enJuego || fin || piso || !!d.copa || (anfitrion ? modo : d.modalidad) === "solos");
   $("pequipo").textContent = mio === null ? "Mi equipo: el que sea" : `Equipo ${BANDOS[mio][0]}`; $("pequipo").style.background = mio === null ? "" : BANDOS[mio][1];
   $("pequipo").onclick = () => { canal.enviar("equipo", { e: mio === null ? 0 : (mio + 1) % n }); vibrar(10); };
-  $("pini").classList.toggle("oculto", !anfitrion || enJuego);
-  $("pini").dataset.va = fin ? "otra" : "empezar";
-  $("pini").disabled = piso && !fin && !d.puedeEmpezar;
-  $("pini").textContent = fin && d.copa ? copaBoton(d) : fin ? (piso ? "Otra vez" : "Volver al cuarto") : piso || d.copa ? "¡Empezar!" : "ALVacío";
-  // START dice lo que hace en este momento.
-  const inicia = !$("pini").classList.contains("oculto"), pausa = $("pausa-mando");
-  $("pausa-rot").textContent = !inicia ? (anfitrion ? "Pausa" : "Menú") : $("pini").disabled ? "Cargando…" : d.copa && fin ? $("pini").textContent : fin ? "Otra vez" : "¡Empezar!";
-  pausa.classList.toggle("ya", inicia && !$("pini").disabled); pausa.setAttribute("aria-label", $("pausa-rot").textContent);
+  botonInicio(d, anfitrion, fin, piso && !fin && !d.puedeEmpezar);
   let t = "";
   if (piso && enJuego) {
     const vivo = Array.isArray(d.vivos) && d.vivos.includes(yo);
@@ -753,7 +779,9 @@ function barraPartida(d, anfitrion) {
 $("pmodo").onclick = () => { modoElegido = sigue(MODOS, modoElegido || Object.keys(MODOS).find(k => MODOS[k] === $("pmodo").textContent)); $("pmodo").textContent = MODOS[modoElegido]; };
 $("pescena").onclick = () => { escenaElegida = sigue(ESCENAS, escenaElegida || Object.keys(ESCENAS).find(k => ESCENAS[k] === $("pescena").textContent)); $("pescena").textContent = ESCENAS[escenaElegida]; };
 $("pini").onclick = () => {
-  if ($("pini").dataset.va === "otra") canal.enviar("otra");
+  if ($("pini").dataset.va === "tablero") $("volver-tablero").click();
+  else if ($("pini").dataset.va === "otra") canal.enviar("otra");
+  else if (!CON_PALANCA.has(ultimo?.juego)) canal.enviar("empezar");
   else canal.enviar("empezar", { modalidad: ultimo?.copa ? "solos" : Object.keys(MODOS).find(k => MODOS[k] === $("pmodo").textContent) || "solos", ...(ultimo?.juego === "cuarto" && !ultimo.copa ? { escenario: Object.keys(ESCENAS).find(k => ESCENAS[k] === $("pescena").textContent) || "mezcla" } : {}) });
   vibrar(15);
 };

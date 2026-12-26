@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ALV · control</title>
+<script>/* Viene de la sala: el mando sale desde el primer momento, sin pasar por el selector de personaje. */ if (new URLSearchParams(location.search).get("entrar") === "1") document.documentElement.classList.add("entra");</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Nunito:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="simbolos.css">
 <link rel="stylesheet" href="placas.css">
@@ -170,10 +171,6 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
 <div class="consent pared oculto" id="consent"><div>
   <div class="suave">Te tocó</div><p id="consent-txt"></p><small>Es de contacto: solo si tú quieres.</small>
   <button id="consent-si" class="pl">Sí, acepto</button><button id="consent-no" class="pl">No, dame otro</button>
-</div></div>
-<div class="hoja pared oculto" id="abriendo" role="status"><div>
-  <b>Mira la pantalla</b><small id="abriendo-txt">Se está abriendo el juego…</small>
-  <button id="abriendo-salir" class="pl oculto">Volver a la sala</button>
 </div></div>
 <div class="hoja pared oculto" id="perdida" role="status"><div>
   <b>Reconectando…</b><small>La pantalla no contesta. Tu lugar sigue guardado.</small>

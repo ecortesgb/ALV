@@ -3,6 +3,9 @@
 /* TV de Mini-Juegos y del cuarto de Físico (prototipo, zona aparte). Tipografía y colores de ALV (HUB y lobby). */
 :root{--tinta:#fff;--noche:#0a1030;--panel:rgba(10,16,48,.78);--borde:#0a1030;--amarillo:#ffcf2e;--rojo:#e8343a;--morado:#5a3fa8;--suave:#c9d2ff}
 *{box-sizing:border-box}
+/* Dejar el dedo puesto es parte del juego: el navegador no selecciona el letrero ni saca «Copiar» (Elías, 26 dic 2026). */
+*:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.solo canvas,.solo .tactil{touch-action:none}
 html,body{margin:0;height:100%;background:#141a3a;overflow:hidden;color:var(--tinta);font:600 16px/1.3 Nunito,system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .capa{position:fixed;inset:0;pointer-events:none}

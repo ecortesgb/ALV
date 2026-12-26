@@ -204,6 +204,8 @@ export function crearMandosLocales(o) {
     const personaje = /^[a-z0-9-]{1,40}$/.test(q.get("personaje") || "") ? q.get("personaje") : "";
     const pide = setInterval(() => { if (dentro(id)) clearInterval(pide); else entrar(id, nombre, personaje); }, 1500);
     entrar(id, nombre, personaje);
+    // Con el dedo sostenido, Android abre su menú de texto o de imagen y corta el toque.
+    addEventListener("contextmenu", e => e.preventDefault());
     const ap = new Set(); let px = 0, pz = 0;
     const capa = document.createElement("div");
     const palanca = CON_PALANCA.has(o.juego), cruz = o.juego === "martillazo";

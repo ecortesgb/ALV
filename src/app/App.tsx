@@ -27,8 +27,9 @@ import { PortadasPrivadas } from "./PortadasPrivadas";
 import { suscribirPortadas, versionPortadas } from "./portadas";
 import { usePedidoN } from "./pedidoJuego";
 import { ponerForma, preguntaForma, useForma } from "./forma";
+import { useSalaRecordada } from "../pantallas/mando/vista";
 import { VolverAlJuego } from "../pantallas/mando/VolverAlJuego";
-import { RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
+import { MandoEspera, RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
 import { foroDeRuta } from "../foro/vista";
@@ -94,13 +95,13 @@ export function App() {
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido"].includes(ruta);
 
   // Primero la forma de jugar (Elías, 25 dic): cada una va por su camino.
-  const forma = useForma(), pregunta = preguntaForma({ ruta, forma, grande });
+  const forma = useForma(), deMando = useSalaRecordada(), pregunta = preguntaForma({ ruta, forma, grande });
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
   const pantalla = cerrada ? <Tele /> // pide el QR antes de cualquier cosa
     : inicio ? <Inicio fase={fase} alTerminar={terminarInicio} />
-    : fase === "cargando" ? <Carga />
+    : fase === "cargando" ? (ruta === "sala" && arg && deMando?.codigo === arg && !grande ? <MandoEspera codigo={arg} /> : <Carga />)
     : fase === "fuera" ? <Acceso />
     : fase === "registro" ? <CompletarRegistro />
     : fase === "menor" ? <SoloMayores />

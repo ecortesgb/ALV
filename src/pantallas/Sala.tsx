@@ -68,12 +68,13 @@ import { MedallonNivel } from "./medallon/MedallonNivel";
 import { esTele } from "../app/tele";
 import { activarPantalla, alcanceEn, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
 import { necesitaCelular } from "../app/necesitaCelular";
-import { ponerForma } from "../app/forma";
+import { ponerForma, useForma } from "../app/forma";
 import { quitarPase } from "../app/puerta";
 import { useMandoDeSala } from "../servicios/mandoSala";
 import { PanelAdmin } from "./PanelAdmin";
-import { MandoCelular } from "./mando/MandoCelular";
-import { hayPantalla, olvidarMando, recordarMando, useVerAqui, verAqui } from "./mando/vista";
+import { MandoCelular, MandoEspera } from "./mando/MandoCelular";
+import { hayPantalla, olvidarMando, recordarMando, useSalaRecordada, useVerAqui, verAqui } from "./mando/vista";
+import { esperaPantalla } from "../app/pantallaMia";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 import { esCpu, esInvitado } from "../servicios/invitados";
 
@@ -169,9 +170,11 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   // Celulares como mandos (24 dic): la computadora del anfitrión es la pantalla; los celulares la oyen y la manejan.
   const deCompu = useMemo(sirveDePantalla, []), soyPantalla = !!alPantalla;
   const mandoSala = useMandoDeSala(!local && !deCompu && !soyPantalla ? salaId : undefined, ses.uid), aviso1 = mandoSala.pantalla;
-  const aqui = useVerAqui();
+  const aqui = useVerAqui(), formaMia = useForma(), recordada = useSalaRecordada(), eraMando = !deCompu && !soyPantalla && !local && recordada?.codigo === codigo.toUpperCase();
+  const [tardaPantalla, setTardaPantalla] = useState(false), sinAviso = eraMando && !aviso1;
+  useEffect(() => { setTardaPantalla(false); if (!sinAviso) return; const t = setTimeout(() => setTardaPantalla(true), 20_000); return () => clearTimeout(t); }, [sinAviso]);
   // Mientras la pantalla enseña la carga de un minijuego, este celular sigue siendo mando.
-  const alControl = useAlControl({ salaId: local || soyPantalla ? undefined : salaId, mando: !!aviso1 && !aqui, hayPantalla: !!aviso1, soyAnfitrion, nombre: ses.nombre, figura: s.miembros.find(m => m.id === ses.uid)?.figura });
+  const alControl = useAlControl({ salaId: local || soyPantalla ? undefined : salaId, mando: (!!aviso1 || eraMando) && !aqui, hayPantalla: !!aviso1, soyAnfitrion, nombre: ses.nombre, figura: s.miembros.find(m => m.id === ses.uid)?.figura });
   useEffect(() => { hayPantalla(!!aviso1); if (aviso1 && salaId) recordarMando({ id: salaId, codigo }); return () => hayPantalla(false); }, [!!aviso1]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.sala && soyAnfitrion && !local && deCompu) { anotarSala({ id: s.sala.id, codigo: s.sala.codigo, anfitrion: ses.uid }); if (esTele()) activarPantalla(true); } }, [s.sala?.id, soyAnfitrion, local, deCompu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); borrarVuelta(); if (soyPantalla) { quitarPase(); ir("inicio"); } } }, [s.cerrada, salaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -319,6 +322,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
 
   if (s.error) return <AvisoCuarto titulo="No se pudo entrar" texto={s.error}><BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Volver</BotonMando></AvisoCuarto>;
   if (s.cerrada) return <AvisoCuarto titulo="La sala se cerró" texto="El anfitrión terminó la sesión."><BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Ir al inicio</BotonMando></AvisoCuarto>;
+  // Este celular ya es mando de esta sala: mientras su pantalla vuelve sigue siendo el mando.
+  const esperando = (partida: boolean, toca: boolean) => esperaPantalla({ eraMando, forma: formaMia, conecta: !!aviso1, verAqui: aqui, partida, toca, tarda: tardaPantalla });
+  if (!s.sala && esperando(false, false)) return <MandoEspera codigo={codigo} yo={ses.uid} tarda={tardaPantalla} alSalir={() => { olvidarMando(); ir("inicio"); }} />;
   if (!s.sala) return <AvisoCuarto titulo="Entrando al lobby…" />;
   // Auditoría 28 nov: al iniciar, la sala ya no enseña el lobby unos segundos mientras llega la partida.
   if (!v && !aviso1 && arrancando(codigo)) return <AvisoCuarto titulo="Empezando la partida…" />;
@@ -377,6 +383,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
         comodines={v?.comodines && v.jugadores.some(j => j.id === ses.uid) ? en => <SelectorComodines v={v} mi={miMando} mandar={(t, d) => jugada(s.partida?.id ?? "", t, d)} enMando={en} /> : undefined} />
     </>;
   }
+
+  const meToca = !!vj && necesitaCelular(vj, ses.uid, { explicando, soloPantalla: soloEnPantalla(vj), secreto: true });
+  if (s.miembros.some(m => m.id === ses.uid) && esperando(!!v, meToca)) return <MandoEspera codigo={codigo} yo={ses.uid} miembros={ordenados} tarda={tardaPantalla} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)} />;
 
   // ---------- En partida ----------
   if (v) {

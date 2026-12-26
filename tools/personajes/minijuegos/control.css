@@ -1,4 +1,6 @@
 /* Respuesta inmediata también en los botones de partida y en los controles creados después. */
+/* Dejar el dedo puesto es parte del juego: el navegador no selecciona el letrero ni saca «Copiar» (Elías, 26 dic 2026). */
+*:not(input):not(textarea){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button.toca { transform: translateY(3px); }
 @media (prefers-reduced-motion: reduce) { button { transition: none !important; } }
 .menu-b { display: grid; place-items: center; padding: 0; min-width: 44px; min-height: 44px; } .menu-b svg { width: 22px; height: 22px; }
@@ -9,6 +11,9 @@ main:has(#mando:not(.oculto)) .top, body:has(#mando:not(.oculto)) .diag { displa
 #mando.girado { inset: auto; top: 0; left: 100%; width: 100dvh; height: 100dvw; transform-origin: 0 0; transform: rotate(90deg); }
 #mando .pad-cuerpo { left: env(safe-area-inset-left); right: env(safe-area-inset-right); } #mando.girado .pad-cuerpo { left: env(safe-area-inset-top); right: env(safe-area-inset-bottom); }
 .cara { display: contents; }
+/* Mientras la pantalla carga o espera, el celular ya es el mando: solo sirven START y el botón ALV (Elías, 26 dic 2026). */
+#mando.en-espera :is(.zona, .pad-cruz, .pad-b:not(#pausa-mando)) { opacity: .38; pointer-events: none; }
+html.entra:not(.listo) body { background: #f6f7fb; } html.entra:not(.listo) main { visibility: hidden; }
 /* La zona que siente el pulgar es más grande que la palanca. */
 .zona { position: absolute; touch-action: none; } .pad .zona > .pad-pal { left: 50%; top: 50%; translate: -50% -50%; }
 .izq > .zona { left: 0; top: calc(var(--u) * 50); width: calc(var(--u) * 216); height: calc(var(--u) * 172); }
