@@ -8,18 +8,36 @@ import { miniDe } from "../content/party";
 import type { Ruta } from "./rutas";
 
 /** juego: del configurador de partida · mini: ALV Party · reto: vasos, globos y pelotas. «copa» vale en los dos últimos. */
-export interface Pedido { tipo: "juego" | "mini" | "reto"; id: string; /** «Juego rápido»: con cuántos más y quién los lleva. */ gente?: Relleno }
+export interface Pedido { tipo: "juego" | "mini" | "reto"; id: string; /** «Juego rápido»: con cuántos más y quién los lleva. */ gente?: Relleno;
+  /** Cómo se juega; sin nada, una partida. */ modo?: "mejor3" | "torneo";
+  /** Torneo: sus juegos en orden. Tablero: los que pueden salir (sin lista, todos). Textos «tipo:id». */ lista?: string[] }
 export interface Relleno { como: "cpu" | "yo"; n: number }
-export const textoPedido = (p: Pedido) => `${p.tipo}:${p.id}${p.gente ? `+${p.gente.como}${p.gente.n}` : ""}`;
+export const textoPedido = (p: Pedido) => `${p.tipo}:${p.id}${p.gente ? `+${p.gente.como}${p.gente.n}` : ""}${p.modo ? `~${p.modo}` : ""}${p.lista?.length ? `=${p.lista.join(",")}` : ""}`;
+export const JUEGOS_TORNEO = { min: 2, max: 7 } as const;
+export const MAX_LISTA_TABLERO = 12;
+
+const existe = (tipo: Pedido["tipo"], id: string) => tipo === "juego" ? Object.hasOwn(MODALIDADES_JUEGO, id) && JUEGOS.some(j => j.id === id && !!j.motor)
+  : id === "copa" || (tipo === "mini" ? !!miniDe(id) : !!retoFiesta(id));
+/** Un juego suelto («tipo:id») de un torneo o del tablero: ni la Copa ni el tablero mismo. */
+export function leerItem(x: unknown): Pedido | null {
+  const m = typeof x === "string" ? /^(juego|mini|reto):([a-z0-9-]{1,40})$/.exec(x) : null;
+  if (!m) return null;
+  const tipo = m[1] as Pedido["tipo"], id = m[2]!;
+  return id !== "copa" && id !== "tablero" && existe(tipo, id) ? { tipo, id } : null;
+}
 
 /** Lo que llega de un celular no es confiable: solo pasan juegos que existen y se pueden configurar. */
 export function leerPedido(x: unknown): Pedido | null {
-  const m = typeof x === "string" ? /^(juego|mini|reto):([a-z0-9-]{1,40})(?:\+(cpu|yo)([1-9]|1[0-3]))?$/.exec(x) : null;
+  const m = typeof x === "string" && x.length <= 800 ? /^(juego|mini|reto):([a-z0-9-]{1,40})(?:\+(cpu|yo)([1-9]|1[0-3]))?(?:~(mejor3|torneo))?(?:=([a-z0-9:,-]+))?$/.exec(x) : null;
   if (!m) return null;
   const tipo = m[1] as Pedido["tipo"], id = m[2]!;
-  const vale = tipo === "juego" ? Object.hasOwn(MODALIDADES_JUEGO, id) && JUEGOS.some(j => j.id === id && !!j.motor)
-    : id === "copa" || (tipo === "mini" ? !!miniDe(id) : !!retoFiesta(id));
-  return vale ? { tipo, id, ...(m[3] ? { gente: { como: m[3] as Relleno["como"], n: Number(m[4]) } } : {}) } : null;
+  if (!existe(tipo, id)) return null;
+  const modo = m[5] as Pedido["modo"], lista = m[6]?.split(",");
+  const limpia = (max: number) => !!lista && lista.length <= max && new Set(lista).size === lista.length && lista.every(i => !!leerItem(i));
+  // El torneo trae su lista y abre el primero; el tablero puede traer los juegos que salen (sin retos).
+  if (modo === "torneo" ? !(limpia(JUEGOS_TORNEO.max) && lista!.length >= JUEGOS_TORNEO.min && lista![0] === `${tipo}:${id}`)
+    : lista && !(!modo && tipo === "juego" && id === "tablero" && limpia(MAX_LISTA_TABLERO) && !lista.some(i => i.startsWith("reto:")))) return null;
+  return { tipo, id, ...(m[3] ? { gente: { como: m[3] as Relleno["como"], n: Number(m[4]) } } : {}), ...(modo ? { modo } : {}), ...(lista ? { lista } : {}) };
 }
 /** A qué pantalla lleva. */
 export const destinoPedido = (p: Pedido): Ruta => (p.tipo === "mini" ? "party" : p.tipo === "reto" ? "modos" : "configurar");
@@ -30,6 +48,9 @@ const oyentes = new Set<() => void>();
 /** `ya`: «Juego rápido» empieza sin pasar por los ajustes. */
 export const pedirJuego = (codigo: string, p: Pedido, ya = false) => { actual = { codigo, p, ya }; n++; oyentes.forEach(f => f()); };
 export const pedidoDe = (codigo: string, tipo: Pedido["tipo"]): string | null => (actual?.codigo === codigo && actual.p.tipo === tipo ? actual.p.id : null);
+export const modoPedido = (codigo: string, tipo: Pedido["tipo"]) => (actual?.codigo === codigo && actual.p.tipo === tipo ? actual.p.modo ?? null : null);
+/** Los juegos que pueden salir en el tablero («juego:id» y «mini:id»), o null: todos. Lo lee su configurador al abrirse. */
+export const listaPedida = (codigo: string): string[] | null => (actual?.codigo === codigo && actual.p.tipo === "juego" && actual.p.id === "tablero" ? actual.p.lista ?? null : null);
 /** Cuánta gente se espera para empezar sola, o null si hay que pasar por los ajustes. */
 export const pedidoYa = (codigo: string, tipo: Pedido["tipo"]): number | null => (actual?.codigo === codigo && actual.p.tipo === tipo && actual.ya ? 1 + (actual.p.gente?.n ?? 0) : null);
 /** Ya se abrió: si luego se regresa a esa pantalla, abre normal. Cada pantalla olvida solo los suyos: al pedir, la que se va

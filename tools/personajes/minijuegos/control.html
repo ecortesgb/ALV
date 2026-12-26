@@ -4,36 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>ALV · control</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Nunito:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="simbolos.css">
 <style>
 :root{--noche:#0a1030;--borde:#0a1030;--amarillo:#ffcf2e;--suave:#c9d2ff;--yo:#e8343a;--yo-texto:#fff;--yo-oscuro:#8f1420}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(120% 90% at 50% 0%,#2a2f7a,#141a3a 60%,#0a1030);color:#fff;
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(90% 60% at 50% 0%,#5b2438,#161a3c 62%,#0f1330);color:#fff;
   font:700 16px/1.3 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 main{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
-h1{margin:0;font:400 26px/1 "Lilita One",sans-serif;text-shadow:0 3px 0 var(--borde)}
+h1{margin:0;font:italic 800 26px/1 "Barlow Condensed",sans-serif;text-shadow:0 3px 0 var(--borde)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.chip{font:400 15px/1 "Lilita One",sans-serif;padding:6px 10px 7px;border:3px solid var(--borde);border-radius:12px;background:var(--yo);color:var(--yo-texto);box-shadow:0 3px 0 var(--borde)}
+.chip{font:italic 800 15px/1 "Barlow Condensed",sans-serif;padding:6px 10px 7px;border:3px solid var(--borde);border-radius:12px;background:var(--yo);color:var(--yo-texto);box-shadow:0 3px 0 var(--borde)}
 .suave{color:var(--suave);font-weight:700}
 input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:3px solid var(--borde);width:100%;margin:10px 0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1;min-height:0;overflow:hidden;align-content:start}
-.carta{position:relative;border:3px solid var(--borde);border-radius:14px;background:#2a3170;aspect-ratio:4/5;overflow:hidden;box-shadow:0 4px 0 var(--borde)}
+.carta{position:relative;color:#fff;border:3px solid var(--borde);border-radius:14px;background:#2a3170;aspect-ratio:4/5;overflow:hidden;box-shadow:0 4px 0 var(--borde)}
 .carta img{width:100%;height:100%;object-fit:contain}
-.carta span{position:absolute;left:0;right:0;bottom:0;font:400 13px/1.1 "Lilita One",sans-serif;background:rgba(10,16,48,.75);padding:3px 4px;text-align:center}
+.carta span{position:absolute;left:0;right:0;bottom:0;font:italic 800 13px/1.1 "Barlow Condensed",sans-serif;background:rgba(10,16,48,.75);padding:3px 4px;text-align:center}
 .carta.si{outline:4px solid var(--amarillo);outline-offset:-1px}
 .carta.fallo img{filter:grayscale(1) opacity(.5)}
 .pager{display:flex;align-items:center;gap:8px;margin-top:8px}
-.pager button{flex:none;width:44px;height:44px;font:400 28px/1 "Lilita One",sans-serif;color:var(--noche);background:var(--amarillo);border:3px solid var(--borde);
+.pager button{flex:none;width:44px;height:44px;font:italic 800 28px/1 "Barlow Condensed",sans-serif;color:var(--noche);background:var(--amarillo);border:3px solid var(--borde);
   border-radius:12px;box-shadow:0 3px 0 var(--borde);padding:0 0 4px}
 .pager button:disabled{filter:grayscale(1) opacity(.45)}
 .pager input{margin:0;flex:1;min-width:0;padding:8px 10px;font-size:16px}
 .pager span{flex:none;min-width:44px;text-align:center}
-.grande{font:400 26px/1 "Lilita One",sans-serif;color:var(--noche);background:var(--amarillo);border:4px solid var(--borde);border-radius:18px;padding:14px;
+.grande{font:italic 800 26px/1 "Barlow Condensed",sans-serif;color:var(--noche);background:var(--amarillo);border:4px solid var(--borde);border-radius:18px;padding:14px;
   box-shadow:0 6px 0 var(--borde);margin-top:12px;width:100%}
 .grande:active{transform:translateY(4px);box-shadow:0 2px 0 var(--borde)}
 #salto{flex:1;margin-top:14px;border-radius:28px;border:5px solid var(--borde);background:radial-gradient(circle at 50% 35%,var(--yo),color-mix(in srgb,var(--yo) 55%,#000));
-  color:var(--yo-texto);font:400 clamp(44px,15vw,90px)/1 "Lilita One",sans-serif;text-shadow:0 5px 0 var(--borde);box-shadow:0 10px 0 var(--borde);
+  color:var(--yo-texto);font:italic 800 clamp(44px,15vw,90px)/1 "Barlow Condensed",sans-serif;text-shadow:0 5px 0 var(--borde);box-shadow:0 10px 0 var(--borde);
   display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
 /* «¡DISPARA!», «¡GOLPEA!», «¡CORRE!» y «¡ABRE!»: texto más chico para celulares angostos. */
 #salto.duelo #salto-accion{font-size:clamp(30px,11vw,80px)}
@@ -44,10 +44,10 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 #salto.fuera{filter:grayscale(1) brightness(.6)}
 #salto.espera{filter:saturate(.3) brightness(.75)}
 .girar{position:absolute;left:0;right:0;top:4px;text-align:center;color:var(--suave);font-weight:800;font-size:14px}
-.estado{margin-top:10px;font:400 22px/1.1 "Lilita One",sans-serif;text-align:center;min-height:26px}
+.estado{margin-top:10px;font:italic 800 22px/1.1 "Barlow Condensed",sans-serif;text-align:center;min-height:26px}
 .diag{position:fixed;right:8px;bottom:4px;font:700 10px ui-monospace,monospace;color:var(--suave);opacity:.7;white-space:pre;text-align:right}
 .cuatro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;min-height:0}
-.cuatro .cruz{--l:clamp(84px,29vw,132px)}.cuatro b{min-height:1.2em;text-align:center;font:400 clamp(22px,7vw,34px)/1.15 "Lilita One",sans-serif}
+.cuatro .cruz{--l:clamp(84px,29vw,132px)}.cuatro b{min-height:1.2em;text-align:center;font:italic 800 clamp(22px,7vw,34px)/1.15 "Barlow Condensed",sans-serif}
 @media (orientation:landscape){.cuatro{flex-direction:row}.cuatro b{flex:1}.cuatro .cruz{flex:none;--l:min(24vh,120px)}}
 /* Mando del cuarto */
 #mando{flex:1;position:relative;margin-top:10px}
@@ -62,7 +62,7 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 .botones button small{position:absolute;bottom:-18px;left:-20%;right:-20%;font:800 11px/1 Nunito,sans-serif;color:#dfe4ff;letter-spacing:.04em;text-transform:uppercase;text-align:center}
 .botones button:active,.botones button.toca{transform:translateY(4px) scale(.96);filter:brightness(.85)}
 /* Los símbolos están dibujados con texto; no dependen de arte externo. */
-.zafate{position:absolute;z-index:6;inset:0;border:0;background:rgba(232,36,47,.55);color:#fff;font:400 clamp(34px,9vw,64px)/1 "Lilita One",sans-serif;text-shadow:0 4px 0 var(--borde);touch-action:none}
+.zafate{position:absolute;z-index:6;inset:0;border:0;background:rgba(232,36,47,.55);color:#fff;font:italic 800 clamp(34px,9vw,64px)/1 "Barlow Condensed",sans-serif;text-shadow:0 4px 0 var(--borde);touch-action:none}
 .zafate:active{background:rgba(232,36,47,.8)}
 @media (orientation:landscape) and (max-height:480px){.botones{width:min(42vw,56vh);height:min(42vw,56vh)}}
 body:has(.pbar button:not(.oculto)) .girar{display:none}
@@ -77,46 +77,46 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
 .rueda .gajo.on{transform:translate(var(--dx),var(--dy)) scale(1.06)}
 .rueda .gajo.on .forma{fill:var(--c1);fill-opacity:.8;stroke:#fff}
 .rueda .centro{fill:rgba(20,26,52,.42);stroke:rgba(255,255,255,.55);stroke-width:1.5}
-.rueda .nombre{font:400 15px "Lilita One",sans-serif;text-anchor:middle;fill:#fff;text-transform:uppercase;pointer-events:none}
+.rueda .nombre{font:italic 800 15px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;text-transform:uppercase;pointer-events:none}
 .rueda .logo{pointer-events:none}
 .rueda .centro{cursor:pointer}
 /* ALVacío: barra de arriba (el anfitrión elige modalidad e inicia; durante la partida, ronda y si sigues en pie). */
 .pbar{position:absolute;z-index:4;top:-4px;left:0;right:0;justify-content:center;flex-wrap:wrap;display:flex;gap:6px;align-items:center;white-space:nowrap}
-.pbar span{font:400 15px "Lilita One",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
-.pbar button{font:400 15px "Lilita One",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:5px 10px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
+.pbar span{font:italic 800 15px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5)}
+.pbar button{font:italic 800 15px "Barlow Condensed",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:5px 10px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
 .pbar #pini{background:var(--amarillo)}
-.rueda .mov{font:400 11px "Lilita One",sans-serif;text-anchor:middle;fill:#fff;pointer-events:none;text-shadow:0 1px 2px rgba(10,16,48,.6)}
+.rueda .mov{font:italic 800 11px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;pointer-events:none;text-shadow:0 1px 2px rgba(10,16,48,.6)}
 @media (orientation:portrait){.rueda{top:24%;width:min(46vw,190px)}}
 /* Sala de Físico */
 #fisico{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;margin-top:8px}
-.mis-pts{font:400 20px/1 "Lilita One",sans-serif;text-align:center}
+.mis-pts{font:italic 800 20px/1 "Barlow Condensed",sans-serif;text-align:center}
 .gestos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.gestos button,.anf button,.anf select{font:400 14px/1 "Lilita One",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:8px 4px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
+.gestos button,.anf button,.anf select{font:italic 800 14px/1 "Barlow Condensed",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:8px 4px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
 .gestos button:active,.anf button:active{transform:translateY(3px);box-shadow:0 0 0 var(--borde)}
 .anf button:disabled{opacity:.45}
 .g-saludo{background:#8cf09a!important}.g-festejo{background:var(--amarillo)!important}.g-derrota{background:#7cc0ff!important}.g-especial{background:#ff8a1f!important}
 .anf{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;background:rgba(10,16,48,.55);border:3px solid var(--borde);border-radius:16px;padding:8px}
-.anf .secreta{font:400 26px/1 "Lilita One",sans-serif;color:var(--amarillo);text-align:center;text-shadow:0 3px 0 var(--borde)}
+.anf .secreta{font:italic 800 26px/1 "Barlow Condensed",sans-serif;color:var(--amarillo);text-align:center;text-shadow:0 3px 0 var(--borde)}
 .anf .fila{display:flex;gap:6px;flex-wrap:wrap}
 .anf .fila>*{flex:1}
 .lista{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
 .jug{display:grid;grid-template-columns:1fr auto auto auto;gap:4px;align-items:center;background:rgba(255,255,255,.06);border-radius:12px;padding:5px}
-.jug b{font:400 15px/1.1 "Lilita One",sans-serif}
+.jug b{font:italic 800 15px/1.1 "Barlow Condensed",sans-serif}
 .jug .sel{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px}
 .jug .sel select{min-width:0;width:100%}
 .consent{position:fixed;inset:0;background:rgba(5,8,25,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
 .consent>div{background:#1b2160;border:4px solid var(--borde);border-radius:20px;padding:18px;text-align:center;box-shadow:0 6px 0 var(--borde);max-width:340px}
-.consent p{font:400 24px/1.15 "Lilita One",sans-serif;margin:6px 0 4px}
+.consent p{font:italic 800 24px/1.15 "Barlow Condensed",sans-serif;margin:6px 0 4px}
 .consent small{display:block;color:var(--suave);margin-bottom:12px}
-.consent button{width:100%;margin-top:8px;font:400 20px "Lilita One",sans-serif;border:4px solid var(--borde);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--borde)}
+.consent button{width:100%;margin-top:8px;font:italic 800 20px "Barlow Condensed",sans-serif;border:4px solid var(--borde);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--borde)}
 /* Menú ☰ (salir a ALV y pausa del anfitrión) y letrero de pausa. */
 .top .der{display:flex;gap:8px;align-items:center}
-.menu-b{font:400 20px/1 "Lilita One",sans-serif;width:40px;height:36px;border:3px solid var(--borde);border-radius:12px;background:#fff;color:var(--noche);box-shadow:0 3px 0 var(--borde)}
+.menu-b{font:italic 800 20px/1 "Barlow Condensed",sans-serif;width:40px;height:36px;border:3px solid var(--borde);border-radius:12px;background:#fff;color:var(--noche);box-shadow:0 3px 0 var(--borde)}
 .hoja{position:fixed;inset:0;background:rgba(5,8,25,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:6}
 .hoja>div{background:#1b2160;border:4px solid var(--borde);border-radius:20px;padding:18px;text-align:center;box-shadow:0 6px 0 var(--borde);width:min(340px,100%)}
-.hoja b{display:block;font:400 30px/1.1 "Lilita One",sans-serif;color:var(--amarillo);margin-bottom:4px}
+.hoja b{display:block;font:italic 800 30px/1.1 "Barlow Condensed",sans-serif;color:var(--amarillo);margin-bottom:4px}
 .hoja small{display:block;color:var(--suave);margin-bottom:8px}
-.hoja button{width:100%;margin-top:8px;font:400 20px "Lilita One",sans-serif;border:4px solid var(--borde);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--borde);background:#fff;color:var(--noche)}
+.hoja button{width:100%;margin-top:8px;font:italic 800 20px "Barlow Condensed",sans-serif;border:4px solid var(--borde);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--borde);background:#fff;color:var(--noche)}
 .hoja button.si{background:var(--amarillo)}
 .oculto{display:none!important}
 </style>
@@ -125,7 +125,7 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
 <!-- Control del celular para Mini-Juegos y el cuarto de Físico (prototipo, zona aparte). ?sala=ABCD (de la TV),
      ?nombre=, ?personaje=, ?entrar=1 (entra directo), ?mando=flotante (fija por omisión), ?lat=&jit= (latencia simulada), ?desfase=ms (reloj corrido). -->
 <main>
-  <div class="top"><h1 id="titulo">ALV</h1><div class="der"><span class="chip oculto" id="chip">P1</span><button id="completa" class="menu-b oculto" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button><button id="menu-b" class="menu-b" aria-label="Menú">☰</button></div></div>
+  <div class="top"><h1 id="titulo">ALV</h1><div class="der"><span class="chip oculto" id="chip">P1</span><button id="completa" class="menu-b oculto" aria-label="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button><button id="menu-b" class="menu-b" aria-label="Menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M3 4.5h18v3h-18zM3 10.5h18v3h-18zM3 16.5h18v3h-18z"/></svg></button></div></div>
   <section id="unirse" style="display:flex;flex-direction:column;flex:1;min-height:0">
     <div class="suave" id="sala-txt">Sala ----</div>
     <input id="nombre" maxlength="16" placeholder="Tu nombre" autocomplete="off">
@@ -149,16 +149,16 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
   <button id="salto" class="oculto"><span id="salto-letra" class="letra">✕</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
   <div id="cuatro" class="cuatro oculto"><b id="cuatro-dice" role="status"></b><div class="cruz" id="cruz"></div></div>
   <div id="mando" class="oculto">
-    <div class="girar oculto" id="girar">Gira tu celular para jugar más cómodo ⟳</div>
-    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pausa-mando" aria-label="Abrir pausa">Ⅱ</button><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
+    <div class="girar oculto" id="girar">Gira tu celular para jugar más cómodo</div>
+    <div class="pbar" id="pbar"><span id="ptxt"></span><button id="pausa-mando" aria-label="Abrir pausa"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 3.5h5v17h-5zM14 3.5h5v17h-5z"/></svg></button><button id="pequipo" class="oculto">Equipo</button><button id="pmodo" class="oculto">Solos</button><button id="pescena" class="oculto">Mezcla</button><button id="pini" class="oculto">ALVacío</button></div>
     <div class="zona-palanca" id="zona"><div class="stick-titulo">MOVER</div><div class="palanca" id="palanca"><i id="bolita"></i></div></div>
     <div class="zona-palanca zona-derecha" id="zona-derecha"><div class="stick-titulo">AGARRAR</div><div class="palanca" id="palanca-derecha"><i id="bolita-derecha"></i></div></div>
     <div class="mando-cruz" aria-label="Animaciones rápidas">
-      <button class="flecha arriba" data-gesto="saludo" aria-label="Saludar">↑</button>
-      <button class="flecha izquierda" data-gesto="festejo" aria-label="Festejar">←</button>
-      <button class="centro-rueda" id="abrir-rueda" aria-label="Abrir movimientos">✦</button>
-      <button class="flecha derecha" data-gesto="especial" aria-label="Movimiento especial">→</button>
-      <button class="flecha abajo" data-gesto="derrota" aria-label="Perder">↓</button>
+      <button class="flecha arriba" data-gesto="saludo" aria-label="Saludar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M7 12V5.2a1.5 1.5 0 0 1 3 0V10h.8V3.5a1.5 1.5 0 0 1 3 0V10h.8V4.7a1.5 1.5 0 0 1 3 0V11h.7V8a1.4 1.4 0 0 1 2.8 0v7c0 4-2.8 7-6.8 7-3.2 0-5-1.4-6.6-4L3.9 13.4c-.9-1.6 1.2-2.9 2.3-1.7z"/></svg></button>
+      <button class="flecha izquierda" data-gesto="festejo" aria-label="Festejar"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.5 2.5h11v6.2a5.5 5.5 0 0 1-4.2 5.3v3.2h3.2v4h-9v-4h3.2V14a5.5 5.5 0 0 1-4.2-5.3z"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M6.5 5h-3c0 3 1 5 3.6 5.3M17.5 5h3c0 3-1 5-3.6 5.3"/></svg></button>
+      <button class="centro-rueda" id="abrir-rueda" aria-label="Abrir movimientos"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M12.00 1.80L15.06 8.59L22.46 9.40L16.95 14.41L18.47 21.70L12.00 18.00L5.53 21.70L7.05 14.41L1.54 9.40L8.94 8.59z"/></svg></button>
+      <button class="flecha derecha" data-gesto="especial" aria-label="Movimiento especial"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M13.5 1.5L4 13.5h6L8.5 22.5 20 9.5h-6.5z"/></svg></button>
+      <button class="flecha abajo" data-gesto="derrota" aria-label="Perder"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M2.3 12a9.7 9.7 0 1 0 19.4 0a9.7 9.7 0 1 0 -19.4 0zM7.2 9.8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM14 9.8a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0zM7.3 17.4c1-2 2.7-3.2 4.7-3.2s3.7 1.2 4.7 3.2l-1.7.8c-.7-1.3-1.7-2-3-2s-2.3.7-3 2z"/></svg></button>
     </div>
     <button class="zafate oculto" id="zafate" data-b="golpe">¡ZÁFATE!<br>Toca rápido</button>
     <div class="rueda" id="rueda" role="menu" aria-label="Animaciones de tu personaje"><span class="vidrio"></span></div>
@@ -192,13 +192,13 @@ body:has(.pbar button:not(.oculto)) .girar{display:none}
 </div></div>
 <div class="hoja oculto" id="menu"><div>
   <b>Menú</b>
-  <button id="m-pausa" class="si oculto">⏸ Pausar la partida</button>
+  <button id="m-pausa" class="si oculto">Pausar la partida</button>
   <button id="m-salir">Salir a ALV</button>
   <button id="m-cerrar">Seguir aquí</button>
 </div></div>
 <div class="hoja oculto" id="pausa"><div>
   <b>Pausa</b><small id="pausa-txt">El anfitrión reanuda la partida</small>
-  <button id="p-seguir" class="si oculto">▶ Reanudar</button>
+  <button id="p-seguir" class="si oculto">Reanudar</button>
   <button id="p-salir">Salir a ALV</button>
 </div></div>
 <div class="diag" id="diag"></div>

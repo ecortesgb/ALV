@@ -140,7 +140,7 @@ export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
 
 /** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
 export type FormatoParty = "normal" | "mejor3" | "torneo";
-export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; nivel: NivelRival; cpu?: number; formato?: FormatoParty; copa?: IdMini[]; modalidad?: ModalidadParty; lugar?: IdLugar }
+export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; nivel: NivelRival; cpu?: number; formato?: FormatoParty; copa?: IdMini[]; /** Torneo en un solo celular: al terminar se vuelve a la sala. */ tablero?: DesdeTablero; modalidad?: ModalidadParty; lugar?: IdLugar }
 
 /** Copa ALV: varios minijuegos seguidos (reglas en copa.ts). La lista empieza con el juego que se abre primero. */
 export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
@@ -153,7 +153,7 @@ export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?
   const u = new URL(miniDe(c.juego)!.tv, new URL("tools/personajes/minijuegos/", base));
   const formato = c.formato ?? (c.copa ? "torneo" : "normal");
   const torneo = formato === "torneo" ? paramsCopa(c.copa, c.juego) : {};
-  u.search = new URLSearchParams({ solo: c.nivel, bots: String(Number.isInteger(c.cpu) && c.cpu! >= 1 && c.cpu! < MAX_JUGADORES_PARTY ? c.cpu : 3), nivel: c.nivel, ambiente: c.ambiente, ...(c.clima ? { clima: c.clima } : {}), ...(formato === "mejor3" ? { gana: "2" } : {}), modo: "party", ...(c.modalidad && c.modalidad !== "solos" && miniDe(c.juego)!.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...torneo, ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
+  u.search = new URLSearchParams({ solo: c.nivel, bots: String(Number.isInteger(c.cpu) && c.cpu! >= 1 && c.cpu! < MAX_JUGADORES_PARTY ? c.cpu : 3), nivel: c.nivel, ambiente: c.ambiente, ...(c.clima ? { clima: c.clima } : {}), ...(formato === "mejor3" ? { gana: "2" } : {}), modo: "party", ...(c.modalidad && c.modalidad !== "solos" && miniDe(c.juego)!.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...torneo, ...paramsTablero(c.tablero), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
     ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) }).toString();
   return u.href;
 }

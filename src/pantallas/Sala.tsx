@@ -29,6 +29,7 @@ import type { PresenciaPantalla } from "../servicios/tiempoReal";
 import { sostenidos } from "../servicios/aparato";
 import { hayNube } from "../servicios/cliente";
 import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
+import { vistaDeJuego } from "../juegos/tablero/logica";
 import { DonEnVivo } from "../juegos/navidad/DonEnVivo";
 import { EmotesVolando } from "../juegos/general/Emotes";
 import { esPublico, marcador, nombreJuego, quedan, ultimaOportunidad, type Publico } from "../juegos/general/texto";
@@ -190,8 +191,10 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   // «Ya la vi» nunca va al motor; se guarda en la sesión del navegador para que una recarga no repita la ronda.
   const [vistos, setVistos] = useState<{ pid: string; ids: string[] }>({ pid: "", ids: [] });
   const v = s.partida && !s.partida.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
+  // ALV Tablero con un juego en curso: `vj` es la vista de ese juego; sin él, la misma `v`.
+  const vj = v && vistaDeJuego(v);
   // Sin repetir entre noches: el aparato del anfitrión (donde se configura) anota cada carta que sale en la mesa.
-  const cartaMesa = soyAnfitrion ? v?.carta?.id : undefined;
+  const cartaMesa = soyAnfitrion ? vj?.carta?.id : undefined;
   useEffect(() => { anotarCarta(cartaMesa); }, [cartaMesa]);
   // El Jeopardy también: cada pregunta que se abre no vuelve a salir hasta que se acaben las demás.
   const jp = soyAnfitrion && v?.navidad?.juego === "jeopardy" ? v.navidad : null, abierta = jp?.etapa.e === "pregunta" ? claveJeopardy(jp.casillas[jp.etapa.casilla]?.id ?? "") : undefined;
@@ -293,7 +296,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   useEffect(() => { if (hayJuego || !arrancando(codigo)) return; const t = setTimeout(() => setReintento(x => x + 1), 12_100); return () => clearTimeout(t); }, [hayJuego, codigo]);
   // Soy la pantalla: la partida se ve como en la TV, salvo que alguien juegue en este aparato y tenga algo secreto.
   const conCelular = usePantallaMando().celulares.includes(ses.uid);
-  const enTv = !!v && soyPantalla && (soloEnPantalla(v) && risaDeVista(v)?.muestra !== "tapada" || aquiJuegan.length === 0 && conCelular);
+  const enTv = !!vj && soyPantalla && (soloEnPantalla(vj) && risaDeVista(vj)?.muestra !== "tapada" || aquiJuegan.length === 0 && conCelular);
   useEffect(() => { if (!soyPantalla) return; if (enTv) alPantalla!(); else ponerVe(v ? "mesa" : "menu"); }, [soyPantalla, enTv, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
   const nRuleta = v?.ruleta?.n ?? 0;
   useEffect(() => { if (v?.ruleta && nRuleta > 0) aviso(`Ruleta: ${v.jugadores.find(j => j.id === v.ruleta!.jugador)?.nombre ?? ""} · ${v.ruleta.texto}`); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [nRuleta]);
@@ -325,10 +328,10 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
 
   // ---------- Celular como mando: lo que pasa se ve en la pantalla ----------
   if (aviso1 && !aqui && (soyAnfitrion || aviso1.ve !== "mesa")) {
-    const secreto = !!v && risaDeVista(v)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
-    const opciones = { explicando: !!v && tocaExplicar(v), soloPantalla: !!v && soloEnPantalla(v), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined };
-    const invitadoNecesita = aviso1.ve === "tv" && soyAnfitrion && !!v && s.miembros.some(m => m.invitado && !esCpu(m.id) && enAparato(m.id) && necesitaCelular(v, m.id, { ...opciones, secreto: true }));
-    const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(v, ses.uid, opciones) || invitadoNecesita);
+    const secreto = !!vj && risaDeVista(vj)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
+    const opciones = { explicando: !!v && tocaExplicar(v), soloPantalla: !!vj && soloEnPantalla(vj), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined };
+    const invitadoNecesita = aviso1.ve === "tv" && soyAnfitrion && !!v && s.miembros.some(m => m.invitado && !esCpu(m.id) && enAparato(m.id) && necesitaCelular(vj!, m.id, { ...opciones, secreto: true }));
+    const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(vj!, ses.uid, opciones) || invitadoNecesita);
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
     if (!pide) return <>{controlTotal}
       <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
@@ -366,7 +369,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const adivinando = adivinaEnMano && enAparato(adivinaEnMano) && ultimaOportunidad(v)?.jugador === adivinaEnMano ? adivinaEnMano : undefined;
     // Juegos de risa: primero quien tiene la carta tapada (o quien falta de parar su reloj); luego, el anfitrión.
     const claveRisa = `${idPartida}:${v.ronda}`;
-    const risaEn = compartido ? manoRisa(v, { enAparato, anfitrion: anf, turnoListo: turnoRisaListo === claveRisa }) : undefined;
+    const risaEn = compartido ? manoRisa(vj!, { enAparato, anfitrion: anf, turnoListo: turnoRisaListo === claveRisa }) : undefined;
     const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !mando))) && tocaExplicar(v) && cargaVista !== idPartida) {
@@ -455,7 +458,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           {v.tablero && !sinPantalla && <ControlesTablero v={v} pid={pid} salaId={sala.id} codigo={sala.codigo} conPantalla={conPantalla} nombre={ses.nombre} figura={s.miembros.find(m => m.id === ses.uid)?.figura} control={control} />}
           {v.fase === "revelada" && !sinPantalla && (ultimaOportunidad(v)
             ? <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "saltar")}>No contestó</BotonMando>
-            : <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "siguiente")}>{ultima ? "Ver resultados" : "Siguiente ronda"}</BotonMando>)}
+            : <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "siguiente")}>{v.anidada ? (esFinalDeJuego(vj!) ? "Al tablero" : "Siguiente") : ultima ? "Ver resultados" : "Siguiente ronda"}</BotonMando>)}
           <HerramientasAnfitrion pausada={!!v.pausada}>
             {local && esCalificable(cartaMesa) && (<>
               <button type="button" className="pt-hb" aria-pressed={votoCarta === "mas"} onClick={() => setCalificadas(calificar(cartaMesa, "mas", calificadas))}>{icoP("hb-buena")}<small>{votoCarta === "mas" ? "Gustó" : "Buena"}</small></button>
@@ -464,7 +467,8 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
             <button type="button" className="pt-hb" onClick={() => setPanel(true)}><Ico id="control" color /><small>Control</small></button>
             <button type="button" className="pt-hb" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{icoP(v.pausada ? "hb-seguir" : "hb-pausa")}<small>{v.pausada ? "Seguir" : "Pausar"}</small></button>
             {/* ALV Tablero tiene sus propios controles (saltar minijuego, jugar por, sacar): estos tres no le aplican. */}
-            {!v.tablero && !v.navidad && <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>}
+            {v.anidada && <button type="button" className="pt-hb" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: v.tablero!.ronda })}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar juego</small></button>}
+            {(!v.tablero || v.anidada) && !v.navidad && <button type="button" className="pt-hb" onClick={() => void (v.fase === "contestando" || ultimaOportunidad(v) ? control(pid, "saltar") : control(pid, "siguiente"))}><img decoding="async" src={ico("configurar/omitir")} alt="" /><small>Saltar</small></button>}
             {!v.tablero && !v.navidad && <button type="button" className="pt-hb" onClick={() => void control(pid, "ruleta")}><img decoding="async" src={ico("configurar/herr-ruleta")} alt="" /><small>Ruleta</small></button>}
             {soyAnfitrion && !local && !v.tablero && <button type="button" className="pt-hb" onClick={() => setXpReto(true)}><img decoding="async" src={ico("hub/xp")} alt="" /><small>XP reto</small></button>}
             {/* Terminar y salir solo en el celular del anfitrión (Elías, 24 nov): ya no van abajo del juego para todos. */}
@@ -477,8 +481,8 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           <AccionesALaVista clave={`${v.ronda}-${v.fase}-${v.carta?.id ?? ""}`} />
           <header className="pt-top">
             <div className="lb-banner pt-banner">
-              {!copas && <span className="lb-banner-n">{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</span>}
-              <span className={"lb-banner-t" + (nombreJuego(v.juegoId).length > 15 ? " largo" : "")}>{nombreJuego(v.juegoId)}</span>
+              {!copas && <span className="lb-banner-n">{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor ? `Vuelta ${v.ronda}` : `${vj!.ronda}/${vj!.totalRondas}`}</span>}
+              <span className={"lb-banner-t" + (nombreJuego(vj!.juegoId).length > 15 ? " largo" : "")}>{nombreJuego(vj!.juegoId)}</span>
             </div>
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
             <Conexion red={s.red} />
@@ -504,7 +508,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
                 {/* Sin ficha ni tecla: ✕ y □ ya son de tus respuestas y Enter no debe sacar a nadie. */}
                 <button type="button" className="pt-chico" onClick={() => void control(pid, "esperar")}>Esperar</button>
                 {/* En ALV Tablero «seguir sin él» es sacarlo de la partida (el motor ignora «seguir-sin»); conserva su lugar. */}
-                {(!v.tablero || sinConexion.length > 0) && <button type="button" className="pt-chico si" onClick={() => { if (v.tablero) for (const j of sinConexion) void control(pid, "tablero-salio", { jugador: j }); else void control(pid, "seguir-sin"); }}>{v.tablero ? "Sacarlo de la partida" : "Seguir sin él"}</button>}
+                {(!v.tablero || v.anidada || sinConexion.length > 0) && <button type="button" className="pt-chico si" onClick={() => { if (v.tablero && sinConexion.length > 0) for (const j of sinConexion) void control(pid, "tablero-salio", { jugador: j }); else void control(pid, "seguir-sin"); }}>{v.tablero && sinConexion.length > 0 ? "Sacarlo de la partida" : "Seguir sin él"}</button>}
               </div>
             </div>
           )}
@@ -515,11 +519,11 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
             // Trivia: con las caras de todos a los lados, los botones de respuesta se salían de la pantalla (25 dic).
             // El impostor con papeles en la mesa ya muestra a todos en su tablero: sin la mesa de los lados (Elías, 24 nov).
-            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos && !v.tablero && !v.navidad && v.motor !== "trivia" && !(mando && conEstudioRisa(v)) ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
+            return !copas && !conPantalla && !v.impostor?.palabras && !v.aldeanos && !v.tablero && !v.navidad && v.motor !== "trivia" && !(mando && conEstudioRisa(vj!)) ? <MesaJuego v={v} miembros={s.miembros} yo={yo} modo="celular">{juego}</MesaJuego> : juego;
           })()}
           {/* Calificar la carta (18 dic): en línea, cada jugador desde su celular. */}
           {!local && !copas && estoy && esCalificable(v.carta?.id) && <VotoCarta key={v.carta!.id} carta={v.carta!.id} />}
-          {risaEn === yo && conCartaTapada(v) && <BotonMando b="x" grande className="pt-momento pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</BotonMando>}
+          {risaEn === yo && conCartaTapada(vj!) && <BotonMando b="x" grande className="pt-momento pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</BotonMando>}
           {/* Sin TV, las reacciones de los demás vuelan en cada celular. */}
           {!conPantalla && !copas && <EmotesVolando v={v} />}
           {/* Con pantalla externa, el marcador y la tarjeta grande se ven en la TV: aquí solo lo tuyo. */}

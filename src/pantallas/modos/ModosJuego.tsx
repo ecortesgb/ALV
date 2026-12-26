@@ -1,10 +1,10 @@
 // Elegir a qué se juega (Elías, 25 dic 2026). «¡Jugar!» entra al lobby; al «Continuar», el anfitrión escoge aquí el juego por
-// tema y el formato (una partida, al mejor de 3 o torneo). Antes había modos (Físico, Party, Desmadre, Tablero y NALVideños):
+// tema y la modalidad (una partida, al mejor de 3, torneo o tablero). Antes había modos (Físico, Party, Desmadre, Tablero y NALVideños):
 // ya no existen, todos los juegos están juntos. Sin código de sala (#/modos): abre o encuentra el lobby.
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ir } from "../../app/rutas";
-import { olvidarPedido, pedidoDe, pedirJuego, textoPedido, type Pedido } from "../../app/pedidoJuego";
-import { JUEGOS_TORNEO, nuevaSerie, ponerSerie, siguienteJuego, tituloSerie, useSerie, type Formato } from "../../app/serie";
+import { destinoPedido, leerItem, olvidarPedido, pedidoDe, pedirJuego, type Pedido } from "../../app/pedidoJuego";
+import { ponerSerie, serieDe, siguienteJuego, sumar, tituloSerie, useSerie } from "../../app/serie";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
@@ -12,9 +12,10 @@ import { hayNube } from "../../servicios/cliente";
 import { soyAdmin } from "../../servicios/admin";
 import { enlace, esLocal, type SalaV } from "../../servicios/enlace";
 import { useSala } from "../../roles/sala";
-import { nombreJuego } from "../../juegos/general/texto";
+import { claveFiesta, recuperarFiesta } from "../fiesta-vivo/persistencia";
 import { ElegirJuego } from "../catalogo/ElegirJuego";
-import type { Tarjeta } from "../mando/catalogoMando";
+import { Modalidades, useModalidad } from "../catalogo/Modalidades";
+import { abrirDeSerie, armarSerie, lugaresDeReto, motivoSerie, nombreItem, olvidarReto } from "../catalogo/serieAbrir";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { Marco, aviso } from "../comun";
 import { BotonMando } from "../azotea/Mando";
@@ -73,32 +74,45 @@ function ElegirModo({ codigo }: { codigo: string }) {
   useEffect(() => { if (directo) ir(directo, codigo); }, [directo, codigo]);
   const ses = useSesion(), s = useSala(codigo, ses.uid), sala = s.sala?.anfitrionId === ses.uid ? s.sala : null, serie = useSerie(sala?.id ?? "");
   useLatido(sala && !esLocal(sala.id) ? sala.id : undefined, ses.uid);
-  const [formato, setFormato] = useState<Formato>("normal"), [lista, setLista] = useState<string[]>([]), ids = lista.map(x => x.slice(6));
+  const m = useModalidad(), local = esLocal(sala?.id);
+  const abrirReto = (id: string) => { olvidarReto(codigo); setReto(id); setFiestaVivo(true); };
   const abrir = (p: Pedido) => {
-    if (p.tipo === "reto") { setReto(p.id); setFiestaVivo(true); return; }
-    pedirJuego(codigo, p); ir(p.tipo === "mini" ? "party" : "configurar", codigo);
-  };
-  const elegir = (t: Tarjeta) => {
     if (!sala) return;
-    if (formato === "torneo") {
-      const x = textoPedido(t.p);
-      if (t.p.tipo !== "juego") { aviso(t.p.tipo === "mini" ? "Para varios minijuegos está la Copa ALV." : "Los retos con cosas tienen su propia copa."); return; }
-      if (!lista.includes(x) && lista.length >= JUEGOS_TORNEO.max) { aviso(`El torneo lleva máximo ${JUEGOS_TORNEO.max} juegos.`); return; }
-      setLista(l => (l.includes(x) ? l.filter(y => y !== x) : [...l, x])); return;
-    }
-    // Los minijuegos y los retos llevan su formato en sus propios ajustes.
-    ponerSerie(formato === "mejor3" && t.p.tipo === "juego" ? nuevaSerie(sala.id, "mejor3", [t.p.id]) : null);
-    abrir(t.p);
+    const no = motivoSerie(p, s.miembros, ses.uid, local);
+    if (no) { aviso(no); return; }
+    armarSerie(sala, p);
+    if (p.modo === "torneo") { seguir(p.lista![0]!); return; }
+    if (p.tipo === "reto") { abrirReto(p.id); return; }
+    pedirJuego(codigo, p); ir(destinoPedido(p), codigo);
   };
-  const torneo = () => { if (!sala || lista.length < JUEGOS_TORNEO.min) return; ponerSerie(nuevaSerie(sala.id, "torneo", ids)); abrir({ tipo: "juego", id: ids[0]! }); };
+  const seguir = (item: string) => {
+    if (!sala) return;
+    const p = leerItem(item);
+    if (p?.tipo === "reto") abrirReto(p.id); else abrirDeSerie({ sala, local, item, miembros: s.miembros, yo: ses.uid, nombre: ses.nombre });
+  };
+  // Reto dentro de un marcador: en cuanto sale su podio se suma, una sola vez por cada vez que se juega.
+  const [contado, setContado] = useState(false), armado = useRef(false), gente = useRef(s.miembros);
+  gente.current = s.miembros;
+  useEffect(() => {
+    if (!fiestaVivo || !reto || !sala?.id) return;
+    armado.current = false; setContado(false);
+    const t = setInterval(() => {
+      let f = null;
+      try { f = recuperarFiesta(sessionStorage.getItem(claveFiesta(codigo))).f; } catch { /* sin almacenamiento */ }
+      if (f?.fase !== "final") { armado.current = true; return; }
+      const x = serieDe(sala.id);
+      if (!armado.current || !x || siguienteJuego(x) !== `reto:${reto}` || f.retos.join() !== reto) return;
+      armado.current = false;
+      ponerSerie(sumar(x, `reto-${x.hechas.length + 1}`, lugaresDeReto(f, gente.current))); setContado(true);
+    }, 500);
+    return () => clearInterval(t);
+  }, [fiestaVivo, reto, sala?.id, codigo]);
   if (directo) return null;
   if (fiestaVivo) return <Suspense fallback={<Marco clase="az mj a-centro" fondo={<FondoPartida escena="fiesta" />}><p role="status">Preparando los retos…</p></Marco>}>
-    <FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => { setReto(null); setFiestaVivo(false); }} /></Suspense>;
+    <FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => { setReto(null); setFiestaVivo(false); if (contado) ir("sala", codigo); }} />
+    {contado && <button type="button" className="ej-flota" onClick={() => ir("sala", codigo)}>Ver el marcador</button>}</Suspense>;
   const sigue = serie && siguienteJuego(serie);
-  return <ElegirJuego gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={elegir} elegidos={formato === "torneo" ? lista : undefined}
-    pie={<div className="ej-pie">
-      {serie && sigue && serie.hechas.length ? <><p>{tituloSerie(serie)}. Sigue {nombreJuego(sigue)}.</p><BotonMando b="t" onClick={() => abrir({ tipo: "juego", id: sigue })}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></>
-        : <><div className="ej-formato" role="group" aria-label="Formato de la partida">{([["normal", "Una partida"], ["mejor3", "Al mejor de 3"], ["torneo", "Torneo"]] as const).map(([id, t]) => <button key={id} type="button" aria-pressed={formato === id} onClick={() => { setFormato(id); setLista([]); }}>{t}</button>)}</div>
-          {formato === "torneo" && (lista.length < JUEGOS_TORNEO.min ? <p>Elige de {JUEGOS_TORNEO.min} a {JUEGOS_TORNEO.max} juegos. Van {lista.length}.</p> : <BotonMando b="t" grande onClick={torneo}>Empezar torneo ({lista.length})</BotonMando>)}</>}
-    </div>} />;
+  return <ElegirJuego gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
+    pie={serie && sigue ? <div className="ej-pie"><p>{tituloSerie(serie)}. Sigue {nombreItem(sigue)}.</p><BotonMando b="t" onClick={() => seguir(sigue)}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></div>
+      : <Modalidades m={m} gente={s.miembros.length || null} sirve={t => !(local && t.p.tipo === "mini" && s.miembros.some(x => !x.bot && x.id !== ses.uid))} alAbrir={abrir} />} />;
 }

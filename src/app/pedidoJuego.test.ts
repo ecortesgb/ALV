@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FILTROS, TARJETAS, razonDe, tarjetasDe } from "../pantallas/mando/catalogoMando";
-import { destinoPedido, leerPedido, olvidarPedido, pedidoDe, pedidoYa, pedirJuego, textoPedido } from "./pedidoJuego";
+import { destinoPedido, leerPedido, listaPedida, olvidarPedido, pedidoDe, pedidoYa, pedirJuego, textoPedido } from "./pedidoJuego";
 
 describe("abrir un juego desde el celular", () => {
   it("solo pasan juegos que existen", () => {
@@ -20,6 +20,29 @@ describe("abrir un juego desde el celular", () => {
     expect([pedidoDe("ABC123", "mini"), pedidoDe("ABC123", "juego"), pedidoDe("ZZZ999", "mini")]).toEqual(["desenfunda", null, null]);
     olvidarPedido("reto"); expect(pedidoDe("ABC123", "mini")).toBe("desenfunda");
     olvidarPedido("mini"); expect(pedidoDe("ABC123", "mini")).toBeNull();
+  });
+});
+
+describe("modalidades en el pedido", () => {
+  const torneo = "juego:trivia~torneo=juego:trivia,mini:bala,reto:piramide";
+  it("el torneo y el tablero viajan con su lista", () => {
+    expect(textoPedido(leerPedido(torneo)!)).toBe(torneo);
+    expect(leerPedido("juego:tablero=juego:trivia,mini:bala")?.lista).toEqual(["juego:trivia", "mini:bala"]);
+    expect(leerPedido("juego:tablero+cpu3")?.lista).toBeUndefined();
+    expect(leerPedido("juego:trivia+cpu3~mejor3")?.modo).toBe("mejor3");
+  });
+  it("una lista mal hecha no pasa", () => {
+    const muchos = ["trivia", "lista", "impostor", "mimica", "sombras", "chisme", "pasala", "momia-navidena"].map(x => "juego:" + x);
+    expect([
+      "juego:trivia~torneo", "juego:trivia~torneo=juego:trivia", "juego:trivia~torneo=mini:bala,juego:trivia", "juego:trivia~torneo=juego:trivia,juego:trivia",
+      "juego:trivia~torneo=juego:trivia,mini:copa", `juego:trivia~torneo=${muchos.join(",")}`, "juego:trivia=juego:trivia", "juego:tablero=reto:piramide",
+      "juego:tablero=juego:tablero", "juego:tablero=juego:nada", `juego:tablero=${Array(13).fill("mini:bala").join(",")}`,
+    ].map(leerPedido).filter(Boolean)).toEqual([]);
+  });
+  it("el configurador del tablero lee la lista de su sala", () => {
+    pedirJuego("ABC123", { tipo: "juego", id: "tablero", lista: ["mini:bala"] });
+    expect([listaPedida("ABC123"), listaPedida("OTRA22")]).toEqual([["mini:bala"], null]);
+    olvidarPedido("juego"); expect(listaPedida("ABC123")).toBeNull();
   });
 });
 

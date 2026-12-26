@@ -166,6 +166,16 @@
     const [c, g] = lienzoDe(128, 128), d = g.createRadialGradient(64, 64, 0, 64, 64, 64); d.addColorStop(0, color); d.addColorStop(0.25, color + "88"); d.addColorStop(1, color + "00"); g.fillStyle = d; g.fillRect(0, 0, 128, 128);
     const m = new T.Mesh(new T.PlaneGeometry(tam, tam), new T.MeshBasicMaterial({ map: textura(c), transparent: true, opacity: fuerza, depthWrite: false, fog: false, blending: T.AdditiveBlending })); return m;
   }
+  /** Luna con sus mares, o el sol, a un lado del centro del arco. */
+  function astroDe(hacia) {
+    const aa = hacia - 0.5, cielo = new T.Group(), [lz, k] = lienzoDe(256, 256); // luna con sus mares, o el sol
+    const h = k.createRadialGradient(110, 104, 10, 128, 128, 122); if (amb.astro === "luna") { h.addColorStop(0, "#fffdf2"); h.addColorStop(1, "#cfd0cc"); } else { h.addColorStop(0, "#ffffff"); h.addColorStop(1, "#ffe9b8"); }
+    k.fillStyle = h; k.beginPath(); k.arc(128, 128, 120, 0, 7); k.fill();
+    if (amb.astro === "luna") { k.globalCompositeOperation = "source-atop"; [[92, 84, 34], [140, 70, 22], [120, 128, 30], [168, 120, 20], [84, 158, 18], [150, 178, 26], [190, 160, 12]].forEach(([x, y, r0]) => { const d = k.createRadialGradient(x, y, 0, x, y, r0); d.addColorStop(0, "rgba(120,124,136,.42)"); d.addColorStop(1, "rgba(120,124,136,0)"); k.fillStyle = d; k.fillRect(0, 0, 256, 256); }); }
+    const astro = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: textura(lz), transparent: true, fog: false, depthWrite: false })); astro.position.z = 0.1;
+    cielo.add(halo(amb.astro === "luna" ? "#b9c8f0" : "#ffd9a0", amb.astro === "luna" ? 26 : 44, amb.astro === "luna" ? 0.4 : 0.6), astro); cielo.position.set(Math.cos(aa) * 95, 27, Math.sin(aa) * 95); cielo.lookAt(0, 4, 0);
+    return cielo;
+  }
   const NAVIDAD = [0xff3b30, 0xffc22e, 0x35d06a, 0x3f8cff, 0xff8a1f];
   /**
    * Ciudad en arco alrededor de la azotea (nunca del lado de la cámara): tres filas de edificios con fachada, azoteas con
@@ -230,31 +240,60 @@
     // Los focos se prenden por turnos, dos veces por segundo.
     luces.forEach(([w, l]) => { let v = -1; const c = new T.Color(); w.onBeforeRender = () => { const t = QUIETO ? 0 : Math.floor(performance.now() / 520); if (t === v) return; v = t; l.forEach((o, i) => w.setColorAt(i, c.copy(col(o[3])).multiplyScalar((i + t) % 3 ? 1.1 : 0.3))); w.instanceColor.needsUpdate = true; }; });
 
-    const aa = hacia - 0.5, cielo = new T.Group(), [lz, k] = lienzoDe(256, 256); // luna con sus mares, o el sol
-    const h = k.createRadialGradient(110, 104, 10, 128, 128, 122); if (amb.astro === "luna") { h.addColorStop(0, "#fffdf2"); h.addColorStop(1, "#cfd0cc"); } else { h.addColorStop(0, "#ffffff"); h.addColorStop(1, "#ffe9b8"); }
-    k.fillStyle = h; k.beginPath(); k.arc(128, 128, 120, 0, 7); k.fill();
-    if (amb.astro === "luna") { k.globalCompositeOperation = "source-atop"; [[92, 84, 34], [140, 70, 22], [120, 128, 30], [168, 120, 20], [84, 158, 18], [150, 178, 26], [190, 160, 12]].forEach(([x, y, r0]) => { const d = k.createRadialGradient(x, y, 0, x, y, r0); d.addColorStop(0, "rgba(120,124,136,.42)"); d.addColorStop(1, "rgba(120,124,136,0)"); k.fillStyle = d; k.fillRect(0, 0, 256, 256); }); }
-    const astro = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: textura(lz), transparent: true, fog: false, depthWrite: false })); astro.position.z = 0.1;
-    cielo.add(halo(amb.astro === "luna" ? "#b9c8f0" : "#ffd9a0", amb.astro === "luna" ? 26 : 44, amb.astro === "luna" ? 0.4 : 0.6), astro); cielo.position.set(Math.cos(aa) * 95, 27, Math.sin(aa) * 95); cielo.lookAt(0, 4, 0); g.add(cielo);
+    g.add(astroDe(hacia));
     g.userData.ciudad = true; scene.add(g);
     return g;
   }
 
-  /** Decorado ligero elegido para la pista; la pista y sus reglas permanecen iguales. */
-  function lugar(scene, nombre) {
-    if (nombre === "azar" || nombre === "mezcla") nombre = azarDe(["ciudad", "playa", "desierto", "bosque", "feria"]);
-    if (nombre === "bosque-nevado") nombre = "bosque";
-    const paletas = {
-      playa: [0xe8cf91, 0x168fa0], desierto: [0xc8894e, 0xefd08c], bosque: [0x315f45, 0xe4edf4], feria: [0xe84d65, 0xffc842], ciudad: [0x4a5367, 0x61a4c7]
-    };
-    const colores = paletas[nombre] || paletas.ciudad, g = new T.Group(), geo = nombre === "bosque" ? new T.ConeGeometry(1, 4, 6) : new T.BoxGeometry(1, 1, 1);
-    const material = new T.MeshStandardMaterial({ color: col(colores[0]), roughness: 0.9 }), inst = new T.InstancedMesh(geo, material, 24), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), e = new T.Vector3();
-    for (let i = 0; i < 24; i++) {
-      const a = i / 24 * Math.PI * 2, r = 10 + (i % 3) * 2, h = nombre === "bosque" ? 1 : 2.5 + (i % 4) * 1.2;
-      p.set(Math.cos(a) * r, nombre === "bosque" ? 1.8 : h / 2 - 0.1, Math.sin(a) * r); q.setFromAxisAngle(new T.Vector3(0, 1, 0), a); e.set(nombre === "bosque" ? 1.1 : 1.8, h, nombre === "bosque" ? 1.1 : 1.8); inst.setMatrixAt(i, m.compose(p, q, e));
-      if (nombre === "playa" || nombre === "desierto") inst.setColorAt(i, col(i % 3 ? colores[0] : colores[1]));
+  /**
+   * Lugar del juego (?lugar=). La ciudad es la de siempre; los demás son paisajes que la sustituyen. Todo queda al fondo,
+   * en el mismo arco que la ciudad: nunca entre la cámara y los personajes. La pista y sus reglas no cambian.
+   * hondo: a qué profundidad queda el suelo (en Piso falso la gente cae).
+   */
+  function lugar(scene, op) {
+    let nombre = new URLSearchParams(raiz.location.search).get("lugar") || "ciudad";
+    if (nombre === "azar" || nombre === "mezcla") nombre = azarDe(["ciudad", "playa", "desierto", "bosque-nevado"]);
+    return ["playa", "desierto", "bosque-nevado"].includes(nombre) ? paisaje(scene, nombre, op) : ciudad(scene, op);
+  }
+  let base = 0; // color de la base de la pista fuera de la ciudad (en la ciudad es un edificio)
+  function paisaje(scene, nombre, op) {
+    base = { playa: 0xc9a66b, desierto: 0xa9603c, "bosque-nevado": 0x8794a8 }[nombre];
+    const { hacia = -Math.PI / 2, abre = 1.9, lejos = 38, hondo = 1.6 } = op || {}, S = -hondo, g = new T.Group();
+    let semilla = 23; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
+    const mat = (c, mas) => new T.MeshStandardMaterial(Object.assign({ color: col(c), roughness: 0.95, flatShading: true }, mas)), piezas = new Map();
+    const m = new T.Matrix4(), q = new T.Quaternion(), giro = new T.Euler();
+    /** Apunta una pieza; al final cada clase se dibuja de un solo jalón. */
+    const pon = (clase, geo, color, x, y, z, ex, ey, ez, ry, rx, rz) => { const k = clase + color; if (!piezas.has(k)) piezas.set(k, { geo, color, l: [] });
+      piezas.get(k).l.push(m.compose(new T.Vector3(x, y, z), q.setFromEuler(giro.set(rx || 0, ry || 0, rz || 0, "YXZ")), new T.Vector3(ex, ey, ez)).clone()); };
+    const cono = new T.ConeGeometry(1, 1, 7), tubo = new T.CylinderGeometry(0.8, 1, 1, 7), bola = new T.SphereGeometry(1, 14, 9), hoja = new T.SphereGeometry(1, 6, 4);
+    /** n puntos repartidos en el arco, entre dos distancias; ninguno sobre la pista. */
+    const reparte = (n, r0, r1, f) => { for (let i = 0; i < n; i++) { const a = hacia - abre + ((i + 0.15 + azar() * 0.7) / n) * abre * 2, r = r0 + azar() * (r1 - r0), x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(z) < 9 && Math.abs(x) < 36 && hacia) continue; f(x, z, 0.8 + azar() * 0.5, azar() * 6.28, i); } };
+    const suelo = (radio, c, y) => { const d = new T.Mesh(new T.CircleGeometry(radio, 48), mat(c)); if (amb.oscuro) d.material.color.multiplyScalar(0.4); d.rotation.x = -Math.PI / 2; d.position.y = y; g.add(d); };
+    const cerca = Math.max(15, lejos - 22);
+    if (nombre === "playa") {
+      suelo(260, 0x1c93b4, S - 0.25); suelo(lejos + 3, 0xf3f7ee, S - 0.12); suelo(lejos + 1.6, 0xecd29a, S);
+      reparte(13, cerca, lejos - 5, (x, z, t, r) => { const alto = 5.6 * t, cae = 0.16;
+        for (let i = 0; i < 4; i++) pon("tronco", tubo, 0x9a7146, x + Math.cos(r) * i * i * cae, S + alto * (i + 0.5) / 4, z + Math.sin(r) * i * i * cae, 0.3, alto / 4 + 0.15, 0.3, 0);
+        const cx = x + Math.cos(r) * 9 * cae, cz = z + Math.sin(r) * 9 * cae;
+        for (let i = 0; i < 8; i++) { const a = r + i * Math.PI / 4; pon("palma", hoja, i % 2 ? 0x2f9a4c : 0x43b45c, cx + Math.cos(a) * 1.25 * t, S + alto - 0.12, cz - Math.sin(a) * 1.25 * t, 1.5 * t, 0.1, 0.42, a, 0, -0.38); } });
+      reparte(7, cerca + 1, cerca + 8, (x, z, t, r, i) => { pon("palo", tubo, 0xf4f4f4, x, S + 1.1, z, 0.07, 2.2, 0.07, 0); pon("sombrilla", cono, [0xe8343a, 0xffc42b, 0x2f6fe0][i % 3], x, S + 2.4, z, 1.5, 0.75, 1.5, r); });
+      reparte(6, lejos + 24, lejos + 44, (x, z, t, r) => { pon("isla", bola, 0x4f8f5c, x, S - 0.6, z, 9 * t, 4.2 * t, 6 * t, r); });
+    } else if (nombre === "desierto") {
+      suelo(260, 0xdfa866, S);
+      reparte(12, lejos - 6, lejos + 18, (x, z, t, r) => pon("duna", bola, 0xe6b374, x, S - 0.5, z, 11 * t, 2.6 * t, 6 * t, r));
+      reparte(8, lejos + 16, lejos + 34, (x, z, t, r) => { let y = S; [[6, 6, 0xa9502f], [5.2, 4, 0xc4673c], [4.6, 2.4, 0xdb8450]].forEach(([w, h, c]) => { pon("mesa", tubo, c, x, y + h * t / 2, z, w * t, h * t, w * t * 0.8, r); y += h * t; }); });
+      reparte(15, cerca, lejos - 6, (x, z, t, r, i) => { if (i % 4 === 3) { pon("piedra", hoja, 0xb5673f, x, S + 0.3, z, 1.3 * t, 0.9 * t, 1 * t, r); return; }
+        pon("cactus", bola, 0x3f8a4d, x, S + 1.7 * t, z, 0.46 * t, 2 * t, 0.46 * t, 0);
+        [-1, 1].forEach(l => { const h = l > 0 ? 1.9 : 1.4; pon("cactus", bola, 0x3f8a4d, x + l * 0.62 * t, S + h * t, z, 0.5 * t, 0.24 * t, 0.26 * t, 0); pon("cactus", bola, 0x3f8a4d, x + l * 0.98 * t, S + (h + 0.55) * t, z, 0.26 * t, 0.78 * t, 0.26 * t, 0); }); });
+    } else {
+      suelo(260, 0xe8eff8, S);
+      reparte(9, lejos + 20, lejos + 36, (x, z, t, r) => { pon("monte", cono, 0x667892, x, S + 8 * t, z, 13 * t, 17 * t, 12 * t, r); pon("cumbre", cono, 0xf6f9ff, x, S + 13.3 * t, z, 5 * t, 6.6 * t, 4.6 * t, r); });
+      [[16, cerca, cerca + 7], [24, cerca + 8, lejos + 2], [30, lejos + 4, lejos + 16]].forEach(([n, r0, r1]) => reparte(n, r0, r1, (x, z, t, r) => { pon("tronco", tubo, 0x6b4630, x, S + 0.5, z, 0.3, 1.2, 0.3, 0);
+        for (let i = 0; i < 3; i++) { const w = (1.9 - i * 0.5) * t, y = S + (1.7 + i * 1.35) * t; pon("pino", cono, i % 2 ? 0x2c6b48 : 0x245a3d, x, y, z, w, 2.1 * t, w, r + i); pon("copo", cono, 0xf3f8ff, x, y + 0.62 * t, z, w * 0.46, 0.95 * t, w * 0.46, r + i); } }));
+      reparte(12, cerca - 1, lejos, (x, z, t, r) => pon("monticulo", bola, 0xf6faff, x, S - 0.2, z, 3 * t, 0.9 * t, 2 * t, r));
     }
-    g.add(inst); g.userData.decoradoLugar = nombre; scene.add(g); return g;
+    piezas.forEach(({ geo, color, l }) => { const w = lote(geo, mat(color), l.length); l.forEach((x, i) => w.setMatrixAt(i, x)); g.add(w); });
+    g.add(astroDe(hacia)); g.userData.lugar = nombre; scene.add(g); return g;
   }
 
   /** Nieve o lluvia que cae en la escena. Todo lo mueve la tarjeta de video: cuesta un dibujo por cuadro. */
@@ -302,14 +341,13 @@
       for (let i = 0; i < monton.count; i++) monton.setMatrixAt(i, m.compose(new T.Vector3(-ancho / 2 + azar() * ancho, 0, -fondo / 2 + 0.12 + azar() * 0.2), q.identity(), new T.Vector3(1.4 + azar() * 2, 0.35 + azar() * 0.5, 0.7 + azar() * 0.5))); monton.receiveShadow = true; g.add(monton);
       const orilla = new T.Mesh(new T.BoxGeometry(ancho + 0.32, 0.09, 0.32), nieve); orilla.position.set(0, -0.17, fondo / 2 - 0.05); g.add(orilla);
     }
-    const muro = edificio(ancho - 0.6, 30, fondo - 0.6, 0); muro.position.y = -0.3; g.add(muro);
+    const muro = base ? new T.Mesh(new T.BoxGeometry(ancho - 0.6, 60, fondo - 0.6), new T.MeshStandardMaterial({ color: col(base), map: concreto(), roughness: 0.95 })) : edificio(ancho - 0.6, 30, fondo - 0.6, 0); muro.position.y = base ? -30.3 : -0.3; g.add(muro);
     return g;
   }
 
   /** Pista de la bala: tarima larga con franja por donde pasa la bala y luces de aviso a los lados. */
   function pista(scene, largo) {
-    ciudad(scene);
-    lugar(scene, new URLSearchParams(raiz.location.search).get("lugar") || "ciudad");
+    lugar(scene);
     const g = new T.Group();
     g.add(losas(Math.ceil((largo + 14) / 2) * 2, 10, 0x3b4170, 0x343a66));
     const franja = new T.Mesh(new T.BoxGeometry(largo + 14, 0.02, 1.1), new T.MeshStandardMaterial({ color: col(0xff4d3a), emissive: col(0x5a0d05), roughness: 0.6 }));
@@ -342,8 +380,7 @@
 
   /** Cuarto de Físico: caja con tres paredes bajas (se ve todo desde la cámara) o plataforma redonda flotante. */
   function cuarto(scene, forma, ancho, fondo, radio) {
-    ciudad(scene);
-    lugar(scene, new URLSearchParams(raiz.location.search).get("lugar") || "ciudad");
+    lugar(scene);
     const g = new T.Group();
     if (forma === "plataforma") {
       const base = new T.Mesh(new T.CylinderGeometry(radio, radio * 0.92, 1.2, 64), new T.MeshStandardMaterial({ color: col(0x3b4170), roughness: 0.85 }));

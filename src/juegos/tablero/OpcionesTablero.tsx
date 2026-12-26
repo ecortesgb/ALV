@@ -1,8 +1,10 @@
 // ALV Tablero: «Opciones del juego» del configurador. Mismo estilo que Aldeanos y la nave (`opcionesNave.css`):
-// a la izquierda el largo con su tiempo estimado; a la derecha lo social y los minijuegos que pueden salir.
-import { MINIS_TABLERO } from "../../engine/tablero/enPartida";
-import { minutosTablero, rondasTablero, type IdMiniTablero, type OpcionesTablero as Opciones } from "../../engine/tablero/tablero";
+// a la izquierda el largo con su tiempo estimado; a la derecha lo social y los juegos que pueden salir.
+import { JUEGOS } from "../../content/catalogo";
+import { JUEGOS_TABLERO, TODOS_TABLERO } from "../../engine/tablero/enPartida";
+import { minutosTablero, rondasTablero, type OpcionesTablero as Opciones } from "../../engine/tablero/tablero";
 import { nombreMini } from "./logica";
+import { itemConCpu } from "../../pantallas/formas/rapido";
 import "../impostor/opcionesNave.css";
 import "./tablero.css";
 import { IcoTb } from "./Icono";
@@ -13,18 +15,26 @@ export interface OpcionesTableroProps {
   jugadores: number;
   largo: Opciones["largo"]; alLargo: (v: Opciones["largo"]) => void;
   social: boolean; alSocial: (v: boolean) => void;
-  minijuegos: IdMiniTablero[]; alMinijuegos: (v: IdMiniTablero[]) => void;
-  /** Local en un solo celular: no hay mandos, así que el minijuego siempre es «Para el reloj». */
+  /** «juego:<id>» y «mini:<id>» que pueden salir al cerrar cada ronda (al menos uno). */
+  juegos: string[]; alJuegos: (v: string[]) => void;
+  /** Local en un solo celular: no hay mandos, así que solo salen juegos que se juegan pasando el teléfono. */
   local?: boolean;
+  /** Todos los demás son del CPU: no salen los que piden gente presente. */ soloCpu?: boolean;
 }
 
 export function OpcionesTablero(p: OpcionesTableroProps) {
   const n = Math.max(2, p.jugadores);
-  const cambiar = (m: IdMiniTablero) => {
-    const si = p.minijuegos.includes(m);
-    if (si && p.minijuegos.length === 1) return; // al menos uno
-    p.alMinijuegos(si ? p.minijuegos.filter(x => x !== m) : MINIS_TABLERO.filter(x => x === m || p.minijuegos.includes(x)));
+  const visibles = TODOS_TABLERO.filter(x => (!p.local || !x.startsWith("mini:")) && (!p.soloCpu || itemConCpu(x)));
+  const marcados = p.juegos.filter(x => visibles.includes(x));
+  const cambiar = (x: string) => {
+    const si = p.juegos.includes(x);
+    if (si && marcados.length === 1) return; // al menos uno
+    p.alJuegos(si ? p.juegos.filter(o => o !== x) : TODOS_TABLERO.filter(o => o === x || p.juegos.includes(o)));
   };
+  const minimo = (x: string) => (x.startsWith("juego:") ? JUEGOS_TABLERO[x.slice(6)]?.min ?? 2 : 2);
+  const nombre = (x: string) => (x.startsWith("mini:") ? nombreMini(x.slice(5)) : JUEGOS.find(j => j.id === x.slice(6))?.nombre ?? x);
+  const grupos = [...new Set(visibles.map(x => (x.startsWith("mini:") ? "Minijuegos" : JUEGOS_TABLERO[x.slice(6)]!.grupo)))]
+    .map(g => ({ titulo: g, ids: visibles.filter(x => (x.startsWith("mini:") ? "Minijuegos" : JUEGOS_TABLERO[x.slice(6)]!.grupo) === g) }));
   return (
     <div className="onv otb">
       <section className="on-bloque" aria-labelledby="otb-largo">
@@ -48,14 +58,20 @@ export function OpcionesTablero(p: OpcionesTableroProps) {
             <small>{p.social ? "Hay casillas de verdad o reto con la Temperatura y el Voltaje que elijas" : "Las casillas sociales dan monedas; sin verdades ni retos"}</small></span>
           <span className="on-sw" aria-hidden="true"><i /></span>
         </button>
-        <span className="otb-sub dsp">Minijuegos al cerrar cada ronda</span>
-        {p.local
-          ? <p className="otb-nota">En un solo celular se juega «Para el reloj» por turnos.</p>
-          : <><div className="otb-minis">{MINIS_TABLERO.map(m => {
-            const unico = p.minijuegos.length === 1 && p.minijuegos.includes(m);
-            return <button key={m} type="button" aria-pressed={p.minijuegos.includes(m)} aria-disabled={unico || undefined} className={"otb-mini" + (p.minijuegos.includes(m) ? " si" : "")} onClick={() => cambiar(m)}>{nombreMini(m)}</button>;
+        <div className="otb-cab-juegos">
+          <span className="otb-sub dsp">Juegos que pueden salir</span>
+          <button type="button" className="otb-mini" onClick={() => p.alJuegos(TODOS_TABLERO)}>Todos</button>
+          {/* «Ninguno» deja uno: al cerrar la ronda algo tiene que salir. */}
+          <button type="button" className="otb-mini" onClick={() => p.alJuegos(visibles.filter(x => n >= minimo(x)).slice(0, 1))}>Ninguno</button>
+        </div>
+        <div className="otb-grupos">{grupos.map(g => <div key={g.titulo} className="otb-grupo" role="group" aria-label={g.titulo}>
+          <b>{g.titulo}</b>
+          <div className="otb-minis">{g.ids.map(x => {
+            const pocos = n < minimo(x), si = p.juegos.includes(x) && !pocos, unico = si && marcados.length === 1;
+            return <button key={x} type="button" aria-pressed={si} disabled={pocos} aria-disabled={unico || undefined} className={"otb-mini" + (si ? " si" : "")} onClick={() => cambiar(x)}>{nombre(x)}{pocos && <small> · mín. {minimo(x)}</small>}</button>;
           })}</div>
-          {p.minijuegos.length === 1 && <p className="otb-nota">Tiene que quedar al menos un minijuego.</p>}</>}
+        </div>)}</div>
+        {marcados.length === 1 && <p className="otb-nota">Tiene que quedar al menos un juego.</p>}
       </section>
     </div>
   );

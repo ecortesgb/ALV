@@ -16,7 +16,7 @@ type Control = (partida: string, que: string, extra?: Record<string, unknown>) =
 export function useRegresoMinijuego(v: Publico | null, pid: string, mando: boolean, control: Control) {
   const t = v?.tablero;
   const enviado = useRef("");
-  const ronda = t?.ronda ?? 0, enMini = t?.etapa.e === "minijuego" && t.etapa.mini !== "reloj";
+  const ronda = t?.ronda ?? 0, enMini = t?.etapa.e === "minijuego" && t.etapa.mini !== "reloj" && t.etapa.mini !== "partida";
   useEffect(() => {
     if (!mando || !pid || !enMini) return;
     const r = leerRegreso(localStorage, pid);
@@ -37,14 +37,15 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
   const t = v.tablero!, et = t.etapa;
   const [carga, setCarga] = useState<AvisoParty | null>(null);
   // «Tirar por él»: a los 60 s de que alguien tenga que jugar sin hacerlo.
-  const clave = JSON.stringify(et) + t.turno + t.ronda;
+  const clave = JSON.stringify(et) + t.turno + t.ronda + (v.anidada?.ronda ?? "") + (v.anidada ? v.turnoDe ?? "" : "");
   const [tarde, setTarde] = useState(false);
   const [sacar, setSacar] = useState(false);
   const [manual, setManual] = useState<string[] | null>(null);
   useEffect(() => { setTarde(false); setSacar(false); const k = setTimeout(() => setTarde(true), ESPERA_TIRAR_POR); return () => clearTimeout(k); }, [clave]);
   useEffect(() => { setManual(null); }, [t.ronda]);
   const nombreJ = (id: string | null) => v.jugadores.find(j => j.id === id)?.nombre ?? "alguien";
-  const esperado = esperadoTablero(t);
+  // Con un juego en curso se espera a quien le falte contestar (o a quien tiene el turno).
+  const esperado = v.anidada ? v.esperados.find(j => !v.contestaron.includes(j)) ?? null : esperadoTablero(t);
   const activos = t.orden.filter(j => !t.jugadores[j]?.fuera);
   if (et.e === "final") return null;
   const abrirMini = (mini: IdMini) => {
@@ -54,7 +55,7 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
   };
   return <>
     {!sacar && et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente" && <BotonMando b="x" grande className="pt-momento" onClick={() => void control(pid, "tablero-cumplio")}>Lo cumplió (+5)</BotonMando>}
-    {et.e === "minijuego" && et.mini !== "reloj" && !manual && <>
+    {et.e === "minijuego" && et.mini !== "reloj" && et.mini !== "partida" && !manual && <>
       <BotonMando b="x" grande className="pt-momento" onClick={() => abrirMini(et.mini as IdMini)}>Abrir minijuego</BotonMando>
       <BotonMando b="c" className="pt-momento sec" onClick={() => setManual([])}>Poner lugares a mano</BotonMando>
       <BotonMando b="c" className="pt-momento sec" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: t.ronda })}>Saltar (+2 a todos)</BotonMando>

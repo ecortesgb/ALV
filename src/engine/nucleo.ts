@@ -314,7 +314,7 @@ export function paraPublicar(e0: EstadoPartida, relojFin: number | null, esperaF
   const publico = {
     ...vistaPublica(e), reloj: relojFin && e.segundos ? { fin: relojFin, total: e.segundos } : null, espera: esperaFin ? { fin: esperaFin } : null,
     // Temporizador por turno: solo existe si el anfitrión lo eligió (así las partidas sin él publican lo mismo que antes).
-    ...(turnoFin && e.cfg.temporizador ? { turnoReloj: { fin: turnoFin, total: turnoTotal ?? e.cfg.temporizador } } : {}),
+    ...(turnoFin && (e.partida ?? e).cfg.temporizador ? { turnoReloj: { fin: turnoFin, total: turnoTotal ?? (e.partida ?? e).cfg.temporizador! } } : {}),
   };
   const privados: Record<string, unknown> = {};
   for (const j of e.cfg.jugadores) { const v = vistaJugador(e, j.id); privados[j.id] = { mio: v.mio ?? null, miRespuesta: v.miRespuesta ?? null, miMano: v.miMano, ...(v.misComodines.length ? { misComodines: v.misComodines } : {}), ...(Object.keys(v.misObjetivos).length ? { misObjetivos: v.misObjetivos } : {}) }; }
@@ -331,7 +331,12 @@ const marcaAjuste = (e: EstadoPartida) => (e.ajustes ? `-a${e.ajustes}` : "");
  * - `listos`: todos contestaron; tras `SUSPENSO_MS` se manda «revelar» con el id `idAutoRevelar`.
  * - `hayEspera` y `claveEspera`: P-03, corre la espera de `ESPERA_MS`; si la clave cambia, se rearma.
  */
-export function relojLogico(e: EstadoPartida) {
+export function relojLogico(e: EstadoPartida): { claveReloj: string; conReloj: boolean; listos: boolean; hayEspera: boolean; claveEspera: string; claveTurno?: string } {
+  // ALV Tablero con un juego en curso: mandan sus relojes, con claves propias de la ronda del tablero.
+  if (e.partida) {
+    const r = relojLogico(e.partida), t = `t${e.ronda}-`;
+    return { ...r, claveReloj: t + r.claveReloj, claveEspera: t + r.claveEspera, ...(r.claveTurno ? { claveTurno: t + r.claveTurno } : {}) };
+  }
   const vp = vistaPublica(e);
   // Pareja: si alguna no se puso de acuerdo, se espera la decisión del anfitrión antes de revelar.
   // El tablero y Navidad en familia no revelan rondas (su cierre lo manda el anfitrión): sin «revelar» automático.
@@ -350,6 +355,7 @@ export function relojLogico(e: EstadoPartida) {
 
 /** Clave del turno que corre con temporizador (quién habla en El impostor, o la etapa en Verdad o reto). null: no corre tiempo. */
 export function claveTurno(e: EstadoPartida): string | null {
+  if (e.partida) { const c = claveTurno(e.partida); return c && `t${e.ronda}-${c}`; }
   if (!e.cfg.temporizador || e.fase !== "contestando" || e.pausada || enCarga(e)) return null;
   if (e.motor === "trivia") return `${e.ronda}-tr-${e.cambios}`;
   // Aldeanos: el temporizador es el de la discusión del día.
@@ -366,4 +372,7 @@ export const idTiempo = (partida: string, clave: string) => `tiempo-${partida.sl
 /** Id de la revelación automática: el mismo en cada aparato, así una repetida no cuenta dos veces. */
 // La segunda vuelta de una votación (`desempate`) es la misma ronda y los mismos `cambios`: lleva su propia marca para que la sala
 // no descarte su revelación como repetida de la primera.
-export const idAutoRevelar = (partida: string, e: EstadoPartida) => `auto-rev-${partida.slice(0, 18)}-${e.ronda}-${e.cambios}${e.desempate ? "-d" : ""}${marcaAjuste(e)}`;
+export const idAutoRevelar = (partida: string, e: EstadoPartida): string => {
+  const x = e.partida ?? e;
+  return `auto-rev-${partida.slice(0, 18)}-${e.ronda}${e.partida ? `p${x.ronda}` : ""}-${x.cambios}${x.desempate ? "-d" : ""}${marcaAjuste(x)}`;
+};

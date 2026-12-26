@@ -228,3 +228,6 @@
   .D.az.cfg-pagina:not(.wide) .cfg-decero { margin-left: 0; }
   .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes { gap: 7px; } .D.az.cfg-pagina:not(.wide) .cfg-temas.grandes .cfg-tema { min-height: 46px; padding: 3px 9px; }
 }
+/* La portada ya trae el nombre escrito: aquí solo queda para quien usa lector de pantalla. */
+.D.az.cfg-pagina .rz-juego b.dsp { width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.D.az.cfg-pagina .rz-juego small, .D.az.cfg-pagina:not(.wide) .rz-juego small { top: 0; }

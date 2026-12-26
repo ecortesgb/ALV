@@ -11,8 +11,12 @@ import {
   aplicarJugada, controlTablero, crearTablero, enTurno, ordenFinal, retosParaXp, rondasTablero, validaJugada,
   type ContextoTablero, type ControlTablero, type EstadoTablero, type IdMiniTablero, type OpcionesTablero,
 } from "./tablero";
+import { JUEGOS_TABLERO } from "./juegos";
 
+export { JUEGOS_TABLERO, sirveEnTablero } from "./juegos";
 export const MINIS_TABLERO: IdMiniTablero[] = ["bala", "desenfunda", "martillazo", "alto", "paracaidas", "plataforma"];
+/** Todo lo que se puede elegir en `tablero.juegos`. */
+export const TODOS_TABLERO: string[] = [...Object.keys(JUEGOS_TABLERO).map(x => `juego:${x}`), ...MINIS_TABLERO.map(x => `mini:${x}`)];
 /** Lo que el anfitrión puede mandar al tablero (fila `control` con `que: "tablero-<esto>"`). */
 export const CONTROLES_TABLERO: ControlTablero[] = ["cumplio", "tirar-por", "salio", "mj-podio", "mj-saltar", "mj-manual"];
 /** Acciones de siempre que sí valen en el tablero; las demás (revelar, siguiente, saltar…) no aplican. */
@@ -23,7 +27,10 @@ export function limpiarOpcionesTablero(o: unknown): OpcionesTablero {
   const x = (o && typeof o === "object" ? o : {}) as Record<string, unknown>;
   const largo = x.largo === "corta" || x.largo === "larga" ? x.largo : "normal";
   const minis = Array.isArray(x.minijuegos) ? MINIS_TABLERO.filter(m => (x.minijuegos as unknown[]).includes(m)) : MINIS_TABLERO;
-  return { largo, social: x.social !== false, minijuegos: minis.length ? minis : MINIS_TABLERO, ...(x.sinControles === true ? { sinControles: true } : {}) };
+  const base = { largo, social: x.social !== false, ...(x.sinControles === true ? { sinControles: true } : {}) } as const;
+  const juegos = Array.isArray(x.juegos) ? TODOS_TABLERO.filter(j => (x.juegos as unknown[]).includes(j)) : [];
+  if (juegos.length) return { ...base, minijuegos: MINIS_TABLERO.filter(m => juegos.includes(`mini:${m}`)), juegos };
+  return { ...base, minijuegos: minis.length ? minis : MINIS_TABLERO };
 }
 
 export const rondasDeTablero = (n: number, o: OpcionesTablero) => rondasTablero(n, o.largo);

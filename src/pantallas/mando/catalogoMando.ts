@@ -5,7 +5,7 @@ import { ARTE_RETOS } from "../../content/arteRetos";
 import { CATEGORIAS, categoriaDe } from "../../content/categorias";
 import { MODALIDADES_JUEGO } from "../../content/configurar";
 import { RETOS_FIESTA } from "../../content/fiestaVivo";
-import { MAX_JUGADORES_PARTY, MINIJUEGOS, PORTADA_COPA } from "../../content/party";
+import { MAX_JUGADORES_PARTY, MINIJUEGOS } from "../../content/party";
 import type { Pedido } from "../../app/pedidoJuego";
 import { duracion } from "../Catalogo";
 
@@ -21,10 +21,8 @@ const mini = (id: string, nombre: string, texto: string, arte: string, color: st
   ({ p: { tipo: "mini", id }, nombre, texto, arte, color, minutos, min: 2, max: CUPO, pares: false, equipos, grupos: ["minijuegos"] });
 
 export const TARJETAS: Tarjeta[] = [
-  ...partida("tablero"),
-  mini("copa", "Copa ALV", "Varios minijuegos seguidos, con puntos y campeón.", PORTADA_COPA, "#ff7a1a", 6, false),
   ...MINIJUEGOS.map(m => mini(m.id, m.nombre, m.descripcion, m.portada, m.color, parseInt(m.duracion) || 3, !!m.modalidades?.includes("equipos"))),
-  ...[...new Set(CATEGORIAS.flatMap(c => c.juegos))].filter(id => id !== "tablero").flatMap(partida),
+  ...[...new Set(CATEGORIAS.flatMap(c => c.juegos))].flatMap(partida),
   ...RETOS_FIESTA.map((r): Tarjeta => ({ p: { tipo: "reto", id: r.id }, nombre: r.nombre, texto: r.pasos.join(" "), arte: ARTE_RETOS[r.id] ?? null, color: "#1fa35c", minutos: 3, min: 2, max: CUPO, pares: false, equipos: r.formas.includes("equipos"), grupos: ["fisicos"] })),
 ];
 
@@ -39,7 +37,9 @@ export function tarjetasDe(filtro: string): Tarjeta[] {
   return orden?.length ? [...l].sort((a, b) => i(a) - i(b)) : l;
 }
 
-export const tarjetaDe = (p: Pedido) => TARJETAS.find(t => t.p.tipo === p.tipo && t.p.id === p.id);
+/** El tablero ya no es un juego del catálogo, es una modalidad: su ficha solo sirve para armarlo en «Juego rápido». */
+export const TARJETA_TABLERO: Tarjeta = partida("tablero")[0]!;
+export const tarjetaDe = (p: Pedido) => [...TARJETAS, TARJETA_TABLERO].find(t => t.p.tipo === p.tipo && t.p.id === p.id);
 
 /** Por qué no se puede con la gente que hay, o null si sí. */
 export function razonDe(t: Pick<Tarjeta, "min" | "max" | "pares">, n: number): string | null {

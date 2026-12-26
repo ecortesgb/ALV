@@ -4,6 +4,7 @@ import { EVENTOS } from "../../engine/tablero/eventos";
 import { MAPA_CIUDAD, type TipoCasilla } from "../../engine/tablero/mapa";
 import { LENTO_MS, PRECIOS, PRECIO_CORONA, RELOJ_MAX_MS, enTurno, ordenFinal, type EstadoTablero, type Objeto } from "../../engine/tablero/tablero";
 import type { CasillaEscena } from "../../app/figura3d";
+import type { Publico } from "../general/texto";
 
 type Nombre = (id?: string) => string;
 
@@ -41,6 +42,7 @@ export function textoEtapa(t: EstadoTablero, nombre: Nombre): { titulo: string; 
       if (e.tipo === "duelo") return e.rival ? { titulo: `${yo} contra ${nombre(e.rival)}`, sub: "Toquen en cuanto salga ¡YA!" } : { titulo: "¡Duelo!", sub: `${yo} elige rival` };
       return { titulo: `Le toca a ${yo}`, sub: "" };
     case "minijuego":
+      if (e.mini === "partida") return { titulo: "¡A jugar!", sub: "" };
       return e.mini === "reloj" ? { titulo: "¡Para el reloj!", sub: "Detén el cronómetro lo más cerca de 5 segundos" } : { titulo: "¡Minijuego!", sub: nombreMini(e.mini) };
     default: return { titulo: "¡Se acabó!", sub: "" };
   }
@@ -90,6 +92,16 @@ export function esperadoTablero(t: EstadoTablero): string | null {
   if (e.e === "casilla" && e.consentimiento === "pendiente" && e.receptor) return e.receptor;
   if (e.e === "casilla" && e.tipo === "duelo" && e.rival) return [j, e.rival].find(x => e.tiempos?.[x] === undefined) ?? null;
   return j;
+}
+
+/**
+ * Con un juego en curso dentro del tablero, lo que se dibuja y se contesta es la vista de ese juego (las mismas pantallas de
+ * siempre); los relojes, la pausa y quién lleva la partida son los de fuera.
+ */
+export function vistaDeJuego(v: Publico): Publico {
+  if (!v.anidada) return v;
+  const { reloj, espera, turnoReloj, version, control, pausada, xpReto } = v;
+  return { ...v.anidada, reloj, espera, ...(turnoReloj ? { turnoReloj } : {}), version, control, pausada, xpReto } as Publico;
 }
 
 /** Lugares puestos a mano: el orden en que el anfitrión toca a cada quien. */

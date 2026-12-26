@@ -75,6 +75,8 @@ export interface VistaPublica {
   aldeanos?: VistaAldeanos;
   /** ALV Tablero: todo el tablero es público (monedas, coronas, objetos, casillas). */
   tablero?: EstadoTablero;
+  /** ALV Tablero: la vista pública del juego que se está jugando en esta ronda (las pantallas la dibujan como cualquier partida). */
+  anidada?: VistaPublica;
   /** Navidad en familia: todo el estado es público (la respuesta del Jeopardy va aparte, en el privado del anfitrión). */
   navidad?: EstadoNavidad;
   /** El anfitrión pidió explicar las reglas («Cómo jugar») antes de la primera ronda. */
@@ -152,6 +154,8 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     ...(porGrupos(e) ? { grupos: puntosPorEquipo(e).map(g => ({ ...g, nombre: e.cfg.equipos?.find(x => x.id === g.equipo)?.nombre ?? g.equipo, id: g.equipo })).map(({ equipo: _, ...g }) => g) } : {}),
     ...(conAldeanos(e) ? { aldeanos: vistaAldeanos(e) } : {}),
     ...(e.tablero ? { tablero: e.tablero } : {}),
+    // Los jugadores van en el orden de la mesa del tablero, para que cada quien conserve su color.
+    ...(e.partida ? { anidada: { ...vistaPublica(e.partida), jugadores: e.cfg.jugadores.filter(j => e.partida!.cfg.jugadores.some(x => x.id === j.id)).map(j => ({ id: j.id, nombre: j.nombre })) } } : {}),
     ...(e.navidad ? { navidad: e.navidad.juego === "jeopardy" ? publicoJeopardy(e.navidad) : e.navidad } : {}),
     ...(conEliminacion(e) ? { impostor: {
       // Cuántos impostores hay es público (lo eligió el anfitrión, ya ajustado al número de jugadores); quiénes, no.

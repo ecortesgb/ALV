@@ -71,7 +71,7 @@ export function CelularFisico({ v, mi, miembros, mandar, escenario }: { v: Publi
         <span className="fi-kick">Resultado de la ronda {v.ronda}</span>
         <b className="fi-titular">{d.titular}</b>
         {d.detalle && <p className="fi-detalle">{d.detalle}</p>}
-        <p className="fi-nota">Llevas {v.puntos[yo] ?? 0} {(v.puntos[yo] ?? 0) === 1 ? "punto" : "puntos"}.{soyAdmin ? " Toca «Siguiente ronda» para seguir." : ""}</p>
+        <p className="fi-nota">Llevas {v.puntos[yo] ?? 0} {(v.puntos[yo] ?? 0) === 1 ? "punto" : "puntos"}.{soyAdmin ? " Toca el botón de abajo para seguir." : ""}</p>
       </section>
     );
   }

@@ -4,6 +4,8 @@
 // la configuración de la partida. Los botones van abajo con su ficha: ✕ sigue, □ cambia, △ opciones, ○ sale.
 import { campeones, ponerSerie, serieDe, siguienteJuego, sumar, tituloSerie, useSerie, type Serie } from "../../app/serie";
 import { pedirJuego } from "../../app/pedidoJuego";
+import { borrarRegreso, leerRegreso, lugaresDeSerie } from "../../personajes/minijuegos/regresoTablero";
+import { abrirDeSerie, nombreItem, partidaDeSerie } from "../catalogo/serieAbrir";
 import { rellenar } from "../../app/relleno";
 import { leerForma } from "../../app/forma";
 import { cambiarControl, cambiarFiguraInvitado, esInvitado } from "../../servicios/invitados";
@@ -116,7 +118,19 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   const verResultados = !!final && resVistos !== finalId;
   // Al mejor de 3 o torneo: el celular del anfitrión suma cada partida al terminar y ofrece la que sigue.
   const serie = useSerie(sala.id), sigue = serie && siguienteJuego(serie);
-  useEffect(() => { if (!final || !finalId || !soyAnfitrion) return; const s = serieDe(sala.id); if (s && (final.juegoId === siguienteJuego(s))) ponerSerie(sumar(s, finalId, marcador(final))); }, [final, finalId, soyAnfitrion, sala.id]);
+  // Una partida cuyos resultados ya se cerraron es vieja (de antes de la serie) y no se cuenta.
+  useEffect(() => { if (!final || !finalId || !soyAnfitrion || finalId === leerResVistos()) return; const s = serieDe(sala.id); if (s && `juego:${final.juegoId}` === siguienteJuego(s)) ponerSerie(sumar(s, finalId, marcador(final))); }, [final, finalId, soyAnfitrion, sala.id]);
+  // Al volver de un minijuego del torneo: su podio se lee una vez y se suma.
+  useEffect(() => {
+    const s = soyAnfitrion && miembros.length ? serieDe(sala.id) : null;
+    const r = s && leerRegreso(localStorage, partidaDeSerie(sala.id));
+    if (!s || !r) return;
+    borrarRegreso(localStorage, partidaDeSerie(sala.id));
+    if (!siguienteJuego(s)?.startsWith("mini:") || r.ronda !== s.hechas.length + 1) return;
+    const l = lugaresDeSerie(r, miembros, yo);
+    if (l.length) ponerSerie(sumar(s, `mini-${r.ronda}`, l)); else aviso("No se reconoció a nadie en el minijuego: no sumó puntos.");
+  }, [soyAnfitrion, miembros.length, sala.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const seguirSerie = (item: string) => { cerrarResultados(); if (serie) ponerSerie({ ...serie, visto: serie.hechas.length }); abrirDeSerie({ sala, local: esLocal(sala.id), item, miembros, yo, nombre: miembros.find(m => m.id === yo)?.nombre ?? "Jugador" }); };
   const jugarOtro = (id: string) => { cerrarResultados(); pedirJuego(sala.codigo, { tipo: "juego", id }); ir("configurar", sala.codigo); };
   // «Juego rápido» en un solo aparato: al terminar se vuelve a los juegos, no al lobby.
   const aRapido = local && leerForma() === "rapido" && !serie;
@@ -296,9 +310,18 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             <h2 className="lb-res-tit">{nombreJuego(final.juegoId)}</h2>
             <PodioJuego v={final} miembros={miembros} modo="celular" />
             {serie && serie.hechas.includes(finalId) && <TablaSerie serie={serie} />}
-            {soyAnfitrion && sigue && serie?.hechas.includes(finalId) ? <div className="lb-hoja-fila"><BotonMando b="t" onClick={() => { ponerSerie(null); cerrarResultados(); }}>Terminar aquí</BotonMando><BotonMando b="x" grande autoFocus onClick={() => jugarOtro(sigue)}>{serie.formato === "torneo" ? `Sigue ${nombreJuego(sigue)}` : "Siguiente partida"}</BotonMando></div>
+            {soyAnfitrion && sigue && serie?.hechas.includes(finalId) ? <div className="lb-hoja-fila"><BotonMando b="t" onClick={() => { ponerSerie(null); cerrarResultados(); }}>Terminar aquí</BotonMando><BotonMando b="x" grande autoFocus onClick={() => seguirSerie(sigue)}>{serie.formato === "torneo" ? `Sigue ${nombreItem(sigue)}` : "Siguiente partida"}</BotonMando></div>
               : <div className="lb-hoja-fila">{soyAnfitrion && !serie && <>{!aRapido && <BotonMando b="t" onClick={() => { cerrarResultados(); ir("modos", sala.codigo); }}>Otro juego</BotonMando>}<BotonMando b="c" onClick={() => jugarOtro(final.juegoId)}>Otra vez</BotonMando></>}
                 <BotonMando b="x" grande className="pt-momento" autoFocus onClick={() => { if (serie && !sigue) ponerSerie(null); cerrarResultados(); if (aRapido) ir("rapido"); }}>{aRapido ? "Otro juego" : "Seguir"}</BotonMando></div>}
+          </section>
+        </div>
+      )}
+      {soyAnfitrion && serie && !verResultados && /^(mini|reto)-/.test(serie.hechas[serie.hechas.length - 1] ?? "") && (serie.visto ?? 0) < serie.hechas.length && (
+        <div className="a-velo lb-res-velo">
+          <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Marcador de la serie">
+            <TablaSerie serie={serie} />
+            <div className="lb-hoja-fila">{sigue ? <><BotonMando b="t" onClick={() => ponerSerie(null)}>Terminar aquí</BotonMando><BotonMando b="x" grande autoFocus onClick={() => seguirSerie(sigue)}>Sigue {nombreItem(sigue)}</BotonMando></>
+              : <BotonMando b="x" grande autoFocus onClick={() => ponerSerie(null)}>Seguir</BotonMando>}</div>
           </section>
         </div>
       )}
@@ -341,7 +364,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
 function TablaSerie({ serie }: { serie: Serie }) {
   const c = campeones(serie), que = serie.formato === "torneo" ? "puntos" : "ganadas";
   return <section className="lb-serie" aria-label="Marcador de la serie"><h3>{c.length ? `${c.length > 1 ? "Empate" : "Campeón"}: ${c.map(x => x.nombre).join(" y ")}` : tituloSerie(serie)}</h3>
-    <ol>{serie.marcador.slice(0, 6).map(x => <li key={x.id}><span>{x.nombre}</span><b>{x.puntos}</b></li>)}</ol><small>{serie.formato === "torneo" ? "Primero 5 puntos, segundo 3, tercero 2 y los demás 1." : `Partidas ${que}. Gana quien llegue a 2.`}</small></section>;
+    <ol>{serie.marcador.slice(0, 6).map(x => <li key={x.id}><span>{x.nombre}</span><b>{x.puntos}</b></li>)}</ol><small>{serie.formato === "torneo" ? "Primero 5 puntos, segundo 3, tercero 2 y los demás 1. El último vale doble." : `Partidas ${que}. Gana quien llegue a 2.`}</small></section>;
 }
 
 /** Celular: los lugares en fila, uno por pantalla; arranca en el tuyo y avisa cuál se ve. En compu caben todos. */

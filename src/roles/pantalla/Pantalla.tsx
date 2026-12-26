@@ -47,6 +47,8 @@ import { activarPantalla, anotarSala, ponerVe, usePantallaMando } from "../../ap
 import { CargaParty, useAvisoParty } from "../../pantallas/party/CargaParty";
 import { useGestosSala } from "../../servicios/gestosSala";
 import { letreroAldea } from "../../juegos/aldeanos/logica";
+import { vistaDeJuego } from "../../juegos/tablero/logica";
+import { FranjaTablero } from "../../juegos/tablero/franja";
 
 export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: string; /** La computadora del anfitrión, manejada desde los celulares (SalaOPantalla). */ conMandos?: boolean; alTerminar?: () => void }) {
   const ses = useSesion();
@@ -65,7 +67,9 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   useMotor(s.sala, s.partida, tengoControl && (conMandos || s.sala?.modo === "tv"), s.tic, () => void refrescarSesion());
   useDespierta(true);
   usePantalla(s.sala, true, true); // se anota como la Pantalla: los celulares saben si está
-  const v = s.partida && !s.partida.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
+  const vMesa = s.partida && !s.partida.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
+  // ALV Tablero con un juego en curso: se dibuja ese juego; `vMesa` sigue siendo la partida completa.
+  const v = vMesa && vistaDeJuego(vMesa);
   const final = s.partida?.terminada && esPublico(s.partida.estado) ? s.partida.estado : null;
   const quedanS = useQuedan(v);
   const hayReloj = !!v?.reloj && v.fase === "contestando" && !v.pausada;
@@ -146,7 +150,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   if (!s.sala) return marco(<div className="lb-vacio a-tv-msj"><b>Abriendo la sala…</b></div>);
   const pid = s.partida?.id ?? "";
   // ALV Tablero: el minijuego de cada ronda se abre igual, con la partida en curso.
-  if (avisoParty && (!v || (v.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty aviso={avisoParty} rol="tv" />);
+  if (avisoParty && (!v || (vMesa?.tablero && avisoParty.tablero?.partida === s.partida?.id))) return marco(<CargaParty aviso={avisoParty} rol="tv" />);
 
   if (v) {
     const ultima = esFinalDeJuego(v);
@@ -168,6 +172,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
           <NumeroLetrero valor={v.ronda + (v.impostor?.etapa ?? "") + (v.aldeanos?.etapa ?? "")}>{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor?.etapa === "papeles" ? "La nave" : v.impostor ? `Vuelta ${v.ronda}` : `${v.ronda}/${v.totalRondas}`}</NumeroLetrero>
           <span className="lb-banner-t">{nombreJuego(v.juegoId)}</span>
         </div>}
+        {vMesa && <FranjaTablero v={vMesa} />}
         <Conexion red={s.red} />
         {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: "6.5em", height: "6.5em" }} />}
       </header>
@@ -195,13 +200,14 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
           {!traeCelular && <button type="button" data-b="l1" onClick={() => setPanel(true)}>Control</button>}
           <button type="button" data-b="t" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" data-b="x" data-firme="" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
+          {vMesa?.anidada && <button type="button" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: vMesa.tablero!.ronda })}>Saltar juego</button>}
           {v.tablero || v.navidad ? null : v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
             : ultimaOportunidad(v) ? <button type="button" onClick={() => void control(pid, "saltar")}>No contestó</button>
-            : <button type="button" data-b="x" onClick={() => void control(pid, "siguiente")}>{ultima ? "Resultados" : "Siguiente"}</button>}
+            : <button type="button" data-b="x" onClick={() => void control(pid, "siguiente")}>{ultima ? (vMesa?.anidada ? "Al tablero" : "Resultados") : "Siguiente"}</button>}
           <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>
         </div>
       )}
-      {panel && tengoControl && !copas && <PanelAdmin v={v} miembros={s.miembros} mandar={(q, d) => void control(pid, q, d)} alCerrar={() => setPanel(false)}
+      {panel && tengoControl && !copas && <PanelAdmin v={vMesa!} miembros={s.miembros} mandar={(q, d) => void control(pid, q, d)} alCerrar={() => setPanel(false)}
         alTerminar={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) { setPanel(false); void control(pid, "terminar"); } })} />}
     </>);
   }

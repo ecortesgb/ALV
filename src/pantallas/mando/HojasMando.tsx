@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { FotoFigura, semillaDe } from "../../app/figura3d";
 import type { AvisoPantalla } from "../../app/pantallaMando";
 import { textoPedido, type Pedido } from "../../app/pedidoJuego";
+import { Modalidades, useModalidad } from "../catalogo/Modalidades";
 import type { Ruta } from "../../app/rutas";
 import { colorDe } from "../../app/colorJugador";
 import { Ico, type IcoId } from "../../ds/Ico";
@@ -43,25 +44,29 @@ const conLetrero = (t: Tarjeta) => !t.arte;
 const gente = (t: Tarjeta) => `${t.min} a ${t.max}`;
 
 export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: number; /** Por qué este celular no puede abrir ninguno ahora. */ motivo: string | null; abriendo: boolean; alPedir: (p: Pedido, nombre: string) => void }) {
-  const [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null);
+  const [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null), m = useModalidad();
   const lista = useMemo(() => tarjetasDe(filtro), [filtro]), pista = useRef<HTMLDivElement>(null);
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [filtro]);
   const azar = () => { const l = lista.filter(t => !razonDe(t, n)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
   return <>
     <header className="mh-top"><h1>Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
-    <div className="mh-filtros" role="group" aria-label="Tipo de juego">
-      {FILTROS.map(f => <button key={f.id} type="button" aria-pressed={f.id === filtro} onClick={e => { setFiltro(f.id); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}>{f.nombre}</button>)}
+    <div className="mh-cabeza">
+      <Modalidades m={m} gente={n} motivo={motivo ?? (abriendo ? "Abriendo…" : null)} alAbrir={p => alPedir(p, p.modo === "torneo" ? "El torneo" : "El tablero")} />
+      <div className="mh-filtros" role="group" aria-label="Tipo de juego">
+        {FILTROS.map(f => <button key={f.id} type="button" aria-pressed={f.id === filtro} onClick={e => { setFiltro(f.id); e.currentTarget.scrollIntoView({ inline: "center", block: "nearest" }); }}>{f.nombre}</button>)}
+      </div>
     </div>
     <div ref={pista} className="mh-pista" role="list" aria-label={`${lista.length} juegos`}>
-      {lista.map(t => { const falta = razonDe(t, n); return <div key={textoPedido(t.p)} role="listitem">
-        <button type="button" className={"mh-carta" + (falta ? " falta" : "")} aria-label={falta ? `${t.nombre}. ${falta}` : t.nombre} onClick={() => setVer(t)}><Arte t={t} />{conLetrero(t) ? <b>{t.nombre}</b> : null}{falta && <i>{falta}</i>}</button>
+      {lista.map(t => { const falta = razonDe(t, n), k = m.lista.indexOf(textoPedido(t.p)); return <div key={textoPedido(t.p)} role="listitem">
+        <button type="button" className={"mh-carta" + (falta ? " falta" : "")} aria-label={falta ? `${t.nombre}. ${falta}` : k >= 0 ? `${t.nombre}. Escogido ${k + 1}` : t.nombre} onClick={() => { if (!m.eligiendo || falta) setVer(t); else m.tocar(t); }}><Arte t={t} />{conLetrero(t) ? <b>{t.nombre}</b> : null}{(falta || k >= 0) && <i>{falta ?? `Va ${k + 1}`}</i>}</button>
       </div>; })}
     </div>
-    {ver && <Ficha t={ver} n={n} motivo={motivo} abriendo={abriendo} alPedir={() => alPedir(ver.p, ver.nombre)} alCerrar={() => setVer(null)} />}
+    {ver && <Ficha t={ver} n={n} motivo={m.eligiendo ? null : motivo} abriendo={abriendo} verbo={m.eligiendo ? (m.lista.includes(textoPedido(ver.p)) ? "Quitar" : "Agregar") : undefined}
+      alPedir={() => { const p = m.tocar(ver); if (p) alPedir(p, ver.nombre); else setVer(null); }} alCerrar={() => setVer(null)} />}
   </>;
 }
 
-function Ficha({ t, n, motivo, abriendo, alPedir, alCerrar }: { t: Tarjeta; n: number; motivo: string | null; abriendo: boolean; alPedir: () => void; alCerrar: () => void }) {
+function Ficha({ t, n, motivo, abriendo, verbo, alPedir, alCerrar }: { t: Tarjeta; n: number; motivo: string | null; abriendo: boolean; /** Torneo y tablero: solo se escoge. */ verbo?: string; alPedir: () => void; alCerrar: () => void }) {
   const no = motivo ?? razonDe(t, n);
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape") alCerrar(); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [alCerrar]);
   const raiz = document.querySelector(".mh-raiz") ?? document.body;
@@ -75,7 +80,7 @@ function Ficha({ t, n, motivo, abriendo, alPedir, alCerrar }: { t: Tarjeta; n: n
       </div>
       <div className="mh-ficha-pie">
         <button type="button" className="mh-atras" onClick={alCerrar}>Atrás</button>
-        <button type="button" className="mh-abrir" autoFocus disabled={!!no || abriendo} onClick={alPedir}>{no ?? (abriendo ? "Abriendo…" : <><Ico id="tv" /> Abrir en la pantalla</>)}</button>
+        <button type="button" className="mh-abrir" autoFocus disabled={!!no || abriendo} onClick={alPedir}>{no ?? (abriendo ? "Abriendo…" : verbo ?? <><Ico id="tv" /> Abrir en la pantalla</>)}</button>
       </div>
     </div>
   </div>, raiz);

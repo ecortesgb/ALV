@@ -50,6 +50,7 @@ function votoDeEmpate(e: EstadoPartida, j: string, bots: string[] = []): string 
 
 /** Lo que contesta el falso `j`, según el juego y la etapa (o nada, si no le toca). */
 export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: OpcionesBot = {}): AccionSinId | null {
+  if (e.partida) return respuestaBot(e.partida, j, az, opc);
   if (e.motor === "tablero") return respuestaTablero(e, j, az);
   const js = e.cfg.jugadores.map(x => x.id), otros = js.filter(x => x !== j);
   if (conVerdadReto(e)) {
@@ -112,6 +113,7 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: Opcione
  */
 export function accionesBot(e: EstadoPartida, bots: string[], az: Azar, opc: OpcionesBot = {}): AccionSinId[] {
   if (!bots.length || e.pausada || e.fase === "terminada") return [];
+  if (e.partida) return accionesBot(e.partida, bots, az, opc);
   if (e.naveEtapa === "papeles") return bots.filter(j => !(e.vistos ?? []).includes(j)).map(j => ({ tipo: "visto", jugador: j }) as AccionSinId);
   if (e.fase !== "contestando") return [];
   const pendientes = quienesContestan(e).filter(j => bots.includes(j) && !(j in e.respuestas));

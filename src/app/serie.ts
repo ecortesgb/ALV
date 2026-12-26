@@ -1,21 +1,26 @@
 // Formato de la partida (Elías, 25 dic 2026): normal, al mejor de 3 o torneo de varios juegos. Lo lleva el aparato del
 // anfitrión, por sala; cada partida sigue siendo una partida completa y aquí solo se cuenta cómo van.
 import { useSyncExternalStore } from "react";
+import { JUEGOS_TORNEO, leerItem } from "./pedidoJuego";
+export { JUEGOS_TORNEO };
 
 export type Formato = "normal" | "mejor3" | "torneo";
 export interface LineaSerie { id: string; nombre: string; puntos: number }
-export interface Serie { sala: string; formato: Exclude<Formato, "normal">; /** En torneo, los juegos en orden. */ juegos: string[]; /** Ids de las partidas ya contadas. */ hechas: string[]; marcador: LineaSerie[] }
-export const JUEGOS_TORNEO = { min: 2, max: 5 } as const;
+export interface Serie { sala: string; formato: Exclude<Formato, "normal">; /** «juego:id», «mini:id» o «reto:id»; en torneo, en orden. */ juegos: string[]; /** Ids de las partidas ya contadas. */ hechas: string[]; marcador: LineaSerie[];
+  /** Cuántas de las hechas ya vio el anfitrión en el marcador (minijuegos y retos, que no traen podio propio). */ visto?: number }
 /** Puntos del torneo por lugar; del cuarto en adelante, 1. */
 const POR_LUGAR = [5, 3, 2];
 const GANA = 2;
 
-export const nuevaSerie = (sala: string, formato: Serie["formato"], juegos: string[]): Serie => ({ sala, formato, juegos: juegos.slice(0, JUEGOS_TORNEO.max), hechas: [], marcador: [] });
+/** Lo guardado antes venía sin prefijo: eran juegos de partida. */
+const conTipo = (j: string) => (j.includes(":") ? j : `juego:${j}`);
+export const nuevaSerie = (sala: string, formato: Serie["formato"], juegos: string[]): Serie => ({ sala, formato, juegos: juegos.slice(0, JUEGOS_TORNEO.max).map(conTipo), hechas: [], marcador: [] });
 
 /** Suma una partida terminada. `lugares`: quién quedó en qué lugar (los empatados comparten lugar). */
 export function sumar(s: Serie, partida: string, lugares: { id: string; nombre: string; lugar: number }[]): Serie {
   if (s.hechas.includes(partida) || acabo(s) || !lugares.length) return s;
-  const da = (l: number) => (s.formato === "mejor3" ? (l === 1 ? 1 : 0) : POR_LUGAR[l - 1] ?? 1);
+  const doble = s.hechas.length === s.juegos.length - 1 ? 2 : 1; // el último del torneo, como en la Copa
+  const da = (l: number) => (s.formato === "mejor3" ? (l === 1 ? 1 : 0) : (POR_LUGAR[l - 1] ?? 1) * doble);
   const m = new Map(s.marcador.map(x => [x.id, x]));
   for (const x of lugares) m.set(x.id, { id: x.id, nombre: x.nombre, puntos: (m.get(x.id)?.puntos ?? 0) + da(x.lugar) });
   return { ...s, hechas: [...s.hechas, partida], marcador: [...m.values()].sort((a, b) => b.puntos - a.puntos) };
@@ -33,7 +38,9 @@ export function limpiarSerie(x: unknown): Serie | null {
   const textos = (l: unknown, max: number) => Array.isArray(l) && l.length <= max && l.every(t => typeof t === "string" && t.length <= 60);
   if (!s || typeof s !== "object" || typeof s.sala !== "string" || (s.formato !== "mejor3" && s.formato !== "torneo") || !textos(s.juegos, JUEGOS_TORNEO.max) || !s.juegos!.length || !textos(s.hechas, 20)) return null;
   if (!Array.isArray(s.marcador) || s.marcador.length > 20 || !s.marcador.every(m => m && typeof m.id === "string" && typeof m.nombre === "string" && Number.isFinite(m.puntos))) return null;
-  return s as Serie;
+  const juegos = (s.juegos as string[]).map(conTipo);
+  if (!juegos.every(j => !!leerItem(j)) || (s.visto !== undefined && !Number.isInteger(s.visto))) return null;
+  return { ...(s as Serie), juegos };
 }
 let serie = (() => { try { return limpiarSerie(JSON.parse(sessionStorage.getItem(CLAVE) ?? "null")); } catch { return null; } })();
 const oyentes = new Set<() => void>();

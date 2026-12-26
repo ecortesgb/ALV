@@ -12,7 +12,7 @@ const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const col = h => new THREE.Color(h).convertSRGBToLinear();
 const FIGURA = { equis: '<path d="M5 5l14 14M19 5L5 19"/>', circulo: '<circle cx="12" cy="12" r="8"/>', triangulo: '<path d="M12 4l9 16H3z"/>', cuadro: '<path d="M4 4h16v16H4z"/>' };
 const escena = EscenaMJ.crear($("lienzo"), { fov: 34 });
-EscenaMJ.ciudad(escena.scene);
+EscenaMJ.lugar(escena.scene, { hondo: 14 });
 Object.assign(escena.clave.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11 }); escena.clave.shadow.camera.updateProjectionMatrix();
 
 const MITAD = (CONFIG_PISO.lado * CONFIG_PISO.casilla) / 2;

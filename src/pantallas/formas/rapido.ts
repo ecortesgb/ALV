@@ -1,11 +1,13 @@
 // Reglas de «Juego rápido»: cuántos faltan y quién los puede llevar.
-import { JUEGOS_FISICO } from "../../content/configurar";
+import { JUEGOS } from "../../content/catalogo";
 import type { Tarjeta } from "../mando/catalogoMando";
 
 export type Quien = "cpu" | "yo" | "celulares";
 type T = Pick<Tarjeta, "p" | "min" | "max" | "pares">;
-/** Lo que se hace con el cuerpo o con cosas de la casa no lo puede jugar el CPU. */
-export const conCpu = (t: T) => t.p.tipo !== "reto" && !(t.p.tipo === "juego" && JUEGOS_FISICO.includes(t.p.id));
+/** Lo que se actúa, se dice en voz alta o se hace con cosas de la casa pide gente presente: el CPU no puede. Se revisa «tipo:id». */
+const EN_PERSONA = new Set(JUEGOS.filter(j => ["fisico", "competencia", "conteo"].includes(j.motor ?? "")).map(j => `juego:${j.id}`));
+export const itemConCpu = (x: string) => !x.startsWith("reto:") && !EN_PERSONA.has(x);
+export const conCpu = (t: T) => (t.p.modo === "torneo" ? t.p.lista! : [`${t.p.tipo}:${t.p.id}`]).every(itemConCpu);
 /** Cuántos pueden acompañar: de dónde a dónde y de cuánto en cuánto. */
 export function rango(t: T) {
   const paso = t.pares ? 2 : 1; let min = Math.max(1, t.min - 1), max = Math.min(13, t.max - 1);

@@ -20,7 +20,7 @@ import type { DefinicionJuego, EscenarioId, Modalidad, OpcionesPartida } from ".
 import { colorJugador, varsColor } from "../app/colorJugador";
 import { bandosIniciales, parejasIniciales } from "../app/bandos";
 import { generosSala, type Genero } from "../servicios/cuenta";
-import { olvidarPedido, pedidoDe, pedidoYa } from "../app/pedidoJuego";
+import { listaPedida, olvidarPedido, pedidoDe, pedidoYa } from "../app/pedidoJuego";
 import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
@@ -60,11 +60,12 @@ import { nombreCategoria } from "../juegos/impostor/papelNave";
 import { OpcionesNave } from "../juegos/impostor/OpcionesNave";
 import { OpcionesAldeanos, resumenPapeles } from "../juegos/aldeanos/OpcionesAldeanos";
 import { NOMBRE_LARGO, OpcionesTablero } from "../juegos/tablero/OpcionesTablero";
-import { limpiarOpcionesTablero } from "../engine/tablero/enPartida";
-import { minutosTablero, rondasTablero, type IdMiniTablero, type OpcionesTablero as OpcTablero } from "../engine/tablero/tablero";
+import { itemConCpu } from "./formas/rapido";
+import { limpiarOpcionesTablero, sirveEnTablero, TODOS_TABLERO } from "../engine/tablero/enPartida";
+import { minutosTablero, rondasTablero, type OpcionesTablero as OpcTablero } from "../engine/tablero/tablero";
 import "./configurar-az.css";
 
-export interface MiembroConfig { id: string; nombre: string; figura?: FiguraV2 | null }
+export interface MiembroConfig { /** Lo lleva el CPU. */ bot?: boolean; id: string; nombre: string; figura?: FiguraV2 | null }
 
 /** Lo que devuelve el configurador: con esto se llama a `iniciarPartida`. */
 export interface PartidaConfigurada {
@@ -235,7 +236,8 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido, juegosTablero }: {
+  /** ALV Tablero: la selección pedida desde fuera («juego:<id>», «mini:<id>»); se valida. */ juegosTablero?: string[];
   /** El juego que se eligió en el celular: abre en su siguiente paso. */ pedido?: string | null;
   /** Configuración en vivo: cada cambio, para transmitirlo a los demás. */
   alEstadoVivo?: (e: EstadoConfig) => void;
@@ -315,11 +317,13 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Trivia ALV: temas elegidos (al menos uno) y castigo al último lugar.
   const [temas, setTemas] = useState<string[]>(inicial?.opciones.trivia?.temas ?? TEMAS_TRIVIA.map(t => t.id));
   const [castigoTrivia, setCastigoTrivia] = useState(inicial?.opciones.trivia?.castigo === true);
-  // ALV Tablero: largo, casillas sociales y minijuegos que pueden salir.
+  // ALV Tablero: largo, casillas sociales y juegos que pueden salir (de inicio, todos).
   const tabInicial = limpiarOpcionesTablero(inicial?.opciones.tablero);
   const [largoTab, setLargoTab] = useState<OpcTablero["largo"]>(tabInicial.largo);
   const [socialTab, setSocialTab] = useState(tabInicial.social);
-  const [minisTab, setMinisTab] = useState<IdMiniTablero[]>(tabInicial.minijuegos);
+  // Contra puros rivales del CPU no salen los juegos que piden gente presente.
+  const soloCpu = miembros.filter(m => !m.bot).length < 2, tabDe = (l: string[]) => (soloCpu ? l.filter(itemConCpu) : l);
+  const [juegosTab, setJuegosTab] = useState<string[]>(() => limpiarOpcionesTablero({ juegos: juegosTablero }).juegos ?? tabInicial.juegos ?? TODOS_TABLERO);
   const [deCero, setDeCero] = useState(0);
   // «Revisar mazo» (Elías, 16 dic): cartas que este anfitrión quitó en su aparato.
   const [quitadas, setQuitadas] = useState(leerQuitadas);
@@ -375,7 +379,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
     ...(esImpostor(j) ? { impostor: { cantidad: Math.min(impostores, maxImp), tema, nave: true, papeles: true, votos: votosNave, revelar: revelarNave, pista: pistaNave, castigo: castigoNave, adivina: adivinaNave, bufon: bufonNave } } : {}),
     ...(esAldeanos(j) ? { aldeanos: { revelar: revelarAld, votos: votosAld, castigo: castigoAld, especiales: especialesAld } } : {}),
     ...(j?.motor === "trivia" ? { trivia: { temas, castigo: castigoTrivia } } : {}),
-    ...(esTablero(j) ? { tablero: { largo: largoTab, social: socialTab, minijuegos: minisTab, ...(local ? { sinControles: true } : {}) } } : {}),
+    ...(esTablero(j) ? { tablero: { largo: largoTab, social: socialTab, minijuegos: limpiarOpcionesTablero({ juegos: tabDe(juegosTab) }).minijuegos, juegos: tabDe(juegosTab), ...(local ? { sinControles: true } : {}) } } : {}),
     ...(explicarFinal ? { explicar: true } : {}),
     ...(temporizador && conTemporizador ? { temporizador } : {}),
     ...(votoSecreto && j?.motor === "senalar" ? { votoSecreto: true } : {}),
@@ -406,6 +410,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   // Pasos sin nada que elegir se saltan (modo con uno solo, herramientas sin nada, intensidad sin ejes); El impostor
   // no pide modo ni escenario.
   const orden = ordenPasos(juego, conGrupos, !esTablero(j) || socialTab);
+  const salenTab = tabDe(juegosTab).filter(x => sirveEnTablero(x, n, local)).length;
   const k = Math.max(0, orden.indexOf(sec));
   const jv = (sec === "juego" && viendo ? defJuego(viendo) : undefined) ?? j;
   const pared = foroDePartida({ juegoId: jv?.id ?? "", motor: jv?.motor ?? "", escenario: jv === j ? escenario : undefined });
@@ -462,7 +467,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   if (sec === "tipo" && esRegalos(j)) {
     contenido = <OpcionesRegalos jugadores={n} />;
   } else if (sec === "tipo" && esTablero(j)) {
-    contenido = <OpcionesTablero jugadores={n} largo={largoTab} alLargo={setLargoTab} social={socialTab} alSocial={setSocialTab} minijuegos={minisTab} alMinijuegos={setMinisTab} local={local} />;
+    contenido = <OpcionesTablero jugadores={n} largo={largoTab} alLargo={setLargoTab} social={socialTab} alSocial={setSocialTab} juegos={juegosTab} alJuegos={setJuegosTab} local={local} soloCpu={soloCpu} />;
   } else if (sec === "tipo" && esAldeanos(j)) {
     contenido = <OpcionesAldeanos jugadores={n} drunk={ejes.drunk} revelar={revelarAld} alRevelar={setRevelarAld} votos={votosAld} alVotos={setVotosAld}
       especiales={especialesAld} alEspeciales={setEspecialesAld} castigo={castigoAld} alCastigo={setCastigoAld} />;
@@ -622,7 +627,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : j?.motor === "jeopardy" ? <Casilla key="opc" titulo="Tablero" valor="25 preguntas" detalle="2 temas de Navidad y 3 generales · tú lo llevas" ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : esTablero(j) ? <Casilla key="opc" titulo="Opciones" valor={`~${minutosTablero(n, largoTab)} min`}
-        detalle={`${NOMBRE_LARGO[largoTab]} · ${rondasTablero(n, largoTab)} rondas · ${socialTab ? "con lo social" : "sin lo social"} · ${local ? "Para el reloj" : `${minisTab.length} ${minisTab.length === 1 ? "minijuego" : "minijuegos"}`}`}
+        detalle={`${NOMBRE_LARGO[largoTab]} · ${rondasTablero(n, largoTab)} rondas · ${socialTab ? "con lo social" : "sin lo social"} · ${salenTab === 0 ? "Para el reloj" : `${salenTab} ${salenTab === 1 ? "juego" : "juegos"}`}`}
         ico={<ArteCfg nombre="sec-herramienta" alterno={arteHub("ajustes")} />} alTocar={() => editar("tipo")} />
       : j?.motor === "trivia" ? <Casilla key="opc" titulo="Temas" valor={temas.length === TEMAS_TRIVIA.length ? "Todos" : `${temas.length} ${temas.length === 1 ? "tema" : "temas"}`}
         detalle={castigoTrivia ? "Con castigo" : `${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
@@ -726,6 +731,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const [ultima] = useState(() => leerUltima(codigo));
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
   const [pedido] = useState(() => pedidoDe(codigo, "juego")), [solaCon] = useState(() => pedidoYa(codigo, "juego"));
+  const [juegosTablero] = useState(() => listaPedida(codigo) ?? undefined); // ALV Tablero: los juegos que se eligieron al pedirlo
   useEffect(() => olvidarPedido("juego"), []);
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
@@ -762,7 +768,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     ir("sala", codigo);
   };
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
-  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
+  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} juegosTablero={juegosTablero} miembros={s.miembros} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
     cabExtra={<>
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Elegir otro juego sin salir del lobby">Otro juego</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}

@@ -31,8 +31,6 @@
 .D .ej-ficha > img { width: 100%; aspect-ratio: 4 / 3; max-height: 34dvh; object-fit: cover; border-radius: 8px; } .D .ej-txt { min-height: 0; overflow: hidden; }
 .D .ej-ficha h2 { margin: 0; font: italic 800 30px/1 var(--mn-letra); text-transform: uppercase; text-wrap: balance; } .D .ej-ficha p { margin: 8px 0 0; font: 500 16px/1.35 var(--f-texto); color: #e4e7f5; } .D .ej-ficha .ej-datos { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #ffcc33; font-weight: 700; font-size: 15px; }
 .D .ej-ya { min-height: 54px; border: 0; border-radius: 9px; background: var(--mn-amar); color: #0d0e1a; font: italic 800 24px/1 var(--mn-letra); text-transform: uppercase; cursor: pointer; } .D .ej-ya:disabled { background: #2b2f4a; color: #d6dbef; }
-/* Pocos juegos: llenan el ancho y conservan la forma de la portada, sin pasar de lado. */
-.D .ej-pista.pocas { grid-auto-flow: row; grid-template: none / repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); overflow: hidden; } .D .ej-pista.pocas > div { align-self: center; width: 100%; max-height: 100%; aspect-ratio: 800 / 598; }
 /* Formato de la partida y torneo */
 .D .ej-pie { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
 .D .ej-formato { display: flex; gap: 0; border-radius: 9px; overflow: hidden; background: #0d0e1ae6; } .D .ej-formato button { min-height: 48px; padding: 0 18px; border: 0; background: none; color: #fff; font: 700 16px/1 var(--f-texto); cursor: pointer; } .D .ej-formato [aria-pressed=true] { background: #fff; color: #0d0e1a; } .D .ej-formato button:focus-visible { outline: 3px solid var(--mn-amar); outline-offset: -3px; }
@@ -45,14 +43,34 @@
 .D:not(.wide) .ej-top { grid-template-columns: auto 1fr; gap: 8px; } .D:not(.wide) .ej-titulo { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: 25px; padding: 7px 18px; }
 .D:not(.wide) .ej-cats { grid-template: repeat(4, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 9px; } .D:not(.wide) .ej-cat span { padding: 26px 9px 8px; } .D:not(.wide) .ej-cat small { font-size: 12.5px; }
 .D:not(.wide) .ej-cuerpo { grid-template-columns: minmax(0, 1fr); } .D:not(.wide) .ej-pista { grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-columns: calc((100% - 10px) / 2); gap: 10px; }
-.D:not(.wide) .ej-pista.pocas { grid-template: none / repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; align-content: center; }
 .D:not(.wide) .ej-formato button { padding: 0 12px; }
 @media (max-height: 480px) {
   .D .ej-caja { gap: 7px; padding-block: 8px; } .D .ej-top, .D:not(.wide) .ej-top { grid-template-columns: 1fr auto 1fr; } .D .ej-titulo, .D:not(.wide) .ej-titulo { grid-column: 2; grid-row: 1; font-size: 22px; padding: 6px 16px; }
   .D .ej-cats, .D:not(.wide) .ej-cats { grid-template: repeat(2, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); gap: 9px; } .D .ej-cat small { display: none; }
   .D .ej-pista, .D:not(.wide) .ej-pista { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: calc((100% - 30px) / 4); }
-  .D .ej-pista.pocas, .D:not(.wide) .ej-pista.pocas { grid-template: none / repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); }
   .D .ej-ficha.hoja { grid-template: minmax(0, 1fr) auto / minmax(0, .8fr) minmax(0, 1fr); height: 100dvh; border-radius: 0; } .D .ej-ficha.hoja > img { grid-row: 1 / 3; height: 100%; max-height: none; aspect-ratio: auto; }
 }
 @media (min-width: 900px) and (max-height: 620px) { .D .ej-pista:not(.pocas) { grid-template-rows: repeat(2, minmax(0, 1fr)); } .D .ej-ficha h2 { font-size: 25px; } .D .ej-ficha p { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { .D .ej-cat, .D .ej-ficha.hoja { animation: none; } }
+/* Modalidades */
+.D .ej-pie .ej-otro, .D .ej-pie .ej-empezar { min-height: 48px; padding: 0 16px; border: 0; border-radius: 9px; background: #2a2e52; color: #fff; font: 700 16px/1.1 var(--f-texto); cursor: pointer; }
+.D .ej-pie .ej-empezar { background: var(--mn-amar); color: #0d0e1a; font: italic 800 22px/1 var(--mn-letra); text-transform: uppercase; } .D .ej-pie .ej-empezar:disabled { background: #2b2f4a; color: #d6dbef; }
+.D .ej-pie .ej-otro:focus-visible, .D .ej-pie .ej-empezar:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.D:not(.wide) .ej-pie { gap: 8px; } .D:not(.wide) .ej-formato button { padding: 0 9px; font-size: 14.5px; }
+@media (max-height: 480px) { .D .ej-pie { gap: 6px; } .D .ej-pie p { padding: 6px 10px; font-size: 13px; } .D .ej-formato button, .D .ej-pie .ej-otro, .D .ej-pie .ej-empezar { min-height: 44px; } }
+/* Sobre un reto terminado dentro de un torneo */
+.ej-flota { position: fixed; z-index: 70; right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); min-height: 52px; padding: 0 22px; border: 0; border-radius: 10px; background: #ffcc33; color: #0d0e1a; font: 800 18px/1 system-ui, sans-serif; cursor: pointer; box-shadow: 0 5px 0 #05060d; }
+/* La portada siempre completa (4:3): el ancho de la carta sale del alto disponible; lo que no cabe se desliza de lado. */
+.D .ej-cuerpo { container-type: size; }
+.D .ej-pista { --filas: 3; --cols: 3; --sep: 14px; --libre: calc(100cqw - clamp(270px, 27vw, 370px) - 18px); --carta: min(calc((var(--libre) - (var(--cols) - 1) * var(--sep)) / var(--cols)), calc((100cqh - (var(--filas) - 1) * var(--sep)) / var(--filas) * 1.3378)); }
+.D .ej-pista, .D:not(.wide) .ej-pista { grid-auto-flow: column; grid-template: repeat(var(--filas), calc(var(--carta) * .7475)) / none; grid-auto-columns: var(--carta); grid-auto-rows: auto; gap: var(--sep); align-content: center; overflow: auto hidden; }
+.D:not(.wide) .ej-pista { --cols: 2; --sep: 10px; --libre: 100cqw; }
+@media (min-width: 900px) and (max-height: 620px) { .D .ej-pista { --filas: 2; } }
+@media (max-height: 480px) { .D .ej-pista, .D:not(.wide) .ej-pista { --filas: 2; --cols: 4; --sep: 10px; } }
+/* Hasta ocho juegos en pantalla ancha: dos renglones de cuatro, sin deslizar. */
+.D.wide .ej-pista.pocas { --filas: 2; --cols: 4; }
+@media (max-height: 620px) { .D .ej-pie { flex-wrap: nowrap; } .D .ej-pie p { display: none; } .D .ej-pie button { white-space: nowrap; } }
+@media (max-height: 480px) { .D .ej-pie .ej-otro { font-size: 14.5px; padding: 0 12px; } .D .ej-pie .ej-empezar { font-size: 19px; padding: 0 12px; } .D .ej-formato button { padding: 0 10px; font-size: 14.5px; }
+  .D .ej-ficha:not(.hoja) { gap: 6px; padding: 8px; } .D .ej-ficha:not(.hoja) > img { max-height: 25dvh; } .D .ej-ficha:not(.hoja) p:not(.ej-datos) { display: none; } .D .ej-ficha:not(.hoja) .ej-datos { margin: 0; font-size: 13px; } .D .ej-ya { min-height: 44px; font-size: 19px; } }
+/* La portada ya dice el nombre: en la ficha queda solo para el lector de pantalla. */
+.D .ej-ficha h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

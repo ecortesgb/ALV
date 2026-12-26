@@ -5,6 +5,7 @@ import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
 import { callarVoz, explicando, renglon, renglonRegla } from "./narrador.js";
 import { deTu, momentosDelFin } from "/src/content/narrador.ts";
+import { MINIJUEGOS } from "/src/content/party.ts";
 import "./solo.css";
 
 export const YO = "pc-tactil";
@@ -24,6 +25,9 @@ export function crearSolo(o) {
   velo.setAttribute("role", "status");
   const salirVelo = el("button", "so-b", "Salir"); salirVelo.type = "button"; salirVelo.onclick = o.alSalir;
   velo.append(el("b", "", "Llegan tus rivales"), caras, nota, el("p", "so-gira", "Gira el celular para ver el juego más grande."), salirVelo);
+  // La portada del juego, como en la carga de los demás.
+  const ID = { "alto-total": "alto", cuarto: "plataforma" }, ficha = MINIJUEGOS.find(m => m.id === (ID[o.juego] || o.juego));
+  if (ficha) { const f = el("img", "so-portada"); f.alt = ficha.nombre; f.src = new URL("../../../arte/" + ficha.portada, location.href).href; f.onerror = () => f.remove(); velo.prepend(f); }
   document.body.append(velo);
   const regla = renglonRegla(o.juego); if (regla) nota.after(regla);
   // Mientras explica se puede empezar sin esperarlo.

@@ -21,7 +21,7 @@ export const escenarios: Escenario[] = JUEGOS.filter(j => j.motor).flatMap(j => 
       .map(cantidad => ({ juego: j.id, cantidad, modalidad })));
 });
 /** El orden entregado es el orden de llegada; cada lote mezcla celulares con azar reproducible. */
-export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: FilaAccion[]) => void, semilla = 251225, modo: "cuentas" | "cpu" | "inv" = "cuentas") {
+export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: FilaAccion[]) => void, semilla = 251225, modo: "cuentas" | "cpu" | "inv" = "cuentas", tablero: OpcionesPartida["tablero"] = {}) {
   const az = crearAzar(semilla);
   const jugadores = Array.from({ length: caso.cantidad }, (_, i) => ({
     id: modo === "cuentas" || i === 0 ? `00000000-0000-4000-8000-${String(i).padStart(12, "0")}` : `${modo === "cpu" ? "cpu" : "inv"}-sim${String(i).padStart(7, "0")}`,
@@ -30,7 +30,7 @@ export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: Fila
   const anfitrion = jugadores[0]!.id, ausente = modo === "cuentas" ? jugadores.at(-1)!.id : "ausente-simulacion";
   const opciones: OpcionesPartida = { modalidad: caso.modalidad, explicar: true, comodines: false,
     grupos: Object.fromEntries(jugadores.map((j, i) => [j.id, i % 2 ? "a" : "b"])),
-    tablero: { largo: "corta", social: true, minijuegos: ["bala", "martillazo"] },
+    tablero: { largo: "corta", social: true, minijuegos: ["bala", "martillazo"], ...tablero },
     impostor: { cantidad: 1, tema: null, nave: true, papeles: true, votos: "secretos" }, aldeanos: { votos: "secretos" } };
   const arranque = armarArranque(jugadores, caso.juego, 3, 1, semilla, opciones);
   if (!arranque) throw new Error(`No arranca ${JSON.stringify(caso)}`);
@@ -117,16 +117,16 @@ export function simular(caso: Escenario, revisar: (e: EstadoPartida, filas: Fila
       else control("navidad-nadie");
       continue;
     }
-    if (estado.motor === "tablero") {
+    if (estado.motor === "tablero" && !estado.partida) {
       const t = estado.tablero!, et = t.etapa;
       if (et.e === "final") { control("siguiente"); continue; }
       if (et.e === "casilla" && et.tipo === "social" && et.consentimiento !== "pendiente") { control("tablero-cumplio"); continue; }
       if (et.e === "minijuego" && et.mini !== "reloj") { control("tablero-mj-podio", { ronda: t.ronda, podio: az.mezclar(jugadores).map((j, i) => ({ jugador: j.id, lugar: i + 1 })) }); continue; }
     }
     for (const pareja of parejasPorDecidir(estado)) mandar(anfitrion, "contestar", { valor: { decide: pareja, coinciden: true } });
-    if (estado.motor === "fisico") {
+    if ((estado.partida ?? estado).motor === "fisico") {
       const anterior = estado;
-      mandar(adminFisico(estado), "contestar", { valor: { puntos: { jugador: anfitrion, delta: 1 } } });
+      mandar(adminFisico(estado.partida ?? estado), "contestar", { valor: { puntos: { jugador: anfitrion, delta: 1 } } });
       if (estado === anterior) throw new Error("El administrador no pudo dar puntos");
     }
     if (!abusoProbado) {

@@ -6,7 +6,7 @@ export interface CategoriaJuego { id: IdCategoria; nombre: string; lema: string;
 
 export const CATEGORIAS: readonly CategoriaJuego[] = [
   { id: "familiares", nombre: "Familiares", lema: "Para todas las edades", color: "#e0313b",
-    juegos: ["tablero", "regalos", "jeopardy", "globos-vasos", "mimica-navidad", "dibujalo", "tararea", "congelados", "momia-navidena", "galleta-frente", "bienvenida"] },
+    juegos: ["regalos", "jeopardy", "globos-vasos", "mimica-navidad", "dibujalo", "tararea", "congelados", "momia-navidena", "galleta-frente", "bienvenida"] },
   { id: "minijuegos", nombre: "Minijuegos", lema: "Con tu personaje, en la pantalla", color: "#ff7a1a", juegos: [] },
   { id: "logica", nombre: "Lógica y trivia", lema: "Saber, pensar y contestar rápido", color: "#2f7fd6",
     juegos: ["trivia", "jeopardy", "lista", "dame-tres", "prohibida", "sin-decirla", "pinzas", "al-reves", "termina-frase", "rima-o-paga"] },

@@ -1,7 +1,7 @@
 // Jugar solo (Elías, 24 dic 2026): #/solo. Sin lobby ni administrador: se elige minijuego, qué tan buenos son los rivales
 // y el escenario, y se abre el juego en este aparato contra rivales del juego (tv-comun.js con ?solo=).
 import { useEffect, useState } from "react";
-import { olvidarPedido, pedidoDe, pedidoYa } from "../../app/pedidoJuego";
+import { modoPedido, olvidarPedido, pedidoDe, pedidoYa } from "../../app/pedidoJuego";
 import { atras } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
@@ -27,13 +27,13 @@ export function PaginaSolo() {
   const [listo, setListo] = useState<ConfigSolo | null>(null);
   const cambiar = (n: NivelRival) => { setNivel(n); try { localStorage.setItem(CLAVE, n); } catch { /* sin almacenamiento */ } };
   const [pedido] = useState(() => pedidoDe("solo", "mini")); // «Juego rápido» ya lo escogió
-  const [solaCon] = useState(() => pedidoYa("solo", "mini"));
+  const [solaCon] = useState(() => pedidoYa("solo", "mini")), [modo] = useState(() => modoPedido("solo", "mini"));
   useEffect(() => olvidarPedido("mini"), []);
   const m = listo && miniDe(listo.juego)!;
   const abrir = () => { if (listo) location.assign(urlSolo(listo, new URL(import.meta.env.BASE_URL, location.href).href, ses.nombre, personajeDeFigura(figuraActiva(caps)))); };
   return (
     <Marco clase="az cfg-pagina" fondo={<FondoPartida escena="accion" />}>
-      <ConfigurarParty pedido={pedido} solaCon={solaCon} solo={{ nivel, alNivel: cambiar }} alCancelar={atras} aviso="Los rivales los pone el juego."
+      <ConfigurarParty pedido={pedido} modo={modo} solaCon={solaCon} solo={{ nivel, alNivel: cambiar }} alCancelar={atras} aviso="Los rivales los pone el juego."
         alComenzar={c => { sonar("exito"); setListo({ ...c, nivel }); }} />
       {m && listo && (
         <div className="D pt-carga">

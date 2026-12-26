@@ -4,17 +4,20 @@ import { crearAzar } from "./azar";
 import { cartasPermitidas } from "./filtros";
 import { yaSalio } from "./yaSalieron";
 import { xpDePartida } from "./economia";
-import { CARTAS_PODER, DADOS, TEMAS_TRIVIA } from "../content/catalogo";
+import { CARTAS_PODER, DADOS, JUEGOS, TEMAS_TRIVIA } from "../content/catalogo";
 import { RISA, castigoRisa, contactoRisa, type JuegoRisa } from "../content/risa";
 import { CON_OBJETIVO, esComodinPartida, type Suerte } from "../content/comodinesPartida";
 import { aldeanos } from "./aldeanos";
 import { GENERICAS_TABLERO, aplicarTablero, crearTableroPartida, lugaresTablero, mecanicaTablero } from "./tablero/enPartida";
 import type { ControlTablero, EstadoTablero } from "./tablero/tablero";
+import { JUEGOS_TABLERO } from "./tablero/juegos";
 import { aplicarNavidad, crearNavidad, esNavidad, lugaresNavidad, mecanicaNavidad, rondasNavidad, type EstadoNavidad } from "./navidad/enPartida";
 import type { PreguntaJeopardy } from "./navidad/jeopardy";
 import { aplicarAjuste, type ControlAdmin } from "./ajustes";
-import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, sinTrampa, trampaContra } from "./comodines";
-export { objetivoComodin, admitePareja, castigoDe, segundosTurno, comodinesUsables, objetivosComodin } from "./comodines";
+import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, segundosTurno as segundosDeTurno, sinTrampa, trampaContra } from "./comodines";
+export { objetivoComodin, admitePareja, castigoDe, comodinesUsables, objetivosComodin } from "./comodines";
+/** En el tablero, con un juego en curso, manda el reloj de ese juego. */
+export const segundosTurno = (e: EstadoPartida): number => segundosDeTurno(e.partida ?? e);
 import type { Carta, Configuracion, DefinicionJuego, Jugador, Motor, OpcionesTrivia, TemaImpostor } from "./types";
 
 export type Fase = "contestando" | "revelada" | "terminada";
@@ -59,6 +62,9 @@ export interface EstadoPartida {
   pausada?: boolean;
   /** ALV Tablero: el estado del tablero (todo público). Solo en partidas de motor `tablero`. */
   tablero?: EstadoTablero;
+  /** ALV Tablero: el juego que se está jugando al cerrar la ronda. Trae lo secreto: nunca sale entera en ninguna vista.
+   *  Mientras existe, `fase`, `privado`, `respuestas`, `turnoDe`, `segundos` y `revelado` de fuera son los suyos. */
+  partida?: EstadoPartida;
   /** Navidad en familia (Robo de regalos o Jeopardy): todo público; lo lleva el anfitrión. */
   navidad?: EstadoNavidad;
   /** El impostor: la pista que cada quien dijo en la ronda (pública, máximo 40 letras). */
@@ -1276,7 +1282,7 @@ const MECANICAS: Record<Exclude<Motor, "aldeanos" | "tablero" | "regalos" | "jeo
 export const mecanica = (e: EstadoPartida): Mecanica => (e.motor === "tablero" ? mecanicaTablero : esNavidad(e.motor) ? mecanicaNavidad : e.motor === "aldeanos" ? aldeanos : conEliminacion(e) ? impostorEliminacion : conVerdadReto(e) ? verdadRetoNuevo : MECANICAS[e.motor]);
 
 /** Quién debe contestar en la ronda actual. */
-export const quienesContestan = (e: EstadoPartida): string[] => mecanica(e).quienes(e);
+export const quienesContestan = (e: EstadoPartida): string[] => (e.partida ? quienesContestan(e.partida) : mecanica(e).quienes(e));
 
 // ---------- Máquina de estados ----------
 
@@ -1298,13 +1304,14 @@ export function registrar(e: EstadoPartida, tipo: string, jugador?: string, dato
   return [...e.bitacora, { n: e.bitacora.length + 1, tipo, jugador, datos }];
 }
 
-export function crearPartida(juego: DefinicionJuego, cfg: Configuracion, semilla: number, contenido: Contenido, totalRondas = 8): EstadoPartida {
+export function crearPartida(juego: DefinicionJuego, cfg: Configuracion, semilla: number, contenido: Contenido, totalRondas = 8, usadas?: string[]): EstadoPartida {
   if (!juego.motor) throw new Error(`El juego ${juego.id} todavía no corre en el motor`);
   const cero = Object.fromEntries(cfg.jugadores.map(j => [j.id, 0]));
   const base: EstadoPartida = {
     version: 1, juegoId: juego.id, motor: juego.motor, mazo: juego.mazo, segundos: juego.segundos, semilla, cfg, totalRondas, ronda: 1, fase: "contestando",
     privado: {}, respuestas: {}, puntos: { ...cero }, retos: { ...cero },
     manos: Object.fromEntries(cfg.jugadores.map(j => [j.id, [] as string[]])), cambios: 0, accionesVistas: [],
+    ...(usadas?.length ? { usadas } : {}),
     bitacora: [{ n: 1, tipo: "partida-creada", datos: { juego: juego.id, semilla } }],
   };
   // Papeles en la mesa: nace con los papeles repartidos; «discutir» abre la primera vuelta.
@@ -1334,6 +1341,98 @@ function revelarRonda(e: EstadoPartida, ausentes: string[], contenido?: Contenid
   return { ...e, fase: "revelada", puntos, retos, revelado, ...(duraderos !== e.duraderos ? { duraderos } : {}), ...(p.eliminados ? { eliminados: p.eliminados } : {}), ...(p.privado ? { privado: p.privado } : {}), ...(ausentes.length ? { ausentes } : {}), bitacora: registrar(e, "revelada", undefined, ausentes.length ? { ...(revelado as object), ausentes } : revelado) };
 }
 
+// ---------- ALV Tablero: el juego de cada ronda, jugado ahí mismo ----------
+
+/** Acciones que, con un juego en curso, son del juego y no del tablero. */
+const DEL_JUEGO = new Set(["contestar", "pista", "revelar", "siguiente", "saltar", "seguir-sin", "esperar", "tiempo", "visto", "discutir"]);
+
+/** Lo de fuera refleja el juego en curso: así las vistas, los relojes, los falsos y «Esperando a…» sirven sin cambios. */
+const envolver = (e: EstadoPartida, p: EstadoPartida): EstadoPartida => ({
+  ...e, partida: p, fase: p.fase === "revelada" ? "revelada" : "contestando", privado: p.privado, respuestas: p.respuestas,
+  turnoDe: p.turnoDe, segundos: p.segundos, revelado: p.revelado, ausentes: p.ausentes, esperas: p.esperas,
+});
+
+/** La partida corta del juego elegido: mismos jugadores (los que siguen), contenido y filtros; semilla derivada. */
+function crearAnidada(e: EstadoPartida, c: Contenido): EstadoPartida | null {
+  const t = e.tablero!, id = t.etapa.e === "minijuego" ? t.etapa.juego : undefined;
+  const def = JUEGOS.find(j => j.id === id), info = id && Object.hasOwn(JUEGOS_TABLERO, id) ? JUEGOS_TABLERO[id] : undefined;
+  if (!def?.motor || def.motor === "tablero" || !info) return null;
+  const quedan = e.cfg.jugadores.filter(j => !t.jugadores[j.id]?.fuera), n = quedan.length;
+  if (n < info.min) return null;
+  // Por turnos: cada ronda del tablero empiezan otras personas (la vista conserva el orden de la mesa y sus colores).
+  const k = info.turnos ? ((t.ronda - 1) * info.rondas) % n : 0;
+  const jugadores = [...quedan.slice(k), ...quedan.slice(0, k)].map(j => ({ id: j.id, nombre: j.nombre, ...(quedan.some(o => o.id === j.parejaDe) ? { parejaDe: j.parejaDe } : {}) }));
+  const { tablero: _t, explicar: _x, comodines: _c, temporizador: _s, modalidad: _m, equipos: _q, trivia: _v, turno: _u, ...resto } = e.cfg;
+  const solo = !!t.op.sinControles;
+  const cfg: Configuracion = { ...resto, jugadores, turno: "orden",
+    ...(def.motor === "trivia" ? (solo ? { trivia: { sinRapidez: true } } : { temporizador: SEGUNDOS_TRIVIA }) : {}) };
+  const rondas = info.turnos ? Math.min(info.rondas, n) : info.rondas;
+  return { ...crearPartida(def, cfg, (e.semilla + t.ronda * 7919) % 2000000000, c, rondas, e.usadas), control: e.control };
+}
+
+/** Deja lo de fuera como estaba antes del juego (y recuerda las cartas que ya salieron). */
+function cerrarAnidada(e: EstadoPartida): EstadoPartida {
+  const { partida, segundos: _s, ausentes: _a, revelado, ...resto } = e;
+  const usadas = partida?.usadas?.length ? [...new Set([...(e.usadas ?? []), ...partida.usadas])] : e.usadas;
+  return { ...resto, privado: {}, respuestas: {}, esperas: 0, ...(e.fase === "contestando" ? {} : { revelado }), ...(usadas ? { usadas } : {}) };
+}
+
+/** Tras una jugada del tablero: abre el juego si le toca, o quita el que ya no va (se saltó, se puso a mano, terminó). */
+function conAnidada(e: EstadoPartida, c: Contenido): EstadoPartida {
+  const et = e.tablero?.etapa, va = e.fase !== "terminada" && et?.e === "minijuego" && et.mini === "partida";
+  if (va && !e.partida) {
+    const p = crearAnidada(e, c);
+    if (p) return envolver(e, p);
+    // No se puede armar (ya no alcanzan los jugadores): se salta con las monedas de siempre.
+    return aplicarTablero(e, { tipo: "tablero", que: "mj-saltar", datos: { ronda: e.tablero!.ronda } }, c) ?? e;
+  }
+  return !va && e.partida ? cerrarAnidada(e) : e;
+}
+
+/** El juego terminó: sus lugares son el podio del tablero. Quien no hizo ni un punto cobra lo de «los demás». */
+function pagarAnidada(e: EstadoPartida, p: EstadoPartida, c: Contenido): EstadoPartida {
+  const puntos = (j: string) => p.puntos[j] ?? 0, js = ids(p);
+  const podio = js.filter(j => puntos(j) > 0).map(j => ({ jugador: j, lugar: 1 + js.filter(o => puntos(o) > puntos(j)).length }));
+  const n = aplicarTablero({ ...e, partida: p }, { tipo: "tablero", que: podio.length ? "mj-podio" : "mj-saltar", datos: { ronda: e.tablero!.ronda, podio } }, c);
+  return n && n.partida === p ? conAnidada(cerrarAnidada(n), c) : e;
+}
+
+/** Saca a alguien también del juego en curso; si era su turno, la ronda se vuelve a armar. */
+function sinJugador(e: EstadoPartida, p: EstadoPartida, j: string, c: Contenido): EstadoPartida {
+  const quita = <T,>(m: Record<string, T>) => Object.fromEntries(Object.entries(m).filter(([k]) => k !== j));
+  const n: EstadoPartida = { ...p, cfg: { ...p.cfg, jugadores: p.cfg.jugadores.filter(x => x.id !== j) },
+    puntos: quita(p.puntos), retos: quita(p.retos), manos: quita(p.manos), respuestas: quita(p.respuestas) };
+  const info = JUEGOS_TABLERO[p.juegoId];
+  if (info && n.cfg.jugadores.length < info.min) return aplicarTablero(e, { tipo: "tablero", que: "mj-saltar", datos: { ronda: e.tablero!.ronda } }, c) ?? e;
+  return envolver(e, p.fase === "contestando" && p.turnoDe === j ? prepararRonda(n, c) : n);
+}
+
+/** Con un juego en curso. `null`: la acción sigue por el camino del tablero. */
+function aplicarAnidada(e: EstadoPartida, a: Accion, c: Contenido): EstadoPartida | null {
+  const p = e.partida!;
+  if (a.tipo === "pausar" || a.tipo === "reanudar") {
+    const pausada = a.tipo === "pausar";
+    if (!!e.pausada === pausada) return e;
+    return { ...e, pausada, partida: aplicar(p, a, c), bitacora: registrar(e, pausada ? "pausada" : "reanudada") };
+  }
+  if (a.tipo === "pasar-control") {
+    if (!ids(e).includes(a.jugador) || a.jugador === e.control) return e;
+    return { ...e, control: a.jugador, partida: { ...p, control: a.jugador }, bitacora: registrar(e, "control", a.jugador) };
+  }
+  if (a.tipo === "tablero" && a.que === "salio") {
+    const n = aplicarTablero(e, a as never, c);
+    if (!n || n === e) return e;
+    const fuera = a.datos.jugador as string, x = conAnidada(n, c);
+    return x.partida && ids(x.partida).includes(fuera) ? sinJugador(x, x.partida, fuera, c) : x;
+  }
+  if (!DEL_JUEGO.has(a.tipo)) return null;
+  // En pausa no se cierra el juego: el tablero no podría pagarlo.
+  if (a.tipo === "siguiente" && e.pausada) return e;
+  const n = aplicar(p, a, c);
+  if (n === p) return e;
+  return n.fase === "terminada" ? pagarAnidada(e, n, c) : envolver(e, n);
+}
+
 /** Aplica una acción. Si es repetida o no es válida en este momento, devuelve el mismo estado sin cambios. */
 export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): EstadoPartida {
   if (e.accionesVistas.includes(a.id) || e.fase === "terminada") return e;
@@ -1346,8 +1445,12 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
   }
   // ALV Tablero: sus jugadas y controles van por su propio motor; de las generales solo valen terminar, pausar, comenzar y pasar el control.
   if (e.motor === "tablero") {
+    if (e.partida) {
+      const x = aplicarAnidada(e, a, contenido);
+      if (x !== null) return x === e ? e : sube(x);
+    }
     const n = aplicarTablero(e, a as never, contenido);
-    if (n !== null) return n === e ? e : sube(n);
+    if (n !== null) return n === e ? e : sube(conAnidada(n, contenido));
     if (!GENERICAS_TABLERO.has(a.tipo)) return e;
   }
   // Navidad en familia: sus controles van por su propio motor; de las generales solo valen pausar, reanudar, comenzar y pasar el control.

@@ -5,10 +5,12 @@
 
 import type { Azar } from "../azar";
 import { EVENTOS } from "./eventos";
+import { sirveEnTablero } from "./juegos";
 import { CASILLA_SALIDA, MAPA_CIUDAD, casillasPosiblesCorona, paso, type TipoCasilla } from "./mapa";
 
 export type IdMiniTablero = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma";
-export interface OpcionesTablero { largo: "corta" | "normal" | "larga"; social: boolean; minijuegos: IdMiniTablero[]; /** Un solo aparato sin controles: «Para el reloj» en lugar del minijuego. */ sinControles?: boolean }
+export interface OpcionesTablero { largo: "corta" | "normal" | "larga"; social: boolean; minijuegos: IdMiniTablero[]; /** Un solo aparato sin controles: «Para el reloj» en lugar del minijuego. */ sinControles?: boolean;
+  /** Todo lo que puede salir al cerrar la ronda: «juego:<id>» y «mini:<id>». Sin ella, solo `minijuegos` (partidas viejas). */ juegos?: string[] }
 
 export type Objeto = "dado-doble" | "intercambio" | "comodin";
 export const OBJETOS: Objeto[] = ["dado-doble", "intercambio", "comodin"];
@@ -26,7 +28,8 @@ export type EtapaTablero =
   | { e: "tirar" }
   | { e: "moviendo"; quedan: number; pregunta: "desvio" | "corona" | "tienda" }
   | { e: "casilla"; tipo: TipoCasilla; carta?: string; rival?: string; consentimiento?: "pendiente" | "si" | "no"; receptor?: string; tiempos?: Record<string, number> }
-  | { e: "minijuego"; mini: IdMiniTablero | "reloj"; tiempos?: Record<string, number> }
+  /** `mini: "partida"`: el juego `juego` se juega ahí mismo como partida anidada (`EstadoPartida.partida`). */
+  | { e: "minijuego"; mini: IdMiniTablero | "reloj" | "partida"; juego?: string; tiempos?: Record<string, number> }
   | { e: "final" };
 
 export interface EstadoTablero {
@@ -43,6 +46,8 @@ export interface EstadoTablero {
   ronda: number;
   totalRondas: number;
   miniUsados: IdMiniTablero[];
+  /** Con `op.juegos`: lo que ya salió, para no repetir hasta agotar la lista. */
+  juegosUsados?: string[];
   /** Cartas sociales ya salidas en la partida (no se repiten). */
   cartasUsadas: string[];
   /** Rondas cuyo minijuego ya se pagó (un podio repetido no paga dos veces). */
@@ -290,6 +295,13 @@ export function elegirMinijuego(t: EstadoTablero, permitidos: IdMiniTablero[], a
 }
 
 function cerrarRonda(t: EstadoTablero, azar: Azar): EstadoTablero {
+  if (t.op.juegos) {
+    const n = activosDe(t).length, posibles = t.op.juegos.filter(x => sirveEnTablero(x, n, t.op.sinControles));
+    if (posibles.length === 0) return { ...t, etapa: { e: "minijuego", mini: "reloj", tiempos: {} } };
+    const antes = t.juegosUsados ?? [], quedan = posibles.filter(x => !antes.includes(x));
+    const x = azar.elegir(quedan.length ? quedan : posibles), juegosUsados = [...(quedan.length ? antes : []), x];
+    return { ...t, juegosUsados, etapa: x.startsWith("mini:") ? { e: "minijuego", mini: x.slice(5) as IdMiniTablero } : { e: "minijuego", mini: "partida", juego: x.slice(6) } };
+  }
   if (t.op.sinControles || t.op.minijuegos.length === 0) return { ...t, etapa: { e: "minijuego", mini: "reloj", tiempos: {} } };
   const mini = elegirMinijuego(t, t.op.minijuegos, azar);
   const usados = t.op.minijuegos.every(m => t.miniUsados.includes(m)) ? [] : t.miniUsados;

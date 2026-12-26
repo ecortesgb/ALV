@@ -98,3 +98,20 @@
 }
 /* De 11 a 14 jugadores el marcador se encoge para caber entero en la TV. */
 @media (min-width: 900px) { .D .tb-tv .tb-marcador:has(> li:nth-child(11)) { zoom: .7; } }
+
+/* Juegos que pueden salir: grupos de dos filas que se deslizan de lado, sin bajar. */
+.D .otb-cab-juegos { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.D .otb-cab-juegos .otb-sub { flex: 1; min-width: 0; margin: 0; }
+.D .otb-grupos { display: flex; gap: 14px; min-width: 0; margin-top: 4px; padding-bottom: 6px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
+.D .otb-grupo { flex: none; display: grid; align-content: start; gap: 4px; }
+.D .otb-grupo > b { font: 700 13px/1.2 var(--f-texto); color: #cfd4ea; }
+.D .otb .otb-grupo .otb-minis { display: grid; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: max-content; gap: 8px 6px; margin: 0; padding-bottom: 4px; }
+.D .otb-grupo .otb-mini { font-size: 16px; white-space: nowrap; }
+.D .otb-mini small { font: 600 12px/1 var(--f-texto); }
+.D .otb-mini:disabled { opacity: .45; cursor: default; }
+.D .otb .on-reglas-b { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+/* Franja del juego que se está jugando dentro del tablero. */
+.D .tb-franja { display: inline-flex; align-items: center; gap: .3em; padding: .3em .7em; border-radius: 6px; background: var(--mn-tinta, #0d0e1a); color: var(--oro, #ffc21a); font: 800 max(13px, .8em)/1.1 var(--f-texto, var(--letra-cuerpo)); white-space: nowrap; }
+.D .tb-anidada { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; min-width: 0; }
+.D .tb-anidada > :not(.tb-franja) { align-self: stretch; }

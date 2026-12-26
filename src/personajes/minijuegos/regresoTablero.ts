@@ -53,8 +53,8 @@ export function borrarRegreso(almacen: Storage, partida: string): void {
 const norm = (s: string) => s.trim().toLocaleLowerCase("es");
 
 /** Del podio del minijuego a los jugadores de la partida: por cuenta y, si no, por nombre. Lo ajeno, repetido o fuera de rango no cuenta. */
-export function podioAJugadores(r: RegresoTablero, jugadoresPartida: { id: string; cuenta?: string; nombre: string }[]): { jugador: string; lugar: number }[] {
-  const n = jugadoresPartida.length;
+export function podioAJugadores(r: RegresoTablero, jugadoresPartida: { id: string; cuenta?: string; nombre: string }[], tope = jugadoresPartida.length): { jugador: string; lugar: number }[] {
+  const n = tope;
   const mando = new Map(r.jugadores.map(j => [j.id, j]));
   const usados = new Set<string>(), salida: { jugador: string; lugar: number }[] = [];
   for (const e of [...r.ranking].sort((a, b) => a.lugar - b.lugar)) {
@@ -69,4 +69,18 @@ export function podioAJugadores(r: RegresoTablero, jugadoresPartida: { id: strin
     salida.push({ jugador: p.id, lugar: e.lugar });
   }
   return salida;
+}
+
+/**
+ * Del podio del minijuego al marcador de un torneo. Los rivales del CPU («bot1», «bot2»…) son siempre los mismos jugadores
+ * CPU de la sala, en su orden; «pc-tactil» es quien juega solo en este celular. Los demás, por cuenta o por nombre.
+ */
+export function lugaresDeSerie(r: RegresoTablero, miembros: { id: string; nombre: string; bot?: boolean }[], yo: string): { id: string; nombre: string; lugar: number }[] {
+  const bots = miembros.filter(m => m.bot), dueno = miembros.find(m => m.id === yo), fijo = new Map<string, (typeof miembros)[number]>();
+  bots.forEach((m, i) => fijo.set(`bot${i + 1}`, m));
+  if (dueno) fijo.set("pc-tactil", dueno);
+  const directos = r.ranking.flatMap(e => { const m = fijo.get(e.id); return m && e.lugar >= 1 && e.lugar <= 14 ? [{ id: m.id, nombre: m.nombre, lugar: e.lugar }] : []; });
+  const ya = new Set(directos.map(x => x.id)), resto = miembros.filter(m => !m.bot && !ya.has(m.id));
+  const otros = podioAJugadores({ ...r, ranking: r.ranking.filter(e => !/^bot\d+$/.test(e.id) && !fijo.has(e.id)) }, resto.map(m => ({ id: m.id, cuenta: m.id, nombre: m.nombre })), 14);
+  return [...directos, ...otros.map(x => ({ id: x.jugador, nombre: resto.find(m => m.id === x.jugador)!.nombre, lugar: x.lugar }))];
 }

@@ -8,7 +8,7 @@ import { aTV, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comu
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 38 });
 // La carrera va hacia +x: la ciudad queda al fondo, detrás del vigilante.
-EscenaMJ.ciudad(escena.scene, { hacia: 0, abre: 1.5, lejos: 44 });
+EscenaMJ.lugar(escena.scene, { hacia: 0, abre: 1.5, lejos: 44 });
 const INICIO = -13, META = 13, ALTO_VIGILANTE = 6;
 let partida = null, pid = "", cuenta = 0, participantes = [], vigilante = null, cargaVigilante = 0;
 let fondoPista = 10, pista = null;

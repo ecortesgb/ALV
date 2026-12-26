@@ -48,6 +48,11 @@ export const TABLERO = (() => {
   const partida = q.get("tablero") || "", ronda = Number(q.get("ronda")), codigo = q.get("codigo") || "";
   return /^[A-Za-z0-9-]{1,80}$/.test(partida) && Number.isInteger(ronda) && ronda >= 1 && /^[A-Z0-9]{6}$/.test(codigo) ? { partida, ronda, codigo } : null;
 })();
+/** Torneo mixto: el mismo camino de ida y vuelta del tablero, con partida «serie-<sala>». */
+const SERIE = !!TABLERO && TABLERO.partida.startsWith("serie-");
+/** ¿Esta pestaña lleva el marcador? Entonces aquí se guarda el podio y se vuelve a la sala, no a la TV. */
+const llevaSerie = () => { try { return SERIE && "serie-" + JSON.parse(sessionStorage.getItem("alv-serie") || "null").sala === TABLERO.partida; } catch { return false; } };
+const salaDeAlv = tipo => new URL(`#/${tipo}/${TABLERO.codigo}`, new URL("../../../", location.href)).href;
 const SIN_SENAL_MS = 15000;
 // Solo para pruebas: ?fallar=hulk,thor hace que esos personajes «no carguen» en la TV (prueba de Codex O7).
 const FALLAR = new Set((q.get("fallar") || "").split(",").filter(Boolean));
@@ -649,9 +654,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   let volviendo = null;
   function volverAlTablero(d) {
     if (!TABLERO || d.fase !== "fin" || !Array.isArray(d.ranking) || volviendo) return;
-    const tactil = q.get("tactil") === "1";
+    const tactil = q.get("tactil") === "1" || (SERIE && !!SOLO) || llevaSerie();
     if (tactil) guardarRegreso(localStorage, { partida: TABLERO.partida, ronda: TABLERO.ronda, ranking: d.ranking, jugadores: d.jugadores });
-    volviendo = setTimeout(() => location.assign(new URL(`#/${tactil ? "sala" : "tv"}/${TABLERO.codigo}`, new URL("../../../", location.href)).href), 10000);
+    volviendo = setTimeout(() => location.assign(salaDeAlv(tactil ? "sala" : "tv")), 10000);
   }
   setInterval(difundir, 2000);
 
@@ -659,7 +664,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   const esperados = SOLO ? 0 : Math.min(MAX_JUGADORES, Number(q.get("jugadores")) || 0);
   let autoHecho = false;
   // Jugando solo empieza en cuanto cargan todos, también en cada «Otra vez».
-  const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: salirAAlv }) : null;
+  const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: SERIE ? () => location.assign(salaDeAlv("sala")) : salirAAlv }) : null;
+  // En el torneo cada juego se juega una vez: sin «Otra vez».
+  if (solo && SERIE) document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".so-fila .so-b.si{display:none}" }));
   if (copa) {
     listo.then(() => copa.locales().forEach(p => locales && locales.entrar(p.id, p.nombre, p.personaje)), () => {});
     setInterval(() => {

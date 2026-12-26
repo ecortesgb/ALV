@@ -4,7 +4,9 @@
 // queda como mando; si no, este aparato muestra el juego. Antes de empezar, todos ven el mini tutorial (CargaParty).
 // XP y monedas las da el servidor al terminar (049/054); los logros salen de los resultados guardados (055).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { olvidarPedido, pedidoDe } from "../../app/pedidoJuego";
+import { modoPedido, olvidarPedido, pedidoDe } from "../../app/pedidoJuego";
+import { siguienteJuego, tituloSerie, useSerie } from "../../app/serie";
+import { partidaDeSerie } from "../catalogo/serieAbrir";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
@@ -44,7 +46,7 @@ function guardarUltima(c: ConfigParty) {
 }
 
 /** El configurador. No habla con la base: devuelve la configuración con `alComenzar`. */
-export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, pedido, solaCon, jugadoresHumanos }: { /** «Juego rápido»: empieza de una vez, con esta gente contando a quien juega. */ solaCon?: number | null; /** El minijuego que se eligió en el celular («copa»: cuántos). */ pedido?: string | null; alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string; jugadoresHumanos?: number;
+export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, pedido, solaCon, jugadoresHumanos, modo, deSerie }: { /** Modalidad escogida en el catálogo. */ modo?: string | null; /** Juego de un torneo: minijuego y formato fijos, con los CPU de la sala. */ deSerie?: { titulo: string; cpu: number }; /** «Juego rápido»: empieza de una vez, con esta gente contando a quien juega. */ solaCon?: number | null; /** El minijuego que se eligió en el celular («copa»: cuántos). */ pedido?: string | null; alComenzar: (c: ConfigParty) => void; alCancelar: () => void; aviso?: string; jugadoresHumanos?: number;
   /** Jugar solo: el nivel de los rivales y cómo cambiarlo. */ solo?: { nivel: NivelRival; alNivel: (n: NivelRival) => void } }) {
   const ultima = useRef(leerUltima()).current;
   const [juego, setJuego] = useState<IdMini>(miniDe(pedido && pedido !== "copa" ? pedido : ultima.juego ?? "")?.id ?? MINIJUEGOS[0]!.id);
@@ -52,9 +54,10 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
   const [clima, setClima] = useState(() => CLIMAS_PARTY.find(x => x.id === (ultima as Partial<ConfigParty>).clima)?.id ?? CLIMAS_PARTY[0]!.id);
   const [modalidad, setModalidad] = useState<ModalidadParty>(MODALIDADES_PARTY.some(x => x.id === ultima.modalidad) ? ultima.modalidad! : "solos");
   const [lugar, setLugar] = useState<IdLugar>(LUGARES_PARTY.some(l => l.id === ultima.lugar) ? ultima.lugar! : "mezcla");
-  const [formato, setFormato] = useState<NonNullable<ConfigParty["formato"]>>(pedido === "copa" ? "torneo" : solaCon ? "normal" : (ultima as Partial<ConfigParty>).formato ?? "normal");
+  // Lo escogido en el catálogo manda; lo de la última vez solo vale si se entra sin haber escogido.
+  const [formato, setFormato] = useState<NonNullable<ConfigParty["formato"]>>(pedido === "copa" ? "torneo" : modo === "mejor3" ? "mejor3" : solaCon || pedido || deSerie ? "normal" : (ultima as Partial<ConfigParty>).formato ?? "normal");
   const maxCpu = Math.max(solo ? 1 : 0, MAX_JUGADORES_PARTY - Math.max(1, jugadoresHumanos ?? 1));
-  const [cpu, setCpu] = useState(() => Math.max(solo ? 1 : 0, Math.min(maxCpu, solaCon ? solaCon - 1 : (ultima as Partial<ConfigParty>).cpu ?? (solo ? RIVALES_SOLO : 0))));
+  const [cpu, setCpu] = useState(() => Math.max(solo ? 1 : 0, Math.min(maxCpu, deSerie ? deSerie.cpu : solaCon ? solaCon - 1 : (ultima as Partial<ConfigParty>).cpu ?? (solo ? RIVALES_SOLO : 0))));
   useEffect(() => setCpu(n => Math.min(maxCpu, Math.max(solo ? 1 : 0, n))), [maxCpu, solo]);
   const [nivel, setNivel] = useState<NivelRival>(() => (ultima as Partial<ConfigParty>).nivel ?? "normal");
   const [tamanoCopa, setTamanoCopa] = useState(() => (ultima.copa?.length && tamanosCopa().includes(ultima.copa.length) ? ultima.copa.length : tamanosCopa()[0]!));
@@ -86,7 +89,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
   };
   const nivelRival = solo?.nivel ?? nivel, ponNivel = solo?.alNivel ?? setNivel, tamanos = tamanosCopa();
   const ajustes: AjusteV[] = [
-    lista("Formato", "trofeo", FORMATOS, formato, setFormato),
+    ...(deSerie ? [] : [lista("Formato", "trofeo", FORMATOS, formato, setFormato)]),
     ...(torneo ? [{ titulo: "Juegos del torneo", icono: "lista", valor: String(tamanoCopa), detalle: "Los escoge el juego; el último vale doble.", mover: (d: number) => ciclo(tamanos, tamanoCopa, d, setTamanoCopa) } as AjusteV]
       : [lista("Modalidad", "escudo", MODALIDADES_PARTY.filter(x => modalidadesDisponibles.includes(x.id)), modalidad, setModalidad)]),
     lista(m?.lugares && !torneo ? "Escenario" : "Lugar", "diana", torneo ? LUGARES_PARTY.filter(x => x.id === "mezcla") : escenariosValidos, idEscenario, setLugar),
@@ -98,11 +101,11 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
 
   return (
     <div className="cfg pt pp">
-      <header className="pp-top"><BotonAtras onClick={alCancelar} /><h1>{torneo ? "Torneo" : "Ajustes del partido"}</h1></header>
+      <header className="pp-top"><BotonAtras onClick={alCancelar} /><h1>{deSerie?.titulo ?? (torneo ? "Torneo" : "Ajustes del partido")}</h1></header>
       <div className="pp-cuerpo">
         <section className="pp-juego" aria-label="Minijuego" style={{ "--vc": actual.color } as CSSProperties}>
           <img key={actual.id} src={srcArte(actual.portada)} alt="" draggable={false} decoding="async" />
-          {!torneo && <><button type="button" data-b="l1" aria-label="Minijuego anterior" onClick={() => cambiarJuego(-1)}>L1</button><button type="button" data-b="r1" aria-label="Minijuego siguiente" onClick={() => cambiarJuego(1)}>R1</button></>}
+          {!torneo && !deSerie && <><button type="button" data-b="l1" aria-label="Minijuego anterior" onClick={() => cambiarJuego(-1)}>L1</button><button type="button" data-b="r1" aria-label="Minijuego siguiente" onClick={() => cambiarJuego(1)}>R1</button></>}
           <div aria-live="polite"><b>{torneo ? "Copa ALV" : actual.nombre}</b><span>{torneo ? `${tamanoCopa} minijuegos seguidos, con puntos.` : actual.tutorial.at(-1)}</span></div>
         </section>
         <div className="pp-lista" data-mando>{ajustes.map(a => <Ajuste key={a.titulo} {...a} />)}</div>
@@ -153,7 +156,10 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   const pantalla = usePantalla(s.sala, false, !!s.sala);
   const conPantalla = pantalla === "presente";
   useLatido(soyAnfitrion ? s.sala?.id : undefined, ses.uid);
-  const [pedido] = useState(() => pedidoDe(codigo, "mini"));
+  const [pedido] = useState(() => pedidoDe(codigo, "mini")), [modo] = useState(() => modoPedido(codigo, "mini"));
+  // ¿Este minijuego es el que toca en un torneo?
+  const serie = useSerie(s.sala?.id ?? ""), deSerie = !!serie && !!pedido && siguienteJuego(serie) === `mini:${pedido}`;
+  const cpuSala = deSerie ? s.miembros.filter(m => m.bot).length : 0;
   useEffect(() => olvidarPedido("mini"), []);
   const [carga, setCarga] = useState<AvisoParty | null>(null);
   // Aquí cada quien juega con su propio celular (Elías, 24 dic): los que se agregaron en este aparato no cuentan como mando,
@@ -161,10 +167,11 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   const mandos = usePantallaMando(), dePantalla = mandos.activa && mandos.sala?.codigo === codigo.toUpperCase();
   const sinCelular = soyAnfitrion && s.sala ? sostenidos.de(s.sala.id).filter(id => id !== ses.uid && s.miembros.some(m => m.id === id)) : [];
   const nombresSin = sinCelular.map(id => s.miembros.find(m => m.id === id)!.nombre).join(", ");
-  const jugadoresHumanos = Math.min(MAX_JUGADORES_PARTY, Math.max(1, dePantalla && mandos.celulares.length ? mandos.celulares.length : s.miembros.length - sinCelular.length));
+  const jugadoresHumanos = Math.min(MAX_JUGADORES_PARTY, Math.max(1, dePantalla && mandos.celulares.length ? mandos.celulares.length : s.miembros.length - sinCelular.length - cpuSala));
   const comenzar = (c: ConfigParty) => {
     // Mandos que se esperan: cada miembro del lobby (sin Pantalla, este aparato muestra el juego y también es mando).
-    const a: AvisoParty = { ...c, sala: salaParty(), jugadores: jugadoresHumanos };
+    const a: AvisoParty = { ...c, sala: salaParty(), jugadores: jugadoresHumanos,
+      ...(deSerie && s.sala ? { tablero: { partida: partidaDeSerie(s.sala.id), ronda: serie.hechas.length + 1, codigo: s.sala.codigo } } : {}) };
     sonar("exito");
     if (s.sala) avisarParty(s.sala.id, a);
     setCarga(a);
@@ -174,7 +181,7 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
-    <ConfigurarParty pedido={pedido} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
+    <ConfigurarParty pedido={pedido} modo={modo} deSerie={deSerie ? { titulo: tituloSerie(serie), cpu: cpuSala } : undefined} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
     {carga && <i data-en-juego="" hidden />}
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}

@@ -6,12 +6,14 @@ import { Ficha } from "../../pantallas/azotea/Mando";
 import { useEffect, useRef, useState } from "react";
 import { colorDe } from "../../app/colorJugador";
 import { PRECIOS, PRECIO_CORONA, enTurno, type Objeto } from "../../engine/tablero/tablero";
-import type { MiVista } from "../general/celular";
+import { HerramientaCelular, type MiVista } from "../general/celular";
+import type { Controlar } from "../navidad/navidad";
+import { FranjaTablero } from "./franja";
 import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { EscenaCiudad } from "./escena";
-import { claveCelular, claveReaccion, msDuelo, msReloj, nombreMini, textoEtapa } from "./logica";
+import { claveCelular, claveReaccion, msDuelo, msReloj, nombreMini, textoEtapa, vistaDeJuego } from "./logica";
 import { FinTablero } from "./tv";
 import { IcoTb } from "./Icono";
 import "./tablero.css";
@@ -19,7 +21,8 @@ import "./tablero.css";
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
 const NOMBRE_OBJ: Record<Objeto, string> = { "dado-doble": "Dado doble", intercambio: "Intercambio", comodin: "Comodín ALV" };
 
-export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar }) {
+export function CelularTablero({ v, mi, miembros, mandar, controlar, escenario }: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar;
+  /** Se pasan tal cual al juego que se esté jugando dentro del tablero. */ controlar?: Controlar; escenario?: boolean }) {
   const t = v.tablero!;
   const yo = mi.yo, x = t.jugadores[yo];
   const ids = v.jugadores.map(j => j.id);
@@ -30,6 +33,11 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
   // Al cambiar de etapa (o al pausar y seguir: el motor ignora lo que llega en pausa) se limpia lo que estaba a medias.
   const clave = claveCelular(t, v.pausada);
   useEffect(() => { setEnviando(false); setElegir(null); }, [clave]);
+  // El juego de la ronda se ve con sus pantallas de siempre, con la franja del tablero arriba.
+  if (v.anidada && (v.anidada.jugadores.some(j => j.id === yo) || controlar)) return <div className="tb-anidada">
+    <FranjaTablero v={v} />
+    <HerramientaCelular v={vistaDeJuego(v)} mi={mi} miembros={miembros} mandar={mandar} controlar={controlar} escenario={escenario} sinCarga />
+  </div>;
   const jugar = (valor: Record<string, unknown>) => { setEnviando(true); return mandar("contestar", { valor }).then(ok => { if (!ok) setEnviando(false); return ok; }); };
   const otros = t.orden.filter(j => j !== yo && !t.jugadores[j]?.fuera);
   const persona = (id: string, onClick: () => void) => (
@@ -90,6 +98,8 @@ export function CelularTablero({ v, mi, miembros, mandar }: { v: Publico; mi: Mi
     cuerpo = <Reaccion clave={claveReaccion(t) + (v.pausada ? "p" : "")} alTocar={ms => jugar({ que: "duelo", ms })} />;
   } else if (et.e === "minijuego" && et.mini === "reloj" && !(et.tiempos && yo in et.tiempos)) {
     cuerpo = <ParaElReloj clave={clave} alParar={ms => jugar({ que: "reloj", ms })} />;
+  } else if (et.e === "minijuego" && et.mini === "partida") {
+    cuerpo = <p className="tb-nota">Se está jugando. Mira la pantalla.</p>;
   } else if (et.e === "minijuego" && et.mini !== "reloj") {
     cuerpo = <p className="tb-nota">¡Minijuego! {nombreMini(et.mini)}. Mira la pantalla: el anfitrión lo abre.</p>;
   } else {

@@ -19,7 +19,7 @@ const PARED: Record<IdCategoria, SeccionPartida> = { familiares: "navidad", mini
 export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás", alVolver, alElegir, elegidos, extra, pie }: {
   /** Cuántos hay; null: se decide después (los candados no aplican). */ gente: number | null;
   titulo?: string; volver?: string; alVolver: () => void; alElegir: (t: Tarjeta) => void;
-  /** Torneo: los que ya van en la lista, en orden. */ elegidos?: string[];
+  /** Torneo y tablero: los que ya van en la lista, en orden. */ elegidos?: string[];
   /** A la derecha del título. */ extra?: ReactNode; pie?: ReactNode;
 }) {
   const ancho = useAncho(), [cat, setCat] = useState<IdCategoria | "todos" | null>(null), [mira, setMira] = useState<IdCategoria>("familiares");
@@ -39,7 +39,7 @@ export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás
       <p className="ej-datos"><span>{t.min} a {t.max} jugadores</span><span>{t.minutos} min</span>{t.equipos && <span>También por equipos</span>}</p>
       <p>{t.texto}</p></div>
   </>;
-  const accion = (t: Tarjeta) => (elegidos ? (elegidos.includes(textoPedido(t.p)) ? "Quitar" : "Agregar al torneo") : "Jugar");
+  const accion = (t: Tarjeta) => (elegidos ? (elegidos.includes(textoPedido(t.p)) ? "Quitar" : "Agregar") : "Jugar");
   return (
     <Marco clase="az ej" fondo={<FondoPartida escena={pared} paso={cat ? 1 : 0} />}>
       <div className="ej-caja" style={{ "--vc": actual?.color ?? "#ffcc33" } as CSSProperties}>

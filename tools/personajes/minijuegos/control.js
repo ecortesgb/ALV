@@ -52,6 +52,7 @@ function finTablero(d) {
   if (!TABLERO || d.fase !== "fin" || !Array.isArray(d.ranking)) { $("volver-tablero").classList.add("oculto"); return; }
   guardarRegreso(localStorage, { partida: TABLERO.partida, ronda: TABLERO.ronda, ranking: d.ranking, jugadores: Array.isArray(d.jugadores) ? d.jugadores : [] });
   $("otra").classList.add("oculto");
+  if (TABLERO.partida.startsWith("serie-")) $("volver-tablero").textContent = "Volver al torneo";
   $("volver-tablero").classList.remove("oculto");
 }
 const sala = (q.get("sala") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
@@ -75,7 +76,7 @@ const listaCuenta = NUBE_XP() ? miCuenta(cliente).then(c => { cuenta = c; cuenta
 function NUBE_XP() { return !!cliente && (q.get("canal") || (import.meta.env.DEV ? "" : "nube")) === "nube"; }
 const reportadas = new Set();
 async function darXp(d) {
-  if (TABLERO) return; // dentro del tablero la XP la da el tablero al final (sin contar doble)
+  if (TABLERO && !TABLERO.partida.startsWith("serie-")) return; // dentro del tablero la XP la da el tablero al final (sin contar doble); en un torneo, la de siempre
   const clave = `alv-mj-xp-${d.sala}-${d.pid}`;
   if (!d.pid || reportadas.has(clave)) return;
   reportadas.add(clave);
@@ -464,7 +465,7 @@ function verMando() {
 function recentrar() {
   if (!mandoVisto || dedo !== null) return;
   const z = $("zona").getBoundingClientRect();
-  ponerPalanca(z.width / 2, z.height * 0.62);
+  ponerPalanca(z.width / 2, z.height * 0.5);
   if (!FIJO) $("palanca").style.opacity = "0.35";
   $("girar").classList.toggle("oculto", innerWidth > innerHeight);
 }
@@ -520,7 +521,7 @@ let agarreDedo = null, direccionAgarre = { x: 0, z: 0 };
 const zonaDerecha = $("zona-derecha");
 function vectorAgarre(e, enviar = false) {
   const r = zonaDerecha.getBoundingClientRect(), R = 48;
-  let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height * 0.62;
+  let dx = e.clientX - r.left - r.width / 2, dy = e.clientY - r.top - r.height * 0.5;
   const largo = Math.hypot(dx, dy);
   if (largo > R) { dx *= R / largo; dy *= R / largo; }
   $("bolita-derecha").style.transform = `translate(${dx}px,${dy}px)`;
