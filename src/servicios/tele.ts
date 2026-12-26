@@ -4,13 +4,14 @@
 // lo que pasa por él va cifrado (AES-GCM) con la clave completa. La contraseña nunca sale del celular: él abre una sesión
 // aparte para la tele y le manda solo esa sesión. Un perfil rápido no pide nada, como siempre.
 import { cliente, clienteAparte, cuentaActiva, hayNube } from "./cliente";
+import { ligaApp } from "../app/liga";
 import { clavePerfil, correoPerfil, esNickPerfil } from "./perfiles";
 
 const LETRAS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", LARGO = 24; // 32 letras: 5 bits cada una
 export const claveNueva = () => [...crypto.getRandomValues(new Uint8Array(LARGO))].map(x => LETRAS[x % 32]).join("");
 export const leerClaveTele = (x: string | undefined) => { const c = (x ?? "").toUpperCase(); return /^[A-HJ-NP-Z2-9]{24}$/.test(c) ? c : null; };
 export const canalTele = (clave: string) => `tele-${clave.slice(0, 8)}`;
-export const enlaceTele = (clave: string) => `${location.origin}${import.meta.env.BASE_URL}#/control/${clave}`;
+export const enlaceTele = (clave: string) => ligaApp(`control/${clave}`);
 
 const bytes = (t: string) => new TextEncoder().encode(t);
 const a64 = (b: Uint8Array) => btoa(Array.from(b, x => String.fromCharCode(x)).join("")), de64 = (t: string) => Uint8Array.from(atob(t), c => c.charCodeAt(0));

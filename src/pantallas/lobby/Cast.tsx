@@ -3,6 +3,7 @@
 // Sale arriba en el lobby, al configurar y en la partida. Nada se guarda: la presencia es el latido de la Pantalla.
 import { useEffect, useMemo, useState } from "react";
 import qrcode from "qrcode-generator";
+import { ligaApp } from "../../app/liga";
 import { activarPantalla, anotarSala } from "../../app/pantallaMando";
 import type { SalaV } from "../../servicios/enlace";
 import { pedirSalirPantalla } from "../../servicios/difusion";
@@ -13,20 +14,28 @@ import { EspejoTele, IconoCast } from "./BotonesPantalla";
 import "./cast.css";
 
 /** Enlace que abre la Pantalla de esta sala (en la TV o laptop, con la cuenta del anfitrión). */
-export const enlacePantalla = (codigo: string) => `${location.origin}${import.meta.env.BASE_URL}#/tv/${codigo}`;
+export const enlacePantalla = (codigo: string) => ligaApp(`tv/${codigo}`);
 
-/** Código QR dibujado con elementos SVG (sin insertar HTML). */
+/** Trazo del QR: cada fila en tiras seguidas, sin rayitas entre cuadros. Nivel L: menos cuadros y más grandes; en una pantalla no hay nada que lo tape. */
+export function trazoQr(texto: string) {
+  const q = qrcode(0, "L"); q.addData(texto); q.make();
+  const n = q.getModuleCount(); let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    if (!q.isDark(y, x)) continue;
+    let k = x; while (k < n && q.isDark(y, k)) k++;
+    d += `M${x} ${y}h${k - x}v1h${x - k}z`; x = k;
+  }
+  return { n, d };
+}
+/** Lo que pide el estándar para que la cámara encuentre el código: 4 cuadros blancos alrededor. */
+export const MARGEN_QR = 4;
+/** Código QR dibujado con elementos SVG (sin insertar HTML). Negro puro sobre blanco. */
 export function Qr({ texto, etiqueta = "Código QR para abrir la pantalla" }: { texto: string; etiqueta?: string }) {
-  const celdas = useMemo(() => {
-    const q = qrcode(0, "M"); q.addData(texto); q.make();
-    const n = q.getModuleCount(), r: [number, number][] = [];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) r.push([x, y]);
-    return { n, r };
-  }, [texto]);
+  const { n, d } = useMemo(() => trazoQr(texto), [texto]), lado = n + MARGEN_QR * 2;
   return (
-    <svg className="cs-qr" viewBox={`-2 -2 ${celdas.n + 4} ${celdas.n + 4}`} role="img" aria-label={etiqueta}>
-      <rect x="-2" y="-2" width={celdas.n + 4} height={celdas.n + 4} fill="#fff" />
-      {celdas.r.map(([x, y]) => <rect key={`${x}-${y}`} x={x} y={y} width="1.02" height="1.02" fill="#0a1030" />)}
+    <svg className="cs-qr" viewBox={`${-MARGEN_QR} ${-MARGEN_QR} ${lado} ${lado}`} shapeRendering="crispEdges" role="img" aria-label={etiqueta}>
+      <rect x={-MARGEN_QR} y={-MARGEN_QR} width={lado} height={lado} fill="#fff" />
+      <path d={d} fill="#000" />
     </svg>
   );
 }
