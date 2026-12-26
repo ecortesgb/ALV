@@ -6,10 +6,11 @@ import type { AvisoPantalla } from "../../app/pantallaMando";
 import { textoPedido, type Pedido } from "../../app/pedidoJuego";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
 import type { Ruta } from "../../app/rutas";
-import { colorDe } from "../../app/colorJugador";
-import { Ico, type IcoId } from "../../ds/Ico";
+import { claveArchivo, colorDe, type ColorJugador } from "../../app/colorJugador";
+import { Ico } from "../../ds/Ico";
 import { LienzoReto } from "../../juegos/navidad/MesaReto";
 import { enlaceSala, type Miembro } from "../../servicios/enlace";
+import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { srcArte } from "../TarjetasConfig";
 import { Burbuja } from "../Identidad";
 import { aviso } from "../comun";
@@ -19,12 +20,14 @@ import { FILTROS, razonDe, tarjetasDe, type Tarjeta } from "./catalogoMando";
 import "./hojas-mando.css";
 
 export type Hoja = "juegos" | "sala" | "mando" | "tu";
-const HOJAS: { id: Hoja; nombre: string; ico: IcoId }[] = [{ id: "juegos", nombre: "Juegos", ico: "dado" }, { id: "sala", nombre: "Sala", ico: "tv" }, { id: "mando", nombre: "Mando", ico: "control" }, { id: "tu", nombre: "Tú", ico: "antifaz" }];
+const HOJAS: { id: Hoja; nombre: string }[] = [{ id: "juegos", nombre: "Juegos" }, { id: "sala", nombre: "Sala" }, { id: "tu", nombre: "Tú" }];
 
-/** Las cuatro hojas. En el mando va dentro de su pie, sin repetir «Mando». */
+/** Arriba, como en los demás menús: ○ regresa al control y las tres secciones en pestañas. */
 export function BarraMando({ hoja, alCambiar }: { hoja: Hoja; alCambiar: (h: Hoja) => void }) {
-  const botones = HOJAS.filter(h => hoja !== "mando" || h.id !== "mando").map(h => <button key={h.id} type="button" aria-current={h.id === hoja ? "page" : undefined} onClick={() => alCambiar(h.id)}><Ico id={h.ico} /> <span>{h.nombre}</span></button>);
-  return hoja === "mando" ? <>{botones}</> : <nav className="mh-barra" aria-label="Secciones del celular">{botones}</nav>;
+  return <nav className="mh-barra" aria-label="Secciones del celular">
+    <BotonAtras onClick={() => alCambiar("mando")}>Mando</BotonAtras>
+    <div className="mh-pest">{HOJAS.map(h => <button key={h.id} type="button" aria-current={h.id === hoja ? "page" : undefined} onClick={() => alCambiar(h.id)}>{h.nombre}</button>)}</div>
+  </nav>;
 }
 
 /** La ilustración del juego. Los retos no tienen: se dibuja su mesa, y solo cuando está a la vista. */
@@ -48,7 +51,7 @@ export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: num
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [filtro]);
   const azar = () => { const l = lista.filter(t => !razonDe(t, n)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
   return <>
-    <header className="mh-top"><h1>Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
+    <header className="mh-top"><h1 className="mh-oculto">Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
     <div className="mh-cabeza">
       <Modalidades m={m} gente={n} motivo={motivo ?? (abriendo ? "Abriendo…" : null)} alAbrir={p => alPedir(p, p.modo === "torneo" ? "El torneo" : "El tablero")} />
       <div className="mh-filtros" role="group" aria-label="Tipo de juego">
@@ -78,8 +81,8 @@ function Ficha({ t, n, motivo, abriendo, verbo, alPedir, alCerrar }: { t: Tarjet
         <p>{t.texto}</p>
       </div>
       <div className="mh-ficha-pie">
-        <button type="button" className="mh-atras" onClick={alCerrar}>Atrás</button>
-        <button type="button" className="mh-abrir" autoFocus disabled={!!no || abriendo} onClick={alPedir}>{no ?? (abriendo ? "Abriendo…" : verbo ?? <><Ico id="tv" /> Abrir en la pantalla</>)}</button>
+        <BotonAtras onClick={alCerrar} />
+        <BotonMando b="x" grande className="mh-abrir" autoFocus disabled={!!no || abriendo} onClick={alPedir}>{no ?? (abriendo ? "Abriendo…" : verbo ?? "Abrir en la pantalla")}</BotonMando>
       </div>
     </div>
   </div>, raiz);
@@ -91,7 +94,7 @@ export function HojaSala({ codigo, miembros, yo, pantalla, prestar }: { codigo: 
     try { if (navigator.share) await navigator.share({ title: "ALV", text: `Entra a jugar. Sala ${codigo}`, url }); else { await navigator.clipboard.writeText(url); aviso("Enlace copiado."); } } catch { /* cerró la hoja de compartir */ }
   };
   return <>
-    <header className="mh-top"><h1>Sala</h1><small>{miembros.length} de 14</small><small className="mh-red">{pantalla.directos.includes(yo) ? <><Ico id="rayo" /> Directo por wifi</> : "Por internet"}</small></header>
+    <header className="mh-top"><h1 className="mh-oculto">Sala</h1><small>{miembros.length} de 14</small><small className="mh-red">{pantalla.directos.includes(yo) ? <><Ico id="rayo" /> Directo por wifi</> : "Por internet"}</small></header>
     <div className="mh-sala">
       <section className="mh-invita"><Qr texto={url} etiqueta="Código QR para unirte a la sala" /><div><small>Código</small><b>{codigo}</b><button type="button" onClick={() => void invitar()}><Ico id="megafono" /> Invitar</button></div></section>
       <ul className="mh-gente">{miembros.map(m => {
@@ -106,13 +109,13 @@ export function HojaSala({ codigo, miembros, yo, pantalla, prestar }: { codigo: 
   </>;
 }
 
-export function HojaTu({ yo, alVerAqui, alIr, alModo, alPerfil, alSalir }: { yo?: Miembro; alVerAqui: () => void; alModo: () => void; alPerfil: () => void; alIr: (r: Ruta, arg?: string) => void; alSalir: () => void }) {
+export function HojaTu({ yo, color, alVerAqui, alIr, alModo, alPerfil, alSalir }: { yo?: Miembro; color: ColorJugador | null; alVerAqui: () => void; alModo: () => void; alPerfil: () => void; alIr: (r: Ruta, arg?: string) => void; alSalir: () => void }) {
   return <>
     <header className="mh-top"><h1>{yo?.nombre ?? "Tú"}</h1><BotonCompleta /></header>
     <div className="mh-tu">
-      <div className="mh-foto">{yo && <FotoFigura figura={yo.figura} semilla={yo.figura ? undefined : semillaDe(yo.id)} size={220} nombre={yo.nombre} />}</div>
+      <div className="mh-foto"><span className="mh-luz" aria-hidden="true" /><img className="mh-pedestal" src={srcArte(`lobby/pedestal-${color ? claveArchivo(color) : "azul"}.webp`)} alt="" draggable={false} />{yo && <FotoFigura figura={yo.figura} semilla={yo.figura ? undefined : semillaDe(yo.id)} size={220} nombre={yo.nombre} />}</div>
       <div className="mh-lista">
-        <button type="button" onClick={() => alIr("personalizar")}><Ico id="antifaz" /> Cambiar personaje</button>
+        <button type="button" className="si" onClick={() => alIr("personalizar")}><Ico id="antifaz" /> Cambiar personaje</button>
         <button type="button" onClick={alPerfil}><Ico id="cambio" /> Cambiar de perfil</button>
         <button type="button" onClick={() => alIr("inicio")}><Ico id="menu" /> Perfil, tienda y ajustes</button>
         <button type="button" onClick={alModo}><Ico id="dado" /> Cambiar modo de juego</button>

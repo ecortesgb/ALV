@@ -9,7 +9,8 @@
 .D .mc-texto input { width: 100%; box-sizing: border-box; height: 54px; padding: 0 14px; border: 3px solid #ffcc33; border-radius: 9px; background: #fff; color: #0d0e1a; font: 700 18px/1 var(--f-texto); user-select: text; -webkit-user-select: text; }
 .D .mc-texto button { min-height: 52px; border: 0; border-radius: 9px; background: #ffcc33; color: #0d0e1a; font: italic 800 24px/1 var(--mn-letra); text-transform: uppercase; }
 @media (max-height: 480px) { .D .mc-texto { padding-top: 12px; gap: 8px; } }
-.D .mc-volver { position: fixed; z-index: 90; right: 0; top: 46%; max-width: 96px; min-height: 60px; padding: 6px 10px; border: 0; border-radius: 12px 0 0 12px; text-align: left; background: #ffcc33; color: #0d0e1a; font: 800 15px/1.1 var(--f-texto); box-shadow: 0 4px 0 #0008; }
+.D .mc-volver { position: fixed; z-index: 90; right: -8px; top: 46%; isolation: isolate; max-width: 122px; min-height: 60px; padding: 6px 22px 6px 18px; border: 0; text-align: left; background: none; color: var(--mn-tinta); font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; }
+.D .mc-volver::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-amar); transform: skewX(-9deg); box-shadow: 0 5px 0 #05060d; } .D .mc-volver:active { scale: .95; } .D .mc-volver:focus-visible { outline: 3px solid #fff; }
 /* En la pantalla: qué está elegido con el mando. */
 .D [data-elegido] { outline: 4px solid #ffcc33 !important; outline-offset: 4px; box-shadow: 0 0 0 9px #0d0e1ab0, 0 0 26px 8px #ffcc3388; }
 /* Con mandos, los botones de la partida se ven siempre: se aprietan desde el celular. */

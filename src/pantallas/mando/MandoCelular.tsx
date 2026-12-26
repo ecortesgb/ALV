@@ -35,8 +35,6 @@ import "./mando-consola.css";
 import "./mando-celular.css";
 
 let menuVoluntario = false;
-/** «Volver al mando» abre los botones, no el catálogo. */
-let alosBotones = false;
 
 /** Las flechas de quien solo mira: animan a su personaje. Quien manda elige con ellas. */
 const GESTOS: Partial<Record<BotonMando, Gesto>> = { arr: "saludar", izq: "victoria", der: "especial", aba: "derrota" };
@@ -89,7 +87,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   /** En partida: tus comodines, que se abren con SELECT sostenido. */ comodines?: (en: EnMando) => ReactNode;
 }) {
   const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
-  useEffect(() => { menuVoluntario = false; alosBotones = false; }, []);
+  useEffect(() => { menuVoluntario = false; }, []);
   const conTexto = pantalla.texto !== null && alcance !== "nada", manda = alcance !== "nada";
   useEffect(() => { if (conTexto) setTexto(pantalla.texto ?? ""); }, [conTexto]); // eslint-disable-line react-hooks/exhaustive-deps
   const acostado = useAcostado(), girado = !acostado, a = useAjustesMando();
@@ -158,10 +156,10 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
   };
   const palanca = (derecha: boolean) => <Palanca key={String(derecha)} derecha={derecha} girado={girado} dar={dar} apagada={!derecha && !manda && !abierta} />;
   const color = colorDe(yo, miembros.map(m => m.id));
-  // Cuatro hojas (Elías, 25 dic): quien manda abre en Juegos mientras no hay partida; al empezar una, todos al mando.
-  const enMenu = pantalla.ve === "menu", [hoja, setHoja] = useState<Hoja>(enMenu && alcance === "todo" && !alosBotones ? "juegos" : "mando");
+  // Siempre se abre en el control (Elías, 26 dic 2026): Juegos, Sala y Tú salen solo al pedirlos con el botón ALV.
+  const enMenu = pantalla.ve === "menu", [hoja, setHoja] = useState<Hoja>("mando");
   const veAntes = useRef(pantalla.ve);
-  useEffect(() => { if (veAntes.current === pantalla.ve) return; veAntes.current = pantalla.ve; setHoja(enMenu && alcance === "todo" ? "juegos" : "mando"); }, [pantalla.ve]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (veAntes.current === pantalla.ve) return; veAntes.current = pantalla.ve; setHoja("mando"); }, [pantalla.ve]);
   useEffect(() => { if (cargando) { setHoja("mando"); setMenu(false); } }, [cargando]);
   const prestado = pantalla.alcance.manda === yo && yo !== pantalla.alcance.anfitrion;
   useEffect(() => { if (prestado) aviso("Te prestaron el mando: puedes elegir los juegos."); }, [prestado]);
@@ -192,7 +190,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
       <div className="mh" style={varsColor(color)}>
         {hoja === "juegos" ? <HojaJuegos gente={miembros.length} abriendo={!!pedido} alPedir={pedir} motivo={alcance !== "todo" ? "Lo abre quien tiene el mando" : enMenu ? null : "Primero terminen la partida"} />
           : hoja === "sala" ? <HojaSala codigo={codigo} miembros={miembros} yo={yo} pantalla={pantalla} prestar={prestar} />
-          : <HojaTu yo={mio} alVerAqui={() => verAqui(true)} alIr={irA} alModo={cambiarModo} alPerfil={() => alCambiarPerfil()} alSalir={alSalir} />}
+          : <HojaTu yo={mio} color={color} alVerAqui={() => verAqui(true)} alIr={irA} alModo={cambiarModo} alPerfil={() => alCambiarPerfil()} alSalir={alSalir} />}
         <BarraMando hoja={hoja} alCambiar={setHoja} />
       </div>
     </RaizDS>
@@ -245,9 +243,9 @@ export function RegresoAlMando({ uid }: { uid: string }) {
   }, [fuera, ve]); // eslint-disable-line react-hooks/exhaustive-deps
   // Empezó un minijuego en la pantalla: de los menús se regresa al mando, con el aviso guardado.
   const [party] = useAvisoParty(fuera ? s?.id : undefined);
-  useEffect(() => { if (!party || !s) return; guardarAviso(s.id, party); alosBotones = true; verAqui(false); ir("sala", s.codigo); }, [party]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!party || !s) return; guardarAviso(s.id, party); verAqui(false); ir("sala", s.codigo); }, [party]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!fuera || !s || !pantalla) return null;
-  return <div className="D az"><button type="button" className="mc-volver" onClick={() => { alosBotones = true; ir("sala", s.codigo); }}><Ico id="control" /> Volver al mando</button></div>;
+  return <div className="D az"><button type="button" className="mc-volver" onClick={() => ir("sala", s.codigo)}><Ico id="control" /> Volver al mando</button></div>;
 }
 
 /** Con «Ver aquí» puesto, el camino de regreso al mando. */
