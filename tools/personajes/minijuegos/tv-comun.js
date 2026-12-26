@@ -318,7 +318,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const x = c.getContext("2d"), H = c.height, W = c.width, metal = METALES[lugar - 1] || "#ffffff", nombre = j.nombre.toUpperCase(), dato = datos.get(j.id) || "";
     x.fillStyle = metal; x.fillRect(0, 0, W, H); x.fillStyle = "#0d0e1a"; x.fillRect(8, 8, W - 16, H - 16);
     x.fillStyle = j.color.base; x.fillRect(8, H - 20, W - 16, 12);
-    const letra = n => { x.font = `italic 800 ${n}px "Barlow Condensed","Lilita One",sans-serif`; };
+    const letra = n => { x.font = `italic 800 ${n}px "Barlow Condensed",sans-serif`; };
     x.textBaseline = "middle"; x.textAlign = "center";
     // La medalla, cortada en diagonal: oro, plata y bronce; de su color los demás.
     const wm = H * 0.56; x.fillStyle = lugar <= 3 ? metal : j.color.base;
@@ -648,12 +648,12 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // Botones de la TV: «Salir» siempre (abajo a la izquierda) y «Pausa» durante la partida; el letrero de pausa encima.
   const barra = document.createElement("div");
   barra.className = "barra-tv";
-  barra.innerHTML = `<button type="button" class="b-salir">‹ Salir</button><button type="button" class="b-pausa oculto">⏸ Pausa</button>${completaPosible() ? `<button type="button" class="b-completa" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>` : ""}`;
+  barra.innerHTML = `<button type="button" class="b-salir pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>Salir</button><button type="button" class="b-pausa pl oculto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>Pausa</button>${completaPosible() ? `<button type="button" class="b-completa pl" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>` : ""}`;
   document.body.appendChild(barra);
   const velo = document.createElement("div");
-  velo.className = "pausa-tv oculto";
+  velo.className = "pausa-tv pared oculto";
   velo.innerHTML = `<div><b>Pausa</b><small>El anfitrión reanuda desde su celular</small><div class="qr oculto"></div>
-    <button type="button" class="b-seguir">▶ Reanudar</button><button type="button" class="b-salir2">Salir al menú</button></div>`;
+    <button type="button" class="b-seguir pl ya" data-f="x">Reanudar</button><button type="button" class="b-salir2 pl">Salir al menú</button></div>`;
   document.body.appendChild(velo);
   // Salir a media partida pausa primero: desde el letrero se confirma con «Salir al menú».
   barra.querySelector(".b-salir").onclick = () => { if (enJuego()) pausar(true); else cerrarTodos(); };
@@ -671,7 +671,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const quienes = nombresAusentes(), espera = quienes.length > 0;
     velo.querySelector("b").textContent = espera ? `Se desconectó ${quienes.join(", ")}` : regreso ? "¡Ya volvió!" : "Pausa";
     velo.querySelector("small").textContent = espera ? "El juego espera. Abre ALV en tu celular y toca «Reconectar», o escanea el código." : regreso ? "Seguimos en 3 segundos" : "El anfitrión reanuda desde su celular";
-    velo.querySelector(".b-seguir").textContent = espera ? "▶ Seguir sin esperar" : "▶ Reanudar";
+    velo.querySelector(".b-seguir").textContent = espera ? "Seguir sin esperar" : "Reanudar";
     velo.classList.toggle("espera", espera || !!regreso);
     const caja = velo.querySelector(".qr"), url = espera ? urlControl() : null;
     caja.classList.toggle("oculto", !url);

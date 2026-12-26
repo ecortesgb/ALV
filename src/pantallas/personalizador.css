@@ -2,12 +2,12 @@
    sombras duras, Bangers para los rótulos y Barlow para lo demás. */
 .D.p-taller { --p-tinta: var(--tinta, #0a1030); --p-papel: #f4efe1; --p-amarillo: var(--amarillo, #ffd23f); }
 .D.p-taller .a-scroll { padding: 12px 16px 24px; overflow-x: hidden; }
-.p-sfx { font-family: var(--letra-sfx, Bangers, Impact, sans-serif); font-style: normal; letter-spacing: .03em; }
+.p-sfx { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-style: italic; text-transform: uppercase; }
 
 /* ---------- Muro de espacios ---------- */
 .p-muro-caja { width: 100%; max-width: 62em; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; }
 .D.wide .p-muro-caja { padding-top: clamp(8px, 7vh, 80px); }
-.p-muro-titulo { margin: 4px 0 0; align-self: center; font: 400 clamp(26px, 6vw, 40px)/1 var(--letra-sfx, Bangers, Impact, sans-serif); letter-spacing: .04em;
+.p-muro-titulo { margin: 4px 0 0; align-self: center; font: italic 800 clamp(26px, 6vw, 40px)/1 "Barlow Condensed", sans-serif; letter-spacing: .04em;
   color: var(--p-amarillo); text-shadow: 3px 3px 0 var(--p-tinta), -1px -1px 0 var(--p-tinta), 1px -1px 0 var(--p-tinta), -1px 1px 0 var(--p-tinta); transform: rotate(-2deg); }
 .p-muro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 3vw, 32px); padding: 18px clamp(0px, 3vw, 40px) 8px;
   transition: transform .8s cubic-bezier(.5, 0, .2, 1); }
@@ -21,7 +21,7 @@
     radial-gradient(ellipse at 50% 55%, #3d7be6, #1d3aa8 55%, #12205f); transition: transform .18s, box-shadow .18s; }
 .p-carta:hover, .p-carta:focus-visible { transform: translateY(-4px) rotate(-1deg); box-shadow: 7px 9px 0 var(--p-tinta); }
 .p-carta::after { content: ""; position: absolute; inset: auto 0 0; height: 10px; background: repeating-linear-gradient(-45deg, #c91a09 0 8px, var(--p-amarillo) 8px 16px); border-top: 2.5px solid var(--p-tinta); }
-.p-carta-tira { width: 100%; padding: 6px 4px 5px; font: 400 clamp(14px, 3.4vw, 20px)/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .05em; text-align: center;
+.p-carta-tira { width: 100%; padding: 6px 4px 5px; font: italic 800 clamp(14px, 3.4vw, 20px)/1 "Barlow Condensed", sans-serif; letter-spacing: .05em; text-align: center;
   color: var(--p-tinta); background: var(--p-amarillo); border-bottom: 2.5px solid var(--p-tinta); }
 .p-carta-arte { flex: 1; width: 100%; display: grid; place-items: center; min-height: 0; padding: 6px; overflow: hidden; }
 /* La foto cabe en el alto que queda: nunca tapa el nombre. */
@@ -29,7 +29,7 @@
 .p-silueta { height: 82%; max-height: 190px; fill: #9fd0ff; filter: drop-shadow(0 0 8px rgba(140, 210, 255, .9)) drop-shadow(0 0 22px rgba(80, 160, 255, .6)); }
 .p-carta-nombre { max-width: 92%; margin-bottom: 8px; padding: 3px 10px; font: 700 clamp(11px, 2.8vw, 14px)/1.1 var(--letra-cuerpo, sans-serif); color: var(--p-tinta);
   background: #fff; border: 2px solid var(--p-tinta); border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.p-carta-sello { position: absolute; top: 34px; right: -6px; padding: 3px 10px; font: 400 clamp(11px, 2.6vw, 15px)/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .05em;
+.p-carta-sello { position: absolute; top: 34px; right: -6px; padding: 3px 10px; font: italic 800 clamp(11px, 2.6vw, 15px)/1 "Barlow Condensed", sans-serif; letter-spacing: .05em;
   color: #fff; background: #c91a09; border: 2px solid var(--p-tinta); transform: rotate(8deg); }
 .p-usar { padding: 6px 12px; font: italic 800 clamp(11px, 2.8vw, 14px)/1 var(--letra-display, sans-serif); text-transform: uppercase; color: #fff; cursor: pointer;
   background: #1b2766; border: 2px solid var(--p-tinta); border-radius: 5px; box-shadow: 2px 3px 0 var(--p-tinta); }
@@ -69,7 +69,7 @@
 .p-pag-izq { display: flex; flex-direction: column; gap: 8px; padding: 12px; overflow: hidden;
   background: radial-gradient(ellipse at 50% 62%, rgba(110, 185, 255, .45), transparent 58%),
     radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .1) 1.2px, transparent 1.6px) 0 0 / 9px 9px, linear-gradient(170deg, #2a3f96, #121a4d 75%); }
-.p-pag-etiqueta { align-self: flex-start; max-width: 100%; padding: 4px 12px 3px; font: 400 clamp(17px, 2.2vw, 22px)/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .04em;
+.p-pag-etiqueta { align-self: flex-start; max-width: 100%; padding: 4px 12px 3px; font: italic 800 clamp(17px, 2.2vw, 22px)/1 "Barlow Condensed", sans-serif; letter-spacing: .04em;
   color: var(--p-tinta); background: #fff; border: 2.5px solid var(--p-tinta); box-shadow: 3px 3px 0 var(--p-tinta); transform: rotate(-1.5deg);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-pag-izq .figura-viva { flex: 1; min-height: 0; }
@@ -90,7 +90,7 @@
   background: var(--p-amarillo); border: 2.5px solid var(--p-tinta); border-radius: 7px; box-shadow: 0 4px 0 var(--p-tinta); }
 .p-atras:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--p-tinta); }
 .p-atras svg { width: 22px; height: 22px; }
-.p-cara-titulo { margin: 0; padding: 4px 14px 3px; font: 400 clamp(22px, 3vw, 30px)/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .04em; color: #fff;
+.p-cara-titulo { margin: 0; padding: 4px 14px 3px; font: italic 800 clamp(22px, 3vw, 30px)/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; color: #fff;
   background: var(--p-tinta); transform: rotate(-1.5deg); box-shadow: 3px 3px 0 #c91a09; outline: none; }
 .p-cara-cuerpo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 14px; }
 .p-pronto { margin: 18px auto; max-width: 26em; padding: 12px 16px; font: 600 15px/1.35 var(--letra-cuerpo, sans-serif); background: #fff8c7; border: 2.5px solid var(--p-tinta); box-shadow: 4px 4px 0 var(--p-tinta); }
@@ -113,7 +113,7 @@
 .p-vineta-arte.tira { display: flex; justify-content: center; }
 .p-vineta-arte.tira img { position: relative; inset: auto; width: auto; height: 100%; flex: 0 1 25%; min-width: 0; }
 .p-vineta-arte svg { width: 70%; height: 80%; }
-.p-vineta-cap { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 3px 8px 2px; font: 400 clamp(14px, 1.8vw, 19px)/1 var(--letra-sfx, Bangers, sans-serif);
+.p-vineta-cap { position: absolute; left: 6px; bottom: 6px; max-width: calc(100% - 12px); padding: 3px 8px 2px; font: italic 800 clamp(14px, 1.8vw, 19px)/1 "Barlow Condensed", sans-serif;
   letter-spacing: .04em; text-transform: uppercase; color: var(--p-tinta); background: #fff; border: 2px solid var(--p-tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-vineta:hover, .p-vineta:focus-visible { z-index: 1; transform: scale(1.03) rotate(0deg); outline: none; box-shadow: 0 0 0 4px var(--p-amarillo), 0 0 0 7px var(--p-tinta); }
 .p-vineta:hover .p-vineta-arte, .p-vineta:focus-visible .p-vineta-arte { filter: none; background: radial-gradient(circle, #fff7c2 20%, #ffd23f); }
@@ -158,7 +158,7 @@
 
 /* ---------- Páginas de sección: bloques de piezas, colores y opciones ---------- */
 .p-bloque { margin-bottom: 16px; }
-.p-bloque-titulo { display: inline-block; margin: 0 0 8px; padding: 2px 10px 1px; font: 400 17px/1.1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .05em;
+.p-bloque-titulo { display: inline-block; margin: 0 0 8px; padding: 2px 10px 1px; font: italic 800 17px/1.1 "Barlow Condensed", sans-serif; letter-spacing: .05em;
   text-transform: uppercase; color: var(--p-tinta); background: var(--p-amarillo); border: 2px solid var(--p-tinta); transform: rotate(-1deg); }
 .p-colores { display: flex; flex-wrap: wrap; gap: 8px; }
 .p-color { position: relative; width: 34px; height: 34px; padding: 0; cursor: pointer; border: 2.5px solid var(--p-tinta); border-radius: 50%;
@@ -187,7 +187,7 @@
 /* Izquierda/derecha: se ve solo esa mitad de la miniatura (la izquierda de la figura queda a la derecha de la imagen). */
 .p-lado.izq .p-lado-arte img { clip-path: inset(0 0 0 50%); }
 .p-lado.der .p-lado-arte img { clip-path: inset(0 50% 0 0); }
-.p-lado-cap { position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); padding: 2px 6px 1px; font: 400 clamp(12px, 1.5vw, 15px)/1 var(--letra-sfx, Bangers, sans-serif);
+.p-lado-cap { position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); padding: 2px 6px 1px; font: italic 800 clamp(12px, 1.5vw, 15px)/1 "Barlow Condensed", sans-serif;
   letter-spacing: .04em; text-transform: uppercase; color: var(--p-tinta); background: #fff; border: 2px solid var(--p-tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-lado.on { box-shadow: 0 0 0 3px var(--p-amarillo), 0 0 0 6px var(--p-tinta); z-index: 1; }
 .p-lado.on .p-lado-arte, .p-lado:hover .p-lado-arte { filter: none; background: radial-gradient(circle, #fff7c2 20%, #ffd23f); }
@@ -271,7 +271,7 @@
 .p-look { margin-top: 18px; padding-top: 12px; border-top: 3px dashed rgba(10, 16, 48, .25); clear: both; }
 .p-look-fila { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 9px; }
 .p-look-pieza span { white-space: normal; line-height: 1.15; }
-.p-look-pieza span b { display: block; font: 400 12px/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .04em; color: #c91a09; }
+.p-look-pieza span b { display: block; font: italic 800 12px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; color: #c91a09; }
 .p-look-pieza img { filter: none; }
 
 /* Trajes completos */
@@ -288,7 +288,7 @@
 .p-candado span { font-style: normal; }
 
 /* Pose y placa con el apodo sobre el pedestal */
-.p-mandos .p-pose { width: auto; padding: 0 12px; font: 400 18px/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .04em; color: #fff;
+.p-mandos .p-pose { width: auto; padding: 0 12px; font: italic 800 18px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; color: #fff;
   background: linear-gradient(180deg, #ff5a4d, #c91a09 60%, #8e1206); }
 .p-placa { position: absolute; left: 50%; bottom: 96px; translate: -50% 0; max-width: 70%; padding: 3px 14px 2px; font-size: clamp(15px, 2vw, 20px); letter-spacing: .05em;
   color: var(--p-tinta); background: linear-gradient(180deg, #fff09a, #ffd23f); border: 2.5px solid var(--p-tinta); border-radius: 4px; box-shadow: 0 3px 0 var(--p-tinta);
@@ -328,7 +328,7 @@
 .p-momento.r-rara { border-color: var(--r-rara); } .p-momento.r-epica { border-color: var(--r-epica); } .p-momento.r-legendaria { border-color: var(--r-legendaria); }
 
 /* XP en la barra del libro */
-.p-xp { padding: 5px 11px; font: 400 16px/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .04em; color: var(--p-tinta); background: var(--p-amarillo);
+.p-xp { padding: 5px 11px; font: italic 800 16px/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; color: var(--p-tinta); background: var(--p-amarillo);
   border: 2px solid var(--p-tinta); border-radius: 999px; box-shadow: 2px 2px 0 rgba(0, 0, 0, .35); white-space: nowrap; }
 
 /* Panel para desbloquear */
@@ -341,7 +341,7 @@
 .r-epica .p-desbloqueo-rareza { background: var(--r-epica); } .r-legendaria .p-desbloqueo-rareza { background: var(--r-legendaria); color: var(--p-tinta); }
 .p-desbloqueo-arte { width: 140px; aspect-ratio: 1; display: grid; place-items: center; background: radial-gradient(circle, #fff7c2 20%, #ffd23f); border: 3px solid var(--p-tinta); border-radius: 8px; overflow: hidden; }
 .p-desbloqueo-arte img { width: 100%; height: 100%; object-fit: contain; }
-.p-desbloqueo-nombre { font: 400 24px/1.05 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .03em; }
+.p-desbloqueo-nombre { font: italic 800 24px/1.05 "Barlow Condensed", sans-serif; letter-spacing: .03em; }
 .p-desbloqueo-saldo { margin: 0; font: 600 14px/1.3 var(--letra-cuerpo, sans-serif); }
 .p-desbloqueo .p-sorpresa { margin: 4px 0; padding: 10px 16px; }
 .p-desbloqueo .p-sorpresa .p-sfx { font-size: 26px; }
@@ -374,7 +374,7 @@
 
 /* Separadores del canto: lengüetas de carpeta encima de la página derecha */
 .p-separadores { position: absolute; z-index: 4; right: 14px; top: -2px; translate: 0 -100%; display: flex; gap: 4px; }
-.p-separador { padding: 7px 12px 6px; font: 400 clamp(13px, 1.6vw, 16px)/1 var(--letra-sfx, Bangers, sans-serif); letter-spacing: .05em; color: #fff; cursor: pointer;
+.p-separador { padding: 7px 12px 6px; font: italic 800 clamp(13px, 1.6vw, 16px)/1 "Barlow Condensed", sans-serif; letter-spacing: .05em; color: #fff; cursor: pointer;
   background: color-mix(in srgb, var(--tc) 70%, #0a1030); border: 2.5px solid var(--p-tinta); border-bottom: 0; border-radius: 8px 8px 0 0; translate: 0 5px; transition: translate .15s, background .15s; }
 .p-separador:hover { translate: 0 1px; }
 .p-separador.on { background: var(--tc); translate: 0 0; padding-bottom: 9px; box-shadow: inset 0 3px 0 rgba(255, 255, 255, .3); }
@@ -432,7 +432,7 @@
 .p-portada-figuras img { flex: 0 1 50%; min-width: 0; height: 88%; object-fit: contain; margin-inline: -10%; filter: drop-shadow(0 5px 0 rgba(10, 16, 48, .5)); }
 .p-portada-figuras img:only-child { flex-basis: 80%; height: 100%; }
 .p-portada-figuras img:nth-child(2) { z-index: 1; height: 100%; }
-.p-portada-silueta { position: absolute; inset: 0; display: grid; place-items: center; font: 400 64px/1 var(--letra-sfx, Bangers, sans-serif); color: rgba(255, 255, 255, .55); }
+.p-portada-silueta { position: absolute; inset: 0; display: grid; place-items: center; font: italic 800 64px/1 "Barlow Condensed", sans-serif; color: rgba(255, 255, 255, .55); }
 .p-portada-num { position: absolute; top: 6px; right: 8px; font-size: 15px; color: var(--p-amarillo); text-shadow: 1px 1px 0 var(--p-tinta); }
 .p-portada-titulo { position: relative; margin: 0; padding: 7px 8px 5px; font-size: clamp(17px, 2vw, 23px); line-height: .95; letter-spacing: .03em; text-transform: uppercase;
   background: var(--p-tinta); border-bottom: 2.5px solid var(--p-amarillo); }
@@ -449,7 +449,7 @@
 .p-variante-arte { aspect-ratio: 4 / 5; display: grid; place-items: center; background: radial-gradient(circle, rgba(255, 255, 255, .35), transparent 70%); }
 .p-variante-arte img { width: 88%; height: 92%; object-fit: contain; }
 .p-variante-nombre { padding: 5px 6px 4px; font-size: 15px; line-height: 1; text-align: center; background: var(--p-tinta); }
-.p-variante small { position: absolute; top: 40%; left: 50%; translate: -50% -50%; rotate: -8deg; padding: 2px 6px; font: 400 13px/1 var(--letra-sfx, Bangers, sans-serif); color: var(--p-tinta); background: var(--p-amarillo); border: 2px solid var(--p-tinta); white-space: nowrap; }
+.p-variante small { position: absolute; top: 40%; left: 50%; translate: -50% -50%; rotate: -8deg; padding: 2px 6px; font: italic 800 13px/1 "Barlow Condensed", sans-serif; color: var(--p-tinta); background: var(--p-amarillo); border: 2px solid var(--p-tinta); white-space: nowrap; }
 .p-variante.pronto { cursor: default; filter: grayscale(.8); }
 .p-ficha-arte { position: relative; height: 170px; margin: 0 0 10px; overflow: hidden; border: 3px solid var(--p-tinta); box-shadow: 4px 4px 0 var(--p-tinta); }
 .p-ficha-arte .tc-rayos { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -483,3 +483,12 @@
   .p-paso:not(.on) span { display: none; }
   .p-paso.on { flex: 2.4 1 0; }
 }
+
+/* Avisos del personalizador con el diseño de los menús (26 dic 2026): panel de tinta y placas inclinadas. */
+.p-confirmar, .D .p-desbloqueo, .p-desbloqueo { color: #f6f7fb; background: #14162c; border: 0; border-radius: 9px; box-shadow: 0 20px 40px #0008; }
+.p-confirmar h2 { color: #fff; text-shadow: none; }
+.p-confirmar-lista li { background: #262943; border: 0; } .p-confirmar-lista s { color: #ff9aa0; }
+.p-desbloqueo-rareza, .p-desbloqueo-arte { border: 0; }
+.p-confirmar .p-opcion, .p-desbloqueo .p-opcion, .p-desbloqueo .p-sorpresa { position: relative; isolation: isolate; min-height: 48px; padding: 8px 22px; border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; color: #f6f7fb; font: italic 800 21px/1 "Barlow Condensed", sans-serif; text-transform: uppercase; }
+.p-confirmar .p-opcion::before, .p-desbloqueo .p-opcion::before, .p-desbloqueo .p-sorpresa::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #30345a; transform: skewX(-9deg); }
+.p-confirmar .p-opcion.on, .p-desbloqueo .p-sorpresa { color: #0d0e1a; } .p-confirmar .p-opcion.on::before, .p-desbloqueo .p-sorpresa::before { background: #ffd21a; }

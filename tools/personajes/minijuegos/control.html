@@ -6,38 +6,37 @@
 <title>ALV · control</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Nunito:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="simbolos.css">
+<link rel="stylesheet" href="placas.css">
 <style>
-:root{--noche:#0a1030;--borde:#0a1030;--amarillo:#ffcf2e;--suave:#c9d2ff;--yo:#e8343a;--yo-texto:#fff;--yo-oscuro:#8f1420}
+:root{--noche:#0a1030;--borde:#0a1030;--amarillo:#ffd21a;--suave:#c9d2ff;--yo:#e8343a;--yo-texto:#fff;--yo-oscuro:#8f1420}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(90% 60% at 50% 0%,#5b2438,#161a3c 62%,#0f1330);color:#fff;
+html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(90% 80% at 78% 50%,#3b3f9a,transparent 70%),linear-gradient(160deg,#1b1e47,#0d0e1f);color:#fff;
   font:700 16px/1.3 Nunito,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
 main{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom))}
 h1{margin:0;font:italic 800 26px/1 "Barlow Condensed",sans-serif;text-shadow:0 3px 0 var(--borde)}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.chip{font:italic 800 15px/1 "Barlow Condensed",sans-serif;padding:6px 10px 7px;border:3px solid var(--borde);border-radius:12px;background:var(--yo);color:var(--yo-texto);box-shadow:0 3px 0 var(--borde)}
+.chip{font:italic 800 15px/1 "Barlow Condensed",sans-serif;padding:6px 10px 7px;border:0;border-radius:7px;background:var(--yo);color:var(--yo-texto)}
 .suave{color:var(--suave);font-weight:700}
-input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;border:3px solid var(--borde);width:100%;margin:10px 0}
+input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border:0;width:100%;margin:10px 0}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;flex:1;min-height:0;overflow:hidden;align-content:start}
-.carta{position:relative;color:#fff;border:3px solid var(--borde);border-radius:14px;background:#2a3170;aspect-ratio:4/5;overflow:hidden;box-shadow:0 4px 0 var(--borde)}
+.carta{position:relative;color:#fff;border:0;border-radius:8px;background:#2a3170;aspect-ratio:4/5;overflow:hidden}
 .carta img{width:100%;height:100%;object-fit:contain}
 .carta span{position:absolute;left:0;right:0;bottom:0;font:italic 800 13px/1.1 "Barlow Condensed",sans-serif;background:rgba(10,16,48,.75);padding:3px 4px;text-align:center}
 .carta.si{outline:4px solid var(--amarillo);outline-offset:-1px}
 .carta.fallo img{filter:grayscale(1) opacity(.5)}
 .pager{display:flex;align-items:center;gap:8px;margin-top:8px}
-.pager button{flex:none;width:44px;height:44px;font:italic 800 28px/1 "Barlow Condensed",sans-serif;color:var(--noche);background:var(--amarillo);border:3px solid var(--borde);
-  border-radius:12px;box-shadow:0 3px 0 var(--borde);padding:0 0 4px}
+.pager button{flex:none;width:44px;height:44px;font:italic 800 28px/1 "Barlow Condensed",sans-serif;color:var(--noche);background:var(--amarillo);border:0;
+  border-radius:7px;padding:0 0 4px}
 .pager button:disabled{filter:grayscale(1) opacity(.45)}
 .pager input{margin:0;flex:1;min-width:0;padding:8px 10px;font-size:16px}
 .pager span{flex:none;min-width:44px;text-align:center}
-.grande{font:italic 800 26px/1 "Barlow Condensed",sans-serif;color:var(--noche);background:var(--amarillo);border:4px solid var(--borde);border-radius:18px;padding:14px;
-  box-shadow:0 6px 0 var(--borde);margin-top:12px;width:100%}
-.grande:active{transform:translateY(4px);box-shadow:0 2px 0 var(--borde)}
-#salto{flex:1;margin-top:14px;border-radius:28px;border:5px solid var(--borde);background:radial-gradient(circle at 50% 35%,var(--yo),color-mix(in srgb,var(--yo) 55%,#000));
-  color:var(--yo-texto);font:italic 800 clamp(44px,15vw,90px)/1 "Barlow Condensed",sans-serif;text-shadow:0 5px 0 var(--borde);box-shadow:0 10px 0 var(--borde);
+.grande.pl{width:calc(100% - 12px);min-height:64px;margin:12px 6px 0;font-size:31px}
+#salto{flex:1;margin-top:14px;border-radius:28px;border:0;background:radial-gradient(circle at 50% 35%,var(--yo),color-mix(in srgb,var(--yo) 55%,#000));
+  color:var(--yo-texto);font:italic 800 clamp(44px,15vw,90px)/1 "Barlow Condensed",sans-serif;text-shadow:0 5px 0 var(--borde);
   display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
 /* «¡DISPARA!», «¡GOLPEA!», «¡CORRE!» y «¡ABRE!»: texto más chico para celulares angostos. */
 #salto.duelo #salto-accion{font-size:clamp(30px,11vw,80px)}
-#salto.toca{transform:translateY(8px);box-shadow:0 2px 0 var(--borde)}
+#salto.toca{transform:translateY(8px)}
 /* Símbolo grande del botón de minijuego. */
 .letra{display:grid;place-items:center;width:clamp(72px,22vw,110px);height:clamp(72px,22vw,110px);font:900 clamp(46px,13vw,72px)/1 Nunito,sans-serif;color:#fff}
 #salto small{font:800 16px Nunito,sans-serif;text-shadow:none;opacity:.85}
@@ -70,33 +69,28 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
 #fisico{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;margin-top:8px}
 .mis-pts{font:italic 800 20px/1 "Barlow Condensed",sans-serif;text-align:center}
 .gestos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.gestos button,.anf button,.anf select{font:italic 800 14px/1 "Barlow Condensed",sans-serif;border:3px solid var(--borde);border-radius:12px;padding:8px 4px;box-shadow:0 3px 0 var(--borde);color:var(--noche);background:#fff}
-.gestos button:active,.anf button:active{transform:translateY(3px);box-shadow:0 0 0 var(--borde)}
+.gestos button,.anf button,.anf select{font:italic 800 14px/1 "Barlow Condensed",sans-serif;border:0;border-radius:7px;padding:8px 4px;color:var(--noche);background:#fff}
+.gestos button:active,.anf button:active{transform:translateY(3px)}
 .anf button:disabled{opacity:.45}
 .g-saludo{background:#8cf09a!important}.g-festejo{background:var(--amarillo)!important}.g-derrota{background:#7cc0ff!important}.g-especial{background:#ff8a1f!important}
-.anf{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;background:rgba(10,16,48,.55);border:3px solid var(--borde);border-radius:16px;padding:8px}
+.anf{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;background:rgba(10,16,48,.55);border:0;border-radius:9px;padding:8px}
 .anf .secreta{font:italic 800 26px/1 "Barlow Condensed",sans-serif;color:var(--amarillo);text-align:center;text-shadow:0 3px 0 var(--borde)}
 .anf .fila{display:flex;gap:6px;flex-wrap:wrap}
 .anf .fila>*{flex:1}
 .lista{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px}
-.jug{display:grid;grid-template-columns:1fr auto auto auto;gap:4px;align-items:center;background:rgba(255,255,255,.06);border-radius:12px;padding:5px}
+.jug{display:grid;grid-template-columns:1fr auto auto auto;gap:4px;align-items:center;background:rgba(255,255,255,.06);border-radius:7px;padding:5px}
 .jug b{font:italic 800 15px/1.1 "Barlow Condensed",sans-serif}
 .jug .sel{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,1fr);gap:4px}
 .jug .sel select{min-width:0;width:100%}
-.consent{position:fixed;inset:0;background:rgba(5,8,25,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:5}
-.consent>div{background:#1b2160;border:4px solid var(--borde);border-radius:20px;padding:18px;text-align:center;box-shadow:0 6px 0 var(--borde);max-width:340px}
-.consent p{font:italic 800 24px/1.15 "Barlow Condensed",sans-serif;margin:6px 0 4px}
-.consent small{display:block;color:var(--suave);margin-bottom:12px}
-.consent button{width:100%;margin-top:8px;font:italic 800 20px "Barlow Condensed",sans-serif;border:4px solid var(--borde);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--borde)}
 /* Menú ☰ (salir a ALV y pausa del anfitrión) y letrero de pausa. */
 .top .der{display:flex;gap:8px;align-items:center}
-.menu-b{font:italic 800 20px/1 "Barlow Condensed",sans-serif;width:40px;height:36px;border:3px solid var(--borde);border-radius:12px;background:#fff;color:var(--noche);box-shadow:0 3px 0 var(--borde)}
-.hoja{position:fixed;inset:0;background:rgba(5,8,25,.82);display:flex;align-items:center;justify-content:center;padding:20px;z-index:6}
-.hoja>div{background:#1b2160;border:4px solid var(--borde);border-radius:20px;padding:18px;text-align:center;box-shadow:0 6px 0 var(--borde);width:min(340px,100%)}
-.hoja b{display:block;font:italic 800 30px/1.1 "Barlow Condensed",sans-serif;color:var(--amarillo);margin-bottom:4px}
-.hoja small{display:block;color:var(--suave);margin-bottom:8px}
-.hoja button{width:100%;margin-top:8px;font:italic 800 20px "Barlow Condensed",sans-serif;border:4px solid var(--borde);border-radius:14px;padding:10px;box-shadow:0 4px 0 var(--borde);background:#fff;color:var(--noche)}
-.hoja button.si{background:var(--amarillo)}
+.menu-b{font:italic 800 20px/1 "Barlow Condensed",sans-serif;width:40px;height:36px;border:0;border-radius:7px;background:#fff;color:var(--noche)}
+.hoja,.consent{position:fixed;inset:0;display:grid;place-content:center;padding:20px}.hoja{z-index:6}.consent{z-index:5}
+.hoja>div,.consent>div{display:grid;gap:10px;width:min(400px,calc(100vw - 48px))}
+.hoja b,.consent p{margin:0;font:italic 800 clamp(34px,11vmin,52px)/.95 var(--mn-letra);text-transform:uppercase;text-wrap:balance}
+.hoja small,.consent small{margin-bottom:6px;font-size:17px;color:#dfe3f3}
+.hoja .pl,.consent .pl{width:100%;min-height:54px;justify-content:flex-start;font-size:25px}
+@media (max-height:480px){.hoja>div,.consent>div{width:min(640px,calc(100vw - 80px));grid-template-columns:1fr 1fr}.hoja b,.hoja small,.consent>*:not(.pl),.consent .suave,.consent p,.consent small{grid-column:1/-1}.hoja .pl,.consent .pl{min-height:50px;font-size:22px}}
 .oculto{display:none!important}
 </style>
 </head>
@@ -116,14 +110,14 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
       <span id="pag" class="suave">1/1</span>
       <button id="sig" aria-label="Página siguiente">›</button>
     </div>
-    <button class="grande" id="entrar">¡Entrar!</button>
+    <button class="grande pl ya" id="entrar">¡Entrar!</button>
   </section>
   <section id="espera" class="oculto" style="display:flex;flex-direction:column;flex:1">
     <div class="estado" id="espera-txt">Ya estás en la fila. Mira la TV.</div>
     <div style="flex:1"></div>
-    <button class="grande oculto" id="empezar">¡Empezar!</button>
-    <button class="grande oculto" id="otra">Otra vez</button>
-    <button class="grande oculto" id="volver-tablero">Volver al tablero</button>
+    <button class="grande pl ya oculto" id="empezar">¡Empezar!</button>
+    <button class="grande pl ya oculto" id="otra">Otra vez</button>
+    <button class="grande pl ya oculto" id="volver-tablero">Volver al tablero</button>
   </section>
   <button id="salto" class="oculto"><span id="salto-letra" class="letra">✕</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
   <div id="cuatro" class="cuatro oculto"><b id="cuatro-dice" role="status"></b><div class="cruz" id="cruz"></div></div>
@@ -173,30 +167,30 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:12px;borde
   </section>
   <div class="estado" id="estado"></div>
 </main>
-<div class="consent oculto" id="consent"><div>
+<div class="consent pared oculto" id="consent"><div>
   <div class="suave">Te tocó</div><p id="consent-txt"></p><small>Es de contacto: solo si tú quieres.</small>
-  <button id="consent-si" style="background:#8cf09a">Sí, acepto</button><button id="consent-no" style="background:#fff">No, dame otro</button>
+  <button id="consent-si" class="pl">Sí, acepto</button><button id="consent-no" class="pl">No, dame otro</button>
 </div></div>
-<div class="hoja oculto" id="abriendo" role="status"><div>
+<div class="hoja pared oculto" id="abriendo" role="status"><div>
   <b>Mira la pantalla</b><small id="abriendo-txt">Se está abriendo el juego…</small>
-  <button id="abriendo-salir" class="oculto">Volver a la sala</button>
+  <button id="abriendo-salir" class="pl oculto">Volver a la sala</button>
 </div></div>
-<div class="hoja oculto" id="perdida" role="status"><div>
+<div class="hoja pared oculto" id="perdida" role="status"><div>
   <b>Reconectando…</b><small>La pantalla no contesta. Tu lugar sigue guardado.</small>
-  <button id="perdida-otra" class="si">Reconectar</button>
-  <button id="perdida-salir">Volver a la sala</button>
+  <button id="perdida-otra" class="pl ya">Reconectar</button>
+  <button id="perdida-salir" class="pl">Volver a la sala</button>
 </div></div>
-<div class="hoja oculto" id="menu"><div>
+<div class="hoja pared oculto" id="menu"><div>
   <b>Menú</b>
-  <button id="m-pausa" class="si oculto">Pausar la partida</button>
-  <button id="m-completa" class="oculto">Pantalla completa</button>
-  <button id="m-salir">Salir a ALV</button>
-  <button id="m-cerrar">Seguir aquí</button>
+  <button id="m-pausa" class="pl ya oculto">Pausar la partida</button>
+  <button id="m-completa" class="pl oculto">Pantalla completa</button>
+  <button id="m-salir" class="pl">Salir a ALV</button>
+  <button id="m-cerrar" class="pl">Seguir aquí</button>
 </div></div>
-<div class="hoja oculto" id="pausa"><div>
+<div class="hoja pared oculto" id="pausa"><div>
   <b>Pausa</b><small id="pausa-txt">El anfitrión reanuda la partida</small>
-  <button id="p-seguir" class="si oculto">Reanudar</button>
-  <button id="p-salir">Salir a ALV</button>
+  <button id="p-seguir" class="pl ya oculto">Reanudar</button>
+  <button id="p-salir" class="pl">Salir a ALV</button>
 </div></div>
 <div class="diag" id="diag"></div>
 <script type="module" src="control.js"></script>

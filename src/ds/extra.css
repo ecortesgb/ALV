@@ -32,3 +32,20 @@
 .D .d-p .votos { font: 800 italic 1em/1 "Barlow Condensed", sans-serif; background: var(--red); color: #fff; border: 2px solid var(--ink); border-radius: 99px; padding: .25em .6em; }
 /* Escáner: el botón no tiene borde del navegador. */
 .D .hold { border-width: 2px; padding: 0; width: 100%; }
+
+/* Botón del sistema viejo con la placa de los menús (26 dic 2026): sin bisel, orilla ni brillo; amarillo el principal, rojo el que interrumpe. */
+.D .d-btn.d-btn { isolation: isolate; justify-content: center; min-height: 48px; border: 0; border-radius: 0; overflow: visible; transform: none; color: #f6f7fb; background: none; box-shadow: none; filter: none; }
+.D .d-btn.d-btn > * { transform: none; }
+.D .d-btn.d-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #0d0e1a; transform: skewX(-9deg); transition: background .15s; }
+.D .d-btn.d-btn::after { display: none; }
+.D .d-btn.k-yel.k-yel { color: #0d0e1a; } .D .d-btn.k-yel.k-yel::before { background: #ffd21a; } .D .d-btn.k-red.k-red::before { background: #e8242f; }
+.D .d-btn.d-btn .dsp { -webkit-text-stroke: 0; text-shadow: none; } .D .d-btn.d-btn .ic { filter: none; }
+.D .d-btn.d-btn:active:not(:disabled), .D .d-btn.d-btn.is-press { scale: .95; }
+.D .d-btn.d-btn:disabled:not(.is-carga) { filter: none; opacity: .55; }
+@media (hover: hover) and (pointer: fine) { .D .d-btn.d-btn:hover:not(:disabled)::before { background: #262943; } .D .d-btn.k-yel.k-yel:hover:not(:disabled)::before { background: #ffdd4d; } .D .d-btn.k-red.k-red:hover:not(:disabled)::before { background: #ff3944; } }
+
+/* Regresar, aviso corto y botones chicos del sistema viejo, sin orillas de caricatura. */
+.D .a-atras.a-atras { border: 0; border-radius: 7px; color: #f6f7fb; background: #0d0e1a; box-shadow: none; } .D .a-atras.a-atras:active { transform: none; scale: .95; }
+.D .a-aviso.a-aviso { border: 0; border-radius: 7px; color: #0d0e1a; background: #ffd21a; box-shadow: 0 10px 24px #0007; }
+.D .v3d-error button { border: 0; border-radius: 7px; color: #0d0e1a; background: #ffd21a; box-shadow: none; }
+.D .vv-badge { border: 0; }

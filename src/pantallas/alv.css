@@ -3,7 +3,7 @@
    Movimiento: solo transform y opacity, 150–250 ms con salida suave; un solo ciclo decorativo por pantalla. */
 html, body, #root { height: 100%; margin: 0; background: #0d1a45; }
 /* Auditoría 28 nov: fuentes de títulos y texto para toda la app (la TV y las partidas no cargan azotea.css y caían en serif). */
-.D { --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif; --f-texto: "Nunito", "Barlow", system-ui, sans-serif; }
+.D { --f-titulo: "Barlow Condensed", "Barlow", system-ui, sans-serif; --f-texto: "Nunito", "Barlow", system-ui, sans-serif; }
 body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; font-family: "Nunito", "Barlow", system-ui, sans-serif; }
 
 .D.alv {
@@ -473,7 +473,7 @@ button.a-logo:focus-visible { outline: 3px solid #ffd23f; outline-offset: 4px; b
 /* Apodo de la figura arriba del nombre del jugador (NombreJugador en comun.tsx; d-alias en TarjetaJugador) */
 .a-nom { display: inline-flex; flex-direction: column; align-items: inherit; min-width: 0; line-height: 1.05; }
 .a-nom > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.a-apodo, .D .d-alias { font: 400 .78em/1 var(--letra-sfx, Bangers, Impact, sans-serif); letter-spacing: .04em; color: var(--amarillo, #ffd23f);
+.a-apodo, .D .d-alias { font: italic 800 .78em/1 "Barlow Condensed", sans-serif; letter-spacing: .04em; color: var(--amarillo, #ffd23f);
   text-shadow: 1px 1px 0 var(--tinta, #0a1030); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .D .d-alias { display: block; font-size: 15px; margin-bottom: 1px; }
 

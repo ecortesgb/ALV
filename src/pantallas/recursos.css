@@ -3,7 +3,7 @@
    --rc = alto del riel o de la pastilla; todo lo demás se escala con él. */
 .rc-barra { --rc: 44px; display: flex; align-items: center; gap: calc(var(--rc) * .5); min-width: 0; }
 .rc-barra.rc-compacta, .rc-compacta { --rc: 34px; }
-.rc-num, .rc-xp-txt { font-family: "Lilita One", "Barlow Condensed", sans-serif; font-weight: 400; letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap;
+.rc-num, .rc-xp-txt { font-family: "Barlow Condensed", sans-serif; font-weight: 800; font-style: italic; letter-spacing: .02em; font-variant-numeric: tabular-nums; white-space: nowrap;
   -webkit-text-stroke: .14em #0a0d12; paint-order: stroke fill; text-shadow: 0 .08em 0 #0a0d12; }
 .rc-ico { position: relative; z-index: 2; flex: none; pointer-events: none; user-select: none; filter: drop-shadow(0 .12em .1em rgba(0,0,0,.45)); }
 
@@ -48,7 +48,7 @@
   background: radial-gradient(circle at 35% 30%, #fff6a6, #ffd23a 50%, #e3a000);
   box-shadow: inset 0 calc(var(--alto) * .05) 0 rgba(255,255,255,.6), inset 0 calc(var(--alto) * -.06) calc(var(--alto) * .06) rgba(0,0,0,.35), 0 calc(var(--alto) * .05) calc(var(--alto) * .08) rgba(0,0,0,.5);
   transition: transform .15s cubic-bezier(.2,1.5,.4,1); }
-.rc-mas span { font: 400 calc(var(--alto) * .62)/1 "Lilita One", sans-serif; color: #7a5200; margin-top: -.05em; }
+.rc-mas span { font: 800 calc(var(--alto) * .7)/1 "Barlow Condensed", sans-serif; color: #7a5200; margin-top: -.05em; }
 .rc-pts { margin-left: calc(var(--alto) * .75); }
 .rc-pts .rc-pil-btn { border-radius: calc(var(--alto) * .28); padding-right: calc(var(--alto) * .4);
   background: linear-gradient(180deg, #43285c 0%, #2a173c 50%, #1b0f29 100%);

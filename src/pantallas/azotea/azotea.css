@@ -1,7 +1,7 @@
 /* PROTOTIPO del HUB «La Azotea» (HubAzotea.tsx). Todo bajo .D.az para no tocar el HUB productivo.
    Tokens primero: son la base que después pueden usar las demás pantallas. */
 .D.az {
-  --f-titulo: "Lilita One", "Bangers", system-ui, sans-serif;
+  --f-titulo: "Barlow Condensed", "Barlow", system-ui, sans-serif;
   --f-texto: "Nunito", "Barlow", system-ui, sans-serif;
   --az-tinta: #0a1030;
   --az-borde: 3px;
@@ -127,8 +127,8 @@
 .D .az-reto-regalo .az-ico { display: block; width: 100%; height: auto; filter: drop-shadow(0 3px 0 rgba(4, 8, 42, .6)); }
 @keyframes azSalto { 0%, 84%, 100% { transform: none; } 88% { transform: translateY(-8px) rotate(-6deg); } 92% { transform: translateY(0) rotate(4deg) scaleY(.94); } 96% { transform: rotate(-2deg); } }
 .D .az-reto-txt { grid-area: txt; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.D .az-reto-txt small { display: flex; align-items: center; gap: 6px; font: 400 clamp(12px, .9vw, 15px)/1 var(--f-titulo); color: #ffd23f; text-transform: uppercase; letter-spacing: .04em; }
-.D .az-reto-txt b { font: 400 clamp(17px, 1.35vw, 25px)/1 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: .07em var(--az-tinta); paint-order: stroke fill; }
+.D .az-reto-txt small { display: flex; align-items: center; gap: 6px; font: italic 800 clamp(12px, .9vw, 15px)/1 var(--f-titulo); color: #ffd23f; text-transform: uppercase; letter-spacing: .04em; }
+.D .az-reto-txt b { font: italic 800 clamp(17px, 1.35vw, 25px)/1 var(--f-titulo); text-transform: uppercase; -webkit-text-stroke: .07em var(--az-tinta); paint-order: stroke fill; }
 .D .az-reto-txt span { font: 700 clamp(12px, .85vw, 15px)/1.2 var(--f-texto); color: #dbe5ff; }
 .D .az-nuevo { padding: 1px 7px; border-radius: 999px; background: #ff3b5c; color: #fff; font: 900 10px/1.4 var(--f-texto); font-style: normal; letter-spacing: .03em; animation: azLate 1.4s ease-in-out infinite; }
 .D .az-reto-premio { grid-area: premio; width: clamp(40px, 3.2vw, 54px); aspect-ratio: 1; border-radius: 12px; background: #fff; border: 2.5px solid var(--az-tinta); display: grid; place-items: center; box-shadow: 0 3px 0 var(--az-tinta); }
@@ -193,7 +193,7 @@
 .D .azc-cargando { background: rgba(255, 255, 255, .3); animation: azLate 1.4s ease-in-out infinite; }
 .D .azc-marco { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .D .azc-sig img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 3px 4px rgba(4, 8, 30, .5)); }
-.D .azc-sig b { position: relative; margin-top: 4%; font: 400 calc(var(--m) * .15)/1 var(--f-titulo); color: #5a3500; text-shadow: 0 1px 0 rgba(255, 240, 190, .8); }
+.D .azc-sig b { position: relative; margin-top: 4%; font: italic 800 calc(var(--m) * .15)/1 var(--f-titulo); color: #5a3500; text-shadow: 0 1px 0 rgba(255, 240, 190, .8); }
 .D .azc-punto { position: absolute; top: 10%; right: 10%; width: 14%; height: 14%; border-radius: 50%; background: #3fe06a; border: 2px solid #0b1440; box-shadow: 0 0 10px rgba(63, 224, 106, .9); }
 
 /* Placa de vidrio */

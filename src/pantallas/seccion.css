@@ -49,13 +49,15 @@
 .D.sm ::placeholder { color: #8f95b5; opacity: 1; }
 
 /* Botón de tecla: el de siempre en paneles (compra, guardar, cobrar). */
-.D .sm-b { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: var(--sm-hover, #32365a); box-shadow: 0 4px 0 #05060d;
-  font: italic 800 19px/1 var(--mn-letra); text-transform: uppercase; text-align: center; touch-action: manipulation; transition: transform .08s, box-shadow .08s, background .15s; }
-.D .sm-b.si { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 4px 0 #a87400; } .D .sm-b.verde { background: #12813b; box-shadow: 0 4px 0 #08431e; } .D .sm-b.rojo { background: #c41c27; box-shadow: 0 4px 0 #6d0b13; }
-.D .sm-b:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 0 0 #05060d; }
-.D .sm-b:disabled { cursor: default; color: #a9aec8; background: var(--sm-alta, #262943); box-shadow: 0 4px 0 #05060d; }
+.D .sm-b { position: relative; isolation: isolate; flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 0; cursor: pointer; color: #fff; background: none; --pl: var(--sm-hover, #32365a);
+  font: italic 800 19px/1 var(--mn-letra); text-transform: uppercase; text-align: center; touch-action: manipulation; transition: scale .08s; }
+/* La placa inclinada de los menús principales. */
+.D .sm-b::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pl); transform: skewX(-9deg); transition: background .15s; }
+.D .sm-b.si { color: var(--mn-tinta); --pl: var(--mn-amar); } .D .sm-b.verde { --pl: #12813b; } .D .sm-b.rojo { --pl: #c41c27; }
+.D .sm-b:active:not(:disabled) { scale: .95; }
+.D .sm-b:disabled { cursor: default; color: #a9aec8; --pl: var(--sm-alta, #262943); }
 .D .sm-b:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-@media (hover: hover) and (pointer: fine) { .D .sm-b:not(:disabled):not(.si, .verde, .rojo):hover { background: #434972; } .D .sm-b.si:not(:disabled):hover { background: #ffdd4d; } .D .sm-b.verde:not(:disabled):hover { background: #17a34a; } .D .sm-b.rojo:not(:disabled):hover { background: #e8242f; } }
+@media (hover: hover) and (pointer: fine) { .D .sm-b:not(:disabled):not(.si, .verde, .rojo):hover { --pl: #434972; } .D .sm-b.si:not(:disabled):hover { --pl: #ffdd4d; } .D .sm-b.verde:not(:disabled):hover { --pl: #17a34a; } .D .sm-b.rojo:not(:disabled):hover { --pl: #e8242f; } }
 
 /* ---------- Tamaños ---------- */
 /* Sin pestañas del menú en la cabecera, ahí va el título y se gana un renglón. */

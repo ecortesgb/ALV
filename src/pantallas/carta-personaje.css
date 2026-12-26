@@ -110,7 +110,7 @@
 .t-personaje-logo { width: auto; max-width: 100%; }
 .t-personaje-cab:has(.t-personaje-emblema) .t-personaje-logo { max-width: 73%; }
 .t-personaje-emblema { width: 20%; object-position: right center; }
-.t-personaje-marca { color: #fff2d2; font: 400 clamp(12px, 13cqi, 28px)/1 var(--f-titulo); }
+.t-personaje-marca { color: #fff2d2; font: italic 800 clamp(12px, 13cqi, 28px)/1 var(--f-titulo); }
 
 .t-personaje-escena { display: grid; place-items: end center; min-height: 0; overflow: hidden; background: var(--escena); }
 .t-personaje-escena::after {

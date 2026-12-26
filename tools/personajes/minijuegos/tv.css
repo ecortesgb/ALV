@@ -1,21 +1,21 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&display=swap");
+@import "./placas.css";
 /* TV de Mini-Juegos y del cuarto de Físico (prototipo, zona aparte). Tipografía y colores de ALV (HUB y lobby). */
 :root{--tinta:#fff;--noche:#0a1030;--panel:rgba(10,16,48,.78);--borde:#0a1030;--amarillo:#ffcf2e;--rojo:#e8343a;--morado:#5a3fa8;--suave:#c9d2ff}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#141a3a;overflow:hidden;color:var(--tinta);font:600 16px/1.3 Nunito,system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .capa{position:fixed;inset:0;pointer-events:none}
-.titulo{position:fixed;top:18px;left:50%;transform:translateX(-50%);font:400 clamp(28px,4vw,54px)/1 "Lilita One",sans-serif;
-  letter-spacing:.02em;text-shadow:0 4px 0 var(--borde),0 0 18px rgba(0,0,0,.4);white-space:nowrap;-webkit-text-stroke:2px var(--borde)}
+.titulo{position:fixed;top:18px;left:50%;transform:translateX(-50%);font:italic 800 clamp(28px,4vw,54px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;
+  letter-spacing:.02em;text-shadow:0 4px 0 var(--borde),0 0 18px rgba(0,0,0,.4);white-space:nowrap}
 .sub{position:fixed;top:clamp(70px,9vw,90px);left:50%;transform:translateX(-50%);font-weight:800;color:var(--suave);text-shadow:0 2px 0 var(--borde)}
-.sala{position:fixed;top:16px;right:18px;background:var(--panel);border:3px solid var(--borde);border-radius:16px;padding:10px 14px;pointer-events:auto;
-  box-shadow:0 5px 0 var(--borde);max-width:300px}
-.sala b{font:400 30px/1 "Lilita One",sans-serif;color:var(--amarillo);letter-spacing:.12em}
-.sala a,.sala button{display:inline-block;margin-top:8px;color:var(--noche);background:var(--amarillo);border:3px solid var(--borde);border-radius:12px;
-  padding:6px 10px;font:400 16px "Lilita One",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 3px 0 var(--borde)}
+.sala{position:fixed;top:16px;right:18px;background:#0d0e1ae6;border-left:5px solid var(--amarillo);padding:10px 16px 12px;pointer-events:auto;max-width:300px}
+.sala b{font:italic 800 30px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--amarillo);letter-spacing:.12em}
+.sala a,.sala button{display:inline-block;margin-top:8px;color:var(--mn-tinta);background:var(--mn-amar);border:0;transform:skewX(-9deg);
+  padding:8px 12px;font:italic 800 17px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-decoration:none;cursor:pointer}
 .sala small{display:block;color:var(--suave);font-weight:700;margin-top:4px}
 .marcador{position:fixed;top:16px;left:0;background:linear-gradient(90deg,#0d0e1ae0 70%,#0d0e1a00);border-left:5px solid var(--amarillo);padding:9px 34px 10px 13px;
-  font:italic 800 21px/1.1 "Barlow Condensed","Lilita One",sans-serif;text-transform:uppercase}
+  font:italic 800 21px/1.1 "Barlow Condensed",sans-serif;text-transform:uppercase}
 .marcador span{color:var(--amarillo)}
 .etiqueta{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:2px;white-space:nowrap}
 /* Sobre la figura, solo una punta de su color; el nombre va arriba, en su ficha. */
@@ -30,10 +30,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 .gente>.ficha{--cara:38px;grid-column:1;justify-self:start;display:grid;grid-template-columns:var(--cara) auto;column-gap:8px;align-items:center;min-height:calc(var(--cara) + 4px);
   max-width:min(230px,24vw);padding:2px 26px 2px 8px;background:linear-gradient(90deg,#0d0e1ae0 55%,#0d0e1a00);border-left:5px solid var(--c);transition:opacity .2s}
 .gente>.ficha .cara{grid-row:1/span 2;position:relative;width:var(--cara);aspect-ratio:1;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 45%,#0d0e1a);border:3px solid var(--c)}
-.gente>.ficha .cara i{font:italic 800 18px/1 "Barlow Condensed","Lilita One",sans-serif;color:#fff}
+.gente>.ficha .cara i{font:italic 800 18px/1 "Barlow Condensed",sans-serif;color:#fff}
 .gente>.ficha .cara img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.gente>.ficha>b{grid-row:1/span 2;color:#fff;font:italic 800 17px/1 "Barlow Condensed","Lilita One",sans-serif;text-transform:uppercase;text-wrap:balance}
-.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){grid-column:2;grid-row:2;align-self:start;color:#ffd21a;font:italic 800 15px/1 "Barlow Condensed","Lilita One",sans-serif;font-variant-numeric:tabular-nums}
+.gente>.ficha>b{grid-row:1/span 2;color:#fff;font:italic 800 17px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;text-wrap:balance}
+.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){grid-column:2;grid-row:2;align-self:start;color:#ffd21a;font:italic 800 15px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
 .gente>.ficha:has(.puntos-ronda,.distancia,.altura-individual,.pts:not(:empty))>b{grid-row:1;align-self:end}
 .gente>.ficha.der{grid-column:3;justify-self:end;grid-template-columns:auto var(--cara);padding:2px 8px 2px 26px;text-align:right;background:linear-gradient(270deg,#0d0e1ae0 55%,#0d0e1a00);border-left:0;border-right:5px solid var(--c)}
 .gente>.ficha.der .cara{grid-column:2}.gente>.ficha.der>*:not(.cara){grid-column:1}
@@ -55,19 +55,17 @@ body:not([data-fase="lobby"]) .titulo{display:none}
 @media (max-width:700px) and (orientation:portrait){.gente{top:70px}.gente>.ficha{--cara:28px;max-width:46vw;padding-right:14px;column-gap:6px}.gente>.ficha.der{padding-left:14px}.gente>.ficha>b{font-size:14px}.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){font-size:13px}}
 @media (max-height:480px){.gente{top:56px;row-gap:3px}.gente>.ficha{--cara:26px;min-height:28px}.gente>.ficha>b{font-size:14px}.gente>.ficha :is(.puntos-ronda,.distancia,.altura-individual,.pts){font-size:12px}}
 @media (prefers-reduced-motion:reduce){.etiqueta.yo .placa{animation:none}}
-.pop{position:absolute;transform:translate(-50%,-50%);font:400 34px/1 "Lilita One",sans-serif;-webkit-text-stroke:2px var(--borde);
+.pop{position:absolute;transform:translate(-50%,-50%);font:italic 800 34px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;
   text-shadow:0 4px 0 var(--borde);animation:pop .9s ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}20%{opacity:1;transform:translate(-50%,-60%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
-.centro{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font:400 clamp(60px,12vw,150px)/1 "Lilita One",sans-serif;
-  -webkit-text-stroke:4px var(--borde);text-shadow:0 8px 0 var(--borde);color:var(--amarillo)}
-.boton-tv{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;
-  font:400 30px/1 "Lilita One",sans-serif;color:var(--noche);background:var(--amarillo);border:4px solid var(--borde);border-radius:18px;
-  padding:14px 34px 16px;box-shadow:0 6px 0 var(--borde)}
-.boton-tv:disabled{filter:grayscale(1);opacity:.6;cursor:default}
+.centro{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);font:italic 800 clamp(60px,12vw,150px)/1 "Barlow Condensed",sans-serif;text-transform:uppercase;
+  text-shadow:0 .05em 0 var(--mn-tinta),0 0 .25em #0008;color:var(--amarillo)}
+.boton-tv{position:fixed;bottom:26px;left:50%;transform:translateX(-50%);min-height:60px;font-size:30px}
+.boton-tv:active{transform:translateX(-50%)}
 /* Resultados: tabla compacta abajo, entre «Salir» y el botón. Nada se tapa. */
 .podio{position:fixed;bottom:20px;left:345px;right:205px;max-width:960px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;z-index:9}
 .podio .lugar{--m:#46506f;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px;min-height:38px;padding:0 10px 0 0;overflow:hidden;border-radius:6px;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,#0d0e1a),#0d0e1a 75%);border-bottom:4px solid var(--c);color:#fff;font:italic 800 18px/1 "Barlow Condensed","Lilita One",sans-serif}
+  background:linear-gradient(90deg,color-mix(in srgb,var(--c) 42%,#0d0e1a),#0d0e1a 75%);border-bottom:4px solid var(--c);color:#fff;font:italic 800 18px/1 "Barlow Condensed",sans-serif}
 .podio .lugar i{align-self:stretch;display:grid;place-items:center;min-width:34px;background:var(--m);color:#fff;font-size:22px;clip-path:polygon(0 0,100% 0,82% 100%,0 100%);padding-right:4px}
 .podio .lugar b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:3px 0;text-transform:uppercase}
 .podio .lugar span{white-space:nowrap;color:#ffd21a;font-size:16px;font-variant-numeric:tabular-nums}
@@ -78,9 +76,9 @@ body:not([data-fase="lobby"]) .titulo{display:none}
 .sala .qr{margin-top:8px;background:#fff;border-radius:8px;padding:4px;width:max-content}
 .sala .qr svg{display:block}
 .sala small#como{word-break:break-all}
-.centro.chico{top:22%;font-size:clamp(40px,6vw,84px);-webkit-text-stroke:3px var(--borde);white-space:nowrap}
+.centro.chico{top:22%;font-size:clamp(40px,6vw,84px);white-space:nowrap}
 @media (min-width:1001px){body[data-fase="fin"] .podio{left:172px;right:240px}}
-body[data-fase="fin"]:not(.solo) .boton-tv{position:fixed;top:auto;left:auto;right:18px;bottom:22px;transform:none;font-size:24px;padding:12px 22px 14px}
+body[data-fase="fin"]:not(.solo) .boton-tv{position:fixed;top:auto;left:auto;right:18px;bottom:22px;transform:none;min-height:52px;font-size:25px}
 @media (max-width:480px){body[data-fase="fin"]:not(.solo) .boton-tv{bottom:88px}}
 @media (max-width:1000px){.podio{left:18px;right:18px;bottom:92px}}
 @media (max-width:700px){.podio{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -91,17 +89,14 @@ body[data-fase="fin"]:not(.solo) .boton-tv{position:fixed;top:auto;left:auto;rig
 .sub{max-width:min(52vw,640px);text-align:center}
 /* Salir y pausa (todas las TV de minijuegos y el cuarto). */
 .barra-tv{position:fixed;left:18px;bottom:22px;display:flex;gap:8px;z-index:20;pointer-events:auto}
-.barra-tv button{font:400 18px/1 "Lilita One",sans-serif;color:var(--noche);background:#fff;border:3px solid var(--borde);border-radius:12px;
-  padding:8px 12px;box-shadow:0 3px 0 var(--borde);cursor:pointer}
-.barra-tv .b-pausa{background:var(--amarillo)}
-.pausa-tv{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(10,12,40,.62);pointer-events:auto}
-.pausa-tv>div{display:flex;flex-direction:column;align-items:center;gap:12px;background:var(--panel);border:4px solid var(--borde);border-radius:22px;
-  padding:26px 34px;box-shadow:0 7px 0 var(--borde)}
-.pausa-tv b{font:400 clamp(44px,7vw,84px)/1 "Lilita One",sans-serif;color:var(--amarillo);-webkit-text-stroke:2px var(--borde)}
-.pausa-tv small{font-weight:800;color:var(--suave)}
-.pausa-tv button{font:400 24px/1 "Lilita One",sans-serif;color:var(--noche);background:var(--amarillo);border:4px solid var(--borde);border-radius:16px;
-  padding:12px 26px;box-shadow:0 5px 0 var(--borde);cursor:pointer;min-width:240px}
-.pausa-tv .b-salir2{background:#fff}
+.barra-tv .pl{padding:0 20px}.barra-tv .b-completa{padding:0 14px}
+/* Pausa y desconexión: la misma pared, letras y placas de los menús de la app. */
+.pausa-tv{position:fixed;inset:0;z-index:30;display:grid;align-content:center;justify-content:center;padding:5vh 6vw;pointer-events:auto}
+.pausa-tv>div{display:grid;grid-template-columns:auto;justify-items:start;gap:14px 5vw;min-width:min(420px,80vw)}
+.pausa-tv b{font:italic 800 clamp(48px,8vw,110px)/.95 var(--mn-letra);text-transform:uppercase;overflow-wrap:anywhere}
+.pausa-tv small{max-width:34em;margin-bottom:8px;font:700 clamp(16px,1.9vw,26px)/1.3 Nunito,system-ui,sans-serif;color:#dfe3f3}
+.pausa-tv .pl{min-width:min(340px,80vw);justify-content:flex-start}
+.pausa-tv .b-seguir{min-height:72px;padding-right:34px;font-size:clamp(26px,3vw,38px)}
 /* Partida: sin código de sala que respetar, los avisos suben y la escena gana alto. */
 body:not([data-fase="lobby"])>.sub{display:none}
 @media (min-aspect-ratio:1/1){body:not([data-fase="lobby"]) .franja-tv{top:14px;height:calc(var(--franja-tv) - 24px)}}
@@ -112,8 +107,9 @@ body:not([data-fase="lobby"])>.centro.chico,.franja-tv>.centro.chico{max-width:9
 /* En la toma del ganador el letrero ya dice su nombre: la placa encima solo le tapaba la cara. */
 body[data-fase="fin"] .capa.toma .etiqueta{visibility:hidden}
 /* Se cayó un celular: el juego espera y enseña el código para volver. */
-.pausa-tv.espera>div{max-width:min(860px,88vw);text-align:center}
-.pausa-tv.espera b{font-size:clamp(30px,4.6vw,58px);overflow-wrap:anywhere}
-.pausa-tv.espera small{font-size:clamp(16px,1.8vw,24px)}
-.pausa-tv .qr{background:#fff;border-radius:12px;padding:6px}
-.pausa-tv .qr svg{display:block;width:min(30vh,240px);height:auto}
+.pausa-tv.espera b{font-size:clamp(32px,5vw,72px)}
+.pausa-tv.espera>div:has(.qr:not(.oculto)){grid-template-columns:minmax(0,620px) auto}
+.pausa-tv .qr{grid-column:2;grid-row:1/span 4;align-self:center;background:#fff;border-radius:12px;padding:8px}
+.pausa-tv .qr svg{display:block;width:min(50vh,32vw);height:auto}
+@media (max-aspect-ratio:1/1){.pausa-tv.espera>div:has(.qr:not(.oculto)){grid-template-columns:auto}.pausa-tv .qr{grid-column:1;grid-row:auto;justify-self:center}.pausa-tv .qr svg{width:min(34vh,60vw)}}
+@media (max-height:480px){.pausa-tv{padding:12px 5vw}.pausa-tv>div{gap:8px 5vw}.pausa-tv small{margin-bottom:2px;font-size:15px}.pausa-tv .b-seguir{min-height:52px;font-size:25px}.pausa-tv .pl{min-height:46px}}

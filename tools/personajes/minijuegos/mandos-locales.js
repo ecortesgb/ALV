@@ -59,6 +59,7 @@ export function crearMandosLocales(o) {
       else o.alEmpezar();
       return;
     }
+    if (e.pausa && boton === "a") { mandar(id, "pausa", { si: false }); return; } // el letrero de pausa enseña ✕ en «Reanudar»
     if (o.juego === "martillazo") {
       if (CRUZ[boton] && e.pid && e.fase === "juego") mandar(id, "salto", { pid: e.pid, s: o.ahora(), inc: 0, b: CRUZ[boton] });
       return;
@@ -221,7 +222,7 @@ export function crearMandosLocales(o) {
     document.body.appendChild(capa);
     const est = document.createElement("style");
     est.textContent = `.tactil{position:fixed;inset:auto 0 0 0;height:42vh;z-index:30;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 22px}
-.tactil button{pointer-events:auto;touch-action:none;width:84px;height:84px;border-radius:50%;border:4px solid #000;background:#3cb043;color:#fff;font:400 34px "Lilita One",sans-serif;box-shadow:0 5px 0 #000;margin-left:14px;opacity:.9}
+.tactil button{pointer-events:auto;touch-action:none;width:84px;height:84px;border-radius:50%;border:4px solid #000;background:#3cb043;color:#fff;font:italic 800 34px "Barlow Condensed",sans-serif;text-transform:uppercase;box-shadow:0 5px 0 #000;margin-left:14px;opacity:.9}
 .tactil button[data-b=b]{background:#e8412c;width:70px;height:70px;font-size:28px}
 .tactil .t-a{width:104px;height:104px;font-size:42px}
 .tactil button.on{transform:translateY(4px);box-shadow:0 1px 0 #000}
