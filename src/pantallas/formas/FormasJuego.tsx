@@ -2,13 +2,17 @@
 // celular solo controla. Solo: todo en este celular. Juego rápido: escoger uno y empezar.
 import { useState, type CSSProperties } from "react";
 import { type Forma, formaPasada, ponerForma } from "../../app/forma";
+import { caminoAlMando, miPantalla, pedirRegreso, recienConectada } from "../../app/pantallaMia";
+import { JUEGOS } from "../../content/catalogo";
+import { control } from "../../roles/pantalla/motor";
+import { enlace } from "../../servicios/enlace";
 import { ir } from "../../app/rutas";
-import { useSesion } from "../../app/sesion";
+import { sesionAhora, useSesion } from "../../app/sesion";
 import { ARTE_FORMAS } from "../../content/arteRetos";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { useMandoDeSala } from "../../servicios/mandoSala";
 import { BotonAtras, BotonMando, Ficha } from "../azotea/Mando";
-import { Marco, aviso } from "../comun";
+import { Marco, aviso, confirmar } from "../comun";
 import { useSalaRecordada } from "../mando/vista";
 import { srcArte } from "../TarjetasConfig";
 import "../azotea/azotea.css";
@@ -26,10 +30,28 @@ export function usePantallaViva() {
   return s && pantalla ? s.codigo : null;
 }
 
+/** Ir a la pantalla como mando sin volver a escanear. false: todavía no se conecta ninguna. `alSeguir`: prefirió la partida abierta. */
+export function useIrALaPantalla() {
+  const s = useSalaRecordada(), viva = usePantallaViva();
+  return async (alSeguir?: () => void): Promise<boolean> => {
+    const c = caminoAlMando({ viva, sala: s?.codigo ?? null, recien: recienConectada(), clave: miPantalla() });
+    if (c.a === "guia") return false;
+    if (c.a === "conectar") { ponerForma("mando"); pedirRegreso(); ir("control", c.clave); return true; }
+    // Una partida que quedó abierta: se pregunta, nunca se entra a ella sin avisar (Elías, 26 dic).
+    const mia = await enlace.miSala(), p = mia?.codigo === c.codigo && mia.anfitrionId === sesionAhora().uid ? await enlace.partida(mia) : null;
+    if (p && !p.terminada) {
+      const antes = location.hash, otra = await confirmar({ titulo: `Quedó abierta una partida de ${JUEGOS.find(j => j.id === p.juego)?.nombre ?? "otro juego"}`, texto: "Si empiezan otra, esa se termina y reparte los puntos como van.", si: "Empezar otra", no: "Seguir esa" });
+      if (location.hash !== antes) return true;
+      if (otra) { if (!await control(p.id, "terminar")) { aviso("No se pudo terminar esa partida. Intenta otra vez."); return true; } } else alSeguir?.();
+    }
+    ponerForma("mando"); ir("sala", c.codigo); return true;
+  };
+}
+
 export function FormasJuego() {
-  const [guia, setGuia] = useState(false), viva = usePantallaViva(), pasada = formaPasada() ?? "mando";
+  const [guia, setGuia] = useState(false), viva = usePantallaViva(), irALaPantalla = useIrALaPantalla(), lista = !!viva || recienConectada(), pasada = formaPasada() ?? "mando";
   const elegir = (f: Forma) => {
-    if (f === "mando") { if (viva) { ponerForma(f); ir("sala", viva); } else setGuia(true); return; }
+    if (f === "mando") { void irALaPantalla().then(si => { if (!si) setGuia(true); }); return; }
     ponerForma(f); ir(f === "rapido" ? "rapido" : "inicio");
   };
   if (guia) return <GuiaPantalla alVolver={() => setGuia(false)} alMenu={() => { ponerForma("mando"); ir("inicio"); }} />;
@@ -40,7 +62,7 @@ export function FormasJuego() {
         <div className="fj-tarjetas" data-mando>
           {TARJETAS.map((t, i) => <button key={t.id} type="button" autoFocus={t.id === pasada} className="fj-carta" style={{ "--vc": t.color, "--i": i } as CSSProperties} onClick={() => elegir(t.id)}>
             <img src={srcArte(ARTE_FORMAS[t.id]!)} alt="" draggable={false} decoding="async" />
-            <span><b>{t.nombre}</b><em>{t.texto}</em><small>{t.id === "mando" && viva ? "Tu pantalla ya está lista" : t.datos}</small></span><Ficha b="x" /></button>)}
+            <span><b>{t.nombre}</b><em>{t.texto}</em><small>{t.id === "mando" && lista ? "Tu pantalla ya está lista" : t.datos}</small></span><Ficha b="x" /></button>)}
         </div>
         <p className="fj-nota">Puedes cambiarlo cuando quieras desde el inicio.</p>
       </main>

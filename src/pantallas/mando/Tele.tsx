@@ -7,6 +7,9 @@ import { ir } from "../../app/rutas";
 import { entrarDemo, refrescarSesion, sesionAhora, useSesion } from "../../app/sesion";
 import { serTele } from "../../app/tele";
 import { darPase } from "../../app/puerta";
+import { ponerForma } from "../../app/forma";
+import { recordarPantalla, deRegreso } from "../../app/pantallaMia";
+import { recordarMando } from "./vista";
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta } from "../../app/pantallaCompleta";
 import { soyAdmin } from "../../servicios/admin";
 import { cuentaActiva, hayNube } from "../../servicios/cliente";
@@ -89,7 +92,8 @@ export function Tele() {
 
 /** En el celular, al escanear el QR de la tele. */
 export function ControlTele({ clave: cruda }: { clave: string }) {
-  const clave = leerClaveTele(cruda), ses = useSesion(), dif = useRef<Difusion | null>(null), espera = useRef<ReturnType<typeof setTimeout>>();
+  const clave = leerClaveTele(cruda), ses = useSesion(), dif = useRef<Difusion | null>(null), espera = useRef<ReturnType<typeof setTimeout>>(), insiste = useRef<ReturnType<typeof setInterval>>();
+  const [regreso] = useState(() => deRegreso());
   const [numero, setNumero] = useState(""), [paso, setPaso] = useState<"listo" | "llamando" | "clave" | "espera">("listo"), [error, setError] = useState(""), [pass, setPass] = useState("");
   const decir = async (e: string, x: unknown) => { if (clave) dif.current?.enviar(e, { ...(await cifrar(clave, x)) }); };
   const mandarSesion = async (p?: string) => {
@@ -98,24 +102,42 @@ export function ControlTele({ clave: cruda }: { clave: string }) {
     if ("error" in s) { setError(s.error); setPaso(p === undefined ? "listo" : "clave"); return; }
     vigilar(); await decir("llave", s);
   };
-  const vigilar = () => { clearTimeout(espera.current); espera.current = setTimeout(() => { setPaso("listo"); setError("La tele no contesta. Revisa que siga en la pantalla del código y escanéalo otra vez."); }, 15000); };
+  const callar = () => { clearTimeout(espera.current); clearInterval(insiste.current); };
+  const vigilar = () => { clearTimeout(espera.current); espera.current = setTimeout(() => { callar(); setPaso("listo"); setError("La tele no contesta. Revisa que esté en la pantalla del código y toca otra vez. Si el número cambió, escanéalo."); }, 15000); };
+  /** Conectado: quien maneja la sala elige primero la modalidad (Elías, 26 dic); los demás entran directo. */
+  const entrar = async (codigo: string) => {
+    const sala = await enlace.unirse(codigo);
+    if (typeof sala === "string") { setPaso("listo"); setError(sala); return; }
+    recordarPantalla(clave!); recordarMando({ id: sala.id, codigo: sala.codigo });
+    const p = regreso || sala.anfitrionId !== sesionAhora().uid ? await enlace.partida(sala) : null;
+    if (sala.anfitrionId !== sesionAhora().uid || regreso && (!p || p.terminada)) { ir("sala", sala.codigo); return; }
+    ponerForma(null); ir("formas");
+  };
+  const entra = useRef(entrar); entra.current = entrar;
   const manda = useRef(mandarSesion); manda.current = mandarSesion;
+  // Se repite hasta que la pantalla conteste: puede tardar un momento en volver a su código.
+  const conectar = () => {
+    callar(); setPaso("llamando"); setError(""); vigilar();
+    const soy = () => void decir("soy", { uid: ses.uid, nombre: ses.nombre });
+    soy(); insiste.current = setInterval(soy, 2500);
+  };
+  const conecta = useRef(conectar); conecta.current = conectar;
   useEffect(() => {
     if (!clave) return;
     void numeroTele(clave).then(setNumero);
     const d = abrirDifusion(canalTele(clave), (e, x) => void (async () => {
       if (!["pide", "sala", "espera", "fallo"].includes(e)) return;
       const dato = await descifrar(clave, x); if (!dato) return;
-      clearTimeout(espera.current);
+      callar();
       if (e === "pide") { if (teleConClave()) setPaso("clave"); else void manda.current(); }
       else if (e === "espera") setPaso("espera");
       else if (e === "fallo") { setPaso("listo"); setError("La tele no pudo entrar. Intenta otra vez."); }
-      else if (typeof dato.codigo === "string" && /^[A-Z0-9]{6}$/i.test(dato.codigo)) ir("sala", dato.codigo);
+      else if (typeof dato.codigo === "string" && /^[A-Z0-9]{6}$/i.test(dato.codigo)) void entra.current(dato.codigo);
     })());
     dif.current = d;
-    return () => { clearTimeout(espera.current); dif.current = null; d.cerrar(); };
-  }, [clave]);
-  const conectar = () => { setPaso("llamando"); setError(""); vigilar(); void decir("soy", { uid: ses.uid, nombre: ses.nombre }); };
+    if (regreso) conecta.current();
+    return () => { callar(); dif.current = null; d.cerrar(); };
+  }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <RaizDS className="alv az tl ct">
       <main className="ct-caja">

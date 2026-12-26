@@ -1,10 +1,10 @@
 // La pantalla se quedó sin celulares: en los menús pide volver a conectar uno; en plena partida solo lo avisa en una esquina.
 // Sirve el celular de cualquiera de la sala: si el del anfitrión no está, manda el que haya.
 import { useEffect, useState } from "react";
-import { sirveDePantalla, usePantallaMando } from "../../app/pantallaMando";
+import { olvidarSala, sirveDePantalla, usePantallaMando } from "../../app/pantallaMando";
 import { darPase, quitarPase, seExige, usePase } from "../../app/puerta";
-import { useRuta } from "../../app/rutas";
-import { enlaceSala } from "../../servicios/enlace";
+import { ir, useRuta } from "../../app/rutas";
+import { enlace, enlaceSala } from "../../servicios/enlace";
 import { Qr } from "../lobby/Cast";
 import "../azotea/azotea.css";
 import "./tele.css";
@@ -17,6 +17,14 @@ export function SinMando() {
   const hay = p.celulares.length > 0, solo = pide && !!p.sala && !hay && ruta !== "tv", [falta, setFalta] = useState(false);
   useEffect(() => { if (pide && hay) darPase(); }, [pide, hay]);
   useEffect(() => { if (!solo) { setFalta(false); return; } const t = setTimeout(() => setFalta(true), GRACIA_MS); return () => clearTimeout(t); }, [solo]);
+  // La cerraron desde el celular: el QR de esa sala ya no sirve. La pantalla vuelve a su código, listo para conectarse otra vez.
+  const id = p.sala?.id, codigo = p.sala?.codigo, anfitrion = p.sala?.anfitrion;
+  useEffect(() => {
+    if (!solo || !id || !codigo || !anfitrion) return;
+    let vivo = true;
+    const ver = () => void enlace.miembros({ id, codigo, modo: "mesa", anfitrionId: anfitrion }).then(m => { if (!vivo || m !== null) return; olvidarSala(id); quitarPase(); ir("inicio"); });
+    ver(); const r = setInterval(ver, 2500); return () => { vivo = false; clearInterval(r); };
+  }, [solo, id, codigo, anfitrion]);
   // Se cerró la sala: ya no hay por dónde mandar, se vuelve a pedir el código.
   const sinSala = pide && pase && !p.sala && ruta !== "sala" && ruta !== "tv";
   useEffect(() => { if (!sinSala) return; const t = setTimeout(quitarPase, 2500); return () => clearTimeout(t); }, [sinSala]);

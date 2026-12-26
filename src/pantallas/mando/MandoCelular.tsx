@@ -171,7 +171,7 @@ export function MandoCelular({ pantalla, alcance, miembros, yo, enLobby, alListo
 
 /** En los menús normales con una pantalla esperándote: el camino de regreso. Al empezar la partida, te regresa solo. */
 export function RegresoAlMando({ uid, figura }: { uid: string; figura?: unknown }) {
-  const { ruta } = useRuta(), s = useSalaRecordada(), fuera = !!s && !["sala", "tv", "control", "configurar", "party"].includes(ruta);
+  const { ruta } = useRuta(), s = useSalaRecordada(), fuera = !!s && !["sala", "tv", "control", "configurar", "party", "formas", "rapido"].includes(ruta);
   const { pantalla } = useMandoDeSala(fuera ? s?.id : undefined, uid), ve = pantalla?.ve, antes = useRef<string>();
   useEffect(() => {
     if (!fuera) { antes.current = undefined; return; }

@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 import { marcarInicial, pulsar } from "../../app/mando";
 import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
 import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
-import { rellenar } from "../../app/relleno";
+import { rellenarHasta } from "../../app/relleno";
 import { enlace } from "../../servicios/enlace";
 import { armarSerie } from "../catalogo/serieAbrir";
 import { ir, leerRuta, useRuta } from "../../app/rutas";
@@ -32,7 +32,7 @@ function abrirPedido(x: unknown): string | null {
   const abre = () => { armarSerie(e.sala!, p); pedirJuego(e.sala!.codigo, p, !!p.gente); ir(destinoPedido(p), e.sala!.codigo); };
   // «Juego rápido» trae con cuántos se juega: primero entran al lobby y luego se abre. En los minijuegos los pone el juego.
   if (p.gente && (p.tipo !== "mini" || p.modo === "torneo")) { const sala = { id: e.sala.id, codigo: e.sala.codigo, modo: "mesa" as const, anfitrionId: e.sala.anfitrion };
-    void enlace.miembros(sala).then(m => { const hay = m ?? [], faltan = p.gente!.n + 1 - hay.length; return faltan > 0 ? rellenar(sala, { ...p.gente!, n: faltan }, hay.map(x => x.nombre)) : 0; }).finally(abre); }
+    void enlace.miembros(sala).then(m => rellenarHasta(sala, p.gente!, (m ?? []).map(x => x.nombre))).finally(abre); }
   else abre();
   return null;
 }

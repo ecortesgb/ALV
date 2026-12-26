@@ -773,6 +773,6 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Elegir otro juego sin salir del lobby">Otro juego</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}
     </>} inicial={ultimaSirve ? ultima : undefined} abrirEnResumen={ultimaSirve}
-    alCatalogo={() => ir("modos", codigo)} solaCon={solaCon} directo={leerForma() === "rapido" || !!serieDe(sala.id)?.hechas.length} local={salaLocal}
+    alCatalogo={() => ir("modos", codigo)} solaCon={solaCon} directo={solaCon !== null || leerForma() === "rapido" || !!serieDe(sala.id)?.hechas.length} local={salaLocal}
     iniciando={iniciando} alIniciar={c => void iniciar(c)} alCancelar={() => ir("sala", codigo)} alFondo={alFondo} />);
 }

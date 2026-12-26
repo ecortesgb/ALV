@@ -43,7 +43,8 @@ import { useSala } from "../sala";
 import { AvisoLogro } from "../../pantallas/AvisoLogro";
 import { control, jugada, useMotor } from "./motor";
 import { PanelAdmin } from "../../pantallas/PanelAdmin";
-import { activarPantalla, anotarSala, ponerVe, usePantallaMando } from "../../app/pantallaMando";
+import { quitarPase } from "../../app/puerta";
+import { activarPantalla, anotarSala, olvidarSala, ponerVe, usePantallaMando } from "../../app/pantallaMando";
 import { CargaParty, useAvisoParty } from "../../pantallas/party/CargaParty";
 import { useGestosSala } from "../../servicios/gestosSala";
 import { letreroAldea } from "../../juegos/aldeanos/logica";
@@ -101,6 +102,8 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
     return p ? v.grupos?.find(g => g.id === p)?.jugadores ?? [p] : [];
   })();
   useEffect(() => { if (conMandos) ponerVe("tv", deTurno); }, [conMandos, deTurno.join()]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Cerraron la sala desde el celular: la pantalla vuelve a su código para conectarse otra vez (Elías, 26 dic).
+  useEffect(() => { if (conMandos && s.cerrada && s.sala) { olvidarSala(s.sala.id); quitarPase(); ir("inicio"); } }, [conMandos, s.cerrada]); // eslint-disable-line react-hooks/exhaustive-deps
   const acabo = conMandos && s.listo && !v;
   useEffect(() => { if (acabo) alTerminar?.(); }, [acabo]); // eslint-disable-line react-hooks/exhaustive-deps
   const [panel, setPanel] = useState(false);

@@ -73,15 +73,19 @@ function persistir(salaId: string, lista: Invitado[], difundir = true) {
   try { localStorage.setItem(clave(salaId), JSON.stringify(ajustada)); } catch { /* sin almacenamiento */ }
   notificar(salaId);
   const s = salas.get(salaId);
-  if (difundir && s?.anfitrion) emitirEstado(salaId, ajustada);
+  if (difundir && s?.anfitrion) emitirEstado(salaId, ajustada, true);
+  else if (difundir && !s) guardarVersion(salaId, Math.max(Date.now() * 1000, leerVersion(salaId) + 1)); // se contará al abrir la sala
   return ajustada;
 }
 
-function emitirEstado(salaId: string, invitados = leerInvitados(salaId)) {
+/** Solo un cambio (`nuevo`) sube la versión. El anfitrión puede estar en dos aparatos, su celular y la pantalla: si repetir la
+ *  lista la hiciera «más nueva», la vieja de uno borraba a los rivales que acababa de agregar el otro (26 dic). */
+function emitirEstado(salaId: string, invitados = leerInvitados(salaId), nuevo = false) {
   const s = salas.get(salaId);
   if (!s?.anfitrion || !s.difusion) return;
-  const n = Math.max(Date.now() * 1000, leerVersion(salaId) + 1);
-  guardarVersion(salaId, n);
+  let n = leerVersion(salaId);
+  if (nuevo || !n && invitados.length) { n = Math.max(Date.now() * 1000, n + 1); guardarVersion(salaId, n); }
+  if (!n) return;
   s.difusion.enviar("estado", { version: n, invitados });
 }
 
@@ -102,8 +106,7 @@ function recibir(salaId: string, evento: string, datos: Record<string, unknown>)
     if (invitados.length > CUPO_LOBBY - 1) return;
   }
   guardarVersion(salaId, datos.version);
-  const nuevos = persistir(salaId, invitados, false);
-  if (s.anfitrion) emitirEstado(salaId, nuevos);
+  persistir(salaId, invitados, false);
 }
 
 /** Configura la autoridad del aparato y el número real de cuentas que ocupan lugares. */

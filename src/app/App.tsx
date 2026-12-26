@@ -26,7 +26,7 @@ import { ActivarVoz } from "./ActivarVoz";
 import { PortadasPrivadas } from "./PortadasPrivadas";
 import { suscribirPortadas, versionPortadas } from "./portadas";
 import { usePedidoN } from "./pedidoJuego";
-import { preguntaForma, useForma } from "./forma";
+import { ponerForma, preguntaForma, useForma } from "./forma";
 import { RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
@@ -88,7 +88,7 @@ export function App() {
   const [grande] = useState(() => sirveDePantalla() && seExige()), pase = usePase(), pedidoN = usePedidoN();
   const cerrada = ruta === "tele" || puertaCerrada({ pantalla: grande, exige: grande, pase, ruta });
   const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && !esTele());
-  const terminarInicio = useCallback(() => setInicio(false), []);
+  const terminarInicio = useCallback(() => { ponerForma(null); setInicio(false); }, []); // cada inicio vuelve a preguntar la modalidad (Elías, 26 dic)
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido"].includes(ruta);
 

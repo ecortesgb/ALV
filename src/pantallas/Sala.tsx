@@ -63,6 +63,8 @@ import { MedallonNivel } from "./medallon/MedallonNivel";
 import { esTele } from "../app/tele";
 import { activarPantalla, alcanceEn, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
 import { necesitaCelular } from "../app/necesitaCelular";
+import { ponerForma } from "../app/forma";
+import { quitarPase } from "../app/puerta";
 import { useMandoDeSala } from "../servicios/mandoSala";
 import { PanelAdmin } from "./PanelAdmin";
 import { MandoCelular } from "./mando/MandoCelular";
@@ -165,7 +167,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const aqui = useVerAqui();
   useEffect(() => { hayPantalla(!!aviso1); if (aviso1 && salaId) recordarMando({ id: salaId, codigo }); return () => hayPantalla(false); }, [!!aviso1]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.sala && soyAnfitrion && !local && deCompu) { anotarSala({ id: s.sala.id, codigo: s.sala.codigo, anfitrion: ses.uid }); if (esTele()) activarPantalla(true); } }, [s.sala?.id, soyAnfitrion, local, deCompu]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); } }, [s.cerrada, salaId]);
+  useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); if (soyPantalla) { quitarPase(); ir("inicio"); } } }, [s.cerrada, salaId]); // eslint-disable-line react-hooks/exhaustive-deps
   // Quién se ha oído alguna vez en esta sala: quien ya se oyó y calla se cayó (aviso al anfitrión).
   const [oidos, setOidos] = useState<ReadonlySet<string>>(new Set());
   useEffect(() => { setOidos(new Set()); }, [salaId]);
@@ -310,12 +312,13 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const sala = s.sala, pid = s.partida?.id ?? "";
 
   const salir = async () => {
-    olvidarMando();
     const caja = { lobby: colorDe(ses.uid, s.miembros.map(m => m.id)) };
     if (!(await confirmar(local ? { titulo: "¿Terminar la sesión local?", texto: "Todos salen de este aparato. Las cuentas se quedan con sus puntos; los personajes sin cuenta se borran.", si: "Terminar sesión", peligro: true, ...caja }
       : soyAnfitrion ? { titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true, ...caja } : { titulo: "¿Salir de la sala?", si: "Salir", ...caja }))) return;
+    olvidarMando();
     await (soyAnfitrion ? enlace.cerrar(sala) : enlace.salir(sala));
-    ir("inicio");
+    // Quien manejaba una pantalla vuelve a elegir la modalidad; su pantalla regresa sola al código.
+    if (aviso1) { ponerForma(null); ir("formas"); } else ir("inicio");
   };
   const terminarPartida = async () => {
     if (!(await confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }))) return;

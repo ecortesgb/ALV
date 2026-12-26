@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { figuraActiva, useCapsulas } from "../../app/figura3d";
 import { guardarEspera, leerForma, ponerForma } from "../../app/forma";
+import { recienConectada } from "../../app/pantallaMia";
 import { sirveDePantalla } from "../../app/pantallaMando";
 import { destinoPedido, leerItem, pedirJuego, type Pedido } from "../../app/pedidoJuego";
 import { rellenar } from "../../app/relleno";
@@ -17,7 +18,7 @@ import { abrirDeSerie, armarSerie } from "../catalogo/serieAbrir";
 import { Marco, aviso } from "../comun";
 import { tarjetaDe, type Tarjeta } from "../mando/catalogoMando";
 import { srcArte } from "../TarjetasConfig";
-import { GuiaPantalla, usePantallaViva } from "./FormasJuego";
+import { GuiaPantalla, useIrALaPantalla, usePantallaViva } from "./FormasJuego";
 import { conCpu, deInicio, rango, type Quien } from "./rapido";
 
 /** Los minijuegos sin sala viven en #/solo: su pedido se guarda con este código. */
@@ -41,11 +42,11 @@ function fichaDe(p: Pedido): Tarjeta {
 const QUIEN: { id: Quien; nombre: string }[] = [{ id: "cpu", nombre: "El CPU" }, { id: "yo", nombre: "Los llevo yo" }, { id: "celulares", nombre: "Con su celular" }];
 
 function Armar({ t, alVolver }: { t: Tarjeta; alVolver: () => void }) {
-  const ses = useSesion(), figura = figuraActiva(useCapsulas(ses.uid)), viva = usePantallaViva(), grande = sirveDePantalla();
+  const ses = useSesion(), figura = figuraActiva(useCapsulas(ses.uid)), viva = usePantallaViva(), irALaPantalla = useIrALaPantalla(), grande = sirveDePantalla();
   const torneo = t.p.modo === "torneo", mini = t.p.tipo === "mini" && !torneo, r = rango(t);
   const conMini = mini || !!(torneo && t.p.lista!.some(x => x.startsWith("mini:")));
   // Un minijuego con más gente se juega en una pantalla con mandos; en un solo celular es contra el CPU.
-  const [donde, setDonde] = useState<"aqui" | "pantalla">(viva ? "pantalla" : "aqui");
+  const [tocado, setDonde] = useState<"aqui" | "pantalla" | null>(null), donde = tocado ?? (viva || recienConectada() ? "pantalla" : "aqui");
   const opciones = QUIEN.filter(q => (q.id !== "cpu" || conCpu(t)) && (q.id !== "yo" || !conMini) && !(conMini && donde === "aqui" && !grande && q.id === "celulares"));
   // Un torneo con minijuegos y retos en un solo celular no tiene quién lo juegue: se explica y no deja empezar.
   const [elegido, setQuien] = useState<Quien>("cpu"), quien: Quien = opciones.some(q => q.id === elegido) ? elegido : opciones[0]?.id ?? "celulares";
@@ -56,7 +57,7 @@ function Armar({ t, alVolver }: { t: Tarjeta; alVolver: () => void }) {
   /** Con `ajustar` abre los ajustes; sin él, la partida empieza de una vez. */
   const empezar = async (ajustar = false) => {
     if (ocupado) return;
-    if (donde === "pantalla" && !grande) { guardarEspera(p); if (viva) { ponerForma("mando"); ir("sala", viva); } else setGuia(true); return; }
+    if (donde === "pantalla" && !grande) { guardarEspera(p); if (!await irALaPantalla(() => guardarEspera(null))) setGuia(true); return; }
     if (mini && quien === "cpu") { pedirJuego(CODIGO_SOLO, p, !ajustar); ir("solo"); return; }
     setOcupado(true);
     try {
