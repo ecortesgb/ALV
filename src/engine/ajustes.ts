@@ -1,6 +1,6 @@
 // Control del anfitrión sobre una partida en curso (Elías, 25 dic 2026): puntos, turno, equipos, entrar o sacar gente,
 // cambiar la pregunta y reabrir casillas. Llegan como filas `control` («admin-puntos»…), que solo valen si las mandó quien
-// tiene el control. «Deshacer» no está aquí: necesita el historial y vive en `crearCinta` (nucleo.ts).
+// tiene el control. «Deshacer» no está aquí: necesita el historial y vive en `crearCinta` (nucleo.ts); «herramienta» vive en partida.ts.
 // Puro. Lo que no vale devuelve el mismo estado.
 import { crearAzar } from "./azar";
 import type { Contenido, EstadoPartida } from "./partida";
@@ -8,7 +8,7 @@ import { alDiaNavidad } from "./navidad/enPartida";
 import { agregarJeopardy, cambiarPregunta, quitarJeopardy, type EstadoJeopardy } from "./navidad/jeopardy";
 import { agregarRegalos, quitarRegalos, turnoRegalos } from "./navidad/regalos";
 
-export const CONTROLES_ADMIN = ["puntos", "equipo", "quitar", "agregar", "turno", "carta", "casilla", "deshacer"] as const;
+export const CONTROLES_ADMIN = ["puntos", "equipo", "quitar", "agregar", "turno", "carta", "casilla", "deshacer", "herramienta"] as const;
 export type ControlAdmin = (typeof CONTROLES_ADMIN)[number];
 export const TOPE_PUNTOS = 100000;
 const MAX_JUGADORES = 16;
@@ -27,7 +27,7 @@ const sin = <T,>(m: Record<string, T>, j: string) => Object.fromEntries(Object.e
  * Vuelve a armar la ronda abierta y deja el turno en `de`. Para que salga esa persona se pone por un momento en el lugar de
  * la que tocaba; el orden de la mesa (y con él los colores) no cambia.
  */
-function rearmar(e: EstadoPartida, preparar: (e: EstadoPartida) => EstadoPartida, de?: string): EstadoPartida {
+export function rearmar(e: EstadoPartida, preparar: (e: EstadoPartida) => EstadoPartida, de?: string): EstadoPartida {
   const n = preparar(e);
   if (!de || !n.turnoDe || n.turnoDe === de) return n;
   const js = [...e.cfg.jugadores], i = js.findIndex(j => j.id === n.turnoDe), k = js.findIndex(j => j.id === de);

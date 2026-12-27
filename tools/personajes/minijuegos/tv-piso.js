@@ -3,6 +3,7 @@
 // Cámara fija desde arriba: en este juego todos necesitan ver el piso entero.
 import { colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaerPiso, avanzarPiso, casillaEn, centroCasilla, COLORES_PISO, CONFIG_PISO, crearPiso, hayPisoEn, LISA, salioDePiso } from "/src/personajes/minijuegos/piso.ts";
+import { climaEnPista } from "/src/personajes/minijuegos/escenarios.ts";
 import { pensarPiso } from "/src/personajes/minijuegos/rivales.ts";
 import { crearTV, SOLO } from "./tv-comun.js";
 
@@ -18,7 +19,7 @@ Object.assign(escena.clave.shadow.camera, { left: -11, right: 11, top: 11, botto
 const MITAD = (CONFIG_PISO.lado * CONFIG_PISO.casilla) / 2;
 const enPlano = (x, z) => casillaEn(CONFIG_PISO, x, z) >= 0;
 const LIBRE = { reaparecer: true, golpesKo: 3, hayPiso: enPlano, agarre: true };
-const cuarto = crearCuarto({ forma: "plataforma", radio: MITAD, sinVuelo: true, agil: true, empuje: 7, heridoMs: 520, ...LIBRE });
+const cuarto = crearCuarto({ forma: "plataforma", radio: MITAD, sinVuelo: true, agil: true, empuje: 7, heridoMs: 520, resbala: climaEnPista(EscenaMJ.clima, 0).resbala, ...LIBRE });
 const visto = new Map();
 let partida = null, pid = "", ranking = null, reloj = 0, numPartida = 0, rapido = 1;
 

@@ -104,8 +104,9 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
         {carta}
         {v.efectos?.caminos ? null : soyPregunta ? <>
           <span className="a-kick">¿Qué hizo {nombreDe(v, vr.responde)}?</span>
-          <div className="vr-dos">
-            <button type="button" className="vr-opcion cumplio" data-b="t" disabled={bloqueado} onClick={() => contestar("cumplio")}><Ficha b="t" /><b className="dsp ol">{esReto ? "¡Lo cumplió!" : "¡Respondió!"}</b><small>+{esReto ? VR_PUNTOS.reto : VR_PUNTOS.verdad}</small></button>
+          <div className="vr-dos tres">
+            <button type="button" className="vr-opcion cumplio" data-b="t" disabled={bloqueado} onClick={() => contestar("cumplio")}><Ficha b="t" /><b className="dsp ol">{esReto ? "¡Lo cumplió!" : "Respondió bien"}</b><small>+{esReto ? VR_PUNTOS.reto : VR_PUNTOS.verdad}</small></button>
+            <button type="button" className="vr-opcion reto" data-b="o" data-firme disabled={bloqueado} onClick={() => contestar("no")}><Ficha b="o" /><b className="dsp ol">{esReto ? "No lo cumplió" : "Respondió mal"}</b><small>Sin puntos</small></button>
             <button type="button" className="vr-opcion tomo" data-b="c" disabled={bloqueado} onClick={() => contestar("tomo")}><Ficha b="c" /><b className="dsp ol">Tomó</b><small>+{VR_PUNTOS.tomar} · lo que cada quien quiera</small></button>
           </div>
         </> : soyResponde ? <p className="a-suave">{esReto ? "Haz el reto" : "Responde"} o toma algo (lo que tú quieras). <b>{nombreDe(v, vr.pregunta)}</b> califica.</p>

@@ -1,7 +1,7 @@
 // Qué puede ver cada interfaz. La Pantalla (TV) y el Anfitrión reciben la vista pública;
 // cada celular recibe además solo lo suyo. En producción el servidor arma estas vistas
 // y la base de datos (RLS) impide leer lo privado de otro; esto define exactamente qué sale.
-import { risaDe, conEliminacion, conPapeles, enNave, type EtapaImpostor, conVerdadReto, etapaImpostor, etapaVR, seleccionVR, etapaPareja, parejasCompletas, parejasPorDecidir, porGrupos, puntosPorEquipo, quienesContestan, comodinesUsables, objetivosComodin, type EstadoPartida } from "./partida";
+import { herramientaDe, puedeSortear, type HerramientaVR, type SeleccionVR, risaDe, conEliminacion, conPapeles, enNave, type EtapaImpostor, conVerdadReto, etapaImpostor, etapaVR, seleccionVR, etapaPareja, parejasCompletas, parejasPorDecidir, porGrupos, puntosPorEquipo, quienesContestan, comodinesUsables, objetivosComodin, type EstadoPartida } from "./partida";
 import { conAldeanos, vistaAldeanos, type VistaAldeanos } from "./aldeanos";
 import type { EscenarioId, LugarId, Modalidad } from "./types";
 import type { EstadoTablero } from "./tablero/tablero";
@@ -23,6 +23,8 @@ export interface VistaPublica {
   lugar?: LugarId;
   carta?: EstadoPartida["carta"];
   seleccion?: EstadoPartida["seleccion"];
+  /** Qué elige a quién le toca, si en este juego se puede cambiar; `sorteo`, lo que sacó en la ronda. */
+  herramienta?: HerramientaVR; sorteo?: SeleccionVR;
   segundos?: number;
   /** Quién ya contestó (sin decir qué). */
   contestaron: string[];
@@ -109,6 +111,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     ...(risaDe(e) ? { lugar: e.cfg.lugar } : {}),
     carta: e.carta,
     seleccion: e.seleccion,
+    ...(puedeSortear(e) ? { herramienta: herramientaDe(e), ...(e.sorteo ? { sorteo: e.sorteo } : {}) } : {}),
     segundos: e.segundos,
     contestaron: Object.keys(e.respuestas),
     revelado: e.fase === "contestando" ? undefined : e.revelado,

@@ -13,7 +13,7 @@ import type { ControlTablero, EstadoTablero } from "./tablero/tablero";
 import { JUEGOS_TABLERO } from "./tablero/juegos";
 import { aplicarNavidad, crearNavidad, esNavidad, lugaresNavidad, mecanicaNavidad, rondasNavidad, type EstadoNavidad } from "./navidad/enPartida";
 import type { PreguntaJeopardy } from "./navidad/jeopardy";
-import { aplicarAjuste, type ControlAdmin } from "./ajustes";
+import { aplicarAjuste, rearmar, type ControlAdmin } from "./ajustes";
 import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, segundosTurno as segundosDeTurno, sinTrampa, trampaContra } from "./comodines";
 export { objetivoComodin, admitePareja, castigoDe, comodinesUsables, objetivosComodin } from "./comodines";
 /** En el tablero, con un juego en curso, manda el reloj de ese juego. */
@@ -42,6 +42,8 @@ export interface EstadoPartida {
   carta?: { id: string; texto: string; opcionB?: string; tipo?: string; /** Carta de trago (Drunk): cumplirla nunca cuenta para la XP. */ trago?: boolean };
   /** Lo que el azar eligió en la ronda y todos pueden ver: manecillas del reloj, ruleta, dados. */
   seleccion?: Record<string, unknown>;
+  /** Lo que sacó la herramienta en los demás juegos de turnos (en Verdad o reto va en `seleccion`). Público. */
+  sorteo?: SeleccionVR;
   /** Datos privados por jugador: palabra del impostor, de quién es la pregunta… Nunca salen en la vista pública. */
   privado: Record<string, unknown>;
   /** Respuestas secretas. Solo se publican al revelar. */
@@ -307,47 +309,57 @@ export function cartaVR(e: EstadoPartida, c: Contenido, tipo: "verdad" | "reto",
   return carta ? { id: carta.id, texto: personalizar(carta.texto, e, para, otro), tipo, ...(carta.drunk ? { trago: true } : {}) } : undefined;
 }
 
+/** Lo que saca la herramienta: quién pregunta y quién responde, con los dados o las cartas de cada quien. */
+function sortear(herramienta: HerramientaVR, js: string[], azar: ReturnType<typeof crearAzar>, ronda: number): SeleccionVR {
+  const n = js.length;
+  let pregunta: string, responde: string;
+  const extra: Partial<SeleccionVR> = {};
+  if (herramienta === "orden") {
+    const k = (ronda - 1) % n;
+    responde = js[k]!; pregunta = js[(k - 1 + n) % n]!;
+  } else if (herramienta === "ruleta") {
+    responde = azar.elegir(js); pregunta = azar.elegir(js.filter(j => j !== responde));
+  } else if (herramienta === "reloj") {
+    // Manecilla chica: quién pregunta. Manecilla grande: quién responde. Pueden caer en vecinos.
+    [pregunta, responde] = azar.mezclar(js) as [string, string];
+  } else if (herramienta === "dados") {
+    // Cada quien tira un dado: el más alto pregunta y el más bajo responde (empates: los desempata el azar).
+    const dados: Record<string, number> = {}, desempate: Record<string, number> = {};
+    for (const j of js) { dados[j] = azar.entero(6) + 1; desempate[j] = azar.siguiente(); }
+    const orden = [...js].sort((a, b) => dados[b]! - dados[a]! || desempate[b]! - desempate[a]!);
+    pregunta = orden[0]!; responde = orden[n - 1]!; extra.dados = dados;
+  } else {
+    // Póker: una carta a cada quien de una baraja; la más alta pregunta y la más baja responde (el palo desempata).
+    const baraja = azar.mezclar(Array.from({ length: 52 }, (_, i) => ({ v: 2 + Math.floor(i / 4), p: i % 4 })));
+    const cartas: Record<string, { v: number; p: number }> = {};
+    js.forEach((j, i) => { cartas[j] = baraja[i]!; });
+    const valor = (j: string) => cartas[j]!.v * 4 + cartas[j]!.p;
+    const orden = [...js].sort((a, b) => valor(b) - valor(a));
+    pregunta = orden[0]!; responde = orden[n - 1]!; extra.cartas = cartas;
+  }
+  return { herramienta, pregunta, responde, ...extra };
+}
+/** Juegos de turnos donde la botella, los dados… también pueden elegir a quién le toca (Elías, 26 dic 2026). Por equipos o parejas el orden se reparte y no se sortea. */
+export const puedeSortear = (e: Pick<EstadoPartida, "motor" | "cfg" | "turnoDe">) => conVerdadReto(e)
+  || ["conteo", "turnos-cartas", "fisico"].includes(e.motor) && !!e.turnoDe && (e.cfg.modalidad ?? "individual") === "individual" && e.cfg.jugadores.length > 1;
+export const herramientaDe = (e: Pick<EstadoPartida, "cfg">): HerramientaVR => e.cfg.verdadReto?.herramienta ?? e.cfg.sorteo ?? "orden";
+
 const verdadRetoNuevo: Mecanica = {
   preparar(e) {
-    const azar = azarDeRonda(e), js = ids(e), n = js.length;
+    const azar = azarDeRonda(e), js = ids(e);
     const herramienta = e.cfg.verdadReto?.herramienta ?? "orden";
-    let pregunta: string, responde: string;
-    const extra: Partial<SeleccionVR> = {};
-    if (herramienta === "orden") {
-      const k = (e.ronda - 1) % n;
-      responde = js[k]!; pregunta = js[(k - 1 + n) % n]!;
-    } else if (herramienta === "ruleta") {
-      responde = azar.elegir(js); pregunta = azar.elegir(js.filter(j => j !== responde));
-    } else if (herramienta === "reloj") {
-      // Manecilla chica: quién pregunta. Manecilla grande: quién responde. Pueden caer en vecinos.
-      [pregunta, responde] = azar.mezclar(js) as [string, string];
-    } else if (herramienta === "dados") {
-      // Cada quien tira un dado: el más alto pregunta y el más bajo responde (empates: los desempata el azar).
-      const dados: Record<string, number> = {}, desempate: Record<string, number> = {};
-      for (const j of js) { dados[j] = azar.entero(6) + 1; desempate[j] = azar.siguiente(); }
-      const orden = [...js].sort((a, b) => dados[b]! - dados[a]! || desempate[b]! - desempate[a]!);
-      pregunta = orden[0]!; responde = orden[n - 1]!; extra.dados = dados;
-    } else {
-      // Póker: una carta a cada quien de una baraja; la más alta pregunta y la más baja responde (el palo desempata).
-      const baraja = azar.mezclar(Array.from({ length: 52 }, (_, i) => ({ v: 2 + Math.floor(i / 4), p: i % 4 })));
-      const cartas: Record<string, { v: number; p: number }> = {};
-      js.forEach((j, i) => { cartas[j] = baraja[i]!; });
-      const valor = (j: string) => cartas[j]!.v * 4 + cartas[j]!.p;
-      const orden = [...js].sort((a, b) => valor(b) - valor(a));
-      pregunta = orden[0]!; responde = orden[n - 1]!; extra.cartas = cartas;
-    }
-    const seleccion: SeleccionVR = { herramienta, pregunta, responde, ...extra };
+    const seleccion = sortear(herramienta, js, azar, e.ronda), responde = seleccion.responde;
     return { privado: {}, turnoDe: responde, seleccion: seleccion as unknown as Record<string, unknown> };
   },
   quienes(e) {
     const s = seleccionVR(e), et = etapaVR(e);
     return et === "fuente" || et === "calificar" ? [s.pregunta] : [s.responde];
   },
-  valida: (e, _j, v) => etapaVR(e) === "calificar" && (v === "cumplio" || v === "tomo"),
+  valida: (e, _j, v) => etapaVR(e) === "calificar" && (v === "cumplio" || v === "tomo" || v === "no"),
   puntuar(e) {
     const s = seleccionVR(e);
     const propia = e.respuestas[s.responde];
-    const resultado = propia === "paso" || propia === "tiempo" ? propia : (e.respuestas[s.pregunta] as "cumplio" | "tomo" | undefined) ?? "paso";
+    const resultado = propia === "paso" || propia === "tiempo" ? propia : (e.respuestas[s.pregunta] as "cumplio" | "tomo" | "no" | undefined) ?? "paso";
     const esReto = e.vr?.eleccion === "reto";
     const p = resultado === "cumplio" ? (esReto ? VR_PUNTOS.reto : VR_PUNTOS.verdad) : resultado === "tomo" ? VR_PUNTOS.tomar : 0;
     return {
@@ -1287,10 +1299,26 @@ export const quienesContestan = (e: EstadoPartida): string[] => (e.partida ? qui
 // ---------- Máquina de estados ----------
 
 function prepararRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
+  const n = armarRonda(e, c), h = e.cfg.sorteo;
+  if (!h || h === "orden" || conVerdadReto(n) || !puedeSortear(n)) return n;
+  const s = sortear(h, ids(e), crearAzar(e.semilla * 1000 + e.ronda + e.cambios * 7919 + 31), e.ronda), m = rearmar(e, x => armarRonda(x, c), s.responde);
+  return m.turnoDe === s.responde ? { ...m, sorteo: s } : n;
+}
+function armarRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
   const p = mecanica(e).preparar(e, c);
   // Aldeanos: el día empieza con su discusión y las demás rondas sin etapa. Los demás juegos no tocan `naveEtapa`.
   const etapa = e.motor === "aldeanos" ? { naveEtapa: p.naveEtapa } : {};
-  return conContrarreloj({ ...e, ...etapa, ...(p.usadas ? { usadas: p.usadas } : {}), fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined });
+  return conContrarreloj({ ...e, ...etapa, ...(p.usadas ? { usadas: p.usadas } : {}), fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined, ...(e.sorteo ? { sorteo: undefined } : {}) });
+}
+
+/** Otra herramienta a media partida: vuelve a sortear la ronda si nadie ha contestado; si no, vale desde la siguiente. */
+function cambiarHerramienta(e: EstadoPartida, x: unknown, c: Contenido): EstadoPartida {
+  const h = HERRAMIENTAS_VR.find(y => y === x);
+  if (!h || !puedeSortear(e)) return e;
+  const n: EstadoPartida = { ...e, cfg: { ...e.cfg, ...(e.cfg.verdadReto ? { verdadReto: { herramienta: h } } : { sorteo: h }) } };
+  const intacta = e.fase === "contestando" && !e.vr?.eleccion && !Object.keys(e.respuestas).length && !(e.motor === "fisico" && Object.values(seleccionFisico(e).deltas).some(Boolean));
+  // `cambios` da otro sorteo aunque se repita la misma herramienta: también sirve para volver a girar.
+  return intacta ? prepararRonda({ ...n, cambios: e.cambios + 1 }, c) : n;
 }
 
 /** Da una carta de poder si hay lugar en la mano. */
@@ -1440,7 +1468,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
   const visto = [...e.accionesVistas, a.id];
   const sube = (n: EstadoPartida): EstadoPartida => anotarCarta(e, { ...n, version: e.version + 1, accionesVistas: visto });
   if (a.tipo === "ajuste") {
-    const n = aplicarAjuste(e, a.que, a.datos, contenido, x => prepararRonda(x, contenido));
+    const n = a.que === "herramienta" ? cambiarHerramienta(e, a.datos.herramienta, contenido) : aplicarAjuste(e, a.que, a.datos, contenido, x => armarRonda(x, contenido));
     return n === e ? e : sube({ ...n, ajustes: (e.ajustes ?? 0) + 1, bitacora: registrar(n, "ajuste", undefined, { que: a.que }) });
   }
   // ALV Tablero: sus jugadas y controles van por su propio motor; de las generales solo valen terminar, pausar, comenzar y pasar el control.
@@ -1501,7 +1529,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       if (e.efectos?.caminos) return e; // Dos caminos: primero se elige la carta.
       if (!m.valida(e, a.jugador, a.valor)) return e;
       // Segundo intento: el primer «no lo cumplió» no cuenta; el reto se intenta otra vez.
-      if (e.efectos?.segundo === "listo" && (conVerdadReto(e) ? a.valor === "tomo" : a.valor === "paso")) {
+      if (e.efectos?.segundo === "listo" && (conVerdadReto(e) ? a.valor === "tomo" || a.valor === "no" : a.valor === "paso")) {
         return sube({ ...e, efectos: { ...e.efectos, segundo: "usado" }, bitacora: registrar(e, "segundo-intento", objetivoComodin(e)) });
       }
       const n = { ...e, respuestas: { ...e.respuestas, [a.jugador]: a.valor }, bitacora: registrar(e, "contesto", a.jugador) };

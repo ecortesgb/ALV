@@ -5,7 +5,7 @@
 import { alargar, arrollar, colocar, crearCuarto, duraSalto, enFoso, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaer, anotarGolpe, avanceEn, avanzarPlataforma, bandos, crearPlataforma, porBandos, radioEn, salioDePartida, tallaDeEscenario } from "/src/personajes/minijuegos/plataforma.ts";
 import { pensarVacio, SOLO_VACIO } from "/src/personajes/minijuegos/rivales.ts";
-import { CUERDAS_HASTA, ESCENARIOS, escenarioDe, escenarioDeRonda, hayPisoEn, lePegaElTren, losasDe, MEDIO_RING, RADIO, salidas, trenEn, VIAS, vientoEn } from "/src/personajes/minijuegos/escenarios.ts";
+import { climaEnPista, CUERDAS_HASTA, ESCENARIOS, escenarioDe, escenarioDeRonda, hayPisoEn, lePegaElTren, losasDe, MEDIO_RING, RADIO, salidas, trenEn, VIAS, vientoEn } from "/src/personajes/minijuegos/escenarios.ts";
 import { NOMBRE_RASGO, rasgosDe } from "/src/personajes/minijuegos/rasgos.ts";
 import { anilloDeOnda, armarEscenario } from "./escenarios-3d.js";
 import { seguir } from "/src/personajes/minijuegos/camara.ts";
@@ -397,9 +397,9 @@ setInterval(() => {
         const antesDe = avance; avance = avanceEn(partida, reloj);
         if (escenario === "ring" && cuarto.cfg.cuerdas !== null && avance >= CUERDAS_HASTA) { cuarto.cfg.cuerdas = null; letrero("¡Se rompieron las cuerdas!", true); tv.sacudir(0.5); }
         else if (!["azotea", "ring", "tren"].includes(escenario) && antesDe < 0 && avance >= 0) letrero(escenario === "avion" ? "¡Se desarma el avión!" : "¡Se cae el techo!", true);
-        const v = vientoEn(escenario, s, partida.ronda); cuarto.cfg.viento = v;
+        const v = vientoEn(escenario, s, partida.ronda), k = climaEnPista(EscenaMJ.clima, s); cuarto.cfg.viento = { x: v.x + k.x, z: v.z + k.z }; cuarto.cfg.resbala = k.resbala;
         if (v.llega && !soplaba) letrero("¡Viene una ráfaga!", true); soplaba = v.llega;
-      } else cuarto.cfg.viento = { x: 0, z: 0 };
+      } else { cuarto.cfg.viento = { x: 0, z: 0 }; cuarto.cfg.resbala = 0; }
       if (escenario === "tren") pasarTren(partida.fase === "ronda");
       const ev = avanzarPlataforma(partida, reloj);
       if (ev.length) eventos(ev);

@@ -54,7 +54,7 @@ const DIALOGO = "[role=dialog], [role=alertdialog], [aria-modal=true], .rg[role=
 /** Lo que recibe un menú con sus propias teclas cuando se maneja con el control. */
 const COMO_TECLA: Partial<Record<BotonMando, string>> = { x: "Enter", arr: "ArrowUp", aba: "ArrowDown", izq: "ArrowLeft", der: "ArrowRight" };
 const seVe = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== "hidden" && !e.closest("[inert]"); };
-const dialogo = () => [...document.querySelectorAll(DIALOGO)].filter(seVe).pop() ?? null;
+export const dialogo = () => [...document.querySelectorAll(DIALOGO)].filter(seVe).pop() ?? null;
 const conBoton = (raiz: ParentNode, b: BotonMando) => [...raiz.querySelectorAll<HTMLElement>(`[data-b="${b}"]`)].find(e => !(e as HTMLButtonElement).disabled && seVe(e));
 const escribe = (e: Element | null) => !!e?.closest?.("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true]");
 

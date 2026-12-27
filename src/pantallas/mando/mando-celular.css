@@ -24,6 +24,15 @@
 .D .tv-menu { grid-template-columns: minmax(0, 620px); } .D .tv-menu-b { display: grid; gap: 14px; } .D .tv-menu-b .mn-b { width: 100%; min-height: 58px; }
 .D.a-tv.az .a-tv-respaldo.firme { align-items: center; }
 .D.a-tv.az .a-tv-respaldo.firme button { display: inline-flex; align-items: center; gap: .4em; min-width: 0; }
-.D .tv-pista { padding: .5em .8em; border-radius: 6px; color: #fff; background: #0d0e1ab8; font: 700 clamp(13px, 1.9vh, 20px)/1 var(--f-texto); } .D .tv-pista b { color: var(--mn-amar); }
-.D.a-tv.az .a-tv-respaldo.firme .tv-sig { position: fixed; z-index: 8; right: 1.2vw; top: 13vh; min-height: 56px; padding: 0 1em; color: var(--mn-tinta); background: var(--mn-amar); font-size: clamp(24px, 4vh, 44px); }
-@media (max-width: 700px) { .D .tv-pista { display: none; } }
+.D .tv-pistas { position: fixed; z-index: 8; right: 1.4vw; top: 1.8vh; display: flex; gap: 14px; }
+.D .tv-start { position: absolute; right: 0; top: 0; width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
+.D .tv-sig { position: fixed; z-index: 8; right: 2vw; bottom: 2.4vh; min-height: clamp(56px, 10vh, 100px); } .D.a-tv:has(.mf) .tv-sig { right: auto; left: 50%; translate: -50% 0; }
+.D .tv-sig.mn-b > b { font-size: clamp(30px, 5.6vh, 60px); } .D .tv-sig.mn-b > .mn-f { font-size: clamp(36px, 6.4vh, 66px); }
+@media (max-width: 700px) { .D .tv-pistas .mn-pista { display: none; } }
+/* Le toca contestar: laten sus botones y el letrero de cada uno dice qué contesta. */
+.pad .pad-b.suya { animation: pad-suya 1.1s ease-in-out infinite; } .pad .pad-b.suya small { max-width: calc(var(--u) * 118); font-weight: 900; color: #0d0e1a; }
+.pad-dice .pad-toca { color: #1f3fd6; }
+@keyframes pad-suya { 50% { box-shadow: 0 0 0 calc(var(--u) * 6) #ffc40099, 0 calc(var(--u) * 6) 0 var(--o); } }
+@media (prefers-reduced-motion: reduce) { .pad .pad-b.suya { animation: none; outline: 3px solid #ffc400; } }
+/* Pantalla angosta: las señales de L1 y R1 se encogen para no tapar el título. */
+@media (max-width: 1199px) { .D .tv-pistas { gap: 8px; } .D .tv-pistas .mn-pista { gap: 6px; padding: 0 10px 0 5px; } .D .tv-pistas .mn-pista > .mn-lr { min-width: 30px; height: 24px; font-size: 14px; } .D .tv-pistas .mn-pista > b { font-size: 14px; } }

@@ -247,6 +247,8 @@ export interface Configuracion {
   explicar?: boolean;
   /** Verdad o reto con elección, una sola Verdad, tomar y herramienta (Maestro 6A.6 B). Sin esto corre el modo anterior. */
   verdadReto?: { herramienta: "orden" | "ruleta" | "reloj" | "dados" | "poker" };
+  /** Herramienta que elige a quién le toca en los demás juegos de turnos; se cambia a media partida. */
+  sorteo?: "orden" | "ruleta" | "reloj" | "dados" | "poker";
   /** Temporizador por turno, en segundos (Maestro 6A.11 C6). */
   temporizador?: number;
   /** Temperatura + Voltaje (Maestro v1.52): con esto se filtra por eje y nivel 1 a 3. Sin esto, el filtro de 4 niveles de siempre. */

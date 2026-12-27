@@ -5,7 +5,7 @@
 // La lógica pura (reconstruir, aAccion, paraPublicar, reloj lógico) vive en engine/nucleo.ts, sin React ni navegador,
 // para poder correrla también en el servidor. Aquí quedan los timers, la hora del aparato y el enlace con la base.
 import { useEffect, useRef } from "react";
-import { juegoParaGuardar, resultados, segundosTurno, type EstadoPartida } from "../../engine/partida";
+import { conVerdadReto, etapaVR, herramientaDe, juegoParaGuardar, puedeSortear, resultados, segundosTurno, type EstadoPartida } from "../../engine/partida";
 import { datosDeRepeticion, datosPorJugador } from "../../engine/estadisticas";
 import { armarArranque, ESPERA_MS, idAutoRevelar, idTiempo, paraPublicar, reconstruir, relojLogico, SUSPENSO_MS } from "../../engine/nucleo";
 import { enlace, esLocal, modoLocal, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
@@ -16,6 +16,13 @@ import type { OpcionesPartida } from "../../engine/types";
 import { calcularCopas, esResultado } from "../../engine/copas";
 import { esCpu } from "../../servicios/invitados";
 import { vistaPublica } from "../../engine/vistas";
+import { FOCO_MS, GIRA_MS } from "../../pantallas/mesaEstado";
+
+/** Al abrir la ronda, la pantalla gira la herramienta y enfoca a quien le toca: ese rato no cuenta en el reloj. */
+function presentaMs(e: EstadoPartida): number {
+  if (e.fase !== "contestando" || !e.turnoDe || e.vr?.eleccion || Object.keys(e.respuestas).length || e.motor === "rol-secreto" || e.motor === "aldeanos" || e.motor === "tablero") return 0;
+  return FOCO_MS + (e.motor === "botella" || e.motor === "ruleta" || puedeSortear(e) && herramientaDe(e) !== "orden" ? GIRA_MS : 0);
+}
 
 export { aAccion, conParejas, ESPERA_MS, paraPublicar, reconstruir, SUSPENSO_MS, type Arranque } from "../../engine/nucleo";
 const nuevoId = () => (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`).replace(/[^a-zA-Z0-9-]/g, "").slice(0, 40);
@@ -33,6 +40,8 @@ export function hayEsperaHumana(fase: EstadoPartida["fase"], pausada: boolean, e
 export async function iniciarPartida(sala: SalaV, miembros: Miembro[], juego: string, rondas: number, intensidad: 1 | 2 | 3 | 4, op: OpcionesPartida = {}): Promise<boolean> {
   // Trivia: si un teléfono juega por varios (Local o personajes que sostiene el anfitrión), no hay reloj ni punto por rapidez.
   if (op.trivia && (esLocal(sala.id) || sostenidos.de(sala.id).some(id => miembros.some(m => m.id === id)))) op = { ...op, trivia: { ...op.trivia, sinRapidez: true } };
+  // El impostor siempre se juega sentados a la mesa; antes, sin pasar por su configurador, salía la versión sencilla.
+  if (juego === "impostor" && !op.impostor) op = { ...op, impostor: { cantidad: 1, tema: null, nave: true, papeles: true, votos: "visibles" } };
   const arranque = armarArranque(miembros, juego, rondas, intensidad, 1 + Math.floor(Math.random() * 2000000000), op);
   if (!arranque) return false;
   const id = await enlace.crearPartida(sala, juego);
@@ -82,12 +91,12 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
         }
         // Temporizador por turno: cuando cambia el turno se rearma; al vencer se manda «tiempo» (el mismo id en cada aparato).
         if (!claveTurno) { if (!e.pausada) yo.turno = null; }
-        else if (yo.turno?.clave !== claveTurno) { yo.turno = { clave: claveTurno, fin: Date.now() + segundosTurno(e) * 1000, extra: e.efectos?.extra ?? 0, total: segundosTurno(e) }; yo.publicada = 0; }
+        else if (yo.turno?.clave !== claveTurno) { yo.turno = { clave: claveTurno, fin: Date.now() + segundosTurno(e) * 1000 + presentaMs(e), extra: e.efectos?.extra ?? 0, total: segundosTurno(e) }; yo.publicada = 0; }
         // Prórroga (comodín): el turno que corre suma los segundos nuevos.
         else if ((e.efectos?.extra ?? 0) > (yo.turno.extra ?? 0)) { const d = (e.efectos?.extra ?? 0) - (yo.turno.extra ?? 0); yo.turno.fin += d * 1000; yo.turno.total = (yo.turno.total ?? 0) + d; yo.turno.extra = e.efectos?.extra ?? 0; yo.publicada = 0; }
         clearTimeout(yo.tiempo);
         if (yo.turno && !e.pausada) { const t = yo.turno; yo.tiempo = setTimeout(() => { void enlace.enviar(partida.id, idTiempo(partida.id, t.clave), "control", { que: "tiempo" }); }, Math.max(0, t.fin - Date.now())); }
-        if (conReloj && yo.reloj?.clave !== claveReloj) { yo.reloj = { clave: claveReloj, fin: Date.now() + e.segundos! * 1000 }; yo.publicada = 0; }
+        if (conReloj && yo.reloj?.clave !== claveReloj) { yo.reloj = { clave: claveReloj, fin: Date.now() + e.segundos! * 1000 + presentaMs(e) }; yo.publicada = 0; }
         // P-03: ya contestó alguien pero no todos. Desde ese momento corren 20 s; pasados, el celular del anfitrión ofrece esperar o seguir sin el ausente.
         if (!hayEspera) yo.espera = null;
         else if (yo.espera?.clave !== claveEspera) yo.espera = { clave: claveEspera, fin: Date.now() + ESPERA_MS };
@@ -114,7 +123,7 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
             const id = `bot-${e.version}-${fila.jugador}`.slice(0, 60);
             if (esLocal(sala.id)) void modoLocal.enviarComo(partida.id, fila.jugador, id, fila.tipo, fila.datos);
             else if (fila.tipo === "contestar" || fila.tipo === "carta" || fila.tipo === "pista") void enlace.enviar(partida.id, id, "control", { que: "por", jugador: fila.jugador, tipo: fila.tipo, datos: fila.datos });
-          }, (e.juegoId === "reloj" || e.juegoId === "ruleta" ? 7000 : 500) + Math.random() * 600); // en esos dos primero gira la botella y se lee la carta
+          }, (presentaMs(e) || (conVerdadReto(e) && etapaVR(e) === "calificar" ? 6000 : 500)) + Math.random() * 600); // primero gira la botella y se lee la carta
         }
         if (e.fase === "terminada") {
           yo.cerrada = true;

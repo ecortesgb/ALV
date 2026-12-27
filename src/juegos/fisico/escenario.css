@@ -32,7 +32,9 @@
 .D .ff-caja header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; } .D .ff-caja h2 { margin: 0; font: italic 800 clamp(30px, 6vh, 56px)/1 var(--mn-letra); text-transform: uppercase; }
 .D .ff-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
 .D .ff-tools button { display: grid; justify-items: center; gap: 6px; padding: 12px 8px; border: 0; border-radius: 10px; color: #fff; background: #262a52; cursor: pointer; } .D .ff-tools img { width: 64px; height: 64px; object-fit: contain; } .D .ff-tools b { font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; }
-.D .ff-tools button:focus-visible { outline: 4px solid var(--mn-amar); outline-offset: 2px; }
+.D .ff-tools button.on { background: #3a3f86; box-shadow: inset 0 -5px 0 var(--mn-amar); } .D .ff-sub { margin: 14px 0 8px; font: italic 800 clamp(18px, 3vh, 28px)/1 var(--mn-letra); color: var(--mn-amar); }
+.D .ff-amb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .D .ff-amb button { display: grid; gap: 4px; min-height: 56px; padding: 10px 12px; border: 0; border-radius: 10px; text-align: left; color: #fff; background: #262a52; cursor: pointer; } .D .ff-amb small { font: 700 14px/1 var(--f-texto); opacity: .8; } .D .ff-amb b { font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; }
+.D :is(.ff-tools, .ff-amb) button:focus-visible { outline: 4px solid var(--mn-amar); outline-offset: 2px; }
 .D .ff-pts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
 .D .ff-centro.de-reloj { flex-wrap: wrap; } .D .ff-centro .ri-reloj-esp { padding: .5em 1em; border-radius: 8px; color: #fff; background: var(--mn-tinta); font: 800 clamp(18px, 3vh, 34px)/1.2 var(--f-texto); }
 /* Celular de quien conduce, cuando le toca ver algo que nadie más debe ver: su carta y los mismos botones de la pantalla. */

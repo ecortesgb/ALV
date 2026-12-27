@@ -70,6 +70,7 @@ import { puedeEmpezar } from "../app/anfitrion";
 import { soloMira } from "../app/conduzco";
 import { activarPantalla, alcanceEn, anotarSala, olvidarSala, ponerVe, sirveDePantalla, usePantallaMando } from "../app/pantallaMando";
 import { necesitaCelular } from "../app/necesitaCelular";
+import { conBotones, type Respuesta } from "../juegos/general/contestaMando";
 import { ponerForma, useForma } from "../app/forma";
 import { quitarPase } from "../app/puerta";
 import { useMandoDeSala } from "../servicios/mandoSala";
@@ -366,7 +367,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const explicando = !!v && tocaExplicar(v);
   if (aviso1 && !aqui && (soyAnfitrion || explicando || aviso1.ve !== "mesa")) {
     const secreto = !!vj && risaDeVista(vj)?.muestra === "tapada" && !!((s.secreto as { mio?: { secreto?: string } | null } | null)?.mio?.secreto);
-    const opciones = { explicando, soloPantalla: !!vj && soloEnPantalla(vj), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined };
+    const opciones = { explicando, soloPantalla: !!vj && soloEnPantalla(vj), secreto, ultimaOportunidad: v ? ultimaOportunidad(v)?.jugador : undefined, mando: true };
     const invitadoNecesita = aviso1.ve === "tv" && soyAnfitrion && !!v && s.miembros.some(m => m.invitado && !esCpu(m.id) && enAparato(m.id) && necesitaCelular(vj!, m.id, { ...opciones, secreto: true }));
     const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(vj!, ses.uid, opciones) || invitadoNecesita);
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
@@ -374,8 +375,11 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const sm = (s.secreto ?? {}) as { misComodines?: unknown; misObjetivos?: unknown };
     const miMando: MiVista = { yo: ses.uid, mio: null, miRespuesta: null, miMano: [], misComodines: Array.isArray(sm.misComodines) ? sm.misComodines as string[] : [],
       misObjetivos: sm.misObjetivos && typeof sm.misObjetivos === "object" ? sm.misObjetivos as Record<string, string[]> : {}, partida: s.partida?.id, cuenta: !local };
+    // Contestar con los botones: por su dueño y por los invitados que juegan desde este celular.
+    const pid = s.partida?.id ?? "", juegoMando = vj && aviso1.ve === "tv" && conBotones(vj) ? { v: vj, gente: [ses.uid, ...(soyAnfitrion ? s.miembros.filter(m => m.invitado && !esCpu(m.id) && enAparato(m.id)).map(m => m.id) : [])],
+      mandar: (j: string, r: Respuesta) => (j === ses.uid ? jugada(pid, r.tipo, r.datos) : control(pid, "por", { jugador: j, tipo: r.tipo, datos: r.datos })) } : undefined;
     if (!pide || alControl.aviso) return <>{controlTotal}
-      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} cargando={explicando || !!alControl.aviso} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => mandoSala.apretar("start") : undefined}
+      <MandoCelular juego={juegoMando} pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} cargando={explicando || !!alControl.aviso} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => mandoSala.apretar("start") : undefined}
         alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)}
         comodines={v?.comodines && v.jugadores.some(j => j.id === ses.uid) ? en => <SelectorComodines v={v} mi={miMando} mandar={(t, d) => jugada(s.partida?.id ?? "", t, d)} enMando={en} /> : undefined} />
     </>;
@@ -399,8 +403,8 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
       ? <MenuPartida pausada={!!v.pausada} alPausar={() => void control(pid, v.pausada ? "reanudar" : "pausar")} alTerminar={() => void terminarPartida()} alSalir={() => void salir()} salirTxt={local ? "Terminar sesión" : soyAnfitrion ? "Cerrar sala" : "Salir de la sala"} />
       : <MenuPartida alSalir={() => void salir()} salirTxt="Salir de la sala" />;
     // Local: «¡A discutir!» se ve antes de pasar el teléfono al primer turno.
-    if (compartido && naveSala && anuncioNave) return <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}><AnuncioDiscusion modo="celular" /></Marco>;
-    if (compartido && anuncioNoche) return <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}><AnuncioNoche modo="celular" /></Marco>;
+    if (compartido && naveSala && anuncioNave) return <Marco clase="az pt ns-marco" fondo={<FondoPartida partida={s.partida?.id} v={v} oscuro />} fijo={menu}><AnuncioDiscusion modo="celular" /></Marco>;
+    if (compartido && anuncioNoche) return <Marco clase="az pt ns-marco" fondo={<FondoPartida partida={s.partida?.id} v={v} oscuro />} fijo={menu}><AnuncioNoche modo="celular" /></Marco>;
     const etapaNave = naveSala ? v.impostor!.etapa : null;
     const verPalabra = compartido && !!v.impostor?.nave && !naveSala && v.ronda === 1 && v.fase === "contestando" && v.impostor.etapa === "pistas" && Object.keys(v.pistas).length === 0;
     const faltaVer = verPalabra ? v.jugadores.map(j => j.id).find(id => enAparato(id) && !yaVieron.includes(id)) : undefined;
@@ -417,7 +421,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const sigue = faltaPapel ?? faltaPapelAldea ?? faltaVer ?? risaEn ?? pendientes[0] ?? adivinando ?? anf;
     // Pantalla de carga: en Local siempre aquí; con la sala de espera de la nave también en línea (antes de la sala).
     if ((compartido || (naveSala && !(conPantalla && !mando))) && tocaExplicar(v) && cargaVista !== idPartida) {
-      return <Marco clase="az pt" fondo={<FondoPartida v={v} />}><ComoJugar v={v} modo="celular" menu={menu} presentar={(compartido && !conPantalla) || (mando && conPantalla) ? { sala: sala.id, miembros: s.miembros } : undefined} aviso={conPantalla} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
+      return <Marco clase="az pt" fondo={<FondoPartida partida={s.partida?.id} v={v} />}><ComoJugar v={v} modo="celular" menu={menu} presentar={(compartido && !conPantalla) || (mando && conPantalla) ? { sala: sala.id, miembros: s.miembros } : undefined} aviso={conPantalla} alCerrar={() => { setCargaVista(idPartida); if (mando) void control(idPartida, "comenzar"); }} /></Marco>;
     }
     if (compartido && mano !== sigue && v.juegoId !== "copas") {
       const m = s.miembros.find(x => x.id === sigue);
@@ -430,7 +434,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
       const sec = (s.secreto ?? {}) as { mio?: { rol?: string; tema?: string; palabra?: string; companeros?: string[]; pista?: string } | null };
       const vi = (v.impostor!.vistos ?? []).includes(quien) || vistoYo === `${idPartida}:${quien}`;
       return (
-        <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}>
+        <Marco clase="az pt ns-marco" fondo={<FondoPartida partida={s.partida?.id} v={v} oscuro />} fijo={menu}>
           <div className="pt-caja">
             <PapelNave v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido} nivelDe={nivelDe}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
@@ -445,7 +449,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
       const sec = (s.secreto ?? {}) as { mio?: PrivadoAldeano | null };
       const vi = (v.aldeanos!.vistos ?? []).includes(quien) || vistoYo === `${idPartida}:${quien}`;
       return (
-        <Marco clase="az pt ns-marco" fondo={<FondoPartida v={v} oscuro />} fijo={menu}>
+        <Marco clase="az pt ns-marco" fondo={<FondoPartida partida={s.partida?.id} v={v} oscuro />} fijo={menu}>
           <div className="pt-caja">
             <PapelAldeano v={v} mio={sec.mio ?? null} miembros={s.miembros} yo={quien} vi={vi} local={compartido} nivelDe={nivelDe}
               alVisto={() => { setVistoYo(`${idPartida}:${quien}`); void jugada(idPartida, "carta", { que: "visto" }); }}
@@ -461,7 +465,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
       const imp = mio?.rol === "impostor";
       const listo = () => { const ids = [...yaVieron, mano]; guardarVistos(idPartida, ids); setVistos({ pid: idPartida, ids }); };
       return (
-        <Marco clase="az lb pt-aviso" fondo={<FondoPartida v={v} />} fijo={menu}>
+        <Marco clase="az lb pt-aviso" fondo={<FondoPartida partida={s.partida?.id} v={v} />} fijo={menu}>
           <div className="a-pasa-caja nv-ver" style={{ "--pj": colorDe(mano, v.jugadores.map(j => j.id))?.base ?? "#ffc21a" } as React.CSSProperties}>
             <span className="nv-ver-t dsp ol">{m?.nombre ?? "Tu turno"}: tu palabra secreta</span>
             {mio ? <Escaner secreto={imp ? "Eres el impostor" : mio.palabra ?? "…"} encabezado={imp ? "TU PAPEL" : "PALABRA CLASIFICADA"} detalle={`Tema: ${mio.tema ?? v.carta?.texto ?? ""}`} />
@@ -494,7 +498,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const ico = (n: string) => `${import.meta.env.BASE_URL}arte/ui/${n}.webp`;
     const icoP = (n: string) => <img decoding="async" src={ico(`partida/${n}`)} alt="" />;
     return (
-      <Marco clase="az pt" fondo={<FondoPartida v={v} />} fijo={mando && !copas ? (
+      <Marco clase="az pt" fondo={<FondoPartida partida={s.partida?.id} v={v} />} fijo={mando && !copas ? (
         // Herramientas del anfitrión (Elías, 28 nov): ya no son una barra fija que tapa el juego; un botón abajo a la
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>

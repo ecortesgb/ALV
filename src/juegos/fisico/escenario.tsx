@@ -1,11 +1,12 @@
 // Juegos físicos en la pantalla que todos ven: lo de la ronda enorme al centro, el cronómetro o la herramienta a su lado, los
 // personajes abajo con sus puntos y los botones del mando a la vista (flujo.ts). Sin `enviar` (una TV que solo mira) no hay botones.
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePantallaMando } from "../../app/pantallaMando";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import type { HerramientaFisico } from "../../engine/partida";
-import { BotonAtras, BotonMando } from "../../pantallas/azotea/Mando";
-import { CentroAjustado, FilaMesa } from "../../pantallas/FilaMesa";
+import { BotonMando, PistaMando } from "../../pantallas/azotea/Mando";
+import { Caja, ElegirAmbiente, ElegirHerramienta } from "../../pantallas/Herramientas";
+import { CentroAjustado, FilaMesa, usePaso } from "../../pantallas/FilaMesa";
 import { ArteCfg } from "../../pantallas/TarjetasConfig";
 import type { Miembro } from "../../servicios/enlace";
 import { esFinalDeJuego } from "../general/Copas";
@@ -28,9 +29,9 @@ export function useFlujo(v: Publico, enviar?: (valor: unknown) => Promise<boolea
   return { pasos: enviar && !v.pausada ? flujoFisico(v, quedaCrono(v)) : [], manda };
 }
 
-export function EscenarioFisico({ v, miembros, yo, mio, enviar, siguiente }: {
+export function EscenarioFisico({ v, miembros, yo, mio, enviar, siguiente, cambiar }: {
   v: Publico; miembros: Miembro[]; yo?: string; mio?: { secreto?: string; respuesta?: string };
-  enviar?: (valor: unknown) => Promise<boolean>; siguiente?: () => void;
+  enviar?: (valor: unknown) => Promise<boolean>; siguiente?: () => void; /** Otra herramienta para elegir a quién le toca. */ cambiar?: (h: string) => void;
 }) {
   const s = selFisico(v), r = risaDeVista(v), jugando = v.fase === "contestando" && !v.pausada, ids = v.jugadores.map(j => j.id);
   const [ventana, setVentana] = useState<Ventana>(null), celulares = usePantallaMando().celulares, { pasos, manda } = useFlujo(v, enviar);
@@ -39,17 +40,19 @@ export function EscenarioFisico({ v, miembros, yo, mio, enviar, siguiente }: {
   useEffect(() => { if (!pasa) return; const t = setTimeout(() => pasar.current?.(), PASA_SOLO); return () => clearTimeout(t); }, [pasa, v.ronda]);
   const y = (...l: unknown[]) => () => { setVentana(null); void manda(l); };
 
+  // Después de presentar a quien le toca, todos quedan a la vista: a cualquiera se le dan puntos.
+  const p = usePaso(v), paso = p.paso === "pregunta" ? "todos" : p.paso, solo = paso !== "todos";
   const turno = r?.turno ? v.turnoDe : undefined, otro = r?.turno?.segundo ? segundoVista(v) : undefined, d = v.fase === "revelada" ? desenlace(v) : null;
   const cas = s.castigo?.estado === "pregunta" ? s.castigo : null;
   const chip = (id: string, rol: string) => <span key={id} className="ff-chip" style={varsColor(colorDe(id, ids))}><small>{rol}</small><b>{nombreDe(v, id)}</b></span>;
   return (
-    <div className="ms ms-tv ms-fila ff">
+    <div className={`ms ms-tv ms-fila ff ${paso}`}>
       <div className="ff-quien">
         {turno ? <>{chip(turno, r!.turno!.rol)}{otro && chip(otro, r!.turno!.segundo!)}</> : <span className="ff-chip"><b>Juegan todos</b></span>}
         {r?.puntos[0] && <span className="ff-gana">{r.puntos[0]}</span>}
       </div>
       <AvisoCastigo v={v} />
-      <CentroAjustado key={`c${v.ronda}`}>
+      {!solo && <CentroAjustado key={`c${v.ronda}`}>
         <div className={"ff-centro" + (r?.muestra === "reloj" ? " de-reloj" : "") + (s.herr ? " con-herr" : "") + (d ? " res" : "")}>
           {d ? <div className="ff-res" key="res"><b>{d.titular}</b>{d.detalle && <p>{d.detalle}</p>}</div>
             : r ? <CartaRisa v={v} r={r} mio={mio} grande /> : <div className="fi-reto grande" key={v.carta?.id ?? "sin"}><span className="fi-kick">Reto</span><b className="fi-reto-t">{v.carta?.texto ?? "Inventen el reto de esta ronda"}</b>{v.carta?.tipo && <p>{v.carta.tipo}</p>}</div>}
@@ -57,20 +60,22 @@ export function EscenarioFisico({ v, miembros, yo, mio, enviar, siguiente }: {
           {r?.muestra === "reloj" && jugando && enviar && yo && !celulares.includes(yo) && <RelojCiego v={v} yo={yo} mandar={(_, x) => enviar(x.valor)} />}
           {!d && <ResultadoHerramienta v={v} miembros={miembros} grande />}
         </div>
-      </CentroAjustado>
-      {enviar && jugando && <div className="ff-ctrl" role="group" aria-label="Controles de la ronda">
+      </CentroAjustado>}
+      {enviar && jugando && !solo && <div className="ff-ctrl" role="group" aria-label="Controles de la ronda">
         {cas ? cas.jugador === yo
           ? <><BotonMando b="x" grande onClick={y({ consiento: true })}>Acepto el castigo</BotonMando><BotonMando b="o" onClick={y({ consiento: false })}>Otro sin contacto</BotonMando></>
           : <BotonMando b="c" onClick={y({ castigo: cas.jugador, sinContacto: true })}>Cambiar a uno sin contacto</BotonMando>
           : pasos.map(p => <BotonMando key={p.b} b={p.b} grande={p.b === "x"} onClick={() => void manda(p.manda)}>{p.texto}</BotonMando>)}
-        {!cas && <button type="button" className="mn-b ff-herr" data-b="l1" onClick={() => setVentana({ que: "herramientas" })}><span className="mn-lr">L1</span><b>Herramientas</b></button>}
+        {!cas && <PistaMando b="l1" onClick={() => setVentana({ que: "herramientas" })}>Herramientas</PistaMando>}
       </div>}
-      <FilaMesa v={v} miembros={miembros} alElegir={enviar && jugando && !cas ? id => setVentana({ que: "jugador", id }) : undefined} />
+      <FilaMesa v={v} miembros={miembros} paso={paso} turno={p.turno} alElegir={enviar && jugando && !cas ? id => setVentana({ que: "jugador", id }) : undefined} />
       {ventana?.que === "herramientas" && <Caja titulo="Herramientas" alCerrar={() => setVentana(null)}>
+        {cambiar && v.herramienta && <><h3 className="ff-sub">A quién le toca</h3><ElegirHerramienta v={v} alMover={() => setVentana(null)} alElegir={h => { setVentana(null); cambiar(h); }} /><h3 className="ff-sub">Para el reto</h3></>}
         <div className="ff-tools">
           {(["ruleta", "dados", "carta", "orden", "palabra", "pregunta"] as HerramientaFisico[]).map(t => <button key={t} type="button" onClick={y({ herramienta: t })}><ArteCfg nombre={HERR_FISICO[t].icono} /><b>{HERR_FISICO[t].nombre}</b></button>)}
           {[...new Set([r ? Math.max(5, r.segundos) : 30, 30, 60, 120])].slice(0, 3).map(t => <button key={t} type="button" onClick={y({ herramienta: "cronometro", segundos: t })}><ArteCfg nombre="herr-tiempo" /><b>{t < 60 ? `${t} s` : `${t / 60} min`}</b></button>)}
         </div>
+        <h3 className="ff-sub">El fondo</h3><ElegirAmbiente />
       </Caja>}
       {ventana?.que === "jugador" && <Caja titulo={nombreDe(v, ventana.id)} color={varsColor(colorDe(ventana.id, ids))} alCerrar={() => setVentana(null)}>
         <div className="ff-pts">
@@ -85,11 +90,3 @@ export function EscenarioFisico({ v, miembros, yo, mio, enviar, siguiente }: {
     </div>
   );
 }
-
-const Caja = ({ titulo, color, alCerrar, children }: { titulo: string; color?: React.CSSProperties; alCerrar: () => void; children: ReactNode }) => (
-  <div className="ff-velo" onClick={e => { if (e.target === e.currentTarget) alCerrar(); }}>
-    <div className="ff-caja" role="dialog" aria-modal="true" aria-label={titulo} style={color}>
-      <header><h2>{titulo}</h2><BotonAtras onClick={alCerrar}>Cerrar</BotonAtras></header>{children}
-    </div>
-  </div>
-);

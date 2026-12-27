@@ -70,11 +70,11 @@ export const alcanceEn = (id: string, a: AvisoPantalla["alcance"]): "todo" | "tu
   (id === a.anfitrion || id === a.manda || !a.conAnfitrion ? "todo" : a.equipo.includes(id) ? "turno" : "nada");
 
 /** Lo que la pantalla les cuenta a los celulares. */
-export interface AvisoPantalla { ve: VePantalla; titulo: string; alcance: { anfitrion: string; conAnfitrion: boolean; equipo: string[]; manda: string | null }; /** Quién trae celular. */ celulares: string[]; /** Cuáles van directo por wifi. */ directos: string[]; /** Lo que pasó con el último juego que pidió un celular. */ respuesta: Respuesta | null; /** Hay un campo de texto elegido: el celular ofrece su teclado. */ texto: string | null; /** El mando del anfitrión: si lo cambia en la pantalla, le llega a su celular. */ mando?: AjustesMando }
+export interface AvisoPantalla { ve: VePantalla; titulo: string; alcance: { anfitrion: string; conAnfitrion: boolean; equipo: string[]; manda: string | null }; /** Quién trae celular. */ celulares: string[]; /** Cuáles van directo por wifi. */ directos: string[]; /** Hay un cuadro abierto encima. */ caja?: boolean; /** Lo que pasó con el último juego que pidió un celular. */ respuesta: Respuesta | null; /** Hay un campo de texto elegido: el celular ofrece su teclado. */ texto: string | null; /** El mando del anfitrión: si lo cambia en la pantalla, le llega a su celular. */ mando?: AjustesMando }
 export function leerAvisoPantalla(d: Record<string, unknown>): AvisoPantalla | null {
-  const { ve, titulo, alcance, texto, celulares, directos, respuesta, mando } = d as Partial<AvisoPantalla>;
+  const { ve, titulo, alcance, texto, celulares, directos, respuesta, mando, caja } = d as Partial<AvisoPantalla>;
   if (ve !== "menu" && ve !== "tv" && ve !== "mesa") return null;
   return { ve, titulo: typeof titulo === "string" ? titulo.slice(0, 60) : "", texto: typeof texto === "string" ? texto.slice(0, 120) : null,
     alcance: { anfitrion: String(alcance?.anfitrion ?? "").slice(0, 60), conAnfitrion: alcance?.conAnfitrion === true, equipo: ids(alcance?.equipo), manda: typeof alcance?.manda === "string" ? alcance.manda.slice(0, 60) : null },
-    celulares: ids(celulares), directos: ids(directos), respuesta: leerRespuesta(respuesta), ...(mando ? { mando: limpiarAjustes(mando) } : {}) };
+    celulares: ids(celulares), directos: ids(directos), respuesta: leerRespuesta(respuesta), caja: caja === true, ...(mando ? { mando: limpiarAjustes(mando) } : {}) };
 }

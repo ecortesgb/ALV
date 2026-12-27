@@ -9,6 +9,7 @@ import { colorDe, varsColor } from "../../app/colorJugador";
 import { Burbuja } from "../../pantallas/Identidad";
 import { Escena3D, enEscena } from "../../app/figura3d";
 import { urlArte } from "../../pantallas/comun";
+import { LUGARES, useAmbiente } from "../../foro/ambiente";
 import type { Miembro } from "../../servicios/enlace";
 import { SALTAR_VOTO } from "../../engine/partida";
 import { desenlaceImpostor, nombreDe, ultimaOportunidad, type Publico } from "../general/texto";
@@ -251,14 +252,17 @@ const DUR_VUELO = 5000;
  * «Quedan N impostores.». Sin expulsado o con secreto, el texto se escribe solo.
  */
 function ExpulsionEspacio({ v, miembros, modo }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular" }) {
+  // Fuera de la nave se va por el aire del lugar que se vea atrás, y donde hay agua, al agua.
+  const amb = useAmbiente("nave"), lugar = LUGARES.find(l => l.id === amb?.lugar);
   const r = revNave(v);
+  const adios = lugar && `¡${nombreDe(v, r.eliminado ?? undefined)} ${lugar.agua ? "al agua" : "salió volando"}!`;
   const p = r.eliminado ? persona(v, miembros, r.eliminado) : null;
   const varios = (v.impostor?.total ?? 1) > 1;
   // Partes de la frase: la palabra «impostor» va en rojo cuando sí lo era.
-  const partes: { t: string; rojo?: boolean }[] = !p ? [{ t: "Nadie salió de la nave." }]
-    : r.fin === "bufon" ? [{ t: `${p.nombre} era el ` }, { t: "Bufón", rojo: true }, { t: "." }]
-    : r.secreto ? [{ t: `${p.nombre} salió de la nave.` }]
-    : [{ t: `${p.nombre} ${r.eraImpostor ? "era" : "no era"} ${varios ? "un" : "el"} ` }, { t: "impostor", rojo: !!r.eraImpostor }, { t: "." }];
+  const partes: { t: string; rojo?: boolean }[] = !p ? [{ t: lugar ? "Nadie se fue." : "Nadie salió de la nave." }]
+    : r.fin === "bufon" ? [{ t: adios ? `${adios} Era el ` : `${p.nombre} era el ` }, { t: "Bufón", rojo: true }, { t: "." }]
+    : r.secreto ? [{ t: adios || `${p.nombre} salió de la nave.` }]
+    : [{ t: `${adios ? `${adios} ${r.eraImpostor ? "Era" : "No era"}` : `${p.nombre} ${r.eraImpostor ? "era" : "no era"}`} ${varios ? "un" : "el"} ` }, { t: "impostor", rojo: !!r.eraImpostor }, { t: "." }];
   const frase = partes.map(x => x.t).join("");
   const quedan = !p || r.secreto || r.fin === "bufon" || r.quedan == null ? null : r.quedan === 1 ? "Queda 1 impostor." : `Quedan ${r.quedan} impostores.`;
   const caja = useRef<HTMLDivElement>(null);
@@ -295,13 +299,14 @@ function ExpulsionEspacio({ v, miembros, modo }: { v: Publico; miembros: Miembro
   }, [p]);
   const letras = (t: string, clase?: string) => [...t].map((ch, n) => <i key={n} className={clase}>{ch === " " ? " " : ch}</i>);
   return (
-    <div ref={caja} className={`nv-xe ${modo}`} role="status" aria-live="polite" aria-label={frase + (quedan ? " " + quedan : "")}>
+    <div ref={caja} className={`nv-xe ${modo}` + (lugar ? " fuera" : "") + (lugar?.agua && p ? " agua" : "")} data-hora={amb?.hora} style={lugar && { "--arte": urlArte(`fondos/${lugar.id}-1920.webp`) } as CSSProperties} role="status" aria-live="polite" aria-label={frase + (quedan ? " " + quedan : "")}>
       <div className="nv-xe-cielo" aria-hidden="true"><b /><b /></div>
+      {lugar && <i className="pp-luz" aria-hidden="true" />}
       <p className="nv-xe-txt" aria-hidden="true">
         <span ref={linea1}>{partes.map((x, n) => <span key={n} className={x.rojo ? "rojo" : undefined}>{letras(x.t)}</span>)}</span>
         {quedan && <><br /><span ref={linea2}>{letras(quedan)}</span></>}
       </p>
-      {p && <div className="nv-xe-fig" aria-hidden="true"><Escena3D modo="vuelo" figuras={[{ ...enEscena(p.id, p.figura ?? null), color: p.color?.base }]} className="nv-xe-3d" alVolar={d => { avance.current = d; }} /></div>}
+      {p && <div className="nv-xe-fig" aria-hidden="true"><Escena3D modo="vuelo" arco={!lugar ? undefined : lugar.agua ? 2 : 1} figuras={[{ ...enEscena(p.id, p.figura ?? null), color: p.color?.base }]} className="nv-xe-3d" alVolar={d => { avance.current = d; if (d > (lugar?.agua ? 0.7 : 0.62)) caja.current?.classList.add("cayo"); }} /></div>}
     </div>
   );
 }

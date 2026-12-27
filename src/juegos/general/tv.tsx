@@ -1,7 +1,7 @@
 // Lo que dibuja la Pantalla (TV o laptop) durante la ronda. Recibe SOLO la vista pública:
 // nunca palabras, papeles ni votos antes de la revelación (la prueba de la frontera lo revisa).
 // La carta del turno va enorme al centro (CartaTurno), legible a 4 m.
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { Cartel, Onomatopeya, RuedaSospechosos } from "../../ds";
 import { Burbuja, FilaBurbujas } from "../../pantallas/Identidad";
 import { colorDe } from "../../app/colorJugador";
@@ -14,7 +14,6 @@ import { CelularNavidad, TvNavidad, type Controlar } from "../navidad/navidad";
 import type { MiVista } from "./celular";
 import { CelularFisico } from "../fisico/celular";
 import { EscenarioFisico } from "../fisico/escenario";
-import { BOTELLA_MS, RuedaBotella } from "../fisico/herramientas";
 import { conEstudioRisa } from "../navidad/EstudioRisa";
 import { TvVerdadReto } from "../verdadReto/tv";
 import { TvFisico } from "../fisico/tv";
@@ -61,7 +60,7 @@ function Escena({ v, miembros, manejo }: { v: Publico; miembros: Miembro[]; mane
   if (v.motor === "tablero" && v.tablero) return <TvTablero v={v} miembros={miembros} />;
   if (manejo && v.navidad) return <CelularNavidad v={v} mi={manejo.mi} miembros={miembros} controlar={manejo.controlar} escenario />;
   if (manejo && v.motor === "fisico") return conEstudioRisa(v) ? <CelularFisico v={v} mi={manejo.mi} miembros={miembros} mandar={manejo.mandar} escenario />
-    : <EscenarioFisico v={v} miembros={miembros} yo={manejo.mi.yo} mio={{ secreto: (manejo.mi.mio as { secreto?: string } | null)?.secreto }} enviar={valor => manejo.mandar("contestar", { valor })} siguiente={() => manejo.controlar("siguiente")} />;
+    : <EscenarioFisico v={v} miembros={miembros} yo={manejo.mi.yo} mio={{ secreto: (manejo.mi.mio as { secreto?: string } | null)?.secreto }} enviar={valor => manejo.mandar("contestar", { valor })} siguiente={() => manejo.controlar("siguiente")} cambiar={herramienta => manejo.controlar("admin-herramienta", { herramienta })} />;
   if (v.navidad) return <TvNavidad v={v} miembros={miembros} />;
   if (v.motor === "turnos-cartas" && v.verdadReto) return <TvVerdadReto v={v} miembros={miembros} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;
@@ -125,14 +124,5 @@ function Escena({ v, miembros, manejo }: { v: Publico; miembros: Miembro[]; mane
       {revelada && v.votosDe ? <p className="a-tv-votos">{Object.entries(v.votosDe).map(([de, a]) => `${nombreDe(v, de)} → ${nombreDe(v, a)}`).join("   ·   ")}</p> : <Esperando v={v} miembros={miembros} />}
     </div>
   );
-  return turno && !d && ["reloj", "ruleta"].includes(v.juegoId) ? <GiraPrimero key={v.ronda} v={v} miembros={miembros} elegido={turno}>{escena}</GiraPrimero> : escena;
-}
-
-/** El reloj y la Ruleta de castigos: primero gira la botella y luego sale lo que le tocó. */
-function GiraPrimero({ v, miembros, elegido, children }: { v: Publico; miembros: Miembro[]; elegido: string; children: ReactNode }) {
-  const [ya, setYa] = useState(false), ids = v.jugadores.map(j => j.id);
-  useEffect(() => { const t = setTimeout(() => setYa(true), BOTELLA_MS + 1500); return () => clearTimeout(t); }, []);
-  if (ya) return <>{children}</>;
-  return <div className="a-tv-escena vr-tv gira"><Cartel titulo={nombreJuego(v.juegoId)} sub="¿A quién le toca?" />
-    <div className="vr-herr vr-herr3d"><RuedaBotella gente={v.jugadores.map(j => ({ id: j.id, nombre: j.nombre, figura: figuraDe(miembros, j.id), color: colorDe(j.id, ids) }))} elegido={elegido} clave={`gira|${v.juegoId}|${v.ronda}|${elegido}`} className="vr-rueda" /></div></div>;
+  return escena;
 }
