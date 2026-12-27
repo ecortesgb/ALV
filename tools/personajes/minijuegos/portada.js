@@ -4,6 +4,7 @@
 import { crearEfectos } from "./efectos-mj.js";
 import { crearMartillo } from "./martillo.js";
 import { elegirElenco } from "/src/personajes/minijuegos/elenco.ts";
+import { tallaDe } from "/src/personajes/tallas.ts";
 
 const q = new URLSearchParams(location.search), avisar = tipo => parent.postMessage({ origen: "portada", tipo }, location.origin);
 const entre = (a, b) => a + Math.random() * (b - a), liso = k => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x); };
@@ -41,7 +42,7 @@ function montar() {
 
   // ---------- Los personajes ----------
   let catalogo = new Map();
-  const traer = async id => { const x = catalogo.get(id), f = await FigurasMJ.crear(x.ficha, { base: x.base, idFigura: "portada-" + id, poderes: [], movs: [] }); f.anim("reposo", { mezcla: 0 }); return f; };
+  const traer = async id => { const x = catalogo.get(id), f = await FigurasMJ.crear(x.ficha, { base: x.base, idFigura: "portada-" + id, talla: tallaDe(id), poderes: [], movs: [] }); f.anim("reposo", { mezcla: 0 }); return f; };
   const poner = (f, x, z, giro = 0) => { f.obj.position.set(x, 0, z); f.obj.rotation.set(0, giro, 0); scene.add(f.obj); };
 
   /** El tuyo: saluda al llegar y de vez en cuando festeja. */

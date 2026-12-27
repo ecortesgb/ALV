@@ -47,7 +47,7 @@ describe("forma de cada jugador", () => {
     expect(conForma({ id: "zoe", figura: banner }, null)).not.toHaveProperty("siguiente");
   });
   it("un personaje sin pareja no se transforma", () => {
-    expect(transformar("ana", fig("batman"))).toBe(false);
+    expect(transformar("ana", fig("deadpool"))).toBe(false);
     expect(estadoForma("ana").n).toBe(0);
   });
   it("la forma remota se descarta si es vieja o repetida", () => {

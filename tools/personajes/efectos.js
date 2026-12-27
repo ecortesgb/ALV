@@ -280,7 +280,7 @@
           // El hueso de la cabeza nace en el cuello: el rayo de los ojos sube a la altura de los ojos.
           if (c.ef.desde === "cabeza") { o.y += OJOS * c.u; o.addScaledVector(f, 0.1 * c.u); }
           if (!salio && t >= 0) { salio = true; destello(c, o, c.col, 0.7, 0.2); }
-          const L = largo * Math.min(1, t / 0.15);
+          const L = Math.min(largo, c.ef.largo ? c.ef.largo() : largo) * Math.min(1, t / 0.15);
           haz.position.copy(o); alma.position.copy(o); aura.position.copy(o);
           fin.copy(o).addScaledVector(f, L); haz.lookAt(fin); alma.lookAt(fin); aura.lookAt(fin);
           const w = grueso * (0.85 + 0.3 * Math.sin(t * 60)) * k;

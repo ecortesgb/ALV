@@ -5,7 +5,7 @@
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, llegada, posBala, ranking, saltar, CONFIG_BALA } from "/src/personajes/minijuegos/bala.ts";
 import { errorSalto } from "/src/personajes/minijuegos/rivales.ts";
-import { crearTV, cuando, ahoraJuego as ahora, aJuego, SOLO } from "./tv-comun.js";
+import { crearTV, cuando, ahoraJuego as ahora, aJuego, SOLO, voltereta } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -90,6 +90,7 @@ $("empezar").addEventListener("click", () => { if (tv.fase === "fin") aLobby(); 
 // ---------- Partida ----------
 function iniciar() {
   if (tv.fase !== "lobby" || !tv.todosListos()) return;
+  tv.transformar(true);
   acomodar();
   const lista = fila();
   participantes = lista.map(j => j.id);
@@ -123,6 +124,8 @@ function dibujarSalto(j, salto) {
   j.cae = salto.s + cfg.despegueMs + salto.aire;
   const dura = (cfg.despegueMs + salto.aire + 220) / 1000;
   // Si el toque llegó tarde por la red, el clip arranca ya avanzado para que el salto quede donde debe.
+  // Los grandes y la silla no brincan: retroceden (el tiempo para librarla es el mismo para todos).
+  if (j.estilo === "atras" || j.estilo === "silla") { j.figura.anim("caminar", { vel: -1.6, mezcla: 0.08 }); return; }
   j.figura.anim("saltar", { dura, desde: Math.max(0, (ahora() - salto.s) / 1000), mezcla: 0.05, luego: () => j.figura.anim(j.fuera ? "eliminado" : "nervios") });
 }
 
@@ -134,12 +137,20 @@ function aviso(texto) {
   clearTimeout(tAviso); tAviso = setTimeout(() => { if (tv.fase === "juego") c.classList.add("oculto"); }, 900);
 }
 
-function alturaSalto(id, t) {
+/** Por dónde va su salto (0 a 1), o null si está en el piso. */
+function avanceSalto(id, t) {
   for (const x of saltosVista.get(id) || []) {
     const u = (t - x.s - cfg.despegueMs) / x.aire;
-    if (u > 0 && u < 1) return ALTO_SALTO * 4 * u * (1 - u);
+    if (u > 0 && u < 1) return u;
   }
-  return 0;
+  return null;
+}
+/** Cada quien la libra a su modo: brinco, flotar, voltereta, hacerse para atrás o retroceder con la silla. */
+function esquiva(estilo, u) {
+  const h = 4 * u * (1 - u), lleno = Math.min(1, h * 1.7);
+  if (estilo === "atras") return { y: 0, z: -1.7 * lleno };
+  if (estilo === "silla") return { y: 0.35 * lleno, z: -1.8 * lleno };
+  return { y: ALTO_SALTO * (estilo === "vuelo" ? lleno : h), z: 0 };
 }
 
 function eventos(evs) {
@@ -232,13 +243,16 @@ escena.alCuadro(dt => {
     if (!j.figura) return;
     j.figura.update(dt);
     if (tv.fase === "fin") return; // la torre pone la altura
-    let y = partida ? alturaSalto(j.id, t) : 0, z = 0;
+    const u = partida ? avanceSalto(j.id, t) : null;
+    let { y, z } = u === null ? { y: 0, z: 0 } : esquiva(j.estilo, u);
+    if (u === null && !j.fuera && partida && j.figura.actual() === "caminar") j.figura.anim("nervios"); // ya regresó a su lugar
     if (partida && j.fuera && j.golpeadoEn) { // sale volando hacia atrás y cae
-      const u = Math.min(1, (t - j.golpeadoEn) / 520); z = -1.7 * (1 - (1 - u) ** 2); y = 5.2 * u * (1 - u);
-      if (u >= 1 && !j.toco) { j.toco = true; tv.polvo(j, { n: 10 }); }
+      const v = Math.min(1, (t - j.golpeadoEn) / 520); z = -1.7 * (1 - (1 - v) ** 2); y = 5.2 * v * (1 - v);
+      if (v >= 1 && !j.toco) { j.toco = true; tv.polvo(j, { n: 10 }); }
     }
     if (j.cae && t >= j.cae) { j.cae = 0; tv.polvo(j, { n: 7, tam: 0.45 }); }
-    j.figura.obj.position.y = y; j.figura.obj.position.z = z;
+    j.figura.obj.position.set(j.x, y, z); j.figura.obj.rotation.x = 0;
+    if (u !== null && j.estilo === "pirueta" && !j.fuera) voltereta(j.figura, u);
   });
 });
 escena.alFinal(() => tv.etiquetas());

@@ -1,4 +1,5 @@
 // Alto total: la TV conserva el historial y juzga; el celular solo comunica su pulsación.
+import { tallaDe } from "/src/personajes/tallas.ts";
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { avanzar, crearPartida, empezar, posicion, ranking, recibir } from "/src/personajes/minijuegos/altoTotal.ts";
 import { reaccionLuz } from "/src/personajes/minijuegos/rivales.ts";
@@ -64,7 +65,7 @@ async function ponerVigilante() {
   if (vigilante) { vigilante.quitar(); vigilante = null; }
   if (!id) return;
   try {
-    const dato = tv.catalogo().get(id), f = await FigurasMJ.crear(dato.ficha, { base: dato.base, idFigura: "vigilante-alto" });
+    const dato = tv.catalogo().get(id), f = await FigurasMJ.crear(dato.ficha, { base: dato.base, idFigura: "vigilante-alto", talla: tallaDe(id) });
     if (token !== cargaVigilante) { f.quitar(); return; }
     vigilante = f;
     // El vigilante conserva una talla legible aunque el catálogo entregue una minifig.
@@ -168,6 +169,7 @@ function letrero(texto) { $("centro").textContent = texto; }
 $("empezar").onclick = () => tv.fase === "fin" ? aLobby() : iniciar();
 function iniciar() {
   if (tv.fase !== "lobby" || !listos()) return;
+  tv.transformar(true);
   acomodar(); participantes = fila().map(j => j.id);
   partida = crearPartida(fila()); pid = Math.random().toString(36).slice(2, 12);
   bots.clear(); fila().filter(j => j.bot).forEach(j => bots.set(j.id, { apretado: false, proximo: Infinity, latido: 0 }));

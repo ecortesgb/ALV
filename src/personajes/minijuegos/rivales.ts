@@ -141,7 +141,7 @@ export function pensarVacio(r: Rival, id: string, e: EstadoCuarto, vivos: Readon
   if (alcanza && e.cfg.agarre && !meta.de && e.t >= yo.agarraDesde && e.t >= meta.libreDesde && azar() < m.pega * (0.03 + 0.08 * r.arrojo)) return { mando: { x: 0, z: 0, agarrar: true }, esperaMs: 90 };
   if (e.cfg.combate && e.t >= yo.poderListo && azar() < m.pega * 0.22) {
     const de = yo.rasgos[0], mira = Math.abs(angulo(Math.atan2(dx, dz) - yo.rot));
-    if (de === "rayo" ? d < 7 && d > 1.8 && mira < 0.18 : de === "onda" ? d < 2.8 : de === "salto" ? d < 2.4 && firme(yo.x, yo.z, 1.6) : d < 4 && firme(meta.x, meta.z, 0.8)) return { mando: { x: 0, z: 0, poder: true }, esperaMs };
+    if (de === "rayo" || de === "jala" || de === "hielo" ? d < 7 && d > 1.8 && mira < 0.18 : de === "onda" ? d < 2.8 : de === "salto" ? d < 2.4 && firme(yo.x, yo.z, 1.6) : d < 4 && firme(meta.x, meta.z, 0.8)) return { mando: { x: 0, z: 0, poder: true }, esperaMs };
   }
   if (alcanza && azar() < m.pega) return { mando: { x: 0, z: 0, golpe: true }, esperaMs };
   // 3) Demasiado cerca de la orilla: primero se mete.

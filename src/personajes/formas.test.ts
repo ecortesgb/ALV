@@ -24,7 +24,7 @@ describe("transformaciones", () => {
     expect(cuantasFormas(de("bruce-banner"))).toBe(2);
     expect(cuantasFormas(de("hulk"))).toBe(2);
     expect(cuantasFormas(de("iron-man"))).toBe(3);
-    expect(cuantasFormas(de("batman"))).toBe(0);
+    expect(cuantasFormas(de("batman"))).toBe(2);
     expect(cuantasFormas(null)).toBe(0);
   });
   it("Banner se vuelve Hulk y regresa; la especial va solo al salir de Banner", () => {
@@ -60,12 +60,12 @@ describe("transformaciones", () => {
     expect(quien(figuraEnForma(tony, 2, catalogo, piezas))).toBe("iron-man");
     expect(caretaEn(tony, 2)).not.toBeNull();
   });
-  it("segunda tanda: salir del Hulkbuster y Mística disfrazada (quien elige a Gwen no se transforma)", () => {
+  it("segunda tanda: salir del Hulkbuster y Mística disfrazada", () => {
     expect(quien(figuraEnForma(de("hulkbuster"), 1, catalogo, piezas))).toBe("iron-man");
     expect(cuantasFormas(de("iron-man"))).toBe(3); // Iron Man sigue en el ciclo de Tony
     const m = de("mistica");
     expect([1, 2, 3].map(k => quien(figuraEnForma(m, k, catalogo, piezas)))).toEqual(["gwen-stacy", "pepper-potts", "mistica"]);
-    expect(cuantasFormas(de("gwen-stacy"))).toBe(0);
+    expect(cuantasFormas(de("gwen-stacy"))).toBe(2);
     expect(cuantasFormas(de("peter-parker"))).toBe(2);
   });
   it("la transformación elegida en el personalizador manda (cualquiera en cualquiera)", () => {
@@ -75,8 +75,8 @@ describe("transformaciones", () => {
     expect(quien(figuraEnForma(b, 1, catalogo, piezas))).toBe("hulk");
     expect(figuraEnForma(b, 2, catalogo, piezas)).toBe(b);
     expect(quien(figuraEnForma(con("bruce-banner", "spider-man"), 1, catalogo, piezas))).toBe("spider-man");
-    expect(cuantasFormas(con("batman", "batman"))).toBe(0);
-    expect(cuantasFormas(con("batman", "../x"))).toBe(0);
+    expect(cuantasFormas(con("batman", "batman"))).toBe(2);
+    expect(cuantasFormas(con("batman", "../x"))).toBe(2);
   });
   it("si falta el personaje, se queda la misma figura", () => {
     const sinHulk: Catalogo = new Map([...catalogo].filter(([k]) => k !== "hulk"));

@@ -92,6 +92,7 @@ function letrero(texto, chico = false, ya = false) {
 }
 function iniciar() {
   if (tv.fase !== "lobby" || !tv.todosListos()) return;
+  tv.transformar(true);
   acomodar(); numPartida++;
   participantes = fila().map(j => j.id);
   partida = crearPartida(fila(), {}, Date.now()); pid = "";

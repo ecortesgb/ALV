@@ -202,6 +202,7 @@ let seEstrello = null; // lo cuenta Don ALVur
 function letrero(texto) { $("centro").textContent = texto; $("centro").classList.remove("oculto"); }
 function iniciar() {
   if (tv.fase !== "lobby" || !tv.todosListos()) return;
+  tv.transformar(true);
   acomodar(); numPartida++; bajada = null;
   participantes = fila().map(j => j.id); partida = crearPartida(fila()); pid = "";
   // La pantalla se recargó a media partida: sigue en la misma ronda.

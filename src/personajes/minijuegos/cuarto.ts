@@ -4,7 +4,19 @@
 
 export type Anim = "reposo" | "caminar" | "correr" | "saltar" | "caer" | "aterrizar" | "golpe" | "patada" | "herido" | "ko" | "festejo" | "poder" | "poder2" | "saludo" | "derrota" | "especial" | "volar" | "mov" | "agarrar" | "agarrado";
 /** Qué hace el poder de cada quien cuando se pelea (Elías, 24 dic): rayo a distancia, supersalto, onda alrededor o supervelocidad. */
-export type Rasgo = "rayo" | "salto" | "onda" | "velocidad";
+export type Rasgo = "rayo" | "jala" | "hielo" | "salto" | "onda" | "velocidad";
+/** Rayos (Elías, 26 dic): mientras sale, mueve a quien apunte (unidades por segundo; negativo lo acerca) y lo frena. */
+const HAZ: Partial<Record<Rasgo, { vel: number; freno: number; frenoMs: number }>> = {
+  rayo: { vel: 2, freno: 0.4, frenoMs: 100 }, jala: { vel: -2, freno: 0.4, frenoMs: 100 }, hielo: { vel: 0.8, freno: 0.3, frenoMs: 1500 },
+};
+const HAZ_MS = 1050, HAZ_DESDE_MS = 250, HAZ_GIRO = 2.2, HAZ_LARGO = 9;
+/** Cuánto tarda en cargar otro poder, sobre `recargaMs`: el rayo mueve más y desde lejos, así que espera más. */
+const RECARGA: Partial<Record<Rasgo, number>> = { rayo: 1.4, jala: 1.4, hielo: 1.4 };
+/** Cómo salta y esquiva (rasgos.ts). Aquí cuentan «vuelo» (cae planeando si nadie lo golpeó) y «silla» (además no camina de
+ *  lado: gira, avanza o va en reversa, y en vez de saltar flota). */
+export type Estilo = "salto" | "atras" | "vuelo" | "pirueta" | "silla";
+const PLANEA: Partial<Record<Estilo, number>> = { vuelo: 3, silla: 2 };
+const SILLA = { vel: 0.85, giro: 3.6, salto: 0.8 };
 /** Gestos de la rueda del mando (Elías, 27 nov): Saludar, Ganar (festejo), Especial y Perder. */
 export type GestoCuarto = "saludo" | "festejo" | "derrota" | "especial";
 const GESTO_MS: Record<GestoCuarto, number> = { saludo: 2000, festejo: 2300, derrota: 2300, especial: 2000 };
@@ -85,7 +97,12 @@ export interface Cuerpo {
   /** A quién trae agarrado y quién lo trae; hasta cuándo; tirones para zafarse; desde cuándo puede agarrar o ser agarrado otra vez. */
   agarra: string | null; de: string | null; agarreHasta: number; tirones: number; agarraDesde: number; libreDesde: number;
   /** Rasgo de su primer y segundo poder, cuándo recarga, poder que está por pegar, supervelocidad y supersalto en curso. */
-  rasgos: Rasgo[]; poderListo: number; pega: { rasgo: Rasgo; t: number } | null; velozHasta: number; cae: boolean; topado: Record<string, number>;
+  rasgos: Rasgo[]; estilo: Estilo; poderListo: number;
+  /** Lo que tarda en cargar el poder que usó (para la barra). */
+  recarga: number;
+  /** Rayo saliendo: hasta cuándo y a quién ya le dio. Y hasta cuándo va frenado por el rayo de otro. */
+  haz: { rasgo: Rasgo; desde: number; hasta: number; dio: string[]; llega: number } | null; frenadoHasta: number; freno: number;
+  pega: { t: number } | null; velozHasta: number; cae: boolean; topado: Record<string, number>;
 }
 /** Segundos que dura un salto en el aire (para el largo de la animación). */
 export function duraSalto(c: Pick<ConfigCuarto, "salto" | "gravedad" | "flota" | "caidaMax">): number {
@@ -109,6 +126,7 @@ export type EventoCuarto =
   | { tipo: "cuerda"; id: string }
   | { tipo: "poder"; id: string; n?: 2; rasgo?: Rasgo }
   | { tipo: "onda"; id: string; r: number }
+  | { tipo: "rayado"; de: string; a: string }
   | { tipo: "despega"; id: string }
   | { tipo: "aterriza"; id: string };
 
@@ -131,7 +149,7 @@ export function entrar(e: EstadoCuarto, id: string, escala = 1, ancho?: number):
     anim: "reposo", hasta: 0, golpeo: false, recibidos: [], empujeX: 0, empujeZ: 0,
     radio: ancho ? radioDeAncho(ancho) : e.cfg.radioCuerpo * Math.max(1, escala * 0.8), enPiso: true, cayendo: false, mando: { x: 0, z: 0 }, animDesde: e.t, mandoT: e.t, vuela: false, metaY: 0,
     saltosHechos: 0, pisoT: e.t, saltaHasta: 0, golpeHasta: 0, patadaHasta: 0, patadaLista: 0, patadasRecibidas: [], agarra: null, de: null, agarreHasta: 0, tirones: 0, agarraDesde: 0, libreDesde: 0,
-    rasgos: ["onda"], poderListo: 0, pega: null, velozHasta: 0, cae: false, topado: {},
+    rasgos: ["onda"], estilo: "salto", poderListo: 0, recarga: e.cfg.recargaMs, haz: null, frenadoHasta: 0, freno: 1, pega: null, velozHasta: 0, cae: false, topado: {},
   };
   e.cuerpos.set(id, c);
   return c;
@@ -157,7 +175,7 @@ export function colocar(e: EstadoCuarto, ids: readonly string[], r: number) {
     const a = (i / ids.length) * Math.PI * 2;
     Object.assign(c, { x: Math.sin(a) * r, z: Math.cos(a) * r, y: 0, vy: 0, rot: a + Math.PI, enPiso: true, cayendo: false, vuela: false,
       metaY: 0, empujeX: 0, empujeZ: 0, recibidos: [], golpeo: false, mando: { x: 0, z: 0 },
-      saltosHechos: 0, saltaHasta: 0, golpeHasta: 0, patadaHasta: 0, patadaLista: 0, patadasRecibidas: [], agarra: null, de: null, tirones: 0, agarraDesde: 0, libreDesde: 0, pega: null, poderListo: e.t + 4000, velozHasta: 0, cae: false, topado: {} });
+      saltosHechos: 0, saltaHasta: 0, golpeHasta: 0, patadaHasta: 0, patadaLista: 0, patadasRecibidas: [], agarra: null, de: null, tirones: 0, agarraDesde: 0, libreDesde: 0, pega: null, haz: null, frenadoHasta: 0, poderListo: e.t + 4000, velozHasta: 0, cae: false, topado: {} });
     poner(e, c, "reposo");
   });
 }
@@ -206,20 +224,40 @@ function empujar(e: EstadoCuarto, de: Cuerpo, o: Cuerpo, ux: number, uz: number,
   if (patada) o.patadasRecibidas.push(e.t); else o.recibidos.push(e.t);
   o.empujeX = ux * cfg.empuje * fuerza; o.empujeZ = uz * cfg.empuje * fuerza;
   o.rot = Math.atan2(-ux, -uz); // voltea hacia quien le pegó
-  o.pega = null; o.velozHasta = 0;
+  o.pega = null; o.haz = null; o.velozHasta = 0;
   ev.push({ tipo: "golpe", de: de.id, a: o.id });
   if (o.vuela) { o.vuela = false; o.metaY = 0; o.vy = 0; } // lo bajan de un golpe
   if (o.recibidos.length + Math.floor(o.patadasRecibidas.length / 2) >= cfg.golpesKo) { poner(e, o, "ko", cfg.koMs); ev.push({ tipo: "ko", id: o.id }); }
   else poner(e, o, "herido", cfg.heridoMs);
 }
-/** El poder pega: rayo al primero que tenga enfrente; onda a todos los de alrededor. */
-function pegarPoder(e: EstadoCuarto, c: Cuerpo, rasgo: Rasgo, ev: EventoCuarto[], r = 3.6, fuerza = 1) {
+/** A quién le puede dar un rayo: el primero dentro de `abre` radianes de hacia donde mira (más lo que mide su cuerpo). */
+function enLaMira(e: EstadoCuarto, c: Cuerpo, abre: number) {
+  return [...e.cuerpos.values()].filter(o => o !== c && !o.cayendo && o.anim !== "ko" && !amigos(e, c, o) && Math.abs(o.y - c.y) < 1.7)
+    .map(o => { const d = Math.hypot(o.x - c.x, o.z - c.z); return { o, d, g: Math.abs(angulo(Math.atan2(o.x - c.x, o.z - c.z) - c.rot)) - Math.atan2(o.radio, d) }; })
+    .filter(k => k.d < HAZ_LARGO && k.d > 1e-3 && k.g < abre).sort((a, b) => a.d - b.d)[0];
+}
+/** Un paso del rayo: mueve poco a poco a quien tenga enfrente. No lo tira ni cuenta para el K.O.; puede salirse de lado. */
+function pasoHaz(e: EstadoCuarto, c: Cuerpo, s: number, ev: EventoCuarto[]) {
+  const h = c.haz!, q = HAZ[h.rasgo]!;
+  if ((c.anim !== "poder" && c.anim !== "poder2") || e.t >= h.hasta) { c.haz = null; return; }
+  const fuerza = Math.hypot(c.mando.x, c.mando.z);
+  if (fuerza > 0.25) { const d = angulo(Math.atan2(c.mando.x, c.mando.z) - c.rot); c.rot = angulo(c.rot + Math.sign(d) * Math.min(Math.abs(d), HAZ_GIRO * s)); }
+  const k = e.t >= h.desde ? enLaMira(e, c, 0.12) : undefined;
+  h.llega = k?.d ?? HAZ_LARGO; // para que el rayo se dibuje hasta ahí
+  if (!k) return;
+  const { o, d } = k;
+  if (q.vel > 0 || d > c.radio + o.radio + 0.4) { o.x += (o.x - c.x) / d * q.vel * s; o.z += (o.z - c.z) / d * q.vel * s; }
+  o.frenadoHasta = e.t + q.frenoMs; o.freno = q.freno;
+  if (h.dio.includes(o.id)) return;
+  h.dio.push(o.id); ev.push({ tipo: "rayado", de: c.id, a: o.id });
+  if (o.agarra || o.de) { ev.push({ tipo: "suelta", de: o.de ?? o.id, a: o.de ? o.id : o.agarra!, modo: "golpe" }); soltar(e, o); }
+}
+/** La onda pega a todos los de alrededor. */
+function pegarOnda(e: EstadoCuarto, c: Cuerpo, ev: EventoCuarto[], r = 3.6, fuerza = 1) {
   const cerca = [...e.cuerpos.values()].filter(o => o !== c && !o.cayendo && o.anim !== "ko" && !amigos(e, c, o) && Math.abs(o.y - c.y) < 1.7)
     .map(o => ({ o, dx: o.x - c.x, dz: o.z - c.z, d: Math.hypot(o.x - c.x, o.z - c.z) })).sort((a, b) => a.d - b.d);
-  if (rasgo === "onda") ev.push({ tipo: "onda", id: c.id, r });
-  const dan = rasgo === "onda" ? cerca.filter(k => k.d < r + k.o.radio)
-    : cerca.filter(k => k.d < 9 && Math.abs(angulo(Math.atan2(k.dx, k.dz) - c.rot)) < Math.max(0.2, Math.atan2(k.o.radio + 0.35, k.d))).slice(0, 1);
-  dan.forEach(({ o, dx, dz, d }) => empujar(e, c, o, d > 1e-3 ? dx / d : Math.sin(c.rot), d > 1e-3 ? dz / d : Math.cos(c.rot), fuerza, ev));
+  ev.push({ tipo: "onda", id: c.id, r });
+  cerca.filter(k => k.d < r + k.o.radio).forEach(({ o, dx, dz, d }) => empujar(e, c, o, d > 1e-3 ? dx / d : Math.sin(c.rot), d > 1e-3 ? dz / d : Math.cos(c.rot), fuerza, ev));
 }
 const angulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 function poner(e: EstadoCuarto, c: Cuerpo, a: Anim, ms = 0) {
@@ -336,7 +374,7 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
         .map(k => ({ k, d: Math.hypot(k.x - c.x, k.z - c.z) - k.radio - brazo(c), g: Math.abs(angulo(Math.atan2(k.x - c.x, k.z - c.z) - rumboAgarre)) }))
         .filter(k => k.d < cfg.alcance && k.g < 1.25).sort((a, b) => a.d - b.d)[0]?.k;
       if (o) {
-        c.rot = Math.atan2(o.x - c.x, o.z - c.z); c.agarra = o.id; c.agarreHasta = e.t + cfg.agarreMs; o.de = c.id; o.tirones = 0; o.pega = null; o.velozHasta = 0;
+        c.rot = Math.atan2(o.x - c.x, o.z - c.z); c.agarra = o.id; c.agarreHasta = e.t + cfg.agarreMs; o.de = c.id; o.tirones = 0; o.pega = null; o.haz = null; o.velozHasta = 0;
         poner(e, o, "agarrado"); ev.push({ tipo: "agarra", de: c.id, a: o.id });
       } else { poner(e, c, "agarrar", 260); c.agarraDesde = e.t + 520; }
     }
@@ -347,22 +385,26 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     // Poder (gatillo RT): el movimiento especial del personaje (rayos de Cíclope, pecho de Iron Man...). Solo animación.
     if (cfg.combate) {
       if ((m.poder || m.poder2) && !c.agarra && !ocupado(c) && e.t >= c.poderListo) {
-        const n = m.poder ? 0 : 1, rasgo = c.rasgos[n] ?? c.rasgos[0] ?? "onda"; c.poderListo = e.t + cfg.recargaMs;
+        const n = m.poder ? 0 : 1, rasgo = c.rasgos[n] ?? c.rasgos[0] ?? "onda"; c.recarga = cfg.recargaMs * (RECARGA[rasgo] ?? 1); c.poderListo = e.t + c.recarga;
         ev.push({ tipo: "poder", id: c.id, rasgo, ...(n ? { n: 2 as const } : {}) });
         if (rasgo === "salto") { c.vy = cfg.salto * 1.75; c.enPiso = false; c.cae = true; c.saltosHechos = cfg.saltos; poner(e, c, "saltar"); }
         else if (rasgo === "velocidad") { c.velozHasta = e.t + 2400; c.topado = {}; }
-        else { poner(e, c, n ? "poder2" : "poder", 760); c.pega = { rasgo, t: e.t + 300 }; }
+        else if (HAZ[rasgo]) {
+          poner(e, c, n ? "poder2" : "poder", HAZ_DESDE_MS + HAZ_MS); c.haz = { rasgo, desde: e.t + HAZ_DESDE_MS, hasta: e.t + HAZ_DESDE_MS + HAZ_MS, dio: [], llega: HAZ_LARGO };
+          const k = enLaMira(e, c, 0.6); if (k) c.rot = Math.atan2(k.o.x - c.x, k.o.z - c.z); // se acomoda hacia quien ya casi apuntaba
+        } else { poner(e, c, n ? "poder2" : "poder", 760); c.pega = { t: e.t + 300 }; }
       }
     } else if (m.poder && libre && c.enPiso) { poner(e, c, "poder", 2000); ev.push({ tipo: "poder", id: c.id }); }
     // Segundo poder (botón X), si el personaje lo trae. La TV alarga los dos al largo real del clip (alargar).
     else if (m.poder2 && libre && c.enPiso) { poner(e, c, "poder2", 2000); ev.push({ tipo: "poder", id: c.id, n: 2 }); }
-    if (c.pega && e.t >= c.pega.t) { const { rasgo } = c.pega; c.pega = null; if (c.anim === "poder" || c.anim === "poder2") pegarPoder(e, c, rasgo, ev); }
+    if (c.haz) pasoHaz(e, c, s, ev);
+    if (c.pega && e.t >= c.pega.t) { c.pega = null; if (c.anim === "poder" || c.anim === "poder2") pegarOnda(e, c, ev); }
     if (c.saltaHasta > e.t && !ocupado(c) && !c.agarra) {
       const primero = c.enPiso || (c.saltosHechos === 0 && c.vy <= 0 && e.t - c.pisoT <= cfg.orillaMs);
       if (primero || c.saltosHechos < cfg.saltos) {
         if (!primero && !c.saltosHechos) c.saltosHechos = 1; // ya venía cayendo: solo le queda el del aire
         if (primero || c.saltosHechos < cfg.saltos) {
-          c.saltaHasta = 0; c.saltosHechos++; c.vy = cfg.salto * (primero ? 1 : 0.88); c.enPiso = false;
+          c.saltaHasta = 0; c.saltosHechos++; c.vy = cfg.salto * (primero ? 1 : 0.88) * (c.estilo === "silla" ? SILLA.salto : 1); c.enPiso = false;
           c.animDesde = e.t; poner(e, c, "saltar"); ev.push({ tipo: "salto", id: c.id, ...(primero ? {} : { n: c.saltosHechos }) });
         }
       }
@@ -371,10 +413,16 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     let vx = 0, vz = 0;
     const pegando = cfg.agil && c.anim === "golpe", veloz = c.velozHasta > e.t;
     if ((!ocupado(c) || pegando) && fuerza > 0.08) {
-      const v = (pegando ? 0.45 : c.agarra ? cfg.cargaVel : veloz ? 1.7 : 1) * (fuerza >= cfg.umbralCorrer ? cfg.correr : cfg.caminar * Math.min(1, fuerza / cfg.umbralCorrer + 0.35));
-      vx = (m.x / fuerza) * v; vz = (m.z / fuerza) * v;
-      const meta = Math.atan2(vx, vz), d = angulo(meta - c.rot);
-      c.rot = angulo(c.rot + d * Math.min(1, (c.agarra ? cfg.giro * 0.4 : cfg.giro) * s));
+      const v = (c.frenadoHasta > e.t ? c.freno : 1) * (pegando ? 0.45 : c.agarra ? cfg.cargaVel : veloz ? 1.7 : 1) * (fuerza >= cfg.umbralCorrer ? cfg.correr : cfg.caminar * Math.min(1, fuerza / cfg.umbralCorrer + 0.35));
+      const d = angulo(Math.atan2(m.x, m.z) - c.rot);
+      if (c.estilo === "silla") { // hacia atrás va en reversa; a los lados primero gira
+        const atras = Math.abs(d) > 2.3, falta = atras ? angulo(d + Math.PI) : d;
+        c.rot = angulo(c.rot + Math.sign(falta) * Math.min(Math.abs(falta), SILLA.giro * s));
+        const va = v * SILLA.vel * Math.max(0, Math.cos(falta)) * (atras ? -1 : 1); vx = Math.sin(c.rot) * va; vz = Math.cos(c.rot) * va;
+      } else {
+        vx = (m.x / fuerza) * v; vz = (m.z / fuerza) * v;
+        c.rot = angulo(c.rot + d * Math.min(1, (c.agarra ? cfg.giro * 0.4 : cfg.giro) * s));
+      }
       if (c.enPiso && !pegando) poner(e, c, fuerza >= cfg.umbralCorrer && !c.agarra ? "correr" : "caminar");
     } else if (c.enPiso && (c.anim === "caminar" || c.anim === "correr")) poner(e, c, "reposo");
     // Empuje de un golpe recibido (se apaga solo).
@@ -400,14 +448,15 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     }
     // Vertical.
     if (!c.enPiso) {
-      c.vy = caer(cfg, c.vy, s); c.y += c.vy * s;
+      c.vy = caer(cfg, c.vy, s); if (PLANEA[c.estilo] && !c.cae && !ocupado(c)) c.vy = Math.max(c.vy, -PLANEA[c.estilo]!);
+      c.y += c.vy * s;
       if (c.vy < 0 && c.anim === "saltar" && c.y < 1.2) poner(e, c, "caer");
       const piso = suelo(cfg, c.x, c.z);
       if (c.y <= (piso ?? 0)) {
         if (piso !== null) {
           c.y = piso; c.vy = 0; c.enPiso = true;
           if (!ocupado(c)) poner(e, c, "aterrizar", cfg.aterrizarMs);
-          if (c.cae) { c.cae = false; pegarPoder(e, c, "onda", ev, 2.6, 0.8); } // el supersalto cae con fuerza
+          if (c.cae) { c.cae = false; pegarOnda(e, c, ev, 2.6, 0.8); } // el supersalto cae con fuerza
         } else { c.cayendo = true; poner(e, c, "caer"); ev.push({ tipo: "cae", id: c.id }); } // saltó hacia fuera (Codex O6)
       }
     }

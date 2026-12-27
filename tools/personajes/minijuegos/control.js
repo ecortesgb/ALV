@@ -291,6 +291,7 @@ const copaBoton = d => (!d.copa ? "" : !d.copa.abierta ? "Ver la tabla" : d.copa
 /** Juegos que se manejan con la palanca. */
 const CON_PALANCA = new Set(["cuarto", "piso"]);
 /** La TV pasó a otro juego sin que este celular cambiara de página (Copa ALV): se guarda el mando del anterior. */
+let recarga = 0; // cuándo queda listo mi poder
 let juegoVisto = null;
 function otroJuego(juego) {
   if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); dejarEspera(); mandoVisto = false; disparoEnviado = ""; misMovs = []; aviso = null; $("mando").classList.add("oculto"); $("estado").textContent = ""; }
@@ -345,6 +346,14 @@ function estado(d) {
     document.querySelector(".boton-golpe small").textContent = vuela ? "Baja" : "Golpe";
     $("boton-lt").classList.toggle("apagado", !pod[1] || d.juego === "piso");
     $("boton-patada").classList.toggle("apagado", d.juego === "piso");
+    // Cuánto falta para el siguiente poder (ALVacío): los dos botones se llenan solos; se corrige con cada aviso de la TV.
+    const [falta, total] = Array.isArray(d.recargas?.[yo]) ? d.recargas[yo].map(Number) : [0, 0];
+    if (!(falta > 0 && total > 0)) recarga = 0;
+    else if (Math.abs(Date.now() + falta - recarga) > 400) {
+      recarga = Date.now() + falta;
+      document.querySelectorAll('.pad-b[data-b="poder"], .pad-b[data-b="poder2"]').forEach(b => { b.getAnimations().forEach(x => x.id === "recarga" && x.cancel());
+        b.animate([{ opacity: 0.3 }, { opacity: 0.65, offset: 0.98 }, { opacity: 1 }], { id: "recarga", duration: total, delay: falta - total }); });
+    }
     $("zafate").classList.toggle("oculto", !(Array.isArray(d.atrapados) && d.atrapados.includes(yo)));
     const movs = Array.isArray(j.movs) ? j.movs.filter(m => m && typeof m.id === "string" && typeof m.nombre === "string").slice(0, 24) : [];
     ["poder"].forEach(b => document.querySelector(`.pad-b[data-b="${b}"]`).classList.toggle("apagado", d.juego === "piso"));

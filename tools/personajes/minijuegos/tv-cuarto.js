@@ -10,7 +10,7 @@ import { NOMBRE_RASGO, rasgosDe } from "/src/personajes/minijuegos/rasgos.ts";
 import { anilloDeOnda, armarEscenario } from "./escenarios-3d.js";
 import { seguir } from "/src/personajes/minijuegos/camara.ts";
 import { sonar } from "/src/app/sonido.ts";
-import { crearTV, deRueda, lanzarEfecto, lucirPoder, SOLO } from "./tv-comun.js";
+import { crearTV, deRueda, lanzarEfecto, lucirPoder, SOLO, voltereta } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const FORMA = "caja";
@@ -19,6 +19,7 @@ const escena = EscenaMJ.crear($("lienzo"), { fov: 34 });
 const cuarto = crearCuarto({ forma: FORMA, saltos: 2, agil: true, agarre: true });
 const caja = EscenaMJ.cuarto(escena.scene, FORMA, cuarto.cfg.ancho, cuarto.cfg.fondo, cuarto.cfg.radio);
 const CAJA0 = { ...cuarto.cfg };
+const rasgosDeJ = j => ({ rasgos: rasgosDe(j.figura?.poderes, !!j.figura && j.figura.alto() > 3.6), estilo: j.estilo || "salto" });
 const visto = new Map(); // jugador → { anim, desde } ya puesto en su figura
 
 const tv = crearTV({
@@ -26,12 +27,17 @@ const tv = crearTV({
   alUnirse: j => {
     if (!cuarto.cuerpos.has(j.id) && !partida) { // a media partida de ALVacío se espera a que termine
       const escala = j.figura ? j.figura.alto() / 2.7 : 1;
-      entrar(cuarto, j.id, escala, j.figura?.ancho()).rasgos = rasgosDe(j.figura?.poderes, escala > 1.35);
+      Object.assign(entrar(cuarto, j.id, escala, j.figura?.ancho()), rasgosDeJ(j));
       tv.pop(j, "¡Llegó!", j.color.claro);
       if (j.figura) j.figura.anim("saludo");
     }
     visto.delete(j.id);
     $("sub").textContent = `${tv.jugadores.size} en el cuarto · ✕ salta · □ patada · ○ golpe · △ poder · el anfitrión inicia ALVacío`;
+  },
+  alTransformar: j => { // el cuerpo cambia de tamaño y de poder, en el mismo lugar
+    const c = cuarto.cuerpos.get(j.id); if (!c) return;
+    const { x, z, y, rot } = c; salir(cuarto, j.id); visto.delete(j.id);
+    Object.assign(entrar(cuarto, j.id, j.figura.alto() / 2.7, j.figura.ancho()), rasgosDeJ(j), { x, z, y, rot });
   },
   alSalir: j => { salir(cuarto, j.id); visto.delete(j.id); if (partida) eventos(salioDePartida(partida, j.id, reloj)); },
   alMensaje: (j, m) => {
@@ -119,7 +125,7 @@ function animar(j, cu) {
   visto.set(j.id, { anim: cu.anim, desde: cu.animDesde });
   const aire = duraSalto(cuarto.cfg); // segundos en el aire de un salto normal
   switch (cu.anim) {
-    case "saltar": f.anim("saltar", { dura: aire + 0.25, mezcla: 0.05 }); tv.polvo(j, { n: 6, tam: 0.42 }); break;
+    case "saltar": j.brinco = cu.animDesde; f.anim("saltar", { dura: aire + 0.25, mezcla: 0.05 }); tv.polvo(j, { n: 6, tam: 0.42 }); break;
     case "caer": if (previo !== "saltar") f.anim("caer"); break; // el clip de salto ya trae la caída
     case "aterrizar": tv.polvo(j, { n: 7, tam: 0.45 }); if (j.vieneDeLejos) { f.anim("aterrizar", { vel: 2.4, mezcla: 0.05 }); j.vieneDeLejos = false; } break;
     // El golpe entra casi sin mezcla y más rápido: pega a la décima de segundo.
@@ -155,7 +161,8 @@ function animar(j, cu) {
 function lanzarPoder(j, i) {
   const f = j.figura, desde = cuarto.cuerpos.get(j.id)?.animDesde;
   if (!f.poder || !(f.poderes && f.poderes[i])) { if (i === 0) f.anim("especial", { mezcla: 0.08 }); return; }
-  lucirPoder(j, escena, i).then(dur => {
+  const b = cuarto.cuerpos.get(j.id), haz = b?.haz; // el rayo se dibuja hasta quien le pega
+  lucirPoder(j, escena, i, haz ? { largo: () => haz.llega } : undefined).then(dur => {
     const cu = cuarto.cuerpos.get(j.id);
     if (!cu || cu.animDesde !== desde) return; // ya hace otra cosa
     if (!dur) { if (i === 0) f.anim("especial", { mezcla: 0.08 }); return; }
@@ -203,6 +210,7 @@ function estela(j, cu, dt) {
 tv.extra = () => ({
   vuelan: [...cuarto.cuerpos.values()].filter(c => c.vuela).map(c => c.id),
   modalidad, bandos: bandos(modalidad, tv.jugadores.size), pedidos, escenario: elegido || "mezcla",
+  recargas: partida ? Object.fromEntries([...cuarto.cuerpos.values()].filter(c => c.poderListo > cuarto.t).map(c => [c.id, [Math.round(c.poderListo - cuarto.t), c.recarga]])) : {},
   atrapados: [...cuarto.cuerpos.values()].filter(c => c.de).map(c => c.id),
   ...(partida ? { pid, ronda: partida.ronda, rondas: partida.cfg.rondas, vivos: [...partida.vivos], puntos: partida.puntos,
     equipo: porBandos(partida) ? partida.equipo : null, ranking: ranking } : {}),
@@ -227,6 +235,7 @@ function letrero(texto, chico = false) {
 }
 function iniciar(m) {
   if (partida) return;
+  tv.transformar(true);
   if (m === "solos" || m === "equipos" || m === "parejas") modalidad = m;
   const ids = enPie().map(j => j.id), antes = tv.retomar(ids); // la pantalla se recargó a media partida: sigue en la misma ronda
   if (antes?.modalidad) modalidad = antes.modalidad;
@@ -284,7 +293,7 @@ function aCuarto() {
   // Todos de vuelta al cuarto (y los que llegaron a media partida, adentro).
   tv.jugadores.forEach(j => {
     if (j.figura) { j.figura.obj.visible = true; vestir(j); }
-    if (!cuarto.cuerpos.has(j.id) && j.figura) entrar(cuarto, j.id, j.figura.alto() / 2.7, j.figura.ancho()).rasgos = rasgosDe(j.figura.poderes, j.figura.alto() > 3.6);
+    if (!cuarto.cuerpos.has(j.id) && j.figura) Object.assign(entrar(cuarto, j.id, j.figura.alto() / 2.7, j.figura.ancho()), rasgosDeJ(j));
   });
   colocar(cuarto, [...cuarto.cuerpos.keys()], 3);
   ["marcador", "podio", "centro"].forEach(id => $(id)?.classList.add("oculto"));
@@ -410,6 +419,8 @@ setInterval(() => {
       if (ev.tipo === "cae" && partida) eventos(alCaer(partida, ev.id, reloj));
       if (ev.tipo === "poder") { const j = tv.jugadores.get(ev.id), nom = j && j.figura && j.figura.poderes && j.figura.poderes[ev.n === 2 ? 1 : 0]; tv.pop(j, ev.rasgo === "salto" || ev.rasgo === "velocidad" ? `¡${NOMBRE_RASGO[ev.rasgo]}!` : nom ? nom.nombre : "¡Poder!", "#b46cff");
         if (j && j.figura && ev.rasgo === "salto") { tv.polvo(j, { n: 12, tam: 0.6 }); tv.sacudir(0.2); } if (j && ev.rasgo === "velocidad") lanzarEfecto(j, escena, { tipo: "velocidad" }, { a: 0, dura: 2.4, retraso: 0 }); }
+      if (ev.tipo === "poder" && partida) tv.difundir(); // el celular enseña cuánto falta para el siguiente
+      if (ev.tipo === "rayado") { tv.pop(tv.jugadores.get(ev.a), "¡Uy!", "#ffd21a"); if (partida) anotarGolpe(partida, ev.de, ev.a, reloj); }
       if (ev.tipo === "onda") { const b = cuarto.cuerpos.get(ev.id); if (b) { anillos.push(anilloDeOnda(escena.scene, b.x, b.y, b.z, ev.r, tv.jugadores.get(ev.id)?.color.claro || "#ffffff")); tv.sacudir(0.35); } }
       if (ev.tipo === "agarra") { tv.pop(tv.jugadores.get(ev.de), "¡Te tengo!", "#ffd21a"); if (partida) anotarGolpe(partida, ev.de, ev.a, reloj); tv.difundir(); }
       if (ev.tipo === "suelta") { if (ev.modo === "zafa") tv.pop(tv.jugadores.get(ev.a), "¡Se zafó!", "#8cf09a"); if (partida) anotarGolpe(partida, ev.de, ev.a, reloj); tv.difundir(); }
@@ -429,7 +440,8 @@ escena.alCuadro(dt => {
     animar(j, cu);
     j.figura.update(dt);
     j.figura.obj.position.set(cu.x, cu.y, cu.z);
-    j.figura.obj.rotation.y = cu.rot;
+    j.figura.obj.rotation.y = cu.rot; j.figura.obj.rotation.x = 0;
+    if (j.estilo === "pirueta" && !cu.enPiso && (cu.anim === "saltar" || cu.anim === "caer") && !cu.cayendo) voltereta(j.figura, Math.min(1, (cuarto.t - (j.brinco ?? 0)) / (duraSalto(cuarto.cfg) * 850)));
     if (j.arrollado) { // va pegado al frente del tren hasta que se mete al túnel
       const a = j.arrollado, va = tren.fase === "pasa" && tren.n === a.n && Math.abs(tren.x) < VIAS.lado + 6;
       j.figura.obj.visible = va; j.figura.obj.position.set((tren.x + a.va * 0.7) * talla, -VIAS.hondo + 0.55, (VIAS.eje + a.l) * talla); j.figura.obj.rotation.y = a.va * Math.PI / 2;
@@ -440,7 +452,7 @@ escena.alCuadro(dt => {
   });
   for (let i = anillos.length; i--;) if (!anillos[i](dt)) anillos.splice(i, 1);
   // Recarga del poder: en su ficha (barra) y, en tu botón, si juegas aquí.
-  if (partida) tv.jugadores.forEach(j => { const b = cuarto.cuerpos.get(j.id); if (!b) return; const k = Math.round((1 - Math.max(0, Math.min(1, (b.poderListo - cuarto.t) / cuarto.cfg.recargaMs))) * 20) / 20; if (j.recarga === k) return; j.recarga = k; j.ficha.style.setProperty("--p", k); if (j.id === "pc-tactil") document.body.style.setProperty("--p", k); });
+  if (partida) tv.jugadores.forEach(j => { const b = cuarto.cuerpos.get(j.id); if (!b) return; const k = Math.round((1 - Math.max(0, Math.min(1, (b.poderListo - cuarto.t) / b.recarga))) * 20) / 20; if (j.recarga === k) return; j.recarga = k; j.ficha.style.setProperty("--p", k); if (j.id === "pc-tactil") document.body.style.setProperty("--p", k); });
   if (partida) {
     tablado?.avance(avance, dt); tablado?.viento(cuarto.cfg.viento, dt); tablado?.tren(tren, dt);
     camaraVacio(dt);

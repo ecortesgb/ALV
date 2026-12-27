@@ -1,10 +1,10 @@
 // Qué hace cada personaje con su poder cuando se pelea (Elías, 24 dic 2026: «lanzar rayos, saltar más alto, o la
 // característica que tenga cada personaje»). Sale de los efectos que ya trae su ficha; sin DOM ni 3D.
-import type { Rasgo } from "./cuarto";
+import type { Estilo, Rasgo } from "./cuarto";
 
-export const NOMBRE_RASGO: Record<Rasgo, string> = { rayo: "Rayo", salto: "Supersalto", onda: "Onda", velocidad: "Velocidad" };
+export const NOMBRE_RASGO: Record<Rasgo, string> = { rayo: "Rayo", jala: "Jalón", hielo: "Hielo", salto: "Supersalto", onda: "Onda", velocidad: "Velocidad" };
 const DE_EFECTO: Record<string, Rasgo> = {
-  rayo: "rayo", electrico: "rayo", fuego: "rayo", disparo: "rayo", hielo: "rayo", telarana: "rayo", hechizo: "rayo", hormigas: "rayo",
+  rayo: "rayo", electrico: "rayo", fuego: "rayo", disparo: "rayo", hielo: "hielo", telarana: "jala", hechizo: "rayo", hormigas: "rayo",
   volar: "salto", velocidad: "velocidad", invisible: "velocidad", encoger: "velocidad", puf: "velocidad",
   onda: "onda", golpe: "onda", escudo: "onda", campo: "onda", estirar: "onda",
 };
@@ -18,4 +18,18 @@ export function rasgosDe(poderes: readonly PoderFicha[] | undefined, grande: boo
     return grande ? "onda" : "rayo";
   });
   return l.length ? l : [grande ? "onda" : "salto"];
+}
+
+/** Los que brincan dando una vuelta en el aire. */
+const PIRUETA = new Set(["spider-man", "spider-man-negro", "superior-spider-man", "spider-gwen", "spider-woman", "miles-morales", "deadpool", "black-widow", "daredevil", "elektra",
+  "gata-negra", "gambito", "psylocke", "bestia", "black-panther", "robin", "robin-dimensions", "batgirl", "harley-quinn", "yoda", "darth-maul", "sonic", "taskmaster", "moon-knight"]);
+/** Estos dos sí son de saltar, aunque sean enormes. */
+const GIGANTE_SALTA = new Set(["hulk", "hulk-rojo"]);
+/** Cómo salta y esquiva cada quien (Elías, 26 dic 2026). Es solo cómo se ve en los juegos de reflejos: el tiempo es igual para todos. */
+export function estiloDe(id: string, poderes: readonly PoderFicha[] | undefined, grande: boolean): Estilo {
+  if (id === "profesor-x") return "silla";
+  if (id === "modok") return "vuelo";
+  if ((poderes ?? []).some(p => p.id === "volar" || p.id === "levitar")) return "vuelo";
+  if (PIRUETA.has(id)) return "pirueta";
+  return grande && !GIGANTE_SALTA.has(id) ? "atras" : "salto";
 }

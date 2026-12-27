@@ -48,11 +48,18 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "spider-man-negro" }, { p: "peter-parker" }],
   [{ p: "mistica" }, { p: "gwen-stacy", disfraz: true }, { p: "pepper-potts", disfraz: true }],
   [{ p: "stan-lee", conEspecial: true }, { p: "hulk" }],
+  // Identidades secretas (26 dic 2026).
+  [{ p: "bruce-wayne" }, { p: "batman" }],
+  [{ p: "gwen-stacy" }, { p: "spider-gwen" }],
   // Los 4 Fantásticos (28 nov): Johnny en llamas, Sue invisible y Reed estirado, hasta volver a tocar «Transformar».
   [{ p: "antorcha-humana" }, { p: "antorcha-humana", aura: "llamas" }],
   [{ p: "mujer-invisible" }, { p: "mujer-invisible", aura: "invisible" }],
   [{ p: "mr-fantastico" }, { p: "mr-fantastico", aura: "elastico" }],
 ];
+
+/** En los minijuegos se transforma quien entra sin su traje: ida y vuelta entre estas dos figuras. */
+const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "gwen-stacy"]);
+export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** Transformación que eligió el jugador en el personalizador (Elías, 27 nov: «cualquiera que la elija se pueda
  *  transformar… en prácticamente cualquier personaje»). Manda sobre los ciclos fijos. */

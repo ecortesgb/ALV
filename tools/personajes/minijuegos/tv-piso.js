@@ -4,7 +4,7 @@
 import { colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaerPiso, avanzarPiso, casillaEn, centroCasilla, COLORES_PISO, CONFIG_PISO, crearPiso, hayPisoEn, LISA, salioDePiso } from "/src/personajes/minijuegos/piso.ts";
 import { pensarPiso } from "/src/personajes/minijuegos/rivales.ts";
-import { crearTV, SOLO } from "./tv-comun.js";
+import { crearTV, SOLO, voltereta } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -28,10 +28,15 @@ const tv = crearTV({
     // Un gigante taparía media docena de losas: aquí ninguno pasa de 3 de alto (una minifigura mide 2.7).
     if (j.figura && j.figura.alto() > 3 && !j.figura.encogida) { j.figura.encogida = true; j.figura.obj.scale.multiplyScalar(3 / j.figura.alto()); j.alto = 3; }
     if (!cuarto.cuerpos.has(j.id) && !partida && j.figura) {
-      entrar(cuarto, j.id, Math.min(1.1, j.figura.alto() / 2.7));
+      entrar(cuarto, j.id, Math.min(1.1, j.figura.alto() / 2.7)).estilo = j.estilo || "salto";
       tv.pop(j, "¡Llegó!", j.color.claro); j.figura.anim("saludo");
     }
     visto.delete(j.id); boton();
+  },
+  alTransformar: j => {
+    const c = cuarto.cuerpos.get(j.id); visto.delete(j.id);
+    if (j.figura.alto() > 3 && !j.figura.encogida) { j.figura.encogida = true; j.figura.obj.scale.multiplyScalar(3 / j.figura.alto()); }
+    if (c) c.estilo = j.estilo || "salto"; // aquí todos ocupan casi lo mismo
   },
   alSalir: j => { salir(cuarto, j.id); visto.delete(j.id); boton(); },
   alDesconectar: j => { if (partida) { eventos(salioDePiso(partida, j.id, reloj)); if (partida.fase !== "fin") salir(cuarto, j.id); if (j.figura) j.figura.obj.visible = false; } },
@@ -160,6 +165,7 @@ function letrero(texto, chico = false) {
 }
 function iniciar() {
   if (partida || !puede()) return;
+  tv.transformar(true);
   const ids = enPie().map(j => j.id), p = crearPiso(ids, reloj); if (!p) return;
   p.hasta = reloj + 1500; // un momento para acomodarse
   partida = p; ranking = null; rapido = 1; pid = `piso-${++numPartida}-${Math.random().toString(36).slice(2, 8)}`;
@@ -176,7 +182,7 @@ function aLobby() {
   ["marcador", "podio", "centro", "dice"].forEach(id => $(id).classList.add("oculto"));
   ["sala", "empezar"].forEach(id => $(id).classList.remove("oculto"));
   tv.limpiarDesconectados(); tv.fase = "lobby";
-  tv.jugadores.forEach(j => { if (!j.figura) return; j.figura.obj.visible = true; if (!cuarto.cuerpos.has(j.id)) entrar(cuarto, j.id, Math.min(1.1, j.figura.alto() / 2.7)); });
+  tv.jugadores.forEach(j => { if (!j.figura) return; j.figura.obj.visible = true; if (!cuarto.cuerpos.has(j.id)) entrar(cuarto, j.id, Math.min(1.1, j.figura.alto() / 2.7)).estilo = j.estilo || "salto"; });
   colocar(cuarto, [...cuarto.cuerpos.keys()], 3.4); visto.clear(); camara(); boton();
 }
 function marcador() { if (partida) $("marcador").innerHTML = `Ronda ${Math.max(1, partida.ronda)} · <span>${partida.vivos.size}</span> en pie${rapido > 1 ? ` · ×${rapido}` : ""}`; }
@@ -192,7 +198,7 @@ function formar(orden) {
   const fila = []; lista.forEach((j, i) => (i % 2 ? fila.push(j) : fila.unshift(j)));
   const anchos = fila.map(j => Math.max(1.6, j.figura.ancho()) + 0.15), total = anchos.reduce((a, b) => a + b, 0), cabe = Math.min(1, (MITAD * 2 - 0.4) / total);
   cuarto.cfg.hayPiso = () => true; losas.forEach(l => { if (l.cae) { l.cae = 0; l.sube = 1; l.m.rotation.set(0, 0, 0); } }); tv.fx.piso = (x, z) => (enPlano(x, z) ? 0 : null);
-  fila.forEach(j => { if (!cuarto.cuerpos.has(j.id)) entrar(cuarto, j.id, 1); });
+  fila.forEach(j => { if (!cuarto.cuerpos.has(j.id)) entrar(cuarto, j.id, 1).estilo = j.estilo || "salto"; });
   colocar(cuarto, lista.map(j => j.id), 0);
   let x = -(total * cabe) / 2;
   fila.forEach((j, i) => {
@@ -267,7 +273,7 @@ function animar(j, cu) {
   if (a && a.anim === cu.anim && a.desde === cu.animDesde) return;
   visto.set(j.id, { anim: cu.anim, desde: cu.animDesde });
   switch (cu.anim) {
-    case "saltar": f.anim("saltar", { dura: duraSalto(cuarto.cfg) + 0.25, mezcla: 0.06 }); tv.polvo(j, { n: 6, tam: 0.42 }); break;
+    case "saltar": j.brinco = cu.animDesde; f.anim("saltar", { dura: duraSalto(cuarto.cfg) + 0.25, mezcla: 0.06 }); tv.polvo(j, { n: 6, tam: 0.42 }); break;
     case "caer": if (!a || a.anim !== "saltar") f.anim("caer"); break;
     case "aterrizar": tv.polvo(j, { n: 7, tam: 0.45 }); break;
     case "golpe": f.anim("golpe", { mezcla: 0.06 }); break;
@@ -281,7 +287,8 @@ escena.alCuadro(dt => {
     const cu = cuarto.cuerpos.get(j.id); if (!j.figura || !cu) return;
     const alto = j.figura.obj.position.y;
     animar(j, cu); j.figura.update(dt);
-    j.figura.obj.position.set(cu.x, tv.fase === "fin" ? alto : cu.y, cu.z); j.figura.obj.rotation.y = cu.rot; // en el final la altura la pone su torre
+    j.figura.obj.position.set(cu.x, tv.fase === "fin" ? alto : cu.y, cu.z); j.figura.obj.rotation.y = cu.rot; j.figura.obj.rotation.x = 0;
+    if (j.estilo === "pirueta" && !cu.enPiso && !cu.cayendo && (cu.anim === "saltar" || cu.anim === "caer")) voltereta(j.figura, Math.min(1, (cuarto.t - (j.brinco ?? 0)) / (duraSalto(cuarto.cfg) * 850))); // en el final la altura la pone su torre
     if (j.aro) j.aro.visible = cu.enPiso && !cu.cayendo && tv.fase !== "fin";
     if (partida && tv.fase !== "fin") j.figura.obj.visible = cu.y > -16;
   });

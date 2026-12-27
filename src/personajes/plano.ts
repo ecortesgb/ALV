@@ -1,4 +1,5 @@
 // Resolver: figura v3 + catálogo → plano para el motor (§7 del formato). Aquí se decide todo; el motor solo dibuja.
+import { tallaDe } from "./tallas";
 import { familia } from "./familias";
 import { efectosDe, SETS, setsDe, sonidosDe } from "./sets";
 import { PODERES, PRESTADOS, type Efecto, type PoderDef, type PoderPlano } from "./poderes";
@@ -41,7 +42,7 @@ export function resolver(id: string, figura: FiguraV3, catalogo: Catalogo): Plan
   if (!en || !fam || en.ficha.familia !== figura.familia) return null;
   const f = en.ficha;
   return {
-    id, familia: f.familia, rig: f.rig, glb: unir(en.base, f.glb), escala: fam.escala,
+    id, familia: f.familia, rig: f.rig, glb: unir(en.base, f.glb), escala: fam.escala * tallaDe(f.id),
     huesos: { ...f.huesos }, clips: resolverClips(f), vida: [...f.animaciones.vida], sentado: f.animaciones.sentado,
     carga: { ...f.carga, metal: [...f.carga.metal] }, piezas: [],
     ...(() => { const p = poderesDeFicha(f, en.base, catalogo); return p.length ? { poderes: p } : {}; })(),

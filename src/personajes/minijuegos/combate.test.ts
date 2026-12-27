@@ -4,7 +4,7 @@ import { colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, type Confi
 import { avisa, ESCENARIOS, escenarioDeRonda, hayPisoEn, losasDe, puesta, salidas, vientoEn, type IdEscenario } from "./escenarios";
 import { bandos, crearPlataforma, repartir } from "./plataforma";
 import { crearRival, pensarVacio } from "./rivales";
-import { rasgosDe } from "./rasgos";
+import { estiloDe, rasgosDe } from "./rasgos";
 import { validarDeCelular } from "./canal";
 
 const PELEA: Partial<ConfigCuarto> = { forma: "plataforma", radio: 7.5, reaparecer: false, sinVuelo: true, empuje: 5.5, golpesKo: 99, saltos: 2, agil: true, agarre: true, combate: true };
@@ -96,8 +96,36 @@ describe("agarrar", () => {
 describe("poderes", () => {
   it("rayo: empuja de lejos a quien tiene enfrente, y luego recarga", () => {
     const { a, b, corre } = dos(); a.rasgos = ["rayo"]; b.z = 5;
-    expect(corre(400, { poder: true })).toContainEqual({ tipo: "golpe", de: "a", a: "b" });
-    b.z = 5; expect(corre(1000, { poder: true }).some(v => v.tipo === "poder")).toBe(false);
+    expect(corre(1400, { poder: true })).toContainEqual({ tipo: "rayado", de: "a", a: "b" });
+    expect(b.z).toBeGreaterThan(6.4); expect(b.z).toBeLessThan(7.4); expect(b.anim).not.toBe("herido"); // lo mueve un poco, sin tirarlo
+    expect(corre(5000, { poder: true }).some(v => v.tipo === "poder")).toBe(false); // el rayo tarda 7 s en cargar
+    corre(1000); expect(corre(PASO, { poder: true }).some(v => v.tipo === "poder")).toBe(true);
+  });
+  it("rayo: se acomoda hacia quien casi apunta, se corrige con la palanca, y el otro se puede quitar de lado", () => {
+    const { a, b, corre } = dos(); a.rasgos = ["rayo"]; Object.assign(b, { x: 2, z: 4.5 });
+    corre(1300, { poder: true }); expect(Math.hypot(b.x, b.z)).toBeGreaterThan(6);
+    const f = dos(); f.a.rasgos = ["rayo"]; f.b.z = 5; f.corre(1300, { poder: true }, { x: 1 }); expect(f.b.z).toBeLessThan(6);
+    const g = dos(); g.a.rasgos = ["rayo"]; Object.assign(g.b, { x: 4, z: 0 }); g.corre(1300, { poder: true, x: 1 }); expect(g.b.x).toBeGreaterThan(4.2);
+  });
+  it("telaraña: acerca sin encimar; hielo: deja lento; un golpe corta el rayo", () => {
+    const j = dos(); j.a.rasgos = ["jala"]; j.b.z = 5; j.corre(1400, { poder: true }); expect(j.b.z).toBeLessThan(3.6); expect(j.b.z).toBeGreaterThan(1);
+    const h = dos(); h.a.rasgos = ["hielo"]; h.b.z = 5; h.corre(1400, { poder: true }); h.b.x = 0; h.corre(500, {}, { x: 1 }); expect(h.b.x).toBeLessThan(1.3);
+    const c = dos(); c.a.rasgos = ["rayo"]; const d = entrar(c.e, "c"); Object.assign(d, { x: 0, z: -1.4, rot: 0 });
+    c.corre(PASO, { poder: true }); mandar(c.e, "c", { x: 0, z: 0, golpe: true }); c.corre(300); expect(c.a.haz).toBeNull();
+  });
+  it("el que vuela cae planeando, salvo que lo golpeen", () => {
+    const aire = (estilo: "salto" | "vuelo") => { const { a, corre } = dos(); a.estilo = estilo; corre(PASO, { saltar: true }); let n = 0; while (!a.enPiso && n < 300) { corre(PASO); n++; } return n / 60; };
+    expect(aire("vuelo")).toBeGreaterThan(aire("salto") + 0.05); expect(aire("vuelo")).toBeLessThan(1.4);
+  });
+  it("la silla del Profesor X gira, avanza y va en reversa, sin caminar de lado", () => {
+    const { a, b, corre } = dos(); a.estilo = "silla"; b.z = -6;
+    corre(600, { z: -1 }); expect(a.z).toBeLessThan(-0.8); expect(Math.abs(a.rot)).toBeLessThan(0.1); // reversa: sigue mirando al frente
+    Object.assign(a, { x: 0, z: 0, rot: 0 }); corre(120, { x: 1 }); expect(a.x).toBeLessThan(0.2); corre(900, { x: 1 }); expect(a.x).toBeGreaterThan(1); // primero gira
+  });
+  it("cómo salta cada quien", () => {
+    expect(estiloDe("profesor-x", [], false)).toBe("silla");
+    expect(estiloDe("abominacion", [], true)).toBe("atras"); expect(estiloDe("hulk", [], true)).toBe("salto");
+    expect(estiloDe("nova", [{ id: "volar" }], false)).toBe("vuelo"); expect(estiloDe("spider-man", [], false)).toBe("pirueta");
   });
   it("onda: alrededor; supersalto: más alto que un salto; velocidad: corre más", () => {
     const o = dos(); o.b.z = -2.5; expect(o.corre(400, { poder: true }).some(v => v.tipo === "golpe")).toBe(true);

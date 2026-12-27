@@ -91,6 +91,7 @@ function limpiarPuestos() { puestos.forEach(p => p.quitar()); puestos.clear(); }
 
 function iniciar() {
   if (tv.fase !== "lobby" || !tv.todosListos()) return;
+  tv.transformar(true);
   acomodar(); numPartida++; elegidos = []; trueno = false;
   participantes = fila().map(j => j.id);
   partida = crearPartida(fila(), {}, Date.now()); pid = "";

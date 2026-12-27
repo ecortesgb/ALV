@@ -70,11 +70,13 @@
     const glb = new URL(juego.glb, o.base).href;
     const deFicha = juego.clips || {};
     const plano = {
-      id: (o.idFigura || ficha.id), familia: ficha.familia, rig: "esqueleto", glb, escala: ESCALA,
+      id: (o.idFigura || ficha.id), familia: ficha.familia, rig: "esqueleto", glb, escala: ESCALA * (o.talla || 1),
       huesos: Object.assign({}, ficha.huesos), clips: Object.assign({}, ficha.animaciones && ficha.animaciones.mapa),
       vida: [], sentado: null, carga: Object.assign({ metal: [] }, ficha.carga), piezas: [],
     };
     const p = await M.crear(plano);
+    // El motor baja la figura para que pise (piernas cortas); aquí el juego manda en obj.position: ese ajuste va por dentro.
+    if (p.obj.position.y) { const baja = p.obj.position.y / p.obj.scale.y; p.obj.children.forEach(c => { c.position.y += baja; }); p.obj.position.y = 0; }
     const g = await M.bajar(glb, plano.carga);
     const raizNombre = (ficha.huesos && ficha.huesos.raiz) || "Character";
     const porNombre = new Map(g.animations.map(c => [c.name.toUpperCase(), c]));

@@ -11,6 +11,9 @@ import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recorda
 import { crearMandosLocales } from "./mandos-locales.js";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
+import { tallaDe } from "/src/personajes/tallas.ts";
+import { formaEnJuego } from "/src/personajes/formas.ts";
+import { estiloDe } from "/src/personajes/minijuegos/rasgos.ts";
 import { SETS } from "/src/personajes/sets.ts";
 import { sonar, sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
@@ -147,19 +150,26 @@ export function deRueda(j) {
     .slice(0, 24).map(m => ({ id: m.id, nombre: m.nombre }));
 }
 
-export function lucirPoder(j, escena, i) {
+export function lucirPoder(j, escena, i, cambios) {
   const f = j && j.figura;
   if (!f || !f.poder || !f.poderes) return Promise.resolve(0);
   const k = i != null ? i : f.poderes.findIndex(p => p.id !== "volar" && p.id !== "levitar");
   if (k < 0 || !f.poderes[k]) return Promise.resolve(0);
   return f.poder(k).then(r => {
     if (!r) return 0;
-    if (self.EfectosALV) r.efectos.forEach(ef => lanzarEfecto(j, escena, ef));
+    if (self.EfectosALV) r.efectos.forEach(ef => lanzarEfecto(j, escena, ef, cambios));
     return r.dur;
   });
 }
 
-export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDesconectar, alAnfitrion, topeEtiquetas = 118 }) {
+/** Una vuelta hacia atrás sobre su cintura: u de 0 a 1 a lo largo del salto. Va después de poner posición y rumbo. */
+export function voltereta(f, u) {
+  const a = -2 * Math.PI * u * u * (3 - 2 * u), c = f.alto0 ??= f.alto() * 0.5, atras = -c * Math.sin(a), o = f.obj;
+  o.rotation.order = "YXZ"; o.rotation.x = a; o.position.y += c * (1 - Math.cos(a));
+  o.position.x += Math.sin(o.rotation.y) * atras; o.position.z += Math.cos(o.rotation.y) * atras;
+}
+
+export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDesconectar, alAnfitrion, alTransformar, topeEtiquetas = 118 }) {
   const sala = (q.get("sala") || salaNueva()).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
   if (!q.get("sala")) { q.set("sala", sala); history.replaceState(null, "", "?" + q.toString()); }
   // id → { id, nombre, personaje, n, color, figura, estado: "cargando"|"listo"|"error", desconectado, bot, visto }
@@ -403,6 +413,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function cambioDeFase(f) {
     document.body.dataset.fase = f;
     if (f === "fin") finDesde = Date.now();
+    if (f === "lobby") transformar(false);
     { const b = document.getElementById("empezar"); if (b) { if (f === "fin") b.dataset.f = "x"; else delete b.dataset.f; } }
     if (f === "cuenta") { camara.entrar(director); prepararGritos(); }
     if (f === "lobby" || f === "cuenta") { quitarTorres(); fx.limpiar(); camara.soltar(director); ladoFinal = null; }
@@ -506,6 +517,29 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   /** Todos los del catálogo que traen su GLB «juego» (desde 2026-11-26 son los 120), por nombre. */
   function disponibles() { return [...catalogo.keys()]; }
 
+  async function traer(id, personaje) {
+    const { ficha, base } = catalogo.get(personaje);
+    const figura = await FigurasMJ.crear(ficha, { base, idFigura: id, talla: tallaDe(personaje), poderes: ficha.id ? poderesDeFicha(ficha, base, catalogo) : [],
+      movs: ficha.id && juego === "cuarto" ? movimientosDeFicha(ficha, catalogo) : [] });
+    figura.topar(4.1);
+    return { figura, estilo: estiloDe(personaje, figura.poderes, figura.alto() > 3.6) };
+  }
+  /** Banner se vuelve Hulk, Tony se pone el traje… al empezar la partida, y regresan al lobby como eran (Elías, 26 dic 2026).
+   *  Cada juego lo llama antes de acomodar a la gente: la otra forma puede ser más ancha. */
+  function transformar(si) {
+    jugadores.forEach(j => {
+      if (!j.figura || !j.otra || !!j.cambiado === si) return;
+      const de = j.figura, a = j.otra.figura;
+      a.obj.position.copy(de.obj.position); a.obj.rotation.copy(de.obj.rotation); a.obj.visible = de.obj.visible;
+      escena.scene.remove(de.obj); escena.scene.add(a.obj);
+      j.figura = a; [j.otra, j.estilo] = [{ figura: de, estilo: j.estilo }, j.otra.estilo];
+      j.cambiado = si; j.alto = 0; j.pies = null;
+      a.anim("reposo", { mezcla: 0 }); lanzarEfecto(j, escena, { tipo: "puf" });
+      if (si) pop(j, `¡${a.ficha.nombre}!`, "#ffd21a");
+      alTransformar?.(j);
+    });
+  }
+
   async function unir(id, d, bot = false) {
     await listo;
     const ya = jugadores.get(id);
@@ -547,14 +581,15 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       const mio = (j.carga = (j.carga || 0) + 1);
       try {
         if (FALLAR.has(personaje)) throw new Error("carga fallida a propósito (?fallar)");
-        const base = catalogo.get(personaje).base;
-        const f = await FigurasMJ.crear(ficha, { base, idFigura: id, poderes: ficha.id ? poderesDeFicha(ficha, base, catalogo) : [],
-          movs: ficha.id && juego === "cuarto" ? movimientosDeFicha(ficha, catalogo) : [] });
+        const { figura: f, estilo } = await traer(id, personaje);
         if (mio !== j.carga || !jugadores.has(id)) { f.quitar(); return; }
         if (j.figura) j.figura.quitar();
-        f.topar(4.1); j.figura = f; j.alto = 0; j.estado = "listo";
+        j.otra?.figura.quitar(); j.otra = null; j.cambiado = false;
+        j.figura = f; j.estilo = estilo; j.alto = 0; j.pies = null; j.estado = "listo";
         escena.scene.add(f.obj);
         if (!j.aro) { j.aro = EscenaMJ.aro(j.color.base, 1); escena.scene.add(j.aro); }
+        const forma = formaEnJuego(personaje); // si no alcanza a bajar, juega sin transformarse
+        if (forma && catalogo.has(forma)) traer(id, forma).then(o => { if (mio === j.carga && jugadores.has(id)) j.otra = o; else o.figura.quitar(); }, e => console.warn("sin su otra forma", forma, e));
       } catch (e) {
         if (mio !== j.carga) return;
         j.estado = "error"; console.error("No cargó", personaje, e);
@@ -624,6 +659,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     pintarPausa(); difundir(); }
   function borrar(j) {
     if (j.figura) j.figura.quitar();
+    j.otra?.figura.quitar();
     if (j.aro) escena.scene.remove(j.aro);
     j.etiqueta.remove(); j.ficha.remove();
     jugadores.delete(j.id);
@@ -860,7 +896,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     /** Don ALVur (o null en Físico): ronda(ranking, hecho, ms) entre rondas. */
     narrador,
     set extra(f) { extra = f; },
-    guardarAvance, retomar,
+    guardarAvance, retomar, transformar,
     catalogo: () => catalogo,
   };
 }
