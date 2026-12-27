@@ -74,6 +74,8 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
 .hoja .pl,.consent .pl{width:100%;min-height:54px;justify-content:flex-start;font-size:25px}
 @media (max-height:480px){.hoja>div,.consent>div{width:min(640px,calc(100vw - 80px));grid-template-columns:1fr 1fr}.hoja b,.hoja small,.consent>*:not(.pl),.consent .suave,.consent p,.consent small{grid-column:1/-1}.hoja .pl,.consent .pl{min-height:50px;font-size:22px}}
 .oculto{display:none!important}
+/* Celular acostado: nombre y botones a la izquierda, sagas y personajes a la derecha (en una columna la cuadrícula quedaba sin alto). */
+@media (max-height:480px) and (orientation:landscape){#unirse:not(.oculto){display:grid!important;grid-template:repeat(4,auto) 1fr auto/minmax(0,36%) minmax(0,1fr);column-gap:14px}#unirse>*{grid-column:1}#unirse>.grid{grid-area:1/2/6/3;grid-template-columns:repeat(5,1fr)}#unirse>.de-sagas{grid-template-columns:repeat(4,1fr)}#unirse:has(>#trajes.oculto)>.grid{grid-row:1/7}#unirse>.trajes{grid-area:6/2}#unirse>#entrar{grid-row:6}}
 </style>
 </head>
 <body>

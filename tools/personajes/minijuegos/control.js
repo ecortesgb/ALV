@@ -240,8 +240,9 @@ const filtrados = () => {
 function medir() {
   const g = $("grid"), ancho = g.clientWidth, alto = g.clientHeight, hueco = 8;
   if (!ancho || !alto) return;
-  const altoCarta = ((ancho - 2 * hueco) / 3) * (artePersonaje("spider-man") ? 7 / 5 : 5 / 4);
-  porPagina = 3 * Math.max(1, Math.floor((alto + hueco) / (altoCarta + hueco)));
+  const cols = matchMedia("(max-height:480px) and (orientation:landscape)").matches ? 5 : 3; // igual que en control.html
+  const altoCarta = ((ancho - (cols - 1) * hueco) / cols) * (artePersonaje("spider-man") ? 7 / 5 : 5 / 4);
+  porPagina = cols * Math.max(1, Math.floor((alto + hueco) / (altoCarta + hueco)));
 }
 function irAElegido() { const i = filtrados().indexOf(elegido); if (i >= 0) pagina = Math.floor(i / porPagina); }
 function pintarGrid() {
