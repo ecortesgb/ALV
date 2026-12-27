@@ -108,12 +108,15 @@
   background: var(--mn-tinta); }
 .D .mf-grupo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 clamp(16px, 1.48vw, 27px)/1.1 var(--ms-titulo); text-transform: uppercase; }
 .D .mf-grupo span { flex: none; padding: 0 .6em; border-radius: 999px; font: italic 800 clamp(16px, 1.48vw, 27px)/1.25 var(--ms-titulo); color: #3a2200; background: var(--mn-amar); }
-.D .mf-esc { position: relative; height: 34vh; min-height: 180px; }
+.D .mf-toca { position: absolute; inset: 0; z-index: 3; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; } .D .mf-toca:focus-visible { outline: 5px solid var(--mn-amar); outline-offset: -5px; background: rgba(255, 225, 74, .14); }
+.D .mf-esc { position: relative; height: 36vh; min-height: 180px; }
 .D .mf-cols, .D .mf-rot { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--lugares, 4), minmax(0, 1fr)); gap: .5em; margin: 0; padding: 0; list-style: none; }
-.D .mf-3d { position: absolute; inset: 0; z-index: 1; min-height: 0; }
+/* El lienzo es más alto que la fila para que las figuras salgan grandes: los pies caen a 21.7 % de su alto (escena.js, encuadrar). */
+.D .mf-3d { position: absolute; inset: auto 0 0; height: 135%; z-index: 1; min-height: 0; pointer-events: none; }
+.D .mf:has(.mf-j:nth-child(11)) .mf-3d { height: 100%; } .D .mf:has(.mf-j:nth-child(11)) .mf-col { height: 20%; }
 .D .mf-rot { z-index: 2; pointer-events: none; }
 /* Pedestal de ladrillo del color de cada quien: la figura se para encima y al frente van su nombre y sus puntos. */
-.D .mf-col { --bot: clamp(9px, 1.5vh, 17px); position: relative; align-self: end; height: 33%; background: linear-gradient(rgba(255, 255, 255, .28) 0 4px, transparent 4px), linear-gradient(90deg, transparent calc(100% - .7em), rgba(0, 0, 0, .18) 0), var(--pj, #5b6cff); border-radius: 5px 5px 0 0; }
+.D .mf-col { --bot: clamp(9px, 1.5vh, 17px); position: relative; align-self: end; height: 28%; background: linear-gradient(rgba(255, 255, 255, .28) 0 4px, transparent 4px), linear-gradient(90deg, transparent calc(100% - .7em), rgba(0, 0, 0, .18) 0), var(--pj, #5b6cff); border-radius: 5px 5px 0 0; }
 .D .mf-col::before { content: ""; position: absolute; left: .5em; right: .5em; bottom: 100%; height: var(--bot);
   background: linear-gradient(color-mix(in srgb, var(--pj, #5b6cff) 55%, #fff) 0 30%, transparent 30%) 50% 0 / calc(var(--bot) * 4) 100% round, linear-gradient(90deg, transparent 20%, color-mix(in srgb, var(--pj, #5b6cff) 88%, #000) 0 80%, transparent 0) 50% 0 / calc(var(--bot) * 4) 100% round; -webkit-mask: linear-gradient(90deg, transparent 20%, #000 0 80%, transparent 0) 50% 0 / calc(var(--bot) * 4) 100% round; mask: linear-gradient(90deg, transparent 20%, #000 0 80%, transparent 0) 50% 0 / calc(var(--bot) * 4) 100% round; }
 .D .mf-j { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .2em; min-width: 0; padding: 0 .35em .5em; transition: opacity .3s, filter .3s; }
@@ -124,7 +127,8 @@
 .D .mf-arriba .ms-gesto { --ms-t: 72px; top: 1.6em; }
 .D .mf-nom { max-width: 100%; padding: .1em .55em; border-radius: 4px; background: var(--mn-tinta); border: 2px solid var(--mn-tinta); }
 .D .mf-nom .dsp, .D .mf-nom .a-nom { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(15px, 1.55vw, 27px); }
-.D .mf-pts { display: flex; align-items: baseline; gap: .3em; font: italic 800 clamp(19px, 2.05vw, 34px)/1 var(--ms-titulo); padding: .02em .5em; border-radius: 4px; color: var(--mn-amar); background: var(--mn-tinta); }
+.D .mf:has(.mf-j:nth-child(11)) .mf-nom { padding: .1em .15em; } .D .mf:has(.mf-j:nth-child(11)) :is(.dsp, .a-nom) { font-size: clamp(12px, 1.15vw, 22px); letter-spacing: 0; }
+.D .mf-pts { display: flex; align-items: baseline; gap: .3em; font: italic 800 clamp(26px, 5vh, 58px)/1 var(--ms-titulo); padding: .02em .5em; border-radius: 4px; color: var(--mn-amar); background: var(--mn-tinta); }
 .D .mf-pts small { font-size: .6em; color: #c9d6ff; }
 .D .mf-j.turno .mf-nom { border-color: #ffe14a; box-shadow: 0 0 14px rgba(255, 225, 74, .7); }
 .D .mf-j.listo .mf-nom { border-color: #6dffa0; }
@@ -133,15 +137,21 @@
 .D .mf-j.fuera { opacity: .45; filter: grayscale(1); }
 .D .mf.muchos .mf-cols, .D .mf.muchos .mf-rot, .D .mf.muchos .mf-grupos { gap: .3em; }
 /* Con la fila, «quién ya contestó» lo dicen sus ✓ y 💭: no se repite la hilera de caritas del juego. */
-.D .ms-fila .a-tv-esp { display: none; }
+.D .ms-fila :is(.a-tv-esp, .a-tv-turno, .vr-tv-lado) { display: none; }
+/* Verdad o reto: la botella (o los dados) gira enorme; al salir la carta, solo queda la carta. */
+.D .ms-fila .vr-tv { max-width: none; } .D .ms-fila .vr-tv .vr-tv-centro { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.D .ms-fila .vr-tv-medio { display: flex; align-items: center; justify-content: center; gap: 2.4vw; width: min(94vw, 1700px); } .D .ms-fila .vr-tv-medio > .cr-tv { flex: 1 1 0; }
+.D .ms-fila .vr-tv .vr-arriba { flex: none; font-size: 1em; } .D .ms-fila .vr-tv .vr-herr { background: none; box-shadow: none; border: 0; }
+.D .ms-fila .vr-tv .vr-herr3d .vr-rueda { --rueda: clamp(200px, 42vh, 520px); } .D .ms-fila .vr-tv .vr-circulo { width: 42vh; } .D .ms-fila .vr-tv .vr-herr3d { --dado: clamp(48px, 9vh, 110px); --carta: clamp(60px, 11vh, 130px); }
+.D .ms-fila .vr-tv .vr-herr-t { display: none; } .D .ms-fila .vr-tv .vr-dado3d { height: calc(var(--dado) * 1.5); } .D .ms-fila .vr-tv .vr-rueda { border-radius: 50%; background: #0d0e1ab8; }
+.D .ms-fila .vr-tv-carta { padding: 3vh 3vw; } .D .ms-fila .vr-tv-carta p { font-size: clamp(24px, 5vh, 58px); }
 /* Con la fila abajo: los controles de respaldo van en columna en la orilla derecha (abajo tapaban los últimos nombres)
    y «Esperando a…» arriba al centro, como en Aldeanos. */
 .D.a-tv.az:has(.ms-fila) .a-tv-respaldo { top: 28vh !important; bottom: auto; flex-direction: column; }
 .D.a-tv:has(.ms-fila) .es-espera.tv { top: 2vh; bottom: auto; left: 50%; max-width: 60vw; }
 /* Trivia con la fila: pregunta y opciones más compactas para que el resultado no baje sobre los encabezados. */
 .D .ms-fila .tr-tv { gap: 1.2vh; }
-.D .ms-fila .tr-tv .tr-arriba { font-size: clamp(16px, 2.6vh, 28px); }
-.D .ms-fila .tr-tv .tr-pregunta { padding: 1.4vh 2vw; font-size: clamp(20px, 3.6vh, 42px); }
+.D .ms-fila .tr-tv .tr-pregunta { padding: 1.6vh 2vw 2vh; font-size: clamp(24px, 5vh, 62px); }
 .D .ms-fila .tr-tv .tr-opciones { gap: 1.2vh 2vw; }
 .D .ms-fila .tr-tv .tr-op { min-height: 8.6vh; font-size: clamp(18px, 3.6vh, 42px); }
 .D .ms-fila .tr-tv .tr-aciertos { font-size: clamp(14px, 2.2vh, 24px); }

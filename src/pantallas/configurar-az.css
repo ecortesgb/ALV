@@ -39,8 +39,10 @@
 .D.az.cfg-pagina .tc.on, .D.az.cfg-pagina .tc:not(.tc-tipo).on { translate: 0 -4px; border-color: var(--cz-amar); box-shadow: 0 7px 0 #a87400; animation: none; }
 .D.az.cfg-pagina .tc.bloq { filter: saturate(.3) brightness(.62); }
 .D.az.cfg-pagina .tc:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
-.D.az.cfg-pagina .tc-tipo, .D.wide.az.cfg-pagina .tc-tipo { aspect-ratio: 600 / 994; background: #0b1236; }
-.D.az.cfg-pagina .tc-tipo img { object-fit: contain; object-position: center; }
+.D.az.cfg-pagina .tc-tipo, .D.wide.az.cfg-pagina .tc-tipo { aspect-ratio: 3 / 4; background: #0b1236; }
+.D.az.cfg-pagina .tc-tipo img { object-position: center; }
+.D .tc-tipo-nom { position: absolute; z-index: 1; inset: auto 0 0; padding: 2.2em .3em .35em; text-align: center; color: #fff; background: linear-gradient(transparent, rgba(5, 6, 13, .92) 62%); font: italic 800 clamp(20px, 2.4vw, 34px)/1 var(--mn-letra); text-transform: uppercase; }
+.D .tc-tipo.on .tc-tipo-nom { color: var(--mn-amar); }
 .D.az.cfg-pagina .tc-tipo.on img { scale: 1; }
 .D.az.cfg-pagina .cfg-tipos:has(.tc-tipo.on) .tc-tipo:not(.on) img { filter: none; }
 .D.az.cfg-pagina .cfg-tipos { padding-bottom: 8px; }

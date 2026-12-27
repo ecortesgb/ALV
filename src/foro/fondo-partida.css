@@ -1,0 +1,18 @@
+/* Escenario de la partida (FondoPartida.tsx): foto que respira, dos haces de luz, destello de ronda y confeti. */
+.D .fp-set { overflow: hidden; }
+.D .fp-foto { position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; object-position: 50% 60%; animation: fpRespira 26s ease-in-out infinite alternate, fpEntra .5s ease-out; }
+@keyframes fpRespira { from { transform: scale(1) translate(-.8%, 0); } to { transform: scale(1.06) translate(.8%, -.8%); } }
+@keyframes fpEntra { from { opacity: 0; } }
+.D .fp-luz { position: absolute; z-index: 1; top: -12%; width: 26vw; height: 105%; transform-origin: 50% 0; mix-blend-mode: screen; opacity: .34; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+.D .fp-luz.a { left: 12%; background: linear-gradient(#ffe9b0, transparent 82%); animation: fpHaz 9s ease-in-out infinite alternate; }
+.D .fp-luz.b { right: 12%; background: linear-gradient(#a8dcff, transparent 82%); animation: fpHaz 11s ease-in-out infinite alternate-reverse; }
+@keyframes fpHaz { from { transform: rotate(-22deg); } to { transform: rotate(20deg); } }
+.D .fp-destello { position: absolute; z-index: 1; inset: 0; background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, .5) 50%, transparent 62%); animation: fpCruza .8s ease-out both; }
+@keyframes fpCruza { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.D .fp-confeti i { position: absolute; z-index: 2; top: -4%; left: var(--x); width: 1.1vmax; height: .7vmax; border-radius: 2px; animation: fpCae 2.6s cubic-bezier(.3, .2, .6, 1) var(--t) both; }
+@keyframes fpCae { 85% { opacity: 1; } to { opacity: 0; transform: translate(var(--r), 108vh) rotate(var(--g)); } }
+/* El velo: en los menús baja la luz para leer; en la partida deja vivo el escenario. */
+.D .fp-set::after { z-index: 1; background: linear-gradient(rgba(9, 10, 26, .6), rgba(9, 10, 26, .34) 24%, rgba(9, 10, 26, .34) 70%, rgba(9, 10, 26, .66)); }
+.D.a-tv .fp-set::after { background: linear-gradient(rgba(9, 10, 26, .55), rgba(9, 10, 26, .12) 26%, rgba(9, 10, 26, .08) 62%, rgba(9, 10, 26, .5)); }
+.D .fp-set.oscuro::after { background: rgba(9, 10, 26, .74); }
+@media (prefers-reduced-motion: reduce) { .D .fp-foto, .D .fp-luz { animation: none; } .D .fp-destello, .D .fp-confeti { display: none; } }

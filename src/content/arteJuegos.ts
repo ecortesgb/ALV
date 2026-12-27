@@ -50,24 +50,24 @@ export const ARTE_JUEGOS: Record<string, string> = {
   "no-te-rias": "juegos/no-te-rias.webp",
 };
 
-/** Tipo de partida → ilustración (las 4 de Elías, recortadas dentro de su marco; el marco lo dibuja la app). */
+/** Tipo de partida → ilustración (sin letras: el nombre lo escribe la app). */
 export const ARTE_TIPOS: Record<"individual" | "parejas" | "equipos" | "sexos", string> = {
   individual: "tipos/individual.webp", parejas: "tipos/parejas.webp", equipos: "tipos/equipos.webp", sexos: "tipos/sexos.webp",
 };
 
 /** Escenario → archivo dentro de `public/arte/` (tarjeta del configurador). */
 export const ARTE_ESCENARIOS: Record<string, string> = {
-  ciudad: "azotea-pedestal-noche-1100.webp",
-  alverca: "escenario-alberca-1100.webp",
-  fogata: "escenario-patio-fogata-1100.webp",
-  parque: "escenario-cancha-1100.webp",
+  ciudad: "fondos/azotea-1100.webp",
+  alverca: "fondos/alberca-1100.webp",
+  fogata: "fondos/campamento-1100.webp",
+  parque: "fondos/feria-1100.webp",
 };
 
 /** Escenario → nombre base del fondo de pantalla (`-1920.webp` y `-1100.webp`). Sin imagen = la azotea del HUB según la hora. */
 export const FONDO_ESCENARIO: Record<string, string> = {
-  alverca: "escenario-alberca",
-  fogata: "escenario-patio-fogata",
-  parque: "escenario-cancha",
+  alverca: "fondos/alberca",
+  fogata: "fondos/campamento",
+  parque: "fondos/feria",
 };
 
 export const EMOJI_JUEGO: Record<string, string> = {

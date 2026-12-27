@@ -15,7 +15,15 @@
 .D [data-elegido] { outline: 4px solid #ffcc33 !important; outline-offset: 4px; box-shadow: 0 0 0 9px #0d0e1ab0, 0 0 26px 8px #ffcc3388; }
 /* Con mandos, los botones de la partida se ven siempre: se aprietan desde el celular. */
 .D.a-tv.az .a-tv-respaldo.firme { opacity: .92; top: 1em !important; bottom: auto !important; }
-@media (max-width: 1150px) { .D.a-tv.az .a-tv-respaldo.firme { flex-direction: column; } }
+@media (max-width: 1150px) { .D.a-tv.az .a-tv-respaldo.firme { flex-direction: column; } .D.a-tv.az:has(.im-tv) .a-tv-respaldo.firme { flex-direction: row; } }
 .D.a-tv.az:has(.ms-fila) .a-tv-respaldo.firme { top: 1em !important; flex-direction: row; }
 /* El que sigue para la equis se marca siempre: con el dedo, el foco no se ve. */
 .D .mc .rg-gajo[tabindex="0"] { transform: translate(var(--dx), var(--dy)) scale(1.06); } .D .mc .rg-gajo[tabindex="0"] .rg-forma { fill: var(--mn-amar); }
+
+/* La partida en la pantalla: una sola pausa con todo adentro, «Siguiente» grande abajo y la pista de los comodines. */
+.D .tv-menu { grid-template-columns: minmax(0, 620px); } .D .tv-menu-b { display: grid; gap: 14px; } .D .tv-menu-b .mn-b { width: 100%; min-height: 58px; }
+.D.a-tv.az .a-tv-respaldo.firme { align-items: center; }
+.D.a-tv.az .a-tv-respaldo.firme button { display: inline-flex; align-items: center; gap: .4em; min-width: 0; }
+.D .tv-pista { padding: .5em .8em; border-radius: 6px; color: #fff; background: #0d0e1ab8; font: 700 clamp(13px, 1.9vh, 20px)/1 var(--f-texto); } .D .tv-pista b { color: var(--mn-amar); }
+.D.a-tv.az .a-tv-respaldo.firme .tv-sig { position: fixed; z-index: 8; right: 1.2vw; top: 13vh; min-height: 56px; padding: 0 1em; color: var(--mn-tinta); background: var(--mn-amar); font-size: clamp(24px, 4vh, 44px); }
+@media (max-width: 700px) { .D .tv-pista { display: none; } }

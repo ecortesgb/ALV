@@ -14,7 +14,7 @@ import { srcArte } from "../TarjetasConfig";
 import "../azotea/azotea.css";
 import "./elegir-juego.css";
 
-const PARED: Record<IdCategoria, SeccionPartida> = { familiares: "navidad", minijuegos: "accion", logica: "pregunta", engano: "nave", fisicos: "bosque", creativos: "dia", fiesta: "fiesta", pareja: "duelo" };
+const PARED: Record<IdCategoria, SeccionPartida> = { familiares: "navidad", minijuegos: "accion", logica: "pregunta", engano: "podio", fisicos: "bosque", creativos: "teatro", fiesta: "fiesta", pareja: "duelo" };
 
 export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás", alVolver, alElegir, elegidos, extra, pie, encima, sirve, razon }: {
   /** Un cuadro sobre el catálogo; va dentro del marco para que tome su estilo. */ encima?: ReactNode;

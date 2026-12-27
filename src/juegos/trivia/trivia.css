@@ -19,9 +19,11 @@
 .D .tr-celular { display: flex; flex-direction: column; gap: 11px; }
 
 .D .tr-tv { gap: 2.2vh; justify-content: center; }
-.D .tr-tv .tr-arriba { justify-content: center; font-size: clamp(18px, 3vh, 34px); }
-.D .tr-tv .tr-pregunta { align-self: center; max-width: min(1100px, 92%); padding: 2.6vh 3vw; font-size: clamp(24px, 4.6vh, 54px); }
-.D .tr-tv .tr-opciones { grid-template-columns: 1fr 1fr; gap: 2vh 2vw; align-self: center; width: min(1100px, 92%); }
+.D .tr-tv .tr-cab { display: flex; align-items: center; justify-content: center; gap: 1.6vw; width: min(1500px, 94%); align-self: center; }
+.D .tr-tv .tr-cab > :not(.tr-pregunta) { flex: none; }
+.D .tr-tv .tr-tema { padding: .15em .8em; border-radius: 6px; color: #fff; background: var(--mn-tinta); font: italic 800 .56em/1.2 var(--mn-letra); text-transform: uppercase; } .D .tr-tv .tr-pregunta p { margin: .25em 0 0; text-wrap: balance; }
+.D .tr-tv .tr-pregunta { flex: 0 1 auto; min-width: 0; animation: ffSale .35s cubic-bezier(.2, 1.4, .4, 1) both; padding: 2.6vh 3vw; font-size: clamp(24px, 4.6vh, 54px); }
+.D .tr-tv .tr-opciones { grid-template-columns: 1fr 1fr; gap: 2vh 2vw; align-self: center; width: min(1500px, 92%); }
 .D .tr-tv .tr-op { min-height: 10vh; font-size: clamp(20px, 3.4vh, 40px); }
 .D .tr-tv .tr-op { gap: .6em; padding: .3em .7em; }
 .D .tr-tv .tr-op .mn-f { font-size: 1.5em; }

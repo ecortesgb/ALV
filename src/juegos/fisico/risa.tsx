@@ -3,14 +3,10 @@
 // La TV solo usa la vista pública: lo tapado vive en el privado de quien tiene el turno y sale hasta que se destapa.
 import { Ico } from "../../ds/Ico";
 import { useState } from "react";
-import { colorDe, varsColor } from "../../app/colorJugador";
-import { Cartel } from "../../ds";
-import { Burbuja } from "../../pantallas/Identidad";
 import { RISA, castigoRisa, type JuegoRisa } from "../../content/risa";
-import type { Miembro } from "../../servicios/enlace";
-import { desenlace, nombreDe, nombreJuego, resumenDeltas, type Publico } from "../general/texto";
-import { ResultadoHerramienta, selFisico } from "./herramientas";
-import { AvisoCastigo, EscenaFisico } from "./escenaFisico";
+import { nombreDe, type Publico } from "../general/texto";
+import { selFisico } from "./herramientas";
+import { segundoVista } from "./flujo";
 import { Pizarra } from "../navidad/Pizarra";
 import "./fisico.css";
 
@@ -19,12 +15,6 @@ type Mio = { secreto?: string; respuesta?: string } | undefined;
 
 export const risaDeVista = (v: Pick<Publico, "juegoId">): JuegoRisa | undefined => RISA[v.juegoId];
 export const alReves = (t: string) => [...t].reverse().join("");
-/** Quien acompaña al del turno (dibuja, maneja): el que sigue en la lista. */
-export function segundoVista(v: Publico): string | undefined {
-  const suyos = v.grupos?.find(g => g.jugadores.includes(v.turnoDe ?? ""))?.jugadores ?? [];
-  const ids = suyos.length > 1 ? suyos : v.jugadores.map(j => j.id), i = ids.indexOf(v.turnoDe ?? "");
-  return i < 0 || ids.length < 2 ? undefined : ids[(i + 1) % ids.length];
-}
 const segs = (ms: number) => (ms / 1000).toFixed(1);
 /** Lo destapado: en la ronda, lo que mostró el administrador; al revelar, siempre. */
 const destapado = (v: Publico) => (v.fase === "revelada" ? (v.revelado as { oculto?: string } | undefined)?.oculto : selFisico(v).mostrar);
@@ -110,7 +100,7 @@ export function TablaReloj({ v, grande }: { v: Publico; grande?: boolean }) {
 }
 
 /** Cronómetro a ciegas de este celular: «Empezar», ojos cerrados y «¡Ya!». No enseña el tiempo mientras cuenta. */
-function RelojCiego({ v, yo, mandar }: { v: Publico; yo: string; mandar: Mandar }) {
+export function RelojCiego({ v, yo, mandar }: { v: Publico; yo: string; mandar: Mandar }) {
   const [inicio, setInicio] = useState<number | null>(null);
   const [enviando, setEnviando] = useState(false);
   const mio = selFisico(v).reloj?.[yo];
@@ -159,37 +149,6 @@ export function RisaCelular({ v, r, yo, mio, soyAdmin, mandar }: { v: Publico; r
         </div>
       )}
       <ReglasRisa v={v} r={r} plegado />
-    </div>
-  );
-}
-
-/** La TV en un juego de risa: turno, carta grande, cronómetro, reloj a ciegas y, al lado, cómo se juega y el castigo. */
-export function TvRisa({ v, r, miembros }: { v: Publico; r: JuegoRisa; miembros: Miembro[] }) {
-  const revelada = v.fase === "revelada";
-  const d = revelada ? desenlace(v) : null;
-  const ronda = resumenDeltas(v, selFisico(v).deltas);
-  const ids = v.jugadores.map(j => j.id);
-  const gente = r.turno && v.turnoDe ? [v.turnoDe, ...(r.turno.segundo && segundoVista(v) ? [segundoVista(v)!] : [])] : [];
-  return (
-    <div className="fi fi-tv ri-tv">
-      <Cartel titulo={nombreJuego(v.juegoId)} sub={d ? d.titular : turnoRisa(v, r)} />
-      <AvisoCastigo v={v} />
-      <div className="ri-tv-cuerpo">
-        <div className="ri-tv-centro">
-          {gente.length > 0 && <div className="ri-tv-turno">{gente.map((id, i) => (
-            <span key={id} className="ri-tv-quien" style={varsColor(colorDe(id, ids))}>
-              <Burbuja p={{ id, nombre: nombreDe(v, id), figura: miembros.find(m => m.id === id)?.figura, color: colorDe(id, ids) }} tamano="4.5em" seleccionada={i === 0} />
-              <small>{i === 0 ? r.turno!.rol : r.turno!.segundo}</small>
-            </span>
-          ))}</div>}
-          <CartaRisa v={v} r={r} grande />
-          {r.muestra === "reloj" && <TablaReloj v={v} grande />}
-          <ResultadoHerramienta v={v} miembros={miembros} grande />
-        </div>
-        <ReglasRisa v={v} r={r} />
-      </div>
-      {(d?.detalle || ronda) && <p className="fi-tv-ronda">{d ? d.detalle : ronda}</p>}
-      <EscenaFisico v={v} miembros={miembros} />
     </div>
   );
 }

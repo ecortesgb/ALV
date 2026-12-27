@@ -1196,8 +1196,8 @@
   function dispose(o) { o.traverse(m => { if (m.geometry && !m.userData.compartida && m.geometry !== sombraGeo) m.geometry.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; ms.forEach(x => { if (x === sombraMat || x === contorno) return; ["map", "emissiveMap"].forEach(k => x[k] && x[k].dispose()); x.dispose(); }); }); }
 
   function ponerFiguras(lista, cols, asientos) {
-    if (SALA || NAVE) columnas = Math.max(0, Math.min(12, cols | 0));
-    if (NAVE && Array.isArray(asientos)) NV.colores = asientos.slice(0, 12).map(colorValido);
+    if (SALA || NAVE) columnas = Math.max(0, Math.min(14, cols | 0));
+    if (NAVE && Array.isArray(asientos)) NV.colores = asientos.slice(0, 14).map(colorValido);
     if (PRUEBA) lista = lista.slice(0, 1).map(x => ({ id: x.id, foco: x.foco, figura: figuraPrueba() }));
     const ids = new Set(lista.map(x => String(x.id)));
     [...figuras.keys()].forEach(id => { if (!ids.has(id)) quitar(id); });
@@ -2532,7 +2532,7 @@
   }
 
   function atender(d) {
-    if (d.tipo === "figuras" && Array.isArray(d.lista)) ponerFiguras(d.lista.slice(0, 12), d.columnas, d.asientos);
+    if (d.tipo === "figuras" && Array.isArray(d.lista)) ponerFiguras(d.lista.slice(0, 14), d.columnas, d.asientos);
     else if (ALDEA && d.tipo === "aldea") {
       if ("luz" in d) AL.meta = String(d.luz) === "dia" ? 0 : 1;
       if ("fuego" in d) AL.fuegoMeta = d.fuego === "vivo" ? 1.45 : d.fuego === "bajo" ? 0.55 : 1;
@@ -2543,7 +2543,7 @@
     }
     else if (SALA && d.tipo === "frente") {
       FRENTE.clear();
-      if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 12).forEach(id => FRENTE.add(String(id)));
+      if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 14).forEach(id => FRENTE.add(String(id)));
     }
     else if (NAVE && !ALDEA && d.tipo === "nave") {
       if ("boton" in d) { const b = String(d.boton || "quieto"); NV.boton = b === "votar" || b === "golpe" ? b : "quieto"; if (b === "golpe") NV.golpe = reloj.getElapsedTime(); }
@@ -2638,7 +2638,7 @@
   /** ¿Este mensaje arma o mueve alguna figura vieja (sin plano nuevo usable)? */
   function pideLD(d) {
     if (!d || typeof d !== "object") return false;
-    if (d.tipo === "figuras" && Array.isArray(d.lista)) return EDITOR || PRUEBA || d.lista.slice(0, 12).some(x => { const p = x && x.plano3 && typeof x.plano3 === "object" ? planoV3({ ...x.plano3 }) : null; return !p || (NAVE && !p.sentado); });
+    if (d.tipo === "figuras" && Array.isArray(d.lista)) return EDITOR || PRUEBA || d.lista.slice(0, 14).some(x => { const p = x && x.plano3 && typeof x.plano3 === "object" ? planoV3({ ...x.plano3 }) : null; return !p || (NAVE && !p.sentado); });
     if (d.tipo === "foto") return !(d.plano3 && typeof d.plano3 === "object" && planoV3({ ...d.plano3 }));
     // Gestos y pruebas solo esperan si en la escena hay alguna figura vieja (las nuevas no usan la geometría).
     if (d.tipo === "probar" || d.tipo === "gesto") return [...figuras.values()].some(x => !x.v3 && !x.sinRespaldo);
@@ -2652,7 +2652,7 @@
   }
   function adelantarV3(d) {
     if (!d || d.tipo !== "figuras" || !Array.isArray(d.lista)) return;
-    const planos = d.lista.slice(0, 12).map(x => x && x.plano3 && typeof x.plano3 === "object" && planoV3({ ...x.plano3 })).filter(p => p && !(NAVE && !p.sentado));
+    const planos = d.lista.slice(0, 14).map(x => x && x.plano3 && typeof x.plano3 === "object" && planoV3({ ...x.plano3 })).filter(p => p && !(NAVE && !p.sentado));
     if (!planos.length) return;
     motorV3().then(M => planos.forEach(p => {
       M.bajar(p.glb, p.carga).catch(() => {});

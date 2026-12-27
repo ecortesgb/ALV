@@ -317,7 +317,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const [, setReintento] = useState(0);
   useEffect(() => { if (hayJuego || !arrancando(codigo)) return; const t = setTimeout(() => setReintento(x => x + 1), 12_100); return () => clearTimeout(t); }, [hayJuego, codigo]);
   // Soy la pantalla: la partida se ve como en la TV, salvo que alguien juegue en este aparato y tenga algo secreto.
-  const conCelular = usePantallaMando().celulares.includes(ses.uid);
+  const traen = usePantallaMando().celulares, conCelular = traen.includes(ses.uid) || traen.length > 0 && !!vj && !vj.jugadores.some(j => j.id === ses.uid); // o cambió de perfil y aquí ya nadie juega
   const enTv = !!vj && soyPantalla && (soloEnPantalla(vj) && risaDeVista(vj)?.muestra !== "tapada" || aquiJuegan.length === 0 && conCelular);
   useEffect(() => { if (!soyPantalla) return; if (enTv) alPantalla!(); else ponerVe(v ? "mesa" : "menu"); }, [soyPantalla, enTv, !!v]); // eslint-disable-line react-hooks/exhaustive-deps
   const nRuleta = v?.ruleta?.n ?? 0;
@@ -375,7 +375,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const miMando: MiVista = { yo: ses.uid, mio: null, miRespuesta: null, miMano: [], misComodines: Array.isArray(sm.misComodines) ? sm.misComodines as string[] : [],
       misObjetivos: sm.misObjetivos && typeof sm.misObjetivos === "object" ? sm.misObjetivos as Record<string, string[]> : {}, partida: s.partida?.id, cuenta: !local };
     if (!pide || alControl.aviso) return <>{controlTotal}
-      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} cargando={explicando || !!alControl.aviso} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => setPanel(true) : undefined}
+      <MandoCelular pantalla={aviso1} alcance={alcance} miembros={ordenados} yo={ses.uid} enLobby={!v} cargando={explicando || !!alControl.aviso} apretar={mandoSala.apretar} escribir={mandoSala.escribir} abrir={mandoSala.abrir} prestar={mandoSala.prestar} codigo={codigo} alControl={mando && v && v.juegoId !== "copas" ? () => mandoSala.apretar("start") : undefined}
         alListo={() => void enlace.marcarListo(sala, !listoYo).then(s.refrescar)} alSalir={() => void salir()} alCambiarPerfil={p => void cambiarPerfil(p)}
         comodines={v?.comodines && v.jugadores.some(j => j.id === ses.uid) ? en => <SelectorComodines v={v} mi={miMando} mandar={(t, d) => jugada(s.partida?.id ?? "", t, d)} enMando={en} /> : undefined} />
     </>;

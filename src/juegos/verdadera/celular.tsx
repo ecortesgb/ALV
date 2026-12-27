@@ -28,7 +28,7 @@ export function CelularVerdadera({ v, mi, mandar }: { v: Publico; mi: MiVista; m
   if (v.pausada && !r) return <Panel className="a-herr"><span className="dsp ol a-t1">En pausa</span><p className="a-suave">El anfitrión detuvo la partida un momento.</p></Panel>;
   return (
     <section className="a-herr cr-zona vd-celular" aria-label="La verdadera">
-      <span className="a-kick">{tema ? `${tema.emoji} ${tema.nombre}` : "La verdadera"} · {v.ronda} de {v.totalRondas}</span>
+      <span className="a-kick">{tema ? tema.nombre : "La verdadera"} · {v.ronda} de {v.totalRondas}</span>
       <Dato v={v} />
       {r ? <Revelacion v={v} r={r} />
         : !opciones ? (

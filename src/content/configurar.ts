@@ -24,11 +24,11 @@ export interface Instrumento {
 export const INSTRUMENTOS: Record<string, Instrumento[]> = {
   // Deciden quién pregunta y quién responde; no cambian el juego (Maestro 6A.3 y 6A.6 B).
   "verdad-reto": [
+    { id: "ruleta", nombre: "Botella", detalle: "La botella gira y elige quién responde y quién pregunta.", herramienta: "ruleta" },
     { id: "orden", nombre: "En orden", detalle: "Responde el que sigue; pregunta el de antes.", herramienta: "orden", emoji: "🔁" },
     { id: "reloj", nombre: "Reloj", detalle: "La manecilla chica elige quién pregunta y la grande quién responde.", herramienta: "reloj", emoji: "🕐" },
     { id: "dados", nombre: "Dados", detalle: "Cada quien tira: el más alto pregunta y el más bajo responde.", herramienta: "dados", emoji: "🎲" },
     { id: "poker", nombre: "Cartas de póker", detalle: "Una carta a cada quien: la más alta pregunta y la más baja responde.", herramienta: "poker", emoji: "🂡" },
-    { id: "ruleta", nombre: "Ruleta", detalle: "La ruleta elige quién responde y quién pregunta.", herramienta: "ruleta", emoji: "🎡" },
   ],
   reloj: [{ id: "botella", nombre: "Botella", detalle: "Una manecilla elige quién pregunta y la otra quién responde." }],
   ruleta: [{ id: "ruleta", nombre: "Ruleta", detalle: "Gira y elige a quién y qué castigo." }],

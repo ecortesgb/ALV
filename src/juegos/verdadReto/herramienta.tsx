@@ -11,7 +11,7 @@ import "./herramienta.css";
 
 interface Sel { herramienta: string; pregunta: string; responde: string; dados?: Record<string, number>; cartas?: Record<string, { v: number; p: number }> }
 
-export const NOMBRE_HERRAMIENTA: Record<string, string> = { orden: "En orden", ruleta: "Ruleta", reloj: "Reloj", dados: "Dados", poker: "Cartas de póker" };
+export const NOMBRE_HERRAMIENTA: Record<string, string> = { orden: "En orden", ruleta: "Botella", reloj: "Reloj", dados: "Dados", poker: "Cartas de póker" };
 
 const ACCION: Record<string, { ico: IcoId; texto: string }> = {
   dados: { ico: "dado", texto: "¡Lanzar dados!" }, poker: { ico: "naipe", texto: "Voltear cartas" },
@@ -26,11 +26,11 @@ const RELOJ_MS = 1800;
  * en la TV pasa sola. El resultado ya lo decidió el motor: aquí solo se anima hasta mostrarlo. Si la ronda ya avanzó,
  * se muestra directo.
  */
-export function Herramienta({ v, chica, interactiva }: { v: Publico; chica?: boolean; interactiva?: boolean }) {
+export function Herramienta({ v, chica, interactiva, completa }: { v: Publico; chica?: boolean; interactiva?: boolean; /** Gira hasta el final aunque ya hayan elegido (la TV). */ completa?: boolean }) {
   const s = v.seleccion as unknown as Sel | undefined;
   const clave = `${v.ronda}-${s?.herramienta ?? ""}`;
   const [hecho, setHecho] = useState<string | null>(null);
-  const yaAvanzo = !!v.verdadReto && v.verdadReto.etapa !== "elegir";
+  const yaAvanzo = !completa && !!v.verdadReto && v.verdadReto.etapa !== "elegir";
   const usa = !!s && s.herramienta !== "orden";
   const listo = !usa || yaAvanzo || hecho === clave;
   // Tocar ya es lanzar: los dados ruedan, las cartas se voltean o la botella gira al mostrar el resultado.

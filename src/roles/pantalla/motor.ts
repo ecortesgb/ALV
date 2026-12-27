@@ -114,7 +114,7 @@ export function useMotor(sala: SalaV | null, partida: PartidaPub | null, activo:
             const id = `bot-${e.version}-${fila.jugador}`.slice(0, 60);
             if (esLocal(sala.id)) void modoLocal.enviarComo(partida.id, fila.jugador, id, fila.tipo, fila.datos);
             else if (fila.tipo === "contestar" || fila.tipo === "carta" || fila.tipo === "pista") void enlace.enviar(partida.id, id, "control", { que: "por", jugador: fila.jugador, tipo: fila.tipo, datos: fila.datos });
-          }, 500 + Math.random() * 600);
+          }, (e.juegoId === "reloj" || e.juegoId === "ruleta" ? 7000 : 500) + Math.random() * 600); // en esos dos primero gira la botella y se lee la carta
         }
         if (e.fase === "terminada") {
           yo.cerrada = true;

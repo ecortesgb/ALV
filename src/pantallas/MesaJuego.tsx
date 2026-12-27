@@ -65,7 +65,8 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
   );
   // TV (Personajes vivos, 22 dic): el juego arriba y la fila de personajes 3D abajo, en lugar de las caras de los lados.
   // Físico trae su propia fila.
-  if (modo === "tv" && v.motor !== "fisico") return (
+  if (modo === "tv" && v.motor === "fisico") return <>{children}</>;
+  if (modo === "tv") return (
     <div className="ms ms-tv ms-fila">
       <CentroAjustado key={`c${v.ronda}`}>{children}</CentroAjustado>
       <FilaMesa v={v} miembros={miembros} />

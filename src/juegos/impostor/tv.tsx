@@ -153,7 +153,7 @@ function TvImpostorClasico({ v, miembros }: { v: Publico; miembros: Miembro[] })
     <div className={"im-tv" + (v.escenario ? ` esc-${v.escenario}` : "")} style={estilo}>
       <div className="im-tv-cab">
         <Cartel titulo={nombreJuego(v.juegoId)} sub={sub} />
-        <div className="im-tv-datos"><span className="dsp ol">Vuelta {v.ronda}</span><small>Tema: {v.carta?.texto ?? ""} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</small><RelojTurno v={v} size="4.5em" /></div>
+        <div className="im-tv-datos"><small>Tema: {v.carta?.texto ?? ""} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</small><RelojTurno v={v} size="4.5em" /></div>
       </div>
       <div className={"im-tv-escena" + (enEscena_.length > 5 ? " muchos" : "")}>
         <div className="im-tv-cols" aria-hidden="true">

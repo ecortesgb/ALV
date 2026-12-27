@@ -108,8 +108,9 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   useEffect(() => { if (conMandos && s.cerrada && s.sala) { olvidarSala(s.sala.id); quitarPase(); ir("inicio"); } }, [conMandos, s.cerrada]); // eslint-disable-line react-hooks/exhaustive-deps
   const acabo = conMandos && s.listo && !v;
   useEffect(() => { if (acabo) alTerminar?.(); }, [acabo]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [panel, setPanel] = useState(false);
-  const traeCelular = usePantallaMando().celulares.includes(ses.uid);
+  const [panel, setPanel] = useState(false), [menu, setMenu] = useState(false);
+  // Tras cambiar de perfil manda otro celular: lo secreto (respuestas) sigue sin salir en la pantalla.
+  const traen = usePantallaMando().celulares, traeCelular = traen.includes(ses.uid) || traen.length > 0 && !!v && !v.jugadores.some(j => j.id === ses.uid);
   const [ruleta, setRuleta] = useState<{ quien: string; texto: string } | null>(null);
   const nRuleta = v?.ruleta?.n ?? 0;
   useEffect(() => {
@@ -169,6 +170,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
     const manejo: ManejoTv | undefined = conMandos ? { mandar, controlar: (q, d) => void control(pid, q, d), alComenzar: () => void control(pid, "comenzar"),
       mi: { yo: ses.uid, mio: traeCelular ? { respuesta: secreto?.mio?.respuesta } : secreto?.mio ?? null, miRespuesta: null, miMano: [] } } : undefined;
     const conMesa = !conEstudioRisa(v) && (!copas && !v.impostor && !v.aldeanos && !v.tablero && !v.navidad);
+    const terminar = async () => { if (await confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true })) { setPanel(false); setMenu(false); void control(pid, "terminar"); } };
     const cerrar = async () => { if (s.sala && await confirmar({ titulo: "¿Cerrar la sala?", texto: "Todos salen y la sesión termina.", si: "Cerrar sala", peligro: true })) { await enlace.cerrar(s.sala); ir("inicio"); } };
     return marco(<>
       <header className="a-tv-top">
@@ -179,7 +181,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
         </div>}
         {vMesa && <FranjaTablero v={vMesa} />}
         <Conexion red={s.red} />
-        {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: "6.5em", height: "6.5em" }} />}
+        {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: "clamp(80px, 14vh, 170px)", height: "clamp(80px, 14vh, 170px)", marginBottom: "-4vh" }} />}
       </header>
       <main className="a-tv-main">{conMesa ? <MesaJuego v={v} miembros={s.miembros} modo="tv"><EscenaTv v={v} miembros={s.miembros} sala={s.sala?.id} manejo={manejo} /></MesaJuego> : <EscenaTv v={v} miembros={s.miembros} sala={s.sala?.id} manejo={manejo} />}{v.fase === "revelada" && v.motor !== "trivia" && v.ausentes?.length > 0 && <p className="a-tv-sub">Sin respuesta en esta ronda: {v.ausentes.map(j => nombreDe(v, j)).join(", ")}</p>}</main>
       <EmotesVolando v={v} />
@@ -197,24 +199,38 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
           </li>)}
         </ul>
       </footer>}
-      {v.pausada && <div className="a-tv-velo"><span className="tv-pausa">Pausa</span></div>}
+      {menu && manejo && tengoControl && <div className="sm-tapa tv-menu" role="dialog" aria-modal="true" aria-label="Juego en pausa"><div>
+        <h2>Pausa</h2>
+        {(() => {
+          const sale = (f?: () => unknown) => { setMenu(false); void Promise.resolve(control(pid, "reanudar")).then(f); };
+          return <div className="tv-menu-b">
+            <BotonMando b="x" grande onClick={() => sale()}>Seguir jugando</BotonMando>
+            <BotonMando b="c" onClick={() => { setMenu(false); setPanel(true); }}>Puntos y jugadores</BotonMando>
+            {vMesa?.anidada ? <BotonMando b="t" onClick={() => sale(() => control(pid, "tablero-mj-saltar", { ronda: vMesa.tablero!.ronda }))}>Saltar juego</BotonMando>
+              : !v.tablero && !v.navidad && v.fase === "contestando" ? <BotonMando b="t" onClick={() => sale(() => control(pid, "saltar"))}>Saltar ronda</BotonMando> : null}
+            <BotonMando b="o" onClick={() => void terminar()}>Terminar partida</BotonMando>
+          </div>;
+        })()}
+      </div></div>}
+      {v.pausada && !menu && <div className="a-tv-velo"><span className="tv-pausa">Pausa</span></div>}
       {ruleta && <div className="a-tv-velo" onClick={() => setRuleta(null)}><div className="d-pnl a-tv-ruleta"><img decoding="async" className="tv-ruleta-ico" src={`${import.meta.env.BASE_URL}arte/ui/configurar/herr-ruleta.webp`} alt="" /><span className="lb-banner-t">Ruleta de castigos</span><span className="dsp ol a-tv-t1">{ruleta.quien}</span><span className="a-tv-sub">{ruleta.texto}</span></div></div>}
       {tengoControl && copas && <div className="a-tv-respaldo" aria-label="Controles de respaldo"><button type="button" onClick={() => void cerrar()}>Cerrar sala</button></div>}
       {tengoControl && !copas && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && (
         <div className={"a-tv-respaldo" + (conMandos ? " firme" : "")} aria-label="Controles de respaldo">
-          {!traeCelular && <button type="button" data-b="l1" onClick={() => setPanel(true)}>Control</button>}
-          <button type="button" data-b="t" onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>
+          {conMandos && v.comodines && traeCelular && <span className="tv-pista"><b>SELECT</b> comodines</span>}
+          {conMandos && !v.pausada ? <button type="button" data-b="start" aria-label="Pausa y opciones" onClick={() => { setMenu(true); void control(pid, "pausar"); }}><Ico id="pausa" /> <span>Pausa</span></button>
+            : <button type="button" data-b={conMandos ? "start" : "t"} onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>}
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" data-b="x" data-firme="" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
-          {vMesa?.anidada && <button type="button" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: vMesa.tablero!.ronda })}>Saltar juego</button>}
-          {v.tablero || v.navidad ? null : v.fase === "contestando" ? <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
+          {!conMandos && vMesa?.anidada && <button type="button" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: vMesa.tablero!.ronda })}>Saltar juego</button>}
+          {v.tablero || v.navidad ? null : v.fase === "contestando" ? !conMandos && <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
             : ultimaOportunidad(v) ? <button type="button" onClick={() => void control(pid, "saltar")}>No contestó</button>
-            : <button type="button" data-b="x" onClick={() => void control(pid, "siguiente")}>{ultima ? (vMesa?.anidada ? "Al tablero" : "Resultados") : "Siguiente"}</button>}
-          <button type="button" onClick={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) void control(pid, "terminar"); })}>Terminar</button>
+            : <button type="button" className="tv-sig" data-b="x" onClick={() => void control(pid, "siguiente")}><i className="mn-f x" aria-hidden="true">✕</i> {ultima ? (vMesa?.anidada ? "Al tablero" : "Resultados") : "Siguiente"}</button>}
+          {!conMandos && <button type="button" onClick={() => void terminar()}>Terminar</button>}
         </div>
       )}
       {conMandos && tengoControl && !copas && s.sala && <PausaSinMando key={pid} pausada={!!vMesa!.pausada} puede={!tocaExplicar(v) && !(ultima && v.fase === "revelada")} jugadores={vMesa!.jugadores.map(j => j.id)} miembros={s.miembros} codigo={s.sala.codigo} pausar={si => void control(pid, si ? "pausar" : "reanudar")} />}
-      {panel && tengoControl && !copas && <PanelAdmin v={vMesa!} miembros={s.miembros} mandar={(q, d) => void control(pid, q, d)} alCerrar={() => setPanel(false)}
-        alTerminar={() => void confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }).then(ok => { if (ok) { setPanel(false); void control(pid, "terminar"); } })} />}
+      {panel && tengoControl && !copas && <PanelAdmin v={vMesa!} miembros={s.miembros} mandar={(q, d) => void control(pid, q, d)} alCerrar={() => { setPanel(false); if (conMandos && v.pausada) setMenu(true); }}
+        alTerminar={() => void terminar()} />}
     </>);
   }
 

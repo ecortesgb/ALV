@@ -9,6 +9,8 @@ import { emitirVidaEscena } from "../app/vidaPerfil";
 import { useVidaVarios } from "../app/vidaVarios";
 import type { FiguraV2 } from "../content/personaje";
 import type { Publico } from "../juegos/general/texto";
+import { momentosFisico } from "../juegos/fisico/escenaFisicoDatos";
+import { selFisico } from "../juegos/fisico/herramientas";
 import { NombreJugador } from "./comun";
 import { GestoFicha } from "./GestoFicha";
 import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, turnoDe } from "./mesaEstado";
@@ -17,14 +19,16 @@ export interface MiembroFila { id: string; figura?: FiguraV2 | null }
 
 const INSIGNIA = { festeja: "confeti", lamenta: "triste", turno: "estrella", listo: "si", pensando: "pensar", fuera: "no", "": "" } as const;
 
-export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] }) {
+export function FilaMesa({ v, miembros, alElegir }: { v: Publico; miembros: MiembroFila[]; /** Cada personaje es un botón (dar puntos en los juegos físicos). */ alElegir?: (id: string) => void }) {
   const todos = v.jugadores.map(j => j.id);
   const { ids, grupos } = ordenFila(v);
   const figuraDe = (id: string) => miembros.find(m => m.id === id)?.figura ?? null;
-  const reac = reaccionesRonda(v);
+  // En los físicos los puntos llegan a media ronda: se festejan al momento.
+  const fisico = v.motor === "fisico", reac = reaccionesRonda(v);
+  if (fisico && v.fase === "contestando") for (const [id, delta] of Object.entries(selFisico(v).deltas)) if (delta) reac[id] = { tipo: delta > 0 ? "festeja" : "lamenta", delta };
   const figuras: EnEscena[] = ids.map((id, i) => ({ ...enEscena(id, figuraDe(id)), color: colorDe(id, todos)?.base, columna: i }));
   // Lo que ya había pasado cuando se abrió la TV (recargar a media ronda) no se vuelve a festejar ni a saludar.
-  const mom = momentosMesa(v, reac);
+  const mom = fisico ? momentosFisico(v) : momentosMesa(v, reac);
   const viejos = useRef<Set<string> | null>(null);
   if (viejos.current === null) viejos.current = new Set(mom.map(m => `${m.id}:${m.cual}:${m.n}`));
   const momentos = mom.filter(m => !viejos.current!.has(`${m.id}:${m.cual}:${m.n}`));
@@ -51,6 +55,7 @@ export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] 
             const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "";
             return (
               <li key={id} className={"mf-j" + (estado ? " " + estado : "")} style={varsColor(colorDe(id, todos))} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
+                {alElegir && <button type="button" className="mf-toca" aria-label={`Puntos de ${nombre}`} onClick={() => alElegir(id)} />}
                 <span className="mf-arriba">
                   {INSIGNIA[estado] !== "" && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true"><Ico id={INSIGNIA[estado]} color /></span>}
                   {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
