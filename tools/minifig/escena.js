@@ -2440,9 +2440,6 @@
   const AURAS = {
     llamas: { poder: "encender", ef: { tipo: "fuego", modo: "cuerpo", color: "#ff6a1a", color2: "#ffd23a", retraso: 0.5, fijo: true, mudo: true } },
     invisible: { poder: "invisible", ef: { tipo: "invisible", color: "#9fd6ff", a: 0.22, retraso: 0.3, fijo: true } },
-    craneo: { poder: "llamas", ef: { tipo: "fuego", modo: "cabeza", color: "#ff6a1a", color2: "#ffd23a", retraso: 0.3, fijo: true, mudo: true } },
-    chico: { poder: "encoger", ef: { tipo: "encoger", color: "#ff5a5a", a: 0.4, retraso: 0.2, fijo: true } },
-    gigante: { poder: "gigante", ef: { tipo: "encoger", color: "#ff5a5a", a: 1.35, retraso: 0.2, fijo: true } },
     elastico: { poder: "forma", ef: { tipo: "estirar", modo: "alto", retraso: 0.2, fijo: true } },
   };
   function aplicarAura(e) {
