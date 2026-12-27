@@ -1,5 +1,5 @@
 -- 080 — Solo el administrador abre salas, y tiene una sola por modo (Elías, 26 dic 2026).
--- ESCRITA, SIN APLICAR: espera la autorización de Elías. No borra nada.
+-- Aplicada el 26 dic 2026 con autorización de Elías. No borra nada.
 --
 -- crear_evento: solo cuentas administradoras. Si ya hay una sala abierta de ese modo (mismo nombre) la devuelve en vez de abrir
 --   otra, así cualquier aparato entra a la misma. Una sala con más de 12 horas sin partidas se cierra y se abre una nueva.
