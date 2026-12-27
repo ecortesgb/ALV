@@ -1,16 +1,35 @@
-// Alto total: solo la TV juzga; todas las horas y duraciones están en milisegundos.
+// Centinelas (antes Alto total): solo la TV juzga; todas las horas y duraciones están en milisegundos.
 import { azarCon } from "./bala";
 
 export interface ConfigAltoTotal {
   verdeMinMs: number; verdeMaxMs: number; rojoMinMs: number; rojoMaxMs: number;
   graciaMs: number; margenMs: number; esperaJuicioMs: number;
   sinLatidoMs: number; koMs: number; metaMs: number; limiteMs: number;
+  /** Con cuánta frecuencia amaga en verde (0 a 1) y cuánto antes de la roja empieza a voltear, para que se note. */
+  amaga: number; avisoMs: number;
 }
 export const CONFIG_ALTO_TOTAL: ConfigAltoTotal = {
   verdeMinMs: 1500, verdeMaxMs: 4000, rojoMinMs: 2000, rojoMaxMs: 3500,
   graciaMs: 300, margenMs: 70, esperaJuicioMs: 250,
   sinLatidoMs: 600, koMs: 1000, metaMs: 7000, limiteMs: 60000,
+  amaga: 0, avisoMs: 0,
 };
+/** Los tres niveles de una partida (Elías, 26 dic 2026): entre más destruido el Centinela, más rápido y sin aviso voltea. */
+export interface Nivel { nombre: string; /** Qué tan rápido gira. */ gira: number; arma: "ojos" | "manos" | "todo"; cfg: Partial<ConfigAltoTotal> }
+export const NIVELES: readonly Nivel[] = [
+  { nombre: "Centinela en guardia", gira: 12, arma: "ojos", cfg: { metaMs: 5000, limiteMs: 45000, avisoMs: 380 } },
+  { nombre: "Centinela dañado", gira: 20, arma: "manos", cfg: { metaMs: 5000, limiteMs: 45000, verdeMinMs: 1000, verdeMaxMs: 3200, rojoMinMs: 1500, rojoMaxMs: 3000, graciaMs: 280, amaga: 0.45 } },
+  { nombre: "Centinela destruido", gira: 34, arma: "todo", cfg: { metaMs: 5000, limiteMs: 45000, verdeMinMs: 650, verdeMaxMs: 2600, rojoMinMs: 1100, rojoMaxMs: 2600, graciaMs: 260, amaga: 0.7 } },
+];
+/** Puntos de un nivel: 3, 2 y 1 a los tres primeros que avanzaron algo. */
+export const puntosDeNivel = (l: Pick<Lugar, "lugar" | "distancia">) => (l.distancia > 0 ? Math.max(0, 4 - l.lugar) : 0);
+export interface Total { puntos: number; distancia: number }
+/** Tabla final: por puntos y, si empatan, por lo que corrieron en total. */
+export function rankingTotal(total: Readonly<Record<string, Total>>): (Total & { id: string; lugar: number })[] {
+  const va = (a: Total, b: Total) => b.puntos - a.puntos || b.distancia - a.distancia;
+  const filas = Object.entries(total).map(([id, t]) => ({ id, ...t })).sort(va);
+  return filas.map(f => ({ ...f, lugar: 1 + filas.filter(o => va(o, f) < 0).length }));
+}
 export type Entrada = { a: "aprieta" | "suelta" | "latido"; s: number };
 export interface Lugar { id: string; lugar: number; distancia: number; cruce: number | null }
 export type Evento = { tipo: "luz"; color: "verde" | "rojo" }
@@ -20,7 +39,8 @@ interface Jugador {
   id: string; entradas: (Entrada & { llegada: number })[];
   desde: number; koHasta: number; exigeSoltar: boolean; cruce: number | null;
 }
-interface Tramo { color: "verde" | "rojo"; inicio: number; fin: number }
+interface Tramo { color: "verde" | "rojo"; inicio: number; fin: number; /** Hora del amago, si hay. */ amago: number }
+const AMAGO_MS = 420;
 interface Intervalo { inicio: number; fin: number }
 export interface EstadoAltoTotal {
   cfg: ConfigAltoTotal; azar: () => number; jugadores: Jugador[];
@@ -38,9 +58,19 @@ export function crearPartida(jugadores: { id: string }[], cfg: Partial<ConfigAlt
 function abrir(e: EstadoAltoTotal, inicio: number, color: Tramo["color"]): Evento {
   const c = e.cfg, min = color === "verde" ? c.verdeMinMs : c.rojoMinMs;
   const max = color === "verde" ? c.verdeMaxMs : c.rojoMaxMs;
-  e.tramos.push({ color, inicio, fin: inicio + Math.max(1, min + e.azar() * (max - min)) });
+  const dura = Math.max(1, min + e.azar() * (max - min));
+  // Un amago necesita verde de sobra: nunca se junta con la roja de verdad.
+  const amago = color === "verde" && c.amaga > 0 && dura > 1100 && e.azar() < c.amaga ? inicio + 250 + e.azar() * (dura - 250 - AMAGO_MS - 350) : Infinity;
+  e.tramos.push({ color, inicio, fin: inicio + dura, amago });
   e.color = color;
   return { tipo: "luz", color };
+}
+/** Cuánto va volteado: 0 de espaldas, 1 de frente. En medio, el aviso del primer nivel o un amago. Solo para dibujarlo en la TV. */
+export function volteado(e: EstadoAltoTotal, horaTv: number): number {
+  const t = e.tramos.at(-1);
+  if (e.fase !== "juego" || !t) return 0;
+  if (t.color === "rojo") return 1;
+  return t.fin - horaTv < e.cfg.avisoMs ? 0.3 : horaTv >= t.amago && horaTv < t.amago + AMAGO_MS ? 0.45 : 0;
 }
 export function empezar(e: EstadoAltoTotal, horaTv: number): Evento[] {
   if (e.fase !== "espera" || !Number.isFinite(horaTv)) return [];

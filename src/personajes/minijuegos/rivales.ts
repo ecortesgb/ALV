@@ -126,7 +126,7 @@ export function pensarVacio(r: Rival, id: string, e: EstadoCuarto, vivos: Readon
   }
   // 1) Le van a pegar: se quita hacia adentro (el fácil casi nunca lo ve venir).
   const agresor = otros.find(o => o.anim === "golpe" && !o.golpeo && lejos(o) < 2.6 && Math.abs(angulo(Math.atan2(yo.x - o.x, yo.z - o.z) - o.rot)) < e.cfg.cono);
-  if (agresor && azar() < m.pega * 0.6) return { mando: seguro(yo.x - agresor.x - yo.x * 0.5, yo.z - agresor.z - yo.z * 0.5), esperaMs };
+  if (agresor && azar() < m.pega * 0.6) if (azar() < 0.4 && yo.enPiso) return { mando: { x: 0, z: 0, cubre: true }, esperaMs: 380 }; else return { mando: seguro(yo.x - agresor.x - yo.x * 0.5, yo.z - agresor.z - yo.z * 0.5), esperaMs };
   // 2) A quién: el más cercano, con ventaja para quien esté junto a la orilla. Lo sigue un rato antes de cambiar.
   let meta = otros.find(o => o.id === r.meta);
   if (!meta || e.t >= r.metaHasta) {
@@ -138,10 +138,10 @@ export function pensarVacio(r: Rival, id: string, e: EstadoCuarto, vivos: Readon
   const dx = meta.x - yo.x, dz = meta.z - yo.z, d = Math.hypot(dx, dz);
   const alcanza = d < (e.cfg.alcance + meta.radio) * 0.92 && Math.abs(angulo(Math.atan2(dx, dz) - yo.rot)) < e.cfg.cono * 0.85;
   // Un amigo en apuros o un poder listo: también los usa, pero no a cada rato.
-  if (alcanza && e.cfg.agarre && !meta.de && e.t >= yo.agarraDesde && e.t >= meta.libreDesde && azar() < m.pega * (0.03 + 0.08 * r.arrojo)) return { mando: { x: 0, z: 0, agarrar: true }, esperaMs: 90 };
+  if (alcanza && e.cfg.agarre && !meta.de && e.t >= yo.agarraDesde && e.t >= meta.libreDesde && azar() < m.pega * (meta.anim === "cubre" ? 0.6 : 0.03 + 0.08 * r.arrojo)) return { mando: { x: 0, z: 0, agarrar: true }, esperaMs: 90 };
   if (e.cfg.combate && e.t >= yo.poderListo && azar() < m.pega * 0.22) {
     const de = yo.rasgos[0], mira = Math.abs(angulo(Math.atan2(dx, dz) - yo.rot));
-    if (de === "rayo" || de === "jala" || de === "hielo" ? d < 7 && d > 1.8 && mira < 0.18 : de === "onda" ? d < 2.8 : de === "salto" ? d < 2.4 && firme(yo.x, yo.z, 1.6) : d < 4 && firme(meta.x, meta.z, 0.8)) return { mando: { x: 0, z: 0, poder: true }, esperaMs };
+    if (de === "rayo" || de === "jala" || de === "hielo" ? d < 7 && d > 1.8 && mira < 0.18 : de === "onda" || de === "trueno" ? d < 2.8 : de === "salto" ? d < 2.4 && firme(yo.x, yo.z, 1.6) : d < 4 && firme(meta.x, meta.z, 0.8)) return { mando: { x: 0, z: 0, poder: true }, esperaMs };
   }
   if (alcanza && azar() < m.pega) return { mando: { x: 0, z: 0, golpe: true }, esperaMs };
   // 3) Demasiado cerca de la orilla: primero se mete.

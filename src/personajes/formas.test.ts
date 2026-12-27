@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PiezaCons, Piezas } from "./constructorDatos";
 import { deCatalogo } from "./figura";
-import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma } from "./formas";
+import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, trajesDe } from "./formas";
 import type { Catalogo } from "./plano";
 import type { Ficha, FiguraV3 } from "./tipos";
 
 const ficha = (id: string, familia = "minifig") => ({ id, nombre: id, familia, glb: id + ".glb", fotos: { tarjeta: "", busto: "" } }) as unknown as Ficha;
-const IDS = ["bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico"];
+const IDS = ["bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
 const catalogo: Catalogo = new Map(IDS.map(id => [id, { ficha: ficha(id, id === "hulk" ? "bigfig" : "minifig"), base: "https://x/" + id + "/" }]));
 const pieza = (id: string, parte: string, donante: string | null): PiezaCons =>
   ({ id, nombre: id, parte, glb: donante ? donante + ".glb" : "", ranuras: [parte], foto: null, donante, familia: donante ? "minifig" : null, origen: donante ? "original" : "ninguna", grupo: "" }) as PiezaCons;
@@ -40,7 +40,7 @@ describe("transformaciones", () => {
     expect(h.extensiones.alv?.apodo).toBe("Yo");
   });
   it("los 4 Fantásticos se transforman en su poder (misma figura, poder puesto)", () => {
-    for (const [id, aura] of [["antorcha-humana", "llamas"], ["mujer-invisible", "invisible"], ["mr-fantastico", "elastico"]] as const) {
+    for (const [id, aura] of [["antorcha-humana", "llamas"], ["mujer-invisible", "invisible"], ["mr-fantastico", "elastico"], ["ghost-rider", "craneo"]] as const) {
       const f = de(id);
       expect(cuantasFormas(f)).toBe(2);
       expect(figuraEnForma(f, 1, catalogo, piezas)).toBe(f);
@@ -82,5 +82,14 @@ describe("transformaciones", () => {
     const sinHulk: Catalogo = new Map([...catalogo].filter(([k]) => k !== "hulk"));
     const b = de("bruce-banner");
     expect(figuraEnForma(b, 1, sinHulk, piezas)).toBe(b);
+  });
+});
+
+describe("trajes de un personaje", () => {
+  it("la base y su transformación salen juntas, se entre por la que se entre", () => {
+    expect(trajesDe("bruce-banner").map(([id]) => id)).toEqual(["bruce-banner", "hulk"]);
+    expect(trajesDe("hulk")).toBe(trajesDe("bruce-banner"));
+    expect(trajesDe("ant-man-pelicula").map(([id]) => id)).toContain("ant-man");
+    expect(trajesDe("yoda")).toEqual([]);
   });
 });

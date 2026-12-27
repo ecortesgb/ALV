@@ -524,10 +524,12 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     figura.topar(4.1);
     return { figura, estilo: estiloDe(personaje, figura.poderes, figura.alto() > 3.6) };
   }
-  /** Banner se vuelve Hulk, Tony se pone el traje… al empezar la partida, y regresan al lobby como eran (Elías, 26 dic 2026).
+  /** Con `solo`, nada más ese jugador (ALVacío: △ transforma a quien sigue en su forma base; Elías, 27 dic 2026).
+   *  Banner se vuelve Hulk, Tony se pone el traje… al empezar la partida, y regresan al lobby como eran (Elías, 26 dic 2026).
    *  Cada juego lo llama antes de acomodar a la gente: la otra forma puede ser más ancha. */
-  function transformar(si) {
+  function transformar(si, solo) {
     jugadores.forEach(j => {
+      if (solo && j !== solo) return;
       if (!j.figura || !j.otra || !!j.cambiado === si) return;
       const de = j.figura, a = j.otra.figura;
       a.obj.position.copy(de.obj.position); a.obj.rotation.copy(de.obj.rotation); a.obj.visible = de.obj.visible;
@@ -581,15 +583,17 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       const mio = (j.carga = (j.carga || 0) + 1);
       try {
         if (FALLAR.has(personaje)) throw new Error("carga fallida a propósito (?fallar)");
+        // Su otra forma baja al mismo tiempo; se espera un poco para que no empiece la partida sin ella.
+        const forma = formaEnJuego(personaje), otra = forma && catalogo.has(forma) ? traer(id, forma).catch(e => { console.warn("sin su otra forma", forma, e); return null; }) : null;
         const { figura: f, estilo } = await traer(id, personaje);
-        if (mio !== j.carga || !jugadores.has(id)) { f.quitar(); return; }
+        if (otra) await Promise.race([otra, new Promise(r => setTimeout(r, 4000))]);
+        if (mio !== j.carga || !jugadores.has(id)) { f.quitar(); otra?.then(o => o?.figura.quitar()); return; }
         if (j.figura) j.figura.quitar();
         j.otra?.figura.quitar(); j.otra = null; j.cambiado = false;
         j.figura = f; j.estilo = estilo; j.alto = 0; j.pies = null; j.estado = "listo";
         escena.scene.add(f.obj);
         if (!j.aro) { j.aro = EscenaMJ.aro(j.color.base, 1); escena.scene.add(j.aro); }
-        const forma = formaEnJuego(personaje); // si no alcanza a bajar, juega sin transformarse
-        if (forma && catalogo.has(forma)) traer(id, forma).then(o => { if (mio === j.carga && jugadores.has(id)) j.otra = o; else o.figura.quitar(); }, e => console.warn("sin su otra forma", forma, e));
+        otra?.then(o => { if (!o) return; if (mio === j.carga && jugadores.has(id) && j.figura === f) j.otra = o; else o.figura.quitar(); }); // si no alcanza a bajar, juega sin transformarse
       } catch (e) {
         if (mio !== j.carga) return;
         j.estado = "error"; console.error("No cargó", personaje, e);
@@ -765,7 +769,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const datos = Object.assign({
       juego, fase, sala, personajes: disponibles(),
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
-        poderes: j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
+        poderes: juego === "cuarto" && j.otra && !j.cambiado ? ["Transformarse"] : j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
       anfitrionId: anfitrionId(), revancha: hayRevancha(), elige: CON_MANDO ? queElige() : 0, pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());

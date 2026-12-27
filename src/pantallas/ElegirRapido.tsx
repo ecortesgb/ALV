@@ -11,7 +11,7 @@ import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
 import { RaizDS } from "../ds";
 import { sitioMenu } from "../foro/ForoMenu";
-import { leerV3, nombreSaga, personajeTalCual, personajesElegibles, tarjetas, trajeDe, useEstadoCatalogoV3 } from "../personajes/integracion";
+import { leerV3, nombreSaga, personajeTalCual, personajesElegibles, tarjetas, trajeDe, trajesDe, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { enlace } from "../servicios/enlace";
 import { dondeGuardar } from "./elegirRapidoDatos";
 import { BotonMando } from "./azotea/Mando";
@@ -52,6 +52,7 @@ export function ElegirRapido() {
   const selRef = useRef<string | null>(null);
   selRef.current = sel;
   const elegida = lista.find(t => t.id === sel) ?? null;
+  const trajes = sel ? trajesDe(sel).filter(([id]) => lista.some(t => t.id === id)) : [];
 
   // La figura va parada en la columna de la pared.
   const raiz = useRef<HTMLDivElement>(null);
@@ -96,7 +97,7 @@ export function ElegirRapido() {
         {elegida && <p key={elegida.id} className="er-nombre">{elegida.nombre}</p>}
       </div>
 
-      <section className="er-panel" aria-label="Personajes">
+      <section className={"er-panel" + (trajes.length > 1 ? " con-trajes" : "")} aria-label="Personajes">
         {!cat && estado === "cargando" && <p className="er-aviso" role="status">Cargando personajes…</p>}
         {!cat && estado === "sin-acceso" && (
           <div className="er-aviso" role="alert">
@@ -106,7 +107,10 @@ export function ElegirRapido() {
         )}
         {cat && (
           <>
+            <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
             <SubPestanas etiqueta="Sagas" chico opciones={[{ id: "", texto: "Todos" }, ...sagas.map(s => ({ id: s as string, texto: nombreSaga(s) }))]} valor={saga ?? ""} alElegir={v => setSaga(v || null)} />
+            {trajes.length > 1 && <SubPestanas etiqueta="Trajes" chico opciones={trajes.map(([id, texto]) => ({ id, texto }))} valor={sel!} alElegir={elegir} />}
+            </div>
             <div className="er-tira" ref={tira} role="listbox" aria-label="Personajes" data-mando>
               {vista.map((t, i) => (
                 <button key={t.id} type="button" role="option" aria-selected={t.id === sel} className={"er-ficha" + (t.id === sel ? " on" : "")}

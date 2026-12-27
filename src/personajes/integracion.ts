@@ -13,6 +13,7 @@ import { BASE_CREAR, figuraInicial, piezasDeCatalogo, planoConstructor, type Pie
 import { piezasGenericas } from "./genericas";
 import { baseGenerica, conMovimientos, type BaseGenerica } from "./movimientos";
 import { leerFigura } from "./figura";
+export { trajesDe } from "./formas";
 import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, luzEn, modoEn, transformacionDe, type Careta, type ModoTransformar } from "./formas";
 import { cargarIndice, type Indice } from "./indice";
 import { movimientosDeFicha, poderesDeFicha, resolver, type Catalogo, type EnCatalogo } from "./plano";

@@ -5,6 +5,7 @@
 // Va dentro de <RaizDS className="az sm">.
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { caraDeMascara, esMascara, PALETAS, paletaDePieza, piezasDe, planoConstructor, ponerPiel, ponerPieza, quitarTinte, teñir, type Color, type PiezaCons, type Piezas } from "./constructorDatos";
+import { trajesDe } from "./formas";
 import { DONANTES_FUERA, VERSION_MINIFIG } from "./cabezas";
 import { caben, nombreSaga, nombreVisible, paginas, tarjetas, type Tarjeta } from "./galeriaDatos";
 import { GRUPOS_GENERICAS } from "./genericas";
@@ -274,6 +275,8 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   const paleta = parte && sub !== "cabeza" && pzPuesta?.origen === "generica" ? paletaDePieza(pzPuesta, parte) : undefined; // las originales ya traen su color
   const tinte = parte && paleta ? figura.piezas[parte]?.tintes?.[paleta] ?? null : null;
   const baseId = figura.origen.tipo === "catalogo" ? figura.origen.personaje : null;
+  /** Los otros trajes del que trae puesto: base, transformación, cómic y película. */
+  const trajesPropios = sub === "traje" && baseId ? trajesDe(baseId).filter(([id]) => catalogo.has(id)) : [];
   const piel = figura.piezas.cabeza?.tintes?.piel ?? null;
   const otraForma = figura.extensiones.alv?.transformacion ?? null;
   const visible = (it: Item) => it.tipo === "volver" ? false : sub === "transformacion" ? it.tipo === "traje" && (it.versiones ? !!otraForma && it.versiones.includes(otraForma) : it.id === otraForma) : it.tipo === "color" ? (it.c?.id ?? null) === piel && !esMascara(piezas.get(figura.piezas.cabeza?.id ?? "")) : it.tipo === "traje" ? (it.versiones ? !!baseId && it.versiones.includes(baseId) : it.id === baseId) : it.tipo === "pieza" ? it.pz.id === puesta || (!puesta && it.pz.donante === baseId) : (it.op?.id ?? null) === (gesto ? elegidos[gesto] ?? null : null);
@@ -502,7 +505,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
         {aviso && <div className="pz-aviso" role="status">{aviso}</div>}
       </div>
 
-      <section className={"pz-panel" + (SUBPARTES[pestana].length > 1 ? " con-subs" : "")} aria-label={losa.titulo}>
+      <section className={"pz-panel" + (SUBPARTES[pestana].length > 1 || trajesPropios.length > 1 ? " con-subs" : "")} aria-label={losa.titulo}>
         <header className="pz-cab">
           <h2>{simple && pestana === "trajes" ? "Personajes" : losa.titulo}</h2>
           <p>{pocas ? (indiceSel >= 0 ? `${indiceSel + 1} de ${pocas}` : `${pocas} ${gesto ? "gestos" : sub === "cabeza" ? "colores" : sub === "traje" || sub === "transformacion" ? "personajes" : "piezas"}`) : "Nada por ahora"}</p>
@@ -536,6 +539,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
             )}
           </div>
         )}
+        {trajesPropios.length > 1 && <SubPestanas etiqueta="Trajes" chico opciones={trajesPropios.map(([id, texto]) => ({ id, texto }))} valor={baseId!} alElegir={id => { const it = trajes.find(t => t.tipo === "traje" && t.id === id); if (it) tocarItem(it); }} />}
         <div className={"pz-rejilla" + (pasa ? " pasa-" + pasa : "")} ref={rejilla} onPointerDown={bajar} onPointerUp={subir}
           style={{ gridTemplateColumns: `repeat(${caja.columnas}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${caja.filas}, minmax(0, 1fr))` }}>
           {(pags[p] ?? []).map(it => {

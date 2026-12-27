@@ -67,13 +67,13 @@ function propiosDe(f: Ficha, base: string): PoderPlano[] {
   const defs = PODERES[f.id], clips = f.poderes?.clips;
   if (!defs || !clips || !f.poderes) return [];
   const glb = unir(base, f.poderes.glb);
-  return Object.entries(defs).filter(([k]) => clips[k]).map(([id, d]) => plano(id, d, glb, clips[id]!));
+  return Object.entries(defs).flatMap(([id, d]) => { const c = clips[d.clip ?? id]; return c ? [plano(id, d, glb, c)] : []; });
 }
 
 function prestadosDe(f: Ficha, catalogo: Catalogo): PoderPlano[] {
   const fuera: PoderPlano[] = [];
   for (const [id, pr] of Object.entries(PRESTADOS[f.id] ?? {})) {
-    const don = catalogo.get(pr.de), clip = don?.ficha.poderes?.clips[pr.poder];
+    const don = catalogo.get(pr.de), clip = don?.ficha.poderes?.clips[PODERES[pr.de]?.[pr.poder]?.clip ?? pr.poder];
     if (!don || !clip || !don.ficha.poderes || don.ficha.familia !== f.familia) continue;
     const orig = PODERES[pr.de]?.[pr.poder];
     const efecto = { ...orig?.efecto, ...pr.efecto } as Efecto;

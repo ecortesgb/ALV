@@ -2,7 +2,10 @@
 // característica que tenga cada personaje»). Sale de los efectos que ya trae su ficha; sin DOM ni 3D.
 import type { Estilo, Rasgo } from "./cuarto";
 
-export const NOMBRE_RASGO: Record<Rasgo, string> = { rayo: "Rayo", jala: "Jalón", hielo: "Hielo", salto: "Supersalto", onda: "Onda", velocidad: "Velocidad" };
+export const NOMBRE_RASGO: Record<Rasgo, string> = { rayo: "Rayo", jala: "Jalón", hielo: "Hielo", salto: "Supersalto", onda: "Onda", trueno: "Aplauso de trueno", velocidad: "Velocidad",
+  chico: "Encogerse", gigante: "Gigante", llamas: "En llamas", giro: "Torbellino" };
+/** Poderes que se reconocen por su nombre antes que por su efecto. */
+const DE_ID: Record<string, Rasgo> = { volar: "salto", levitar: "salto", encoger: "chico", gigante: "gigante", llamas: "llamas", encender: "llamas", giro: "giro", aplauso: "trueno" };
 const DE_EFECTO: Record<string, Rasgo> = {
   rayo: "rayo", electrico: "rayo", fuego: "rayo", disparo: "rayo", hielo: "hielo", telarana: "jala", hechizo: "rayo", hormigas: "rayo",
   volar: "salto", velocidad: "velocidad", invisible: "velocidad", encoger: "velocidad", puf: "velocidad",
@@ -13,7 +16,7 @@ export interface PoderFicha { id: string; nombre?: string; efectos?: readonly { 
 /** Un rasgo por poder (hasta dos). Sin poderes: los grandes hacen temblar el piso y los demás saltan más alto. */
 export function rasgosDe(poderes: readonly PoderFicha[] | undefined, grande: boolean): Rasgo[] {
   const l = (poderes ?? []).slice(0, 2).map((p): Rasgo => {
-    if (p.id === "volar" || p.id === "levitar") return "salto";
+    if (Object.hasOwn(DE_ID, p.id)) return DE_ID[p.id]!;
     for (const e of p.efectos ?? []) { const r = e.tipo && Object.hasOwn(DE_EFECTO, e.tipo) ? DE_EFECTO[e.tipo] : undefined; if (r) return r; }
     return grande ? "onda" : "rayo";
   });

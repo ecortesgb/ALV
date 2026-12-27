@@ -108,7 +108,6 @@ export const EXPLICACIONES = {
   bala: { d: 12.3, t: "¡Miren! Esto es Esquiva la bala. La bala cruza la pista, y usted salta justo cuando pase. Si le pega, ¡pa' fuera! Cada vez viene más recio. Gana el último en pie." },
   desenfunda: { d: 13.6, t: "Esto es Desenfunda. Quietecitos hasta que salga el ¡ya!, y ahí disparan. El más rápido gana el duelo. Si se adelanta, se queda fuera de esa ronda. Son cinco duelos, y yo les voy a echar mentiras." },
   martillazo: { d: 14.2, t: "Esto es Digno. Sale un botón, y un aro que se va cerrando. Apriete ese mismito botón cuando el aro llegue, y el martillo sube. Son tres rondas. En la última salen unos tachados: ¡esos ni los toque!" },
-  alto: { d: 11.9, t: "Esto es Alto total. Con la luz verde, deje apretado el botón y corra. Con la roja, suéltelo luego, luego. Si se mueve en rojo, lo cachan. Gana el primero que llegue a la meta." },
   paracaidas: { d: 11.5, t: "Esto es Paracaídas. Van cayendo del cielo, y hay que abrir lo más cerquita del piso. Entre más abajo, mejor. Pero si no abre a tiempo, ¡azota! Son tres caídas." },
   cuarto: { d: 11.3, t: "Esto es Al vacío. Salten, peguen, y agarren al descuidado pa' aventarlo. Cada quien trae su poder: ¡úselo! El último que quede arriba gana la ronda." },
   piso: { d: 14.9, t: "Esto es Piso falso. Todos arriba de las losas de colores. Cuando salga un color, corra a una losa igual, porque las demás se caen. Se vale brincar y empujar. Cada vez hay menos tiempo, y menos piso. Gana el último en pie." },
@@ -123,6 +122,7 @@ export const EXPLICACIONES = {
 } as const;
 /** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
 export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
+  alto: "Corre mientras el Centinela te da la espalda y quédate quieto cuando voltee. Son tres niveles: entre más destruido está, más rápido y sin aviso voltea.",
   bienvenida: "En treinta segundos, cada quien nombra cosas de la lista sin repetir. Sigan el turno y cuenten cuántas respuestas alcanzaron antes del silbatazo.",
   "verdad-reto": "Toma una carta y elige verdad o reto. Cumple lo que salga o usa un comodín; el grupo suma puntos según la opción elegida.",
   conoces: "Los dos escriben su respuesta en secreto y luego la muestran. Cada coincidencia suma; a ver quién conoce mejor a su pareja en esta ronda.",

@@ -223,6 +223,34 @@ describe("Paracaídas", () => {
   });
 });
 
+describe("Centinelas: niveles", () => {
+  it("cada nivel amaga más, da menos verde y nunca castiga antes de 330 ms", () => {
+    const c = alto.NIVELES.map(n => ({ ...alto.CONFIG_ALTO_TOTAL, ...n.cfg }));
+    for (let i = 1; i < c.length; i++) {
+      expect(c[i]!.amaga).toBeGreaterThan(c[i - 1]!.amaga); expect(c[i]!.verdeMaxMs).toBeLessThan(c[i - 1]!.verdeMaxMs);
+      expect(alto.NIVELES[i]!.gira).toBeGreaterThan(alto.NIVELES[i - 1]!.gira);
+    }
+    for (const x of c) expect(x.graciaMs + x.margenMs).toBeGreaterThanOrEqual(330);
+  });
+  it("el amago voltea a medias en verde, lejos de la roja, y no castiga a quien corre", () => {
+    const e = alto.crearPartida([{ id: "a" }], { ...alto.NIVELES[2]!.cfg, amaga: 1, verdeMinMs: 2400 }, () => 0.5);
+    alto.empezar(e, 0); const t = e.tramos[0]!;
+    expect(t.amago).toBeGreaterThan(200); expect(t.amago + 420).toBeLessThan(t.fin - 300);
+    expect(alto.volteado(e, t.amago + 10)).toBeGreaterThan(0); expect(alto.volteado(e, t.amago + 10)).toBeLessThan(1);
+    expect(alto.volteado(e, t.fin - 50)).toBe(0); expect(e.color).toBe("verde");
+  });
+  it("en el primer nivel avisa antes de voltear", () => {
+    const e = alto.crearPartida([{ id: "a" }], alto.NIVELES[0]!.cfg, () => 0); alto.empezar(e, 0);
+    expect(alto.volteado(e, 1000)).toBe(0); expect(alto.volteado(e, 1300)).toBe(0.3);
+    alto.avanzar(e, 1501); expect(alto.volteado(e, 1501)).toBe(1);
+  });
+  it("suma 3, 2 y 1; quien no avanzó no suma, y el empate lo decide lo corrido", () => {
+    expect([1, 2, 3, 4].map(lugar => alto.puntosDeNivel({ lugar, distancia: 1 }))).toEqual([3, 2, 1, 0]);
+    expect(alto.puntosDeNivel({ lugar: 2, distancia: 0 })).toBe(0);
+    expect(alto.rankingTotal({ a: { puntos: 4, distancia: 9 }, b: { puntos: 4, distancia: 11 }, c: { puntos: 7, distancia: 5 } }).map(x => [x.id, x.lugar])).toEqual([["c", 1], ["b", 2], ["a", 3]]);
+  });
+});
+
 describe("Alto total", () => {
   function preparar(cfg: Partial<alto.ConfigAltoTotal> = {}) {
     const e = alto.crearPartida([{ id: "a" }, { id: "big-fig" }], cfg, () => 0);

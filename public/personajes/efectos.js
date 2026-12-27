@@ -334,6 +334,7 @@
       const col2 = c.col2 || new T.Color(0xffd23a), propio = !!c.ef.color && c.ef.color.toLowerCase() !== "#ff6a1a";
       const llamita = (p, v, tam, vida, extra) => c.P.echar(p, v, propio ? c.col : null, tam, vida, Object.assign({ tex: "llama", rampa: propio ? null : "fuego", normal: true, alfa: 0.95, crece: 0.45, gira: azar(3) }, extra));
       let echar = 0, humea = 0;
+      const cabeza = c.ef.modo === "cabeza"; // solo la cabeza (Ghost Rider)
       // Encendido fijo (forma de Johnny, 28 nov): además de las llamas, el cuerpo brilla naranja y parpadea como brasa.
       // Materiales propios mientras dura (los del GLB se comparten entre clones), como en «invisible».
       const brasa = [], BRASA = new T.Color(0xff6a10);
@@ -353,7 +354,13 @@
               if (x.userData.c0) x.color.copy(x.userData.c0).lerp(BRASA, 0.85 * k);
             }));
           }
-          if (c.ef.modo === "cuerpo") {
+          if (cabeza) {
+            if (activo && t >= 0 && (echar -= dt) <= 0) {
+              echar = 0.014; origen(c.fig, "cabeza", o); const y = o.y, x = o.x, z = o.z;
+              for (let i = 0; i < 6; i++) { const a = azar(Math.PI), r = 0.15 * c.u; o.set(x + Math.cos(a) * r, y + (Math.random() * 0.2 - 0.02) * c.u, z + Math.sin(a) * r); llamita(o, V().set(azar(0.12), 0.7 + Math.random() * 0.5, azar(0.12)).multiplyScalar(c.u), (0.3 + Math.random() * 0.14) * c.u, 0.45 + Math.random() * 0.2, { sube: 0.4 * c.u }); }
+              if (Math.random() < 0.2) chispas(c, o, null, 1, col2, 1.2);
+            }
+          } else if (c.ef.modo === "cuerpo") {
             if (activo && t >= 0 && (echar -= dt) <= 0) {
               echar = 0.014;
               caja.setFromObject(c.fig.obj);
@@ -445,7 +452,7 @@
     },
     encoger(c) {
       const s0 = c.fig.obj.scale.clone(), o = V();
-      const chica = num(c.ef.a, 0.1, 1, 0.25);
+      const chica = num(c.ef.a, 0.1, 2, 0.25); // más de 1: crece
       return {
         paso(t, dt) {
           const k = suave(sobre(t, c.d, 0.4, 0.4));
@@ -721,7 +728,7 @@
     try { e = EFECTOS[efecto.tipo](c); } catch (_) { c.P.limpiar(); return nada; }
     let t = -num(efecto.retraso, 0, 10, 0), listo = false, sono = false;
     // Lo que sale de la mano espera a que el brazo del clip llegue al frente (si no, el rayo salía con el brazo abajo).
-    const conMano = (efecto.desde === "mano_der" || efecto.desde === "mano_izq") && !efecto.cielo && efecto.modo !== "arriba" && efecto.modo !== "cuerpo"
+    const conMano = (efecto.desde === "mano_der" || efecto.desde === "mano_izq") && !efecto.cielo && efecto.modo !== "arriba" && efecto.modo !== "cuerpo" && efecto.modo !== "cabeza"
       && ["rayo", "fuego", "telarana", "hielo", "electrico", "escudo"].includes(efecto.tipo);
     let espera = conMano ? 0 : -1, maximo = -9;
     const v = {

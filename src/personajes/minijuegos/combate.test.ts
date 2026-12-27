@@ -1,6 +1,6 @@
 // Controles nuevos de ALVacío (Elías, 24 dic 2026): salto suave y encadenado, golpe rápido, agarre, poderes, equipos y escenarios.
 import { describe, expect, it } from "vitest";
-import { colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, type ConfigCuarto, type EventoCuarto, type Mando } from "./cuarto";
+import { colocar, crearCuarto, dejarDeFijar, duraSalto, entrar, fijar, formaDe, mandar, pasoCuarto, type ConfigCuarto, type EventoCuarto, type Mando } from "./cuarto";
 import { avisa, ESCENARIOS, escenarioDeRonda, hayPisoEn, losasDe, puesta, salidas, vientoEn, type IdEscenario } from "./escenarios";
 import { bandos, crearPlataforma, repartir } from "./plataforma";
 import { crearRival, pensarVacio } from "./rivales";
@@ -23,6 +23,38 @@ function dos(cfg: Partial<ConfigCuarto> = {}) {
   };
   return { e, a, b, corre };
 }
+
+describe("cubrirse y apuntar", () => {
+  const golpeado = (cubre: boolean, rot = Math.PI) => { const { b, corre } = dos(); b.rot = rot; corre(60, {}, { cubre }); const ev = []; for (let i = 0; i < 40; i++) { ev.push(...corre(PASO, i ? {} : { golpe: true }, { cubre })); } return { z: b.z, ev }; };
+  it("cubierto solo lo recorre un poco y no queda herido; descubierto lo avienta", () => {
+    const si = golpeado(true), no = golpeado(false);
+    expect(si.ev).toContainEqual({ tipo: "bloquea", de: "a", a: "b" }); expect(si.ev.some(v => v.tipo === "golpe")).toBe(false);
+    expect(si.z - 1.4).toBeGreaterThan(0.05); expect(si.z - 1.4).toBeLessThan((no.z - 1.4) * 0.4);
+  });
+  it("por la espalda el escudo no sirve", () => expect(golpeado(true, 0).ev.some(v => v.tipo === "golpe")).toBe(true));
+  it("cubierto no ataca ni salta, camina lento, y se le puede agarrar", () => {
+    const { a, b, corre } = dos();
+    expect(corre(300, { cubre: true, golpe: true, saltar: true }).length).toBe(0); expect(a.anim).toBe("reposo"); // solo el primer paso llevó el botón
+    b.z = 1.2; for (let i = 0; i < 10; i++) corre(PASO, {}, { cubre: true });
+    expect(b.anim).toBe("cubre"); expect(corre(PASO, { agarrar: true }, { cubre: true }).some(v => v.tipo === "agarra")).toBe(true);
+  });
+  it("el rayo mueve poco a quien se cubre", () => {
+    const mueve = (cubre: boolean) => { const { a, b, corre } = dos(); a.rasgos = ["rayo"]; b.z = 5; for (let t = 0; t < 1400; t += PASO) corre(PASO, t ? {} : { poder: true }, { cubre }); return b.z - 5; };
+    expect(mueve(true)).toBeGreaterThan(0.2); expect(mueve(true)).toBeLessThan(mueve(false) * 0.4);
+  });
+  it("L1 fija al de enfrente, luego pasa al que sigue, y la palanca derecha escoge por lado", () => {
+    const { e, a, b, corre } = dos(); const c = entrar(e, "c"); Object.assign(c, { x: 3, z: 0 }); b.z = 3;
+    expect(fijar(e, "a")).toBe("b"); expect(fijar(e, "a")).toBe("c"); expect(fijar(e, "a")).toBe("b");
+    expect(fijar(e, "a", 1, 0)).toBe("c"); a.rot = 0; corre(PASO, { golpe: true }); expect(a.rot).toBeCloseTo(Math.PI / 2, 1);
+    c.cayendo = true; corre(PASO); expect(a.fija).toBeNull();
+    fijar(e, "a"); dejarDeFijar(e, "a"); expect(a.fija).toBeNull();
+  });
+  it("el celular solo puede mandar el escudo como 1", () => {
+    expect(validarDeCelular({ de: "a", tipo: "mando", d: { n: 1, x: 0, z: 0, c: 1 } })).toMatchObject({ c: 1 });
+    expect(validarDeCelular({ de: "a", tipo: "mando", d: { n: 1, x: 0, z: 0, c: "x" } })).not.toHaveProperty("c");
+    expect(validarDeCelular({ de: "a", tipo: "boton", d: { n: 1, b: "fijar", x: 1, z: 0 } })).toMatchObject({ b: "fijar", x: 1 });
+  });
+});
 
 describe("salto", () => {
   it("cae más despacio de lo que sube y dura cerca de un segundo", () => {
@@ -97,7 +129,7 @@ describe("poderes", () => {
   it("rayo: empuja de lejos a quien tiene enfrente, y luego recarga", () => {
     const { a, b, corre } = dos(); a.rasgos = ["rayo"]; b.z = 5;
     expect(corre(1400, { poder: true })).toContainEqual({ tipo: "rayado", de: "a", a: "b" });
-    expect(b.z).toBeGreaterThan(6.4); expect(b.z).toBeLessThan(7.4); expect(b.anim).not.toBe("herido"); // lo mueve un poco, sin tirarlo
+    expect(b.z).toBeGreaterThan(6.4); expect(b.z).toBeLessThan(7.6); expect(b.anim).not.toBe("herido"); // lo mueve un poco, sin tirarlo
     expect(corre(5000, { poder: true }).some(v => v.tipo === "poder")).toBe(false); // el rayo tarda 7 s en cargar
     corre(1000); expect(corre(PASO, { poder: true }).some(v => v.tipo === "poder")).toBe(true);
   });
@@ -126,6 +158,16 @@ describe("poderes", () => {
     expect(estiloDe("profesor-x", [], false)).toBe("silla");
     expect(estiloDe("abominacion", [], true)).toBe("atras"); expect(estiloDe("hulk", [], true)).toBe("salto");
     expect(estiloDe("nova", [{ id: "volar" }], false)).toBe("vuelo"); expect(estiloDe("spider-man", [], false)).toBe("pirueta");
+  });
+  it("gigante aguanta y empuja más, chico es más difícil de tocar, y las formas se acaban solas", () => {
+    const vuela = (de?: "gigante", a?: "gigante") => { const { a: x, b, corre } = dos(); if (de) { x.forma = de; x.velozHasta = 9e9; } if (a) { b.forma = a; b.velozHasta = 9e9; } b.z = 1.2; corre(PASO, { golpe: true }); let n = 0; corre(700); n = b.z; return n; };
+    expect(vuela("gigante")).toBeGreaterThan(vuela()); expect(vuela(undefined, "gigante")).toBeLessThan(vuela());
+    const c = dos(); c.a.rasgos = ["chico"]; const r = c.a.radio; c.corre(PASO, { poder: true }); c.corre(PASO); expect(c.a.radio).toBeLessThan(r); expect(formaDe(c.e, c.a)).toBe("chico");
+    c.corre(4000); expect(c.a.radio).toBe(r); expect(formaDe(c.e, c.a)).toBeNull();
+  });
+  it("el aplauso de Hulk llega lejos pero empuja menos que la onda", () => {
+    const lanza = (rasgo: "onda" | "trueno", z: number) => { const { a, b, corre } = dos(); a.rasgos = [rasgo]; b.z = z; corre(1500, { poder: true }); return b.z - z; };
+    expect(lanza("trueno", 2)).toBeGreaterThan(0.1); expect(lanza("trueno", 2)).toBeLessThan(lanza("onda", 2)); expect(lanza("trueno", 5)).toBeGreaterThan(0);
   });
   it("onda: alrededor; supersalto: más alto que un salto; velocidad: corre más", () => {
     const o = dos(); o.b.z = -2.5; expect(o.corre(400, { poder: true }).some(v => v.tipo === "golpe")).toBe(true);

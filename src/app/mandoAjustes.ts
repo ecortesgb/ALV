@@ -10,12 +10,12 @@ export type Grupo = "menus" | "juego";
 /** En los menús, la función se llama igual que el botón que la trae de fábrica. */
 export const FUNCIONES: Record<Grupo, Record<string, string>> = {
   menus: { x: "Aceptar", o: "Atrás", c: "Acción cuadrado", t: "Acción triángulo", l1: "Sección anterior", r1: "Sección siguiente", sel: "Movimientos", start: "Jugar o ¡Listo!" },
-  juego: { saltar: "Saltar", golpe: "Golpe", patada: "Patada", poder: "Poder", poder2: "Segundo poder", festejo: "Festejar", movs: "Movimientos", pausa: "Pausa" },
+  juego: { saltar: "Saltar", golpe: "Golpe", patada: "Patada", poder: "Poder", fijar: "Apuntar a un rival", cubrir: "Cubrirse", movs: "Movimientos", pausa: "Pausa" },
 };
 export type Reparto = Record<BotonFisico, string>;
 export const DE_FABRICA: Record<Grupo, Reparto> = {
   menus: { x: "x", o: "o", c: "c", t: "t", l1: "l1", r1: "r1", sel: "sel", start: "start" },
-  juego: { x: "saltar", o: "golpe", c: "patada", t: "poder", l1: "poder2", r1: "festejo", sel: "movs", start: "pausa" },
+  juego: { x: "saltar", o: "golpe", c: "patada", t: "poder", l1: "fijar", r1: "cubrir", sel: "movs", start: "pausa" },
 };
 export const LOGOS_MANDO = ["bloques", "linea", "rombo", "letras"] as const;
 export type LogoMando = (typeof LOGOS_MANDO)[number];
@@ -24,10 +24,12 @@ export interface AjustesMando { logo: LogoMando; menus: Reparto; juego: Reparto;
 const CLAVE = "alv-mando";
 export const ajustesDeFabrica = (v = 0): AjustesMando => ({ logo: "bloques", menus: { ...DE_FABRICA.menus }, juego: { ...DE_FABRICA.juego }, zurdo: false, v });
 
+/** Lo guardado antes del 26 dic trae las funciones que estaban en esos botones. */
+const ANTES: Record<string, string> = { poder2: "fijar", festejo: "cubrir" };
 /** Vale solo si cada función está una vez: nadie se puede quedar sin «Aceptar» o sin «Pausa». */
 function reparto(g: Grupo, x: unknown): Reparto {
-  const o = x && typeof x === "object" ? x as Record<string, unknown> : {}, puestas = BOTONES_MANDO.map(b => o[b]), todas = Object.keys(FUNCIONES[g]);
-  return todas.every(f => puestas.includes(f)) ? Object.fromEntries(BOTONES_MANDO.map(b => [b, o[b]])) as Reparto : { ...DE_FABRICA[g] };
+  const o = x && typeof x === "object" ? x as Record<string, unknown> : {}, puestas = BOTONES_MANDO.map(b => ANTES[String(o[b])] ?? o[b]), todas = Object.keys(FUNCIONES[g]);
+  return todas.every(f => puestas.includes(f)) ? Object.fromEntries(BOTONES_MANDO.map((b, i) => [b, puestas[i]])) as Reparto : { ...DE_FABRICA[g] };
 }
 /** Lo guardado o lo que llega de otro aparato no es confiable: lo que no cuadra vuelve a como viene de fábrica. */
 export function limpiarAjustes(x: unknown): AjustesMando {
@@ -78,7 +80,7 @@ export const ESCENAS_MANDO: EscenaMando[] = [
   { id: "movs", nombre: "Movimientos", grupo: "menus", pal: "Elegir movimiento", cruz: "Elegir movimiento", der: "Girar al personaje", hace: { x: "Hacerlo", o: "Cerrar", c: "Repetir el último", t: "Poderes", l1: "Volver", r1: "Ver más", sel: "Cerrar" } },
   { id: "preguntas", nombre: "Preguntas", pal: "", cruz: "", der: "", hace: { x: "Respuesta equis", o: "Respuesta círculo", c: "Respuesta cuadrado", t: "Respuesta triángulo" } },
   { id: "mesa", nombre: "Mesa y tablero", grupo: "menus", pal: "Elegir carta o casilla", cruz: "Elegir carta o casilla", der: "Girar al personaje y correr listas", hace: { x: "Jugar o tirar", o: "Regresar", c: "Acción cuadrado", t: "Acción triángulo", l1: "Anterior", r1: "Siguiente", sel: "Movimientos · sostén: comodines", start: "Pausa" } },
-  { id: "fisicos", nombre: "ALVacío y Piso falso", grupo: "juego", pal: "Moverte", cruz: "Gestos rápidos", der: "Agarrar y girar", hace: { saltar: "Saltar", golpe: "Golpe", patada: "Patada", poder: "Poder", poder2: "Segundo poder", festejo: "Festejar", movs: "Movimientos", pausa: "Pausa" } },
+  { id: "fisicos", nombre: "ALVacío y Piso falso", grupo: "juego", pal: "Moverte", cruz: "Gestos rápidos", der: "Agarrar, o elegir a quién apuntas", hace: { saltar: "Saltar", golpe: "Golpe", patada: "Patada", poder: "Poder · sostén: el segundo", fijar: "Apuntar · otra vez: al siguiente · sostén: a nadie", cubrir: "Sostén para cubrirte", movs: "Movimientos", pausa: "Pausa" } },
   { id: "reflejos", nombre: "Digno", pal: "", cruz: "", der: "", hace: { x: "Cuando salga equis", o: "Cuando salga círculo", c: "Cuando salga cuadrado", t: "Cuando salga triángulo" } },
 ];
 /** Lo que hace cada control en esa parte, ya con los cambios de cada quien. Vacío: ahí no se usa. */

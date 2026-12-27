@@ -1,6 +1,7 @@
 // TV de Piso falso (Elías, 24 dic 2026). Sale un color, todos corren a una losa de ese color y las demás se caen.
 // Las reglas están en src/personajes/minijuegos/piso.ts y el cuerpo de cada quien lo mueve cuarto.ts, como en ALVacío.
 // Cámara fija desde arriba: en este juego todos necesitan ver el piso entero.
+import { crearDefensa } from "./defensa-tv.js";
 import { colocar, crearCuarto, duraSalto, entrar, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaerPiso, avanzarPiso, casillaEn, centroCasilla, COLORES_PISO, CONFIG_PISO, crearPiso, hayPisoEn, LISA, salioDePiso } from "/src/personajes/minijuegos/piso.ts";
 import { pensarPiso } from "/src/personajes/minijuegos/rivales.ts";
@@ -19,6 +20,7 @@ const MITAD = (CONFIG_PISO.lado * CONFIG_PISO.casilla) / 2;
 const enPlano = (x, z) => casillaEn(CONFIG_PISO, x, z) >= 0;
 const LIBRE = { reaparecer: true, golpesKo: 3, hayPiso: enPlano, agarre: true };
 const cuarto = crearCuarto({ forma: "plataforma", radio: MITAD, sinVuelo: true, agil: true, empuje: 7, heridoMs: 520, ...LIBRE });
+const defensa = crearDefensa(escena, cuarto);
 const visto = new Map();
 let partida = null, pid = "", ranking = null, reloj = 0, numPartida = 0, rapido = 1;
 
@@ -38,20 +40,22 @@ const tv = crearTV({
     if (j.figura.alto() > 3 && !j.figura.encogida) { j.figura.encogida = true; j.figura.obj.scale.multiplyScalar(3 / j.figura.alto()); }
     if (c) c.estilo = j.estilo || "salto"; // aquí todos ocupan casi lo mismo
   },
-  alSalir: j => { salir(cuarto, j.id); visto.delete(j.id); boton(); },
+  alSalir: j => { salir(cuarto, j.id); defensa.quitar(j.id); visto.delete(j.id); boton(); },
   alDesconectar: j => { if (partida) { eventos(salioDePiso(partida, j.id, reloj)); if (partida.fase !== "fin") salir(cuarto, j.id); if (j.figura) j.figura.obj.visible = false; } },
   alMensaje: (j, m) => {
     if (m.tipo === "empezar" && tv.esAnfitrion(j)) return iniciar();
     const c = cuarto.cuerpos.get(j.id); if (!c || tv.fase === "fin") return;
-    if (m.tipo === "mando") mandar(cuarto, j.id, { x: m.d.x, z: m.d.z });
+    if (m.tipo === "mando") mandar(cuarto, j.id, { x: m.d.x, z: m.d.z, cubre: m.d.c === 1 });
     else if (m.tipo === "boton") {
+      if (defensa.boton(j.id, m.d)) return tv.difundir();
       if (m.d.b === "agarrar") mandar(cuarto, j.id, { x: 0, z: 0, agarrar: true, agarrarX: m.d.x, agarrarZ: m.d.z });
-      else mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, saltar: m.d.b === "saltar", golpe: m.d.b === "golpe", patada: m.d.b === "patada", festejo: m.d.b === "festejo" });
+      else mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, cubre: c.mando.cubre, saltar: m.d.b === "saltar", golpe: m.d.b === "golpe", patada: m.d.b === "patada", festejo: m.d.b === "festejo" });
     }
     else if (m.tipo === "gesto") mandar(cuarto, j.id, { x: c.mando.x, z: c.mando.z, gesto: m.d.g });
   },
 });
 tv.extra = () => ({
+  ...defensa.extra(),
   ...(partida ? { pid, ronda: partida.ronda, vivos: [...partida.vivos], color: partida.buena === null || partida.fase === "vuelve" ? null : COLORES_PISO[partida.buena].nombre, ranking } : { puedeEmpezar: puede() }),
 });
 
@@ -263,6 +267,7 @@ setInterval(() => {
     if (partida) eventos(avanzarPiso(partida, reloj));
     for (const ev of pasoCuarto(cuarto, 1000 / 60)) {
       if (ev.tipo === "golpe") { tv.pop(tv.jugadores.get(ev.a), "¡Pum!", "#ff8a1f"); tv.impacto(tv.jugadores.get(ev.a), 0.25, 0.6); }
+      if (ev.tipo === "bloquea") { tv.pop(tv.jugadores.get(ev.a), "¡Se cubrió!", "#8cf09a"); defensa.pega(ev.a); }
       if (ev.tipo === "cae" && partida) { tv.quejarse(tv.jugadores.get(ev.id), "cae"); eventos(alCaerPiso(partida, ev.id, reloj)); }
     }
   }
@@ -278,6 +283,7 @@ function animar(j, cu) {
     case "aterrizar": tv.polvo(j, { n: 7, tam: 0.45 }); break;
     case "golpe": f.anim("golpe", { mezcla: 0.06 }); break;
     case "patada": f.anim("patada", { mezcla: 0.06 }); break;
+    case "cubre": f.anim("nervios", { mezcla: 0.06 }); break;
     case "herido": case "ko": f.anim(cu.anim, { mezcla: 0.04 }); break;
     default: f.anim(cu.anim);
   }
@@ -292,6 +298,7 @@ escena.alCuadro(dt => {
     if (j.aro) j.aro.visible = cu.enPiso && !cu.cayendo && tv.fase !== "fin";
     if (partida && tv.fase !== "fin") j.figura.obj.visible = cu.y > -16;
   });
+  defensa.cuadro(dt, tv.jugadores, tv.fase !== "fin");
   moverPiso(dt);
   if (partida && partida.fase === "corre") $("dice-tiempo").style.transform = `scaleX(${Math.max(0, (partida.hasta - reloj) / (partida.hasta - partida.desde))})`;
 });

@@ -49,8 +49,8 @@ describe("frases de Don ALVur", () => {
     expect(dice(true)).toContain(n);
   });
   it("grabadas: cada una tiene su audio, y no sobra ninguno", () => {
-    // Se conserva la grabación anterior de regalos, retirada porque describe otras reglas.
-    const hay = readdirSync(new URL("../../public/audio/don-alvur/", import.meta.url)).filter(x => x !== "explica-regalos.mp3").sort();
+    // Se conservan las grabaciones anteriores de regalos y de Alto total (hoy Centinelas), retiradas porque describen otras reglas.
+    const hay = readdirSync(new URL("../../public/audio/don-alvur/", import.meta.url)).filter(x => x !== "explica-regalos.mp3" && x !== "explica-alto.mp3").sort();
     expect([...GRABADAS.map(x => `${x.v}.mp3`), ...Object.keys(EXPLICACIONES).map(k => `explica-${k}.mp3`)].sort()).toEqual(hay);
     for (const x of GRABADAS) { expect(momentos).toContain(x.m); expect(x.t).not.toMatch(/[{}]/); expect(x.d).toBeLessThan(8); }
   });
@@ -69,7 +69,7 @@ describe("frases de Don ALVur", () => {
     for (const m of momentos.filter(x => !x.endsWith("-tu") && x !== "saludo" && !x.startsWith("nav-") && !x.startsWith("mesa-"))) expect(GRABADAS.filter(x => x.m === m && !x.p && !x.n).length, m).toBeGreaterThanOrEqual(2);
   });
   it("hay explicación de cada juego y de la Copa", () => {
-    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)), "copa", ...JUEGOS_NAVIDAD.filter(id => !(id in EXPLICACIONES_POR_GRABAR))].sort());
+    expect(Object.keys(EXPLICACIONES).sort()).toEqual([...MINIJUEGOS.map(m => (m.id === "plataforma" ? "cuarto" : m.id)).filter(id => !(id in EXPLICACIONES_POR_GRABAR)), "copa", ...JUEGOS_NAVIDAD.filter(id => !(id in EXPLICACIONES_POR_GRABAR))].sort());
     for (const e of Object.values(EXPLICACIONES)) expect(e.d).toBeLessThan(18);
   });
   it("explica cada juego, minijuego y reto; lo pendiente tiene 15 a 30 palabras", () => {

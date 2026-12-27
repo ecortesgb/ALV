@@ -1,7 +1,7 @@
-// Alto total: la TV conserva el historial y juzga; el celular solo comunica su pulsación.
+// Centinelas (antes Alto total): la TV conserva el historial y juzga; el celular solo comunica su pulsación.
 import { tallaDe } from "/src/personajes/tallas.ts";
 import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
-import { avanzar, crearPartida, empezar, posicion, ranking, recibir } from "/src/personajes/minijuegos/altoTotal.ts";
+import { avanzar, crearPartida, empezar, NIVELES, posicion, puntosDeNivel, rankingTotal, recibir, volteado } from "/src/personajes/minijuegos/altoTotal.ts";
 import { reaccionLuz } from "/src/personajes/minijuegos/rivales.ts";
 import { separarPlacas, seguir } from "/src/personajes/minijuegos/camara.ts";
 import { aTV, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
@@ -10,7 +10,9 @@ const q = new URLSearchParams(location.search), $ = id => document.getElementByI
 const escena = EscenaMJ.crear($("lienzo"), { fov: 38 });
 // La carrera va hacia +x: la ciudad queda al fondo, detrás del vigilante.
 EscenaMJ.lugar(escena.scene, { hacia: 0, abre: 1.5, lejos: 44 });
-const INICIO = -13, META = 13, ALTO_VIGILANTE = 6;
+const INICIO = -13, META = 13, ALTO_VIGILANTE = 7.4, CENTINELA = "centinela";
+// La partida son tres niveles: `nivel` es el que se juega, `siguiente` cuándo se arma el que viene y `total` lo que lleva cada quien.
+let nivel = 0, siguiente = 0, total = {}, final = null;
 let partida = null, pid = "", cuenta = 0, participantes = [], vigilante = null, cargaVigilante = 0;
 let fondoPista = 10, pista = null;
 /** Cada carril mide lo que su corredor: los gigantes tienen el suyo y no invaden el de junto. */
@@ -40,9 +42,9 @@ function bloqueado(j, t) {
   return j.exigeSoltar && !j.entradas.some(x => x.a === "suelta");
 }
 tv.extra = () => ({
-  pid, participantes, color: partida?.color || null, puedeEmpezar: listos(),
+  pid, participantes, color: tv.fase === "juego" && partida ? partida.color : null, nivel: nivel + 1, puedeEmpezar: listos(),
   atrapados: partida ? partida.jugadores.filter(j => bloqueado(j, ahora())).map(j => j.id) : [],
-  ranking: partida?.fase === "fin" ? ranking(partida) : null,
+  ranking: final,
 }); // No difundir tramos: su fin futuro es privado y no hay aviso previo de rojo.
 function listos() { return tv.todosListos() && !!vigilante; }
 function entrada(j, d) {
@@ -60,9 +62,10 @@ function animar(figura, nombre) {
 async function ponerVigilante() {
   const token = ++cargaVigilante;
   const ocupados = new Set(fila().map(j => j.personaje));
-  const id = tv.disponibles().find(id => !ocupados.has(id));
+  // Sin acceso al Centinela vigila otro personaje, como antes.
+  const id = tv.disponibles().includes(CENTINELA) ? CENTINELA : tv.disponibles().find(id => !ocupados.has(id));
   if (vigilante?.ficha.id === id) return;
-  if (vigilante) { vigilante.quitar(); vigilante = null; }
+  if (vigilante) { reparar(); vigilante.quitar(); vigilante = null; }
   if (!id) return;
   try {
     const dato = tv.catalogo().get(id), f = await FigurasMJ.crear(dato.ficha, { base: dato.base, idFigura: "vigilante-alto", talla: tallaDe(id) });
@@ -76,8 +79,58 @@ async function ponerVigilante() {
 function orientar() {
   if (!vigilante) return;
   // Frente local +z: verde mira a la derecha; rojo hacia los corredores a la izquierda.
-  vigilante.obj.position.set(META + 3.2, 0, 0); // el giro lo hace girarVigilante, cuadro por cuadro
+  vigilante.obj.position.set(META + 4.2, 0, 0); // el giro lo hace girarVigilante, cuadro por cuadro
   animar(vigilante, "reposo");
+}
+// ---------- Daño del Centinela: nivel 2 sin un brazo y chamuscado; nivel 3 además sin armadura, chueco y echando humo ----------
+let dano = null, humea = 0;
+const v4 = new THREE.Vector3(), q4 = new THREE.Quaternion();
+function reparar() {
+  if (!dano) return;
+  escena.scene.remove(dano.resto); dano.resto.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
+  dano.originales.forEach((m, o) => { o.material.dispose(); o.material = m; o.visible = true; });
+  dano.brazo?.scale.setScalar(1); dano = null;
+}
+function danar(n) {
+  reparar(); if (!vigilante || !n) return;
+  const originales = new Map(), resto = new THREE.Group();
+  vigilante.obj.traverse(o => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    originales.set(o, o.material); o.material = o.material.clone(); o.material.color.multiplyScalar(n > 1 ? 0.42 : 0.68);
+    if (n > 1 && /ARMOUR/.test(o.name)) o.visible = false;
+  });
+  // Los ladrillos que quedan a la vista donde iba el brazo; los de adentro, al rojo.
+  [["#3a3d4a", 0, 0, 0, .95], ["#ff7a1a", .1, -.35, .12, .55], ["#23252e", -.15, .35, -.1, .6], ["#ffd21a", .3, .05, .25, .3]].forEach(([c, x, y, z, t], i) => {
+    const m = caja(x, y, z, t, t * .7, t, c); if (i % 2) m.material.emissive = new THREE.Color(c).convertSRGBToLinear(); m.rotation.set(i * .4, i, i * .3); resto.add(m);
+    const taco = new THREE.Mesh(new THREE.CylinderGeometry(t * .3, t * .3, t * .2, 12), m.material.clone()); taco.position.set(0, t * .45, 0); m.add(taco);
+  });
+  escena.scene.add(resto);
+  dano = { n, originales, resto, brazo: vigilante.hueso("LeftArm"), hombro: vigilante.hueso("LeftShoulder") };
+}
+/** Los clips vuelven a poner el brazo en cada cuadro: aquí se quita otra vez, y salen las chispas y el humo. */
+function verDano(dt) {
+  if (!dano || !vigilante) return;
+  dano.brazo?.scale.setScalar(0.001);
+  if (dano.hombro) { dano.hombro.getWorldPosition(v4); dano.hombro.getWorldQuaternion(q4); dano.resto.position.copy(v4); dano.resto.quaternion.copy(q4); }
+  vigilante.obj.rotation.z = dano.n > 1 ? 0.07 + Math.sin(ahora() / 90) * 0.012 : 0;
+  if ((humea -= dt) > 0) return;
+  humea = dano.n > 1 ? 0.22 : 0.6;
+  tv.fx.levantar(v4.x, v4.y, v4.z, { n: dano.n > 1 ? 4 : 2, tam: 0.6, color: "#4a4650", ancho: 0.5 });
+  tv.fx.romper(v4.x, v4.y, v4.z, { n: 2, colores: ["#ffd21a", "#ff8a1f"], fuerza: 0.5, tam: 0.12 });
+}
+/** De dónde sale el rayo: ojos, mano, o los dos. */
+let alterna = false;
+function disparar(o) {
+  const centinela = vigilante.ficha.id === CENTINELA, arma = centinela ? NIVELES[nivel].arma : "ojos", b = { x: o.x, y: 1.5, z: o.z };
+  const manos = arma === "manos" || arma === "todo" && (alterna = !alterna);
+  if (centinela) vigilante.anim(manos ? "manos" : "ojos", { mezcla: 0.05 });
+  const salen = [];
+  if (manos) { const h = vigilante.hueso("RightHand"); if (h) { h.getWorldPosition(v4); salen.push({ x: v4.x - 0.4, y: v4.y, z: v4.z }); } }
+  if (!salen.length) for (const z of centinela ? [-0.42, 0.42] : [0]) salen.push({ x: vigilante.obj.position.x - 0.9, y: ALTO_VIGILANTE * 0.8, z });
+  for (const a of salen) { // un núcleo claro dentro de un haz de color
+    tv.fx.rayo(a, b, { color: manos ? "#ffb52e" : "#ff3d6e", grueso: manos ? 0.34 : 0.2, dura: 0.55 }); tv.fx.rayo(a, b, { color: "#fff6d8", grueso: manos ? 0.13 : 0.07, dura: 0.55 });
+  }
+  tv.fx.romper(b.x, 1.2, b.z, { n: 14, colores: ["#ffd21a", "#ff8a1f", "#ffffff"], fuerza: 0.9 }); tv.fx.onda(b.x, 0.05, b.z, { color: "#ffb52e", radio: 2 });
 }
 function caja(x, y, z, ancho, alto, fondo, color) {
   const m = new THREE.Mesh(new THREE.BoxGeometry(ancho, alto, fondo), new THREE.MeshStandardMaterial({ color: new THREE.Color(color).convertSRGBToLinear(), roughness: 0.8 }));
@@ -138,11 +191,12 @@ function camara(dt = 0) {
   escena.alcance = x + 5;
   c.updateMatrixWorld(true);
 }
-/** Voltea en dos décimas: de espaldas en verde, de frente en rojo. */
+/** De espaldas en verde, de frente en rojo; cada nivel gira más rápido. */
 function girarVigilante(dt) {
   if (!vigilante) return;
-  const meta = partida?.color === "rojo" && tv.fase !== "lobby" ? -Math.PI / 2 : Math.PI / 2;
-  vigilante.obj.rotation.y = seguir(vigilante.obj.rotation.y, meta, dt, 16);
+  // Entre niveles se le ve de frente, para que se note el daño.
+  const cuanto = tv.fase === "juego" && partida ? volteado(partida, ahora()) : siguiente || tv.fase === "fin" ? 1 : 0;
+  vigilante.obj.rotation.y = seguir(vigilante.obj.rotation.y, Math.PI / 2 - Math.PI * cuanto, dt, NIVELES[nivel].gira);
 }
 function placas() {
   const cajas = [], de = [], tope = franja() + 12;
@@ -170,15 +224,22 @@ $("empezar").onclick = () => tv.fase === "fin" ? aLobby() : iniciar();
 function iniciar() {
   if (tv.fase !== "lobby" || !listos()) return;
   tv.transformar(true);
-  acomodar(); participantes = fila().map(j => j.id);
-  partida = crearPartida(fila()); pid = Math.random().toString(36).slice(2, 12);
-  bots.clear(); fila().filter(j => j.bot).forEach(j => bots.set(j.id, { apretado: false, proximo: Infinity, latido: 0 }));
+  participantes = fila().map(j => j.id); total = Object.fromEntries(participantes.map(id => [id, { puntos: 0, distancia: 0 }])); final = null;
   ["empezar", "sala", "podio"].forEach(id => $(id).classList.add("oculto"));
-  $("marcador").classList.remove("oculto"); $("luz").className = "luz";
-  cuenta = ahora() + 3000; tv.fase = "cuenta";
+  $("marcador").classList.remove("oculto"); armarNivel(0);
+}
+/** Pone a todos en la salida contra el Centinela de ese nivel. */
+function armarNivel(n) {
+  nivel = n; siguiente = 0; acomodar(); danar(n);
+  const lista = fila().filter(j => total[j.id]);
+  partida = crearPartida(lista, NIVELES[n].cfg); pid = Math.random().toString(36).slice(2, 12);
+  bots.clear(); lista.filter(j => j.bot).forEach(j => bots.set(j.id, { apretado: false, proximo: Infinity, latido: 0 }));
+  lista.forEach(j => { j.etiqueta.classList.remove("ko"); animar(j.figura, "reposo"); });
+  $("luz").className = "luz"; $("centro").style.color = ""; $("nivel").textContent = `Nivel ${n + 1} de ${NIVELES.length} · ${NIVELES[n].nombre}`;
+  cuenta = ahora() + 3000; tv.fase = "cuenta"; tv.difundir();
 }
 function aLobby() {
-  partida = null; pid = ""; participantes = []; bots.clear(); tv.fase = "lobby";
+  partida = null; pid = ""; participantes = []; bots.clear(); tv.fase = "lobby"; nivel = 0; siguiente = 0; final = null; danar(0);
   tv.limpiarDesconectados();
   ["podio", "marcador"].forEach(id => $(id).classList.add("oculto"));
   ["sala", "empezar"].forEach(id => $(id).classList.remove("oculto"));
@@ -201,23 +262,42 @@ function eventos(evs) {
         // La mirada del vigilante lo alcanza donde iba; las reglas ya lo mandaron al inicio.
         const o = j.figura?.obj.position;
         if (o && vigilante) {
-          tv.fx.rayo({ x: META + 2.6, y: ALTO_VIGILANTE * 0.86, z: 0 }, { x: o.x, y: 1.5, z: o.z }, { dura: 0.45 });
-          tv.impacto(j, 0.8); tv.pop(j, "¡Te vio!", "#ff4854");
+          disparar(o); tv.impacto(j, 0.8); tv.pop(j, "¡Te vio!", "#ff4854");
         }
         animar(j.figura, "ko"); j.etiqueta.classList.add("ko");
       }
       const b = bots.get(ev.id); if (b) b.proximo = partida.jugadores.find(x => x.id === ev.id).koHasta + 80;
     } else if (ev.tipo === "fin") {
-      tv.fase = "fin"; document.body.classList.remove("alto-rojo"); podioEnMeta(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.3, deLado: true });
-      tv.tabla(ev.ranking, l => `${l.distancia.toFixed(2)} s`);
-      ev.ranking.forEach(l => { const j = tv.jugadores.get(l.id); if (j) animar(j.figura, l.lugar === 1 ? "festejo" : "derrota"); }); const ganadores = ev.ranking.filter(l => l.lugar === 1);
+      document.body.classList.remove("alto-rojo"); $("luz").className = "luz";
+      ev.ranking.forEach(l => { const t = total[l.id], p = puntosDeNivel(l); if (!t) return; t.puntos += p; t.distancia += l.distancia; if (p) tv.pop(tv.jugadores.get(l.id), `+${p}`, "#8cf09a"); });
+      golpear(!ev.porTiempo);
+      if (nivel < NIVELES.length - 1) { // el que cruza lo daña: sigue el siguiente nivel
+        const g = !ev.porTiempo && ev.ranking.filter(l => l.lugar === 1).map(l => tv.jugadores.get(l.id)?.nombre || "Jugador").join(" y ");
+        tv.fase = "cuenta"; siguiente = ahora() + 3600; $("centro").style.color = "#ffd21a"; letrero(g ? `¡${g} le pegó al Centinela!` : "¡Se acabó el tiempo!");
+        ev.ranking.forEach(l => animar(tv.jugadores.get(l.id)?.figura, l.lugar === 1 && g ? "festejo" : "reposo"));
+        break;
+      }
+      final = rankingTotal(total);
+      tv.fase = "fin"; podioEnMeta(final); tv.celebrar(final, { tras: 0.3, deLado: true });
+      tv.tabla(final, l => `${l.puntos} pts`);
+      final.forEach(l => { const j = tv.jugadores.get(l.id); if (j) animar(j.figura, l.lugar === 1 ? "festejo" : "derrota"); }); const ganadores = final.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!");
-      $("sub").textContent = ev.porTiempo ? "Tiempo agotado · clasificación por distancia" : "¡Meta confirmada!";
+      $("sub").textContent = `${final[0].puntos} puntos en ${NIVELES.length} niveles`;
       const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha";
     }
     tv.canal.enviar("evento", { ...ev, pid });
   }
   if (evs.length) tv.difundir();
+}
+/** Alguien cruzó: el Centinela recibe el golpe y vuelan piezas. Al acabarse el tiempo solo cambia de nivel. */
+function golpear(fuerte) {
+  if (!vigilante) return;
+  if (vigilante.tiene("tocado")) vigilante.anim("tocado");
+  if (!fuerte) return;
+  const o = vigilante.obj.position; tv.sacudir(0.9);
+  for (const y of [2.5, 4.5, 6]) tv.fx.romper(o.x - 0.6, y, 0, { n: 22, colores: ["#7b3fd1", "#d6449c", "#6d1238", "#ffd21a"], fuerza: 1.3, tam: 0.34 });
+  tv.fx.levantar(o.x - 1, 0, 0, { n: 14, tam: 1, ancho: 2 });
+  tv.fx.despues(0.35, () => { if (tv.fase !== "lobby") danar(Math.min(2, nivel + 1)); });
 }
 /** Al terminar todos se juntan delante de la meta, mirando a la cámara, el primero al centro. */
 function podioEnMeta(orden) {
@@ -245,13 +325,14 @@ function moverBots(t) {
 }
 setInterval(() => {
   const t = ahora();
-  if (tv.fase === "cuenta") {
+  if (tv.fase === "cuenta" && siguiente) { if (t >= siguiente) armarNivel(nivel + 1); }
+  else if (tv.fase === "cuenta") {
     letrero(String(Math.max(1, Math.ceil((cuenta - t) / 1000))));
     if (t >= cuenta) { tv.fase = "juego"; eventos(empezar(partida, t)); }
   }
   if (partida && tv.fase === "juego") {
     eventos(avanzar(partida, t)); moverBots(t);
-    $("tiempo").textContent = String(Math.max(0, Math.ceil((partida.inicio + 60000 - t) / 1000)));
+    $("tiempo").textContent = String(Math.max(0, Math.ceil((partida.inicio + partida.cfg.limiteMs - t) / 1000)));
   }
 }, 20);
 setInterval(() => { if (tv.fase === "juego") tv.difundir(); else if (tv.fase === "lobby") botonEmpezar(); }, 250);
@@ -260,8 +341,8 @@ escena.alCuadro(dt => {
   fila().forEach(j => {
     if (!j.figura) return;
     if (partida) {
-      const regla = partida.jugadores.find(x => x.id === j.id), p = posicion(partida, j.id, t);
-      const o = j.figura.obj, x = INICIO + (META - INICIO) * p / 7;
+      const regla = partida.jugadores.find(x => x.id === j.id); if (!regla) { j.figura.update(dt); return; } const p = posicion(partida, j.id, t);
+      const o = j.figura.obj, x = INICIO + (META - INICIO) * p * 1000 / partida.cfg.metaMs;
       if (tv.fase === "fin" && j.podio) { o.position.set(j.podio.x, 0, j.podio.z); o.rotation.y = -Math.PI / 2; }
       else {
         // Al que atraparon regresa rápido por su carril: antes desaparecía de un punto y salía en el otro.
@@ -270,15 +351,15 @@ escena.alCuadro(dt => {
       }
       const ko = t < regla.koHasta;
       j.etiqueta.classList.toggle("ko", ko);
-      j.ficha.querySelector(".distancia").textContent = ko ? "¡KO! · Al inicio" : bloqueado(regla, t) ? "Suelta y vuelve a correr" : `${p.toFixed(2)} / 7 s`;
+      j.ficha.querySelector(".distancia").textContent = ko ? "¡KO! · Al inicio" : bloqueado(regla, t) ? "Suelta y vuelve a correr" : `${Math.round(p * 100000 / partida.cfg.metaMs)} % · ${total[j.id]?.puntos ?? 0} pts`;
       if (tv.fase !== "fin") animar(j.figura, ko ? "ko" : p > j.ultimoAvance ? "correr" : "reposo");
       j.ultimoAvance = p;
-    } else j.ficha.querySelector(".distancia").textContent = "0.00 / 7 s";
+    } else j.ficha.querySelector(".distancia").textContent = "";
     j.figura.update(dt);
   });
-  vigilante?.update(dt); girarVigilante(dt); camara(dt);
+  vigilante?.update(dt); girarVigilante(dt); verDano(dt); camara(dt);
 });
 escena.alFinal(placas);
 tv.ponerRivales().then(ponerVigilante);
 acomodar(); botonEmpezar();
-window.__altoTotal = { tv, get partida() { return partida; }, get pid() { return pid; }, iniciar, aLobby };
+window.__altoTotal = { tv, get partida() { return partida; }, get pid() { return pid; }, get nivel() { return nivel; }, get vigilante() { return vigilante; }, get final() { return final; }, armarNivel, iniciar, aLobby };

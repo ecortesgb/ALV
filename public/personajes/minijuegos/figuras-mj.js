@@ -29,6 +29,7 @@
     saludo: ["WAVE"],
     derrota: ["Shrug", "SHRUG", "KNOCKEDDOWN"],
     especial: [],
+    ojos: ["BEAM_TARGETING"], manos: ["SHOOT_TARGETING_SHOOT"], tocado: ["TAKEHIT"], // solo el Centinela
   };
   const EN_BUCLE = { reposo: true, caminar: true, correr: true, caer: true, nervios: true };
   // Se quedan tirados: el clip corre hasta donde la cadera queda más baja y ahí se congela (KNOCKEDDOWN se vuelve a

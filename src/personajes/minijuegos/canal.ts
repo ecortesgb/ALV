@@ -43,7 +43,7 @@ export function leer(crudo: unknown): Mensaje | null {
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const ent = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v < 1e9 ? v : null);
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
-const BOTONES = new Set(["saltar", "golpe", "patada", "festejo", "agarrar", "poder", "poder2"]);
+const BOTONES = new Set(["saltar", "golpe", "patada", "festejo", "agarrar", "poder", "poder2", "fijar", "nofijar"]);
 const ACCIONES = new Set(["ronda", "revelar", "ocultar", "perdio", "puntos", "castigo", "reto", "escenario"]);
 /** Lo que el mando puede hacer en las opciones de la pantalla (al terminar, en pausa y al cargar). */
 const MENU = new Set(["arr", "aba", "izq", "der", "x", "o", "start"]);
@@ -55,7 +55,7 @@ const id40 = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.t
  * - hola {nombre, personaje} · ping {t0} · adios · empezar · otra · cerrar (el anfitrión saca a todos)
  * - salto {pid, s, inc}: pid = partida; s = hora del toque en el reloj de la TV; inc = incertidumbre del reloj (ms)
  * - corre {pid, s, inc, a}: a = aprieta | suelta | latido (Alto total)
- * - mando {x, z} en [-1, 1] · boton {b}
+ * - mando {x, z, c?} en [-1, 1]; c: 1 mientras se cubre · boton {b}; agarrar y fijar aceptan hacia dónde {x, z}
  * - Sala de Físico: fx {a, id?, n?, c?} (acción del anfitrión; la TV revisa que sea el anfitrión) · gesto {g} (anima a
  *   su propio personaje) · acepta {si} (respuesta a un castigo o reto de contacto) · pausa {si} (solo cuenta la del anfitrión)
  */
@@ -94,13 +94,13 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
     }
     case "mando": {
       const x = num(d.x), z = num(d.z);
-      return x !== null && z !== null && Math.abs(x) <= 1.5 && Math.abs(z) <= 1.5 ? { n, x, z } : null;
+      return x !== null && z !== null && Math.abs(x) <= 1.5 && Math.abs(z) <= 1.5 ? { n, x, z, ...(d.c === 1 ? { c: 1 } : {}) } : null;
     }
     case "boton": {
       const b = txt(d.b, 10);
       if (!b || !BOTONES.has(b)) return null;
       if (d.x === undefined && d.z === undefined) return { n, b };
-      if (b !== "agarrar") return null;
+      if (b !== "agarrar" && b !== "fijar") return null;
       const x = num(d.x), z = num(d.z);
       return x !== null && z !== null && Math.abs(x) <= 1 && Math.abs(z) <= 1 ? { n, b, x, z } : null;
     }

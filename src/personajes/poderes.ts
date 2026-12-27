@@ -20,15 +20,17 @@ export interface Efecto {
   cielo?: boolean;
   /** fuego: "cuerpo" (se enciende entero) o bola; telaraña: "arriba" (columpio); rayo: "fino";
    *  disparo: "doble" (alterna manos), "rafaga" (3 tiros) o "flecha". */
-  modo?: "cuerpo" | "arriba" | "fino" | "doble" | "rafaga" | "flecha";
+  modo?: "cuerpo" | "cabeza" | "arriba" | "fino" | "doble" | "rafaga" | "flecha";
   /** disparo: segundo de cada tiro, contado desde `retraso`. */
   tiros?: number[];
   /** No pide su sonido (los movimientos de los sets ya suenan con SONIDOS_MOV). */
   mudo?: boolean;
-  /** encoger: tamaño al que llega; volar: altura en altos de figura. */
+  /** encoger: tamaño al que llega (más de 1, crece); volar: altura en altos de figura. */
   a?: number;
 }
 export interface PoderDef { nombre: string; efecto: Efecto; efectos?: Efecto[];
+  /** Clave del clip en la ficha, si no es la del poder. */
+  clip?: string;
   /** Corta el clip del juego en este segundo (cuando su final se ve mal) y vuelve a reposo. */
   hasta?: number;
   /** Repite el clip este tiempo (s) y luego vuelve a reposo (volar: flotar parado). */
@@ -66,6 +68,7 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
   "ant-man": {
     // El clip SHRINK del juego ya encoge y regresa: el efecto solo pone las chispas al encoger y al crecer.
     encoger: { nombre: "Encogerse", efecto: { tipo: "encoger", color: "#ff5a5a", a: 1, dura: 1.6 } },
+    gigante: { nombre: "Gigante", clip: "hormigas", efecto: { tipo: "encoger", color: "#ff5a5a", a: 1.6, dura: 3 } },
     hormigas: { nombre: "Llamar hormigas", efecto: { tipo: "hormigas", retraso: 0.3, dura: 3 } },
   },
   thor: {
@@ -86,8 +89,10 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
     columpio: { nombre: "Columpiarse", efecto: { tipo: "telarana", desde: "mano_der", modo: "arriba", retraso: 0, dura: 2 } },
   },
   hulk: {
+    // El primero es el de △ (Elías, 27 dic 2026: «su poder especial de aplauso que levanta rocas»).
+    aplauso: { nombre: "Aplauso de trueno", efecto: { tipo: "onda", desde: "mano_der", color: "#ffffff", retraso: 0.5, dura: 0.8 },
+      efectos: [{ tipo: "golpe", color: VERDE, retraso: 0.5, dura: 0.8 }] },
     golpe: { nombre: "Golpe al piso", efecto: { tipo: "golpe", color: VERDE, retraso: 0.7, dura: 0.9 } },
-    aplauso: { nombre: "Aplauso de trueno", efecto: { tipo: "onda", desde: "mano_der", color: "#ffffff", retraso: 0.5, dura: 0.8 } },
   },
   "iron-man": {
     repulsor: { nombre: "Repulsor", efecto: { tipo: "rayo", desde: "mano_der", color: AZUL, modo: "fino", retraso: 0.2, dura: 0.7 } },
@@ -123,6 +128,18 @@ const FUERZA = (color: string) => hechizo("La Fuerza", color);
 const BLASTER = p("iron-man", "repulsor", { nombre: "Bláster", efecto: { color: "#ff8a3a" } });
 const JETPACK = p("iron-man", "volar", { nombre: "Jetpack", efecto: { color: FUEGO, color2: AMARILLO } });
 const GANCHO = p("spider-man", "columpio", { nombre: "Gancho", efecto: { color: "#b0b0b0" } });
+
+const RAYO = (nombre: string, color: string) => p("iron-man", "repulsor", { nombre, efecto: { color } });
+const TIRO = (nombre: string, modo?: Efecto["modo"], color = "#ffd27a") => p("iron-man", "repulsor", { nombre, efecto: { tipo: "disparo", color, modo } });
+const PUNO = (nombre: string, color: string) => p("thor", "martillo", { nombre, efecto: { color }, efectos: [] });
+const CORRE = (nombre: string, color: string, color2 = "#ffffff") => p("capitan-america", "correr", { nombre, bucle: 2.2, efecto: { tipo: "velocidad", color, color2, retraso: 0, dura: 2.2 } });
+const JALA = (nombre: string, color: string) => p("spider-man", "telarana", { nombre, efecto: { color } });
+const LANZA = (nombre: string, color: string) => p("capitan-america", "escudo", { nombre, efecto: { color } });
+const SIGILO = (nombre: string) => p("mujer-invisible", "invisible", { nombre });
+const FLOTA = (color: string, color2 = "#ffffff") => p("doctor-strange", "levitar", { efecto: { color, color2 } });
+// Los grandes solo pueden usar los movimientos de otro grande.
+const PISO = (nombre: string, color: string) => p("hulk", "golpe", { nombre, efecto: { color } });
+const TRUENO = (nombre: string, efecto: Partial<Efecto> = {}) => p("hulk", "aplauso", { nombre, efecto, efectos: [] });
 
 const SUPERMAN: Readonly<Record<string, Prestado>> = {
   volar: p("iron-man", "volar", { efecto: { color: "#ffffff", color2: "#9fd0ff" } }),
@@ -170,13 +187,13 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   nova: { volar: VOLAR_IM, rayo: p("iron-man", "repulsor", { nombre: "Ráfaga", efecto: { color: AMARILLO } }) },
   falcon: { volar: p("iron-man", "volar", { efecto: { color: "#ffffff", color2: "#d0d0d0" } }) },
   pyro: { fuego: p("antorcha-humana", "fuego", { nombre: "Lanzallamas" }) },
-  "ghost-rider": { llamas: p("antorcha-humana", "encender", { nombre: "Cráneo en llamas" }), fuego: p("antorcha-humana", "fuego") },
+  "ghost-rider": { llamas: p("antorcha-humana", "encender", { nombre: "Cráneo en llamas", efecto: { modo: "cabeza" } }), fuego: p("antorcha-humana", "fuego") },
   loki: { hechizo: hechizo("Hechizo", "#3cff7a") },
   mysterio: { hechizo: hechizo("Ilusión", VERDE) },
   "doctor-doom": { hechizo: hechizo("Hechizo", "#3cff7a"), rayo: p("iron-man", "repulsor", { nombre: "Rayo", efecto: { color: "#3cff7a" } }) },
   mandarin: { anillos: p("iron-man", "repulsor", { nombre: "Anillos", efecto: { color: "#ff5a5a" } }) },
   "star-lord": { blaster: BLASTER },
-  avispa: { encoger: p("ant-man", "encoger", { efecto: { color: AMARILLO } }), aguijon: p("iron-man", "repulsor", { nombre: "Aguijón", efecto: { color: AMARILLO } }) },
+  avispa: { encoger: p("ant-man", "encoger", { efecto: { color: AMARILLO } }), gigante: p("ant-man", "gigante", { efecto: { color: AMARILLO } }), aguijon: p("iron-man", "repulsor", { nombre: "Aguijón", efecto: { color: AMARILLO } }) },
   gambito: { cartas: p("iron-man", "repulsor", { nombre: "Cartas cargadas", efecto: { color: "#ff4fd8" } }) },
   "ms-marvel": { estirar: p("mr-fantastico", "estirar") },
   "super-skrull": { fuego: p("antorcha-humana", "fuego"), invisible: p("mujer-invisible", "invisible"), estirar: p("mr-fantastico", "estirar") },
@@ -228,6 +245,98 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   burbuja: { volar: p("iron-man", "volar", { efecto: { color: "#7fd8ff", color2: "#ffffff" } }), rayo: p("ciclope", "rayo", { nombre: "Rayo", efecto: { color: "#7fd8ff" } }) },
   bellota: { volar: p("iron-man", "volar", { efecto: { color: VERDE, color2: "#ffffff" } }), rayo: p("ciclope", "rayo", { nombre: "Rayo", efecto: { color: VERDE } }) },
   "marvin-marciano": { blaster: p("iron-man", "repulsor", { nombre: "Pistola de rayos", efecto: { color: VERDE } }) },
+  // Que nadie se quede sin poder (Elías, 27 dic 2026). Versiones de película: los mismos de su versión de cómic.
+  "doctor-strange-pelicula": { hechizo: p("doctor-strange", "hechizo"), levitar: LEVITAR },
+  "ant-man-pelicula": { encoger: p("ant-man", "encoger"), gigante: p("ant-man", "gigante"), hormigas: p("ant-man", "hormigas") },
+  "avispa-pelicula": { encoger: p("ant-man", "encoger", { efecto: { color: AMARILLO } }), gigante: p("ant-man", "gigante", { efecto: { color: AMARILLO } }), aguijon: RAYO("Aguijón", AMARILLO) },
+  "duende-verde": { bomba: p("antorcha-humana", "fuego", { nombre: "Bomba calabaza" }), volar: FLOTA("#7bff5a", "#b86bff") },
+  "duende-verde-pelicula": { bomba: p("antorcha-humana", "fuego", { nombre: "Bomba calabaza" }), risa: PUNO("Furia del Duende", VERDE) },
+  "mysterio-pelicula": { hechizo: hechizo("Ilusión", VERDE), levitar: FLOTA(VERDE) },
+  "mysterio-pelicula-casco": { hechizo: hechizo("Ilusión", VERDE), levitar: FLOTA(VERDE) },
+  "electro-pelicula": { rayo: p("tormenta", "rayo", { nombre: "Descarga", efecto: { color: "#5ab4ff", cielo: false } }), levitar: FLOTA("#5ab4ff") },
+  "star-lord-pelicula": { blaster: BLASTER, volar: JETPACK },
+  "gamora-pelicula": { espada: PUNO("Godslayer", "#c8ff8a"), velocidad: CORRE("Asalto", VERDE) },
+  "drax-pelicula": { furia: PUNO("Furia de Drax", ROJO) },
+  "hawkeye-pelicula": { flecha: TIRO("Flecha explosiva", "flecha", FUEGO), gancho: GANCHO },
+  "bruja-escarlata": { caos: hechizo("Magia del caos", ROJO), levitar: FLOTA(ROJO, "#ff9ad0") },
+  vision: { rayo: p("ciclope", "rayo", { nombre: "Gema de la Mente", efecto: { color: AMARILLO } }), levitar: FLOTA(AMARILLO) },
+  "capitana-marvel": { fotones: RAYO("Ráfaga de fotones", "#ffb347"), volar: p("iron-man", "volar", { efecto: { color: "#ffb347", color2: "#fff2c0" } }) },
+  // Marvel.
+  "black-panther": { garras: PUNO("Energía cinética", "#b86bff"), velocidad: CORRE("Pantera", "#b86bff") },
+  "black-widow": { aguijon: p("tormenta", "rayo", { nombre: "Mordida de viuda", efecto: { color: AZUL, cielo: false } }), gancho: GANCHO },
+  hawkeye: { flecha: TIRO("Flecha explosiva", "flecha", "#b86bff"), gancho: GANCHO },
+  "nick-fury": { pistola: TIRO("Doble disparo", "doble") },
+  "she-hulk": { golpe: PUNO("Golpe esmeralda", VERDE) },
+  "bruce-banner": { gamma: PUNO("Rabia gamma", VERDE) },
+  "tony-stark": { repulsor: RAYO("Guante repulsor", AZUL) },
+  "peter-parker": { telarana: TELA },
+  "gwen-stacy": { telarana: TELA },
+  "mary-jane": { correr: CORRE("A escena", "#ff6a3a") },
+  "pepper-potts": { repulsor: RAYO("Guante repulsor", AZUL) },
+  "stan-lee": { hechizo: hechizo("¡Excelsior!", AMARILLO) },
+  buitre: { volar: p("iron-man", "volar", { efecto: { color: VERDE, color2: "#ffffff" } }), garra: JALA("Garras", "#7bbf5a") },
+  "craneo-rojo": { cubo: RAYO("Teseracto", "#4fb8ff") },
+  "dientes-de-sable": { garras: PUNO("Zarpazo", "#ffb347") },
+  "doctor-octopus": { tentaculos: JALA("Tentáculos", "#9aa4ad"), golpe: PUNO("Golpe de tentáculos", "#9aa4ad") },
+  "hombre-de-arena": { arena: PUNO("Tormenta de arena", "#d9b36a"), estirar: p("mr-fantastico", "estirar", { nombre: "Puños de arena" }) },
+  kraven: { lanza: LANZA("Lanza", "#c98a4a") },
+  mistica: { invisible: SIGILO("Camuflaje") },
+  modok: { mente: p("ciclope", "rayo", { nombre: "Rayo mental", efecto: { color: AMARILLO } }), levitar: FLOTA(AMARILLO) },
+  taskmaster: { escudo: LANZA("Lanzar escudo", "#ff9a3a"), flecha: TIRO("Flecha", "flecha") },
+  viper: { veneno: hechizo("Veneno", VERDE) },
+  whiplash: { latigo: JALA("Látigo eléctrico", "#ffb000") },
+  blade: { espada: PUNO("Espadazo", "#e8f4ff"), velocidad: CORRE("Cazador", ROJO) },
+  daredevil: { baston: LANZA("Bastón", ROJO), gancho: GANCHO },
+  deadpool: { pistolas: TIRO("Doble pistola", "doble"), puf: CORRE("Teletransporte", ROJO, "#b0b0b0") },
+  elektra: { sai: LANZA("Sai", ROJO) },
+  "gata-negra": { gancho: GANCHO, suerte: hechizo("Mala suerte", "#ffffff") },
+  "iron-fist": { puno: PUNO("Puño de hierro", AMARILLO) },
+  "moon-knight": { dardo: LANZA("Dardo luna", "#ffffff"), levitar: FLOTA("#ffffff", "#cfe0ff") },
+  odin: { gungnir: RAYO("Gungnir", AMARILLO) },
+  punisher: { rifle: TIRO("Ráfaga", "rafaga") },
+  sif: { espada: PUNO("Espada de Asgard", "#cfe8ff") },
+  "soldado-del-invierno": { brazo: PUNO("Brazo de metal", "#d0d8e0"), rifle: TIRO("Ráfaga", "rafaga") },
+  "soldado-del-invierno-minifig": { brazo: PUNO("Brazo de metal", "#d0d8e0"), rifle: TIRO("Ráfaga", "rafaga") },
+  wolverine: { garras: PUNO("Garras de adamantio", "#e8f4ff"), furia: CORRE("Furia", AMARILLO) },
+  "wolverine-mascara": { garras: PUNO("Garras de adamantio", "#e8f4ff"), furia: CORRE("Furia", AMARILLO) },
+  gamora: { espada: PUNO("Godslayer", "#c8ff8a"), velocidad: CORRE("Asalto", VERDE) },
+  drax: { furia: PUNO("Furia de Drax", ROJO) },
+  rocket: { canon: p("iron-man", "pecho", { nombre: "Cañón enorme", efecto: { color: FUEGO, desde: "mano_der" } }) },
+  bestia: { salto: p("thor", "volar", { nombre: "Gran salto", efecto: { color: "#4f8cff" } }), golpe: PUNO("Zarpazo", "#4f8cff") },
+  arcangel: { volar: p("iron-man", "volar", { efecto: { color: "#cfe0ff", color2: "#b86bff" } }), plumas: TIRO("Plumas de metal", "rafaga", "#cfe0ff") },
+  centinela: { rayo: RAYO("Rayo de las manos", "#ff5ad1"), volar: p("iron-man", "volar", { efecto: { color: "#ff5ad1" } }) },
+  abominacion: { aplauso: TRUENO("Rugido"), golpe: PISO("Golpe al piso", "#a8c85a") },
+  coloso: { golpe: PISO("Puño de acero", "#d0d8e0") },
+  "duende-verde-ultimate": { fuego: TRUENO("Bola de fuego", { tipo: "fuego", color: FUEGO, color2: AMARILLO }), golpe: PISO("Golpe al piso", VERDE) },
+  groot: { ramas: TRUENO("Ramas", { tipo: "telarana", color: "#8a5a2b" }), golpe: PISO("Raíces", "#8a5a2b") },
+  "hulk-rojo": { aplauso: p("hulk", "aplauso", { nombre: "Aplauso de fuego", efecto: { color: FUEGO } }), golpe: PISO("Golpe al piso", ROJO) },
+  hulkbuster: { repulsor: TRUENO("Repulsor", { tipo: "rayo", color: AZUL }), golpe: PISO("Golpe al piso", AMARILLO) },
+  juggernaut: { embestida: PISO("Imparable", ROJO), aplauso: TRUENO("Cabezazo") },
+  kingpin: { golpe: PISO("Pisotón", "#ffffff") },
+  lagarto: { cola: TRUENO("Coletazo", { color: VERDE }), golpe: PISO("Golpe al piso", VERDE) },
+  rino: { embestida: PISO("Embestida", "#b0b0b0") },
+  thanos: { guante: TRUENO("Guantelete", { tipo: "rayo", color: "#b86bff" }), golpe: PISO("Golpe al piso", "#b86bff") },
+  "venom-grande": { simbionte: TRUENO("Simbionte", { tipo: "telarana", color: "#2a2a35" }), golpe: PISO("Golpe al piso", "#8a5cff") },
+  // DC y las demás sagas.
+  "bruce-wayne": { gancho: GANCHO }, "chico-bestia": { salto: PUNO("Gorila", VERDE) }, "harley-quinn": { mazo: PUNO("Mazo", "#ff5ad1") },
+  joker: { gas: hechizo("Gas de la risa", VERDE) }, "joker-clasico": { gas: hechizo("Gas de la risa", VERDE) }, "joker-caballero-oscuro": { gas: hechizo("Gas de la risa", VERDE) },
+  taz: { giro: CORRE("Torbellino", "#c98a4a", "#e8d2a8") },
+  sonic: { correr: CORRE("Supersónico", "#2f7bff") }, "speedy-gonzalez": { correr: CORRE("¡Ándale!", AMARILLO, ROJO) },
+  "bugs-bunny": { zanahoria: TIRO("Zanahoria", "flecha", FUEGO) }, "lola-bunny": { canasta: LANZA("Balonazo", FUEGO) }, "pato-lucas": { rabieta: CORRE("Rabieta", "#ffffff") },
+  coyote: { acme: p("antorcha-humana", "fuego", { nombre: "Dinamita" }) }, silvestre: { zarpazo: PUNO("Zarpazo", ROJO) }, piolin: { volar: p("iron-man", "volar", { efecto: { color: AMARILLO } }) },
+  "c-3po": { luz: hechizo("Seis millones de idiomas", AMARILLO) },
+  "jack-sparrow": { pistola: TIRO("Disparo pirata"), espada: PUNO("Espadazo", "#e8f4ff") },
+  finn: { espada: PUNO("Espada demoníaca", ROJO) }, jake: { estirar: p("mr-fantastico", "estirar"), gigante: p("ant-man", "gigante", { nombre: "Jake gigante", efecto: { color: AMARILLO } }) },
+  et: { dedo: hechizo("Dedo luminoso", FUEGO), levitar: FLOTA(AMARILLO) }, gizmo: { canto: hechizo("Canto", AMARILLO) },
+  "doc-brown": { rayo: p("tormenta", "rayo", { nombre: "1.21 gigawatts" }) }, "marty-mcfly": { patineta: CORRE("Patineta", "#ff5ad1", AZUL), guitarra: p("thor", "martillo", { nombre: "Guitarrazo", efecto: { tipo: "onda", color: AMARILLO }, efectos: [] }) },
+  "mickey-mouse": { magia: hechizo("Magia", AZUL) }, "minnie-mouse": { magia: hechizo("Moños", "#ff5a8a") }, daisy: { magia: hechizo("Flores", "#b86bff") }, "pato-donald": { rabieta: PUNO("Rabieta", ROJO) },
+  animal: { bateria: PUNO("Solo de batería", FUEGO) }, fozzie: { chiste: hechizo("Chiste malo", FUEGO) }, "miss-piggy": { karate: PUNO("¡Hi-yá!", "#ff7ac8") },
+  "bart-simpson": { patineta: CORRE("Patineta", AMARILLO) }, "homero-simpson": { panza: PUNO("Panzazo", AMARILLO) }, "marge-simpson": { regano: hechizo("Regaño", AZUL) },
+  krusty: { pastel: LANZA("Pastelazo", "#ffffff") }, "ned-flanders": { fe: hechizo("Hola, holita", VERDE) },
+  "pedro-picapiedra": { boliche: PUNO("¡Yabba dabba doo!", FUEGO) }, shaggy: { correr: CORRE("¡Un fantasma!", VERDE) }, "sheldon-cooper": { mente: hechizo("Bazinga", ROJO) },
+  "don-alvur": { magia: hechizo("Truco de feria", AMARILLO) },
+  ...Object.fromEntries(["cristiano-ronaldo", "cristiano-ronaldo-madrid-2018", "cristiano-ronaldo-united-2008", "kylian-mbappe", "lionel-messi", "vinicius-junior"]
+    .map(id => [id, { balon: LANZA("Balonazo", "#ffffff"), sprint: CORRE("Sprint", VERDE) }])),
   marceline: { volar: p("doctor-strange", "levitar", { nombre: "Flotar", efecto: { color: "#ff5a7a", color2: "#ffc0cc" } }) },
 };
 
