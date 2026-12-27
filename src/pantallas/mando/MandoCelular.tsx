@@ -14,10 +14,11 @@ import { ponerEnEspera } from "../../servicios/mandoSala";
 import { vibrar } from "../../app/preferencias";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { ir, useRuta, type Ruta } from "../../app/rutas";
-import type { AvisoPantalla } from "../../app/pantallaMando";
+import type { AvisoPantalla, BotonPestana } from "../../app/pantallaMando";
 import type { Miembro } from "../../servicios/enlace";
 import { Ico } from "../../ds/Ico";
 import { RaizDS } from "../../ds";
+import { PESTANAS } from "../azotea/Mando";
 import { srcLogoMando } from "../../app/estiloBotones";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { CATEGORIA_FLECHA, type Categoria } from "../gestos/categorias";
@@ -83,7 +84,7 @@ function Palanca({ girado, dar, derecha, apagada }: { girado: boolean; dar: (b: 
 
 export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines, juego, cargando = false }: { /** La partida, para contestar con los botones. */ juego?: JuegoMando; /** En vez de «Mira la pantalla» mientras carga. */ nota?: string; /** La pantalla enseña la carga de un juego: aquí sigue el mando. */ cargando?: boolean;
   pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void; /** Sin perfil: a escribir otro nombre. */ alCambiarPerfil: (p?: PerfilGuardado) => void;
-  apretar: (b: BotonMando) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
+  apretar: (b: BotonMando | BotonPestana) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
   /** En partida: tus comodines, que se abren con R1 o con SELECT sostenido. */ comodines?: (en: EnMando) => ReactNode;
 }) {
   const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
@@ -129,8 +130,8 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
     if (!manda && g) return abrirRueda(g);
     if (manda || b === "vizq" || b === "vder") apretar(b);
   };
-  const pulsados = useRef(new Map<string, { id: number; el: HTMLButtonElement }>()), ultimos = useRef(new Map<string, number>());
-  const soltarBotones = (id?: number) => { pulsados.current.forEach((p, clave) => { if (id === undefined || p.id === id) { p.el.classList.remove("toca"); pulsados.current.delete(clave); } }); };
+  const pulsados = useRef(new Map<string, { id: number; el: HTMLButtonElement; /** Repite «sigue» mientras no sueltan el de aceptar: así se llenan los botones de dejar presionado. */ sigue?: number }>()), ultimos = useRef(new Map<string, number>());
+  const soltarBotones = (id?: number) => { pulsados.current.forEach((p, clave) => { if (id === undefined || p.id === id) { p.el.classList.remove("toca"); clearInterval(p.sigue); pulsados.current.delete(clave); } }); };
   useEffect(() => {
     const arriba = (e: PointerEvent) => soltarBotones(e.pointerId), soltar = () => soltarBotones(), oculto = () => { if (document.hidden) soltar(); };
     addEventListener("pointerup", arriba); addEventListener("pointercancel", arriba); addEventListener("blur", soltar); addEventListener("pagehide", soltar);
@@ -150,7 +151,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
     const tocar = (el: HTMLButtonElement, id: number) => {
       const ahora = performance.now();
       if (!puedePulsar(pulsados.current.get(clave)?.id ?? null, ahora, ultimos.current.get(clave) ?? -Infinity)) return;
-      ultimos.current.set(clave, ahora); pulsados.current.set(clave, { id, el }); el.classList.add("toca"); accion();
+      ultimos.current.set(clave, ahora); pulsados.current.set(clave, { id, el, sigue: id >= 0 && traducir(clave as BotonMando) === "x" && manda && !contesta && !abierta && !conTexto ? window.setInterval(() => apretar("sigue"), 250) : undefined }); el.classList.add("toca"); accion();
       if (id === -1) setTimeout(() => { if (pulsados.current.get(clave)?.id === -1) soltarBotones(-1); }, 120);
     };
     return {
@@ -195,6 +196,8 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
     setMenu(false);
     if (o === "modo") cambiarModo(); else setHoja(o);
   };
+  // La tira de pestañas (Elías, 27 dic 2026): el mando no tiene L2 ni R2. Solo para quien manda y mientras la pantalla está en el menú.
+  const tira = enMenu && alcance === "todo" && pantalla.pestana !== undefined && !cargando;
   if (hoja !== "mando") return (
     <RaizDS className="alv az mc-raiz mh-raiz">
       <div className="mh" style={varsColor(color)}>
@@ -207,7 +210,9 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
   );
   return (
     <RaizDS className="alv az mc-raiz">
-      <div ref={caja} className={"mc pad" + (girado ? " girado" : "") + (abierta ? " rueda-abierta" : "")} style={varsColor(color)}>
+      <div ref={caja} className={"mc pad" + (girado ? " girado" : "") + (tira ? " con-tira" : "") + (abierta ? " rueda-abierta" : "")} style={varsColor(color)}>
+        {tira && <nav className="pad-tira" aria-label="Pestañas del menú">{PESTANAS.map(p => <button key={p.id} type="button" disabled={pantalla.caja} aria-current={p.id === pantalla.pestana ? "page" : undefined}
+          {...pulsacion("ir:" + p.id, () => { vibrar(12); rueda.current?.cerrar(); apretar(`ir:${p.id}`); })}>{p.texto}</button>)}</nav>}
         <div className="pad-cuerpo" data-mueve-rueda>
           {boton("l1")}{boton("r1")}
           <div className="pad-lado izq">

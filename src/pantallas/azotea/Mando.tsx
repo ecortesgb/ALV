@@ -1,5 +1,5 @@
 // Piezas del estilo de videojuego (aprobado por Elías, 23 dic 2026): fichas redondas (A B X Y o ✕ ○ □ △), botones inclinados, «Atrás» y las
-// pestañas del menú con L1/R1. El data-b de cada botón es lo que aprieta el control o el teclado (app/mando.ts).
+// pestañas del menú con L2/R2. El data-b de cada botón es lo que aprieta el control o el teclado (app/mando.ts).
 import { Children, useEffect, useLayoutEffect, useRef, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { href, ir, type Ruta } from "../../app/rutas";
 import { alCambiarEstilo, estiloBotones, nombreGatillo, type Gatillos } from "../../app/estiloBotones";
@@ -26,19 +26,21 @@ export function PistaMando({ b, onClick, children }: { b: "l1" | "r1"; onClick?:
 export const BotonAtras = ({ onClick, children = "Atrás", className = "", ...resto }: { children?: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
   <button type="button" data-b="o" className={`mn-b mn-atras ${className}`.trim()} onClick={onClick} {...resto}><Ficha b="o" /><b>{children}</b></button>;
 
-const PESTANAS: { id: SeccionForo; ruta: Ruta; texto: string }[] = [
+export const PESTANAS: { id: SeccionForo; ruta: Ruta; texto: string }[] = [
   { id: "jugar", ruta: "inicio", texto: "Jugar" }, { id: "personaje", ruta: "personalizar", texto: "Personaje" }, { id: "tienda", ruta: "tienda", texto: "Tienda" },
   { id: "coleccion", ruta: "coleccion", texto: "Colección" },
   { id: "ranking", ruta: "ranking", texto: "Ranking" }, { id: "logros", ruta: "logros", texto: "Logros" },
 ];
+
+/** Pasar de una sección a otra no se acumula: «Atrás» regresa de una vez a donde estabas antes de entrar al menú. */
+export const irPestana = (r: Ruta, activa?: SeccionForo) => { if (activa && activa !== "jugar") location.replace(href(r)); else ir(r); };
 
 /** Pestañas del menú. `alAsomar`: el cursor o el foco está sobre una (el inicio cambia la pared del foro). */
 export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: SeccionForo; className?: string;
   alAsomar?: (s: SeccionForo | null, caja?: DOMRect) => void }) {
   const nav = useRef<HTMLElement>(null), marca = useRef<HTMLSpanElement>(null);
   const n = PESTANAS.findIndex(p => p.id === activa);
-  // Pasar de una sección a otra no se acumula: «Atrás» regresa de una vez a donde estabas antes de entrar al menú.
-  const cambia = (r: Ruta) => { if (activa && activa !== "jugar") location.replace(href(r)); else ir(r); };
+  const cambia = (r: Ruta) => irPestana(r, activa);
   const paso = (d: number) => cambia(PESTANAS[((n < 0 ? 0 : n) + d + PESTANAS.length) % PESTANAS.length]!.ruta);
   const medir = () => {
     const b = nav.current?.querySelector<HTMLElement>("[aria-current]"), m = marca.current; if (!m) return;
@@ -53,7 +55,7 @@ export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: Se
   const asoma = (id: SeccionForo, e: Element) => alAsomar?.(id === activa ? null : id, e.getBoundingClientRect());
   return (
     <div className={`mn-menu ${className}`.trim()}>
-      <button type="button" className="mn-lr" data-b="l1" onClick={() => paso(-1)} aria-label="Sección anterior"><Gatillo b="l1" /></button>
+      <button type="button" className="mn-lr" data-b="l2" onClick={() => paso(-1)} aria-label="Pestaña anterior del menú"><Gatillo b="l2" /></button>
       <nav ref={nav} className="mn-tabs" aria-label="Secciones" onPointerLeave={() => alAsomar?.(null)}>
         <span ref={marca} className="mn-marca" aria-hidden="true" />
         {PESTANAS.map((p, i) => (
@@ -62,7 +64,7 @@ export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: Se
             onFocus={e => { if (e.currentTarget.matches(":focus-visible")) asoma(p.id, e.currentTarget); }} onBlur={() => alAsomar?.(null)}>{p.texto}</button>
         ))}
       </nav>
-      <button type="button" className="mn-lr" data-b="r1" onClick={() => paso(1)} aria-label="Sección siguiente"><Gatillo b="r1" /></button>
+      <button type="button" className="mn-lr" data-b="r2" onClick={() => paso(1)} aria-label="Pestaña siguiente del menú"><Gatillo b="r2" /></button>
     </div>
   );
 }

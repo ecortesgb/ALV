@@ -20,6 +20,11 @@
 .D .mn-b.ya::before { background: var(--mn-amar); }
 .D .mn-b.ya::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #fff; transform: skewX(var(--mn-inc)) scaleX(0); transform-origin: left; }
 .D .mn-b.ya.carga::after { transform: skewX(var(--mn-inc)) scaleX(1); transition: transform .42s linear; }
+/* Dejar presionado (sostener.ts): el cuadro se llena; al soltar antes, se vacía. Sin movimiento también se llena, porque avisa cuánto falta. */
+.D button[data-sostener] { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.D button[data-sostener][type]::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #46e07f; transform: skewX(var(--mn-inc)) scaleX(0); transform-origin: left; transition: transform .18s; }
+.D button[data-sostener][data-llenando][type]::after { transform: skewX(var(--mn-inc)) scaleX(1); transition: transform .9s linear; }
+.D .mn-b[data-llenando] { color: var(--mn-tinta); }
 .D .mn-b.ya > b { font-size: 52px; } .D .mn-b.ya > .mn-f { font-size: 60px; }
 .D .mn-atras { min-height: 48px; padding: 0 20px 0 10px; gap: 9px; } .D .mn-atras > b { font-size: 21px; } .D .mn-atras > .mn-f { font-size: 32px; }
 

@@ -2,7 +2,7 @@
 // La pantalla late con lo que enseña; los celulares laten con su id y mandan botones. La pantalla decide a quién le hace caso
 // (alcanceDe) y lo que aprieta son sus propios botones: el servidor sigue validando cada acción con la cuenta del anfitrión.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { leerAvisoPantalla, type AvisoPantalla } from "../app/pantallaMando";
+import { leerAvisoPantalla, type AvisoPantalla, type BotonPestana } from "../app/pantallaMando";
 import type { BotonMando } from "../app/mando";
 import { ajustesMando, recibirMando } from "../app/mandoAjustes";
 import { abrirDifusion } from "./difusion";
@@ -46,7 +46,7 @@ function abrirDoble(salaId: string, lado: "pantalla" | "celular", yo: string, al
   };
 }
 
-export interface MandoDeSala { /** null: no hay pantalla que manejar. */ pantalla: AvisoPantalla | null; apretar: (b: BotonMando) => void; escribir: (t: string) => void; /** Abrir un juego en la pantalla; `n` distingue cada pedido. */ abrir: (juego: string, n: number) => void; /** El anfitrión le presta el control a alguien (null: lo recoge). */ prestar: (a: string | null) => void; /** El anfitrión le pide a la pantalla que suelte la sala: todos siguen en su celular. */ soltar: () => void; /** La pantalla se despidió: ya no hay que esperarla. */ fin: boolean }
+export interface MandoDeSala { /** null: no hay pantalla que manejar. */ pantalla: AvisoPantalla | null; apretar: (b: BotonMando | BotonPestana) => void; escribir: (t: string) => void; /** Abrir un juego en la pantalla; `n` distingue cada pedido. */ abrir: (juego: string, n: number) => void; /** El anfitrión le presta el control a alguien (null: lo recoge). */ prestar: (a: string | null) => void; /** El anfitrión le pide a la pantalla que suelte la sala: todos siguen en su celular. */ soltar: () => void; /** La pantalla se despidió: ya no hay que esperarla. */ fin: boolean }
 
 /** Lado del celular: avisa que está y oye a la pantalla. Sin `salaId`, no hace nada. `mirar`: solo ve si hay pantalla, sin contar como conectado. */
 export function useMandoDeSala(salaId: string | undefined, yo: string, mirar = false): MandoDeSala {

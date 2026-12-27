@@ -17,7 +17,9 @@ import { Apertura as VistaApertura } from "./Apertura";
 import { aviso, confirmar } from "./comun";
 import { SeccionMenu, SubPestanas } from "./SeccionMenu";
 import { arteHub } from "./azotea/Cabecera";
-import { BotonMando } from "./azotea/Mando";
+import { BotonMando, Ficha } from "./azotea/Mando";
+import { useSostener } from "./azotea/sostener";
+import { useGiroLibre } from "../app/giroLibre";
 import { foroMenu, sitioMenu } from "../foro/ForoMenu";
 import { ArosTienda } from "./medallon/Aros";
 import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
@@ -55,8 +57,8 @@ export function Tienda() {
   useEffect(() => { foroMenu.current?.vista(enColumna ? "vitrina" : "seccion"); }, [enColumna]);
 
   return (
-    <SeccionMenu clase={"t-tienda" + (abierto ? " t-abriendo" : "")} activa="tienda" titulo="Tienda" enTienda alAtras={() => ir("inicio")}
-      subs={<SubPestanas etiqueta="Secciones de la tienda" valor={pestana} alElegir={p => { sonar("clic"); setPestana(p); }} opciones={PESTANAS.map(p => ({ id: p.id, texto: p.nombre }))} />}
+    <SeccionMenu clase={"t-tienda" + (abierto ? " t-abriendo" : "")} activa="tienda" titulo="Tienda" enTienda
+      subs={<SubPestanas hombros etiqueta="Secciones de la tienda" valor={pestana} alElegir={p => { sonar("clic"); setPestana(p); }} opciones={PESTANAS.map(p => ({ id: p.id, texto: p.nombre }))} />}
       extra={t.demo && <p className="t-demo">Monedas de prueba</p>}
       fijo={abierto && <VistaApertura sobre={abierto.sobre} apertura={abierto.apertura} deEspaldas={abierto.deEspaldas} personajes={personajes}
         alOtro={() => setAbierto(null)} alColeccion={() => ir("coleccion")} />}>
@@ -100,12 +102,17 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
     caras.current?.style.removeProperty("--arrastre-sobre");
   };
 
-  const comprar = async () => {
-    if (ocupado || !abierta) return;
-    if (!alcanza) { sonar("error"); aviso(`Te faltan ${precio - t.monedas} monedas. Gánalas jugando.`); return; }
+  useGiroLibre(caras, n => { sonar("voltear"); setGiro(x => x + n * 180); }, !ocupado);
+  const puede = () => {
+    if (ocupado || !abierta) return false;
+    if (!alcanza) { sonar("error"); aviso(`Te faltan ${precio - t.monedas} monedas. Gánalas jugando.`); }
+    return alcanza;
+  };
+  const comprar = async (pregunta = false) => {
+    if (!puede()) return;
     setOcupado(true);
     try {
-      const ok = await confirmar({ titulo: "¿Comprar " + s.nombre + "?", texto: "Cuesta " + precio + " monedas. Te quedan " + (t.monedas - precio) + ".", si: "¡Comprar!", no: "Ahora no" });
+      const ok = !pregunta || await confirmar({ titulo: "¿Comprar " + s.nombre + "?", texto: "Cuesta " + precio + " monedas. Te quedan " + (t.monedas - precio) + ".", si: "¡Comprar!", no: "Ahora no" });
       if (!ok) return;
       const r = await abrirAlv(s.id, pozo);
       if (typeof r === "string") { sonar("error"); aviso(r); return; }
@@ -117,6 +124,7 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
       setOcupado(false);
     }
   };
+  const sostener = useSostener(() => void comprar(), () => void comprar(true), puede);
   // El sobre sigue el punto de la columna mientras la cámara viaja.
   const zona = useRef<HTMLDivElement>(null);
   useEffect(() => sitioMenu(p => {
@@ -169,14 +177,14 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
             </span>
           </button>
           <>
-            <button type="button" className="t-flecha t-izq" disabled={ocupado} onClick={() => pasar(-1)} aria-label="Sobre anterior"><i /></button>
-            <button type="button" className="t-flecha t-der" disabled={ocupado} onClick={() => pasar(1)} aria-label="Sobre siguiente"><i /></button>
+            <button type="button" className="t-flecha t-izq" data-ir="izq" disabled={ocupado} onClick={() => pasar(-1)} aria-label="Sobre anterior"><i /></button>
+            <button type="button" className="t-flecha t-der" data-ir="der" disabled={ocupado} onClick={() => pasar(1)} aria-label="Sobre siguiente"><i /></button>
           </>
         </div>
       </div>
 
       <section className="pf-bloque t-lado" aria-label="Sobre elegido">
-        <SubPestanas chico etiqueta="Tipos de sobres" valor={s.id} desactivado={ocupado} opciones={SOBRES_ALV.map(x => ({ id: x.id, texto: x.corto }))} alElegir={id => elegir(SOBRES_ALV.findIndex(x => x.id === id))} />
+        <SubPestanas chico flechas={["arr", "aba"]} etiqueta="Tipos de sobres" valor={s.id} desactivado={ocupado} opciones={SOBRES_ALV.map(x => ({ id: x.id, texto: x.corto }))} alElegir={id => elegir(SOBRES_ALV.findIndex(x => x.id === id))} />
         {artes.length > 1 && <div className="t-minis" role="group" aria-label="Diseño del sobre">
           {artes.map((a, n) => <button key={a.id} type="button" disabled={ocupado} aria-pressed={n === k} aria-label={a.nombre} onClick={() => vestir(n)}><img decoding="async" src={a.src} width={512} height={768} alt="" /></button>)}
           <p><b>{arte.nombre}</b>Escoge tu sobre de la suerte. Todos traen lo mismo.</p>
@@ -189,7 +197,7 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
             {RAREZAS.map(r => <li key={r} data-rareza={r}><b>{NOMBRE_RAREZA[r]}</b><strong>{porcentaje(s.pesos[r] / 100)}</strong></li>)}
           </ul>
           <details className="t-contenido-posible">
-            <summary>Cómo salen las cartas</summary>
+            <summary data-b="c"><Ficha b="c" />Cómo salen las cartas</summary>
             <p className="t-tasas-nota">Los porcentajes son de cada personaje y cada coleccionable.{s.asegura && ` Si ninguna sale ${NOMBRE_RAREZA[s.asegura].toLowerCase()}${s.asegura === "epica" ? " o mejor" : ""}, una se cambia por una así.`}{sorpresas > 0 && " Una sorpresa es mitad de las veces personaje y mitad coleccionable."}</p>
             <p className="t-tasas-nota">Pueden salir repetidas y también personajes que ya usas, pero nunca dos iguales en el mismo sobre. En Colección ves cuántas tienes y las cambias por {PAGO_REPETIDA.comun}, {PAGO_REPETIDA.rara}, {PAGO_REPETIDA.epica} o {PAGO_REPETIDA.legendaria} monedas, según su rareza.</p>
             <p className="t-tasas-nota">Comodines: los {COMODINES.length} salen por igual. Con {TOPE_COMODIN} copias, otro igual se cambia por {MONEDAS_SI_TOPE} monedas.</p>
@@ -197,9 +205,9 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
         </div>
         <div className="t-pagar">
           {!abierta ? <p className="t-precio-toque">Todavía no se puede comprar</p>
-            : <BotonMando b="x" grande disabled={ocupado} aria-label={`Comprar ${s.nombre} por ${precio} monedas`} onClick={() => void comprar()}>
+            : <BotonMando b="x" grande disabled={ocupado} aria-label={`Comprar ${s.nombre} por ${precio} monedas. Déjalo presionado`} {...sostener}>
               <b>{ocupado ? "Un momento…" : "Comprar"}</b><span className="t-precio">{MONEDA}{precio}</span></BotonMando>}
-          {abierta && !ocupado && !alcanza && <p className="t-precio-toque">Te faltan {precio - t.monedas} monedas</p>}
+          {abierta && !ocupado && <p className="t-precio-toque">{alcanza ? "Déjalo presionado para comprar" : `Te faltan ${precio - t.monedas} monedas`}</p>}
         </div>
       </section>
     </div>
