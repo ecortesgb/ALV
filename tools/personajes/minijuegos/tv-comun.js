@@ -20,6 +20,7 @@ import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
 import { crearSolo, YO } from "./solo.js";
 import { crearCarga } from "./carga-tv.js";
+import { portadasValidas } from "/src/app/portadas.ts";
 import { COPA, crearCopa } from "./copa.js";
 import { leerAvance, puntosAlVolver } from "/src/personajes/minijuegos/avance.ts";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
@@ -189,6 +190,11 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const el = document.getElementById("como");
     if (el && !String(e && e.message).includes("sin fuente privada")) el.textContent = "No cargaron los personajes. Revisa la conexión y recarga esta pantalla.";
   });
+  // La carga abre con la portada pública y cambia a la de los personajes cuando ya bajó completa (como en ALV).
+  listo.then(({ portadas: p }) => { const hay = portadasValidas(p?.nombres); document.querySelectorAll(".so-portada,.ca-portada").forEach(f => {
+    const nombre = f.src.split("/arte/")[1]; if (!hay.includes(nombre)) return;
+    const x = new Image(); x.onload = () => { f.src = x.src; }; x.src = p.base + nombre;
+  }); }, () => {});
   const capa = document.getElementById("capa");
   // Copa ALV: tarjeta antes de cada juego, tabla al terminar y el siguiente juego en esta misma sala.
   const fotoDe = p => { const x = catalogo.get(p); if (!x) return ""; const f = x.ficha.fotos && typeof x.ficha.fotos.tarjeta === "string" ? x.ficha.fotos.tarjeta : `${p}-tarjeta.webp`; try { return new URL(f, new URL(x.base, location.href)).href; } catch { return ""; } };

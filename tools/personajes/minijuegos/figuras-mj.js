@@ -61,6 +61,7 @@
     // Don ALVur viaja en el mismo índice con «rol: narrador»: no es personaje elegible y usa su GLB completo.
     const na = (j.personajes || []).find(p => p && p.ficha && p.ficha.rol === "narrador" && typeof p.ficha.glb === "string");
     if (na) mapa.narrador = { ficha: Object.assign({}, na.ficha, { juego: { glb: na.ficha.glb, clips: { especial: "CLAP", derrota: "Shrug" } } }), base: new URL(na.ruta, fuente).href };
+    mapa.portadas = { base: new URL("portadas/", fuente).href, nombres: j.portadas };
     return mapa;
   }
 
