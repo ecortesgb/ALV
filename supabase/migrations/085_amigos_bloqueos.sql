@@ -1,5 +1,5 @@
 -- 085 — Amigos (se piden y se aceptan) y bloqueos del chat (Elías, 27 dic 2026).
--- ESCRITA, SIN APLICAR: pide su «aplícala». Va antes de publicar la app que la usa; la publicada sigue funcionando con ella.
+-- APLICADA el 27 dic 2026, con el sí de Elías.
 --
 -- Bloquear corta en los dos sentidos el chat y la voz entre dos, y borra la amistad. Quien fue bloqueado ya no ve a quien lo
 -- bloqueó en su lista de perfiles; no se le avisa. En General, grupos y salas, quien bloquea deja de ver sus mensajes.
