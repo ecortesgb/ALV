@@ -1,6 +1,7 @@
 // Tienda de ALV (Maestro v1.48, enfoque A; valores aprobados por Elías en v1.49). Precios y probabilidades
 // se pueden ajustar después de probar con jugadores. Plan completo en ALV_PLAN_TIENDA.md (fuera del repo).
 // Cuando exista la migración de la tienda, sus datos se generan de aquí y una prueba compara las dos.
+import { EFECTO_EN_PARTIDA, type IdComodinPartida } from "./comodinesPartida";
 import { RAREZA, type Rareza } from "./rarezas";
 
 export type IdSobre = "basico" | "accesorios" | "comodines" | "mixto" | "epico";
@@ -83,35 +84,37 @@ export const GARANTIA = { epica: 8, legendaria: 25 } as const;
 
 // ---------- Comodines ----------
 export interface ComodinTienda { id: string; nombre: string; efecto: string; especial: boolean; icono: string; arte?: string; trampa?: boolean; reposicion: number }
-const BASICOS: ComodinTienda[] = [
-  { id: "turno", nombre: "Pasa turno", efecto: "Tu turno pasa al siguiente jugador.", especial: false, icono: "⏭️", arte: "carta-pasa-turno.webp", reposicion: 65 },
-  { id: "cambio", nombre: "Cambio de pregunta", efecto: "Cambia la carta que te tocó por otra.", especial: false, icono: "🔄", arte: "carta-cambio-pregunta.webp", reposicion: 75 },
+/** Lo que hace cada uno se escribe una sola vez, en comodinesPartida.ts. */
+type SinEfecto = Omit<ComodinTienda, "efecto">;
+const BASICOS: SinEfecto[] = [
+  { id: "turno", nombre: "Invisible", especial: false, icono: "⏭️", arte: "carta-pasa-turno.webp", reposicion: 65 },
+  { id: "cambio", nombre: "Portal mágico", especial: false, icono: "🔄", arte: "carta-cambio-pregunta.webp", reposicion: 75 },
 ];
 
-const cartaEnPreparacion = (id: string, nombre: string, efecto: string, icono: string, reposicion: number, familia: "normal" | "especial" | "trampa" = "normal"): ComodinTienda =>
-  ({ id, nombre, efecto, icono, reposicion, especial: familia !== "normal", trampa: familia === "trampa", arte: "carta-" + id + ".webp" });
+const cartaEnPreparacion = (id: string, nombre: string, icono: string, reposicion: number, familia: "normal" | "especial" | "trampa" = "normal"): SinEfecto =>
+  ({ id, nombre, icono, reposicion, especial: familia !== "normal", trampa: familia === "trampa", arte: "carta-" + id + ".webp" });
 
 const NUEVOS = [
-  cartaEnPreparacion("escudo", "Escudo", "Cancela un castigo que ya te asignaron.", "🛡️", 85),
-  cartaEnPreparacion("salvavidas", "Salvavidas", "Cancela el castigo de otra persona o líbrala de ser mesero.", "◉", 95, "especial"),
-  cartaEnPreparacion("relevo", "Relevo", "Elige a otra persona para que cumpla tu castigo.", "⇢", 100, "especial"),
-  cartaEnPreparacion("doble-castigo", "Doble castigo", "El siguiente castigo compatible de la persona que elijas se cumple dos veces.", "×2", 115, "trampa"),
-  cartaEnPreparacion("mesero", "Cambio de mesero", "Pasa el delantal de mesero a otra persona.", "♢", 85, "especial"),
-  cartaEnPreparacion("suerte", "¿Voy a tener suerte?", "Al azar, tu reto o castigo se suaviza, se duplica, se anula, pasa a otra persona o lo cumple toda la mesa.", "✦", 130, "especial"),
-  cartaEnPreparacion("prorroga", "Prórroga", "Añade tiempo a tu reto antes de que venza el reloj.", "⌛", 65),
-  cartaEnPreparacion("segundo-intento", "Segundo intento", "Repite una vez un reto compatible antes de registrar el fallo.", "↶", 75),
-  cartaEnPreparacion("rebaja", "Rebaja", "Reduce a la mitad el tiempo o las repeticiones de tu reto o castigo.", "½", 80),
-  cartaEnPreparacion("dos-caminos", "Dos caminos", "La app te muestra dos retos compatibles. Elige cuál cumplir.", "⑂", 95, "especial"),
-  cartaEnPreparacion("mano-amiga", "Mano amiga", "Invita a otra persona a ayudarte en un reto que admita parejas.", "✦", 90, "especial"),
-  cartaEnPreparacion("rebote", "Rebote", "Devuelve una carta dirigida contra ti si su efecto admite ese objetivo.", "↪", 120, "trampa"),
-  cartaEnPreparacion("contrarreloj", "Contrarreloj", "Reduce el tiempo del próximo reto compatible de la persona que elijas.", "◷", 95, "trampa"),
-  cartaEnPreparacion("candado", "Candado", "Bloquea el próximo comodín dirigido contra ti durante esta ronda.", "🔒", 105, "trampa"),
-  cartaEnPreparacion("pista-extra", "Pista extra", "Revela una pista de tu pregunta si hay una disponible.", "⌕", 65),
-  cartaEnPreparacion("duelo-dados", "Duelo de dados", "Reta a otra persona a tirar los dados. Quien pierda cumple el reto que mostró la app.", "⚄", 110, "especial"),
+  cartaEnPreparacion("escudo", "Escudo de vibranium", "🛡️", 85),
+  cartaEnPreparacion("salvavidas", "Salvavidas", "◉", 95, "especial"),
+  cartaEnPreparacion("relevo", "Engaño de Loki", "⇢", 100, "especial"),
+  cartaEnPreparacion("doble-castigo", "Broma del Joker", "×2", 115, "trampa"),
+  cartaEnPreparacion("mesero", "Cambio de mesero", "♢", 85, "especial"),
+  cartaEnPreparacion("suerte", "Caos mágico", "✦", 130, "especial"),
+  cartaEnPreparacion("prorroga", "+30 segundos", "⌛", 65),
+  cartaEnPreparacion("segundo-intento", "Viaje en el tiempo", "↶", 75),
+  cartaEnPreparacion("rebaja", "Micro tamaño", "½", 80),
+  cartaEnPreparacion("dos-caminos", "Dos caminos", "⑂", 95, "especial"),
+  cartaEnPreparacion("mano-amiga", "Mano amiga", "✦", 90, "especial"),
+  cartaEnPreparacion("rebote", "Defensa divina", "↪", 120, "trampa"),
+  cartaEnPreparacion("contrarreloj", "Bomba de tiempo", "◷", 95, "trampa"),
+  cartaEnPreparacion("candado", "Campo de fuerza", "🔒", 105, "trampa"),
+  cartaEnPreparacion("pista-extra", "Leer la mente", "⌕", 65),
+  cartaEnPreparacion("duelo-dados", "Duelo de dados", "⚄", 110, "especial"),
 ];
 /** Comodines a la venta y en sobres: los 18 (Elías, 27 nov, Maestro v1.67). Igual que las migraciones 036 y 052.
  *  En el sobre todos salen con la misma probabilidad, como en el servidor. */
-export const COMODINES: ComodinTienda[] = [...BASICOS, ...NUEVOS];
+export const COMODINES: ComodinTienda[] = [...BASICOS, ...NUEVOS].map(c => ({ ...c, efecto: EFECTO_EN_PARTIDA[c.id as IdComodinPartida] }));
 /** Los especiales y las trampas cuentan como raros. */
 export const rarezaComodin = (c: Pick<ComodinTienda, "especial">): Rareza => c.especial ? "rara" : "comun";
 export const comodinPorId = (id: string) => COMODINES.find(c => c.id === id) ?? null;

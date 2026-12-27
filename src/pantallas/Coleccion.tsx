@@ -2,7 +2,8 @@
 // rarezas, sagas, etc»). A la izquierda, los apartados con su avance; a la derecha, hojas de cartas que caben sin bajar.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sonar } from "../app/sonido";
-import { versionPortadas } from "../app/portadas";
+import { arteComodin, versionPortadas } from "../app/portadas";
+import { fotoEspecial } from "../content/cartasEspeciales";
 import { ir } from "../app/rutas";
 import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
@@ -11,7 +12,9 @@ import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
 import { banderaV3, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { cargarTienda, comprarPersonajes, descartarRepetidas, marcarVistas, pagoDescarte, reponerComodin, useTienda, type Descarte } from "../servicios/tienda";
-import { CartaFrente, REVERSO } from "./Apertura";
+import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
+import { CartaFrente } from "./Apertura";
+import { CartaOculta, REVERSO } from "./CartaPersonaje";
 import { acomodo, armarAlbum, avance, filtrarAlbum, repetidas, SAGA_COMODINES, type CartaAlbum, type EstadoAlbum, type TipoAlbum } from "./coleccionDatos";
 import { aviso, confirmar } from "./comun";
 import { LogoSeccion } from "./Sagas";
@@ -58,7 +61,7 @@ export function Coleccion() {
     : filtrarAlbum(todas, buscando ? { tipo: deTipo, estado, texto } : { tipo: deTipo, estado, ...(vista === "rareza" ? { rareza } : { saga: enSaga }) });
   const total = avance(todas), sobran = repetidas(todas), pago = pagoDescarte(sobran);
   const carta = todas.find(c => c.clave === abierta), aqui = lista.findIndex(c => c.clave === abierta);
-  const otraCarta = (d: number) => { sonar("tic"); setAbierta(lista[(aqui + d + lista.length) % lista.length]!.clave); };
+  const mias = lista.filter(c => c.cuantas), otraCarta = (d: number) => { sonar("tic"); setAbierta(mias[(mias.findIndex(c => c.clave === abierta) + d + mias.length) % mias.length]!.clave); };
   const ofertas = useMemo(() => t.demo ? ofertasPersonajes(personajes) : t.catalogoPersonajes ?? [], [t.demo, t.catalogoPersonajes, personajes]);
 
   // La palanca derecha pasa de rareza o de saga sin salir de las cartas (Elías, 27 dic 2026).
@@ -91,11 +94,18 @@ export function Coleccion() {
     sonar("exito"); aviso(`${c.nombre} ya es tuyo.`);
   });
 
+  // La que falta no se abre (Elías, 27 dic 2026): si se vende suelta, se ofrece; si no, sale en los sobres.
+  const abrir = (c: CartaAlbum) => {
+    if (c.cuantas) { sonar("voltear"); setAbierta(c.clave); return; }
+    const precio = precioDe(c, t.preciosReposicion, ofertas, t.personajes);
+    if (precio) void comprar(c, precio, true); else { sonar("tic"); aviso("Esta carta sale en los sobres."); }
+  };
+
   return (
     <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Colección"
       subs={<SubPestanas hombros etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
       extra={<p className="co-total" aria-label={`Tienes ${total.mias} de ${total.total} cartas`}><strong>{total.mias}<small> / {total.total}</small></strong><progress value={total.mias} max={total.total} /></p>}
-      fijo={carta && <Detalle c={carta} alPasar={aqui >= 0 && lista.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
+      fijo={carta && carta.cuantas > 0 && <Detalle c={carta} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
       <div className="co-cuerpo" data-vista={vista}>
         {vista === "repetidas" ? <aside className="pf-bloque co-lado co-cambio" aria-label="Cambiar repetidas">
           <h2>{sobran.length ? `${sobran.reduce((s, x) => s + x.cuantas, 0)} repetidas` : "Sin repetidas"}</h2>
@@ -118,7 +128,7 @@ export function Coleccion() {
           </div>
           {!catalogo && tipo !== "comodin" && !(vista === "saga" && enSaga === SAGA_COMODINES) ? <div className="co-nada" role="status">
             {carga === "cargando" ? <p>Cargando cartas…</p> : <><p>Los personajes no están disponibles en esta sesión.</p>{banderaV3() && <button type="button" className="sm-b si" onClick={reintentar}>Reintentar</button>}</>}
-          </div> : lista.length ? <Hojas key={[vista, rareza, enSaga, tipo, estado, texto].join("|")} lista={lista} nuevas={t.nuevas} alAbrir={c => { sonar("voltear"); setAbierta(c.clave); }} />
+          </div> : lista.length ? <Hojas key={[vista, rareza, enSaga, tipo, estado, texto].join("|")} lista={lista} nuevas={t.nuevas} alAbrir={abrir} />
             : <div className="co-nada" role="status"><p>{vista === "repetidas" ? "Todavía no tienes cartas repetidas de este tipo." : estado === "mias" && !buscando ? "Aún no tienes cartas de este apartado. Salen en los sobres." : "No hay cartas con este filtro."}</p>
               {estado === "mias" && !buscando && vista !== "repetidas" && <button type="button" className="sm-b si" onClick={() => ir("tienda")}>Ir a los sobres</button>}</div>}
         </section>
@@ -156,8 +166,8 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
       onPointerUp={e => { const d = toque.current === null ? 0 : e.clientX - toque.current; toque.current = null; if (Math.abs(d) > 45) { deslizo.current = true; pasar(d < 0 ? 1 : -1); } }} onPointerCancel={() => { toque.current = null; }}>
       {m.carta > 0 && <ul key={hoja} style={{ "--cw": `${m.carta}px`, "--cc": m.columnas } as CSSProperties}>
         {lista.slice(hoja * porHoja, (hoja + 1) * porHoja).map((c, k) => <li key={c.clave}>
-          <button type="button" data-primero={k ? undefined : ""} className={"co-carta" + (c.cuantas ? "" : " falta")} data-rareza={c.rareza} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
-            aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_RAREZA[c.rareza]}, ${c.cuantas ? `tienes ${c.cuantas}` : "te falta"}. Ver carta`}>
+          <button type="button" data-primero={k ? undefined : ""} className="co-carta" data-rareza={c.rareza} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
+            aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_RAREZA[c.rareza]}, ${c.cuantas ? `tienes ${c.cuantas}` : "te falta"}${c.cuantas ? ". Ver carta" : ""}`}>
             <Frente c={c} />
             {c.cuantas > 1 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}
             {nuevas.has(c.clave) && <span className="t-cuantas nueva" aria-hidden="true">¡Nueva!</span>}
@@ -165,15 +175,16 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
         </li>)}
       </ul>}
     </div>
-    {hojas > 1 && <nav className="co-hojas" aria-label="Hojas">
+    {/* Siempre ocupa su lugar: si apareciera y desapareciera, el alto cambiaría y las cartas se volverían a acomodar sin parar. */}
+    <nav className="co-hojas" aria-label="Hojas" style={{ visibility: hojas > 1 ? undefined : "hidden" }}>
       <button type="button" className="sm-b" data-orilla="izq" disabled={hoja === 0} onClick={() => pasar(-1)}>Anterior</button>
       <span aria-live="polite">{hoja + 1} / {hojas}</span>
       <button type="button" className="sm-b" data-orilla="der" disabled={hoja === hojas - 1} onClick={() => pasar(1)}>Siguiente</button>
-    </nav>}
+    </nav>
   </>;
 }
 
-const Frente = ({ c }: { c: CartaAlbum }) => c.tipo === "personaje" ? <CartaFrente c={{ tipo: "personaje", id: c.id, rareza: c.rareza }} personaje={c.tarjeta} />
+const Frente = ({ c }: { c: CartaAlbum }) => !c.cuantas ? <CartaOculta nombre={c.nombre} nivel={c.rareza} figura={c.tipo === "personaje" ? c.tarjeta.foto : null} arte={c.tipo === "coleccionable" ? fotoEspecial(c.id) : c.tipo === "comodin" ? arteComodin(c.id) ?? `${import.meta.env.BASE_URL}arte/tienda/${c.comodin.arte}` : null} /> : c.tipo === "personaje" ? <CartaFrente c={{ tipo: "personaje", id: c.id, rareza: c.rareza }} personaje={c.tarjeta} />
   : c.tipo === "coleccionable" ? <CartaFrente c={{ tipo: "coleccionable", id: c.id, rareza: c.rareza }} /> : <CartaFrente c={{ tipo: "comodin", id: c.id, especial: c.comodin.especial }} />;
 
 /** Lo único que se compra suelto: comodines y los trajes secundarios que no tienes. */
@@ -193,8 +204,8 @@ function Detalle({ c, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar
   // La pregunta va encima: primero se cierra la vitrina.
   const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
   const sostener = useSostener(() => { if (precio) cerrarY(() => alComprar(c, precio, false)); }, () => { if (precio) cerrarY(() => alComprar(c, precio, true)); });
-  const e = c.tipo === "coleccionable" ? c.especial : null, numero = c.tipo === "personaje" ? NUMEROS_PERSONAJES[c.id] : undefined;
-  return <dialog ref={dialogo} className={"t-album-detalle ap-vitrina" + (e ? " ce-vitrina" : "")} role="dialog" aria-modal="true" aria-label={c.nombre}
+  const e = c.tipo === "coleccionable" ? c.especial : null, h = c.tipo === "personaje" ? FICHAS_PERSONAJES[c.id] : undefined, numero = c.tipo === "personaje" ? NUMEROS_PERSONAJES[c.id] : undefined;
+  return <dialog ref={dialogo} className="t-album-detalle ap-vitrina ce-vitrina" role="dialog" aria-modal="true" aria-label={c.nombre}
     onClose={alCerrar} onClick={ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
     <div className="ap-vitrina-arte"><div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div></div>
     <div className="ap-vitrina-info">
@@ -209,8 +220,13 @@ function Detalle({ c, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar
         {e.primera && <div><dt>Primera aparición</dt><dd>{e.primera}</dd></div>}
         <div className="ce-dato"><dt>Dato curioso</dt><dd>{e.dato}</dd></div>
       </dl>}
+      {h && <dl className="ce-ficha">
+        <div><dt>Quién es</dt><dd>{h.descripcion}</dd></div>
+        <div><dt>Primera aparición</dt><dd>{h.primera}</dd></div>
+        {h.autores && <div><dt>Creado por</dt><dd>{h.autores}</dd></div>}
+        <div className="ce-dato"><dt>Dato curioso</dt><dd>{h.dato}</dd></div>
+      </dl>}
       {c.tipo === "comodin" && <p className="co-texto">{c.comodin.efecto}</p>}
-      {c.tipo === "personaje" && <p className="co-texto">{precio ? "Este traje está bloqueado. Sale en los sobres o lo compras aquí dejando presionado el botón." : c.cuantas ? "Su carta es tuya." : "Ya lo puedes usar para jugar. Su carta sale en los sobres."}</p>}
       <div className="co-botones">
         {c.cuantas > 1 && <BotonMando b="c" disabled={ocupado} onClick={() => cerrarY(() => alDescartar([{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: 1 }], "¿Descartar una repetida?"))}>Descartar una · +{PAGO_REPETIDA[c.rareza]}</BotonMando>}
         {precio && <BotonMando b="x" disabled={ocupado} {...sostener}>{`Comprar · ${precio}`}</BotonMando>}

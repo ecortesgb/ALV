@@ -21,7 +21,8 @@ import { ComodinIcono, Foil, Momento, srcArte } from "./Tienda";
 import { arteHub } from "./azotea/Cabecera";
 import { BotonMando } from "./azotea/Mando";
 import { foroMenu } from "../foro/ForoMenu";
-import { CartaPersonaje } from "./CartaPersonaje";
+import { arteComodin, reintentarFoto } from "../app/portadas";
+import { CartaPersonaje, REVERSO } from "./CartaPersonaje";
 import { PERSONAJES_OCULTOS, type Tarjeta } from "../personajes/integracion";
 import { cartaEspecial, fotoEspecial } from "../content/cartasEspeciales";
 import { FotoEspecial } from "./CartaEspecial";
@@ -30,7 +31,6 @@ import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
 type Fase = "rasgar" | "extraer" | "cartas" | "resumen";
 const quieto = movimientoReducido;
-export const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv-v2.webp`;
 /** Tarjeta que ilustra la carta: el personaje, o el dueño del traje en una carta de accesorio. */
 export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta>) =>
   c.tipo === "personaje" ? personajes.get(c.id) : c.tipo === "accesorio" ? personajes.get(accesorioPorId(c.id)?.donante ?? c.id.split("--")[0]!) : undefined;
@@ -234,7 +234,8 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     );
   }
   if (c.tipo === "comodin") {
-    const x = comodinPorId(c.id);
+    const x = comodinPorId(c.id), suya = arteComodin(c.id);
+    if (x && suya) return <span className="t-carta t-carta-personaje t-con-arte"><img decoding="async" className="t-personaje-arte" src={suya} alt={`${x.nombre}. ${x.efecto}`} onError={reintentarFoto} loading="lazy" draggable={false} /></span>;
     if (x?.arte) return (
       <span className="t-carta t-carta-comodin ilustrada" data-comodin={c.id}>
         <span className="t-comodin-cab">

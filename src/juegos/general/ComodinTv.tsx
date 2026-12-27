@@ -3,6 +3,7 @@
 import { Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState } from "react";
 import { aplicarGestoRemoto, personajeDe } from "../../app/animaciones";
+import { arteComodin } from "../../app/portadas";
 import { comodinPorId } from "../../content/tienda";
 import { TEXTO_SUERTE } from "../../content/comodinesPartida";
 import type { Miembro } from "../../servicios/enlace";
@@ -37,10 +38,10 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
   return (<>{mesero}
     <div className="cm-tv" role="status" aria-live="polite">
       <div className="cm-tv-carta">
-        {c?.arte ? <img decoding="async" src={`${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+        {c?.arte ? <img decoding="async" src={arteComodin(c.id) ?? `${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
       </div>
       <p className="cm-tv-texto dsp ol"><b>{nombreDe(v, activo.jugador)}</b> usó {c?.nombre ?? (activo.carta === "secreto" ? "un comodín secreto" : "un comodín")}{activo.a ? <> {ayuda ? "con" : "contra"} <b>{nombreDe(v, activo.a)}</b></> : null}</p>
-      {v.efectos?.bloqueo && v.efectos.bloqueo.de === activo.jugador && <p className="cm-tv-suerte dsp">¡El candado de {nombreDe(v, v.efectos.bloqueo.a)} lo paró!</p>}
+      {v.efectos?.bloqueo && v.efectos.bloqueo.de === activo.jugador && <p className="cm-tv-suerte dsp">¡El Campo de fuerza de {nombreDe(v, v.efectos.bloqueo.a)} lo paró!</p>}
       {activo.carta === "duelo-dados" && v.efectos?.duelo && <p className="cm-tv-suerte dsp">{v.efectos.duelo.dados[0]} contra {v.efectos.duelo.dados[1]}: lo cumple {nombreDe(v, v.efectos.duelo.pierde)}</p>}
       {activo.suerte && <p className="cm-tv-suerte dsp">{TEXTO_SUERTE[activo.suerte]}{activo.suerte === "pasa" && v.efectos?.pasoA ? ` Le toca a ${nombreDe(v, v.efectos.pasoA)}.` : ""}</p>}
     </div>

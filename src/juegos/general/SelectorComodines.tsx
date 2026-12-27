@@ -1,6 +1,7 @@
 // Comodines en la partida (Elías, 27 nov, Maestro v1.72): un botón abre tu colección con los comodines que sirven en
 // este juego y en este momento. Si tienes copias, «Usar»; si ya gastaste todas pero la descubriste, «Comprar y usar» al
 // precio de reposición; si nunca te salió en un sobre, no se puede. El servidor descuenta o cobra y la jugada llega a la TV.
+import { arteComodin } from "../../app/portadas";
 import { ConIco, Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -100,7 +101,7 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
             return (
               <li key={id} className="cm-carta">
                 <span className="cm-carta-img">
-                  {c?.arte ? <img decoding="async" src={arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+                  {quedan < 1 ? <img decoding="async" src={arte("carta-reverso-alv-v2.webp")} alt="" loading="lazy" /> : c?.arte ? <img decoding="async" src={arteComodin(id) ?? arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
                   <button type="button" className="cm-info" aria-expanded={info} aria-label={`Qué hace ${c?.nombre ?? id}`}
                     onClick={() => setExplicando(info ? null : id)}>?</button>
                   <span className="cm-copias">{quedan > 0 ? `×${quedan}` : "0"}</span>
@@ -151,11 +152,11 @@ export function EfectosComodines({ v, yo, alElegir }: { v: Publico; yo: string; 
   const objetivo = v.verdadReto ? v.verdadReto.responde : v.turnoDe;
   const chips: string[] = [...duran];
   if (ef.suerte) chips.push("✦ " + TEXTO_SUERTE[ef.suerte] + (ef.suerte === "pasa" && ef.pasoA ? ` Ahora le toca a ${nombreDe(v, ef.pasoA)}.` : ""));
-  if (ef.rebaja && ef.suerte !== "suaviza") chips.push("½ Rebaja: se hace a la mitad.");
-  if (ef.segundo === "listo") chips.push("↶ Tiene segundo intento.");
-  if (ef.segundo === "usado") chips.push("↶ Segundo intento: ¡otra vez!");
+  if (ef.rebaja && ef.suerte !== "suaviza") chips.push("½ Micro tamaño: se hace a la mitad.");
+  if (ef.segundo === "listo") chips.push("↶ Viaje en el tiempo: si falla, lo intenta otra vez.");
+  if (ef.segundo === "usado") chips.push("↶ Viaje en el tiempo: ¡otra vez!");
   if (ef.extra) chips.push(`⌛ +${ef.extra} s`);
-  if (ef.contrarreloj) chips.push("◷ Contrarreloj: este turno tiene la mitad del tiempo.");
+  if (ef.contrarreloj) chips.push("◷ Bomba de tiempo: este turno tiene la mitad del tiempo.");
   if (ef.ayuda) chips.push(`✦ Mano amiga: ${nombreDe(v, ef.ayuda)} lo hace con ${nombreDe(v, objetivo)}.`);
   if (ef.duelo) chips.push(`⚄ Duelo: ${nombreDe(v, ef.duelo.reta)} sacó ${ef.duelo.dados[0]} y ${nombreDe(v, ef.duelo.rival)} sacó ${ef.duelo.dados[1]}. Lo cumple ${nombreDe(v, ef.duelo.pierde)}.`);
   return (
@@ -178,10 +179,10 @@ export function avisosDuraderos(v: Publico, yo: string): string[] {
     ? "🍹 Eres el mesero: sirves de beber a todos hasta que acabe este juego (lo que cada quien pida, agua vale)."
     : `🍹 ${nombreDe(v, d.mesero.jugador)} es el mesero hasta que acabe este juego.`);
   for (const t of d?.trampas ?? []) if (t.a === yo) l.push(t.carta === "doble-castigo"
-    ? `×2 ${nombreDe(v, t.de)} te lanzó Doble castigo: tu siguiente castigo va doble.`
-    : `◷ ${nombreDe(v, t.de)} te lanzó Contrarreloj: tu siguiente turno tiene la mitad del tiempo.`);
-  if (d?.candados?.some(c => c.jugador === yo && c.ronda === v.ronda)) l.push("🔒 Tienes candado en esta ronda.");
-  if (ef?.bloqueo) l.push(`🔒 El candado de ${nombreDe(v, ef.bloqueo.a)} paró el ${comodinPorId(ef.bloqueo.carta)?.nombre ?? "comodín"} de ${nombreDe(v, ef.bloqueo.de)}.`);
+    ? `×2 ${nombreDe(v, t.de)} te lanzó Broma del Joker: tu siguiente castigo va doble.`
+    : `◷ ${nombreDe(v, t.de)} te lanzó Bomba de tiempo: tu siguiente turno tiene la mitad del tiempo.`);
+  if (d?.candados?.some(c => c.jugador === yo && c.ronda === v.ronda)) l.push("🔒 Tu Campo de fuerza te cuida esta ronda.");
+  if (ef?.bloqueo) l.push(`🔒 El Campo de fuerza de ${nombreDe(v, ef.bloqueo.a)} paró el ${comodinPorId(ef.bloqueo.carta)?.nombre ?? "comodín"} de ${nombreDe(v, ef.bloqueo.de)}.`);
   const r = v.ruleta;
   if (r && r.ronda === v.ronda) {
     if (r.anulado) l.push(`◉ Castigo de ${nombreDe(v, r.jugador)} cancelado.`);
