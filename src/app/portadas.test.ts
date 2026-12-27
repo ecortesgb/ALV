@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { fallaPortada, ponerPortadas, portadaPrivada, portadasValidas } from "./portadas";
+import { arteComodin, brilloComodin, fallaPortada, ponerPortadas, portadaPrivada, portadasValidas } from "./portadas";
 import { CARTAS_ESPECIALES, fotoEspecial } from "../content/cartasEspeciales";
-import { SOBRES_ALV } from "../content/tienda";
+import { COMODINES, SOBRES_ALV } from "../content/tienda";
 afterEach(() => ponerPortadas(null));
 describe("portadas privadas", () => {
   it("solo acepta nombres con la forma esperada", () => {
@@ -14,6 +14,11 @@ describe("portadas privadas", () => {
     ponerPortadas({ base: "http://x/portadas/", nombres: portadasValidas(["cartas/x-men-1.webp", "cartas/../x.webp"]) });
     expect(CARTAS_ESPECIALES.filter(c => fotoEspecial(c.id)).map(c => c.id)).toEqual(["x-men-1"]);
     expect(new Set(CARTAS_ESPECIALES.map(c => c.id)).size).toBe(CARTAS_ESPECIALES.length);
+  });
+  it("cada comodín puede traer su carta y la máscara de su brillo", () => {
+    const n = COMODINES.flatMap(c => [`cartas/comodin-${c.id}.webp`, `cartas/comodin-${c.id}-brillo.webp`]);
+    ponerPortadas({ base: "http://x/", nombres: portadasValidas(n) });
+    expect(COMODINES.filter(c => !arteComodin(c.id) || !brilloComodin(c.id))).toEqual([]);
   });
   it("cada nivel de sobre tiene al menos tres diseños con nombre de archivo válido", () => {
     for (const s of SOBRES_ALV) {

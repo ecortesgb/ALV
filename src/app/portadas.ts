@@ -21,6 +21,8 @@ export const portadaSaga = (id: string): string | null => portadaPrivada(`person
 export const arteComodin = (id: string): string | null => portadaPrivada(`cartas/comodin-${id}.webp`);
 /** Máscara de su brillo por rareza: lo que no es figura, nombre ni logo. */
 export const brilloPersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}-brillo.webp`);
+/** Lo mismo para la carta de un comodín. */
+export const brilloComodin = (id: string): string | null => portadaPrivada(`cartas/comodin-${id}-brillo.webp`);
 /** onError de una tarjeta: la vuelve a pedir hasta dos veces (una lista larga con mala señal pierde algunas). */
 export function reintentarFoto(e: { currentTarget: HTMLImageElement }) {
   const i = e.currentTarget, n = Number(i.dataset.intento ?? 0) + 1;

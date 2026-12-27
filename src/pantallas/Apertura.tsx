@@ -11,7 +11,7 @@ import { sonar } from "../app/sonido";
 import { useGiroLibre } from "../app/giroLibre";
 import { RaizDS } from "../ds";
 import { NOMBRE_RAREZA } from "../content/rarezas";
-import { comodinPorId, DORSO_SOBRE, type SobreVisual } from "../content/tienda";
+import { comodinPorId, DORSO_SOBRE, rarezaComodin, type SobreVisual } from "../content/tienda";
 import type { Apertura as Resultado, Carta } from "../engine/sobresTienda";
 import { ponermelo } from "../servicios/tienda";
 import { aviso } from "./comun";
@@ -21,7 +21,8 @@ import { ComodinIcono, Foil, Momento, srcArte } from "./Tienda";
 import { arteHub } from "./azotea/Cabecera";
 import { BotonMando } from "./azotea/Mando";
 import { foroMenu } from "../foro/ForoMenu";
-import { arteComodin, reintentarFoto } from "../app/portadas";
+import { arteComodin, brilloComodin, reintentarFoto } from "../app/portadas";
+import { BrilloRareza } from "./BrilloRareza";
 import { CartaPersonaje, REVERSO } from "./CartaPersonaje";
 import { PERSONAJES_OCULTOS, type Tarjeta } from "../personajes/integracion";
 import { cartaEspecial, fotoEspecial } from "../content/cartasEspeciales";
@@ -235,7 +236,10 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
   }
   if (c.tipo === "comodin") {
     const x = comodinPorId(c.id), suya = arteComodin(c.id);
-    if (x && suya) return <span className="t-carta t-carta-personaje t-con-arte"><img decoding="async" className="t-personaje-arte" src={suya} alt={`${x.nombre}. ${x.efecto}`} onError={reintentarFoto} loading="lazy" draggable={false} /></span>;
+    if (x && suya) return <span className="t-carta t-carta-personaje t-con-arte br-carta" data-rareza={rarezaComodin(x)}>
+      <img decoding="async" className="t-personaje-arte" src={suya} alt={`${x.nombre}. ${x.efecto}`} onError={reintentarFoto} loading="lazy" draggable={false} />
+      <BrilloRareza id={c.id} nivel={rarezaComodin(x)} mascara={brilloComodin(c.id)} />
+    </span>;
     if (x?.arte) return (
       <span className="t-carta t-carta-comodin ilustrada" data-comodin={c.id}>
         <span className="t-comodin-cab">
