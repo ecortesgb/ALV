@@ -117,8 +117,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
           <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar} disabled={sale} aria-busy={sale}>{accion}</BotonMando>
           <div className="hub-fila">
-            {puede && <><button type="button" className="mn-b hub-solo" onClick={() => ir("solo")} disabled={sale}><Ico id="control" /><b>Jugar solo</b></button>
-            <button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button></>}
+            {puede && <><button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button></>}
             <BotonMando b="t" data-gestos onClick={abrirGestos}>Gestos</BotonMando>
             <BotonChat mando={mando} />
           </div>

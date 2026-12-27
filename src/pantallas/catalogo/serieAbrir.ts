@@ -10,11 +10,24 @@ import type { Fiesta } from "../../engine/fiestaVivo";
 import { personajeDeFigura } from "../../personajes/integracion";
 import { borrarRegreso } from "../../personajes/minijuegos/regresoTablero";
 import { claveFiesta, genteDelLobby, recuperarFiesta } from "../fiesta-vivo/persistencia";
-import { itemConCpu } from "../formas/rapido";
-import { tarjetaDe } from "../mando/catalogoMando";
+import { conRivales, itemConCpu } from "../formas/rapido";
+import { tarjetaDe, type Tarjeta } from "../mando/catalogoMando";
 
 export const partidaDeSerie = (salaId: string) => `serie-${salaId}`;
 export const nombreItem = (x: string) => { const p = leerItem(x); return (p && tarjetaDe(p)?.nombre) || x; };
+
+/** La ficha de lo escogido; un torneo junta lo que piden todos sus juegos. */
+export function fichaDe(p: Pedido): Tarjeta {
+  if (p.modo !== "torneo") return { ...tarjetaDe(p)!, p };
+  const l = p.lista!.map(x => tarjetaDe(leerItem(x)!)!);
+  return { ...l[0]!, p, nombre: `Torneo de ${l.length} juegos`, arte: "party/copa.webp", texto: l.map(x => x.nombre).join(" · "), min: Math.max(...l.map(x => x.min)), max: Math.min(...l.map(x => x.max)), pares: l.some(x => x.pares) };
+}
+/** Si faltan jugadores y el CPU sirve, el pedido lleva cuántos. Un minijuego los pide en su propia pantalla. */
+export function completar(p: Pedido, n: number): Pedido {
+  if (p.gente || p.modo === "handicap" || (p.tipo === "mini" && p.modo !== "torneo")) return p;
+  const tot = conRivales(fichaDe(p), n, p.modo);
+  return tot ? { ...p, gente: { como: "cpu", n: Math.min(13, tot - 1), ajustar: true } } : p;
+}
 
 /** Quita el reto que quedó guardado: si no, su podio viejo contaría para la serie. Los nombres y premios se quedan. */
 export function olvidarReto(codigo: string) {

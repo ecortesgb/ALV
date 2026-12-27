@@ -107,14 +107,8 @@ export async function entrar(nick: string, pass: string): Promise<string | null>
 }
 
 export async function salir(): Promise<void> {
+  try { localStorage.removeItem("alv-cuenta-aparte"); } catch { /* sin almacenamiento */ }
   try { await cliente?.auth.signOut(); } catch (e) { console.error("salir", e); }
-  fijarUsuario(null);
-  fijarArticulos([]);
-}
-
-/** Sale solo en este aparato: la pantalla abierta con la misma cuenta sigue. Sirve para cambiar de perfil. */
-export async function salirAqui(): Promise<void> {
-  try { await cliente?.auth.signOut({ scope: "local" }); } catch (e) { console.error("salirAqui", e); }
   fijarUsuario(null);
   fijarArticulos([]);
 }

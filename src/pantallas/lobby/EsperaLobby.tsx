@@ -36,8 +36,7 @@ export function EsperaLobby() {
           <p>{puede ? "Ábrela desde «¡Jugar!» o juega aquí." : "En cuanto abra su sala entras sin hacer nada. Sin él no se puede jugar."}</p>
           <span className="lb-puntitos" aria-hidden="true"><i /><i /><i /></span>
           {/* 053: sin esperar a nadie: todos juegan en este aparato y cada cuenta gana sus puntos. */}
-          {puede ? <><BotonMando b="x" grande className="pt-momento" onClick={() => jugarEnEsteAparato({ id: ses.uid, nombre: ses.nombre, figura: figuraActiva(caps) })}>Jugar en este aparato</BotonMando>
-          <BotonMando b="t" onClick={() => ir("solo")}>Jugar solo contra rivales</BotonMando></>
+          {puede ? <><BotonMando b="x" grande className="pt-momento" onClick={() => jugarEnEsteAparato({ id: ses.uid, nombre: ses.nombre, figura: figuraActiva(caps) })}>Jugar en este aparato</BotonMando></>
             : <BotonMando b="t" onClick={() => ir("personalizar")}>Cambiar personaje</BotonMando>}
         </div>
       </div>

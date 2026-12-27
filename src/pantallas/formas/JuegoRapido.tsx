@@ -4,7 +4,7 @@ import { figuraActiva, useCapsulas } from "../../app/figura3d";
 import { guardarEspera, leerForma, ponerForma } from "../../app/forma";
 import { recienConectada } from "../../app/pantallaMia";
 import { sirveDePantalla } from "../../app/pantallaMando";
-import { destinoPedido, leerItem, pedirJuego, type Pedido } from "../../app/pedidoJuego";
+import { destinoPedido, pedirJuego, type Pedido } from "../../app/pedidoJuego";
 import { rellenar } from "../../app/relleno";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
@@ -15,9 +15,9 @@ import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { ElegirJuego } from "../catalogo/ElegirJuego";
 import { ElegirModalidad } from "../catalogo/ElegirModalidad";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
-import { abrirDeSerie, armarSerie } from "../catalogo/serieAbrir";
+import { abrirDeSerie, armarSerie, fichaDe } from "../catalogo/serieAbrir";
 import { Marco, aviso } from "../comun";
-import { tarjetaDe, type Tarjeta } from "../mando/catalogoMando";
+import type { Tarjeta } from "../mando/catalogoMando";
 import { srcArte } from "../TarjetasConfig";
 import { GuiaPantalla, useIrALaPantalla, usePantallaViva } from "./FormasJuego";
 import { conCpu, deInicio, rango, type Quien } from "./rapido";
@@ -33,13 +33,6 @@ export function JuegoRapido() {
   if (!p) return <ElegirJuego gente={null} titulo="Juego rápido" volver="Modalidad" alVolver={() => m.poner(null)} alElegir={t => { const x = m.tocar(t); if (x) setP(x); }}
     elegidos={m.eligiendo ? m.lista : undefined} pie={<Modalidades m={m} gente={null} alAbrir={x => { const f = fichaDe(x); if (f.min > f.max) { aviso("Esos juegos no coinciden en cuántos juegan."); return; } setP(x); }} />} />;
   return <Armar key={p.id} t={fichaDe(p)} alVolver={() => setP(null)} />;
-}
-
-/** La ficha de lo escogido; un torneo junta lo que piden todos sus juegos. */
-function fichaDe(p: Pedido): Tarjeta {
-  if (p.modo !== "torneo") return { ...tarjetaDe(p)!, p };
-  const l = p.lista!.map(x => tarjetaDe(leerItem(x)!)!);
-  return { ...l[0]!, p, nombre: `Torneo de ${l.length} juegos`, arte: "party/copa.webp", texto: l.map(x => x.nombre).join(" · "), min: Math.max(...l.map(x => x.min)), max: Math.min(...l.map(x => x.max)), pares: l.some(x => x.pares) };
 }
 
 const QUIEN: { id: Quien; nombre: string }[] = [{ id: "cpu", nombre: "El CPU" }, { id: "yo", nombre: "Los llevo yo" }, { id: "celulares", nombre: "Con su celular" }];

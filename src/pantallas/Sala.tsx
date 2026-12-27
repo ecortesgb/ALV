@@ -7,9 +7,9 @@ import { AnfitrionCaido, EsperandoA } from "../juegos/general/espera";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chip, Escaner, Panel, Reloj } from "../ds";
 import { ir } from "../app/rutas";
-import { entrarDemo, refrescarSesion, salirDemo, useSesion } from "../app/sesion";
-import { entrarPerfil, esNickPerfil, recordarPerfil, type PerfilGuardado } from "../servicios/perfiles";
-import { salirAqui } from "../servicios/cuenta";
+import { refrescarSesion, useSesion } from "../app/sesion";
+import type { PerfilGuardado } from "../servicios/perfiles";
+import { abrirCambio, cambiarA } from "../app/cambioPerfil";
 import { sonar } from "../app/sonido";
 import { EscuchaParty } from "./party/CargaParty";
 import { borrarVuelta, guardarVuelta } from "../app/volverJuego";
@@ -31,7 +31,7 @@ import { conCartaTapada, manoRisa } from "../juegos/fisico/manoRisa";
 import { latidosEnSala } from "../servicios/difusion";
 import type { PresenciaPantalla } from "../servicios/tiempoReal";
 import { sostenidos } from "../servicios/aparato";
-import { cuentaActiva, hayNube } from "../servicios/cliente";
+import { hayNube } from "../servicios/cliente";
 import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
 import { SelectorComodines } from "../juegos/general/SelectorComodines";
 import { vistaDeJuego } from "../juegos/tablero/logica";
@@ -343,21 +343,15 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     // Quien manejaba una pantalla vuelve a elegir la modalidad; su pantalla regresa sola al código.
     if (aviso1 && puedeEmpezar(ses)) { ponerForma(null); ir("formas"); } else ir("inicio");
   };
-  // Cambiar de perfil desde el mando: la dirección no cambia, así que el otro perfil entra a esta misma sala.
+  // Cambiar de perfil desde el mando: un toque. La cuenta de antes queda a un lado para regresar igual de fácil, y si era la
+  // del anfitrión, su otro perfil se queda con el control de la pantalla.
   const cambiarPerfil = async (p?: PerfilGuardado) => {
     if (v) { aviso("Primero terminen la partida."); return; }
-    const conClave = hayNube && !ses.invitado && !esNickPerfil(cuentaActiva());
-    const texto = [soyAnfitrion ? `La sala sigue abierta en la pantalla con ${ses.nombre}.` : `${ses.nombre} sale de la sala.`,
-      ses.invitado && hayNube ? "Entraste sin cuenta: no podrás volver a este apodo ni a su XP." : conClave ? "Para regresar a esta cuenta vas a necesitar tu contraseña." : ""].join(" ").trim();
-    if (!(await confirmar({ titulo: p ? `¿Entrar como ${p.nombre}?` : "¿Cambiar de perfil?", si: p ? "Entrar" : "Cambiar", lobby: colorDe(ses.uid, s.miembros.map(m => m.id)), texto }))) return;
-    if (!soyAnfitrion) await enlace.salir(sala);
-    if (!hayNube) { salirDemo(); if (p) entrarDemo(p.nombre); return; }
-    await salirAqui();
-    if (p) {
-      const r = await entrarPerfil(p.slug);
-      if (r === "ok") recordarPerfil(p); else aviso(r === "no-existe" ? `El perfil «${p.nombre}» ya no existe.` : r.error);
-    }
-    await refrescarSesion();
+    const c = { nombre: ses.nombre, figura: s.miembros.find(m => m.id === ses.uid)?.figura ?? null, ...(soyAnfitrion ? { alEntrar: (id: string) => mandoSala.prestar(id) } : { salirSala: () => enlace.salir(sala) }) };
+    if (ses.invitado && hayNube && !(await confirmar({ titulo: p ? `¿Entrar como ${p.nombre}?` : "¿Cambiar de perfil?", si: p ? "Entrar" : "Cambiar", texto: "Entraste sin cuenta: no podrás volver a este apodo ni a su XP." }))) return;
+    if (!p) { abrirCambio(c); return; }
+    aviso(`Entrando como ${p.nombre}…`);
+    const e = await cambiarA(p, c); if (e) aviso(e);
   };
   const terminarPartida = async () => {
     if (!(await confirmar({ titulo: "¿Terminar la partida?", texto: "Se reparten los puntos como van.", si: "Terminar", peligro: true }))) return;

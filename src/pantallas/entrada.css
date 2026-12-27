@@ -131,3 +131,6 @@
   .D .a-rueda { top: 50%; width: min(460px, calc(100vw - 24px)); padding: 8px 12px 12px; } .D .a-rueda-et { display: none; } .D .a-rueda-flecha { display: none; } .D .a-rueda-banda { top: 80px; } .D .a-rueda > .mn-b { margin-top: 8px; min-height: 48px; }
 }
 @media (prefers-reduced-motion: reduce) { .D .ent-panel, .D .ent-perfiles > li, .D .a-rueda, .D .ent-error { animation: none; } .D .ent-perfil { transition: none; } }
+
+/* Cambiar de perfil estando dentro: la misma lista, encima de lo que hay. */
+.cambio-perfil { position: fixed; inset: 0; z-index: 80; background: #0b0c1c; }

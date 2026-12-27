@@ -5,7 +5,7 @@ import { FotoFigura, semillaDe } from "../../app/figura3d";
 import type { AvisoPantalla } from "../../app/pantallaMando";
 import { textoPedido, type Pedido } from "../../app/pedidoJuego";
 import { TarjetasModalidad } from "../catalogo/ElegirModalidad";
-import { razonModo } from "../catalogo/modalidad";
+import { razonCon } from "../catalogo/modalidad";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
 import type { Ruta } from "../../app/rutas";
 import { claveArchivo, colorDe, type ColorJugador } from "../../app/colorJugador";
@@ -18,7 +18,8 @@ import { Burbuja } from "../Identidad";
 import { aviso } from "../comun";
 import { BotonCompleta } from "../lobby/BotonesPantalla";
 import { Qr } from "../lobby/Cast";
-import { FILTROS, razonDe, tarjetasDe, type Tarjeta } from "./catalogoMando";
+import { conRivales } from "../formas/rapido";
+import { FILTROS, tarjetasDe, type Tarjeta } from "./catalogoMando";
 import "./hojas-mando.css";
 
 export type Hoja = "juegos" | "sala" | "mando" | "tu";
@@ -49,9 +50,10 @@ const gente = (t: Tarjeta) => `${t.min} a ${t.max}`;
 
 export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: number; /** Por qué este celular no puede abrir ninguno ahora. */ motivo: string | null; abriendo: boolean; alPedir: (p: Pedido, nombre: string) => void }) {
   const [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null), m = useModalidad();
-  const lista = useMemo(() => tarjetasDe(filtro).filter(m.sirve), [filtro, m.modo]), pista = useRef<HTMLDivElement>(null);
+  // Primero los que se pueden jugar con la gente que hay.
+  const lista = useMemo(() => { const l = tarjetasDe(filtro).filter(m.sirve), no = (t: Tarjeta) => !!razonCon(t, m.modo ?? "normal", n); return [...l.filter(t => !no(t)), ...l.filter(no)]; }, [filtro, m.modo, n]), pista = useRef<HTMLDivElement>(null);
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [filtro]);
-  const razon = (t: Tarjeta) => razonDe(t, n) ?? razonModo(t, m.modo ?? "normal", n);
+  const razon = (t: Tarjeta) => razonCon(t, m.modo ?? "normal", n);
   const azar = () => { const l = lista.filter(t => !razon(t)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
   // Primero cómo y luego qué. El hándicap se reparte en la pantalla: ahí se ve a todos.
   if (!m.modo) return <><header className="mh-top"><h1 className="mh-oculto">Cómo juegan</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small></header><div className="mh-mods"><TarjetasModalidad gente={n} sin={["handicap"]} alElegir={m.poner} /></div></>;
@@ -68,13 +70,12 @@ export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: num
         <button type="button" className={"mh-carta" + (falta ? " falta" : "")} aria-label={falta ? `${t.nombre}. ${falta}` : k >= 0 ? `${t.nombre}. Escogido ${k + 1}` : t.nombre} onClick={() => { if (!m.eligiendo || falta) setVer(t); else m.tocar(t); }}><Arte t={t} />{conLetrero(t) ? <b>{t.nombre}</b> : null}{(falta || k >= 0) && <i>{falta ?? `Va ${k + 1}`}</i>}</button>
       </div>; })}
     </div>
-    {ver && <Ficha t={ver} n={n} motivo={(m.eligiendo ? null : motivo) ?? razon(ver)} abriendo={abriendo} verbo={m.eligiendo ? (m.lista.includes(textoPedido(ver.p)) ? "Quitar" : "Agregar") : undefined}
+    {ver && <Ficha t={ver} rivales={n < 2 || !!conRivales(ver, n, m.modo)} motivo={(m.eligiendo ? null : motivo) ?? razon(ver)} abriendo={abriendo} verbo={m.eligiendo ? (m.lista.includes(textoPedido(ver.p)) ? "Quitar" : "Agregar") : undefined}
       alPedir={() => { const p = m.tocar(ver); if (p) alPedir(p, ver.nombre); else setVer(null); }} alCerrar={() => setVer(null)} />}
   </>;
 }
 
-function Ficha({ t, n, motivo, abriendo, verbo, alPedir, alCerrar }: { t: Tarjeta; n: number; motivo: string | null; abriendo: boolean; /** Torneo y tablero: solo se escoge. */ verbo?: string; alPedir: () => void; alCerrar: () => void }) {
-  const no = motivo ?? razonDe(t, n);
+function Ficha({ t, rivales, motivo: no, abriendo, verbo, alPedir, alCerrar }: { t: Tarjeta; /** Faltan personas: los completa el CPU. */ rivales: boolean; motivo: string | null; abriendo: boolean; /** Torneo y tablero: solo se escoge. */ verbo?: string; alPedir: () => void; alCerrar: () => void }) {
   useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === "Escape") alCerrar(); }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, [alCerrar]);
   const raiz = document.querySelector(".mh-raiz") ?? document.body;
   return createPortal(<div className="mh-velo" onClick={alCerrar}>
@@ -82,7 +83,7 @@ function Ficha({ t, n, motivo, abriendo, verbo, alPedir, alCerrar }: { t: Tarjet
       <Arte t={t} />
       <div className="mh-ficha-txt">
         <h2>{t.nombre}</h2>
-        <p className="mh-datos"><span>{gente(t)} jugadores</span><span>{t.minutos} min</span>{t.equipos && <span>También por equipos</span>}</p>
+        <p className="mh-datos"><span>{gente(t)} jugadores</span><span>{t.minutos} min</span>{rivales && !no ? <span>Con rivales del CPU</span> : t.equipos && <span>También por equipos</span>}</p>
         <p>{t.texto}</p>
       </div>
       <div className="mh-ficha-pie">

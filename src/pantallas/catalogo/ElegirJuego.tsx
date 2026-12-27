@@ -27,7 +27,7 @@ export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás
   const de = (c: string) => tarjetasDe(c).filter(t => !sirve || sirve(t)), temas = CATEGORIAS.filter(c => de(c.id).length);
   const ancho = useAncho(), [cat, setCat] = useState<IdCategoria | "todos" | null>(null), [mira, setMira] = useState<IdCategoria>("familiares");
   const lista = useMemo(() => (cat ? de(cat) : []), [cat]), [viendo, setViendo] = useState<Tarjeta | null>(null), [ficha, setFicha] = useState(false);
-  const pista = useRef<HTMLDivElement>(null), no = (t: Tarjeta) => (gente === null ? null : razonDe(t, gente) ?? razon?.(t, gente) ?? null);
+  const pista = useRef<HTMLDivElement>(null), no = (t: Tarjeta) => (gente === null ? null : razon ? razon(t, gente) : razonDe(t, gente));
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); setViendo(lista[0] ?? null); setFicha(false); }, [lista]);
   // El control empieza en la primera carta, sin tener que buscarla.
   useEffect(() => { const t = setTimeout(() => { if (ancho) document.querySelector<HTMLElement>(".ej-cats button, .ej-pista button")?.focus({ preventScroll: true }); }, 60); return () => clearTimeout(t); }, [cat, ancho]);

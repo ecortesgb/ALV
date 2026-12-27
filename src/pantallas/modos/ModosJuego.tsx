@@ -16,9 +16,10 @@ import { useSala } from "../../roles/sala";
 import { claveFiesta, recuperarFiesta } from "../fiesta-vivo/persistencia";
 import { ElegirJuego } from "../catalogo/ElegirJuego";
 import { ElegirModalidad, Ventajas } from "../catalogo/ElegirModalidad";
-import { razonModo } from "../catalogo/modalidad";
+import { razonCon } from "../catalogo/modalidad";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
-import { abrirDeSerie, armarSerie, lugaresDeReto, motivoSerie, nombreItem, olvidarReto } from "../catalogo/serieAbrir";
+import { rellenarHasta } from "../../app/relleno";
+import { abrirDeSerie, armarSerie, completar, lugaresDeReto, motivoSerie, nombreItem, olvidarReto } from "../catalogo/serieAbrir";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { Marco, aviso } from "../comun";
 import { BotonMando } from "../azotea/Mando";
@@ -80,7 +81,19 @@ function ElegirModo({ codigo }: { codigo: string }) {
   const m = useModalidad(), local = esLocal(sala?.id);
   const abrirReto = (id: string) => { olvidarReto(codigo); setReto(id); setFiestaVivo(true); };
   const [conVentaja, setConVentaja] = useState<Pedido | null>(null); // hándicap: falta decir a quién se le da
-  const abrir = (p: Pedido, ventajas?: Record<string, number>) => {
+  const llenando = useRef(false);
+  const abrir = (q: Pedido, ventajas?: Record<string, number>) => {
+    if (!sala || llenando.current) return;
+    // Falta gente y el CPU sirve: entra a la sala antes de armar el juego.
+    const p = completar(q, s.miembros.length);
+    if (p.gente) {
+      const { gente: g, ...sin } = p; llenando.current = true;
+      void enlace.miembros(sala).then(l => rellenarHasta(sala, g, (l ?? []).map(x => x.nombre))).then(() => s.refrescar()).finally(() => { llenando.current = false; abrirCon(sin); });
+      return;
+    }
+    abrirCon(p, ventajas);
+  };
+  const abrirCon = (p: Pedido, ventajas?: Record<string, number>) => {
     if (!sala) return;
     const no = motivoSerie(p, s.miembros, ses.uid, local);
     if (no) { aviso(no); return; }
@@ -119,7 +132,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
     {contado && <button type="button" className="ej-flota" onClick={() => ir("sala", codigo)}>Ver el marcador</button>}</Suspense>;
   const sigue = serie && siguienteJuego(serie);
   if (!m.modo && !sigue) return <ElegirModalidad gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={m.poner} />;
-  return <ElegirJuego gente={s.miembros.length || null} volver={sigue ? "Lobby" : "Modalidad"} alVolver={() => (sigue ? ir("sala", codigo) : m.poner(null))} sirve={m.sirve} razon={(t, n) => razonModo(t, m.modo ?? "normal", n)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
+  return <ElegirJuego gente={s.miembros.length || null} volver={sigue ? "Lobby" : "Modalidad"} alVolver={() => (sigue ? ir("sala", codigo) : m.poner(null))} sirve={m.sirve} razon={(t, n) => razonCon(t, m.modo ?? "normal", n)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
     pie={serie && sigue ? <div className="ej-pie"><p>{tituloSerie(serie)}. Sigue {nombreItem(sigue)}.</p><BotonMando b="t" onClick={() => seguir(sigue)}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></div>
       : <Modalidades m={m} gente={s.miembros.length || null} sirve={t => !(local && t.p.tipo === "mini" && s.miembros.some(x => !x.bot && x.id !== ses.uid))} alAbrir={p => abrir(p)} />}
     encima={conVentaja && <Ventajas gente={s.miembros} juego={nombreItem(`${conVentaja.tipo}:${conVentaja.id}`)} alVolver={() => setConVentaja(null)} alEmpezar={v => abrir(conVentaja, v)} />} />;

@@ -11,6 +11,7 @@ import type { Saga } from "../../app/medallon";
 import { hayNube } from "../../servicios/cliente";
 import type { Miembro } from "../../servicios/enlace";
 import { almacenDemo, juntarPerfiles, leerGuardados, perfilesNube, slugPerfil, type PerfilGuardado } from "../../servicios/perfiles";
+import { leerCuentaAparte, perfilDeCuenta, SLUG_CUENTA } from "../../servicios/cuentaAparte";
 import { Ficha } from "../azotea/Mando";
 import { Retrato } from "../comun";
 import { MedallonNivel } from "../medallon/MedallonNivel";
@@ -42,7 +43,7 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
   const puede = usePuedeEmpezar(), s = useSesion(), a = useAjustesMando(), forma = useForma() ?? "mando", caja = useRef<HTMLDivElement>(null), [sale, setSale] = useState(false);
   const [guardados] = useState(() => leerGuardados(hayNube ? undefined : almacenDemo())), [nube, setNube] = useState<PerfilGuardado[] | null>(null);
   useEffect(() => { let v = true; void perfilesNube(codigo).then(n => { if (v && n) setNube(n); }); return () => { v = false; }; }, [codigo]);
-  const nombre = yo?.nombre ?? s.nombre, otros = otrosPerfiles(juntarPerfiles(guardados, nube), nombre), dentro = new Set(miembros.map(m => slugPerfil(m.nombre)));
+  const nombre = yo?.nombre ?? s.nombre, [aparte] = useState(() => leerCuentaAparte()), otros = [...perfilDeCuenta(aparte, nombre), ...otrosPerfiles(juntarPerfiles(guardados, nube), nombre)], dentro = new Set(miembros.map(m => slugPerfil(m.nombre)));
   useEffect(() => { caja.current?.focus(); }, []);
   // Se cierra hacia el logo y luego hace lo que se tocó.
   const salir = (luego: () => void) => { if (sale) return; setSale(true); setTimeout(luego, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 170); };
@@ -62,8 +63,8 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
         <h2>{enPartida ? "Perfiles: al terminar la partida" : "Cambiar de perfil"}</h2>
         <ul>
           {otros.map((p, i) => <li key={p.slug} style={orden(i)}><button type="button" disabled={enPartida} onClick={() => salir(() => alPerfil(p))} aria-label={`Entrar como ${p.nombre}`}>
-            <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel ?? null} aro={(p.aro ?? null) as Saga | null} tamano="var(--med)" /><b>{p.nombre}</b>{dentro.has(p.slug) && <i>En la sala</i>}</button></li>)}
-          <li style={orden(otros.length)}><button type="button" disabled={enPartida} onClick={() => salir(() => alPerfil())}><span className="ga-mas" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Otro nombre</b></button></li>
+            <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel ?? null} aro={(p.aro ?? null) as Saga | null} tamano="var(--med)" /><b>{p.nombre}</b>{p.slug === SLUG_CUENTA ? <i>Tu cuenta</i> : dentro.has(p.slug) && <i>En la sala</i>}</button></li>)}
+          <li style={orden(otros.length)}><button type="button" disabled={enPartida} onClick={() => salir(() => alPerfil())}><span className="ga-mas" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></svg></span><b>Ver todos</b></button></li>
         </ul>
       </section>
       <div className={"ga-tarjetas" + (puede ? "" : " sin-modo")}>

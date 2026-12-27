@@ -3,7 +3,9 @@
 import { BotonCompleta } from "./lobby/BotonesPantalla";
 import { useEffect, useState, type CSSProperties, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { cargarCapsulasNube, entrar, guardarRegistro, nickValido, passValida, salir, type Genero } from "../servicios/cuenta";
-import { hayNube } from "../servicios/cliente";
+import { cuentaActiva, hayNube } from "../servicios/cliente";
+import { guardarCuentaAparte, leerCuentaAparte, perfilDeCuenta, SLUG_CUENTA } from "../servicios/cuentaAparte";
+import { cambiarA, deshacerCambio, prepararCambio, terminarCambio, type Cambio } from "../app/cambioPerfil";
 import { recuperarCuenta } from "../servicios/aparato";
 import { entrarDemo, refrescarSesion, useSesion, type Fase } from "../app/sesion";
 import { ir, leerRuta } from "../app/rutas";
@@ -16,7 +18,7 @@ import { LogoALV } from "./Logo";
 import { edadDe, fechaDeTexto, formatoFecha } from "../app/fecha";
 import { RuedaFecha } from "./RuedaFecha";
 import { CREDITOS, SECCIONES_TERMINOS, TERMINOS_ACTUALIZADOS } from "../content/terminos";
-import { crearPerfil, entrarPerfil, leerGuardados, miNombrePerfil, nombreLimpio, olvidarPerfil, recordarPerfil, slugPerfil, type PerfilGuardado, juntarPerfiles, perfilesNube } from "../servicios/perfiles";
+import { almacenDemo, crearPerfil, entrarPerfil, leerGuardados, miNombrePerfil, nombreLimpio, olvidarPerfil, recordarPerfil, slugPerfil, type PerfilGuardado, juntarPerfiles, perfilesNube } from "../servicios/perfiles";
 import { figuraActiva } from "../app/figura3d";
 import { precargarForo } from "../foro/Foro";
 import { foroMenu, ForoEntrada } from "../foro/ForoMenu";
@@ -281,9 +283,11 @@ function Recuperar({ volver }: { volver: () => void }) {
  * en él; se toca el tuyo y listo. Uno nuevo solo escribe su nombre (es su usuario y su llave) y elige su personaje. Si el
  * nombre ya existe, se pregunta «¿Eres tú?» con su personaje antes de entrar. Perfiles en el servidor (074).
  */
-function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?: () => void }) {
-  const [guardados, setLista] = useState(() => leerGuardados()), [nube, setNube] = useState<PerfilGuardado[] | null>(null), lista = juntarPerfiles(guardados, nube);
-  const [paso, setPaso] = useState<"lista" | "nombre" | "eresTu" | "nuevo">(() => (leerGuardados().length ? "lista" : "nombre"));
+function QuienJuega({ alClasico, alVolver, cambio }: { alClasico: () => void; alVolver?: () => void; cambio?: Cambio }) {
+  const caja = hayNube ? undefined : almacenDemo(), [antes] = useState(cuentaActiva), [aparte] = useState(() => leerCuentaAparte());
+  const [guardados, setLista] = useState(() => leerGuardados(caja)), [nube, setNube] = useState<PerfilGuardado[] | null>(null);
+  const lista = [...perfilDeCuenta(aparte, cambio?.nombre ?? ""), ...juntarPerfiles(guardados, nube).filter(p => p.slug !== slugPerfil(cambio?.nombre ?? ""))];
+  const [paso, setPaso] = useState<"lista" | "nombre" | "eresTu" | "nuevo">(() => (lista.length ? "lista" : "nombre"));
   const [nombre, setNombre] = useState(""), [mayor, setMayor] = useState(false), [terminos, setTerminos] = useState(false), [editar, setEditar] = useState(false);
   const [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState<string | null>(null);
   const [tu, setTu] = useState<{ slug: string; nombre: string; figura: FiguraV2 | null } | null>(null);
@@ -297,12 +301,14 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
   const listo = async (p: { slug: string; nombre: string; figura: FiguraV2 | null }) => {
     recordarPerfil(p);
     sonar("exito");
+    if (cambio) { if (!p.figura) irAElegir(); await terminarCambio(cambio); return; }
     irAElegir();
     await refrescarSesion();
   };
   const elegir = async (p: PerfilGuardado) => {
     if (ocupado) return;
     setOcupado(p.slug); setError(null);
+    if (cambio || p.slug === SLUG_CUENTA) { const e = await cambiarA(p, cambio ?? { nombre: "", figura: null }); setOcupado(null); if (e) setError(e); else sonar("exito"); return; }
     const r = await entrarPerfil(p.slug);
     if (r === "ok") { await listo({ slug: p.slug, nombre: (await miNombrePerfil()) ?? p.nombre, figura: await figuraNube() }); return; }
     setOcupado(null);
@@ -315,6 +321,8 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
     const slug = slugPerfil(nombre);
     if (!slug) { setError("Escribe tu nombre: de 2 a 16 letras o números."); return; }
     setOcupado("buscar"); setError(null);
+    if (cambio && !hayNube) { await cambiarA({ slug, nombre: nombreLimpio(nombre) }, cambio); return; }
+    if (cambio) await prepararCambio(cambio);
     const r = await entrarPerfil(nombre);
     if (r === "ok") { setTu({ slug, nombre: (await miNombrePerfil()) ?? nombreLimpio(nombre), figura: await figuraNube() }); setOcupado(null); setPaso("eresTu"); return; }
     setOcupado(null);
@@ -323,7 +331,7 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
   };
   const noSoyYo = async () => {
     setOcupado("otro");
-    await salir();
+    if (cambio) await deshacerCambio(antes); else await salir();
     setOcupado(null); setTu(null); setPaso("nombre");
     setError("Ese nombre ya lo usa alguien más. Agrega tu apellido o un número (por ejemplo «Ana P» o «Ana 2»).");
   };
@@ -331,6 +339,7 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
     if (ocupado) return;
     if (!mayor) { setError("Falta confirmar que eres mayor de 18."); return; }
     setOcupado("crear"); setError(null);
+    if (cambio) await prepararCambio(cambio);
     const fallo = await crearPerfil(nombre);
     if (fallo) { setOcupado(null); setError(fallo); return; }
     await listo({ slug: slugPerfil(nombre) ?? "", nombre: nombreLimpio(nombre), figura: null });
@@ -398,18 +407,19 @@ function QuienJuega({ alClasico, alVolver }: { alClasico: () => void; alVolver?:
 
 /** La pared se monta una vez y sigue ahí mientras se pasa de un paso a otro. */
 const conPared = (hijo: ReactNode) => <><ForoEntrada />{hijo}</>;
-export function Acceso(props: { alVolver?: () => void } = {}) { return conPared(<PasosAcceso {...props} />); }
+/** `cambio`: ya hay alguien dentro y quiere pasar a otro perfil; no se cierra nada hasta que se elige. */
+export function Acceso(props: { alVolver?: () => void; cambio?: Cambio } = {}) { return conPared(<PasosAcceso {...props} />); }
 export function CompletarRegistro() { return conPared(<PasoRegistro />); }
 export function SoloMayores() { return conPared(<PasoMenor />); }
 
-function PasosAcceso({ alVolver }: { alVolver?: () => void }) {
+function PasosAcceso({ alVolver, cambio }: { alVolver?: () => void; cambio?: Cambio }) {
   const [recuperar, setRecuperar] = useState(false);
   const [nick, setNick] = useState(""), [pass, setPass] = useState(""), [error, setError] = useState<string | null>(null), [ocupado, setOcupado] = useState(false);
   // Se entra solo con el nombre (perfiles). La entrada con contraseña es del administrador y de las cuentas de antes; ahí ya
   // no se crean cuentas (Elías, 24 dic 2026: «solo se debe entrar y elegirlo, no pedir nada más»).
   const [clasico, setClasico] = useState(false);
 
-  if (!hayNube) {
+  if (!hayNube && !cambio) {
     return (
       <MarcoAcceso titulo="Modo de prueba" foro="jugar" alVolver={alVolver}>
           <form onSubmit={e => { e.preventDefault(); entrarDemo(nick); }} className="ent-cuerpo">
@@ -421,7 +431,7 @@ function PasosAcceso({ alVolver }: { alVolver?: () => void }) {
     );
   }
 
-  if (!clasico) return <QuienJuega alClasico={() => setClasico(true)} alVolver={alVolver} />;
+  if (!clasico) return <QuienJuega alClasico={() => setClasico(true)} alVolver={alVolver} cambio={cambio} />;
   if (recuperar) return <Recuperar volver={() => setRecuperar(false)} />;
 
   const enviar = async (e?: FormEvent) => {
@@ -433,7 +443,8 @@ function PasosAcceso({ alVolver }: { alVolver?: () => void }) {
     const fallo = await entrar(nick, pass);
     setOcupado(false);
     if (fallo) { setError("Apodo o contraseña incorrectos."); return; }
-    await refrescarSesion();
+    guardarCuentaAparte(null);
+    if (cambio) await terminarCambio(cambio); else await refrescarSesion();
   };
 
   return (

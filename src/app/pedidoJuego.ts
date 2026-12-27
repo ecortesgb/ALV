@@ -11,8 +11,8 @@ import type { Ruta } from "./rutas";
 export interface Pedido { tipo: "juego" | "mini" | "reto"; id: string; /** «Juego rápido»: con cuántos más y quién los lleva. */ gente?: Relleno;
   /** Cómo se juega; sin nada, una partida. */ modo?: "mejor3" | "torneo" | "parejas" | "equipos" | /** No viaja: la ventaja se reparte en la pantalla. */ "handicap";
   /** Torneo: sus juegos en orden. Tablero: los que pueden salir (sin lista, todos). Textos «tipo:id». */ lista?: string[] }
-export interface Relleno { como: "cpu" | "yo"; n: number }
-export const textoPedido = (p: Pedido) => `${p.tipo}:${p.id}${p.gente ? `+${p.gente.como}${p.gente.n}` : ""}${p.modo ? `~${p.modo}` : ""}${p.lista?.length ? `=${p.lista.join(",")}` : ""}`;
+export interface Relleno { como: "cpu" | "yo"; n: number; /** Pasa por los ajustes en vez de empezar sola. */ ajustar?: true }
+export const textoPedido = (p: Pedido) => `${p.tipo}:${p.id}${p.gente ? `+${p.gente.como}${p.gente.n}${p.gente.ajustar ? "!" : ""}` : ""}${p.modo ? `~${p.modo}` : ""}${p.lista?.length ? `=${p.lista.join(",")}` : ""}`;
 export const JUEGOS_TORNEO = { min: 2, max: 7 } as const;
 export const MAX_LISTA_TABLERO = 12;
 
@@ -28,17 +28,17 @@ export function leerItem(x: unknown): Pedido | null {
 
 /** Lo que llega de un celular no es confiable: solo pasan juegos que existen y se pueden configurar. */
 export function leerPedido(x: unknown): Pedido | null {
-  const m = typeof x === "string" && x.length <= 800 ? /^(juego|mini|reto):([a-z0-9-]{1,40})(?:\+(cpu|yo)([1-9]|1[0-3]))?(?:~(mejor3|torneo|parejas|equipos))?(?:=([a-z0-9:,-]+))?$/.exec(x) : null;
+  const m = typeof x === "string" && x.length <= 800 ? /^(juego|mini|reto):([a-z0-9-]{1,40})(?:\+(cpu|yo)([1-9]|1[0-3])(!)?)?(?:~(mejor3|torneo|parejas|equipos))?(?:=([a-z0-9:,-]+))?$/.exec(x) : null;
   if (!m) return null;
   const tipo = m[1] as Pedido["tipo"], id = m[2]!;
   if (!existe(tipo, id)) return null;
-  const modo = m[5] as Pedido["modo"], lista = m[6]?.split(",");
+  const modo = m[6] as Pedido["modo"], lista = m[7]?.split(",");
   if ((modo === "parejas" || modo === "equipos") && !(tipo === "juego" ? admite(id, modo) : tipo === "mini" && miniDe(id)?.modalidades?.includes(modo))) return null;
   const limpia = (max: number) => !!lista && lista.length <= max && new Set(lista).size === lista.length && lista.every(i => !!leerItem(i));
   // El torneo trae su lista y abre el primero; el tablero puede traer los juegos que salen (sin retos).
   if (modo === "torneo" ? !(limpia(JUEGOS_TORNEO.max) && lista!.length >= JUEGOS_TORNEO.min && lista![0] === `${tipo}:${id}`)
     : lista && !(!modo && tipo === "juego" && id === "tablero" && limpia(MAX_LISTA_TABLERO) && !lista.some(i => i.startsWith("reto:")))) return null;
-  return { tipo, id, ...(m[3] ? { gente: { como: m[3] as Relleno["como"], n: Number(m[4]) } } : {}), ...(modo ? { modo } : {}), ...(lista ? { lista } : {}) };
+  return { tipo, id, ...(m[3] ? { gente: { como: m[3] as Relleno["como"], n: Number(m[4]), ...(m[5] ? { ajustar: true as const } : {}) } } : {}), ...(modo ? { modo } : {}), ...(lista ? { lista } : {}) };
 }
 /** A qué pantalla lleva. */
 export const destinoPedido = (p: Pedido): Ruta => (p.tipo === "mini" ? "party" : p.tipo === "reto" ? "modos" : "configurar");

@@ -3,7 +3,7 @@
 import { JUEGOS_TORNEO, MAX_LISTA_TABLERO, leerItem, textoPedido, type Pedido } from "../../app/pedidoJuego";
 import { MODALIDADES as TIPOS } from "../../content/configurar";
 import { MINIS_TABLERO } from "../../engine/tablero/enPartida";
-import { itemConCpu } from "../formas/rapido";
+import { conRivales, itemConCpu } from "../formas/rapido";
 import { TARJETAS, razonDe, type Tarjeta } from "../mando/catalogoMando";
 
 export type Modalidad = "normal" | "mejor3" | "torneo" | "tablero" | "parejas" | "equipos" | "handicap";
@@ -27,9 +27,11 @@ export function razonModo(t: Tarjeta, m: Modalidad, n: number): string | null {
   const x = TIPOS.find(y => y.id === m)!;
   return n < x.minimo ? (x.minimo - n === 1 ? "Falta 1" : `Faltan ${x.minimo - n}`) : x.par && n % 2 ? "Número par" : null;
 }
-/** Por qué nadie puede jugar así con `n` personas, o null. */
-export const falta = (m: Modalidad, n: number): string | null => (m === "handicap" || m === "tablero" || m === "torneo" || m === "mejor3") && n < 2 ? "Falta 1"
-  : (m === "parejas" || m === "equipos") && !TARJETAS.some(t => admiteModo(t, m) && !razonDe(t, n) && !razonModo(t, m, n)) ? "Falta gente" : null;
+/** Por qué no se puede ese juego con `n` personas, o null. Si el CPU puede completar, sí se puede (Elías, 26 dic 2026: solo no había nada que escoger). */
+export const razonCon = (t: Tarjeta, m: Modalidad, n: number): string | null => (conRivales(t, n, m) ? null : razonDe(t, n) ?? razonModo(t, m, n));
+/** Por qué nadie puede jugar así con `n` personas, o null. La ventaja del hándicap se reparte entre personas. */
+export const falta = (m: Modalidad, n: number): string | null => m === "handicap" && n < 2 ? "Falta 1"
+  : (m === "parejas" || m === "equipos") && !TARJETAS.some(t => admiteModo(t, m) && !razonCon(t, m, n)) ? "Falta gente" : null;
 
 /** Agrega o quita de la lista; devuelve por qué no se pudo, o la lista nueva. */
 export function alternar(modo: "torneo" | "tablero", lista: string[], p: Pedido): string[] | string {

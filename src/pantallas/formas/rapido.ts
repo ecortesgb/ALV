@@ -15,3 +15,13 @@ export function rango(t: T) {
   return { min, max: Math.max(min, max), paso };
 }
 export const deInicio = (t: T) => { const r = rango(t), n = Math.min(r.max, Math.max(r.min, 3)); return t.pares && n % 2 === 0 ? n - 1 : n; };
+
+/** Cuántos deben quedar para jugar esto completando con el CPU, o null si no hace falta (ya alcanzan) o el CPU no puede. */
+export function conRivales(t: T, n: number, modo?: string | null): number | null {
+  if (!conCpu(t)) return null;
+  const bandos = (modo === "parejas" || modo === "equipos") && t.p.tipo === "juego" && !(t.pares && n <= 2), par = t.pares || (modo === "parejas" && bandos);
+  const min = Math.max(2, t.min, bandos ? 4 : 0);
+  if (n >= min && !(par && n % 2)) return null;
+  const tot = n >= min ? n + 1 : Math.max(min, par || t.max < 4 ? min : 4), r = par && tot % 2 ? tot + 1 : tot;
+  return r <= t.max ? r : null;
+}

@@ -33,7 +33,7 @@ function abrirPedido(x: unknown): string | null {
   if (cerrado()) return "La pantalla está en los ajustes de la cuenta.";
   if (document.querySelector("[data-en-juego]")) return "Hay un juego en marcha en la pantalla. Termínenlo primero.";
   // El marcador (torneo o mejor de 3) se arma aquí, con la gente que ya está en la sala.
-  const abre = () => { armarSerie(e.sala!, p); pedirJuego(e.sala!.codigo, p, !!p.gente); ir(destinoPedido(p), e.sala!.codigo); };
+  const abre = () => { armarSerie(e.sala!, p); pedirJuego(e.sala!.codigo, p, !!p.gente && !p.gente.ajustar); ir(destinoPedido(p), e.sala!.codigo); };
   // «Juego rápido» trae con cuántos se juega: primero entran al lobby y luego se abre. En los minijuegos los pone el juego.
   if (p.gente && (p.tipo !== "mini" || p.modo === "torneo")) { const sala = { id: e.sala.id, codigo: e.sala.codigo, modo: "mesa" as const, anfitrionId: e.sala.anfitrion };
     void enlace.miembros(sala).then(m => rellenarHasta(sala, p.gente!, (m ?? []).map(x => x.nombre))).finally(abre); }
@@ -74,7 +74,7 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
       prestar: (de, a) => {
         const e = leerPantallaMando();
-        if (!e.activa || de !== e.sala?.anfitrion || a !== null && !e.celulares.includes(a)) return;
+        if (!e.activa || de !== e.sala?.anfitrion) return; // al cambiar de perfil se presta antes de que el otro perfil se oiga
         prestarMando(a); c.avisar();
       },
       // «Que cambien todos» desde el celular del anfitrión: aquí se vuelve al código y cada quien sigue en su celular.

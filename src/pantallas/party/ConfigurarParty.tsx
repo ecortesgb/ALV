@@ -17,6 +17,8 @@ import {
 } from "../../content/party";
 import { elegirCopa, tamanosCopa } from "../../content/copa";
 import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
+import { urlSolo } from "../../content/party";
+import { personajeDeFigura } from "../../personajes/integracion";
 import { useSala } from "../../roles/sala";
 import { useLatido } from "../../app/latido";
 import { usePantallaMando } from "../../app/pantallaMando";
@@ -64,7 +66,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
   const [clima, setClima] = useState(() => CLIMAS.find(x => x.id === ultima.clima)?.id ?? CLIMAS[0]!.id);
   const [lugar, setLugar] = useState<IdLugar>(LUGARES_PARTY.some(l => l.id === ultima.lugar) ? ultima.lugar! : "mezcla");
   const maxCpu = Math.max(solo ? 1 : 0, MAX_JUGADORES_PARTY - Math.max(1, jugadoresHumanos ?? 1));
-  const [cpu, setCpu] = useState(() => Math.max(solo ? 1 : 0, Math.min(maxCpu, deSerie ? deSerie.cpu : solaCon ? solaCon - 1 : cpuSala || (ultima.cpu ?? (solo ? RIVALES_SOLO : 0)))));
+  const [cpu, setCpu] = useState(() => Math.max(solo ? 1 : 0, Math.min(maxCpu, deSerie ? deSerie.cpu : solaCon ? solaCon - 1 : cpuSala || (jugadoresHumanos === 1 ? ultima.cpu || RIVALES_SOLO : ultima.cpu ?? (solo ? RIVALES_SOLO : 0)))));
   useEffect(() => setCpu(n => Math.min(maxCpu, Math.max(solo ? 1 : 0, n))), [maxCpu, solo]);
   const [nivel, setNivel] = useState<NivelRival>(() => ultima.nivel ?? "normal");
   const [tamanoCopa, setTamanoCopa] = useState(() => (ultima.copa?.length && tamanosCopa().includes(ultima.copa.length) ? ultima.copa.length : tamanosCopa()[0]!));
@@ -182,7 +184,15 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   const sinCelular = soyAnfitrion && s.sala ? sostenidos.de(s.sala.id).filter(id => id !== ses.uid && s.miembros.some(m => m.id === id && !m.bot)) : [];
   const nombresSin = sinCelular.map(id => s.miembros.find(m => m.id === id)!.nombre).join(", ");
   const jugadoresHumanos = Math.min(MAX_JUGADORES_PARTY, Math.max(1, dePantalla && mandos.celulares.length ? mandos.celulares.length : s.miembros.length - sinCelular.length - cpuSala));
+  // Nadie más y sin pantalla: se juega aquí mismo contra el CPU, sin esperar celulares (antes era «Jugar solo»).
+  const aquiSolo = !conPantalla && !dePantalla && jugadoresHumanos === 1;
   const comenzar = (c: ConfigParty) => {
+    if (aquiSolo && c.cpu) {
+      sonar("exito");
+      abrirJuego(urlSolo({ ...c, nivel: c.nivel ?? "normal", ...(deSerie && s.sala ? { tablero: { partida: partidaDeSerie(s.sala.id), ronda: serie.hechas.length + 1, codigo: s.sala.codigo } } : {}) },
+        new URL(import.meta.env.BASE_URL, location.href).href, ses.nombre, personajeDeFigura(s.miembros.find(m => m.id === ses.uid)?.figura)));
+      return;
+    }
     // Mandos que se esperan: cada miembro del lobby (sin Pantalla, este aparato muestra el juego y también es mando).
     const a: AvisoParty = { ...c, sala: salaParty(), jugadores: jugadoresHumanos,
       ...(deSerie && s.sala ? { tablero: { partida: partidaDeSerie(s.sala.id), ronda: serie.hechas.length + 1, codigo: s.sala.codigo } } : {}) };
@@ -196,7 +206,7 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
     <ConfigurarParty key={cpuSala} cpuSala={cpuSala} pedido={pedido} modo={modo} deSerie={deSerie ? { titulo: tituloSerie(serie), cpu: cpuSala } : undefined} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
-      aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
+      aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : aquiSolo ? "Se juega aquí contra el CPU." : "Se juega en este aparato; los demás entran con su celular."} />
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} soyAnfitrion figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;

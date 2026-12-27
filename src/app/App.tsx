@@ -27,6 +27,7 @@ import type { TemaGuia } from "../content/guiaDon";
 import { ActivarVoz } from "./ActivarVoz";
 import { PortadasPrivadas } from "./PortadasPrivadas";
 import { suscribirPortadas, versionPortadas } from "./portadas";
+import { cerrarCambio, useCambio } from "./cambioPerfil";
 import { usePedidoN } from "./pedidoJuego";
 import { limpiarForma, pedirPantalla, ponerForma, preguntaForma, useForma } from "./forma";
 import { useSalaRecordada } from "../pantallas/mando/vista";
@@ -109,7 +110,7 @@ export function App() {
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido", "modo"].includes(ruta);
 
-  const deMando = useSalaRecordada();
+  const deMando = useSalaRecordada(), cambio = useCambio();
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
@@ -129,7 +130,7 @@ export function App() {
     : ruta === "rapido" ? <JuegoRapido />
     : ruta === "modos" ? <ModosJuego key={(arg ?? "") + pedidoN} codigo={arg} />
     : ruta === "jugar" ? <EsperaLobby />
-    : ruta === "sala" && arg ? <Sala key={arg} codigo={arg} />
+    : ruta === "sala" && arg ? <Sala key={arg + uid} codigo={arg} />
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
     : ruta === "configurar" && arg ? <PaginaConfigurar key={arg + pedidoN} codigo={arg} />
     : ruta === "party" && arg ? <PaginaParty key={arg + pedidoN} codigo={arg} />
@@ -159,5 +160,5 @@ export function App() {
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
   const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
-  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} />}{fase === "dentro" && uid && !cerrada && <VolverAlJuego />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{cambio && fase === "dentro" && <div className="cambio-perfil"><Acceso cambio={cambio} alVolver={cerrarCambio} /></div>}{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} />}{fase === "dentro" && uid && !cerrada && <VolverAlJuego />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
 }

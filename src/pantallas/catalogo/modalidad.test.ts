@@ -4,8 +4,9 @@ import { lugaresDeSerie } from "../../personajes/minijuegos/regresoTablero";
 import { TARJETAS } from "../mando/catalogoMando";
 import { existsSync } from "node:fs";
 import { AMBIENTES_PARTY, CLIMAS_PARTY, ESCENARIOS_PISTA, LUGARES_CIUDAD } from "../../content/party";
-import { MODALIDADES, admiteModo, alternar, elegirTorneo, falta, pedidoDeLista, razonModo } from "./modalidad";
-import { motivoSerie } from "./serieAbrir";
+import { MODALIDADES, admiteModo, alternar, elegirTorneo, falta, pedidoDeLista, razonCon, razonModo } from "./modalidad";
+import { conRivales } from "../formas/rapido";
+import { completar, motivoSerie } from "./serieAbrir";
 
 describe("modalidades", () => {
   it("el tablero y la Copa ya no son juegos del catálogo", () => {
@@ -20,7 +21,14 @@ describe("modalidades", () => {
   it("dice cuánta gente falta para cada modalidad", () => {
     const trivia = TARJETAS.find(t => t.p.id === "trivia")!, conoces = TARJETAS.find(t => t.p.id === "conoces")!;
     expect([razonModo(trivia, "parejas", 3), razonModo(trivia, "parejas", 5), razonModo(trivia, "equipos", 5), razonModo(conoces, "parejas", 2)]).toEqual(["Falta 1", "Número par", null, null]);
-    expect([falta("normal", 1), falta("handicap", 1), falta("equipos", 1), falta("equipos", 4)]).toEqual([null, "Falta 1", "Falta gente", null]);
+    expect([falta("normal", 1), falta("handicap", 1), falta("equipos", 1), falta("equipos", 4)]).toEqual([null, "Falta 1", null, null]);
+  });
+  it("solo o con pocos se puede escoger: el CPU completa, menos en lo que se hace en persona", () => {
+    const de = (id: string) => TARJETAS.find(t => t.p.id === id)!, trivia = de("trivia");
+    expect(conRivales(trivia, 1)).toBe(4); expect(conRivales(trivia, 4)).toBeNull(); expect(conRivales(trivia, 3, "parejas")).toBe(4); expect(razonCon(trivia, "normal", 1)).toBeNull();
+    const enPersona = TARJETAS.find(t => t.p.tipo === "reto")!; expect(conRivales(enPersona, 1)).toBeNull(); expect(razonCon(enPersona, "normal", 1)).toBe("Falta 1");
+    expect(completar(trivia.p, 1).gente).toEqual({ como: "cpu", n: 3, ajustar: true }); expect(completar(trivia.p, 5)).toEqual(trivia.p); expect(completar(de("bala").p, 1).gente).toBeUndefined();
+    expect(leerPedido(textoPedido(completar(trivia.p, 1)))).toEqual(completar(trivia.p, 1));
   });
   it("cada modalidad, escenario, hora y clima tiene su imagen", () => {
     const v = (g: string, l: readonly { id: string }[]) => l.filter(x => !["azar", "mezcla", "seco"].includes(x.id)).map(x => `party/vistas/${g}-${x.id}.webp`);

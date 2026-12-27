@@ -5,6 +5,7 @@
 // `ConfigurarPartida` recibe los miembros y devuelve la configuración; no habla con la base.
 // `PaginaConfigurar` (#/configurar/código) la envuelve: arranca la partida en la sala y regresa a ella.
 import { guardarUltima, leerUltima } from "../app/ultimaPartida";
+import { usePantallaMando } from "../app/pantallaMando";
 import { conduzcoGuardado, guardarConduzco, puedeConducir, quienesJuegan } from "../app/conduzco";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { CONTENIDO } from "../content";
@@ -743,6 +744,8 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   const [juegosTablero] = useState(() => listaPedida(codigo) ?? undefined); // ALV Tablero: los juegos que se eligieron al pedirlo
   useEffect(() => olvidarPedido("juego"), []);
   const [conduzco, setConduzco] = useState(conduzcoGuardado);
+  // El anfitrión se fue a otro perfil: su cuenta sostiene la pantalla pero nadie la juega (Elías, 26 dic 2026).
+  const mandos = usePantallaMando(), [juegoYo, setJuegoYo] = useState(false), sinMi = !juegoYo && mandos.activa && mandos.celulares.length > 0 && !mandos.celulares.includes(ses.uid);
   const salaLocal = esLocal(s.sala?.id);
   const pantalla = usePantalla(s.sala, false, !!s.sala && !salaLocal);
   const [vivo, setVivo] = useState<EstadoConfig | null>(null);
@@ -766,9 +769,10 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   if (!s.sala || (soyAnfitrion && s.miembros.length === 0)) return marco(<p className="cz-nota a-pulso" role="status">Preparando la partida…</p>, true);
   const sala = s.sala;
   // «Repetir la última partida»: si ya se jugó una en esta sala, el configurador abre en su resumen (basta «¡Comenzar!»).
-  const juegan = (juego: string) => quienesJuegan(s.miembros, ses.uid, juego, conduzco);
+  const juegan = (juego: string) => quienesJuegan(s.miembros, ses.uid, juego, sinMi ? [juego] : conduzco);
   const juegoVivo = vivo?.juego ?? pedido ?? ultima?.juego ?? "";
-  const conducir = puedeConducir(s.miembros, ses.uid, juegoVivo) ? { solo: conduzco.includes(juegoVivo), alCambiar: () => {
+  const conducir = puedeConducir(s.miembros, ses.uid, juegoVivo) ? { solo: sinMi || conduzco.includes(juegoVivo), alCambiar: () => {
+    if (sinMi) { setJuegoYo(true); return; }
     const l = conduzco.includes(juegoVivo) ? conduzco.filter(x => x !== juegoVivo) : [...conduzco, juegoVivo];
     guardarConduzco(l); setConduzco(l);
   } } : undefined;
