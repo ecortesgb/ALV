@@ -1,15 +1,16 @@
 // Comodines en la partida (Elías, 27 nov, Maestro v1.72): un botón abre tu colección con los comodines que sirven en
 // este juego y en este momento. Si tienes copias, «Usar»; si ya gastaste todas pero la descubriste, «Comprar y usar» al
 // precio de reposición; si nunca te salió en un sobre, no se puede. El servidor descuenta o cobra y la jugada llega a la TV.
-import { arteComodin } from "../../app/portadas";
+import { arteComodin, brilloComodin } from "../../app/portadas";
 import { ConIco, Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { comodinPorId } from "../../content/tienda";
+import { comodinPorId, rarezaComodin } from "../../content/tienda";
 import { CON_OBJETIVO, EFECTO_EN_PARTIDA, TEXTO_SUERTE, esComodinPartida } from "../../content/comodinesPartida";
 import { cargarTienda, inventarioDe, usarComodin, useTienda, type Inventario } from "../../servicios/tienda";
 import type { MiVista } from "./celular";
 import { nombreDe, type Publico } from "./texto";
+import { BrilloRareza } from "../../pantallas/BrilloRareza";
 import { Ficha } from "../../pantallas/azotea/Mando";
 import "./comodines.css";
 
@@ -97,11 +98,12 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
           {lista.map(id => {
             const c = comodinPorId(id), quedan = inv.comodines[id] ?? 0, precio = inv.precios[id] ?? c?.reposicion ?? 0;
             const falta = Math.max(0, precio - inv.monedas);
-            const info = explicando === id;
+            const info = explicando === id, suya = quedan > 0 && c ? arteComodin(id) : null;
             return (
               <li key={id} className="cm-carta">
-                <span className="cm-carta-img">
-                  {quedan < 1 ? <img decoding="async" src={arte("carta-reverso-alv-v2.webp")} alt="" loading="lazy" /> : c?.arte ? <img decoding="async" src={arteComodin(id) ?? arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+                <span className={"cm-carta-img" + (suya ? " cm-con-marco br-carta" : "")} data-rareza={suya && c ? rarezaComodin(c) : undefined}>
+                  {quedan < 1 ? <img decoding="async" src={arte("carta-reverso-alv-v2.webp")} alt="" loading="lazy" /> : c?.arte ? <img decoding="async" src={suya ?? arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+                  {suya && c && <BrilloRareza id={id} nivel={rarezaComodin(c)} mascara={brilloComodin(id)} />}
                   <button type="button" className="cm-info" aria-expanded={info} aria-label={`Qué hace ${c?.nombre ?? id}`}
                     onClick={() => setExplicando(info ? null : id)}>?</button>
                   <span className="cm-copias">{quedan > 0 ? `×${quedan}` : "0"}</span>

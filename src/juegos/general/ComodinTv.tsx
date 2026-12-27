@@ -3,8 +3,9 @@
 import { Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState } from "react";
 import { aplicarGestoRemoto, personajeDe } from "../../app/animaciones";
-import { arteComodin } from "../../app/portadas";
-import { comodinPorId } from "../../content/tienda";
+import { arteComodin, brilloComodin } from "../../app/portadas";
+import { comodinPorId, rarezaComodin } from "../../content/tienda";
+import { BrilloRareza } from "../../pantallas/BrilloRareza";
 import { TEXTO_SUERTE } from "../../content/comodinesPartida";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "./texto";
@@ -34,11 +35,13 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
   if (!activo) return mesero || null;
   // Pista extra en El impostor sale como «secreto»: nadie sabe qué carta fue.
   const c = activo.carta === "secreto" ? null : comodinPorId(activo.carta);
+  const suya = c && arteComodin(c.id);
   const ayuda = activo.carta === "salvavidas" || activo.carta === "mano-amiga";
   return (<>{mesero}
     <div className="cm-tv" role="status" aria-live="polite">
-      <div className="cm-tv-carta">
-        {c?.arte ? <img decoding="async" src={arteComodin(c.id) ?? `${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+      <div className={"cm-tv-carta" + (suya ? " cm-con-marco br-carta" : "")} data-rareza={c ? rarezaComodin(c) : undefined} data-revelado={suya ? "" : undefined}>
+        {c?.arte ? <img decoding="async" src={suya ?? `${import.meta.env.BASE_URL}arte/tienda/${c.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+        {c && suya && <BrilloRareza id={c.id} nivel={rarezaComodin(c)} mascara={brilloComodin(c.id)} />}
       </div>
       <p className="cm-tv-texto dsp ol"><b>{nombreDe(v, activo.jugador)}</b> usó {c?.nombre ?? (activo.carta === "secreto" ? "un comodín secreto" : "un comodín")}{activo.a ? <> {ayuda ? "con" : "contra"} <b>{nombreDe(v, activo.a)}</b></> : null}</p>
       {v.efectos?.bloqueo && v.efectos.bloqueo.de === activo.jugador && <p className="cm-tv-suerte dsp">¡El Campo de fuerza de {nombreDe(v, v.efectos.bloqueo.a)} lo paró!</p>}
