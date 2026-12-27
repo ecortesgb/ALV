@@ -4,7 +4,7 @@ import { avisa, losasDe, MEDIO_RING, puesta, VIAS } from "/src/personajes/miniju
 
 const T = window.THREE;
 const col = c => new T.Color(c).convertSRGBToLinear();
-const mat = (c, mas) => new T.MeshStandardMaterial({ color: col(c), roughness: 0.62, ...mas });
+const mat = (c, mas) => EscenaMJ.conRelieve(new T.MeshStandardMaterial({ color: col(c).multiplyScalar(EscenaMJ.conLuz()), roughness: 0.62, ...mas }), mas?.metalness ? "metal" : "concreto", 0.6);
 const caja = (w, h, d, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(new T.BoxGeometry(w, h, d), m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
 const tubo = (r, r2, l, m, lados = 20) => { const o = new T.Mesh(new T.CylinderGeometry(r, r2, l, lados), m); o.castShadow = o.receiveShadow = true; return o; };
 const cara = (texto, fondo, tinta) => {

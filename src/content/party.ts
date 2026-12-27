@@ -2,36 +2,32 @@
 // Solo datos. Las reglas viven en src/personajes/minijuegos/*.ts y la TV en tools/personajes/minijuegos/tv-*.html.
 // XP y monedas: las da el servidor con terminar_partida_sala (049) cuando el anfitrión de la sala tiene sesión.
 
+import { LUGARES, type IdEscena } from "./lugares";
 import type { NivelRival } from "./rivales";
 
-/** Dónde se pelea ALVacío (la TV lo lee de ?escenario=; las losas de cada uno, en personajes/minijuegos/escenarios.ts). «mezcla»: uno por ronda. */
-export type IdLugar = "mezcla" | "azotea" | "ring" | "rascacielos" | "avion" | "alberca" | "feria" | "volcan" | "barco" | "tren" | "ciudad" | "playa" | "desierto" | "bosque-nevado";
-const LUGARES_BASE: { id: IdLugar; nombre: string; texto: string; color: string }[] = [
-  { id: "mezcla", nombre: "Mezcla", texto: "Uno distinto en cada ronda.", color: "#ffcf2e" },
-  { id: "azotea", nombre: "Azotea", texto: "Plataforma redonda que se encoge.", color: "#7b4fd6" },
-  { id: "ring", nombre: "Ring", texto: "Las cuerdas te rebotan.", color: "#e8242f" },
-  { id: "rascacielos", nombre: "Rascacielos", texto: "Ráfagas de viento y el techo se cae.", color: "#2f7bff" },
-  { id: "avion", nombre: "Avión", texto: "Volando, con el viento en contra.", color: "#1fb35c" },
-];
-export const LUGARES_PARTY: { id: IdLugar; nombre: string; texto: string; color: string }[] = [...LUGARES_BASE,
-  { id: "alberca" as const, nombre: "Alberca", texto: "Balsas flotantes que se hunden hacia el centro.", color: "#23a8d0" },
-  { id: "feria", nombre: "Feria", texto: "La plataforma gira y sus sectores pueden caer.", color: "#e54ca4" },
-  { id: "volcan", nombre: "Volcán", texto: "Rocas que caen sobre la lava.", color: "#e95222" },
-  { id: "barco", nombre: "Barco", texto: "La cubierta se ladea con el viento.", color: "#168c94" },
-  { id: "tren", nombre: "Tren", texto: "Tira a los demás a las vías: el tren se los lleva.", color: "#88714d" },
-  { id: "ciudad", nombre: "Ciudad", texto: "Edificios alrededor de la pista.", color: "#527da2" },
-  { id: "playa", nombre: "Playa", texto: "Arena y mar alrededor de la pista.", color: "#e8ba54" },
-  { id: "desierto", nombre: "Desierto", texto: "Dunas alrededor de la pista.", color: "#cf8847" },
-  { id: "bosque-nevado" as const, nombre: "Bosque nevado", texto: "Pinos y nieve alrededor de la pista.", color: "#7baac1" },
-];
-/** Alrededor de la pista de los demás minijuegos: los escenarios de ALVacío no les cambian nada. */
-export const LUGARES_CIUDAD = LUGARES_PARTY.filter(l => ["mezcla", "ciudad", "playa", "desierto", "bosque-nevado"].includes(l.id));
-export const ESCENARIOS_PISTA = LUGARES_PARTY.filter(l => ["mezcla", "azotea", "ring", "rascacielos", "avion", "alberca", "feria", "volcan", "barco", "tren"].includes(l.id));
+/** Lo que se elige en «Escenario»: cualquier lugar de la lista común. En ALVacío hay además tres plataformas de altura, y varios
+ * lugares traen su propia plataforma (las losas, en personajes/minijuegos/escenarios.ts). «mezcla»: al azar; en ALVacío, uno por ronda. */
+export type IdLugar = "mezcla" | IdEscena | "rascacielos" | "avion" | "tren";
+type LugarParty = { id: IdLugar; nombre: string; texto: string; color: string };
+const MEZCLA: LugarParty = { id: "mezcla", nombre: "Mezcla", texto: "Uno distinto cada vez.", color: "#ffcf2e" };
+const PLATAFORMAS: Partial<Record<IdLugar, string>> = {
+  azotea: "Plataforma redonda que se encoge.", ring: "Las cuerdas te rebotan.", rascacielos: "Ráfagas de viento y el techo se cae.", avion: "Volando, con el viento en contra.",
+  alberca: "Balsas flotantes que se hunden hacia el centro.", feria: "La plataforma gira y sus sectores pueden caer.", volcan: "Rocas que caen sobre la lava.",
+  barco: "La cubierta se ladea con el viento.", tren: "Tira a los demás a las vías: el tren se los lleva.",
+};
+const ALTURA: LugarParty[] = [{ id: "rascacielos", nombre: "Rascacielos", texto: "", color: "#2f7bff" }, { id: "avion", nombre: "Avión", texto: "", color: "#1fb35c" }, { id: "tren", nombre: "Tren", texto: "", color: "#88714d" }];
+/** Los de todos los minijuegos. */
+export const LUGARES_CIUDAD: LugarParty[] = [MEZCLA, ...LUGARES];
+/** Los de ALVacío, con lo que hace su plataforma. */
+export const ESCENARIOS_PISTA: LugarParty[] = [MEZCLA, ...[...LUGARES, ...ALTURA].map(l => ({ ...l, texto: PLATAFORMAS[l.id] ?? `Plataforma redonda. ${l.texto}` }))];
+export const LUGARES_PARTY = ESCENARIOS_PISTA;
 const lugarDe = (id: unknown): IdLugar | null => LUGARES_PARTY.find(l => l.id === id)?.id ?? null;
 const paramsLugar = (c: { juego: IdMini; lugar?: IdLugar }): Record<string, string> => {
   const lugar = lugarDe(c.lugar);
   if (!lugar) return {};
-  return miniDe(c.juego)?.lugares ? { escenario: lugar } : { lugar };
+  if (!miniDe(c.juego)?.lugares) return { lugar: ALTURA.some(l => l.id === lugar) ? "mezcla" : lugar };
+  // ALVacío: la plataforma del lugar, o la redonda si no tiene una; y siempre el lugar que se ve abajo.
+  return lugar === "mezcla" ? { escenario: lugar } : { escenario: lugar in PLATAFORMAS ? lugar : "azotea", lugar: ALTURA.some(l => l.id === lugar) ? "alturas" : lugar };
 };
 
 export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma" | "piso";

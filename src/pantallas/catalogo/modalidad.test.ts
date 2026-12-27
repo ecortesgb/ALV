@@ -3,7 +3,7 @@ import { JUEGOS_TORNEO, leerPedido, textoPedido } from "../../app/pedidoJuego";
 import { lugaresDeSerie } from "../../personajes/minijuegos/regresoTablero";
 import { TARJETAS } from "../mando/catalogoMando";
 import { existsSync } from "node:fs";
-import { AMBIENTES_PARTY, CLIMAS_PARTY, ESCENARIOS_PISTA, LUGARES_CIUDAD } from "../../content/party";
+import { AMBIENTES_PARTY, CLIMAS_PARTY, ESCENARIOS_PISTA } from "../../content/party";
 import { MODALIDADES, admiteModo, alternar, elegirTorneo, falta, pedidoDeLista, razonCon, razonModo } from "./modalidad";
 import { conRivales } from "../formas/rapido";
 import { completar, motivoSerie } from "./serieAbrir";
@@ -32,7 +32,7 @@ describe("modalidades", () => {
   });
   it("cada modalidad, escenario, hora y clima tiene su imagen", () => {
     const v = (g: string, l: readonly { id: string }[]) => l.filter(x => !["azar", "mezcla", "seco"].includes(x.id)).map(x => `party/vistas/${g}-${x.id}.webp`);
-    const todas = [...MODALIDADES.map(m => m.arte), ...v("esc", ESCENARIOS_PISTA), ...v("lugar", LUGARES_CIUDAD), ...v("hora", AMBIENTES_PARTY), ...v("clima", CLIMAS_PARTY)];
+    const todas = [...MODALIDADES.map(m => m.arte), ...v("lugar", ESCENARIOS_PISTA), ...v("hora", AMBIENTES_PARTY), ...v("clima", CLIMAS_PARTY)];
     expect(todas.filter(x => !existsSync(`public/arte/${x}`))).toEqual([]);
   });
   it("lo escogido arma un pedido que se puede abrir", () => {

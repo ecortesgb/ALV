@@ -51,7 +51,7 @@ function guardarUltima(c: ConfigParty) {
 
 type Opcion<T extends string> = { id: T; nombre: string; texto: string };
 /** Foto de cada opción, hecha con las escenas del juego (tools/…/vistas.html). «Al azar» y «Mezcla» no tienen: enseñan varias. */
-const VISTA = (grupo: "esc" | "lugar" | "hora" | "clima", id: string) => srcArte(`party/vistas/${grupo}-${id}.webp`);
+const VISTA = (grupo: "lugar" | "hora" | "clima", id: string) => srcArte(`party/vistas/${grupo}-${id}.webp`);
 const AL_AZAR = ["azar", "mezcla"];
 
 /** El configurador. No habla con la base: devuelve la configuración con `alComenzar`. */
@@ -92,12 +92,12 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
       <header className="pp-top"><BotonAtras onClick={alCancelar} /><h1>{deSerie?.titulo ?? (torneo ? "Torneo" : modalidad === "solos" ? "Arma el partido" : modalidad === "parejas" ? "Por parejas" : "Por equipos")}</h1></header>
       <div className="pp-cuerpo">
         <section className="pp-juego" aria-label="Minijuego" style={{ "--vc": actual.color } as CSSProperties}>
-          <Escena grupo={pelea ? "esc" : "lugar"} lugares={escenarios.map(x => x.id)} lugar={idEscenario} hora={ambiente} clima={clima} />
+          <Escena lugares={escenarios.map(x => x.id)} lugar={idEscenario} hora={ambiente} clima={clima} />
           {!torneo && !deSerie && minis.length > 1 && <><button type="button" data-b="l1" aria-label="Minijuego anterior" onClick={() => cambiarJuego(-1)}>L1</button><button type="button" data-b="r1" aria-label="Minijuego siguiente" onClick={() => cambiarJuego(1)}>R1</button></>}
           <div className="pp-nombre" aria-live="polite"><img key={actual.id} src={srcArte(torneo ? "party/copa.webp" : actual.portada)} alt="" draggable={false} decoding="async" /><p><b>{torneo ? "Copa ALV" : actual.nombre}</b><span>{torneo ? `${tamanoCopa} minijuegos seguidos, con puntos.` : actual.descripcion}</span></p></div>
         </section>
         <div className="pp-lista" data-mando>
-          {escenarios.length > 1 && <Tira titulo={pelea ? "Escenario" : "Lugar"} grupo={pelea ? "esc" : "lugar"} items={escenarios} puesto={idEscenario} alPoner={setLugar} />}
+          {escenarios.length > 1 && <Tira titulo="Escenario" grupo="lugar" items={escenarios} puesto={idEscenario} alPoner={setLugar} />}
           <Tira titulo="Hora" grupo="hora" items={AMBIENTES_PARTY} puesto={ambiente} alPoner={setAmbiente} />
           <Tira titulo="Clima" grupo="clima" items={CLIMAS} puesto={clima} alPoner={setClima} />
           <div className="pp-pares">
@@ -114,16 +114,16 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
 const CLIMAS = CLIMAS_PARTY.filter(x => x.id !== "seco");
 
 /** Cómo se verá: el escenario escogido, con la luz de la hora y el clima encima. Lo que va al azar se va turnando. */
-function Escena({ grupo, lugares, lugar, hora, clima }: { grupo: "esc" | "lugar"; lugares: readonly IdLugar[]; lugar: IdLugar; hora: IdAmbiente; clima: IdClima }) {
+function Escena({ lugares, lugar, hora, clima }: { lugares: readonly IdLugar[]; lugar: IdLugar; hora: IdAmbiente; clima: IdClima }) {
   const [k, setK] = useState(0), azar = [lugar, hora, clima].some(x => AL_AZAR.includes(x));
   useEffect(() => { if (!azar) return; const t = setInterval(() => setK(n => n + 1), 2200); return () => clearInterval(t); }, [azar]);
   const de = <T extends string>(x: T, l: readonly T[]): T => { const r = l.filter(y => !AL_AZAR.includes(y)); return AL_AZAR.includes(x) && r.length ? r[k % r.length]! : x; };
   const sitio = lugares.length ? de(lugar, lugares) : "ciudad", h = de(hora, AMBIENTES_PARTY.map(x => x.id)), c = de(clima, CLIMAS.map(x => x.id));
-  return <div className="pp-escena" data-hora={h} data-clima={c} aria-hidden="true"><img key={sitio} src={VISTA(lugares.length ? grupo : "lugar", sitio)} alt="" draggable={false} decoding="async" /><i className="pp-luz" /><i className="pp-cielo" /></div>;
+  return <div className="pp-escena" data-hora={h} data-clima={c} aria-hidden="true"><img key={sitio} src={VISTA("lugar", sitio)} alt="" draggable={false} decoding="async" /><i className="pp-luz" /><i className="pp-cielo" /></div>;
 }
 
 /** Un ajuste con sus opciones en fotos; se pasa de lado si no caben. */
-function Tira<T extends string>({ titulo, grupo, items, puesto, alPoner }: { titulo: string; grupo: "esc" | "lugar" | "hora" | "clima"; items: readonly Opcion<T>[]; puesto: T; alPoner: (x: T) => void }) {
+function Tira<T extends string>({ titulo, grupo, items, puesto, alPoner }: { titulo: string; grupo: "lugar" | "hora" | "clima"; items: readonly Opcion<T>[]; puesto: T; alPoner: (x: T) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const f = ref.current, b = f?.querySelector<HTMLElement>("[aria-pressed=true]"); if (f && b) f.scrollTo({ left: b.offsetLeft - (f.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }, [puesto]);
   const fotos = items.filter(x => !AL_AZAR.includes(x.id)).slice(0, 4);

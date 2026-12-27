@@ -41,6 +41,8 @@ describe("ALV PARTY", () => {
     expect(LUGARES_PARTY.map(x => x.id)).toEqual(expect.arrayContaining(["ciudad", "playa", "desierto", "bosque-nevado"]));
     expect(AMBIENTES_PARTY.map(x => x.id)).toEqual(expect.arrayContaining(["amanecer", "dia", "atardecer", "noche", "azar"]));
     expect(CLIMAS_PARTY.map(x => x.id)).toEqual(expect.arrayContaining(["despejado", "nubes", "lluvia", "tormenta", "nieve", "niebla", "azar", "seco"]));
+    const alv = (lugar: "mezcla" | "ring" | "playa" | "avion") => { const s = new URL(urlsParty({ juego: "plataforma", ambiente: "dia", lugar }, "ABCD", "https://x.test/").tv).searchParams; return [s.get("escenario"), s.get("lugar")]; };
+    expect([alv("mezcla"), alv("ring"), alv("playa"), alv("avion")]).toEqual([["mezcla", null], ["ring", "ring"], ["azotea", "playa"], ["avion", "alturas"]]);
     const u = new URL(urlsParty({ juego: "bala", ambiente: "amanecer", clima: "lluvia", lugar: "playa" }, "ABCD", "https://x.test/").tv);
     expect([u.searchParams.get("ambiente"), u.searchParams.get("clima"), u.searchParams.get("lugar")]).toEqual(["amanecer", "lluvia", "playa"]);
     expect(new URL(urlsParty({ juego: "bala", ambiente: "dia", clima: "seco" }, "ABCD", "https://x.test/").tv).searchParams.get("clima")).toBe("seco");

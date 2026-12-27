@@ -188,6 +188,7 @@
       return { dur: seg || hasta || clip.duration, efectos: Array.isArray(pd.efectos) ? pd.efectos : [] };
     }
 
+    p.obj.userData.figura = true; // quien se para en el piso (escena-mj.js le pone su sombra de contacto)
     const escala0 = p.obj.scale.x;
     return {
       obj: p.obj, ficha, anim,

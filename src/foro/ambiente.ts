@@ -2,14 +2,9 @@
 // solo de adorno. Al azar en cada partida, o fijos desde Herramientas (L1). Se guarda en el aparato que hace de pantalla.
 import { useSyncExternalStore } from "react";
 import { AMBIENTES_PARTY, CLIMAS_PARTY, type IdAmbiente, type IdClima } from "../content/party";
+import { LUGARES } from "../content/lugares";
 import type { SeccionPartida } from "./partida";
 
-/** `techo`: bajo techo no llueve ni cambia la hora. `agua`: al expulsado se lo lleva el mar. */
-export const LUGARES: { id: string; nombre: string; techo?: true; agua?: true }[] = [
-  { id: "azotea", nombre: "Azotea" }, { id: "barco", nombre: "Barco", agua: true }, { id: "alberca", nombre: "Alberca", agua: true },
-  { id: "campamento", nombre: "Campamento" }, { id: "feria", nombre: "Feria" },
-  { id: "ring", nombre: "Ring", techo: true }, { id: "teatro", nombre: "Teatro", techo: true }, { id: "concurso", nombre: "Concurso", techo: true }, { id: "cabana", nombre: "Cabaña", techo: true },
-];
 export type Que = "lugar" | "hora" | "clima" | "camara";
 export const OPCIONES: Record<Que, { id: string; nombre: string }[]> = {
   lugar: [{ id: "azar", nombre: "Al azar" }, ...LUGARES], hora: AMBIENTES_PARTY, clima: CLIMAS_PARTY.filter(x => x.id !== "seco"),
@@ -43,20 +38,20 @@ export const ambiente = {
 export const useElegido = () => useSyncExternalStore(f => { oyentes.add(f); return () => { oyentes.delete(f); }; }, () => foto, () => foto);
 
 const CON_MUNDO: SeccionPartida[] = ["noche", "dia", "navidad", "podio"], DEL_CONFIGURADOR: Partial<Record<SeccionPartida, string>> = { agua: "alberca", bosque: "campamento" };
-/** Qué se ve con lo elegido y la suerte de esta partida. `null` en los juegos con su propio mundo; El impostor sale en la
- * nave una de cada dos veces. El lugar que se pidió en el configurador se respeta. */
+/** Qué se ve con lo elegido y la suerte de esta partida. Al azar, los juegos con su propio mundo se quedan en él (`null`) y El
+ * impostor sale en la nave una de cada dos veces; si se escoge un lugar, se respeta en todos (el podio nunca cambia). */
 export function resolver(e: Elegido, n: number, seccion: SeccionPartida | null): { lugar: string; hora?: IdAmbiente; clima?: IdClima } | null {
-  if (!seccion || CON_MUNDO.includes(seccion) || (seccion === "nave" && e.lugar === "azar" && n % 2 === 0)) return null;
+  if (!seccion || seccion === "podio" || (e.lugar === "azar" && CON_MUNDO.includes(seccion)) || (seccion === "nave" && e.lugar === "azar" && n % 2 === 0)) return null;
   const de = (q: Que, k: number) => { const l = OPCIONES[q].filter(o => o.id !== "azar"); return e[q] !== "azar" ? e[q] : l[(n >> k) % l.length]!.id; };
   const lugar = (e.lugar === "azar" && DEL_CONFIGURADOR[seccion]) || de("lugar", 1);
-  return LUGARES.find(l => l.id === lugar)!.techo ? { lugar } : { lugar, hora: de("hora", 5) as IdAmbiente, clima: de("clima", 9) as IdClima };
+  return LUGARES.find(l => l.id === lugar)!.techo ? { lugar } : { lugar, hora: seccion === "dia" ? "dia" : seccion === "noche" ? "noche" : de("hora", 5) as IdAmbiente, clima: de("clima", 9) as IdClima };
 }
 /** El escenario 3D que rodea a los personajes (tools/minifig/escenario.js). `vez`: cada que cambia, la cámara se ve desde otro lado. */
 export interface Lugar3D { lugar: string; hora?: string; clima?: string; camara: string; vez: number }
-/** El de esta partida. Los juegos con su propio mundo dicen cuál en `propio`. */
+/** El de esta partida. Los juegos con su propio mundo dicen cuál en `propio`: sale si no se escogió otro, y su hora manda siempre. */
 export function lugar3D(e: Elegido, n: number, seccion: SeccionPartida, vez: number, propio?: { lugar: string; hora?: string }): Lugar3D {
   // Con mundo propio, la hora y el clima salen igual que en los demás, como si fuera al aire libre.
-  const amb = propio ? { ...resolver({ ...e, lugar: "azotea" }, n, "fiesta")!, ...propio } : resolver(e, n, seccion) ?? { lugar: seccion === "nave" ? "nave" : seccion === "navidad" ? "cabana" : "azotea" };
+  const amb = propio ? { ...resolver({ ...e, lugar: "azotea" }, n, "fiesta")!, ...propio, ...(e.lugar === "azar" ? {} : { lugar: e.lugar }) } : resolver(e, n, seccion) ?? { lugar: seccion === "nave" ? "nave" : seccion === "navidad" ? "cabana" : "azotea" };
   return { ...amb, camara: e.camara, vez };
 }
 const ancho = typeof matchMedia === "function" ? matchMedia("(min-width: 900px)") : null, oirAncho = (g: () => void) => { ancho?.addEventListener("change", g); return () => ancho?.removeEventListener("change", g); };
@@ -67,7 +62,7 @@ export function useLugar3D(seccion: SeccionPartida, vez: number, propio?: { luga
 }
 /** De qué lugar se viste Don ALVur: el que se ve en la partida, o el mundo propio del juego. */
 export function trajeDon(e: Elegido, n: number, seccion: SeccionPartida, motor: string): string {
-  if (motor === "aldeanos") return "aldea"; if (motor === "tablero") return "ciudad";
+  if (e.lugar === "azar" && (motor === "aldeanos" || motor === "tablero")) return motor === "aldeanos" ? "aldea" : "ciudad";
   return resolver(e, n, seccion)?.lugar ?? (seccion === "nave" ? "nave" : seccion === "navidad" ? "cabana" : "");
 }
 export const useTrajeDon = (seccion: SeccionPartida, motor: string) => { const f = useElegido(); return trajeDon(f.elegido, f.suerte, seccion, motor); };

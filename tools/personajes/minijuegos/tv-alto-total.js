@@ -9,7 +9,7 @@ import { aTV, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comu
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 38 });
 // La carrera va hacia +x: la ciudad queda al fondo, detrás del vigilante.
-EscenaMJ.lugar(escena.scene, { hacia: 0, abre: 1.5, lejos: 44 });
+EscenaMJ.lugar(escena.scene, { hacia: 0, abre: 1.5, lejos: 44, marco: { esc: 2.8, x: 18 } }); // corrido: lo del centro del lugar (mástil, fogata) queda detrás del Centinela
 const INICIO = -13, META = 13, ALTO_VIGILANTE = 7.4, CENTINELA = "centinela";
 // La partida son tres niveles: `nivel` es el que se juega, `siguiente` cuándo se arma el que viene y `total` lo que lleva cada quien.
 let nivel = 0, siguiente = 0, total = {}, final = null;
@@ -143,7 +143,7 @@ function dibujarPista() {
   }
   pista = new THREE.Group(); const n = Math.max(1, fila().length);
   // Azotea de ladrillo, carriles y barda; el piso sigue detrás de la cámara para que nunca se vea el corte.
-  const azotea = EscenaMJ.losas(76, Math.ceil((fondoPista + 12) / 2) * 2, "#3b4170", "#343a66"); azotea.position.set(-14, -0.03, 0); pista.add(azotea);
+  const azotea = EscenaMJ.losas(76, Math.ceil((fondoPista + 12) / 2) * 2, "#3b4170", "#343a66"); azotea.position.set(-14, -0.03, 0); pista.add(EscenaMJ.deSiempre(azotea));
   for (let i = 0; i < n; i++) {
     const { z, w: anchoCarril } = carriles[i];
     pista.add(caja(-3, 0, z, 37, 0.05, anchoCarril - 0.2, i % 2 ? "#4a63a8" : "#5a78c0"));

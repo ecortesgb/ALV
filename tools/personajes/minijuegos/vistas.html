@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><title>Vistas de los escenarios</title>
 <!-- Herramienta de desarrollo (no se publica): dibuja un escenario vacío, sin personajes, para sacarle la foto que usa la
-     configuración (public/arte/party/vistas/). ?ver=plaza|escenario|pista|handicap &escenario= &lugar= &ambiente= &clima= &guardar=nombre -->
+     configuración (public/arte/party/vistas/). ?ver=lugares saca de una vez las de la lista común (y los fondos de celular); ?ver=plaza|escenario|pista|handicap &escenario= &lugar= &ambiente= &clima= &guardar=nombre -->
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style></head>
 <body><canvas id="lienzo"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../../minifig/escenario.js"></script>
 <script src="../../../personajes/minijuegos/escena-mj.js"></script>
 <script type="module">
 import { armarEscenario } from "./escenarios-3d.js";
@@ -12,7 +13,28 @@ import { trenEn } from "/src/personajes/minijuegos/escenarios.ts";
 const T = THREE, q = new URLSearchParams(location.search), ver = q.get("ver") || "plaza", id = q.get("escenario");
 const e = EscenaMJ.crear(document.getElementById("lienzo"), { fov: 34 }), c = e.camera, col = x => new T.Color(x).convertSRGBToLinear();
 const mira = (x, y, z, a = 0, b = 1, d = 0) => { c.position.set(x, y, z); c.lookAt(a, b, d); };
-if (ver === "pista") { EscenaMJ.pista(e.scene, 14); mira(0, 5.6, 19, 0, 4.2, -8); }
+/** Todas las fotos de los lugares: 640 × 360 para el configurador; con `fondos=a,b`, además las dos medidas del fondo de celular. */
+async function lugares() {
+  const r = e.renderer, fondos = (q.get("fondos") || "").split(","), pausa = ms => new Promise(s => setTimeout(s, ms));
+  const saca = async (nombre, w, h) => {
+    r.setPixelRatio(1); r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix();
+    for (let i = 0; i < 4; i++) { e.E.cuadro(3 + i / 60, 1 / 60, { bruto: 1 / 60, oc: [] }); e.E.dibujar(); }
+    const b = await new Promise(s => r.domElement.toBlob(s, "image/webp", 0.84)); await fetch("http://localhost:4199/" + nombre, { method: "POST", body: b });
+  };
+  for (const id of EscenaMJ.lugares) { const l = { id };
+    EscenaMJ.lugar(e.scene, { lugar: l.id }); mira(0, 5.4, 21, 0, 4.7, -6); await pausa(150);
+    await saca("lugar-" + l.id, 640, 360);
+    if (fondos.includes(l.id)) { await saca(l.id + "-1920", 1920, 1080); await saca(l.id + "-1100", 1100, 619); }
+  }
+  for (const id of ["rascacielos", "avion", "tren"]) {
+    EscenaMJ.lugar(e.scene, { lugar: "alturas" }); const s = armarEscenario(e.scene, id, 1); s.avance(-1, 0.016); if (id === "tren") s.tren({ ...trenEn(8), x: 1.5 }, 0.016);
+    id === "tren" ? mira(-3, 8.6, 13.5, -0.4, 0.2, -2.2) : id === "avion" ? mira(-5, 9, 21, 0, -0.6, 0) : mira(0, 9.5, 17.5, 0, -0.2, 0);
+    await saca("lugar-" + id, 640, 360); s.quitar();
+  }
+  document.title = "LISTO";
+}
+if (ver === "lugares") lugares();
+else if (ver === "pista") { EscenaMJ.pista(e.scene, 14); mira(0, 5.6, 19, 0, 4.2, -8); }
 else if (ver === "plaza") { EscenaMJ.lugar(e.scene); EscenaMJ.azotea(e.scene, 6); ["playa", "desierto", "bosque-nevado"].includes(q.get("lugar")) ? mira(0, 6.6, 17.5, 0, 3.9, -6) : mira(0, 5.2, 19, 0, 8.6, -8); }
 else if (ver === "handicap") {
   EscenaMJ.lugar(e.scene); EscenaMJ.azotea(e.scene, 7.5);

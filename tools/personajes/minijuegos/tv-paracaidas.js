@@ -6,9 +6,9 @@ import { separarPlacas, seguir } from "/src/personajes/minijuegos/camara.ts";
 import { crearEncuadreFranjas, crearTV, libreAbajo, ahoraJuego as ahora, aJuego } from "./tv-comun.js";
 
 const q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const escena = EscenaMJ.crear($("lienzo"), { fov: 32, cielo: 0x293b65 });
+const escena = EscenaMJ.crear($("lienzo"), { fov: 32, sinNiebla: true });
 const { franja } = crearEncuadreFranjas(escena, () => tv && tv.enPartida());
-escena.scene.fog = null; escena.camera.far = 5000; escena.camera.updateProjectionMatrix();
+escena.camera.far = 5000; escena.camera.updateProjectionMatrix();
 const piso = EscenaMJ.pista(escena.scene, 60);
 // Metros lógicos → escena. La escala es común a todos, nunca depende del tamaño del personaje.
 const METRO = 0.25, DESCENSO = 0.7, ETIQUETA = 34;

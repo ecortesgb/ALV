@@ -108,7 +108,7 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
     const pw = Math.floor(w * dpr), ph = Math.floor(h * dpr); if (lienzo.width !== pw || lienzo.height !== ph) { lienzo.width = pw; lienzo.height = ph; }
     cam.aspect = w / h; cam.updateProjectionMatrix();
     R.setViewport(0, 0, w, h); R.setScissor(0, 0, w, h); R.setScissorTest(true);
-    R.render(mini, cam);
+    const tono = R.toneMapping; R.toneMapping = THREE.ACESFilmicToneMapping; R.setClearColor(0, 1); R.render(mini, cam); R.toneMapping = tono; // con escenario, el tono de cine va al final y aquí no pasa
     const g = lienzo.getContext("2d"), L = R.domElement;
     g.drawImage(L, 0, L.height - ph, pw, ph, 0, 0, pw, ph);
     R.setScissorTest(false); R.setViewport(0, 0, L.width / dpr, L.height / dpr);

@@ -1,5 +1,7 @@
 /* ============ Mini-Juegos y cuarto de Físico: escena 3D común de la TV (prototipo, zona aparte) ============ */
 // Renderer, luces, cielo de noche, cuadro por cuadro y escenarios: la pista de la bala y el cuarto (caja o plataforma).
+// En pantallas grandes el lugar lo arma escenario.js (public/minifig), el mismo de los juegos de mesa, con sus efectos; aquí
+// queda el fondo ligero de siempre para celulares, equipos lentos y páginas que no lo cargan (portada, Físico).
 // Solo dibuja; las reglas viven en src/personajes/minijuegos/*.ts.
 (function (raiz) {
   "use strict";
@@ -29,6 +31,15 @@
     const f = new Date(); return f.getMonth() === 11 || (f.getMonth() === 0 && f.getDate() <= 6) ? "nieve" : "despejado";
   })();
   const QUIETO = !!(raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /** ¿Se arma con escenario.js? Igual que en los juegos de mesa: solo en pantallas de 900 px o más. */
+  const GRANDE = !!(raiz.EscenarioALV && raiz.matchMedia && raiz.matchMedia("(min-width: 900px)").matches);
+  const pedido = new URLSearchParams(raiz.location.search).get("lugar");
+  /** Bajo techo no llueve ni resbala, se vea o no el escenario. */
+  const TECHO = ["ring", "teatro", "concurso", "cabana", "nave"];
+  /** Los lugares de la lista común (src/content/lugares.ts) y, para el fondo ligero, a cuál de los cuatro se parece cada uno. */
+  const LIGERO = { azotea: "ciudad", barco: "playa", alberca: "playa", campamento: "bosque-nevado", feria: "ciudad", ring: "ciudad", teatro: "ciudad", concurso: "ciudad", cabana: "bosque-nevado", nave: "ciudad", aldea: "bosque-nevado", ciudad: "ciudad", playa: "playa", desierto: "desierto", "bosque-nevado": "bosque-nevado", volcan: "desierto" };
+  let puesto = pedido === "azar" || pedido === "mezcla" ? azarDe(Object.keys(LIGERO)) : pedido === "alturas" || LIGERO[pedido] ? pedido : "ciudad";
+  let viva = null; // la escena de esta página
   let amb = AMBIENTES.noche; // el que quedó puesto en crear(): la ciudad se pinta con él
 
   /**
@@ -68,16 +79,16 @@
     const scene = new T.Scene(), ticksClima = [];
     // Ambiente que eligió el configurador de ALV PARTY (?ambiente=noche|atardecer|dia). Sin él, la noche de siempre.
     const qs = new URLSearchParams(raiz.location.search);
-    const hora = qs.get("ambiente");
-    amb = hora === "azar" ? azarDe(Object.values(AMBIENTES)) : AMBIENTES[hora] || AMBIENTES.noche;
+    const pide = qs.get("ambiente"), hora = pide === "azar" ? azarDe(Object.keys(AMBIENTES)) : AMBIENTES[pide] ? pide : "noche";
+    amb = AMBIENTES[hora];
     if (!o.transparente) amb = conClima(amb);
-    if (!o.transparente) {
+    const cieloDeSiempre = () => {
       scene.background = pintarCielo(amb, CLIMA !== "despejado" && CLIMA !== "seco");
-      scene.fog = new T.Fog(col(amb.cielo), ...(CIELOS[CLIMA]?.bruma || [40, 120]));
-      if (["nieve", "lluvia", "tormenta"].includes(CLIMA) && !o.sinClima) clima(scene, CLIMA);
-    }
+      scene.fog = o.sinNiebla ? null : new T.Fog(col(amb.cielo), ...(CIELOS[CLIMA]?.bruma || [40, 120]));
+      if (["nieve", "lluvia", "tormenta"].includes(CLIMA) && !o.sinClima && !TECHO.includes(puesto)) clima(scene, CLIMA);
+    };
     const camera = new T.PerspectiveCamera(o.fov || 32, 1, 0.1, 300);
-    scene.add(new T.HemisphereLight(amb.cieloLuz, amb.suelo, amb.hemi));
+    const hemi = new T.HemisphereLight(amb.cieloLuz, amb.suelo, amb.hemi); scene.add(hemi);
     const clave = new T.DirectionalLight(amb.sol, amb.fuerza);
     clave.position.set(8, 18, 14); clave.castShadow = true; clave.shadow.mapSize.set(2048, 2048);
     Object.assign(clave.shadow.camera, { left: -16, right: 16, top: 14, bottom: -10, near: 1, far: 60 });
@@ -90,27 +101,43 @@
 
     function medir() {
       const w = lienzo.clientWidth || raiz.innerWidth, h = lienzo.clientHeight || raiz.innerHeight;
+      // Con escenario se dibuja en varias pasadas: se topan los puntos por cuadro, como en la mesa.
+      renderer.setPixelRatio(Math.min(raiz.devicePixelRatio || 1, 1.5, api && api.E && api.E.activo ? Math.sqrt((api.E.nivel === "alta" ? 1.4e6 : 0.85e6) / Math.max(1, w * h)) : 9));
       renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
     }
-    raiz.addEventListener("resize", medir); medir();
+    let api = null; raiz.addEventListener("resize", medir); medir();
     const cuadros = [], finales = [];
     const basePos = new T.Vector3(), baseGiro = new T.Quaternion();
     let previo = performance.now();
     // pausa: la escena se sigue dibujando pero el juego no avanza (nadie se mueve ni corre el tiempo).
     // alFinal: después de mover la cámara (lo que se dibuja en HTML encima de los personajes: placas y barras).
     // mover(camera, dt): lo pone tv-comun.js. Mueve la cámara solo para este cuadro; el encuadre del juego no se toca.
-    const api = { renderer, scene, camera, clave, medir, alCuadro: f => cuadros.push(f), alFinal: f => finales.push(f), mover: null, pausa: false };
+    // E: el escenario con efectos (null si no toca); viejos: lo que solo se ve con el fondo ligero.
+    api = { renderer, scene, camera, clave, medir, alCuadro: f => cuadros.push(f), alFinal: f => finales.push(f), mover: null, pausa: false, E: null, hora, viejos: [], fondo: null };
+    if (GRANDE && !o.transparente && !o.sinClima) {
+      const relleno = new T.DirectionalLight(0xffffff, 0); relleno.position.set(-9, 6, 12); scene.add(relleno);
+      try { api.E = raiz.EscenarioALV.crear({ scene, renderer, camera, tactil: false, quieto: QUIETO, minimo: 46, luces: { luz: clave, contra, relleno, hemi }, alBajar: () => { medir(); if (!api.E.activo) { api.E = null; cieloDeSiempre(); if (api.fondo) lugar(scene, api.fondo); } } }); } catch (e) { console.warn("escenario: se queda el fondo ligero", e); }
+    }
+    viva = api; if (!api.E && !o.transparente) cieloDeSiempre();
+    const pies = new T.Vector3();
+    /** Oclusión bajo los pies: las figuras que están cerca del piso. */
+    function apoyos(piso) {
+      const l = []; if (piso) return l;
+      for (const x of scene.children) if (x.userData.figura && x.visible && l.length < 24) { x.getWorldPosition(pies); const k = 1 - pies.y / 2.4; if (k > 0) l.push([pies.x, pies.z, 1.15, 0.72 * k]); }
+      return l;
+    }
     function bucle(t) {
       ticksClima.forEach(f => f(t / 1000));
-      const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
+      const bruto = (t - previo) / 1000, dt = Math.min(0.1, bruto); previo = t;
       if (!api.pausa) cuadros.forEach(f => f(dt, t));
       // En un celular parado la cámara se aleja para que quepan todos: la niebla se va con ella o los tapa.
-      const lejos = scene.fog ? camera.position.length() + 12 : 0;
-      if (scene.fog && scene.fog.near < lejos) { scene.fog.near = lejos; scene.fog.far = lejos + 80; }
+      const E = api.E && api.E.activo ? api.E : null, lejos = scene.fog && !E ? camera.position.length() + 12 : 0;
+      if (scene.fog && !E && scene.fog.near < lejos) { scene.fog.near = lejos; scene.fog.far = lejos + 80; }
       basePos.copy(camera.position); baseGiro.copy(camera.quaternion);
       if (api.mover) { api.mover(camera, api.pausa ? 0 : dt); camera.updateMatrixWorld(true); }
       finales.forEach(f => f(api.pausa ? 0 : dt, t));
-      renderer.render(scene, camera);
+      if (E) { api.viejos.forEach(x => { x.visible = false; }); E.cuadro(t / 1000, dt, { bruto, oc: apoyos(api.fondo && api.fondo.hondo) }); E.dibujar(); }
+      else { api.viejos.forEach(x => { x.visible = true; }); renderer.render(scene, camera); }
       camera.position.copy(basePos); camera.quaternion.copy(baseGiro); camera.updateMatrixWorld(true);
       raiz.requestAnimationFrame(bucle);
     }
@@ -267,10 +294,30 @@
    * hondo: a qué profundidad queda el suelo (en Piso falso la gente cae).
    */
   function lugar(scene, op) {
-    let nombre = new URLSearchParams(raiz.location.search).get("lugar") || "ciudad";
-    if (nombre === "azar" || nombre === "mezcla") nombre = azarDe(["ciudad", "playa", "desierto", "bosque-nevado"]);
-    return ["playa", "desierto", "bosque-nevado"].includes(nombre) ? paisaje(scene, nombre, op) : ciudad(scene, op);
+    const o = op || {}; if (o.lugar) puesto = o.lugar;
+    if (viva && viva.scene === scene) {
+      viva.fondo = o;
+      if (viva.E) {
+        const giro = o.hacia === undefined ? 0 : -Math.PI / 2 - o.hacia, antes = viva.E.activo;
+        viva.E.poner({ lugar: puesto, hora: viva.hora, clima: CLIMA, marco: puesto === "alturas" ? { giro, abierto: true } : Object.assign({ esc: 2, y: -(o.hondo || 0), giro, abierto: true }, o.marco) });
+        if (viva.E.activo) { scene.background = null; if (!antes) viva.medir(); return viva.E; }
+        viva.E = null; viva.renderer.setPixelRatio(Math.min(raiz.devicePixelRatio || 1, 1.5));
+      }
+    }
+    const ligero = LIGERO[puesto] || "ciudad";
+    return ligero === "ciudad" ? ciudad(scene, op) : paisaje(scene, ligero, op);
   }
+  /** Cambia el lugar a media partida (ALVacío, en cada ronda). Con el fondo ligero se queda el que estaba. */
+  const cambiarLugar = id => { if (viva && viva.E && viva.fondo && id !== puesto) lugar(viva.scene, Object.assign({}, viva.fondo, { lugar: id })); };
+  /** Con escenario la luz es más fuerte: las piezas claras se bajan para no quemarse. */
+  const conLuz = () => (viva && viva.E ? 0.3 : 1);
+  /** Relieve y aspereza de escenario.js para las piezas de un juego (losas, muros). Con el fondo ligero se quedan lisas. */
+  function conRelieve(m, id, fuerza = 1) {
+    if (!viva || !viva.E) return m;
+    const x = raiz.EscenarioALV.texturas(id); m.normalMap = x.normalMap; m.normalScale = new T.Vector2(fuerza, fuerza); m.roughnessMap = x.roughnessMap; m.needsUpdate = true; return m;
+  }
+  /** Pisos y muros que solo hacen falta con el fondo ligero: con escenario, el piso es el del lugar. */
+  const deSiempre = x => { if (viva) viva.viejos.push(x); return x; };
   let base = 0; // color de la base de la pista fuera de la ciudad (en la ciudad es un edificio)
   function paisaje(scene, nombre, op) {
     base = { playa: 0xc9a66b, desierto: 0xa9603c, "bosque-nevado": 0x8794a8 }[nombre];
@@ -362,10 +409,10 @@
   }
 
   /** Pista de la bala: tarima larga con franja por donde pasa la bala y luces de aviso a los lados. */
-  function pista(scene, largo) {
-    lugar(scene);
+  function pista(scene, largo, op) {
+    lugar(scene, op);
     const g = new T.Group();
-    g.add(losas(Math.ceil((largo + 14) / 2) * 2, 10, 0x3b4170, 0x343a66));
+    g.add(deSiempre(losas(Math.ceil((largo + 14) / 2) * 2, 10, 0x3b4170, 0x343a66)));
     const franja = new T.Mesh(new T.BoxGeometry(largo + 14, 0.02, 1.1), new T.MeshStandardMaterial({ color: col(0xff4d3a), emissive: col(0x5a0d05), roughness: 0.6 }));
     franja.position.set(0, 0.011, 1.2); franja.receiveShadow = true; g.add(franja);
     const avisos = [-1, 1].map(lado => {
@@ -395,8 +442,8 @@
   }
 
   /** Cuarto de Físico: caja con tres paredes bajas (se ve todo desde la cámara) o plataforma redonda flotante. */
-  function cuarto(scene, forma, ancho, fondo, radio) {
-    lugar(scene);
+  function cuarto(scene, forma, ancho, fondo, radio, op) {
+    lugar(scene, op);
     const g = new T.Group();
     if (forma === "plataforma") {
       const base = new T.Mesh(new T.CylinderGeometry(radio, radio * 0.92, 1.2, 64), new T.MeshStandardMaterial({ color: col(0x3b4170), roughness: 0.85 }));
@@ -435,7 +482,7 @@
     for (let i = 0; i < 16; i++) { g2.fillStyle = i % 2 ? "#4a55b8" : "#5b68d6"; g2.beginPath(); g2.moveTo(256, 256); g2.arc(256, 256, 256, (i / 16) * Math.PI * 2, ((i + 1.02) / 16) * Math.PI * 2); g2.fill(); }
     [[0.97, "#e8343a", 22], [0.72, "#ffffff55", 5], [0.48, "#ffffff55", 5]].forEach(([r, c, w]) => { g2.strokeStyle = c; g2.lineWidth = w; g2.beginPath(); g2.arc(256, 256, 256 * r - 6, 0, 7); g2.stroke(); });
     const tx = new T.CanvasTexture(lz); tx.encoding = T.sRGBEncoding; tx.anisotropy = 4;
-    const tapa = new T.Mesh(new T.CircleGeometry(0.985, 64), new T.MeshStandardMaterial({ map: tx, roughness: 0.75 }));
+    const tapa = new T.Mesh(new T.CircleGeometry(0.985, 64), new T.MeshStandardMaterial({ map: tx, color: new T.Color().setScalar(conLuz()), roughness: 0.75 }));
     tapa.rotation.x = -Math.PI / 2; tapa.position.y = 0.006; tapa.receiveShadow = true; arriba.add(tapa);
     const aro = new T.Mesh(new T.TorusGeometry(0.98, 0.02, 8, 64), new T.MeshStandardMaterial({ color: col(0xffcf2e), emissive: col(0x553300) }));
     aro.rotation.x = Math.PI / 2; aro.position.y = 0.02; arriba.add(aro);
@@ -464,5 +511,5 @@
     return m;
   }
 
-  raiz.EscenaMJ = { clima: CLIMA, crear, ciudad, lugar, edificio, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
+  raiz.EscenaMJ = { get clima() { return TECHO.includes(puesto) ? "despejado" : CLIMA; }, lugarPedido: pedido, lugares: Object.keys(LIGERO), cambiarLugar, conRelieve, conLuz, deSiempre, crear, ciudad, lugar, edificio, losas, pista, bala, cuarto, azotea, aro, pisoSombra };
 })(typeof self !== "undefined" ? self : this);

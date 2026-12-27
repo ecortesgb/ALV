@@ -43,10 +43,11 @@ describe("zona del sistema de personajes nuevo", () => {
   });
 
   it("la zona no depende del sistema viejo", () => {
+    // minifig/escenario.js sí: son los lugares, los mismos para todos los juegos (Elías, 27 dic 2026); no trae nada de las figuras viejas.
     const VIEJO = [/figura3d/, /editarFigura/, /cambiosFigura/, /equiparPieza/, /content\/personaje(\.ts)?$/, /\/sagas(\.ts)?$/,
       /catalogo-figura/, /trajes-figura/, /minifig-core/, /(^|\/)minifig\//, /05-estampados/, /07-construccion/];
     const malos = ZONA.flatMap(z => archivos(z)).filter(p => CODIGO.test(p))
-      .flatMap(p => importaciones(readFileSync(p, "utf8")).filter(i => VIEJO.some(r => r.test(i))).map(i => `${rel(p)} → ${i}`));
+      .flatMap(p => importaciones(readFileSync(p, "utf8")).filter(i => VIEJO.some(r => r.test(i)) && !/minifig\/escenario\.js$/.test(i)).map(i => `${rel(p)} → ${i}`));
     expect(malos).toEqual([]);
   });
 

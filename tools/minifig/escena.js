@@ -594,8 +594,10 @@
   /** El tablero: la ciudad se arma alrededor de sus calles; las piezas planas de siempre se esconden. */
   function lugarCiudad() {
     if (!EC.E || !CI.datos) return;
-    EC.E.poner(EC.d ? { ...EC.d, lugar: "ciudad", datos: CI.datos } : null);
-    const si = conLugar(), { x0, x1, z0, z1 } = CI.caja, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = Math.max(x1 - x0, z1 - z0) / 2 + 5, sc = luz.shadow.camera;
+    const { x0, x1, z0, z1 } = CI.caja, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = Math.max(x1 - x0, z1 - z0) / 2 + 5, sc = luz.shadow.camera, ciudad = !EC.d || EC.d.lugar === "ciudad";
+    // En otro lugar, el sitio crece hasta rodear las calles.
+    EC.E.poner(EC.d ? { ...EC.d, datos: CI.datos, ...(ciudad ? {} : { marco: { esc: (a - 3) / 8, x: cx, z: cz, abierto: true } }) } : null);
+    const si = conLugar();
     CI.planas.forEach(o => { o.visible = !si; }); luz.castShadow = si;
     if (si) { luz.position.set(cx - 9, 24, cz + 9); luz.target.position.set(cx, 0, cz); sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.near = 1; sc.far = 60; sc.updateProjectionMatrix(); if (!TACTIL && luz.shadow.mapSize.x < 2048) { luz.shadow.mapSize.set(2048, 2048); if (luz.shadow.map) { luz.shadow.map.dispose(); luz.shadow.map = null; } } }
     vistaCiudad();
@@ -2391,7 +2393,7 @@
   // Azotea con el corte (&v3=1): el motor nuevo se pide desde el arranque, en paralelo, sin esperar a la figura.
   if (AZOTEA && Q.get("v3") === "1") motorV3().catch(() => {});
   // ---------- Traje de Don ALVur según el lugar: sombrero de LDraw (sombreros.js) y color del saco. Sin traje, el suyo. ----------
-  const TRAJES = { barco: ["pirata", 0x15120f, 0x5a0d12], alberca: ["paja", 0xe2bd6a, 0x1f8f8a], campamento: ["explorador", 0xb89a68, 0x46592f], ring: ["referi", 0x111114, 0xe4e6ea], cabana: ["gorro", 0xa8141d, 0x1d5432], nave: ["espacio", 0xf0f2f5, 0xcfd6e2], aldea: ["capucha", 0x46301f, 0x35251a], ciudad: ["fedora", 0x2c3140, 0x39455f] };
+  const TRAJES = { barco: ["pirata", 0x15120f, 0x5a0d12], alberca: ["paja", 0xe2bd6a, 0x1f8f8a], campamento: ["explorador", 0xb89a68, 0x46592f], ring: ["referi", 0x111114, 0xe4e6ea], cabana: ["gorro", 0xa8141d, 0x1d5432], nave: ["espacio", 0xf0f2f5, 0xcfd6e2], aldea: ["capucha", 0x46301f, 0x35251a], ciudad: ["fedora", 0x2c3140, 0x39455f], playa: ["paja", 0xe8cf8e, 0xd9603f], desierto: ["explorador", 0xc9a46a, 0x8a5a34], "bosque-nevado": ["gorro", 0x2c5f96, 0x27405f], volcan: ["explorador", 0x5a4a44, 0x8a2f1a] };
   let trajeDon = "";
   async function vestirDon(lugar) {
     if (typeof lugar === "string") trajeDon = lugar;

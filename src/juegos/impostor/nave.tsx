@@ -9,7 +9,8 @@ import { colorDe, varsColor } from "../../app/colorJugador";
 import { Burbuja } from "../../pantallas/Identidad";
 import { Escena3D, enEscena } from "../../app/figura3d";
 import { urlArte } from "../../pantallas/comun";
-import { LUGARES, useAmbiente } from "../../foro/ambiente";
+import { LUGARES } from "../../content/lugares";
+import { useAmbiente } from "../../foro/ambiente";
 import type { Miembro } from "../../servicios/enlace";
 import { SALTAR_VOTO } from "../../engine/partida";
 import { desenlaceImpostor, nombreDe, ultimaOportunidad, type Publico } from "../general/texto";
@@ -253,7 +254,7 @@ const DUR_VUELO = 5000;
  */
 function ExpulsionEspacio({ v, miembros, modo }: { v: Publico; miembros: Miembro[]; modo: "tv" | "celular" }) {
   // Fuera de la nave se va por el aire del lugar que se vea atrás, y donde hay agua, al agua.
-  const amb = useAmbiente("nave"), lugar = LUGARES.find(l => l.id === amb?.lugar);
+  const amb = useAmbiente("nave"), lugar = LUGARES.find(l => l.id === amb?.lugar && l.id !== "nave");
   const r = revNave(v);
   const adios = lugar && `¡${nombreDe(v, r.eliminado ?? undefined)} ${lugar.agua ? "al agua" : "salió volando"}!`;
   const p = r.eliminado ? persona(v, miembros, r.eliminado) : null;

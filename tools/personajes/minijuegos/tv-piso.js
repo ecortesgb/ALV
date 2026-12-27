@@ -85,8 +85,8 @@ function cara(color, id) {
 }
 const COLOR_LISA = "#8a90ad";
 const materiales = [...COLORES_PISO, { id: "", color: COLOR_LISA }].map(c => [
-  new THREE.MeshStandardMaterial({ color: col(c.color).multiplyScalar(0.42), roughness: 0.55 }),
-  new THREE.MeshStandardMaterial({ map: cara(c.color, c.id), color: 0x8f8f8f, roughness: 0.6 })]);
+  EscenaMJ.conRelieve(new THREE.MeshStandardMaterial({ color: col(c.color).multiplyScalar(0.42), roughness: 0.55 }), "concreto"),
+  EscenaMJ.conRelieve(new THREE.MeshStandardMaterial({ map: cara(c.color, c.id), color: 0x8f8f8f, roughness: 0.6 }), "concreto")]);
 const pintura = i => materiales[i === LISA ? COLORES_PISO.length : i];
 const geo = geometriaLosa();
 const losas = Array.from({ length: CONFIG_PISO.lado ** 2 }, (_, i) => {

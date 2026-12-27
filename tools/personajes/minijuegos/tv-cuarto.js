@@ -18,7 +18,10 @@ const FORMA = "caja";
 const $ = id => document.getElementById(id);
 const escena = EscenaMJ.crear($("lienzo"), { fov: 34 });
 const cuarto = crearCuarto({ forma: FORMA, saltos: 2, agil: true, agarre: true });
-const caja = EscenaMJ.cuarto(escena.scene, FORMA, cuarto.cfg.ancho, cuarto.cfg.fondo, cuarto.cfg.radio);
+const caja = EscenaMJ.cuarto(escena.scene, FORMA, cuarto.cfg.ancho, cuarto.cfg.fondo, cuarto.cfg.radio, { hondo: 14, marco: { esc: 2.2 } });
+/** El lugar de abajo: el que se eligió; sin elegir, el de la plataforma de cada ronda (las de altura, sobre la ciudad). */
+const lugarDe = id => ["rascacielos", "avion", "tren"].includes(id) ? "alturas" : id;
+const fijo = !!EscenaMJ.lugarPedido && !["azar", "mezcla"].includes(EscenaMJ.lugarPedido);
 const CAJA0 = { ...cuarto.cfg };
 const rasgosDeJ = j => ({ rasgos: rasgosDe(j.figura?.poderes, !!j.figura && j.figura.alto() > 3.6), estilo: j.estilo || "salto" });
 const defensa = crearDefensa(escena, cuarto);
@@ -303,6 +306,7 @@ function vestir(j, b) {
 /** Pone el escenario de la ronda: losas, cuerdas y viento. */
 function montar(id) {
   escenario = id; if (tablado) { tablado.quitar(); tablado = null; }
+  if (!fijo) EscenaMJ.cambiarLugar(lugarDe(id));
   azotea.grupo.visible = id === "azotea"; avance = -1; soplaba = false;
   if (id !== "azotea") tablado = armarEscenario(escena.scene, id, talla);
   trenS = 0; tren = trenEn(0); tv.jugadores.forEach(j => { j.arrollado = null; });
