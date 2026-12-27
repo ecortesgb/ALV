@@ -22,7 +22,7 @@
 .D .ga-placa b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 calc(var(--u) * 28)/1 var(--mn-letra); text-transform: uppercase; color: var(--mn-tinta); } .D .ga-placa small { font: 700 max(12px, calc(var(--u) * 13))/1.1 var(--f-texto); color: var(--mn-tinta); }
 
 /* Perfiles de este aparato: un toque y entras con otro. */
-.D .ga-perfiles { min-width: 0; padding-right: calc(var(--u) * 60); animation: gaEntra .4s var(--mn-sal) .06s backwards; } .D .ga-perfiles h2 { margin: 0 0 calc(var(--u) * 5); font: italic 800 calc(var(--u) * 21)/1 var(--mn-letra); text-transform: uppercase; }
+.D .ga-perfiles { min-width: 0; padding-right: calc(var(--u) * 118); animation: gaEntra .4s var(--mn-sal) .06s backwards; } .D .ga-perfiles h2 { margin: 0 0 calc(var(--u) * 5); font: italic 800 calc(var(--u) * 21)/1 var(--mn-letra); text-transform: uppercase; }
 .D .ga-perfiles ul { --med: calc(var(--u) * 74); display: flex; gap: calc(var(--u) * 8); margin: 0; padding: 0 calc(var(--u) * 30) 0 0; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; mask: linear-gradient(90deg, #000 calc(100% - var(--u) * 26), transparent); } .D .ga-perfiles ul::-webkit-scrollbar { display: none; }
 .D .ga-perfiles li { flex: none; scroll-snap-align: start; animation: gaSalta .42s var(--mn-sal) calc(.1s + var(--i) * 45ms) backwards; } @keyframes gaSalta { from { opacity: 0; transform: translateY(40%) scale(.7); } }
 .D .mc .ga-perfiles button { position: relative; width: calc(var(--u) * 84); display: grid; justify-items: center; gap: calc(var(--u) * 2); transition: scale .14s; } .D .mc .ga-perfiles button:active { scale: .9; } .D .mc .ga-perfiles button:disabled { opacity: .45; cursor: default; }
@@ -43,3 +43,7 @@
 .D .mc .ga button:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .D .mc .ga, .D .mc .ga *, .D .mc .ga.sale { animation: none !important; transition: none !important; } }
 .D .mc .ga-tarjetas.sin-modo .control { grid-column: 2 / 4; }
+/* Pantalla completa siempre a la mano: en el mando su botón cede el lugar a los comodines y a «Escribir». */
+.D .mc .ga-completa { position: absolute; z-index: 4; right: calc(max(calc(var(--u) * 14), env(safe-area-inset-right)) + max(52px, calc(var(--u) * 58))); top: calc(var(--u) * 10); width: max(44px, calc(var(--u) * 50)); height: max(44px, calc(var(--u) * 50)); display: grid; place-items: center; }
+.D .mc .ga-completa::before { content: ""; position: absolute; inset: 9%; z-index: -1; border-radius: 50%; background: #0d0e1a; box-shadow: 0 calc(var(--u) * 4) 0 #0007; }
+.D .ga-completa svg { width: 46%; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

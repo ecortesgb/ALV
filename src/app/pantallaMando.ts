@@ -36,9 +36,12 @@ export const sirveDePantalla = () => esTele() || typeof matchMedia !== "undefine
 /** El anfitrión abrió su sala en este aparato. */
 export const anotarSala = (sala: SalaMando) => { if (estado.sala?.id !== sala.id) poner({ ...VACIO, sala }); };
 /** Este aparato deja de ser la pantalla de su sala; los celulares ven el juego completo. */
-export const soltarPantalla = () => { activarPantalla(false); poner(VACIO); };
+export const soltarPantalla = () => { activarPantalla(false); poner(VACIO); soltada = true; };
+let soltada = false;
+/** Aquí se dejó de ser la pantalla a propósito: no se vuelve a conectar sola. */
+export const seSolto = () => soltada;
 export const olvidarSala = (id: string) => { if (estado.sala?.id === id) poner(VACIO); };
-export const activarPantalla = (si: boolean) => poner({ activa: si, quieta: !si, ...(si ? {} : { ve: "menu", equipo: [] }) });
+export const activarPantalla = (si: boolean) => { if (si) soltada = false; poner({ activa: si, quieta: !si, ...(si ? {} : { ve: "menu", equipo: [] }) }); };
 /** El anfitrión le presta el control a alguien, o lo recoge (null). */
 export const prestarMando = (manda: string | null) => poner({ manda });
 export const ponerCelulares = (celulares: string[]) => poner({ celulares });

@@ -20,6 +20,15 @@ describe("pantalla completa", () => {
   it("quien no la pidió no la recibe, y salir con «atrás» la olvida", async () => {
     const m = await import("./pantallaCompleta"); m.recordarCompleta(); lanza("click"); expect(pide).not.toHaveBeenCalled();
     await m.ponerCompleta(); expect(guardado["alv-pantalla-completa"]).toBe("si");
-    activa = null; lanza("fullscreenchange"); vi.advanceTimersByTime(1600); expect(guardado["alv-pantalla-completa"]).toBeUndefined();
+    activa = null; lanza("fullscreenchange"); vi.advanceTimersByTime(1600); expect(guardado["alv-pantalla-completa"]).toBe("no");
+  });
+  it("en el mando se pone sola, menos si ya la quitó, si está como app o si no se puede", async () => {
+    const { tocaCompleta } = await import("./pantallaCompleta"), o = { posible: true, activa: false, app: false, guardado: null };
+    expect(tocaCompleta(o)).toBe(true); expect(tocaCompleta({ ...o, guardado: "si" })).toBe(true);
+    for (const c of [{ guardado: "no" }, { app: true }, { posible: false }, { activa: true }]) expect(tocaCompleta({ ...o, ...c })).toBe(false);
+  });
+  it("si el navegador no la pone, se sabe para explicar cómo", async () => {
+    pide.mockImplementation(() => new Promise(() => {}));
+    const m = await import("./pantallaCompleta"), r = m.pedirCompleta(); await vi.advanceTimersByTimeAsync(1300); expect(await r).toBe(false);
   });
 });

@@ -10,6 +10,7 @@ import { activarPantalla, anotarSala, soltarPantalla, usePantallaMando } from ".
 import { darPase } from "../../app/puerta";
 import { gastarPantalla, leerForma, pidioPantalla, ponerForma } from "../../app/forma";
 import { recordarPantalla, deRegreso } from "../../app/pantallaMia";
+import { useCelularEnEspera } from "./useCelularEnEspera";
 import { recordarMando } from "./vista";
 import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta } from "../../app/pantallaCompleta";
 import { soyAdmin } from "../../servicios/admin";
@@ -34,6 +35,7 @@ export function Tele() {
   const dif = useRef<Difusion | null>(null);
   // Con la liga /tv esto solo proyecta; si se llegó por la pregunta, se puede cambiar de modo.
   const [elegida] = useState(() => leerForma() === "mando"), ses = useSesion(), p = usePantallaMando(), abierta = useRef<SalaV | null>(null);
+  useCelularEnEspera(estado === "qr");
   const [completa, setCompleta] = useState(completaActiva);
   useEffect(() => alCambiarCompleta(setCompleta), []);
   const decir = useCallback(async (e: string, x: unknown = {}) => { dif.current?.enviar(e, { ...(await cifrar(clave, x)) }); }, [clave]);

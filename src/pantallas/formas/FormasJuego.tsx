@@ -15,6 +15,7 @@ import { FondoPartida } from "../../foro/FondoPartida";
 import { useMandoDeSala } from "../../servicios/mandoSala";
 import { BotonAtras, BotonMando, Ficha } from "../azotea/Mando";
 import { Marco, aviso, confirmar } from "../comun";
+import { useCelularEnEspera } from "../mando/useCelularEnEspera";
 import { olvidarMando, recordarMando, useSalaRecordada, type SalaRecordada } from "../mando/vista";
 import { srcArte } from "../TarjetasConfig";
 import "../azotea/azotea.css";
@@ -70,6 +71,7 @@ export function useIrALaPantalla(viva: Viva) {
 /** `directo`: llegó por la liga de Mando, ya no se le pregunta. */
 export function FormasJuego({ directo = false }: { directo?: boolean }) {
   const [guia, setGuia] = useState(directo), viva = usePantallaViva(), irALaPantalla = useIrALaPantalla(viva), [compu] = useState(() => sirveDePantalla() && seExige()), lista = !!viva || recienConectada(), pasada = formaPasada() ?? "mando";
+  useCelularEnEspera(compu && !leerPantallaMando().activa);
   // Con las instrucciones a la vista, en cuanto aparece su pantalla se conecta sola (una vez por sala).
   const fui = useRef(""), codigoVivo = viva?.codigo ?? "", va = useRef(irALaPantalla); va.current = irALaPantalla;
   useEffect(() => { if (!guia || !codigoVivo || fui.current === codigoVivo) return; fui.current = codigoVivo; void va.current(); }, [guia, codigoVivo]);

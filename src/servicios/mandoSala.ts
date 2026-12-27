@@ -14,6 +14,17 @@ const canal = (salaId: string) => `mando-${salaId}`;
 type Datos = Record<string, unknown>;
 const SEGUIDOS: ReadonlySet<string> = new Set(["pantalla", "texto"]);
 
+// Este celular ya es el mando y su pantalla no contesta: lo dice en su latido.
+let enEspera = false;
+export const ponerEnEspera = (si: boolean) => { enEspera = si; };
+/** ¿Es el latido de mi propio celular, detenido en el mando esperando una pantalla? */
+export const esMiMandoEnEspera = (e: string, x: Record<string, unknown>, yo: string) => e === "aqui" && !!yo && x.id === yo && x.espera === true;
+/** Una computadora que todavía no es pantalla oye si el celular de esta misma cuenta la está esperando. */
+export function oirMandoEnEspera(salaId: string, yo: string, alOir: () => void): () => void {
+  let ya = false;
+  return abrirDifusion(canal(salaId), (e, x) => { if (!ya && esMiMandoEnEspera(e, x, yo)) { ya = true; alOir(); } }).cerrar;
+}
+
 /** El canal de siempre con el wifi directo encima: todo va por los dos caminos y cuenta el que llegue primero (directo.ts). */
 function abrirDoble(salaId: string, lado: "pantalla" | "celular", yo: string, alMensaje: (e: string, x: Datos) => void) {
   const v = azarCorto(), pasa = crearFiltro(SEGUIDOS); let n = 0;
@@ -50,7 +61,7 @@ export function useMandoDeSala(salaId: string | undefined, yo: string, mirar = f
       visto.current = Date.now(); setFin(false); setPantalla(p => (JSON.stringify(p) === JSON.stringify(resto) ? p : resto));
     });
     dif.current = d;
-    const decir = () => { if (!mirar) d.enviar("aqui", { id: yo, m: ajustesMando() }); if (visto.current && Date.now() - visto.current > SILENCIO_MANDO_MS) { visto.current = 0; setPantalla(null); } };
+    const decir = () => { if (!mirar) d.enviar("aqui", { id: yo, m: ajustesMando(), ...(enEspera ? { espera: true } : {}) }); if (visto.current && Date.now() - visto.current > SILENCIO_MANDO_MS) { visto.current = 0; setPantalla(null); } };
     decir(); const r = setInterval(decir, LATIDO_MANDO_MS);
     return () => { clearInterval(r); d.cerrar(); dif.current = null; };
   }, [salaId, yo, mirar]);

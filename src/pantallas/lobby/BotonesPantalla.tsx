@@ -2,8 +2,7 @@
 // Una página web no puede encender el espejo del celular: aquí se dice cómo hacerlo en cada aparato.
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { alCambiarCompleta, comoApp, completaActiva, completaPosible, ponerCompleta, quitarCompleta } from "../../app/pantallaCompleta";
-import { aviso } from "../comun";
+import { alCambiarCompleta, comoApp, completaActiva, completaPosible, pedirCompleta, quitarCompleta } from "../../app/pantallaCompleta";
 import { BotonAtras } from "../azotea/Mando";
 import "./cast.css";
 
@@ -62,24 +61,30 @@ export function BotonTele({ className = "" }: { className?: string }) {
   </>;
 }
 
+/** Cómo quitar las barras cuando el navegador no deja: ALV como app en la pantalla de inicio. */
+export function AyudaCompleta({ raiz, alCerrar }: { raiz: Element; alCerrar: () => void }) {
+  const iphone = aparatoDe(navigator.userAgent, navigator.maxTouchPoints || 0) === "iphone";
+  return <Hoja titulo="Pantalla completa" alCerrar={alCerrar} raiz={raiz}>
+    <p className="cs-estado">Este navegador no deja quitar sus barras. Pon ALV como app y se abre sin ellas:</p>
+    <ol className="cs-pasos">{(iphone ? ["Toca «Compartir» en Safari.", "Elige «Agregar a inicio».", "Abre ALV desde ese ícono."] : ["Abre el menú del navegador.", "Elige «Agregar a pantalla principal» o «Instalar».", "Abre ALV desde ese ícono."]).map(p => <li key={p}>{p}</li>)}</ol>
+  </Hoja>;
+}
+/** Poner o quitar la pantalla completa; si no se puede, `ayuda` queda encendida. `sirve`: ya abierta como app no hace falta. */
+export function useCompleta() {
+  const [activa, setActiva] = useState(completaActiva), [ayuda, setAyuda] = useState(false);
+  useEffect(() => alCambiarCompleta(setActiva), []);
+  const tocar = async () => { if (completaActiva()) { quitarCompleta(); return; } if (!completaPosible() || !(await pedirCompleta())) setAyuda(true); };
+  return { activa, ayuda, setAyuda, tocar: () => void tocar(), sirve: activa || !comoApp() };
+}
+
 /** Quita las barras del navegador. En iPhone, que no deja, enseña cómo ponerla como app. */
 export function BotonCompleta({ className = "" }: { className?: string }) {
-  const [activa, setActiva] = useState(completaActiva), [ayuda, setAyuda] = useState(false), b = useRef<HTMLButtonElement>(null);
-  useEffect(() => alCambiarCompleta(setActiva), []);
-  if (comoApp() && !activa) return null;
-  const tocar = async () => {
-    if (activa) { quitarCompleta(); return; }
-    if (!completaPosible()) { setAyuda(true); return; }
-    if (!(await ponerCompleta())) aviso("Este navegador no deja usar pantalla completa.");
-  };
-  const iphone = aparatoDe(navigator.userAgent, navigator.maxTouchPoints || 0) === "iphone";
+  const { activa, ayuda, setAyuda, tocar, sirve } = useCompleta(), b = useRef<HTMLButtonElement>(null);
+  if (!sirve) return null;
   return <>
-    <button ref={b} type="button" className={"cs-boton cs-solo " + className} onClick={() => void tocar()} aria-label={activa ? "Salir de pantalla completa" : "Pantalla completa"} title={activa ? "Salir de pantalla completa" : "Pantalla completa"}>
+    <button ref={b} type="button" className={"cs-boton cs-solo " + className} onClick={tocar} aria-label={activa ? "Salir de pantalla completa" : "Pantalla completa"} title={activa ? "Salir de pantalla completa" : "Pantalla completa"}>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="cs-ico"><path fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d={activa ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"} /></svg>
     </button>
-    {ayuda && <Hoja titulo="Pantalla completa" alCerrar={() => setAyuda(false)} raiz={b.current?.closest(".D") ?? document.body}>
-      <p className="cs-estado">Este navegador no deja quitar sus barras. Pon ALV como app y se abre sin ellas:</p>
-      <ol className="cs-pasos">{(iphone ? ["Toca «Compartir» en Safari.", "Elige «Agregar a inicio».", "Abre ALV desde ese ícono."] : ["Abre el menú del navegador.", "Elige «Agregar a pantalla principal» o «Instalar».", "Abre ALV desde ese ícono."]).map(p => <li key={p}>{p}</li>)}</ol>
-    </Hoja>}
+    {ayuda && <AyudaCompleta alCerrar={() => setAyuda(false)} raiz={b.current?.closest(".D") ?? document.body} />}
   </>;
 }

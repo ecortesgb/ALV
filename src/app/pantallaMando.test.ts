@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { esMiMandoEnEspera } from "../servicios/mandoSala";
+import { activarPantalla, seSolto, soltarPantalla } from "./pantallaMando";
 import type { Publico } from "../juegos/general/texto";
 import { necesitaCelular } from "./necesitaCelular";
 import { alcanceDe, alcanceEn, leerAvisoPantalla, leerBoton } from "./pantallaMando";
@@ -28,6 +30,16 @@ describe("quién maneja la pantalla", () => {
     expect(["x", "der", "F5", 3, null].map(leerBoton)).toEqual(["x", "der", null, null, null]);
     expect(leerAvisoPantalla({ ve: "otra" })).toBeNull();
     expect(leerAvisoPantalla({ ve: "tv", titulo: "a".repeat(99), alcance: { equipo: ["b", 4] } })).toMatchObject({ ve: "tv", titulo: "a".repeat(60), texto: null, alcance: { equipo: ["b"], conAnfitrion: false } });
+  });
+});
+describe("una pantalla recién abierta y el celular que la espera", () => {
+  it("solo cuenta el mando de la misma cuenta, y detenido", () => {
+    const x = { id: "ana", espera: true };
+    expect(esMiMandoEnEspera("aqui", x, "ana")).toBe(true);
+    for (const [e, d, yo] of [["aqui", { id: "ana" }, "ana"], ["aqui", x, "beto"], ["boton", x, "ana"], ["aqui", { espera: true }, ""]] as const) expect(esMiMandoEnEspera(e, d, yo)).toBe(false);
+  });
+  it("si se soltó a propósito no se conecta sola, hasta volver a ser pantalla", () => {
+    soltarPantalla(); expect(seSolto()).toBe(true); activarPantalla(true); expect(seSolto()).toBe(false); soltarPantalla();
   });
 });
 describe("cuándo el celular deja de ser mando", () => {

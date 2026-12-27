@@ -48,3 +48,4 @@
 
 /* El círculo de movimientos sale arriba al centro, entre las palancas y las flechas; SELECT baja para poder cerrarlo. */
 .pad.rueda-abierta .pad-cen > :not(.l-sel) { visibility: hidden; } .pad.rueda-abierta .pad-cen > .l-sel { left: calc(var(--u) * 51); top: calc(var(--u) * 262); }
+.pad .pad-completa { width: min-content; padding: 0 10px; line-height: 1.05; text-align: center; white-space: normal; }

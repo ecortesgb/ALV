@@ -9,7 +9,7 @@ export const completaActiva = () => !!(doc().fullscreenElement ?? doc().webkitFu
 export const completaPosible = () => !!(doc().fullscreenEnabled ?? doc().webkitFullscreenEnabled);
 /** Abierta desde el ícono de inicio: ya no hay barras del navegador. */
 export const comoApp = () => matchMedia("(display-mode: fullscreen), (display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-const recuerda = (v: boolean) => { try { if (v) localStorage.setItem(CLAVE, "si"); else localStorage.removeItem(CLAVE); } catch { /* sin almacenamiento */ } };
+const recuerda = (v: boolean) => { try { localStorage.setItem(CLAVE, v ? "si" : "no"); } catch { /* sin almacenamiento */ } };
 const recordada = () => { try { return localStorage.getItem(CLAVE) === "si"; } catch { return false; } };
 
 /** Tiene que venir de un toque. false: este navegador no deja. */
@@ -20,6 +20,15 @@ export async function ponerCompleta(): Promise<boolean> {
     recuerda(true); return true;
   } catch { return false; }
 }
+/** Desde un toque. true: quedó puesta de verdad; hay navegadores que dicen que sí y no la ponen, o que nunca contestan. */
+export async function pedirCompleta(esperaMs = 1200): Promise<boolean> {
+  void ponerCompleta();
+  for (let t = 0; t < esperaMs && !completaActiva(); t += 100) await new Promise(r => setTimeout(r, 100));
+  return completaActiva();
+}
+/** El mando se pone completo solo al primer toque, menos si esta persona ya la quitó. */
+export const tocaCompleta = (o: { posible: boolean; activa: boolean; app: boolean; guardado: string | null }) => o.posible && !o.activa && !o.app && o.guardado !== "no";
+export const completaSola = () => { let g: string | null = null; try { g = localStorage.getItem(CLAVE); } catch { /* sin almacenamiento */ } return tocaCompleta({ posible: completaPosible(), activa: completaActiva(), app: comoApp(), guardado: g }); };
 export function quitarCompleta() { recuerda(false); if (!completaActiva()) return; if (doc().exitFullscreen) void doc().exitFullscreen().catch(() => {}); else doc().webkitExitFullscreen?.(); }
 
 /** Avisa cuando cambia. Regresa cómo dejar de oír. */

@@ -8,7 +8,9 @@ import { ponerForma } from "../../app/forma";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as Toque, type ReactNode } from "react";
 import { pulsar, traducir, type BotonMando } from "../../app/mando";
 import { ajustesMando, alCambiarMando, FUNCIONES, srcLogo, type BotonFisico } from "../../app/mandoAjustes";
-import { alCambiarCompleta, completaActiva, completaPosible, ponerCompleta, quitarCompleta } from "../../app/pantallaCompleta";
+import { completaSola, ponerCompleta } from "../../app/pantallaCompleta";
+import { AyudaCompleta, useCompleta } from "../lobby/BotonesPantalla";
+import { ponerEnEspera } from "../../servicios/mandoSala";
 import { vibrar } from "../../app/preferencias";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { ir, useRuta, type Ruta } from "../../app/rutas";
@@ -99,7 +101,12 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
   const espera = useRef(0);
   useEffect(() => () => clearTimeout(espera.current), []);
   useEffect(() => { if (!conTexto) setEscribe(false); }, [conTexto]);
-  const completa = useSyncExternalStore(alCambiarCompleta, completaActiva, () => false);
+  const completa = useCompleta();
+  // Las barras del navegador estorban en el mando (Elías, 26 dic 2026): se quitan solas al primer toque.
+  useEffect(() => {
+    const f = (e: MouseEvent) => { removeEventListener("click", f, true); if (!(e.target as Element | null)?.closest?.("[data-completa]") && completaSola()) void ponerCompleta(); };
+    addEventListener("click", f, true); return () => removeEventListener("click", f, true);
+  }, []);
   const abrirRueda = () => { const c = caja.current; if (c) rueda.current?.abrir(c.clientWidth / 2, c.clientHeight * .36); };
   const enRueda = (cual: string) => document.querySelector(`.pad .rg [data-cual="${cual}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const enElLobby = enLobby && pantalla.ve === "menu" && pantalla.titulo === "Lobby";
@@ -211,16 +218,17 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
             <p className="pad-dice" role="status"><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>
               : cuantas > 0 ? <button type="button" className="pad-pild ya" aria-label={`Comodines (${cuantas}). También con SELECT sostenido`} {...pulsacion("cartas", verCartas)}><Ico id="rayo" /> Comodines</button>
-              : completaPosible() && <button type="button" className="pad-pild" onClick={() => void (completa ? quitarCompleta() : ponerCompleta())}>{completa ? "Ver barras" : "Agrandar"}</button>}
+              : completa.sirve && <button type="button" className="pad-pild pad-completa" data-completa onClick={completa.tocar}>{completa.activa ? "Ver barras" : "Pantalla completa"}</button>}
           </div>
           <div className="pad-lado der">
             <div role="group" aria-label="Botones">{(["t", "c", "o", "x"] as const).map(boton)}</div>
             {palanca(!a.zurdo)}
           </div>
         </div>
-        {menu && <MenuAlv yo={mio} miembros={miembros} codigo={codigo} color={color} enPartida={!enLobby} alElegir={elegirMenu} alPerfil={p => { setMenu(false); alCambiarPerfil(p); }} alCerrar={() => setMenu(false)} />}
+        {menu && <MenuAlv yo={mio} miembros={miembros} codigo={codigo} color={color} enPartida={!enLobby} completa={completa} alElegir={elegirMenu} alPerfil={p => { setMenu(false); alCambiarPerfil(p); }} alCerrar={() => setMenu(false)} />}
         {comodines?.({ abierto: cartas, alCerrar: cerrarCartas, alPoder: setCuantas })}
         {manda && !abierta && !menu && !cartas && <GuiaDon tema="mando" dentro />}
+        {completa.ayuda && <AyudaCompleta raiz={caja.current?.closest(".D") ?? document.body} alCerrar={() => completa.setAyuda(false)} />}
         <RuedaFigura ref={rueda} jugador={yo} figura={mio?.figura} fija alCambiar={setAbierta} />
       </div>
       {escribe && conTexto && <form className="mc-texto" onSubmit={e => { e.preventDefault(); setEscribe(false); }}>
@@ -236,7 +244,9 @@ const SIN_PANTALLA: AvisoPantalla = { ve: "menu", titulo: "Conectando…", alcan
 const nada = () => {};
 /** El mando mientras la pantalla vuelve o abre: nunca se enseña otra cosa en medio (Elías, 26 dic 2026). */
 export function MandoEspera({ codigo, yo = "", miembros = [], tarda = false, alSalir = nada, alCambiarPerfil = nada }: { codigo: string; yo?: string; miembros?: Miembro[]; tarda?: boolean; alSalir?: () => void; alCambiarPerfil?: (p?: PerfilGuardado) => void }) {
-  return <MandoCelular cargando pantalla={tarda ? { ...SIN_PANTALLA, titulo: "La pantalla no contesta" } : SIN_PANTALLA} nota={tarda ? "Toca ALV para otra opción" : undefined} alcance="nada" miembros={miembros} yo={yo} enLobby alListo={nada} alSalir={alSalir} alCambiarPerfil={alCambiarPerfil} apretar={nada} escribir={nada} abrir={nada} prestar={nada} codigo={codigo} />;
+  // Una pantalla recién abierta con esta cuenta lo oye y se conecta sola (useCelularEnEspera).
+  useEffect(() => { ponerEnEspera(true); return () => ponerEnEspera(false); }, []);
+  return <MandoCelular cargando pantalla={tarda ? { ...SIN_PANTALLA, titulo: "La pantalla no contesta" } : SIN_PANTALLA} nota={tarda ? "Ábrela y elige «Pantalla», o toca ALV" : undefined} alcance="nada" miembros={miembros} yo={yo} enLobby alListo={nada} alSalir={alSalir} alCambiarPerfil={alCambiarPerfil} apretar={nada} escribir={nada} abrir={nada} prestar={nada} codigo={codigo} />;
 }
 
 /** En los menús normales con una pantalla esperándote: el camino de regreso. Al empezar la partida, te regresa solo. */

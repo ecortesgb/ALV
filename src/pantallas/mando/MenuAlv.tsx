@@ -35,8 +35,8 @@ function Portadas() {
   return <span className="ga-arte">{artes.map((a, i) => (i === n || i === (n + 1) % artes.length || i === (n + artes.length - 1) % artes.length) && <img key={a} src={srcArte(a)} alt="" className={i === n ? "ve" : ""} draggable={false} decoding="async" />)}</span>;
 }
 
-export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPerfil, alCerrar }: {
-  yo?: Miembro; miembros: Miembro[]; codigo: string; color: ColorJugador | null; enPartida: boolean;
+export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPerfil, alCerrar, completa }: {
+  yo?: Miembro; miembros: Miembro[]; codigo: string; color: ColorJugador | null; enPartida: boolean; completa: { activa: boolean; sirve: boolean; tocar: () => void };
   alElegir: (o: OpcionAlv) => void; /** Sin perfil: escribir otro nombre. */ alPerfil: (p?: PerfilGuardado) => void; alCerrar: () => void;
 }) {
   const puede = usePuedeEmpezar(), s = useSesion(), a = useAjustesMando(), forma = useForma() ?? "mando", caja = useRef<HTMLDivElement>(null), [sale, setSale] = useState(false);
@@ -72,6 +72,8 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
         {puede && <button type="button" className="ga-t modo" style={orden(2)} onClick={ir("modo")}><span className="ga-arte"><img className="ve" src={srcArte(ARTE_FORMAS[forma]!)} alt="" draggable={false} decoding="async" /></span><span className="ga-txt"><b>Modo</b><small>{NOMBRE_FORMA[forma]}</small></span></button>}
         <button type="button" className="ga-t control" style={orden(3)} onClick={ir("mando")}><DibujoMando a={a} r={null} /><span className="ga-txt"><b>Mando</b><small>Tus botones</small></span></button>
       </div>
+      {completa.sirve && <button type="button" className="ga-completa" data-completa aria-label={completa.activa ? "Salir de pantalla completa" : "Pantalla completa"} onClick={completa.tocar}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d={completa.activa ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"} /></svg></button>}
       <button type="button" className="ga-cerrar" data-b="o" aria-label="Cerrar el menú" onClick={() => salir(alCerrar)}><Ficha b="o" /></button>
     </div>
   );
