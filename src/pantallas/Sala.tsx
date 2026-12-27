@@ -176,8 +176,8 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   useEffect(() => { if (mandoSala.fin) olvidarMando(); }, [mandoSala.fin]);
   const [tardaPantalla, setTardaPantalla] = useState(false), sinAviso = eraMando && !aviso1;
   useEffect(() => { setTardaPantalla(false); if (!sinAviso) return; const t = setTimeout(() => setTardaPantalla(true), 20_000); return () => clearTimeout(t); }, [sinAviso]);
-  // Mientras la pantalla enseña la carga de un minijuego, este celular sigue siendo mando.
-  const alControl = useAlControl({ salaId: local || soyPantalla ? undefined : salaId, mando: (!!aviso1 || eraMando) && !aqui, hayPantalla: !!aviso1, soyAnfitrion, nombre: ses.nombre, figura: s.miembros.find(m => m.id === ses.uid)?.figura });
+  // Empieza un minijuego: este celular pasa a su control, que es el mismo mando.
+  const alControl = useAlControl({ salaId: local || soyPantalla ? undefined : salaId, mando: (!!aviso1 || eraMando) && !aqui, listo: s.miembros.some(m => m.id === ses.uid), soyAnfitrion, nombre: ses.nombre, figura: s.miembros.find(m => m.id === ses.uid)?.figura });
   useEffect(() => { hayPantalla(!!aviso1); if (aviso1 && salaId) recordarMando({ id: salaId, codigo }); return () => hayPantalla(false); }, [!!aviso1]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.sala && soyAnfitrion && !local && deCompu) { anotarSala({ id: s.sala.id, codigo: s.sala.codigo, anfitrion: ses.uid }); if (esTele()) activarPantalla(true); } }, [s.sala?.id, soyAnfitrion, local, deCompu]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (s.cerrada && salaId) { olvidarSala(salaId); olvidarMando(); borrarVuelta(); if (soyPantalla) { quitarPase(); ir("inicio"); } } }, [s.cerrada, salaId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -585,7 +585,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           </div>}
         </div>
         {/* ALV Tablero: los demás celulares también abren su mando cuando el anfitrión empieza el minijuego. */}
-        {v.tablero && !local && !mando && <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
+        {v.tablero && !local && !mando && <EscuchaParty salaId={sala.id} figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
         {controlTotal}
         {xpReto && <XpReto v={v} cerrar={() => setXpReto(false)} alDar={(j, x) => { void enlace.darXp(sala, j, x).then(ok => { if (ok) { void control(pid, "xp-reto", { jugador: j, xp: x }); aviso(`+${x} XP para ${v.jugadores.find(p => p.id === j)?.nombre ?? ""}`); } else aviso("No se pudo dar la XP."); }); }} />}
       </Marco>
@@ -606,7 +606,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     <Lobby sala={sala} miembros={ordenados} yo={ses.uid} soyAnfitrion={soyAnfitrion} final={final} finalId={final ? s.partida?.id ?? "" : ""} sinAnfitrion={anfitrionAusente} red={s.red} refrescar={s.refrescar}
       alSalir={() => void salir()} alCopas={() => void copasNoche()} copando={copando} pantalla={soyPantalla ? "presente" : pantalla} />
     {/* ALV PARTY: si el anfitrión empieza un minijuego, aquí sale el tutorial y este celular se vuelve mando. */}
-    {!local && !soyAnfitrion && <EscuchaParty salaId={sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
+    {!local && !soyAnfitrion && <EscuchaParty salaId={sala.id} figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
   </>;
 }
 

@@ -1,10 +1,11 @@
 // ALV PARTY (Competitivo; Elías, 27 nov 2026): #/party/código. El configurador de los Mini-Juegos.
 // Pasos (Elías, 27 nov noche): juego (por categoría o directo en el selector giratorio) → modo (solo si el juego lo pide)
 // → escenario, y empieza. Proyectar se elige en el lobby: si la sala tiene Pantalla, el juego se abre ahí y cada celular
-// queda como mando; si no, este aparato muestra el juego. Antes de empezar, todos ven el mini tutorial (CargaParty).
+// queda como mando; si no, este aparato muestra el juego. Lo abre CargaParty; las reglas las explica Don ALVur ahí mismo.
 // XP y monedas las da el servidor al terminar (049/054); los logros salen de los resultados guardados (055).
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { modoPedido, olvidarPedido, pedidoDe } from "../../app/pedidoJuego";
+import { abrirJuego } from "../../app/marco";
 import { siguienteJuego, tituloSerie, useSerie } from "../../app/serie";
 import { partidaDeSerie } from "../catalogo/serieAbrir";
 import { ir } from "../../app/rutas";
@@ -137,7 +138,7 @@ function Ajuste({ titulo, icono, valor, mover }: AjusteV) {
     <button type="button" aria-label={`${titulo}: siguiente`} onClick={() => ve(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button></div>;
 }
 
-/** Los que no son anfitrión: el anfitrión elige; cuando empiece, el tutorial sale solo. Por si acaso, entrar con código. */
+/** Los que no son anfitrión: el anfitrión elige; cuando empiece, su mando sale solo. Por si acaso, entrar con código. */
 function Unirse({ nombre }: { nombre: string }) {
   const [codigo, setCodigo] = useState("");
   const limpio = codigo.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -145,12 +146,12 @@ function Unirse({ nombre }: { nombre: string }) {
     if (limpio.length !== 4) { aviso("El código tiene 4 letras."); return; }
     const u = new URL("tools/personajes/minijuegos/control.html", new URL(import.meta.env.BASE_URL, location.href));
     u.search = new URLSearchParams({ sala: limpio, nombre: nombre.slice(0, 16) }).toString();
-    location.assign(u.href);
+    abrirJuego(u.href);
   };
   return (
     <div className="pt-proy">
       <h2 className="lb-res-tit">El anfitrión elige el minijuego</h2>
-      <p className="pt-nota">Cuando empiece, aquí sale cómo se juega y tu celular se vuelve tu mando. Si no pasa, escribe el código de 4 letras que sale en la pantalla.</p>
+      <p className="pt-nota">Cuando empiece, tu celular se vuelve tu mando. Si no pasa, escribe el código de 4 letras que sale en la pantalla.</p>
       <form className="pt-unirse" onSubmit={e => { e.preventDefault(); entrar(); }}>
         <input className="pt-input dsp" value={limpio} onChange={e => setCodigo(e.target.value)} placeholder="ABCD" maxLength={4} autoCapitalize="characters" autoComplete="off" aria-label="Código del minijuego" />
         <BotonMando b="x" type="submit" grande className="cz-seguir">Entrar</BotonMando>
@@ -192,12 +193,11 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   let cuerpo: ReactNode;
   if (s.error) cuerpo = <Vacio titulo="No se pudo abrir" texto={s.error}><BotonMando b="x" grande className="cz-seguir" onClick={() => ir("jugar")}>Volver</BotonMando></Vacio>;
   else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
-  else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} rol="mando" figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
+  else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
     <ConfigurarParty key={cpuSala} cpuSala={cpuSala} pedido={pedido} modo={modo} deSerie={deSerie ? { titulo: tituloSerie(serie), cpu: cpuSala } : undefined} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : "Se juega en este aparato; los demás entran con su celular."} />
-    {carga && <i data-en-juego="" hidden />}
-    {carga && <CargaParty salaId={s.sala.id} aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} soyAnfitrion figura={s.miembros.find(m => m.id === ses.uid)?.figura} alCancelar={() => setCarga(null)} />}
+    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} soyAnfitrion figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;
 }

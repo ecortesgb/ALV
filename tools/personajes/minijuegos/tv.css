@@ -92,6 +92,9 @@ body[data-fase="fin"]:not(.solo) .boton-tv{position:fixed;top:auto;left:auto;rig
 .sub{max-width:min(52vw,640px);text-align:center}
 /* Salir y pausa (todas las TV de minijuegos y el cuarto). */
 .barra-tv{position:fixed;left:18px;bottom:22px;display:flex;gap:8px;z-index:20;pointer-events:auto}
+/* Con celulares de mando la pantalla va limpia: «Salir» solo sale como opción al terminar. */
+.con-mando:not(.elige-fin) .barra-tv,.con-mando .barra-tv :is(.b-pausa,.b-completa){display:none}
+.elegido-tv{z-index:1;scale:1.06;outline:5px solid #fff;outline-offset:2px;transition:scale .12s}
 .barra-tv .pl{padding:0 20px}.barra-tv .b-completa{padding:0 14px}
 /* Pausa y desconexión: la misma pared, letras y placas de los menús de la app. */
 .pausa-tv{position:fixed;inset:0;z-index:30;display:grid;align-content:center;justify-content:center;padding:5vh 6vw;pointer-events:auto}

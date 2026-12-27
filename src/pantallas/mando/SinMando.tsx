@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { olvidarSala, sirveDePantalla, usePantallaMando } from "../../app/pantallaMando";
 import { useForma } from "../../app/forma";
-import { darPase, quitarPase, seExige, useAbriendoJuego, usePase } from "../../app/puerta";
+import { darPase, quitarPase, seExige, usePase } from "../../app/puerta";
 import { ir, useRuta } from "../../app/rutas";
 import { enlace, enlaceSala } from "../../servicios/enlace";
 import { Qr } from "../lobby/Cast";
@@ -17,7 +17,7 @@ export function SinMando() {
   const p = usePantallaMando(), { ruta } = useRuta(), pase = usePase(), [deGrande] = useState(() => sirveDePantalla() && seExige()), forma = useForma();
   // Computadora en «solo» o «rápido»: se juega con ratón y teclado, no hace falta un celular.
   const pide = deGrande && (forma !== "solo" && forma !== "rapido" || p.activa);
-  const abriendo = useAbriendoJuego(), hay = p.celulares.length > 0, solo = pide && !!p.sala && !hay && !abriendo && ruta !== "tv", [falta, setFalta] = useState(false);
+  const hay = p.celulares.length > 0, solo = pide && !!p.sala && !hay && ruta !== "tv", [falta, setFalta] = useState(false);
   useEffect(() => { if (pide && hay) darPase(); }, [pide, hay]);
   useEffect(() => { if (!solo) { setFalta(false); return; } const t = setTimeout(() => setFalta(true), performance.now() < 20_000 ? GRACIA_CARGA_MS : GRACIA_MS); return () => clearTimeout(t); }, [solo]);
   // La cerraron desde el celular: el QR de esa sala ya no sirve. La pantalla vuelve a su código, listo para conectarse otra vez.

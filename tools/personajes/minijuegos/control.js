@@ -1,7 +1,7 @@
 // Control del celular (prototipo de Mini-Juegos y cuarto de Físico, zona aparte).
 // Mide el reloj de la TV (ping/pong) y manda cada toque con su hora ya traducida al reloj de la TV.
 import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recordarCompleta } from "/src/app/pantallaCompleta.ts";
-import { cruzDeBotones } from "./simbolos.js";
+import { salirDelMarco } from "/src/app/marco.ts";
 import { abrirCanal, abrirCanalNube, abrirCanalWs, conDirecto, idDeLlave, ahora as ahoraPc, deLaTv, redDeUrl, urlSala, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
 import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
@@ -24,7 +24,7 @@ function soltarBotones(e) {
 }
 document.addEventListener("pointerdown", e => {
   const b = controlTocado(e); if (!b || b.disabled) return;
-  const t = performance.now(), continuo = b.id === "salto" && ultimo?.juego === "alto";
+  const t = performance.now(), continuo = b.dataset?.b === "saltar" && ultimo?.juego === "alto";
   if (!puedePulsar(pulsados.get(b) ?? null, t, continuo ? -Infinity : ultimosToques.get(b) ?? -Infinity)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
   e.preventDefault(); pulsados.set(b, e.pointerId); ultimosToques.set(b, t); b.classList.add("toca");
   try { b.setPointerCapture(e.pointerId); } catch { /* sin captura */ }
@@ -55,7 +55,6 @@ const TABLERO = (() => {
 function finTablero(d) {
   if (!TABLERO || d.fase !== "fin" || !Array.isArray(d.ranking)) { $("volver-tablero").classList.add("oculto"); return; }
   guardarRegreso(localStorage, { partida: TABLERO.partida, ronda: TABLERO.ronda, ranking: d.ranking, jugadores: Array.isArray(d.jugadores) ? d.jugadores : [] });
-  $("otra").classList.add("oculto");
   if (TABLERO.partida.startsWith("serie-")) $("volver-tablero").textContent = "Volver al torneo";
   $("volver-tablero").classList.remove("oculto");
 }
@@ -294,7 +293,7 @@ const CON_PALANCA = new Set(["cuarto", "piso"]);
 /** La TV pasó a otro juego sin que este celular cambiara de página (Copa ALV): se guarda el mando del anterior. */
 let juegoVisto = null;
 function otroJuego(juego) {
-  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); dejarEspera(); mandoVisto = false; disparoEnviado = ""; misMovs = []; ["mando", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto")); $("estado").textContent = ""; }
+  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); dejarEspera(); mandoVisto = false; disparoEnviado = ""; misMovs = []; aviso = null; $("mando").classList.add("oculto"); $("estado").textContent = ""; }
   juegoVisto = juego;
 }
 function estado(d) {
@@ -315,9 +314,6 @@ function estado(d) {
   $("chip").textContent = `P${j.n + 1} ${j.nombre}`; $("chip").classList.remove("oculto");
   $("titulo").textContent = d.copa && typeof d.copa.nombre === "string" ? d.copa.nombre.slice(0, 24) : d.juego === "piso" ? "Piso falso" : d.juego === "paracaidas" ? "Paracaídas" : d.juego === "alto" ? "Alto total" : d.juego === "martillazo" ? "Digno" : d.juego === "desenfunda" ? "¡Desenfunda!" : d.juego === "bala" ? "Esquiva la bala" : d.ronda ? "ALVacío" : "El cuarto";
   document.title = $("titulo").textContent + " · control";
-  $("salto-accion").textContent = d.juego === "paracaidas" ? "¡ABRE!" : d.juego === "alto" ? "¡CORRE!" : d.juego === "desenfunda" ? "¡DISPARA!" : "SALTA";
-  $("salto-letra").textContent = d.juego === "desenfunda" ? "○" : "✕";
-  $("salto").classList.toggle("duelo", d.juego === "paracaidas" || d.juego === "alto" || d.juego === "desenfunda");
   // El anfitrión lo asigna el servidor de sala y la TV lo repite en el estado.
   const anfitrion = d.anfitrionId === yo;
   $("p-nombre").textContent = j.nombre;
@@ -326,7 +322,15 @@ function estado(d) {
   // Su personaje no cargó en la TV (Codex O7): se queda el aviso y vuelve el selector para elegir otro o reintentar.
   if (j.estado === "error") return pedirOtro(j.personaje);
   if ($("unirse").dataset.reintento) { delete $("unirse").dataset.reintento; $("unirse").classList.add("oculto"); }
-  const vivo = !Array.isArray(d.vivos) || d.vivos.includes(yo);
+  // En pausa y al terminar el celular sigue siendo el mando: las opciones están en la pantalla (Elías, 26 dic 2026).
+  if (d.pausa && pausable) { soltarCarrera(); verEspera("Pausa", textoPausa(d, anfitrion)); return elegirEnPantalla(d, anfitrion); }
+  if (d.fase !== "juego" && d.fase !== "cuenta" && d.elige) {
+    if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
+    finTablero(d); soltarCarrera();
+    verEspera(d.fase === "fin" ? textoFinal(d) : "Mira la pantalla", anfitrion ? "Elige en la pantalla" : d.fase === "fin" ? "El anfitrión elige" : j.nombre);
+    return elegirEnPantalla(d, anfitrion);
+  }
+  elegirEnPantalla(null);
   if (CON_PALANCA.has(d.juego)) {
     if ($("estado").textContent === "Entrando…") $("estado").textContent = "";
     // Nombre de los poderes en triángulo y L1 (la TV los manda).
@@ -336,6 +340,7 @@ function estado(d) {
     const volar = t => (vuela && /^(Volar|Levitar)$/.test(t) ? "Aterrizar" : t);
     $("rt-txt").textContent = volar(pod[0] || "Poder");
     $("x-txt").textContent = volar(pod[1] || "");
+    rotular("palanca");
     document.querySelector(".boton-saltar small").textContent = vuela ? "Sube" : "Salta";
     document.querySelector(".boton-golpe small").textContent = vuela ? "Baja" : "Golpe";
     $("boton-lt").classList.toggle("apagado", !pod[1] || d.juego === "piso");
@@ -350,50 +355,28 @@ function estado(d) {
     return verMando();
   }
   if (d.juego === "fisico") { dejarEspera(); return verFisico(d, j); }
-  // Los de un botón comparten botón y reloj; Martillazo cambia ese botón por los cuatro del control. Solo la TV juzga.
-  const enJuego = d.fase === "cuenta" || d.fase === "juego";
-  const martillo = d.juego === "martillazo";
-  // Antes de empezar y al terminar, el mando; el botón grande solo sale mientras se juega.
-  if (!enJuego) {
-    if (d.juego === "alto") soltarCarrera();
-    if ($("estado").textContent) $("estado").textContent = "";
+  // Los demás se juegan con el mismo mando: solo sirven los botones de ese juego (Elías, 26 dic 2026). Solo la TV juzga.
+  if (d.fase !== "cuenta" && d.fase !== "juego") {
+    soltarCarrera(); $("estado").textContent = "";
     if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
     finTablero(d);
-    const l = d.fase === "fin" && Array.isArray(d.ranking) ? d.ranking.find(x => x.id === yo) : null;
-    verEspera(d.fase !== "fin" ? "Mira la pantalla" : textoCopa(d, true) || (l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "Fin de la partida"), j.nombre);
+    verEspera(d.fase === "fin" ? textoFinal(d) : "Mira la pantalla", j.nombre);
     botonInicio(d, anfitrion, d.fase === "fin", d.fase === "lobby" && !d.puedeEmpezar);
     return;
   }
-  dejarEspera();
-  $("salto").classList.toggle("oculto", martillo || !enJuego && d.fase !== "fin");
-  $("cuatro").classList.toggle("oculto", !martillo || !enJuego);
-  $("espera").classList.toggle("oculto", enJuego);
-  const duelo = d.juego === "desenfunda";
-  const paracaidas = d.juego === "paracaidas";
-  const adelantado = duelo && (d.adelantados || []).includes(yo);
-  const tocado = (duelo || paracaidas) && (d.tocados || []).includes(yo);
-  $("salto").classList.toggle("fuera", d.juego === "alto" ? false : duelo || paracaidas ? adelantado || tocado || !d.activa || paracaidas && (d.estrellados || []).includes(yo) : !vivo);
-  $("salto-txt").textContent = paracaidas ? textoParacaidas() : duelo ? textoDisparo() : vivo ? "Toca cuando llegue la bala" : "Te tumbaron. Mira la TV.";
-  $("empezar").classList.toggle("oculto", !(anfitrion && d.fase === "lobby"));
-  $("empezar").disabled = !d.puedeEmpezar;
-  $("otra").textContent = copaBoton(d) || "Revancha";
-  $("empezar").textContent = d.puedeEmpezar ? "¡Empezar!" : "Cargando personajes…";
-  pintarSalto();
-  $("otra").classList.toggle("oculto", !(anfitrion && d.fase === "fin"));
-  if (d.fase === "lobby") $("espera-txt").textContent = d.copa ? "Empieza sola cuando estén todos. En la TV sale cómo se juega." : anfitrion ? "Tú empiezas cuando estén todos." : "Ya estás en la fila. Mira la TV.";
-  if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
-  if (d.fase === "fin" && Array.isArray(d.ranking)) {
-    const l = d.ranking.find(x => x.id === yo);
-    $("estado").textContent = textoCopa(d) || (l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "");
-    $("salto").classList.add("oculto"); $("espera").classList.remove("oculto"); $("espera-txt").textContent = "Fin de la partida";
-  } else $("estado").textContent = d.juego === "alto" ? textoAlto() : duelo ? (adelantado ? "Fuera de esta ronda. Vuelves en la siguiente." : "") : vivo ? "" : "Eliminado";
   if (d.juego === "alto" && d.fase !== "juego") soltarCarrera();
-  finTablero(d);
+  $("estado").textContent = "";
+  verMando(); rotular(d.juego); botonInicio(d, anfitrion, false, false); pintarSimple();
+}
+const textoFinal = d => { const l = d.ranking?.find(x => x.id === yo); return textoCopa(d, true) || (l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "Fin de la partida"); };
+function textoPausa(d, anfitrion) {
+  const faltan = Array.isArray(d.faltan) ? d.faltan.filter(x => typeof x === "string").map(x => x.slice(0, 16)).slice(0, 14) : [];
+  return faltan.length ? `Se desconectó ${faltan.join(", ")}` : anfitrion ? "Elige en la pantalla" : "El anfitrión reanuda";
 }
 function pedirOtro(fallo) {
   if (fallo) fallidos.add(fallo);
   if (elegido === fallo) elegido = null;
-  ["espera", "salto", "cuatro", "mando"].forEach(id => $(id).classList.add("oculto"));
+  $("mando").classList.add("oculto");
   dejarEspera(); mandoVisto = false;
   const u = $("unirse");
   if (!u.dataset.reintento) { u.dataset.reintento = "1"; pintarGrid(); }
@@ -401,39 +384,55 @@ function pedirOtro(fallo) {
   $("entrar").textContent = "Usar este";
   $("estado").textContent = "Tu personaje no cargó en la TV: elige otro (o el mismo para reintentar)";
 }
-$("empezar").onclick = () => canal.enviar("empezar");
-$("otra").onclick = () => canal.enviar("otra");
+// ---------- Lo que hace cada botón del mando en cada juego ----------
+const DE_PALANCA = { patada: "Patada", golpe: "Golpe", saltar: "Salta", festejo: "Festejo", movs: "Movimientos" };
+/** Juegos sin palanca: el botón que sirve y qué dice. En Digno son los cuatro símbolos, que salen dibujados en la pantalla. */
+const SIMPLES = { bala: { saltar: "Salta" }, alto: { saltar: "Corre" }, paracaidas: { saltar: "Abre" }, desenfunda: { golpe: "Dispara" }, martillazo: {} };
+const SIMBOLO = { x: "a", o: "b", c: "x", t: "y" };
+const botones = () => [...document.querySelectorAll(".pad-b")].filter(b => b.dataset.b !== "pausa");
+const enMenus = b => ajustesMando().menus[b.dataset.lugar];
+let rotulado = "";
+/** Pone los letreros y enciende solo lo que sirve ahora: «palanca» (ALVacío y Piso falso), «elige» (opciones de la pantalla; «elige-o»: además ○ sale) o un juego. */
+function rotular(modo) {
+  if (modo === rotulado) return; rotulado = modo;
+  const simple = SIMPLES[modo], todo = modo === "palanca";
+  $("mando").classList.toggle("simple", !!simple); const elige = modo === "elige" || modo === "elige-o", sale = modo === "elige-o"; $("mando").classList.toggle("elige", elige);
+  botones().forEach(b => {
+    const f = enMenus(b), dice = todo ? DE_PALANCA[b.dataset.b] : elige ? (f === "x" ? "Elegir" : f === "o" && sale ? "Salir" : "") : simple?.[b.dataset.b] || "";
+    b.classList.toggle("sirve", elige ? f === "x" || f === "o" && sale : !!simple && (modo === "martillazo" ? !!SIMBOLO[b.dataset.lugar] : !!dice));
+    if (dice !== undefined) b.querySelector("small").textContent = dice;
+  });
+}
+/** Las opciones están en la pantalla: palanca o flechas para moverse, ✕ elige. Solo el mando del anfitrión. */
+let eligiendo = false;
+function elegirEnPantalla(d, anfitrion) {
+  eligiendo = !!d?.elige && anfitrion;
+  if (d) rotular(eligiendo ? d.elige === 2 ? "elige-o" : "elige" : "nada");
+  if (!d) return;
+  $("pini").classList.add("oculto"); $("pausa-rot").textContent = eligiendo ? "Elegir" : "Menú"; $("pausa-mando").classList.toggle("ya", eligiendo);
+}
+const mandarMenu = b => { canal.enviar("menu", { b }); vibrar(8); };
 
+/** Un letrero corto en el mando («¡Perfecto!», «¡PUM!»), encima de lo que dice el juego. */
+let aviso = null;
+function decir(texto, color = "", ms = 1100) { aviso = { texto, color, hasta: performance.now() + ms }; pintarSimple(); }
 function evento(d) {
-  if (ultimo?.juego === "paracaidas") {
-    if (d.pid !== pid) return;
-    if (d.id === yo && d.tipo === "estrella") { vibrar([80, 40, 120]); $("salto-txt").textContent = "¡Te estrellaste!"; }
-    if (d.id === yo && d.tipo === "aterriza") vibrar(20);
-    return;
+  const juego = ultimo?.juego, mio = d.id === yo, duele = [80, 40, 120];
+  if (juego !== "bala" && d.pid !== pid) return;
+  if (juego === "paracaidas") {
+    if (mio && d.tipo === "estrella") { vibrar(duele); decir("¡Te estrellaste!", "#c8102e"); }
+    if (mio && d.tipo === "aterriza") vibrar(20);
+  } else if (juego === "alto") { if (mio && d.tipo === "atrapado") { vibrar(duele); decir("¡Te atraparon!", "#c8102e", 1600); } }
+  else if (juego === "martillazo") {
+    if (d.tipo !== "juicio" || !mio || !DICE[d.calidad]) return;
+    decir(...DICE[d.calidad]); vibrar(d.calidad === "perfecto" ? [20, 30, 20] : d.gana ? 20 : [80, 40, 80]);
+  } else if (juego === "desenfunda") {
+    if (d.tipo === "adelantado" && mio) { vibrar(duele); decir("¡Adelantado!", "#c8102e", 1600); }
+    if (d.tipo === "gana" && Array.isArray(d.ids) && d.ids.includes(yo)) { vibrar(60); decir("¡Ganaste la ronda!", "#0a7d33", 1600); }
+  } else if (juego === "bala") {
+    if (d.tipo === "golpe" && mio) { vibrar(duele); decir("¡PUM!", "#c8102e", 1600); }
+    if (d.tipo === "salvado" && mio) { vibrar(20); decir("¡Salvado!", "#0a7d33", 700); }
   }
-  if (ultimo?.juego === "alto") {
-    if (d.pid !== pid) return;
-    if (d.tipo === "atrapado" && d.id === yo) {
-      vibrar([80, 40, 120]); $("estado").textContent = "¡Te atraparon! Suelta y vuelve a correr";
-    }
-    return;
-  }
-  if (ultimo?.juego === "martillazo") {
-    if (d.pid !== pid) return;
-    if (d.tipo === "juicio" && d.id === yo && DICE[d.calidad]) {
-      const [t, c] = DICE[d.calidad]; $("cuatro-dice").textContent = t; $("cuatro-dice").style.color = c;
-      vibrar(d.calidad === "perfecto" ? [20, 30, 20] : d.gana ? 20 : [80, 40, 80]);
-    }
-    return;
-  }
-  if (ultimo?.juego === "desenfunda") {
-    if (d.pid !== pid) return;
-    if (d.tipo === "adelantado" && d.id === yo) { vibrar([80, 40, 120]); $("estado").textContent = "¡Adelantado! Vuelves en la siguiente ronda."; }
-    if (d.tipo === "gana" && d.ids.includes(yo)) { vibrar(60); $("estado").textContent = "¡Ganaste la ronda!"; }
-    return;
-  }
-  if (d.tipo === "golpe" && d.id === yo) { vibrar([80, 40, 120]); $("estado").textContent = "¡PUM! Eliminado"; }
-  if (d.tipo === "salvado" && d.id === yo) { vibrar(20); $("estado").textContent = "¡Salvado!"; setTimeout(() => { if ($("estado").textContent === "¡Salvado!") $("estado").textContent = ""; }, 700); }
 }
 const vibrar = p => { try { navigator.vibrate && navigator.vibrate(p); } catch { /* sin vibración */ } };
 const horaTv = () => ahora() + reloj.offset;
@@ -441,81 +440,69 @@ let pid = "";
 let disparoEnviado = "";
 let carrera = null;
 function textoAlto() {
-  if ((ultimo?.atrapados || []).includes(yo)) return "¡Te atraparon! Suelta y vuelve a correr";
-  return ultimo?.fase === "cuenta" ? "Prepárate. Mira la TV" : "Mantén para correr. Suelta en ROJO";
+  if ((ultimo?.atrapados || []).includes(yo)) return "¡Te atraparon!";
+  return ultimo?.fase === "cuenta" ? "Prepárate" : "Sostén para correr";
 }
 function mandarCarrera(a) {
   if (carrera && reloj) canal.enviar("corre", { pid: carrera.pid, a, s: horaTv(), inc: Math.round(reloj.incertidumbre) });
 }
 function soltarCarrera(e) {
   if (!carrera || e?.pointerId !== undefined && e.pointerId !== carrera.dedo) return;
-  mandarCarrera("suelta"); carrera = null; $("salto").classList.remove("toca");
+  mandarCarrera("suelta"); carrera = null;
 }
 setInterval(() => { if (carrera) mandarCarrera("latido"); }, 250);
-for (const tipo of ["pointerup", "pointercancel", "pointerleave", "lostpointercapture"]) $("salto").addEventListener(tipo, soltarCarrera);
+document.querySelectorAll(".pad-b").forEach(b => b.addEventListener("lostpointercapture", soltarCarrera));
 addEventListener("pointerup", soltarCarrera);
 addEventListener("pointercancel", soltarCarrera);
 addEventListener("blur", () => soltarCarrera());
 addEventListener("pagehide", () => soltarCarrera());
 document.addEventListener("visibilitychange", () => { if (document.hidden) soltarCarrera(); });
-// ---------- Digno: los cuatro botones ----------
-const DICE = { perfecto: ["¡Perfecto!", "#7dff9b"], bien: ["¡Bien!", "#ffd21a"], justo: ["Apenas", "#ffb35c"], aguanta: ["¡Aguantaste!", "#7dff9b"], mal: ["Otro botón", "#ff8a90"], pronto: ["A destiempo", "#ff8a90"], nada: ["Se te fue", "#c9d2ff"], trampa: ["¡Era trampa!", "#ff8a90"] };
-$("cruz").innerHTML = cruzDeBotones();
-$("cruz").querySelectorAll("button").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault();
-  if (ultimo?.juego !== "martillazo" || !ultimo.activa || !sincronizado() || !pid) return;
-  canal.enviar("salto", { pid, s: horaTv(), inc: Math.round(reloj.incertidumbre), b: b.dataset.b });
-  vibrar(10); b.classList.add("on"); setTimeout(() => b.classList.remove("on"), 110);
-}));
-function pintarCuatro() {
-  if (ultimo?.juego !== "martillazo") return;
-  const listo = sincronizado() && !!ultimo.activa; $("cruz").classList.toggle("espera", !listo);
-  if (!listo) { $("cuatro-dice").style.color = ""; $("cuatro-dice").textContent = !sincronizado() ? "Sincronizando con la TV…" : "Mira la TV: presiona el botón que salga cuando el aro llegue"; }
-}
+// Colores sobre el fondo claro del mando.
+const DICE = { perfecto: ["¡Perfecto!", "#0a7d33"], bien: ["¡Bien!", "#0a7d33"], justo: ["Apenas", "#9a5200"], aguanta: ["¡Aguantaste!", "#0a7d33"], mal: ["Otro botón", "#c8102e"], pronto: ["A destiempo", "#c8102e"], nada: ["Se te fue", "#3d4372"], trampa: ["¡Era trampa!", "#c8102e"] };
 function textoParacaidas() {
   if ((ultimo?.estrellados || []).includes(yo)) return "¡Te estrellaste!";
-  if ((ultimo?.tocados || []).includes(yo) || disparoEnviado === pid && pid) return "Ya abriste. Mira la TV";
-  if (!ultimo?.activa) return "Espera la siguiente ronda";
-  return "Abre lo más tarde que puedas";
+  if ((ultimo?.tocados || []).includes(yo) || disparoEnviado === pid && pid) return "Ya abriste";
+  if (!ultimo?.activa) return "Espera la ronda";
+  return "Abre lo más tarde";
 }
 function textoDisparo() {
-  if ((ultimo?.adelantados || []).includes(yo)) return "¡Adelantado! Vuelves en la siguiente ronda";
-  if ((ultimo?.tocados || []).includes(yo) || disparoEnviado === pid && pid) return "Ya disparaste. Mira la TV.";
-  if (!ultimo?.activa) return "Espera la siguiente ronda";
-  return "Mira la TV. Toca solo al ver ¡YA!";
+  if ((ultimo?.adelantados || []).includes(yo)) return "¡Adelantado!";
+  if ((ultimo?.tocados || []).includes(yo) || disparoEnviado === pid && pid) return "Ya disparaste";
+  if (!ultimo?.activa) return "Espera la ronda";
+  return "Espera el ¡YA!";
 }
 /** Sin reloj confiable no se juega (Codex O4): el botón dice «Sincronizando…» y no manda nada. */
 const sincronizado = () => relojListo(reloj) && reloj.incertidumbre <= MAX_INCERTIDUMBRE;
-function pintarSalto() {
-  pintarCuatro();
-  const b = $("salto"), ok = sincronizado();
-  b.classList.toggle("espera", !ok);
-  if (!ok) $("salto-txt").textContent = "Sincronizando con la TV…";
-  else if (ultimo?.juego === "alto") $("salto-txt").textContent = textoAlto();
-  else if (ultimo?.juego === "paracaidas") $("salto-txt").textContent = textoParacaidas();
-  else if (ultimo?.juego === "desenfunda") $("salto-txt").textContent = textoDisparo();
-  else if (!b.classList.contains("fuera")) $("salto-txt").textContent = "Toca cuando llegue la bala";
+/** Ya no cuenta lo que apriete: lo tumbaron, ya disparó o la ronda no ha empezado. */
+function sinTurno() {
+  const d = ultimo, en = l => Array.isArray(l) && l.includes(yo);
+  if (!d || !pid) return true;
+  if (d.juego === "alto") return d.fase !== "juego";
+  if (d.juego === "martillazo") return !d.activa;
+  if (d.juego === "bala") return Array.isArray(d.vivos) && !en(d.vivos);
+  return !d.activa || disparoEnviado === pid || en(d.tocados) || en(d.adelantados) || en(d.estrellados);
 }
-setInterval(pintarSalto, 500);
-
-// Botón de salto: se manda al tocar (pointerdown), no al soltar.
-$("salto").addEventListener("pointerdown", e => {
-  e.preventDefault();
-  if (ultimo?.juego === "alto") {
-    if (carrera || ultimo.fase !== "juego" || !sincronizado() || !pid) return;
-    carrera = { pid, dedo: e.pointerId }; mandarCarrera("aprieta");
-    $("salto").classList.add("toca"); vibrar(12); return;
-  }
-  if ($("salto").classList.contains("fuera") || !sincronizado() || !pid) return;
-  if (ultimo?.juego === "desenfunda" || ultimo?.juego === "paracaidas") {
-    if (!ultimo.activa || disparoEnviado === pid) return;
-    disparoEnviado = pid;
-    $("salto-txt").textContent = ultimo.juego === "paracaidas" ? "Ya abriste. Mira la TV" : "Ya disparaste. Mira la TV.";
-  }
-  canal.enviar("salto", { pid, s: horaTv(), inc: Math.round(reloj.incertidumbre) });
-  vibrar(12);
-  $("salto").classList.add("toca"); setTimeout(() => $("salto").classList.remove("toca"), 110);
-});
+function textoSimple() {
+  if (!sincronizado()) return "Conectando con la pantalla…";
+  const juego = ultimo?.juego;
+  return juego === "alto" ? textoAlto() : juego === "paracaidas" ? textoParacaidas() : juego === "desenfunda" ? textoDisparo() : juego === "martillazo" ? "Aprieta el que salga" : sinTurno() ? "Te tumbaron" : "Salta la bala";
+}
+function pintarSimple() {
+  if (enEspera || !SIMPLES[ultimo?.juego]) return;
+  const vale = aviso && performance.now() < aviso.hasta;
+  $("ptxt").textContent = vale ? aviso.texto : textoSimple(); $("ptxt").style.color = vale ? aviso.color : "";
+  $("mando").classList.toggle("sin-turno", sinTurno() || !sincronizado());
+}
+setInterval(pintarSimple, 300);
+/** Un toque en los juegos sin palanca: se manda al bajar el dedo, con su hora. */
+function tocarSimple(b, e) {
+  if (!b.classList.contains("sirve") || !sincronizado() || sinTurno()) return;
+  if (ultimo.juego === "alto") { if (!carrera) { carrera = { pid, dedo: e.pointerId }; mandarCarrera("aprieta"); vibrar(12); } return; }
+  const s = horaTv(), inc = Math.round(reloj.incertidumbre);
+  if (ultimo.juego === "martillazo") canal.enviar("salto", { pid, s, inc, b: SIMBOLO[b.dataset.lugar] });
+  else { if (ultimo.juego !== "bala") disparoEnviado = pid; canal.enviar("salto", { pid, s, inc }); }
+  destello(b); vibrar(12); pintarSimple();
+}
 
 // ---------- Mando del cuarto: palanca y botones ----------
 // Las palancas son fijas. El mando siempre va acostado: con el celular parado se dibuja girado y el dedo se lee girado.
@@ -524,16 +511,17 @@ let palanca = { x: 0, z: 0 }, dedo = null, mandoVisto = false, girado = false, e
 function verEspera(titulo, nota) {
   if (!enEspera) {
     enEspera = true; if (mandoVisto) soltarTodo(); mandoVisto = false;
-    ["unirse", "espera", "salto", "cuatro", "pmodo", "pescena", "pequipo", "pini"].forEach(id => $(id).classList.add("oculto"));
-    $("mando").classList.add("en-espera"); $("mando").classList.remove("oculto", "rueda-abierta"); $("zafate").classList.add("oculto"); $("pausa-rot").textContent = "Menú"; $("pausa-mando").classList.remove("ya"); acomodar();
+    ["unirse", "pmodo", "pescena", "pequipo", "pini"].forEach(id => $(id).classList.add("oculto"));
+    $("mando").classList.add("en-espera"); $("mando").classList.remove("oculto", "rueda-abierta", "sin-turno"); $("ptxt").style.color = ""; $("zafate").classList.add("oculto"); $("pausa-rot").textContent = "Menú"; $("pausa-mando").classList.remove("ya"); acomodar();
   }
   $("ptxt").textContent = titulo; $("p-nombre").textContent = nota || "";
 }
 function dejarEspera() { if (!enEspera) return; enEspera = false; $("mando").classList.remove("en-espera"); $("mando").classList.add("oculto"); }
+const miNombre = () => ultimo?.jugadores?.find(x => x.id === yo)?.nombre || "";
 function verMando() {
   if (mandoVisto) return;
   dejarEspera(); mandoVisto = true;
-  ["unirse", "espera", "salto", "cuatro"].forEach(id => $(id).classList.add("oculto"));
+  $("unirse").classList.add("oculto"); $("p-nombre").textContent = miNombre();
   $("mando").classList.remove("oculto");
   acomodar();
 }
@@ -568,14 +556,23 @@ zona.addEventListener("pointerdown", e => {
 zona.addEventListener("pointermove", e => { if (e.pointerId === dedo) mover(e); });
 const soltar = e => {
   if (e.pointerId !== dedo) return;
-  dedo = null; palanca = { x: 0, z: 0 }; $("bolita").style.transform = ""; mandarPalanca(true);
+  dedo = null; palanca = { x: 0, z: 0 }; haciaMenu = null; $("bolita").style.transform = ""; mandarPalanca(true);
 };
 zona.addEventListener("pointerup", soltar); zona.addEventListener("pointercancel", soltar);
 zona.addEventListener("lostpointercapture", soltar);
 addEventListener("pointerup", soltar); addEventListener("pointercancel", soltar);
-function mover(e) { palanca = vector(e, zona, $("bolita"), 60); mandarPalanca(); }
+let haciaMenu = null, repite = 0;
+function mover(e) { palanca = vector(e, zona, $("bolita"), 60); if (eligiendo) menuConPalanca(); else mandarPalanca(); }
+/** En las opciones de la pantalla la palanca avanza de una en una; sostenida, repite. */
+function menuConPalanca() {
+  const { x, z } = palanca, va = Math.hypot(x, z) < .5 ? null : Math.abs(x) > Math.abs(z) ? (x > 0 ? "der" : "izq") : z > 0 ? "aba" : "arr", t = performance.now();
+  if (!va) { haciaMenu = null; return; }
+  if (va === haciaMenu && t - repite < 450) return;
+  haciaMenu = va; repite = t; mandarMenu(va);
+}
 let ultimoEnvio = 0, ultimaPalanca = "";
 function mandarPalanca(ya) {
+  if (enEspera || !CON_PALANCA.has(ultimo?.juego)) return;
   const t = performance.now(), firma = palanca.x + "," + palanca.z;
   if (!ya && (t - ultimoEnvio < 50 || firma === ultimaPalanca)) return;
   ultimoEnvio = t; ultimaPalanca = firma;
@@ -621,11 +618,14 @@ function colocar() {
   $(a.zurdo ? "lado-der" : "lado-izq").prepend(zona); $(a.zurdo ? "lado-izq" : "lado-der").prepend(zonaDerecha);
   $("logo-img").src = srcLogo(a.logo);
 }
-colocar(); alCambiarMando(colocar);
+colocar(); alCambiarMando(() => { const modo = rotulado; colocar(); rotulado = ""; if (modo) rotular(modo); });
 const destello = b => { b.classList.add("toca"); setTimeout(() => b.classList.remove("toca"), 110); };
 const abiertaRueda = () => $("mando").classList.contains("rueda-abierta");
 document.querySelectorAll(".pad-b, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault(); destello(b);
+  e.preventDefault();
+  if (eligiendo) { const f = b.dataset.b === "pausa" ? "start" : enMenus(b); if (f === "start" || (f === "x" || f === "o") && b.classList.contains("sirve")) { destello(b); mandarMenu(f); } return; }
+  if (!enEspera && SIMPLES[ultimo?.juego] && b.dataset.b !== "pausa") return tocarSimple(b, e);
+  destello(b);
   if (!enEspera && b.id !== "zafate" && (abiertaRueda() || b.dataset.b === "movs")) return enRueda(b);
   if (b.dataset.b === "pausa") return empezarOPausar();
   if (enEspera) return;
@@ -648,9 +648,11 @@ function empezarOPausar() {
 }
 $("logo-alv").onclick = () => $("menu-b").click();
 // Las flechas: gestos rápidos; con el círculo abierto, eligen el movimiento de ese lado.
+const HACIA = { saludo: "arr", festejo: "izq", especial: "der", derrota: "aba" };
 const LADO = { festejo: 0, saludo: 1, especial: 2, derrota: 3 };
 document.querySelectorAll(".pad-cruz [data-gesto]").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault(); if (enEspera) return; destello(b); vibrar(8);
+  e.preventDefault(); if (eligiendo) { destello(b); mandarMenu(HACIA[b.dataset.gesto]); return; }
+  if (enEspera || SIMPLES[ultimo?.juego]) return; destello(b); vibrar(8);
   if (abiertaRueda()) rueda.apuntar(LADO[b.dataset.gesto]); else canal.enviar("gesto", { g: b.dataset.gesto });
 }));
 
@@ -796,7 +798,7 @@ function verFisico(d, j) {
   ultimoFisico = d;
   if (!fisicoVisto) {
     fisicoVisto = true;
-    ["unirse", "espera", "salto", "cuatro", "mando"].forEach(id => $(id).classList.add("oculto"));
+    ["unirse", "mando"].forEach(id => $(id).classList.add("oculto"));
     $("fisico").classList.remove("oculto");
     $("titulo").textContent = "Físico";
     document.querySelectorAll("[data-g]").forEach(b => b.addEventListener("pointerdown", e => { e.preventDefault(); canal.enviar("gesto", { g: b.dataset.g }); vibrar(10); }));
@@ -864,38 +866,17 @@ function menuPartida(d, anfitrion) {
   soyAnfitrion = anfitrion;
   pausable = d.fase === "cuenta" || d.fase === "juego";
   $("m-pausa").classList.toggle("oculto", !(anfitrion && pausable && !d.pausa));
-  const enPausa = !!d.pausa && pausable;
-  $("pausa").classList.toggle("oculto", !enPausa);
-  $("p-seguir").classList.toggle("oculto", !anfitrion);
-  $("pausa-txt").textContent = anfitrion ? "Tú reanudas cuando estén listos" : "El anfitrión reanuda la partida";
-  const faltan = Array.isArray(d.faltan) ? d.faltan.filter(x => typeof x === "string").map(x => x.slice(0, 16)).slice(0, 14) : [];
-  if (faltan.length) $("pausa-txt").textContent = `Se desconectó ${faltan.join(", ")}. El juego sigue solo cuando vuelva.`;
-  $("p-seguir").textContent = faltan.length ? "Seguir sin esperar" : "Reanudar";
-  if (enPausa) $("menu").classList.add("oculto");
-  finalPartida(d, anfitrion);
+  if (d.pausa && pausable) $("menu").classList.add("oculto");
 }
-// ---------- Al terminar: Revancha o Salir, a la vista (Elías, 26 dic 2026: «no podía salirme») ----------
-// Sale un momento después del final, para que el último golpe no apriete nada.
-let finVisto = 0;
-function finalPartida(d, anfitrion) {
-  if (!d.revancha || !Array.isArray(d.ranking)) { finVisto = 0; $("final").classList.add("oculto"); return; }
-  if (!finVisto) { finVisto = Date.now(); $("f-otra").disabled = false; $("f-otra").textContent = "Revancha"; setTimeout(() => { if (finVisto && ultimo) finalPartida(ultimo, soyAnfitrion); }, 1650); }
-  if (Date.now() - finVisto < 1600) return;
-  const l = d.ranking.find(x => x.id === yo);
-  $("f-titulo").textContent = l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "Fin de la partida";
-  $("f-nota").textContent = anfitrion ? "La revancha es con los mismos y en las mismas condiciones." : "El anfitrión decide si hay revancha.";
-  $("f-otra").classList.toggle("oculto", !anfitrion);
-  if ($("final").classList.contains("oculto")) { $("final").classList.remove("oculto"); $("menu").classList.add("oculto"); }
-}
-$("f-otra").onclick = () => { canal.enviar("otra"); $("f-otra").disabled = true; $("f-otra").textContent = "Empezando…"; vibrar(15); setTimeout(() => { $("f-otra").disabled = false; $("f-otra").textContent = "Revancha"; }, 4000); };
-$("f-salir").onclick = () => salirDelJuego();
 function salirAAlv() {
   if (saliendo) return; saliendo = true; borrarVuelta();
   canal.enviar("adios", { va: true });
   const raiz = new URL("../../../", location.href);
   // Venía de manejar una pantalla: regresa a su sala, no al inicio (Elías, 26 dic).
   let deSala = null; try { deSala = JSON.parse(sessionStorage.getItem("alv-mando-de") || "null"); } catch { deSala = null; }
-  if (deSala && /^[A-Z0-9]{6}$/i.test(deSala.codigo)) { location.replace(new URL(`#/sala/${deSala.codigo}`, raiz).href); return; }
+  const a = deSala && /^[A-Z0-9]{6}$/i.test(deSala.codigo) ? `#/sala/${deSala.codigo}` : null;
+  if (salirDelMarco(a)) return;
+  if (a) { location.replace(new URL(a, raiz).href); return; }
   let mismo = false;
   try { mismo = !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; } catch { mismo = false; }
   if (mismo) history.go(guardia ? -2 : -1); else location.assign(new URL("#/inicio", raiz).href);
@@ -908,10 +889,8 @@ $("m-cerrar").onclick = () => $("menu").classList.add("oculto");
 /** El anfitrión cierra el juego para todos; si la pantalla ya no contesta, sale solo él. */
 const salirDelJuego = () => { if (!soyAnfitrion) return salirAAlv(); canal.enviar("cerrar", {}); $("menu").classList.add("oculto"); setTimeout(salirAAlv, 1500); };
 $("m-salir").onclick = salirDelJuego;
-$("volver-tablero").onclick = () => { saliendo = true; borrarVuelta(); canal.enviar("adios", { va: true }); location.assign(new URL(`#/sala/${TABLERO.codigo}`, new URL("../../../", location.href)).href); };
-$("p-salir").onclick = salirDelJuego;
+$("volver-tablero").onclick = () => { saliendo = true; borrarVuelta(); canal.enviar("adios", { va: true }); const a = `#/sala/${TABLERO.codigo}`; if (!salirDelMarco(a)) location.assign(new URL(a, new URL("../../../", location.href)).href); };
 $("m-pausa").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: true }); $("menu").classList.add("oculto"); };
-$("p-seguir").onclick = () => { if (soyAnfitrion) canal.enviar("pausa", { si: false }); };
 
 // Pantalla completa: al girar el celular ya no estorban las barras del navegador.
 recordarCompleta(); $("completa").classList.toggle("oculto", !completaPosible());

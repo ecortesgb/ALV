@@ -112,9 +112,11 @@ describe("ALV PARTY", () => {
 });
 
 describe("Carga de ALV PARTY", () => {
-  it("usa la carga de los juegos de mesa: juego, 3 pasos con botones y escenario", () => {
-    const src = readFileSync(join(__dirname, "../pantallas/party/CargaParty.tsx"), "utf8");
-    expect(src).toContain("PantallaCarga");
+  it("abre directo, sin tarjetas antes: las reglas se explican en la pantalla del juego", () => {
+    for (const f of ["CargaParty", "Solo"]) expect(readFileSync(join(__dirname, `../pantallas/party/${f}.tsx`), "utf8")).not.toContain("PantallaCarga");
+  });
+  it("ningún minijuego se abre cambiando de página: se perdería la pantalla completa", () => {
+    for (const f of ["party/CargaParty.tsx", "party/alControl.ts", "party/ConfigurarParty.tsx", "party/Solo.tsx", "mando/VolverAlJuego.tsx", "catalogo/serieAbrir.ts"]) expect(readFileSync(join(__dirname, "../pantallas", f), "utf8")).not.toContain("location.assign");
   });
 });
 

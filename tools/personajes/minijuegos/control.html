@@ -6,7 +6,6 @@
 <title>ALV · control</title>
 <script>/* Viene de la sala: el mando sale desde el primer momento, sin pasar por el selector de personaje. */ if (new URLSearchParams(location.search).get("entrar") === "1") document.documentElement.classList.add("entra");</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,800&family=Nunito:wght@600;700;800;900&display=swap">
-<link rel="stylesheet" href="simbolos.css">
 <link rel="stylesheet" href="placas.css">
 <style>
 :root{--noche:#0a1030;--borde:#0a1030;--amarillo:#ffd21a;--suave:#c9d2ff;--yo:#e8343a;--yo-texto:#fff;--yo-oscuro:#8f1420}
@@ -32,22 +31,8 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
 .pager input{margin:0;flex:1;min-width:0;padding:8px 10px;font-size:16px}
 .pager span{flex:none;min-width:44px;text-align:center}
 .grande.pl{width:calc(100% - 12px);min-height:64px;margin:12px 6px 0;font-size:31px}
-#salto{flex:1;margin-top:14px;border-radius:28px;border:0;background:radial-gradient(circle at 50% 35%,var(--yo),color-mix(in srgb,var(--yo) 55%,#000));
-  color:var(--yo-texto);font:italic 800 clamp(44px,15vw,90px)/1 "Barlow Condensed",sans-serif;text-shadow:0 5px 0 var(--borde);
-  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
-/* «¡DISPARA!», «¡GOLPEA!», «¡CORRE!» y «¡ABRE!»: texto más chico para celulares angostos. */
-#salto.duelo #salto-accion{font-size:clamp(30px,11vw,80px)}
-#salto.toca{transform:translateY(8px)}
-/* Símbolo grande del botón de minijuego. */
-.letra{display:grid;place-items:center;width:clamp(72px,22vw,110px);height:clamp(72px,22vw,110px);font:900 clamp(46px,13vw,72px)/1 Nunito,sans-serif;color:#fff}
-#salto small{font:800 16px Nunito,sans-serif;text-shadow:none;opacity:.85}
-#salto.fuera{filter:grayscale(1) brightness(.6)}
-#salto.espera{filter:saturate(.3) brightness(.75)}
 .estado{margin-top:10px;font:italic 800 22px/1.1 "Barlow Condensed",sans-serif;text-align:center;min-height:26px}
 .diag{position:fixed;right:8px;bottom:4px;font:700 10px ui-monospace,monospace;color:var(--suave);opacity:.7;white-space:pre;text-align:right}
-.cuatro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;gap:10px;min-height:0}
-.cuatro .cruz{--l:clamp(84px,29vw,132px)}.cuatro b{min-height:1.2em;text-align:center;font:italic 800 clamp(22px,7vw,34px)/1.15 "Barlow Condensed",sans-serif}
-@media (orientation:landscape){.cuatro{flex-direction:row}.cuatro b{flex:1}.cuatro .cruz{flex:none;--l:min(24vh,120px)}}
 .zafate{position:absolute;z-index:6;inset:0;border:0;background:rgba(232,36,47,.55);color:#fff;font:italic 800 clamp(34px,9vw,64px)/1 "Barlow Condensed",sans-serif;text-shadow:0 4px 0 var(--borde);touch-action:none}
 .zafate:active{background:rgba(232,36,47,.8)}
 /* Rueda de animaciones (Elías, 27 nov: en lugar de ¡Eh!, «nuestro círculo de animaciones» al centro, siempre visible).
@@ -113,15 +98,7 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
     </div>
     <button class="grande pl ya" id="entrar">¡Entrar!</button>
   </section>
-  <section id="espera" class="oculto" style="display:flex;flex-direction:column;flex:1">
-    <div class="estado" id="espera-txt">Ya estás en la fila. Mira la TV.</div>
-    <div style="flex:1"></div>
-    <button class="grande pl ya oculto" id="empezar">¡Empezar!</button>
-    <button class="grande pl ya oculto" id="otra">Revancha</button>
-    <button class="grande pl ya oculto" id="volver-tablero">Volver al tablero</button>
-  </section>
-  <button id="salto" class="oculto"><span id="salto-letra" class="letra">✕</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
-  <div id="cuatro" class="cuatro oculto"><b id="cuatro-dice" role="status"></b><div class="cruz" id="cruz"></div></div>
+  <button class="oculto" id="volver-tablero">Volver al tablero</button>
   <div id="mando" class="oculto pad">
     <div class="pad-cuerpo" id="cuerpo">
       <div class="pad-lado izq" id="lado-izq">
@@ -183,16 +160,6 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
   <button id="m-completa" class="pl oculto">Pantalla completa</button>
   <button id="m-salir" class="pl">Salir a ALV</button>
   <button id="m-cerrar" class="pl">Seguir aquí</button>
-</div></div>
-<div class="hoja pared oculto" id="pausa"><div>
-  <b>Pausa</b><small id="pausa-txt">El anfitrión reanuda la partida</small>
-  <button id="p-seguir" class="pl ya oculto">Reanudar</button>
-  <button id="p-salir" class="pl">Salir a ALV</button>
-</div></div>
-<div class="hoja pared oculto" id="final"><div role="dialog" aria-modal="true" aria-labelledby="f-titulo">
-  <b id="f-titulo">Fin</b><small id="f-nota"></small>
-  <button id="f-otra" class="pl ya oculto" data-f="x">Revancha</button>
-  <button id="f-salir" class="pl" data-f="o">Salir</button>
 </div></div>
 <div class="diag" id="diag"></div>
 <script type="module" src="control.js"></script>

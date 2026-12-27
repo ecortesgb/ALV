@@ -45,6 +45,8 @@ const ent = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v >
 const txt = (v: unknown, max: number) => (typeof v === "string" && v.length <= max ? v : null);
 const BOTONES = new Set(["saltar", "golpe", "patada", "festejo", "agarrar", "poder", "poder2"]);
 const ACCIONES = new Set(["ronda", "revelar", "ocultar", "perdio", "puntos", "castigo", "reto", "escenario"]);
+/** Lo que el mando puede hacer en las opciones de la pantalla (al terminar, en pausa y al cargar). */
+const MENU = new Set(["arr", "aba", "izq", "der", "x", "o", "start"]);
 const GESTOS = new Set(["saludo", "festejo", "derrota", "especial"]);
 const id40 = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : null);
 
@@ -112,6 +114,8 @@ export function validarDeCelular(m: Mensaje): Record<string, unknown> | null {
       return fuera;
     }
     case "gesto": { const g = txt(d.g, 12); return g && GESTOS.has(g) ? { n, g } : null; }
+    // menu {b}: moverse y elegir en las opciones de la pantalla (la TV revisa que sea el anfitrión).
+    case "menu": { const b = txt(d.b, 5); return b && MENU.has(b) ? { n, b } : null; }
     // Movimiento de sus sets (rueda, 2ª página): «<set>-<mov>»; la TV revisa que el personaje lo tenga.
     case "mov": { const m = txt(d.m, 32); return m && /^[a-z0-9]+-[a-z0-9-]+$/.test(m) ? { n, m } : null; }
     case "acepta": return typeof d.si === "boolean" ? { n, si: d.si } : null;

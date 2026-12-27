@@ -100,7 +100,7 @@ export function crearCopa(o) {
     });
     const pie = el("div", "co-pie"), xp = el("p", "so-xp"); xp.setAttribute("role", "status");
     const f2 = el("div", "so-fila"), sig = botonDe(" si", ultimo ? "Otra Copa" : `Sigue: ${miniDe(juegos[paso + 1]).nombre}`, EQUIS, siguiente);
-    f2.append(sig, botonDe("", "Salir", CIRCULO, o.alSalir));
+    const sale = botonDe("", "Salir", CIRCULO, o.alSalir); sale.dataset.f = "o"; f2.append(sig, sale);
     tabla.append(el("p", "co-paso", `Copa ALV · ${m.nombre} · ${paso + 1} de ${juegos.length}`), marcas(), el("h1", "", titulo), torres, pie); pie.append(xp, f2);
     if (ultimo) { const dice = renglon(primeros.length > 1 ? "empate" : o.nivel && primeros[0]?.id === YO ? "copa-tu" : "copa", { nombre: primeros[0]?.nombre }); if (dice) torres.before(dice); }
     document.body.append(tabla);

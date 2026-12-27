@@ -260,7 +260,7 @@ export function RegresoAlMando({ uid }: { uid: string }) {
     if (ve) antes.current = ve;
   }, [fuera, ve]); // eslint-disable-line react-hooks/exhaustive-deps
   // Empezó un minijuego en la pantalla: de los menús se regresa al mando, con el aviso guardado.
-  const [party] = useAvisoParty(fuera ? s?.id : undefined);
+  const party = useAvisoParty(fuera ? s?.id : undefined);
   useEffect(() => { if (!party || !s) return; guardarAviso(s.id, party); verAqui(false); ir("sala", s.codigo); }, [party]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!fuera || !s || !pantalla) return null;
   return <div className="D az"><button type="button" className="mc-volver" onClick={() => ir("sala", s.codigo)}><Ico id="control" /> Volver al mando</button></div>;

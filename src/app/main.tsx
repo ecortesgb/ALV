@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
+import { ConJuego } from "../pantallas/party/MarcoJuego";
 import { instalarMusica } from "./musica";
 import { instalarPreferencias } from "./preferencias";
 import { instalarMovimiento } from "./movimiento";
@@ -29,6 +30,6 @@ recordarCompleta();
 ajustarTele();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <ConJuego><App /></ConJuego>
   </StrictMode>,
 );

@@ -40,7 +40,6 @@
 .D.az.cfg-pagina:not(.wide) .pt-unirse .cz-seguir { width: auto; }
 
 /* Pantalla de carga (CargaParty.tsx, la misma de los juegos de mesa): encima de todo lo de la página. */
-.D.pt-carga { position: fixed; inset: 0; z-index: 90; }
 .D:not(.wide) .pt-nivel { flex: 1; min-height: 0; padding: 14px; }
 /* Copa ALV: la primera de las categorías y sus tres tamaños. */
 .D .pt-cuantos { display: grid; place-items: center; flex: 1; min-height: clamp(84px, 24vh, 190px); font: italic 800 clamp(72px, 20vh, 170px)/1 var(--mn-letra); color: #fff; text-shadow: 0 .05em 0 #0006; background: linear-gradient(160deg, var(--pc), color-mix(in srgb, var(--pc) 55%, #0d0e1a)); }

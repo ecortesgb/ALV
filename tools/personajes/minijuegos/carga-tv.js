@@ -9,14 +9,14 @@ const el = (tag, clase, texto) => { const e = document.createElement(tag); if (c
 /** Lo que se espera a un celular antes de enseñar el código para entrar. */
 const PACIENCIA_MS = 15000;
 
-/** @param {{ juego: string, jugadores: Map<string, any>, esperados: number, qr: () => string, alSalir: () => void, alSeguir: () => void }} o */
+/** @param {{ juego: string, jugadores: Map<string, any>, esperados: number, qr: () => string, alSalir: () => void, alSeguir: () => void, explicando: () => boolean, alCallar: () => void }} o */
 export function crearCarga(o) {
   const m = MINIJUEGOS.find(x => x.id === (ID[o.juego] || o.juego));
   const velo = el("section", "carga-tv pared"), txt = el("div", "ca-txt"), nota = el("p", "ca-nota"), gente = el("div", "ca-gente"), qr = el("div", "ca-qr oculto"), fila = el("div", "ca-fila oculto");
   nota.setAttribute("role", "status");
   if (m) { const f = el("img", "ca-portada"); f.src = new URL("../../../arte/" + m.portada, location.href).href; f.alt = ""; f.onerror = () => f.remove(); velo.append(f); }
-  const sigue = el("button", "pl ya", "Empezar sin esperar"), sale = el("button", "pl", "Salir");
-  sigue.type = sale.type = "button"; sigue.dataset.f = "x"; sale.dataset.f = "o"; sigue.onclick = o.alSeguir; sale.onclick = o.alSalir; fila.append(sigue, sale);
+  const yaSe = el("button", "pl ya oculto", "Ya me la sé"), sigue = el("button", "pl ya", "Empezar sin esperar"), sale = el("button", "pl", "Salir");
+  yaSe.type = sigue.type = sale.type = "button"; yaSe.dataset.f = sigue.dataset.f = "x"; yaSe.onclick = o.alCallar; sale.dataset.f = "o"; sigue.onclick = o.alSeguir; sale.onclick = o.alSalir; fila.append(yaSe, sigue, sale);
   txt.append(el("h1", "", m?.nombre || "Cargando"), nota); const regla = renglonRegla(o.juego); if (regla) txt.append(regla);
   txt.append(gente, fila); velo.append(txt, qr); document.body.append(velo);
   document.body.classList.add("cargando-tv");
@@ -35,7 +35,9 @@ export function crearCarga(o) {
         gente.replaceChildren(...todos.map(j => { const s = el("span", j.estado === "listo" ? "listo" : "", j.nombre); s.style.setProperty("--c", j.color.base); return s; }), ...Array.from({ length: faltan }, () => el("span", "falta", "Conectando…")));
       }
       const cod = tarde ? o.qr() : ""; qr.classList.toggle("oculto", !cod); if (cod && !qr.firstChild) qr.innerHTML = cod; // SVG generado aquí, sin texto de jugadores
-      fila.classList.toggle("oculto", !tarde && !problema); sigue.classList.toggle("oculto", todos.length < 2);
+      // Ya llegaron todos y Don ALVur sigue explicando: quien ya lo sabe se lo salta con el mando.
+      const explica = !tarde && !problema && !faltan && o.explicando();
+      fila.classList.toggle("oculto", !tarde && !problema && !explica); yaSe.classList.toggle("oculto", !explica); sale.classList.toggle("oculto", explica); sigue.classList.toggle("oculto", explica || todos.length < 2);
     },
   };
 }

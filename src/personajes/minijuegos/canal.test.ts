@@ -17,6 +17,11 @@ describe("canal de los minijuegos con wifi directo", () => {
     expect(validarDeCelular(mensaje("agarrar", { x: 1.01, z: 0 }))).toBeNull();
     expect(validarDeCelular(mensaje("patada", { x: 0, z: 0 }))).toBeNull();
   });
+  it("valida lo que el mando elige en la pantalla", () => {
+    const menu = (b: unknown) => validarDeCelular({ de: "ana", tipo: "menu", d: { n: 1, b } });
+    for (const b of ["arr", "aba", "izq", "der", "x", "o", "start"]) expect(menu(b)).toEqual({ n: 1, b });
+    for (const b of ["cerrar", "", 3, undefined]) expect(menu(b)).toBeNull();
+  });
   /** Internet de mentira: le llega a todos los demás, como en la difusión. */
   function sala() {
     const oyen = new Map<string, (m: Mensaje) => void>(), nube: Mensaje[] = [], red = { vivo: true };

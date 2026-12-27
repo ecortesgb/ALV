@@ -1,5 +1,6 @@
 // Lo común de las modalidades con marcador (al mejor de 3 y torneo): armar la serie, abrir el juego que sigue, decir por
 // qué no se puede y leer quién ganó un reto con cosas.
+import { abrirJuego } from "../../app/marco";
 import { destinoPedido, leerItem, pedirJuego, type Pedido, type Relleno } from "../../app/pedidoJuego";
 import { ir } from "../../app/rutas";
 import { nuevaSerie, ponerSerie, serieDe } from "../../app/serie";
@@ -52,7 +53,7 @@ export function abrirDeSerie(o: { sala: { id: string; codigo: string }; local: b
   if (p.tipo === "mini" && o.local) {
     const s = serieDe(o.sala.id);
     if (!s || !miniDe(p.id)) return;
-    location.assign(urlSolo({ juego: p.id as IdMini, ambiente: "azar", clima: "azar", nivel: nivelSolo(), cpu: o.miembros.filter(m => m.bot).length,
+    abrirJuego(urlSolo({ juego: p.id as IdMini, ambiente: "azar", clima: "azar", nivel: nivelSolo(), cpu: o.miembros.filter(m => m.bot).length,
       tablero: { partida: partidaDeSerie(o.sala.id), ronda: s.hechas.length + 1, codigo: o.sala.codigo } },
       new URL(import.meta.env.BASE_URL, location.href).href, o.nombre, personajeDeFigura(o.miembros.find(m => m.id === o.yo)?.figura)));
     return;

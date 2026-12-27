@@ -1,5 +1,6 @@
 // En el celular: se cerró o se salió a media partida y el juego sigue en la pantalla. Un toque lo regresa a donde iba.
 import { useEffect, useState } from "react";
+import { abrirJuego } from "../../app/marco";
 import { sirveDePantalla } from "../../app/pantallaMando";
 import { ir, useRuta } from "../../app/rutas";
 import { borrarVuelta, CAMBIO_VUELTA, vueltaGuardada, type Vuelta } from "../../app/volverJuego";
@@ -19,7 +20,7 @@ export function VolverAlJuego() {
   }, [ruta]);
   // Con la sala a la mano ya existe «Volver al mando»; estar en la sala es haber vuelto.
   if (!v || ruta === "tv" || "codigo" in v && (ruta === "sala" || !!sala)) return null;
-  const volver = () => { setV(null); if ("url" in v) location.assign(v.url); else ir("sala", v.codigo); };
+  const volver = () => { setV(null); if ("url" in v) abrirJuego(v.url); else ir("sala", v.codigo); };
   return <div className="D az"><div className="sm-tapa sm-volver" role="dialog" aria-modal="true" aria-label="Volver al juego"><div>
     <h2>Tu juego sigue</h2><p>Está en la pantalla. Vuelve y sigues donde ibas.</p>
     <BotonMando b="x" grande className="pt-momento" onClick={volver}>Reconectar</BotonMando>

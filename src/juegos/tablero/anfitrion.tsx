@@ -81,6 +81,6 @@ export function ControlesTablero({ v, pid, salaId, codigo, conPantalla, nombre, 
         <BotonMando b="x" grande className="pt-momento" onClick={() => { setSacar(false); void control(pid, "tablero-salio", { jugador: esperado }); }}>Sí, sacarlo</BotonMando>
       </div>
     </div>}
-    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} soyAnfitrion nombre={nombre} figura={figura} alCancelar={() => setCarga(null)} />}
+    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} soyAnfitrion nombre={nombre} figura={figura} />}
   </>;
 }

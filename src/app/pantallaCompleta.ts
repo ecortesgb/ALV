@@ -1,9 +1,11 @@
 // Pantalla completa (Elías, 24 dic 2026: «incluso al girar estorban menús del navegador»). Sirve a la app y a las páginas de los
 // minijuegos, que son otro documento: al cambiar de página el navegador la quita, así que se recuerda y vuelve al primer toque.
+import { enMarco } from "./marco";
 type Doc = Document & { webkitFullscreenElement?: Element | null; webkitFullscreenEnabled?: boolean; webkitExitFullscreen?: () => void };
 type El = HTMLElement & { webkitRequestFullscreen?: () => void };
 const CLAVE = "alv-pantalla-completa";
-const doc = () => document as Doc;
+/** Dentro de ALV, la pantalla completa es la de ALV: así no se pierde al abrir o cerrar un minijuego. */
+const doc = () => (enMarco() ? window.parent.document : document) as Doc;
 
 export const completaActiva = () => !!(doc().fullscreenElement ?? doc().webkitFullscreenElement);
 export const completaPosible = () => !!(doc().fullscreenEnabled ?? doc().webkitFullscreenEnabled);
@@ -14,7 +16,7 @@ const recordada = () => { try { return localStorage.getItem(CLAVE) === "si"; } c
 
 /** Tiene que venir de un toque. false: este navegador no deja. */
 export async function ponerCompleta(): Promise<boolean> {
-  const e = document.documentElement as El;
+  const e = doc().documentElement as El;
   try {
     if (e.requestFullscreen) await e.requestFullscreen({ navigationUI: "hide" }); else if (e.webkitRequestFullscreen) e.webkitRequestFullscreen(); else return false;
     recuerda(true); return true;
@@ -34,8 +36,9 @@ export function quitarCompleta() { recuerda(false); if (!completaActiva()) retur
 /** Avisa cuando cambia. Regresa cómo dejar de oír. */
 export function alCambiarCompleta(f: (activa: boolean) => void): () => void {
   const g = () => f(completaActiva());
-  document.addEventListener("fullscreenchange", g); document.addEventListener("webkitfullscreenchange", g);
-  return () => { document.removeEventListener("fullscreenchange", g); document.removeEventListener("webkitfullscreenchange", g); };
+  const d = doc();
+  d.addEventListener("fullscreenchange", g); d.addEventListener("webkitfullscreenchange", g);
+  return () => { d.removeEventListener("fullscreenchange", g); d.removeEventListener("webkitfullscreenchange", g); };
 }
 
 let puesta = false;

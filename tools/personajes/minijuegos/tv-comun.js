@@ -4,6 +4,7 @@
 // Durante una partida nadie se borra: quien se va queda «desconectado» hasta volver al lobby (Codex O1).
 import { abrirCanal, abrirCanalNube, abrirCanalWs, conDirecto, ahora, crearSecuencias, redDeUrl, salaNueva, urlSala, validarDeCelular, SERVIDOR } from "/src/personajes/minijuegos/canal.ts";
 import { colorJugador } from "/src/app/colorJugador.ts";
+import { salirDelMarco } from "/src/app/marco.ts";
 import qrcode from "qrcode-generator";
 import { cliente } from "/src/servicios/cliente.ts";
 import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recordarCompleta } from "/src/app/pantallaCompleta.ts";
@@ -20,7 +21,7 @@ import { COPA, crearCopa } from "./copa.js";
 import { leerAvance, puntosAlVolver } from "/src/personajes/minijuegos/avance.ts";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
 import { crearEfectos } from "./efectos-mj.js";
-import { crearNarrador, explicando } from "./narrador.js";
+import { callarVoz, crearNarrador, explicando } from "./narrador.js";
 import { gritar, prepararGritos } from "/src/app/gritos.ts";
 import { crearSerie, leerSerie, metaDeParametro, registrarResultado, serializarSerie, textoMarcador } from "/src/personajes/minijuegos/serie.ts";
 
@@ -54,7 +55,7 @@ export const TABLERO = (() => {
 const SERIE = !!TABLERO && TABLERO.partida.startsWith("serie-");
 /** ¿Esta pestaña lleva el marcador? Entonces aquí se guarda el podio y se vuelve a la sala, no a la TV. */
 const llevaSerie = () => { try { return SERIE && "serie-" + JSON.parse(sessionStorage.getItem("alv-serie") || "null").sala === TABLERO.partida; } catch { return false; } };
-const salaDeAlv = tipo => new URL(`#/${tipo}/${TABLERO.codigo}`, new URL("../../../", location.href)).href;
+const aSala = tipo => { const a = `#/${tipo}/${TABLERO.codigo}`; if (!salirDelMarco(a)) location.assign(new URL(a, new URL("../../../", location.href)).href); };
 const SIN_SENAL_MS = 15000, /** Jugando se nota antes: el juego se pausa y lo espera. */ SIN_SENAL_JUEGO_MS = 7000;
 // Solo para pruebas: ?fallar=hulk,thor hace que esos personajes «no carguen» en la TV (prueba de Codex O7).
 const FALLAR = new Set((q.get("fallar") || "").split(",").filter(Boolean));
@@ -81,6 +82,7 @@ setInterval(() => {
 }, 10);
 /** A dónde vuelve «Salir»: a la página anterior de ALV si de ahí vino (ALV PARTY, Modos), si no al inicio. */
 export function salirAAlv() {
+  if (salirDelMarco()) return;
   const raiz = new URL("../../../", location.href);
   let mismo = false;
   try { mismo = !!document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1; } catch { mismo = false; }
@@ -435,6 +437,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (m.tipo === "adios") return quitar(m.de, d.va === true);
     if (copa && m.tipo === "otra") { if (fase === "fin" && j && j.id === anfitrionId()) copa.seguir(); return; } // «Siguiente juego» desde el celular
     if (m.tipo === "otra") { if (hayRevancha() && j && j.id === anfitrionId()) revancha(); return; }
+    if (m.tipo === "menu") { if (j && j.id === anfitrionId()) enMenu(d.b); return; }
     if (m.tipo === "pausa") { if (j && j.id === anfitrionId()) pausar(d.si); return; }
     if (m.tipo === "cerrar") { if (j && j.id === anfitrionId()) cerrarTodos(); return; } // el anfitrión sale desde su celular: la pantalla y los demás también
     if (pausaDesde !== null) return; // en pausa no cuenta ningún toque
@@ -656,7 +659,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   document.body.appendChild(barra);
   const velo = document.createElement("div");
   velo.className = "pausa-tv pared oculto";
-  velo.innerHTML = `<div><b>Pausa</b><small>El anfitrión reanuda desde su celular</small><div class="qr oculto"></div>
+  velo.innerHTML = `<div><b>Pausa</b><small>El anfitrión elige con su mando</small><div class="qr oculto"></div>
     <button type="button" class="b-seguir pl ya" data-f="x">Reanudar</button><button type="button" class="b-salir2 pl">Salir al menú</button></div>`;
   document.body.appendChild(velo);
   // Salir a media partida pausa primero: desde el letrero se confirma con «Salir al menú».
@@ -674,7 +677,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   function pintarPausa() {
     const quienes = nombresAusentes(), espera = quienes.length > 0;
     velo.querySelector("b").textContent = espera ? `Se desconectó ${quienes.join(", ")}` : regreso ? "¡Ya volvió!" : "Pausa";
-    velo.querySelector("small").textContent = espera ? "El juego espera. Abre ALV en tu celular y toca «Reconectar», o escanea el código." : regreso ? "Seguimos en 3 segundos" : "El anfitrión reanuda desde su celular";
+    velo.querySelector("small").textContent = espera ? "El juego espera. Abre ALV en tu celular y toca «Reconectar», o escanea el código." : regreso ? "Seguimos en 3 segundos" : "El anfitrión elige con su mando";
     velo.querySelector(".b-seguir").textContent = espera ? "Seguir sin esperar" : "Reanudar";
     velo.classList.toggle("espera", espera || !!regreso);
     const caja = velo.querySelector(".qr"), url = espera ? urlControl() : null;
@@ -682,6 +685,41 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (url && caja.dataset.url !== url) { caja.dataset.url = url; caja.innerHTML = svgQr(url, 5); }
     velo.classList.toggle("oculto", pausaDesde === null);
     barra.querySelector(".b-pausa").classList.toggle("oculto", !enJuego() || pausaDesde !== null);
+  }
+
+  // ---------- Con celulares de mando, la pantalla no lleva botones: solo opciones, y se eligen con el mando ----------
+  // (Elías, 26 dic 2026: «me debe seguir mostrando el mando y yo elegir en pantalla la opción»).
+  const CON_MANDO = !SOLO && q.get("tactil") !== "1" && Number(q.get("jugadores")) > 0;
+  document.body.classList.toggle("con-mando", CON_MANDO);
+  let enfocado = null, firmaMenu = "";
+  const aLaVista = b => !!b && !b.disabled && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden";
+  /** Lo que se puede elegir ahora, en orden. Vacío: no hay nada que elegir. */
+  function opciones() {
+    const de = (caja, cual) => (caja ? [...caja.querySelectorAll(cual)].filter(aLaVista) : []);
+    if (pausaDesde !== null) return de(velo, ".pl");
+    const tabla = document.querySelector(".co-tabla"); if (tabla) return de(tabla, ".so-b");
+    if (fase === "lobby") return de(document.querySelector(".co-carta:not(.ido)") || document.querySelector(".carga-tv:not(.ido)"), ".so-b, .pl");
+    // Un respiro, para que el último golpe no escoja nada.
+    const otra = document.getElementById("empezar"); // cada juego la enseña cuando acaba su podio
+    return hayRevancha() && Date.now() - finDesde > 1500 && aLaVista(otra) ? [otra, barra.querySelector(".b-salir")] : [];
+  }
+  /** 0: nada; 1: opciones con ✕; 2: además ○ sale. El mando enciende solo lo que sirve. */
+  const queElige = (l = opciones()) => (l.some(b => b.dataset.f === "o") ? 2 : l.length ? 1 : 0);
+  function pintarMenu() {
+    if (!CON_MANDO) return;
+    const l = opciones(); if (!l.includes(enfocado)) enfocado = l[0] || null;
+    document.querySelectorAll(".elegido-tv").forEach(b => { if (b !== enfocado) b.classList.remove("elegido-tv"); }); enfocado?.classList.add("elegido-tv");
+    document.body.classList.toggle("elige-fin", l.includes(document.getElementById("empezar")));
+    const firma = fase + queElige(l); if (firma !== firmaMenu) { firmaMenu = firma; difundir(); }
+  }
+  setInterval(pintarMenu, 200);
+  function enMenu(b) {
+    const l = opciones(); if (!l.length) return;
+    if (!l.includes(enfocado)) enfocado = l[0];
+    if (b === "x" || b === "start") { sonar("clic"); enfocado.click(); }
+    else if (b === "o") { const o = l.find(x => x.dataset.f === "o"); if (o) { sonar("clic"); o.click(); } }
+    else { enfocado = l[(l.indexOf(enfocado) + (b === "aba" || b === "der" ? 1 : l.length - 1)) % l.length]; }
+    pintarMenu();
   }
 
   /** Al volver al lobby: se van los que se desconectaron durante la partida. */
@@ -693,7 +731,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
         poderes: j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
-      anfitrionId: anfitrionId(), revancha: hayRevancha(), pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
+      anfitrionId: anfitrionId(), revancha: hayRevancha(), elige: CON_MANDO ? queElige() : 0, pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());
     canal.enviar("estado", datos);
     volverAlTablero(datos);
@@ -705,7 +743,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (!TABLERO || d.fase !== "fin" || !Array.isArray(d.ranking) || volviendo) return;
     const tactil = q.get("tactil") === "1" || (SERIE && !!SOLO) || llevaSerie();
     if (tactil) guardarRegreso(localStorage, { partida: TABLERO.partida, ronda: TABLERO.ronda, ranking: d.ranking, jugadores: d.jugadores });
-    volviendo = setTimeout(() => location.assign(salaDeAlv(tactil ? "sala" : "tv")), 10000);
+    volviendo = setTimeout(() => aSala(tactil ? "sala" : "tv"), 10000);
   }
   setInterval(difundir, 2000);
 
@@ -713,7 +751,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   const esperados = SOLO ? 0 : Math.min(MAX_JUGADORES, Number(q.get("jugadores")) || 0);
   let autoHecho = false;
   // Jugando solo empieza en cuanto cargan todos, también en cada «Revancha».
-  const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: SERIE ? () => location.assign(salaDeAlv("sala")) : salirAAlv }) : null;
+  const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: SERIE ? () => aSala("sala") : salirAAlv }) : null;
   // En el torneo cada juego se juega una vez: sin «Revancha».
   if (solo && SERIE) document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".so-fila .so-b.si{display:none}" }));
   if (copa) {
@@ -736,7 +774,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   let sinPersonajes = false;
   listo.catch(() => { sinPersonajes = true; if (solo) solo.carga("No cargaron los personajes. Revisa tu conexión y vuelve a intentar."); });
   // Viene de ALV: mientras llegan todos se ve la portada y quién falta, no el panel con el código.
-  const carga = esperados > 0 && !copa ? crearCarga({ juego, jugadores, esperados, qr: () => (urlControl() ? svgQr(urlControl(), 5) : ""), alSalir: () => cerrarTodos(), alSeguir: () => { sinEsperar = true; } }) : null;
+  const carga = esperados > 0 && !copa ? crearCarga({ juego, jugadores, esperados, qr: () => (urlControl() ? svgQr(urlControl(), 5) : ""), alSalir: () => cerrarTodos(), alSeguir: () => { sinEsperar = true; }, explicando, alCallar: callarVoz }) : null;
   let sinEsperar = false;
   if (carga) setInterval(() => carga.pintar(fase === "lobby" && !otraVez, sinPersonajes ? "No cargaron los personajes. Revisa la conexión y recarga esta pantalla." : ""), 300);
   if (esperados > 0 && !copa) setInterval(() => {

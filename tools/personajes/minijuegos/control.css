@@ -13,6 +13,10 @@ main:has(#mando:not(.oculto)) .top, body:has(#mando:not(.oculto)) .diag { displa
 .cara { display: contents; }
 /* Mientras la pantalla carga o espera, el celular ya es el mando: solo sirven START y el botón ALV (Elías, 26 dic 2026). */
 #mando.en-espera :is(.zona, .pad-cruz, .pad-b:not(#pausa-mando)) { opacity: .38; pointer-events: none; }
+/* Al elegir en la pantalla sirven la palanca, las flechas y dos botones; en los juegos sin palanca, solo los suyos. */
+#mando.en-espera.elige :is(#zona, .pad-cruz, .pad-b.sirve) { opacity: 1; pointer-events: auto; }
+#mando.simple :is(.zona, .pad-cruz, .pad-b:not(.sirve):not(#pausa-mando)) { opacity: .38; pointer-events: none; }
+#mando.simple .pad-b.sirve { opacity: 1; } #mando.simple.sin-turno .pad-b.sirve { opacity: .6; }
 html.entra:not(.listo) body { background: #f6f7fb; } html.entra:not(.listo) main { visibility: hidden; }
 /* La zona que siente el pulgar es más grande que la palanca. */
 .zona { position: absolute; touch-action: none; } .pad .zona > .pad-pal { left: 50%; top: 50%; translate: -50% -50%; }
