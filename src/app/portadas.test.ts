@@ -13,6 +13,13 @@ describe("portadas privadas", () => {
     expect(cartasDeSaga("dc")).toEqual([]);
     expect(new Set(CARTAS_ESPECIALES.map(c => c.id)).size).toBe(CARTAS_ESPECIALES.length);
   });
+  it("cada carta especial trae su ficha: fecha, autores, quién sale, un dato y, si es cómic, su número", () => {
+    for (const c of CARTAS_ESPECIALES) {
+      expect([c.fecha, c.autores, c.personajes, c.dato].every(Boolean), c.id).toBe(true);
+      expect(c.fecha, c.id).toMatch(/\b(19|20)\d\d$/);
+      expect(Boolean(c.numero?.includes("#")), c.id).toBe(c.tipo === "Cómic");
+    }
+  });
   it("da la privada si existe y vuelve a la pública si no bajó", () => {
     expect(portadaPrivada("juegos/trivia.webp")).toBeNull();
     ponerPortadas({ base: "http://x/portadas/", nombres: ["juegos/trivia.webp"] });
