@@ -9,9 +9,11 @@ import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/persona
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
-import { ajustesMando, alCambiarMando, BOTONES_MANDO, srcLogo } from "/src/app/mandoAjustes.ts";
+import { alCambiarEstilo, srcLogoMando } from "/src/app/estiloBotones.ts";
+import { ajustesMando, BOTONES_MANDO } from "/src/app/mandoAjustes.ts";
 import "/src/pantallas/mando/mando-consola.css";
 import "./control.css";
+import { crearRueda } from "./rueda-mj.js";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -617,22 +619,19 @@ zonaDerecha.addEventListener("pointercancel", soltarAgarre);
 zonaDerecha.addEventListener("lostpointercapture", soltarAgarre);
 
 // ---------- Cada función, en el botón que eligió quien juega (Configuración → Mando) ----------
-const TRAZO = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const CARA = { x: TRAZO('<path d="M5 5l14 14M19 5L5 19"/>'), o: TRAZO('<circle cx="12" cy="12" r="8"/>'), c: TRAZO('<rect x="4.5" y="4.5" width="15" height="15"/>'), t: TRAZO('<path d="M12 4l9 15.5H3z"/>'), l1: "<b>L1</b>", r1: "<b>R1</b>",
-  sel: TRAZO('<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" d="M4 4h11v11H4zM9 19h11V8"/>'), start: TRAZO('<path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>') };
 const EN_MEDIO = new Set(["sel", "start"]), ARRIBA = new Set(["l1", "r1"]);
 function colocar() {
   const a = ajustesMando();
   for (const lugar of BOTONES_MANDO) {
     const b = document.querySelector(`.pad-b[data-b="${a.juego[lugar]}"]`); if (!b) continue;
     BOTONES_MANDO.forEach(k => b.classList.remove("l-" + k)); b.classList.add("l-" + lugar);
-    b.dataset.lugar = lugar; b.querySelector(".cara").innerHTML = CARA[lugar];
+    b.dataset.lugar = lugar; 
     (EN_MEDIO.has(lugar) ? $("centro") : ARRIBA.has(lugar) ? $("cuerpo") : $("lado-der")).append(b);
   }
   $(a.zurdo ? "lado-der" : "lado-izq").prepend(zona); $(a.zurdo ? "lado-izq" : "lado-der").prepend(zonaDerecha);
-  $("logo-img").src = srcLogo(a.logo);
+  $("logo-img").src = srcLogoMando(a.logo);
 }
-colocar(); alCambiarMando(() => { const modo = rotulado; colocar(); rotulado = ""; if (modo) rotular(modo); });
+colocar(); alCambiarEstilo(() => { const modo = rotulado; colocar(); rotulado = ""; if (modo) rotular(modo); });
 const destello = b => { b.classList.add("toca"); setTimeout(() => { if (!(cubre && b.dataset.b === "cubrir")) b.classList.remove("toca"); }, 110); };
 const abiertaRueda = () => $("mando").classList.contains("rueda-abierta");
 document.querySelectorAll(".pad-b, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
@@ -689,78 +688,7 @@ document.querySelectorAll(".pad-cruz [data-gesto]").forEach(b => b.addEventListe
 // 2ª página en adelante (Elías, 27 nov: sets de movimientos): bailes, burlas, combos... de su personaje, de 4 en 4. Tocar el
 // centro cambia de página. La TV manda la lista (movs) y revisa que el personaje tenga el que se pide.
 let misMovs = [];
-const rueda = (function armarRueda() {
-  const NS = "http://www.w3.org/2000/svg", ICONOS = "../../../arte/ui/gestos/";
-  const R0 = 34, R1 = 96, HUECO = 3, ANG = [180, 270, 0, 90];
-  const GESTOS = [
-    { g: "saludo", txt: "Saludar", c1: "#9be04a", img: "gesto-saludar.webp" },
-    { g: "festejo", txt: "Ganar", c1: "#ffd84a", img: "gesto-victoria.webp" },
-    { g: "especial", txt: "Especial", c1: "#ff9a3a", img: "gesto-especial.webp" },
-    { g: "derrota", txt: "Perder", c1: "#4f86e8", img: "gesto-derrota.webp" },
-  ];
-  const el = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); return n; };
-  const p = (a, r) => { const t = (a * Math.PI) / 180; return `${(r * Math.cos(t)).toFixed(2)} ${(r * Math.sin(t)).toFixed(2)}`; };
-  const gajo = (a0, a1) => `M ${p(a0, R1)} A ${R1} ${R1} 0 0 1 ${p(a1, R1)} L ${p(a1, R0)} A ${R0} ${R0} 0 0 0 ${p(a0, R0)} Z`;
-  const svg = el("svg", { viewBox: "-100 -100 200 200" });
-  const logo = el("image", { href: ICONOS + "centro-logo-alv.webp", x: -40, y: -29, width: 80, height: 59, class: "logo" });
-  const nombre = el("text", { y: 6, class: "nombre" });
-  const pagina = el("text", { y: 6, class: "nombre" });
-  let quitar = 0, pag = 0, puesto = null, ultimo = null;
-  const gajos = ANG.map((a, i) => {
-    const t = (a * Math.PI) / 180, cx = 66 * Math.cos(t), cy = 66 * Math.sin(t);
-    const g = el("g", { class: "gajo", role: "menuitem",
-      style: `--c1:${GESTOS[i].c1};--dx:${(Math.cos(t) * 6).toFixed(1)}px;--dy:${(Math.sin(t) * 6).toFixed(1)}px` });
-    const img = el("image", { x: cx - 29, y: cy - 29, width: 58, height: 58 });
-    const txt = el("text", { x: cx, y: cy + 4, class: "mov" });
-    g.append(el("path", { d: gajo(a - 45 + HUECO / 2, a + 45 - HUECO / 2), class: "forma" }), img, txt);
-    const item = { g, img, txt, que: null };
-    item.hacer = () => {
-      if (!item.que) return;
-      ultimo = item.que;
-      if (item.que.g) canal.enviar("gesto", { g: item.que.g }); else canal.enviar("mov", { m: item.que.id });
-      vibrar(10);
-      svg.querySelectorAll(".gajo.on").forEach(o => o.classList.remove("on"));
-      g.classList.add("on");
-      nombre.textContent = item.que.txt || item.que.nombre; logo.style.display = "none"; pagina.style.display = "none";
-      clearTimeout(quitar);
-      quitar = setTimeout(() => { g.classList.remove("on"); nombre.textContent = ""; pintarCentro(); $("mando").classList.remove("rueda-abierta"); }, 700);
-    };
-    g.addEventListener("pointerdown", e => { e.preventDefault(); item.hacer(); });
-    svg.append(g);
-    return item;
-  });
-  const paginas = () => 1 + Math.ceil(misMovs.length / 4);
-  function pintarCentro() { logo.style.display = pag ? "none" : ""; pagina.style.display = pag ? "" : "none"; pagina.textContent = `${pag + 1}/${paginas()}`; }
-  function pintar() {
-    if (pag >= paginas()) pag = 0;
-    const lista = pag ? misMovs.slice((pag - 1) * 4, pag * 4) : GESTOS;
-    gajos.forEach((it, i) => {
-      const x = lista[i] || null;
-      it.que = x;
-      it.g.style.opacity = x ? "" : "0.35";
-      it.g.setAttribute("aria-label", x ? x.txt || x.nombre : "");
-      if (x && x.img) { it.img.setAttribute("href", ICONOS + x.img); it.img.style.display = ""; it.txt.textContent = ""; }
-      else { it.img.style.display = "none"; it.txt.textContent = x ? String(x.nombre).slice(0, 14) : ""; }
-    });
-    pintarCentro();
-  }
-  const centro = el("circle", { r: R0 - 3, class: "centro" });
-  centro.addEventListener("pointerdown", e => { e.preventDefault(); pasar(1); vibrar(6); });
-  /** Las flechas marcan un gajo y la equis lo hace. */
-  function apuntar(i) {
-    clearTimeout(quitar); puesto = i !== null && gajos[i].que ? i : null;
-    gajos.forEach((it, k) => it.g.classList.toggle("on", k === puesto));
-    const q = puesto === null ? null : gajos[puesto].que; nombre.textContent = q ? String(q.txt || q.nombre).slice(0, 12) : "";
-    if (q) { logo.style.display = "none"; pagina.style.display = "none"; } else pintarCentro();
-  }
-  function pasar(n) { if (paginas() < 2) return; pag = (pag + n + paginas()) % paginas(); pintar(); apuntar(null); }
-  const hacer = () => { if (puesto !== null) gajos[puesto].hacer(); };
-  function repetir() { if (!ultimo) return; if (ultimo.g) canal.enviar("gesto", { g: ultimo.g }); else canal.enviar("mov", { m: ultimo.id }); $("mando").classList.remove("rueda-abierta"); }
-  svg.append(centro, logo, nombre, pagina);
-  $("rueda").append(svg);
-  pintar();
-  return { pintar, apuntar, pasar, hacer, repetir };
-})();
+const rueda = crearRueda({ en: $("rueda"), movs: () => misMovs, enviar: (tipo, d) => canal.enviar(tipo, d), vibrar, cerrar: () => $("mando").classList.remove("rueda-abierta") });
 
 // ---------- ALVacío (cuarto): barra del anfitrión y estado de la partida ----------
 let modoElegido = null, escenaElegida = null;

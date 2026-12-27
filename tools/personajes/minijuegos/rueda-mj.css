@@ -1,0 +1,17 @@
+/* Rueda de movimientos (rueda-mj.js). El celular la acomoda en control.css. */
+.rueda{position:absolute;z-index:3;left:50%;top:50%;width:min(44vh,36vw,190px);aspect-ratio:1;translate:-50% -50%;touch-action:none}
+.rueda .vidrio{position:absolute;inset:2%;border-radius:50%;background:rgba(235,240,250,.1);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.rueda svg{position:relative;width:100%;height:100%;overflow:visible}
+.rueda .gajo{cursor:pointer;transform-box:view-box;transform-origin:0 0;transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
+.rueda .forma{fill:rgba(225,232,245,.26);stroke:rgba(255,255,255,.55);stroke-width:1.5;transition:fill .16s}
+.rueda .gajo image{pointer-events:none;filter:drop-shadow(0 1px 2px rgba(10,16,48,.45))}
+.rueda .gajo.on{transform:translate(var(--dx),var(--dy)) scale(1.06)}
+.rueda .gajo.on .forma{fill:var(--c1);fill-opacity:.8;stroke:#fff}
+.rueda .centro{fill:rgba(20,26,52,.42);stroke:rgba(255,255,255,.55);stroke-width:1.5}
+.rueda .nombre{font:italic 800 15px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;text-transform:uppercase;pointer-events:none}
+.rueda .logo{pointer-events:none}
+.rueda .centro{cursor:pointer}
+.rueda .mov{font:italic 800 11px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;pointer-events:none;text-shadow:0 1px 2px rgba(10,16,48,.6)}
+/* En la pantalla, con un control de Xbox: abajo al centro, solo mientras está abierta. */
+.rueda.en-tv{position:fixed;z-index:40;top:auto;bottom:3vh;translate:-50% 0;width:clamp(180px,34vh,340px);border-radius:50%;background:#1a1d3a}
+.rueda.en-tv[hidden]{display:none}

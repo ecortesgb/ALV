@@ -2,6 +2,7 @@
 // segundo con lo que mandan los celulares (palanca y botones) y le pone a cada personaje el clip que toca.
 // Decidió Codex (encargo 2026-11-26-minijuegos-r1, D6): caja con cámara fija; la plataforma y la cámara que sigue
 // quedan fuera de esta entrega (la plataforma sigue en cuarto.ts, con sus pruebas).
+import { conBotones } from "./simbolos.js";
 import { alargar, arrollar, colocar, crearCuarto, duraSalto, enFoso, entrar, FORMA as FORMAS_PODER, formaDe, mandar, pasoCuarto, salir } from "/src/personajes/minijuegos/cuarto.ts";
 import { alCaer, anotarGolpe, avanceEn, avanzarPlataforma, bandos, crearPlataforma, porBandos, radioEn, salioDePartida, tallaDeEscenario } from "/src/personajes/minijuegos/plataforma.ts";
 import { pensarVacio, SOLO_VACIO } from "/src/personajes/minijuegos/rivales.ts";
@@ -37,7 +38,7 @@ const tv = crearTV({
       if (j.figura) j.figura.anim("saludo");
     }
     visto.delete(j.id);
-    $("sub").textContent = `${tv.jugadores.size} en el cuarto · ✕ salta · □ patada · ○ golpe · △ poder · el anfitrión inicia ALVacío`;
+    $("sub").textContent = conBotones(`${tv.jugadores.size} en el cuarto · {x} salta · {c} patada · {o} golpe · {t} poder · el anfitrión inicia ALVacío`);
   },
   alTransformar: j => { // el cuerpo cambia de tamaño y de poder, en el mismo lugar
     const c = cuarto.cuerpos.get(j.id); if (!c) return;

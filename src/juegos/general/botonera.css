@@ -1,6 +1,6 @@
 /* Las cuatro respuestas como botones del control (Botonera.tsx). Los colores (clase `bt4-color` más x, o, t o c) también los usan las opciones de la TV. */
-.D :is(.bt4-b, .bt4-color).x { --c1: #1f63f2; --c3: #103a9a; --ct: #fff; } .D :is(.bt4-b, .bt4-color).o { --c1: #e8242f; --c3: #8d0f18; --ct: #fff; }
-.D :is(.bt4-b, .bt4-color).t { --c1: #15803a; --c3: #0a4f24; --ct: #fff; } .D :is(.bt4-b, .bt4-color).c { --c1: #ffc400; --c3: #a87400; --ct: #14183a; }
+.D :is(.bt4-b, .bt4-color).x { --c1: var(--btn-x-c); --c3: var(--btn-x-o); --ct: var(--btn-x-t); } .D :is(.bt4-b, .bt4-color).o { --c1: var(--btn-o-c); --c3: var(--btn-o-o); --ct: var(--btn-o-t); }
+.D :is(.bt4-b, .bt4-color).t { --c1: var(--btn-t-c); --c3: var(--btn-t-o); --ct: var(--btn-t-t); } .D :is(.bt4-b, .bt4-color).c { --c1: var(--btn-c-c); --c3: var(--btn-c-o); --ct: var(--btn-c-t); }
 .D .bt4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 9px; width: 100%; }
 .D .bt4-b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: clamp(104px, 18vh, 170px); margin-bottom: 7px; padding: 10px 8px; border: 0; border-radius: 14px; cursor: pointer;
   color: var(--ct); background: linear-gradient(rgba(255, 255, 255, .28) 0 3px, transparent 3px), var(--c1); box-shadow: 0 7px 0 var(--c3); font: 900 20px/1.1 var(--f-texto); text-align: center; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: opacity .15s; }

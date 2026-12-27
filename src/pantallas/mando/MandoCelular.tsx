@@ -7,7 +7,7 @@ import type { PerfilGuardado } from "../../servicios/perfiles";
 import { ponerForma } from "../../app/forma";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as Toque, type ReactNode } from "react";
 import { pulsar, traducir, type BotonMando } from "../../app/mando";
-import { ajustesMando, alCambiarMando, FUNCIONES, srcLogo, type BotonFisico } from "../../app/mandoAjustes";
+import { ajustesMando, alCambiarMando, FUNCIONES, type BotonFisico } from "../../app/mandoAjustes";
 import { completaSola, ponerCompleta } from "../../app/pantallaCompleta";
 import { AyudaCompleta, useCompleta } from "../lobby/BotonesPantalla";
 import { ponerEnEspera } from "../../servicios/mandoSala";
@@ -19,7 +19,7 @@ import type { AvisoPantalla } from "../../app/pantallaMando";
 import type { Miembro } from "../../servicios/enlace";
 import { Ico } from "../../ds/Ico";
 import { RaizDS } from "../../ds";
-import { Trazo } from "../azotea/Mando";
+import { srcLogoMando } from "../../app/estiloBotones";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { useMandoDeSala } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
@@ -43,10 +43,6 @@ let menuVoluntario = false;
 /** Las flechas de quien solo mira: animan a su personaje. Quien manda elige con ellas. */
 const GESTOS: Partial<Record<BotonMando, Gesto>> = { arr: "saludar", izq: "victoria", der: "especial", aba: "derrota" };
 const FLECHAS = [["arr", "Arriba", "M12 6l7 9H5z"], ["izq", "Izquierda", "M6 12l9-7v14z"], ["der", "Derecha", "M18 12l-9 7V5z"], ["aba", "Abajo", "M12 18L5 9h14z"]] as const;
-/** Lo que va dibujado en cada botón del mando. */
-export const caraDe = (b: BotonFisico) => b === "l1" ? <b>L1</b> : b === "r1" ? <b>R1</b>
-  : b === "sel" ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h11v11H4zM9 19h11V8" /></svg>
-  : b === "start" ? <svg viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg> : <Trazo b={b} />;
 export const useAjustesMando = () => useSyncExternalStore(alCambiarMando, ajustesMando, ajustesMando);
 /** Cuánto se sostiene SELECT para que salgan los comodines. */
 const SOSTEN_MS = 420;
@@ -164,7 +160,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
   const rotulo = (f: BotonMando) => !abierta && contesta?.ops.find(o => o.b === f)?.texto || (f === "sel" ? (abierta ? "Cerrar" : "Movimientos") : f === "start" ? (cargando ? manda ? "¡Iniciar!" : "" : enElLobby && !mio?.listo ? "¡Listo!" : alControl ? "Pausa" : manda ? "Jugar" : enElLobby ? "Ya no" : "") : FUNCIONES.menus[f] ?? "");
   const boton = (b: BotonFisico) => {
     const f = traducir(b), suya = !abierta && !!contesta?.ops.some(o => o.b === f), sirve = suya || (!contesta || abierta || !["x", "o", "t", "c"].includes(f)) && (abierta || manda) || f === "sel" || f === "start" && enElLobby && !cargando;
-    return <button key={b} type="button" className={`pad-b l-${b}${suya ? " suya" : ""}${sirve ? "" : " apagado"}${f === "start" && (cargando ? manda : enElLobby && !mio?.listo) ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...(f === "sel" && cuantas && !abierta ? conSosten(pulsacion(b, () => {})) : pulsacion(b, () => (f === "r1" && cuantas && !abierta ? verCartas() : dar(f))))}>{caraDe(b)}{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
+    return <button key={b} type="button" className={`pad-b l-${b}${suya ? " suya" : ""}${sirve ? "" : " apagado"}${f === "start" && (cargando ? manda : enElLobby && !mio?.listo) ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...(f === "sel" && cuantas && !abierta ? conSosten(pulsacion(b, () => {})) : pulsacion(b, () => (f === "r1" && cuantas && !abierta ? verCartas() : dar(f))))}>{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
   };
   const palanca = (derecha: boolean) => <Palanca key={String(derecha)} derecha={derecha} girado={girado} dar={dar} apagada={!derecha && !manda && !abierta} />;
   const color = colorDe(yo, miembros.map(m => m.id));
@@ -217,7 +213,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
             <div className="pad-cruz" role="group" aria-label="Flechas">{FLECHAS.map(([b, txt, d]) => <button key={b} type="button" className={"pad-f " + b} aria-label={txt} {...pulsacion(b, () => dar(b))}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg></button>)}</div>
           </div>
           <div className="pad-cen">
-            <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(true); })}><img src={srcLogo(a.logo)} alt="" draggable={false} /></button>
+            <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(true); })}><img src={srcLogoMando(a.logo)} alt="" draggable={false} /></button>
             {boton("sel")}{boton("start")}
             <p className="pad-dice" role="status">{juego && !cargando ? <RespondeMando {...juego} alCambiar={setTurno}><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></RespondeMando> : <><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></>}</p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>

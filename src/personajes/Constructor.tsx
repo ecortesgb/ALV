@@ -18,7 +18,7 @@ import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { Icono } from "../ds";
 import { foroMenu, sitioMenu, vistaMenu } from "../foro/ForoMenu";
 import { SubPestanas } from "../pantallas/SeccionMenu";
-import { BotonAtras, BotonMando } from "../pantallas/azotea/Mando";
+import { BotonAtras, BotonMando, Gatillo } from "../pantallas/azotea/Mando";
 import { useMiniaturas } from "./useMiniaturas";
 import { Vista3D } from "./Vista3D";
 import { CartaPersonaje, LOGOS, logo, temaDe } from "../pantallas/CartaPersonaje";
@@ -480,8 +480,8 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
       </header>
 
       <nav className="pz-nav" aria-label="Secciones del personaje">
-        <button type="button" className="mn-lr" data-b="l1" onClick={() => pasoLosa(-1)} aria-label="Sección anterior">L1</button>
-        <button type="button" className="mn-lr" data-b="r1" onClick={() => pasoLosa(1)} aria-label="Sección siguiente">R1</button>
+        <button type="button" className="mn-lr" data-b="l1" onClick={() => pasoLosa(-1)} aria-label="Sección anterior"><Gatillo b="l1" /></button>
+        <button type="button" className="mn-lr" data-b="r1" onClick={() => pasoLosa(1)} aria-label="Sección siguiente"><Gatillo b="r1" /></button>
         <div className="pz-secs" ref={secs}>
           {losas.map((l, i) => (
             <button key={l.id} type="button" className={"pz-sec" + (pestana === l.id ? " on" : "") + (marca?.t === l.id ? " marca" : "")} aria-pressed={pestana === l.id} style={{ "--i": i } as CSSProperties} onClick={() => elegirLosa(l.id)}>

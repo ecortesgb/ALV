@@ -4,7 +4,7 @@ import { acotarToque, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj
 import { ACIERTO, altura, avanzar, BOTONES_MARTILLO, crearPartida, empezar, pasoEn, ranking, tocar } from "/src/personajes/minijuegos/martillazo.ts";
 import { respuestaMartillo } from "/src/personajes/minijuegos/rivales.ts";
 import { aTV, crearEncuadreFranjas, crearTV, cuando, ahoraJuego as ahora, aJuego, SOLO } from "./tv-comun.js";
-import { dibujoBoton, SIMBOLOS } from "./simbolos.js";
+import { botonSimbolo } from "./simbolos.js";
 import { crearMartillo } from "./martillo.js";
 
 const $ = id => document.getElementById(id);
@@ -122,8 +122,7 @@ function esfera(p) {
   if (clave !== visto) {
     visto = clave;
     if (p) {
-      sim.innerHTML = dibujoBoton(p.boton);
-      const c = SIMBOLOS[p.boton]; dial.style.setProperty("--c", c.color); dial.style.setProperty("--o", c.orilla); dial.style.setProperty("--t", c.tinta || "#fff");
+      const c = botonSimbolo(p.boton); dial.style.setProperty("--im", c.imagen);
       dial.classList.toggle("trampa", p.trampa); dial.setAttribute("aria-label", p.trampa ? "Trampa: no toques" : `Presiona ${c.nombre}`);
       $("orden").textContent = p.trampa ? "¡No toques!" : "";
       callar(); dial.classList.remove("late"); void dial.offsetWidth; dial.classList.add("late");

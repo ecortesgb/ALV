@@ -2,6 +2,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useNarrador } from "../app/narrador";
+import { conBotones } from "../app/estiloBotones";
 import { GUIA_DON, type TemaGuia } from "../content/guiaDon";
 import { DonFigura } from "../juegos/navidad/DonFigura";
 import { BotonMando } from "./azotea/Mando";
@@ -36,7 +37,7 @@ export function GuiaDon({ tema, dentro }: { tema: TemaGuia; /** Dentro de una ca
       <div className="gd-caja">
         <DonFigura className="gd-figura" cual={paso % 2 ? "bailar" : "saludar"} n={paso + 1} />
         <div className="gd-globo">
-          <small>Don ALVur</small><h2>{g.titulo}</h2><p aria-live="polite">{g.pasos[paso]}</p>
+          <small>Don ALVur</small><h2>{g.titulo}</h2><p aria-live="polite">{conBotones(g.pasos[paso]!)}</p>
           <div className="gd-botones">
             <BotonMando b="x" grande onClick={() => (ultimo ? cerrar() : setPaso(paso + 1))}>{ultimo ? "¡Entendido!" : "Sigue"}</BotonMando>
             <BotonMando b="o" onClick={() => poner(Object.keys(GUIA_DON))}>No me expliques más</BotonMando>

@@ -10,7 +10,7 @@ import { FILAS, duracion, gente } from "./Catalogo";
 import { srcArte } from "./TarjetasConfig";
 import { Icono } from "../ds";
 import { aviso } from "./comun";
-import { BotonMando } from "./azotea/Mando";
+import { BotonMando, Gatillo } from "./azotea/Mando";
 import "./vitrinas.css";
 
 const defJuego = (id: string) => JUEGOS.find(j => j.id === id);
@@ -116,9 +116,9 @@ export function Vitrinas({ categoria, elegido, candado, alElegir, alMirar, enViv
       </div>
 
       <div className="vt-mando">
-        <button type="button" className="mn-lr" data-b="l1" onClick={() => girar(-1)} aria-label="Juego anterior" disabled={n < 2}>L1</button>
+        <button type="button" className="mn-lr" data-b="l1" onClick={() => girar(-1)} aria-label="Juego anterior" disabled={n < 2}><Gatillo b="l1" /></button>
         <BotonMando b="x" grande className="cz-seguir" disabled={!!cActual} onClick={() => elegir(ids[i]!)}>{cActual ? "Bloqueado" : "¡Este!"}</BotonMando>
-        <button type="button" className="mn-lr" data-b="r1" onClick={() => girar(1)} aria-label="Siguiente juego" disabled={n < 2}>R1</button>
+        <button type="button" className="mn-lr" data-b="r1" onClick={() => girar(1)} aria-label="Siguiente juego" disabled={n < 2}><Gatillo b="r1" /></button>
       </div>
       <div className="vt-puntos" aria-hidden="true">{ids.map((id, k) => <i key={id} className={k === i ? "on" : ""} />)}</div>
     </div>

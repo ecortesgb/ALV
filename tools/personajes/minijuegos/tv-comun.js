@@ -9,6 +9,7 @@ import qrcode from "qrcode-generator";
 import { cliente } from "/src/servicios/cliente.ts";
 import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recordarCompleta } from "/src/app/pantallaCompleta.ts";
 import { crearMandosLocales } from "./mandos-locales.js";
+import { conControl } from "/src/app/controlFisico.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
 import { tallaDe } from "/src/personajes/tallas.ts";
@@ -143,6 +144,8 @@ export function lanzarEfecto(j, escena, ef, cambios) {
   } catch (e) { console.warn("efecto", e); return null; }
 }
 
+/** Los nombres de sus poderes, los dos que se usan. Con una transformación pendiente solo está esa. */
+const poderesDe = (j, juego) => (juego === "cuarto" && j.otra && !j.cambiado ? ["Transformarse"] : j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : []);
 /** Movimientos de sus sets que salen en la rueda del mando (los de andar no), hasta 24 (6 páginas de 4). */
 export function deRueda(j) {
   const f = j && j.figura;
@@ -737,6 +740,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // (Elías, 26 dic 2026: «me debe seguir mostrando el mando y yo elegir en pantalla la opción»).
   const CON_MANDO = !SOLO && q.get("tactil") !== "1" && Number(q.get("jugadores")) > 0;
   document.body.classList.toggle("con-mando", CON_MANDO);
+  // Con un control de Xbox las opciones también se marcan y se eligen con él; el ratón sigue sirviendo.
+  const CON_PAD = conControl() && (!!SOLO || q.get("tactil") === "1");
   let enfocado = null, firmaMenu = "";
   const aLaVista = b => !!b && !b.disabled && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden";
   /** Lo que se puede elegir ahora, en orden. Vacío: no hay nada que elegir. */
@@ -752,12 +757,13 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   /** 0: nada; 1: opciones con ✕; 2: además ○ sale. El mando enciende solo lo que sirve. */
   const queElige = (l = opciones()) => (l.some(b => b.dataset.f === "o") ? 2 : l.length ? 1 : 0);
   function pintarMenu() {
-    if (!CON_MANDO) return;
+    if (!CON_MANDO && !(CON_PAD && hayPad())) return;
     const l = opciones(); if (!l.includes(enfocado)) enfocado = l[0] || null;
     document.querySelectorAll(".elegido-tv").forEach(b => { if (b !== enfocado) b.classList.remove("elegido-tv"); }); enfocado?.classList.add("elegido-tv");
     document.body.classList.toggle("elige-fin", l.includes(document.getElementById("empezar")));
     const firma = fase + queElige(l); if (firma !== firmaMenu) { firmaMenu = firma; difundir(); }
   }
+  const hayPad = () => [...(navigator.getGamepads?.() ?? [])].some(p => p && p.connected);
   setInterval(pintarMenu, 200);
   function enMenu(b) {
     const l = opciones(); if (!l.length) return;
@@ -775,7 +781,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const datos = Object.assign({
       juego, fase, sala, personajes: disponibles(),
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
-        poderes: juego === "cuarto" && j.otra && !j.cambiado ? ["Transformarse"] : j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
+        poderes: poderesDe(j, juego),
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
       anfitrionId: anfitrionId(), revancha: hayRevancha(), elige: CON_MANDO ? queElige() : 0, pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());
@@ -847,6 +853,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     estado: () => Object.assign({ fase }, extra()),
     /** Al terminar: ✕ es la revancha y ○ sale (con un respiro, para no contar el último golpe). */
     alFinal: b => { if (SOLO || !hayRevancha()) return false; if (Date.now() - finDesde > 2000) { if (b === "a" || b === "start") revancha(); else if (b === "b") cerrarTodos(); } return true; },
+    // En el lobby y en la pausa hay opciones a la vista; al terminar mandan `solo`, `copa` y `alFinal`.
+    menu: { hay: () => (pausaDesde !== null || fase === "lobby") && opciones().length > 0, ir: enMenu },
+    dosPoderes: id => poderesDe(jugadores.get(id) || {}, juego).length > 1, movimientos: id => (juego === "cuarto" ? deRueda(jugadores.get(id)) : []),
     alEmpezar: () => { const b = document.getElementById("empezar"); if (b && !b.disabled && !b.classList.contains("oculto")) b.click(); },
   });
   { const caja = document.getElementById("sala"); if (caja && locales) { const a = document.createElement("small"); a.className = "locales"; a.textContent = locales.ayuda; caja.appendChild(a); } }

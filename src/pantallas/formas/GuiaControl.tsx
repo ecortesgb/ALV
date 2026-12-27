@@ -2,13 +2,13 @@
 import { useEffect, useState } from "react";
 import { controlVisto, type PadVisto } from "../../app/controlFisico";
 import { FondoPartida } from "../../foro/FondoPartida";
-import { BotonAtras, BotonMando, Ficha, type Simbolo } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Ficha, Gatillo, type Simbolo } from "../azotea/Mando";
 import { Marco } from "../comun";
 import "../azotea/azotea.css";
 import "./formas.css";
 
-/** Las fichas de ALV caen en el mismo lugar que las letras del control. */
-const LETRAS: { b: Simbolo; letra: string; hace: string }[] = [{ b: "x", letra: "A", hace: "Aceptar · Saltar" }, { b: "o", letra: "B", hace: "Atrás · Golpe" }, { b: "c", letra: "X", hace: "Patada" }, { b: "t", letra: "Y", hace: "Poder" }];
+const LETRAS: { b: Simbolo; hace: string }[] = [{ b: "x", hace: "Aceptar · Saltar" }, { b: "o", hace: "Atrás · Golpe" }, { b: "c", hace: "Patada" }, { b: "t", hace: "Poder" }];
+const ARRIBA = [{ b: "l1", hace: "Apuntar" }, { b: "r1", hace: "Cubrirse" }, { b: "l2", hace: "Segundo poder" }, { b: "r2", hace: "Agarrar" }] as const;
 
 function useControl(): PadVisto | null {
   const [visto, setVisto] = useState<PadVisto | null>(null);
@@ -32,7 +32,7 @@ export function GuiaControl({ alJugar, alVolver }: { alJugar: () => void; alVolv
           <li>Conéctalo a este aparato, con cable USB o por Bluetooth.</li>
           <li>Por Bluetooth: deja apretado el botón de arriba hasta que el logo parpadee rápido y búscalo en los ajustes de Bluetooth.</li>
         </ol>
-        <ul className="fj-letras" aria-label="Qué hace cada botón">{LETRAS.map(l => <li key={l.b}><b>{l.letra}</b><Ficha b={l.b} /><span>{l.hace}</span></li>)}</ul>
+        <ul className="fj-letras" aria-label="Qué hace cada botón">{LETRAS.map(l => <li key={l.b}><Ficha b={l.b} /><span>{l.hace}</span></li>)}{ARRIBA.map(l => <li key={l.b}><Gatillo b={l.b} /><span>{l.hace}</span></li>)}</ul>
         <p className="fj-nota">Se ve y se juega en este aparato, con tu perfil. Los demás entran con el QR del lobby.</p>
         <div className="fj-pie"><BotonAtras onClick={alVolver} /><BotonMando key={String(listo)} b="x" grande autoFocus={listo} disabled={!listo} onClick={alJugar}>Jugar</BotonMando></div>
       </main>

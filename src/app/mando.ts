@@ -5,6 +5,7 @@
 //   SELECT (`sel`) abre los movimientos y START (`start`) aprieta el botón principal de la pantalla.
 import { aviso } from "../pantallas/comun";
 import { pedirGiro } from "./giro";
+import { enOrden } from "./controlFisico";
 import { juegoAbierto } from "./marco";
 import { ajustesMando, type BotonFisico } from "./mandoAjustes";
 
@@ -165,15 +166,21 @@ export function instalarMando() {
     const el = conBoton(document, b);
     if (el && teclaVale(e.key, "firme" in el.dataset)) { e.preventDefault(); apretarBoton(el); }
   });
-  let antes = new Set<BotonMando>(), reloj = 0;
+  let antes = new Set<BotonMando>(), reloj = 0, sosten = 0;
+  /** Los comodines a la mano: SELECT sostenido los abre, como en el celular; un toque, los movimientos al soltar. */
+  const comodines = () => dialogo() ? undefined : [...document.querySelectorAll<HTMLElement>(".cm-flotante-btn")].find(seVe);
   const leer = () => {
     const g = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
     if (!g) return;
-    const ahora = apretados(g);
+    const ahora = apretados(enOrden(g));
     // Con un minijuego encima, el control es del juego: aquí atrás no se aprieta nada.
     if (!document.hidden && !juegoAbierto()) for (const b of ahora) {
-      if (!antes.has(b)) pulsar(traducir(b));
+      if (!antes.has(b)) { if (traducir(b) === "sel" && comodines()) sosten = performance.now(); else pulsar(traducir(b)); }
       else if (b === "vizq" || b === "vder") pedirGiro(null, b === "vder" ? .09 : -.09); // sostenida, sigue girando
+    }
+    if (sosten) {
+      if (![...ahora].some(b => traducir(b) === "sel")) { sosten = 0; pulsar("sel"); }
+      else if (performance.now() - sosten > 420) { sosten = 0; const c = comodines(); if (c) apretarBoton(c); }
     }
     antes = ahora;
   };

@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from "vitest";
-import { ajustesDeFabrica, ajustesMando, BOTONES_MANDO, botonDe, DE_FABRICA, ESCENAS_MANDO, FUNCIONES, guardarMando, limpiarAjustes, LOGOS_MANDO, mandoDeFabrica, ponerFuncion, recibirMando, rotulos, srcLogo } from "./mandoAjustes";
+import { ajustesDeFabrica, ajustesMando, BOTONES_MANDO, botonDe, DE_FABRICA, ESCENAS_MANDO, FUNCIONES, guardarMando, limpiarAjustes, LOGOS_MANDO, mandoDeFabrica, ponerFuncion, recibirMando, rotulos } from "./mandoAjustes";
+import { srcLogoMando } from "./estiloBotones";
 import { alPedirGiro, pedirGiro } from "./giro";
 
 describe("mando configurable", () => {
-  it("de fábrica trae el logo de tres piezas y cada función una sola vez", () => {
+  it("de fábrica trae el logo del mando y cada función una sola vez", () => {
     const a = ajustesDeFabrica();
-    expect(a.logo).toBe("bloques");
+    expect(a.logo).toBe("control");
     for (const g of ["menus", "juego"] as const) expect([...BOTONES_MANDO.map(b => a[g][b])].sort()).toEqual(Object.keys(FUNCIONES[g]).sort());
   });
   it("cambiar un botón intercambia los dos y nunca pierde una función", () => {
@@ -18,7 +19,7 @@ describe("mando configurable", () => {
   it("lo guardado que no cuadra vuelve a lo de fábrica", () => {
     expect(limpiarAjustes(null)).toEqual(ajustesDeFabrica());
     expect(limpiarAjustes({ logo: "<script>", menus: { ...DE_FABRICA.menus, x: "o" }, juego: "hola", zurdo: 1, v: -3 })).toEqual(ajustesDeFabrica());
-    const mio = { ...ajustesDeFabrica(4), logo: "rombo" as const, zurdo: true, menus: ponerFuncion(DE_FABRICA.menus, "x", "o") };
+    const mio = { ...ajustesDeFabrica(4), logo: "corto" as const, zurdo: true, menus: ponerFuncion(DE_FABRICA.menus, "x", "o") };
     expect(limpiarAjustes(JSON.parse(JSON.stringify(mio)))).toEqual(mio);
   });
   it("lo guardado antes de Apuntar y Cubrirse conserva sus cambios", () => {
@@ -26,19 +27,19 @@ describe("mando configurable", () => {
     expect(limpiarAjustes({ juego: viejo }).juego).toEqual({ ...DE_FABRICA.juego, l1: "saltar", x: "fijar", r1: "cubrir" });
   });
   it("entre el celular y la pantalla gana el cambio más nuevo", () => {
-    mandoDeFabrica(); guardarMando({ logo: "linea" });
+    mandoDeFabrica(); guardarMando({ logo: "bloques" });
     const v = ajustesMando().v;
-    recibirMando({ ...ajustesDeFabrica(v - 1), logo: "rombo" }); expect(ajustesMando().logo).toBe("linea");
-    recibirMando(undefined); expect(ajustesMando().logo).toBe("linea");
-    recibirMando({ ...ajustesDeFabrica(v + 1), logo: "rombo" }); expect(ajustesMando().logo).toBe("rombo");
+    recibirMando({ ...ajustesDeFabrica(v - 1), logo: "corto" }); expect(ajustesMando().logo).toBe("bloques");
+    recibirMando(undefined); expect(ajustesMando().logo).toBe("bloques");
+    recibirMando({ ...ajustesDeFabrica(v + 1), logo: "corto" }); expect(ajustesMando().logo).toBe("corto");
   });
   it("los letreros siguen los cambios, menos donde el símbolo es la respuesta", () => {
     const a = { ...ajustesDeFabrica(), zurdo: true, menus: ponerFuncion(DE_FABRICA.menus, "x", "o") }, ve = (id: string) => rotulos(ESCENAS_MANDO.find(e => e.id === id)!, a);
     expect(ve("menus").x).toBe("Atrás"); expect(ve("menus").o).toBe("Aceptar");
     expect(ve("fisicos").pal).toBe("Agarrar, o elegir a quién apuntas"); expect(ve("fisicos").der).toBe("Moverte");
-    expect(ve("preguntas").x).toBe("Respuesta equis"); expect(ve("preguntas").start).toBe("");
+    expect(ve("preguntas").x).toBe("Respuesta {x}"); expect(ve("preguntas").start).toBe("");
   });
-  it("cada logo es una imagen distinta", () => expect(new Set(LOGOS_MANDO.map(srcLogo)).size).toBe(4));
+  it("cada logo es una imagen distinta", () => expect(new Set(LOGOS_MANDO.map(srcLogoMando)).size).toBe(LOGOS_MANDO.length));
 });
 
 describe("girar al personaje", () => {

@@ -37,20 +37,7 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
 .zafate:active{background:rgba(232,36,47,.8)}
 /* Rueda de animaciones (Elías, 27 nov: en lugar de ¡Eh!, «nuestro círculo de animaciones» al centro, siempre visible).
    Mismo vidrio, colores e íconos que la rueda del HUB (src/pantallas/gestos): Saludar, Ganar, Especial y Perder. */
-.rueda{position:absolute;z-index:3;left:50%;top:50%;width:min(44vh,36vw,190px);aspect-ratio:1;translate:-50% -50%;touch-action:none}
-.rueda .vidrio{position:absolute;inset:2%;border-radius:50%;background:rgba(235,240,250,.1);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
-.rueda svg{position:relative;width:100%;height:100%;overflow:visible}
-.rueda .gajo{cursor:pointer;transform-box:view-box;transform-origin:0 0;transition:transform .16s cubic-bezier(.34,1.56,.64,1)}
-.rueda .forma{fill:rgba(225,232,245,.26);stroke:rgba(255,255,255,.55);stroke-width:1.5;transition:fill .16s}
-.rueda .gajo image{pointer-events:none;filter:drop-shadow(0 1px 2px rgba(10,16,48,.45))}
-.rueda .gajo.on{transform:translate(var(--dx),var(--dy)) scale(1.06)}
-.rueda .gajo.on .forma{fill:var(--c1);fill-opacity:.8;stroke:#fff}
-.rueda .centro{fill:rgba(20,26,52,.42);stroke:rgba(255,255,255,.55);stroke-width:1.5}
-.rueda .nombre{font:italic 800 15px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;text-transform:uppercase;pointer-events:none}
-.rueda .logo{pointer-events:none}
-.rueda .centro{cursor:pointer}
 /* ALVacío: barra de arriba (el anfitrión elige modalidad e inicia; durante la partida, ronda y si sigues en pie). */
-.rueda .mov{font:italic 800 11px "Barlow Condensed",sans-serif;text-anchor:middle;fill:#fff;pointer-events:none;text-shadow:0 1px 2px rgba(10,16,48,.6)}
 /* Sala de Físico */
 #fisico{flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;margin-top:8px}
 .mis-pts{font:italic 800 20px/1 "Barlow Condensed",sans-serif;text-align:center}

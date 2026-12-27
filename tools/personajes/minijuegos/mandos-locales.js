@@ -3,13 +3,17 @@
 // por la misma puerta (`alLlegar` de tv-comun.js), así que la TV lo valida y lo juzga igual: nunca decide nada aparte.
 // Con el reloj de la TV no hace falta sincronizar: la hora de cada toque es `ahora()`.
 //
-// Control estándar: ✕ salta/corre/abre, ○ golpea/dispara, □ patea y △ usa poder.
-// L1 apunta a un rival (otra vez, al siguiente; sostenido, a nadie), R1 sostenido cubre, L2 es el segundo poder, R2 agarra, cruceta anima y Start abre pausa o el botón visible del lobby.
-// Teclado 1: WASD, Espacio (✕), F (○), Q (□), E (△), C (L1), R (R1), V (agarre), G (L2), I/J/L/K (gestos). Teclado 2: flechas, L (✕), K (○), I (□), N (△), U (L1), O (R1), M (agarre), H (L2), 8/4/6/5 (gestos).
+// Control estándar: A salta/corre/abre, ○ golpea/dispara, X patea y △ usa poder.
+// L1 apunta a un rival (otra vez, al siguiente; sostenido, a nadie), R1 sostenido cubre, L2 es el segundo poder, R2 agarra, la cruceta hace gestos, SELECT abre los movimientos y Start abre pausa o el botón visible del lobby.
+// △ sostenido también es el segundo poder. Quien juega con su perfil usa los botones como los puso en Configuración → Mando.
+// Teclado 1: WASD, Espacio (A), F (○), Q (X), E (△), C (L1), R (R1), V (agarre), G (L2), I/J/L/K (gestos). Teclado 2: flechas, L (A), K (○), I (X), N (△), U (L1), O (R1), M (agarre), H (L2), 8/4/6/5 (gestos).
 // En Martillazo, WASD o las flechas siguen formando la cruz de figuras.
 
-import { cruzDeBotones } from "./simbolos.js";
-import { conControl } from "/src/app/controlFisico.ts";
+import { conBotones, cruzDeBotones } from "./simbolos.js";
+import { conControl, enOrden } from "/src/app/controlFisico.ts";
+import { ajustesMando } from "/src/app/mandoAjustes.ts";
+import { delMenu, enElJuego } from "/src/personajes/minijuegos/controlJuego.ts";
+import { crearRueda } from "./rueda-mj.js";
 
 /** Teclas de cada lado del teclado (KeyboardEvent.code). */
 const TECLADOS = [
@@ -17,8 +21,8 @@ const TECLADOS = [
   { id: "pc-tecla2", nombre: "Teclado 2", arriba: "ArrowUp", abajo: "ArrowDown", izq: "ArrowLeft", der: "ArrowRight", arribaGesto: "Digit8", abajoGesto: "Digit5", izqGesto: "Digit4", derGesto: "Digit6", a: "KeyL", b: "KeyK", x: "KeyI", y: "KeyN", lb: "KeyU", rb: "KeyO", agarrar: "KeyM", lt: "KeyH" },
 ];
 /** Botones del mando estándar (Gamepad API, mapping "standard"). */
-const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, start: 9, arriba: 12, abajo: 13, izq: 14, der: 15 };
-/** Juegos de un botón: se aceptan ✕ y ○; el de la acción adecuada se prioriza. */
+const PAD = { a: 0, b: 1, x: 2, y: 3, lb: 4, rb: 5, lt: 6, rt: 7, sel: 8, start: 9, arriba: 12, abajo: 13, izq: 14, der: 15 };
+/** Juegos de un botón: se aceptan A y ○; el de la acción adecuada se prioriza. */
 const UN_BOTON = new Set(["bala", "desenfunda", "paracaidas"]);
 /** Juegos de palanca: el cuarto (y ALVacío) y Piso falso. */
 const CON_PALANCA = new Set(["cuarto", "plataforma", "piso"]);
@@ -27,12 +31,15 @@ const CRUZ = { a: "a", b: "b", x: "x", y: "y", abajo: "a", der: "b", izq: "x", a
 /** Acciones de combate; la TV decide si el personaje tiene el poder. */
 const BOTON_CUARTO = { a: "saltar", b: "golpe", x: "patada", y: "poder", lb: "fijar", lt: "poder2" };
 const GESTOS_CRUZ = { arriba: "saludo", izq: "festejo", der: "especial", abajo: "derrota" };
-const BOTONES = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "start", "arriba", "abajo", "izq", "der"];
+/** Tocar hace una cosa y sostener otra: lo mismo que en el celular (alSostener de control.js). */
+const SOSTEN_MS = 350;
+const BOTONES = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "sel", "start", "arriba", "abajo", "izq", "der"];
 const UN_BOTON_PRIORIDAD = { bala: "a", desenfunda: "b", paracaidas: "a" };
 
 /**
  * @param {{ juego: string, entregar: (id: string, tipo: string, d: object) => void, estado: () => object,
  *   jugadores: Map<string, any>, ahora: () => number, alEmpezar: () => void,
+ *   menu: { hay: () => boolean, ir: (b: string) => void }, dosPoderes: (id: string) => boolean, movimientos: (id: string) => {id: string, nombre: string}[],
  *   solo?: { boton: (b: string) => boolean, conTeclas: () => void } | null }} o  — solo: teclado, control y pantalla son la misma persona
  */
 export function crearMandosLocales(o) {
@@ -63,12 +70,12 @@ export function crearMandosLocales(o) {
       else o.alEmpezar();
       return;
     }
-    if (e.pausa && boton === "a") { mandar(id, "pausa", { si: false }); return; } // el letrero de pausa enseña ✕ en «Reanudar»
+    if (e.pausa && boton === "a") { mandar(id, "pausa", { si: false }); return; } // el letrero de pausa enseña A en «Reanudar»
     if (o.juego === "martillazo") {
       if (CRUZ[boton] && e.pid && e.fase === "juego") mandar(id, "salto", { pid: e.pid, s: o.ahora(), inc: 0, b: CRUZ[boton] });
       return;
     }
-    if (o.juego === "cuarto" && GESTOS_CRUZ[boton] && e.fase === "juego") {
+    if (CON_PALANCA.has(o.juego) && GESTOS_CRUZ[boton]) {
       mandar(id, "gesto", { g: GESTOS_CRUZ[boton] });
       return;
     }
@@ -84,7 +91,7 @@ export function crearMandosLocales(o) {
       if ((boton !== "a" && boton !== "b") || !e.pid || e.fase !== "juego" && e.fase !== "cuenta") return;
       // Desenfunda y Paracaídas: un solo toque por intento, como el celular.
       if (o.juego !== "bala") { const s = de(id); if (!e.activa || s.tocado === e.pid) return; s.tocado = e.pid; }
-      // Con ✕ y ○ simultáneos se conserva la figura principal de cada juego.
+      // Con A y ○ simultáneos se conserva la figura principal de cada juego.
       if (de(id).botonPrincipal && boton !== principal) return;
       de(id).botonPrincipal = boton;
       setTimeout(() => { const s = de(id); if (s.botonPrincipal === boton) s.botonPrincipal = null; }, 0);
@@ -115,7 +122,7 @@ export function crearMandosLocales(o) {
       s.palancaX = x; s.palancaZ = z;
       if (!apretados.has("lb")) s.apuntaDesde = 0;
       else if (!s.apuntaDesde) s.apuntaDesde = t;
-      else if (s.apuntaDesde > 0 && t - s.apuntaDesde > 450) { s.apuntaDesde = -1; mandar(id, "boton", { b: "nofijar" }); }
+      else if (s.apuntaDesde > 0 && t - s.apuntaDesde > SOSTEN_MS) { s.apuntaDesde = -1; mandar(id, "boton", { b: "nofijar" }); }
       // El stick derecho agarra en la dirección marcada. Un cambio de rumbo durante
       // el agarre vuelve a mandar la acción para que la TV pueda lanzar hacia ahí.
       const dx = Number.isFinite(s.derechaX) ? s.derechaX : 0, dz = Number.isFinite(s.derechaZ) ? s.derechaZ : 0;
@@ -174,6 +181,39 @@ export function crearMandosLocales(o) {
 
   // ---------- Controles (Gamepad API) ----------
   const padAntes = new Map(); // índice → Set de botones apretados
+  // La rueda de movimientos de quien juega con su perfil: en el celular va en el mando; aquí, en la pantalla.
+  const GAJO = { izq: 0, arriba: 1, der: 2, abajo: 3 };
+  let rueda = null, caja = null, movs = [], hacia = null, desde = 0;
+  const cerrarRueda = () => { if (caja) caja.hidden = true; };
+  const sinRueda = () => { const e = o.estado(); return !!e.pausa || e.fase === "fin"; };
+  function abrirRueda() {
+    if (!dentro(YO) || !CON_PALANCA.has(o.juego) || sinRueda()) return;
+    if (!rueda) {
+      caja = document.createElement("div"); caja.className = "rueda en-tv"; caja.setAttribute("role", "menu"); caja.setAttribute("aria-label", "Movimientos de tu personaje"); document.body.append(caja);
+      rueda = crearRueda({ en: caja, movs: () => movs, enviar: (tipo, d) => mandar(YO, tipo, d), vibrar: () => {}, cerrar: cerrarRueda });
+    }
+    movs = o.movimientos(YO); caja.hidden = false; rueda.pintar(); rueda.apuntar(null);
+  }
+  /** Un botón del control de quien juega con su perfil. `b` ya viene con sus cambios del juego; `fisico`, como está en el control. */
+  function delDueno(b, fisico) {
+    const m = delMenu(fisico, ajustesMando().menus);
+    if (caja && !caja.hidden) { // con la rueda abierta los botones la manejan, como en el celular
+      if (fisico in GAJO) rueda.apuntar(GAJO[fisico]);
+      else if (b === "sel" || m === "o" || m === "sel" || m === "start") cerrarRueda();
+      else if (m === "x") rueda.hacer(); else if (m === "c") rueda.repetir(); else if (m === "l1") rueda.pasar(-1); else if (m === "r1") rueda.pasar(1);
+      return;
+    }
+    if (o.menu.hay()) { if (b === "start" || ["x", "o", "arr", "aba", "izq", "der"].includes(m)) o.menu.ir(b === "start" ? "start" : m); return; }
+    if (b === "sel") return abrirRueda();
+    toque(YO, "", b);
+  }
+  /** En las opciones de la pantalla la palanca avanza de una en una; sostenida, repite. */
+  function menuConPalanca(x, z) {
+    const va = Math.hypot(x, z) < .5 ? null : Math.abs(x) > Math.abs(z) ? (x > 0 ? "der" : "izq") : z > 0 ? "aba" : "arr", t = performance.now();
+    if (!va) { hacia = null; return; }
+    if (va === hacia && t - desde < 450) return;
+    hacia = va; desde = t; o.menu.ir(va);
+  }
   function cuadro() {
     // Teclado: palanca con las 4 direcciones y botones sostenidos.
     for (const t of teclados) {
@@ -182,21 +222,37 @@ export function crearMandosLocales(o) {
       const l = Math.hypot(x, z) || 1;
       aportar(t.id, ap, x / l, z / l);
     }
-    const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].map(enOrden) : [];
+    if (caja && !caja.hidden && sinRueda()) cerrarRueda();
     const primero = pads.findIndex(p => p && p.connected);
     if (mio) document.body.classList.toggle("con-control", primero >= 0); // sin control vuelven los botones de la pantalla
     pads.forEach((p, i) => {
       if (!p || !p.connected) return;
       const id = o.solo || (mio && i === primero) ? YO : "pc-control" + (i + 1), nombre = "Control " + (i + 1);
-      const ap = new Set(BOTONES.filter(k => p.buttons[PAD[k]] && (p.buttons[PAD[k]].pressed || p.buttons[PAD[k]].value > 0.5)));
-      const antes = padAntes.get(i) || new Set();
-      for (const b of ap) if (!antes.has(b)) { if (o.solo) o.solo.conTeclas(); toque(id, nombre, b); }
-      padAntes.set(i, ap);
-      // Stick izquierdo con zona muerta; si no, la cruceta.
-      let x = p.axes[0] || 0, z = p.axes[1] || 0;
-      const s = de(id);
-      s.derechaX = p.axes[2] || 0; s.derechaZ = p.axes[3] || 0;
-      if (Math.hypot(x, z) < 0.2) { x = (ap.has("der") ? 1 : 0) - (ap.has("izq") ? 1 : 0); z = (ap.has("abajo") ? 1 : 0) - (ap.has("arriba") ? 1 : 0); }
+      const s = de(id), suyo = id === YO, ajustes = ajustesMando(), enMenu = suyo && o.menu.hay();
+      const fisicos = new Set(BOTONES.filter(k => p.buttons[PAD[k]] && (p.buttons[PAD[k]].pressed || p.buttons[PAD[k]].value > 0.5)));
+      const logico = b => suyo ? enElJuego(b, ajustes.juego, o.juego === "martillazo") : b, ap = new Set([...fisicos].map(logico));
+      const antes = padAntes.get(i) || new Set(), dar = (b, fisico) => (suyo ? delDueno(b, fisico) : toque(id, nombre, b));
+      for (const fisico of fisicos) {
+        if (antes.has(fisico)) continue;
+        if (o.solo) o.solo.conTeclas();
+        const b = logico(fisico);
+        // △ con dos poderes: al soltar sale el primero; sostenido, el segundo.
+        if (b === "y" && o.juego === "cuarto" && !enMenu && !(suyo && caja && !caja.hidden) && o.dosPoderes(id)) s.poderDesde = performance.now();
+        else dar(b, fisico);
+      }
+      if (s.poderDesde) {
+        if (!ap.has("y")) { s.poderDesde = 0; toque(id, nombre, "y"); }
+        else if (performance.now() - s.poderDesde > SOSTEN_MS) { s.poderDesde = 0; toque(id, nombre, "lt"); }
+      }
+      padAntes.set(i, fisicos);
+      // Stick izquierdo con zona muerta. En los juegos de palanca la cruceta hace gestos, así que ahí no mueve.
+      const [izq, der] = suyo && ajustes.zurdo ? [2, 0] : [0, 2]; // las palancas cambian de lado, como en el celular
+      let x = p.axes[izq] || 0, z = p.axes[izq + 1] || 0;
+      s.derechaX = p.axes[der] || 0; s.derechaZ = p.axes[der + 1] || 0;
+      if (enMenu) { menuConPalanca(x, z); aportar(id, new Set(), 0, 0); return; }
+      if (Math.hypot(x, z) < 0.2) x = z = 0;
+      if (!CON_PALANCA.has(o.juego) && !x && !z) { x = (ap.has("der") ? 1 : 0) - (ap.has("izq") ? 1 : 0); z = (ap.has("abajo") ? 1 : 0) - (ap.has("arriba") ? 1 : 0); }
       const l = Math.hypot(x, z);
       if (l > 1) { x /= l; z /= l; }
       aportar(id, ap, x, z);
@@ -227,11 +283,11 @@ export function crearMandosLocales(o) {
     const palanca = CON_PALANCA.has(o.juego), cruz = o.juego === "martillazo";
     capa.className = "tactil" + (palanca ? "" : cruz ? " con-cruz" : " un-boton");
     // Jugando solo, los botones dicen qué hacen.
-    const VERBO = { bala: "✕ Salta", desenfunda: "○ Dispara", paracaidas: "✕ Abre", alto: "✕ Corre", cuarto: "✕ Salta", piso: "✕ Salta" };
+    const VERBO = { bala: "{x} Salta", desenfunda: "{o} Dispara", paracaidas: "{x} Abre", alto: "{x} Corre", cuarto: "{x} Salta", piso: "{x} Salta" };
     const primario = UN_BOTON_PRIORIDAD[o.juego] || "a";
-    const [la, lb] = o.solo ? [VERBO[o.juego] || "✕", "○ Golpe"] : ["✕", "○"];
-    capa.innerHTML = (palanca ? '<div class="t-zona"><div class="t-palanca"><i></i></div></div>' : "")
-      + '<div class="t-botones' + (palanca ? " pelea" : "") + '">' + (palanca ? '<button type="button" data-b="lb">L1 Apuntar</button><button type="button" data-b="rb">R1 Cubrir</button><button type="button" data-b="agarrar">Agarre</button>' : "") + (o.juego === "cuarto" ? '<button type="button" data-b="y">△ Poder</button><button type="button" data-b="x">□ Patada</button>' : "") + (palanca ? `<button type="button" data-b="b">${lb}</button>` : "") + `<button type="button" data-b="${primario}" class="t-a">${la}</button></div>`;
+    const [la, lb] = o.solo ? [VERBO[o.juego] || "{x}", "{o} Golpe"] : ["{x}", "{o}"];
+    capa.innerHTML = conBotones((palanca ? '<div class="t-zona"><div class="t-palanca"><i></i></div></div>' : "")
+      + '<div class="t-botones' + (palanca ? " pelea" : "") + '">' + (palanca ? '<button type="button" data-b="lb">{l1} Apuntar</button><button type="button" data-b="rb">{r1} Cubrir</button><button type="button" data-b="agarrar">Agarre</button>' : "") + (o.juego === "cuarto" ? '<button type="button" data-b="y">{t} Poder</button><button type="button" data-b="x">{c} Patada</button>' : "") + (palanca ? `<button type="button" data-b="b">${lb}</button>` : "") + `<button type="button" data-b="${primario}" class="t-a">${la}</button></div>`);
     if (cruz) {
       capa.innerHTML = `<div class="cruz">${cruzDeBotones()}</div>`;
       const cabe = matchMedia("(hover:hover) and (pointer:fine)"), ver = () => { const v = !cabe.matches || !o.solo; document.body.classList.toggle("con-cruz", v); capa.hidden = !v; dispatchEvent(new Event("resize")); };
@@ -252,8 +308,8 @@ export function crearMandosLocales(o) {
 .tactil .t-botones.pelea{display:grid;grid-template-columns:repeat(3,auto);gap:14px 10px;align-items:end;justify-items:stretch}
 .tactil .pelea [data-b=lb]{grid-area:1/1}.tactil .pelea [data-b=rb]{grid-area:1/2}.tactil .pelea [data-b=y]{grid-area:1/3}.tactil .pelea [data-b=agarrar]{grid-area:2/1}.tactil .pelea [data-b=x]{grid-area:2/2}.tactil .pelea [data-b=b]{grid-area:2/3}.tactil .pelea [data-b=a]{grid-area:3/2/4/4}
 .tactil .pelea button,.solo .tactil .pelea button{margin:0;min-width:0;width:auto;height:clamp(46px,12vh,64px);padding:0 clamp(8px,1.4vw,18px);font-size:clamp(16px,2.4vw,24px);border-radius:12px}
-.solo .tactil .pelea [data-b=b]{background:#e8242f;color:#fff;box-shadow:0 8px 0 #8d0f18}.solo .tactil .pelea [data-b=x]{background:#1f63f2;color:#fff;box-shadow:0 8px 0 #103a9a}
-.solo .tactil .pelea [data-b=y]{color:#fff;background:#8546e8;box-shadow:0 8px 0 #2f1a66}`;
+.solo .tactil .pelea [data-b=b]{background:var(--btn-o-c);color:var(--btn-o-t);box-shadow:0 8px 0 var(--btn-o-o)}.solo .tactil .pelea [data-b=x]{background:var(--btn-c-c);color:var(--btn-c-t);box-shadow:0 8px 0 var(--btn-c-o)}
+.solo .tactil .pelea [data-b=y]{background:var(--btn-t-c);color:var(--btn-t-t);box-shadow:0 8px 0 var(--btn-t-o)}`;
     document.head.appendChild(est);
     capa.querySelectorAll("button").forEach(b => {
       b.addEventListener("pointerdown", e => { e.preventDefault(); ap.add(b.dataset.b); b.classList.add("on"); toque(id, nombre, b.dataset.b); b.setPointerCapture(e.pointerId); });
@@ -286,7 +342,7 @@ export function crearMandosLocales(o) {
       const teclas = matchMedia("(hover:hover) and (pointer:fine)").matches;
       if (teclas || !palanca && !cruz) {
         const ay = document.createElement("div"); ay.className = teclas ? "so-ayuda" : "so-ayuda dedo";
-        ay.textContent = cruz ? "Flechas o WASD: ↑ △ · ← □ · → ○ · ↓ ✕" : !teclas ? `${o.juego === "alto" ? "Deja apretada" : "Toca"} la pantalla: ${la.toLowerCase()}` : palanca ? o.juego === "cuarto" ? "WASD: moverte · I/J/L/K: gestos · Espacio: ✕ salto · F: ○ golpe · Q: □ patada · V: agarre · E: △ poder · G: segundo poder · C: apuntar · R: cubrirse" : "WASD o flechas: moverte · Espacio: ✕ salto · F: ○ golpe" : `${o.juego === "alto" ? "Deja apretado Espacio" : "Espacio"} o clic: ${la.toLowerCase()}`;
+        ay.textContent = conBotones(cruz ? "Flechas o WASD: ↑ {t} · ← {c} · → {o} · ↓ {x}" : !teclas ? `${o.juego === "alto" ? "Deja apretada" : "Toca"} la pantalla: ${la}` : palanca ? o.juego === "cuarto" ? "WASD: moverte · I/J/L/K: gestos · Espacio: {x} salto · F: {o} golpe · Q: {c} patada · V: agarre · E: {t} poder · G: segundo poder · C: apuntar · R: cubrirse" : "WASD o flechas: moverte · Espacio: {x} salto · F: {o} golpe" : `${o.juego === "alto" ? "Deja apretado Espacio" : "Espacio"} o clic: ${la}`);
         document.body.appendChild(ay); if (teclas) o.solo.conTeclas();
       }
     } else if (mio) tactilAhora = () => aportar(id, ap, px, pz);
@@ -296,6 +352,6 @@ export function crearMandosLocales(o) {
   /** Texto de ayuda para el panel de la sala. */
   return {
     entrar,
-    ayuda: "En esta computadora: conecta un control y presiona ✕ para entrar, o usa el teclado (Espacio o L). Enter abre pausa o empieza.",
+    ayuda: "En esta computadora: conecta un control y presiona A para entrar, o usa el teclado (Espacio o L). Enter abre pausa o empieza.",
   };
 }
