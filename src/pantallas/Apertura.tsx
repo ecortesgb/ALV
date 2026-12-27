@@ -26,7 +26,7 @@ import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
 type Fase = "rasgar" | "extraer" | "cartas" | "resumen";
 const quieto = movimientoReducido;
-const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv.webp`;
+const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv-v2.webp`;
 /** Tarjeta que ilustra la carta: el personaje, o el dueño del traje en una carta de accesorio. */
 export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta>) =>
   c.tipo === "personaje" ? personajes.get(c.id) : c.tipo === "accesorio" ? personajes.get(accesorioPorId(c.id)?.donante ?? c.id.split("--")[0]!) : undefined;
