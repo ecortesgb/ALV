@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarRueda, pagina } from "./categorias";
+import { armarRueda, enCruz, pagina } from "./categorias";
 
 describe("círculo por categorías", () => {
   const sets = [
@@ -8,17 +8,22 @@ describe("círculo por categorías", () => {
     { set: "base", nombre: "Bailes y burlas", movs: [{ id: "base-bailar", nombre: "Breakdance" }, { id: "base-burla", nombre: "Burla" }] },
     { set: "reacciones", nombre: "Reacciones", movs: [{ id: "reacciones-aturdido", nombre: "Mareado" }] },
   ];
-  it("ordena por intención y lo propio va primero", () => {
+  it("cuatro flechas y lo demás al centro", () => {
     const r = armarRueda([{ id: "repulsor", nombre: "Repulsor", tipo: "rayo" }], sets);
-    expect(r.principal).toEqual(["poderes", "especial", "pelea", "fiesta", "gestos"]);
-    expect(r.opciones.poderes.map(o => o.cual)).toEqual(["poder:repulsor", "mov:vuelo-despegar"]);
-    expect(r.opciones.poderes[0]!.tipo).toBe("rayo");
-    expect(r.opciones.pelea.map(o => o.tipo)).toEqual(["golpe", "patada"]);
-    expect(r.opciones.fiesta.map(o => o.tipo)).toEqual(["baile", "burla"]);
-    expect(r.opciones.gestos.map(o => o.cual)).toEqual(["saludar", "victoria", "derrota", "mov:reacciones-aturdido"]);
+    expect(r.principal).toEqual(["baile", "festejo", "saludo", "derrota"]);
+    expect(r.opciones.baile.map(o => o.cual)).toEqual(["mov:base-bailar"]);
+    expect(r.opciones.saludo.map(o => o.cual)).toEqual(["saludar", "especial", "mov:base-burla"]);
+    expect(r.opciones.derrota.map(o => o.cual)).toEqual(["derrota", "mov:reacciones-aturdido"]);
+    expect(r.opciones.poderes.map(o => o.cual)).toEqual(["poder:repulsor", "mov:vuelo-despegar", "mov:pelea-golpe1", "mov:pelea-golpe2"]);
+    expect(r.opciones.poderes.map(o => o.tipo)).toEqual(["rayo", "vuelo", "golpe", "patada"]);
   });
-  it("sin poderes ni armas, esas categorías no salen", () => {
-    expect(armarRueda([], []).principal).toEqual(["especial", "gestos"]);
+  it("sin poderes ni movimientos quedan los cuatro principales y nada al centro", () => {
+    const r = armarRueda([], []);
+    expect(r.principal.map(c => r.opciones[c].map(o => o.cual))).toEqual([["especial"], ["victoria"], ["saludar"], ["derrota"]]);
+    expect(r.opciones.poderes).toEqual([]);
+  });
+  it("cuatro movimientos: el primero arriba, luego derecha, izquierda y abajo", () => {
+    expect(enCruz(["arriba", "derecha", "izquierda", "abajo"])).toEqual(["izquierda", "arriba", "derecha", "abajo"]);
   });
   it("más de 8: páginas de 7 con «Más» que da la vuelta", () => {
     const l = Array.from({ length: 10 }, (_, i) => ({ cual: "mov:x" + i, txt: "x" + i, tipo: "golpe" as const }));

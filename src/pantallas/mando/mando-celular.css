@@ -35,4 +35,4 @@
 @keyframes pad-suya { 50% { box-shadow: 0 0 0 calc(var(--u) * 6) #ffc40099, 0 calc(var(--u) * 6) 0 var(--o); } }
 @media (prefers-reduced-motion: reduce) { .pad .pad-b.suya { animation: none; outline: 3px solid #ffc400; } }
 /* Pantalla angosta: las señales de L1 y R1 se encogen para no tapar el título. */
-@media (max-width: 1199px) { .D .tv-pistas { gap: 8px; } .D .tv-pistas .mn-pista { gap: 6px; padding: 0 10px 0 5px; } .D .tv-pistas .mn-pista > .mn-lr { min-width: 30px; height: 24px; font-size: 14px; } .D .tv-pistas .mn-pista > b { font-size: 14px; } }
+@media (max-width: 1199px) { .D .tv-pistas { gap: 8px; } .D .tv-pistas .mn-pista { gap: 6px; padding: 0 10px 0 5px; } .D .tv-pistas .mn-pista > .mn-lr { --g: 58px; height: 24px; } .D .tv-pistas .mn-pista > b { font-size: 14px; } }

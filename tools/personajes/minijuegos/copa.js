@@ -1,6 +1,7 @@
 // Copa ALV en la TV (Elías, 24 dic 2026): ?copa=bala,piso,…&paso=0. Antes de cada juego sale una tarjeta con cómo se
 // juega; al terminar, la tabla con torres de ladrillos, y de ahí se abre el siguiente en la misma sala. Los celulares no
 // cambian de página: siguen a la TV. Los puntos viven en este navegador (sessionStorage) y las reglas en src/content/copa.ts.
+import { fichaBoton, conBotones } from "./simbolos.js";
 import { anotarCopa, copaNueva, elegirCopa, leerCopa, listoParaEmpezar, LEER_MS, tablaCopa } from "/src/content/copa.ts";
 import { copaValida, miniDe } from "/src/content/party.ts";
 import { colorJugador } from "/src/app/colorJugador.ts";
@@ -22,8 +23,7 @@ export const COPA = (() => {
 const SIGUE_S = 15;
 
 const el = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e; };
-const trazo = d => `<svg viewBox="0 0 24 24" fill="none" stroke-width="4" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
-const EQUIS = trazo('<path stroke="#1f63e0" d="M5 5l14 14M19 5L5 19"/>'), CIRCULO = trazo('<circle stroke="#d8262f" cx="12" cy="12" r="8"/>');
+const EQUIS = fichaBoton("x"), CIRCULO = fichaBoton("o");
 const arte = r => new URL("../../../arte/" + r, location.href).href;
 
 /**
@@ -52,7 +52,7 @@ export function crearCopa(o) {
   const foto = el("img", "co-portada"), txt = el("div", "co-txt"), lista = el("ol"), quienes = el("div", "so-caras"), nota = el("p", "co-nota", "");
   foto.src = arte(m.portada); foto.alt = ""; nota.setAttribute("role", "status");
   const cab = el("p", "co-paso", `Copa ALV · Juego ${paso + 1} de ${juegos.length}`);
-  m.tutorial.forEach(t => lista.append(el("li", "", t)));
+  m.tutorial.forEach(t => lista.append(el("li", "", conBotones(t))));
   const fila = el("div", "so-fila"), listo = botonDe(" si", "¡Listo!", EQUIS, () => { saltar = true; pintarListo(); });
   fila.append(listo, botonDe("", "Salir", null, o.alSalir));
   txt.append(cab, marcas(), el("h1", "", m.nombre)); if (ultimo) txt.append(el("p", "co-doble", "¡El último vale doble!"));

@@ -119,3 +119,7 @@ body[data-fase="fin"] .capa.toma .etiqueta{visibility:hidden}
 .pausa-tv .qr svg{display:block;width:min(50vh,32vw);height:auto}
 @media (max-aspect-ratio:1/1){.pausa-tv.espera>div:has(.qr:not(.oculto)){grid-template-columns:auto}.pausa-tv .qr{grid-column:1;grid-row:auto;justify-self:center}.pausa-tv .qr svg{width:min(34vh,60vw)}}
 @media (max-height:480px){.pausa-tv{padding:12px 5vw}.pausa-tv>div{gap:8px 5vw}.pausa-tv small{margin-bottom:2px;font-size:15px}.pausa-tv .b-seguir{min-height:52px;font-size:25px}.pausa-tv .pl{min-height:46px}}
+/* Mientras baja el juego no se enseña el armazón de la sala (antes se veía «+ Celular de prueba» unos segundos). */
+body:not([data-fase]) .sala,body:not([data-fase]) .boton-tv,.sala a[hidden]{display:none}
+/* Vidas de Centinelas. */
+.distancia i{font-style:normal;margin-right:5px}.distancia i b{color:#ff4854}.distancia i .perdida{color:#ffffff40}

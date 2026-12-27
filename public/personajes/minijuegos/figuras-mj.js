@@ -182,7 +182,7 @@
       elegido["poder:" + pd.id] = clip;
       // op.bucle: se repite hasta otra animación (vuelo del cuarto). pd.bucle (s): se repite esos segundos y vuelve a reposo.
       const siempre = !!(op3 && op3.bucle), seg = !siempre && Number(pd.bucle) > 0 ? Math.min(12, Number(pd.bucle)) : 0;
-      anim("poder:" + pd.id, { mezcla: 0.08, bucle: siempre || !!seg });
+      anim("poder:" + pd.id, { mezcla: 0.08, vel: op3 && op3.vel, bucle: siempre || !!seg });
       const hasta = !siempre && !seg && Number(pd.hasta) > 0 && Number(pd.hasta) < clip.duration ? Number(pd.hasta) : 0;
       corte = hasta; repite = seg;
       return { dur: seg || hasta || clip.duration, efectos: Array.isArray(pd.efectos) ? pd.efectos : [] };

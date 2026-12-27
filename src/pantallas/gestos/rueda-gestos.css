@@ -44,3 +44,5 @@
 .D .rg-boton { cursor: pointer; }
 .D .rg-boton:hover .rg-centro, .D .rg-boton.on .rg-centro { fill: #32365a; }
 .D .rg-fija { animation: none; }
+.D .rg-mov { font: italic 800 13px var(--mn-letra); text-anchor: middle; fill: #fff; pointer-events: none; }
+.D .rg-gajo:hover .rg-mov, .D .rg-gajo:focus-visible .rg-mov, .D .rg-gajo.on .rg-mov { fill: var(--mn-tinta); }

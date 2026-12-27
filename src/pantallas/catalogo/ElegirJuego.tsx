@@ -8,7 +8,7 @@ import { Ico } from "../../ds/Ico";
 import { FondoPartida } from "../../foro/FondoPartida";
 import type { SeccionPartida } from "../../foro/partida";
 import { Marco, aviso, useAncho } from "../comun";
-import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
 import { razonDe, tarjetasDe, type Tarjeta } from "../mando/catalogoMando";
 import { srcArte } from "../TarjetasConfig";
 import "../azotea/azotea.css";
@@ -58,10 +58,10 @@ export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás
             <span><b>{c.nombre}</b><small>{c.lema}</small></span></button></div>)}
         </div> : <>
           <div className="ej-temas">
-            <button type="button" className="mn-lr" data-b="l1" onClick={() => cambiar(-1)} aria-label="Tema anterior">L1</button>
+            <button type="button" className="mn-lr" data-b="l1" onClick={() => cambiar(-1)} aria-label="Tema anterior"><Gatillo b="l1" /></button>
             <nav aria-label="Temas">{temas.map(c => <button key={c.id} type="button" tabIndex={-1} aria-pressed={c.id === cat} style={{ "--vc": c.color } as CSSProperties} onClick={() => setCat(c.id)}
               ref={e => { if (e && c.id === cat) e.scrollIntoView({ inline: "center", block: "nearest" }); }}>{c.nombre}</button>)}</nav>
-            <button type="button" className="mn-lr" data-b="r1" onClick={() => cambiar(1)} aria-label="Tema siguiente">R1</button>
+            <button type="button" className="mn-lr" data-b="r1" onClick={() => cambiar(1)} aria-label="Tema siguiente"><Gatillo b="r1" /></button>
           </div>
           <div className="ej-cuerpo">
             <div ref={pista} className={"ej-pista" + (lista.length <= 8 ? " pocas" : "")} data-mando role="list">

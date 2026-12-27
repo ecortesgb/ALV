@@ -11,9 +11,9 @@
 .pl svg{flex:none;width:22px;height:22px}
 /* La ficha del botón que lo aprieta. */
 .pl[data-f]{padding-left:14px}
-.pl[data-f]::before{content:"";flex:none;width:1.45em;height:1.45em;border-radius:50%;background:var(--fc) var(--fi) center/54% no-repeat;box-shadow:0 .09em 0 var(--fo),inset 0 .05em 0 #ffffff59}
-.pl[data-f="x"]{--fc:#1f63f2;--fo:#103a9a;--fi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6' stroke-linecap='round'%3E%3Cpath d='M5 5l14 14M19 5L5 19'/%3E%3C/svg%3E")}
-.pl[data-f="o"]{--fc:#e8242f;--fo:#8d0f18;--fi:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.6'%3E%3Ccircle cx='12' cy='12' r='8.4'/%3E%3C/svg%3E")}
+.pl[data-f]::before{content:"";flex:none;width:1.45em;height:1.45em;border-radius:50%;background:var(--fi) center/contain no-repeat;box-shadow:0 .06em .12em #0009}
+.pl[data-f="x"]{--fi:var(--btn-x-img)}
+.pl[data-f="o"]{--fi:var(--btn-o-img)}
 @media (hover:hover) and (pointer:fine){.pl:not(:disabled):hover::after{background:#262943}.pl.ya:not(:disabled):hover::after{background:#ffdd4d}}
 /* Pared de placas con sus botones, detrás de todo lo que tapa el juego. */
 .pared .pl:not(.ya)::after{background:#262a52}

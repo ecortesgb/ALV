@@ -1,6 +1,7 @@
 // Jugar solo contra rivales del juego (Elías, 24 dic 2026). Lo que la TV hace distinto con ?solo=facil|normal|dificil:
 // no hay sala ni código, empieza sola cuando cargan los personajes, los botones van en la pantalla y al final sale la
 // tarjeta con tu lugar, la XP que dio el servidor y «Revancha». Las reglas y el juicio son los mismos de siempre.
+import { fichaBoton } from "./simbolos.js";
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
 import { callarVoz, explicando, renglon, renglonRegla } from "./narrador.js";
@@ -10,8 +11,7 @@ import "./solo.css";
 
 export const YO = "pc-tactil";
 const el = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e; };
-const trazo = d => `<svg viewBox="0 0 24 24" fill="none" stroke-width="4" stroke-linecap="round" aria-hidden="true">${d}</svg>`;
-const EQUIS = trazo('<path stroke="#1f63e0" d="M5 5l14 14M19 5L5 19"/>'), CIRCULO = trazo('<circle stroke="#d8262f" cx="12" cy="12" r="8"/>');
+const EQUIS = fichaBoton("x"), CIRCULO = fichaBoton("o");
 const TITULO = ["¡Ganaste!", "¡Segundo lugar!", "Tercer lugar", "Cuarto lugar"];
 
 /** @param {{ juego: string, nivel: string, jugadores: Map<string, any>, alSalir: () => void }} o */

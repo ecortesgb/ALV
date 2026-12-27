@@ -15,8 +15,8 @@
 .D .vr-flecha { font-size: 1.6em; color: var(--amarillo); padding-bottom: 6px; }
 .D .vr-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .D .vr-dos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } .D .vr-dos.tres .vr-opcion b { font-size: 1.05em; }
-.D .vr-opcion { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 14px 8px 12px; min-height: 124px; text-align: center; cursor: pointer; color: #fff;
-  --c1: #1f63f2; --c3: #103a9a; margin-bottom: 8px; border: 0; border-radius: 9px; background: linear-gradient(rgba(255, 255, 255, .28) 0 3px, transparent 3px), var(--c1); box-shadow: 0 8px 0 var(--c3), 0 18px 20px rgba(2, 4, 18, .4);
+.D .vr-opcion { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 14px 8px 12px; min-height: 124px; text-align: center; cursor: pointer; color: var(--btn-x-t);
+  --c1: var(--btn-x-c); --c3: var(--btn-x-o); margin-bottom: 8px; border: 0; border-radius: 9px; background: linear-gradient(rgba(255, 255, 255, .28) 0 3px, transparent 3px), var(--c1); box-shadow: 0 8px 0 var(--c3), 0 18px 20px rgba(2, 4, 18, .4);
   touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 120ms cubic-bezier(.23, 1, .32, 1), box-shadow 120ms cubic-bezier(.23, 1, .32, 1); }
 /* Presionado: se hunde a .97 (Elías, 28 nov). Deshabilitado: gris y sin moverse. */
 .D .vr-opcion:active:not(:disabled), .D .vr-opcion.toca { transform: translateY(6px); box-shadow: 0 2px 0 var(--c3); }
@@ -24,9 +24,9 @@
 .D .vr-opcion b { font-size: 1.7em; line-height: 1; text-transform: uppercase; overflow-wrap: anywhere; }
 .D .vr-opcion small { font: 700 12px/1.25 var(--letra-cuerpo); opacity: .92; }
 .D .vr-opcion .mn-f { margin-bottom: 5px; font-size: 46px; }
-.D .vr-opcion.reto { --c1: #e8242f; --c3: #8d0f18; }
-.D .vr-opcion:is(.voz, .tomo) { --c1: #ffc400; --c3: #a87400; color: #14183a; }
-.D .vr-opcion.cumplio { --c1: #15903f; --c3: #0a5c2c; }
+.D .vr-opcion.reto { --c1: var(--btn-o-c); --c3: var(--btn-o-o); color: var(--btn-o-t); }
+.D .vr-opcion:is(.voz, .tomo) { --c1: var(--btn-c-c); --c3: var(--btn-c-o); color: var(--btn-c-t); }
+.D .vr-opcion.cumplio { --c1: var(--btn-t-c); --c3: var(--btn-t-o); color: var(--btn-t-t); }
 /* «¡Respondió!» y «¡Lo cumplió!» no cabían (auditoría 27 nov) y el arreglo con 13cqi los dejaba en ~10 px (28 nov):
    las dos calificaciones van del mismo tamaño, que cabe en un celular de 360 px. */
 .D .vr-opcion.cumplio b, .D .vr-opcion.tomo b { font-size: 1.35em; }

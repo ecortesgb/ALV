@@ -6,7 +6,7 @@ import { CUPO_LOBBY } from "../../app/cupo";
 import { sonar } from "../../app/sonido";
 import type { Miembro } from "../../servicios/enlace";
 import { COPA_NAVIDENA, RETOS_FIESTA, retoFiesta, type CategoriaFiesta, type RetoFiesta } from "../../content/fiestaVivo";
-import { BotonMando } from "../azotea/Mando";
+import { BotonMando, Gatillo } from "../azotea/Mando";
 import { LienzoReto, MesaReto } from "../../juegos/navidad/MesaReto";
 import { COLORES, GRUPOS } from "./Demo";
 import { AbanicoRetos } from "./TarjetaRetos";
@@ -65,9 +65,9 @@ function Selector({ retos, color, gente, puede, alElegir }: { retos: RetoFiesta[
       })}
     </div>
     <div className="vt-mando">
-      <button type="button" className="mn-lr" data-b="l1" onClick={() => girar(-1)} aria-label="Reto anterior">L1</button>
+      <button type="button" className="mn-lr" data-b="l1" onClick={() => girar(-1)} aria-label="Reto anterior"><Gatillo b="l1" /></button>
       <BotonMando b="x" grande className="cz-seguir" disabled={!puede} onClick={() => alElegir(r.id)}>{puede ? "¡Este!" : "Faltan jugadores"}</BotonMando>
-      <button type="button" className="mn-lr" data-b="r1" onClick={() => girar(1)} aria-label="Siguiente reto">R1</button>
+      <button type="button" className="mn-lr" data-b="r1" onClick={() => girar(1)} aria-label="Siguiente reto"><Gatillo b="r1" /></button>
     </div>
   </div>;
 }

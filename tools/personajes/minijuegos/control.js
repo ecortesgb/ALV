@@ -10,9 +10,12 @@ import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes
 import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas } from "/src/personajes/galeriaDatos.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
-import { ajustesMando, alCambiarMando, BOTONES_MANDO, srcLogo } from "/src/app/mandoAjustes.ts";
+import { alCambiarEstilo, srcLogoMando } from "/src/app/estiloBotones.ts";
+import { ajustesMando, BOTONES_MANDO } from "/src/app/mandoAjustes.ts";
 import "/src/pantallas/mando/mando-consola.css";
 import "./control.css";
+import { crearRueda } from "./rueda-mj.js";
+import { leerAcciones } from "/src/personajes/acciones.ts";
 
 const q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
@@ -326,7 +329,7 @@ const CON_PALANCA = new Set(["cuarto", "piso"]);
 let recarga = 0; // cuándo queda listo mi poder
 let juegoVisto = null;
 function otroJuego(juego) {
-  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); dejarEspera(); mandoVisto = false; disparoEnviado = ""; misMovs = []; aviso = null; $("mando").classList.add("oculto"); $("estado").textContent = ""; }
+  if (juegoVisto !== null) { soltarCarrera(); soltarTodo(); dejarEspera(); mandoVisto = false; disparoEnviado = ""; misAcciones = leerAcciones(null); firmaAcciones = ""; aviso = null; $("mando").classList.add("oculto"); $("estado").textContent = ""; }
   juegoVisto = juego;
 }
 function estado(d) {
@@ -388,9 +391,8 @@ function estado(d) {
         b.animate([{ opacity: 0.3 }, { opacity: 0.65, offset: 0.98 }, { opacity: 1 }], { id: "recarga", duration: total, delay: falta - total }); });
     }
     $("zafate").classList.toggle("oculto", !(Array.isArray(d.atrapados) && d.atrapados.includes(yo)));
-    const movs = Array.isArray(j.movs) ? j.movs.filter(m => m && typeof m.id === "string" && typeof m.nombre === "string").slice(0, 24) : [];
     ["poder"].forEach(b => document.querySelector(`.pad-b[data-b="${b}"]`).classList.toggle("apagado", d.juego === "piso"));
-    if (movs.map(m => m.id).join() !== misMovs.map(m => m.id).join()) { misMovs = movs; rueda.pintar(); }
+    { const nuevas = JSON.stringify(j.acciones); if (nuevas !== firmaAcciones) { firmaAcciones = nuevas; misAcciones = leerAcciones(j.acciones); rueda.pintar(); } }
     finTablero(d);
     barraPartida(d, anfitrion);
     if (d.fase === "fin" && Array.isArray(d.ranking)) void darXp(d);
@@ -464,7 +466,7 @@ function evento(d) {
   if (juego === "paracaidas") {
     if (mio && d.tipo === "estrella") { vibrar(duele); decir("¡Te estrellaste!", "#c8102e"); }
     if (mio && d.tipo === "aterriza") vibrar(20);
-  } else if (juego === "alto") { if (mio && d.tipo === "atrapado") { vibrar(duele); decir("¡Te atraparon!", "#c8102e", 1600); } }
+  } else if (juego === "alto") { if (mio && d.tipo === "atrapado") { vibrar(duele); decir(d.quedan === 1 ? "¡Te queda 1 vida!" : `¡Te quedan ${Number(d.quedan) || 0} vidas!`, "#c8102e", 1600); } if (mio && d.tipo === "elimina") { vibrar([80, 40, 80, 40, 200]); decir("¡Eliminado!", "#c8102e", 2200); } if (mio && d.tipo === "cruza") { vibrar([20, 30, 60]); decir("¡Llegaste!", "#0a7d33", 1600); } }
   else if (juego === "martillazo") {
     if (d.tipo !== "juicio" || !mio || !DICE[d.calidad]) return;
     decir(...DICE[d.calidad]); vibrar(d.calidad === "perfecto" ? [20, 30, 20] : d.gana ? 20 : [80, 40, 80]);
@@ -482,7 +484,9 @@ let pid = "";
 let disparoEnviado = "";
 let carrera = null;
 function textoAlto() {
+  if ((ultimo?.eliminados || []).includes(yo)) return "Fuera de este nivel";
   if ((ultimo?.atrapados || []).includes(yo)) return "¡Te atraparon!";
+  if ((ultimo?.llegaron || []).includes(yo)) return "¡Ya llegaste!";
   return ultimo?.fase === "cuenta" ? "Prepárate" : "Sostén para correr";
 }
 function mandarCarrera(a) {
@@ -649,22 +653,19 @@ zonaDerecha.addEventListener("pointercancel", soltarAgarre);
 zonaDerecha.addEventListener("lostpointercapture", soltarAgarre);
 
 // ---------- Cada función, en el botón que eligió quien juega (Configuración → Mando) ----------
-const TRAZO = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const CARA = { x: TRAZO('<path d="M5 5l14 14M19 5L5 19"/>'), o: TRAZO('<circle cx="12" cy="12" r="8"/>'), c: TRAZO('<rect x="4.5" y="4.5" width="15" height="15"/>'), t: TRAZO('<path d="M12 4l9 15.5H3z"/>'), l1: "<b>L1</b>", r1: "<b>R1</b>",
-  sel: TRAZO('<path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" d="M4 4h11v11H4zM9 19h11V8"/>'), start: TRAZO('<path stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/>') };
 const EN_MEDIO = new Set(["sel", "start"]), ARRIBA = new Set(["l1", "r1"]);
 function colocar() {
   const a = ajustesMando();
   for (const lugar of BOTONES_MANDO) {
     const b = document.querySelector(`.pad-b[data-b="${a.juego[lugar]}"]`); if (!b) continue;
     BOTONES_MANDO.forEach(k => b.classList.remove("l-" + k)); b.classList.add("l-" + lugar);
-    b.dataset.lugar = lugar; b.querySelector(".cara").innerHTML = CARA[lugar];
+    b.dataset.lugar = lugar; 
     (EN_MEDIO.has(lugar) ? $("centro") : ARRIBA.has(lugar) ? $("cuerpo") : $("lado-der")).append(b);
   }
   $(a.zurdo ? "lado-der" : "lado-izq").prepend(zona); $(a.zurdo ? "lado-izq" : "lado-der").prepend(zonaDerecha);
-  $("logo-img").src = srcLogo(a.logo);
+  $("logo-img").src = srcLogoMando(a.logo);
 }
-colocar(); alCambiarMando(() => { const modo = rotulado; colocar(); rotulado = ""; if (modo) rotular(modo); });
+colocar(); alCambiarEstilo(() => { const modo = rotulado; colocar(); rotulado = ""; if (modo) rotular(modo); });
 const destello = b => { b.classList.add("toca"); setTimeout(() => { if (!(cubre && b.dataset.b === "cubrir")) b.classList.remove("toca"); }, 110); };
 const abiertaRueda = () => $("mando").classList.contains("rueda-abierta");
 document.querySelectorAll(".pad-b, #zafate").forEach(b => b.addEventListener("pointerdown", e => {
@@ -672,7 +673,7 @@ document.querySelectorAll(".pad-b, #zafate").forEach(b => b.addEventListener("po
   if (eligiendo) { const f = b.dataset.b === "pausa" ? "start" : enMenus(b); if (f === "start" || (f === "x" || f === "o") && b.classList.contains("sirve")) { destello(b); mandarMenu(f); } return; }
   if (!enEspera && SIMPLES[ultimo?.juego] && b.dataset.b !== "pausa") return tocarSimple(b, e);
   destello(b);
-  if (!enEspera && b.id !== "zafate" && (abiertaRueda() || b.dataset.b === "movs")) return enRueda(b);
+  if (!enEspera && b.id !== "zafate" && (abiertaRueda() && !rueda.esRapida() || b.dataset.b === "movs")) return enRueda(b);
   if (b.dataset.b === "pausa") return empezarOPausar();
   if (enEspera) return;
   if (b.classList.contains("apagado")) return;
@@ -695,10 +696,9 @@ function alSostener(b, toca, sostiene) {
 /** Con el círculo abierto los botones lo manejan, igual que en los menús. */
 function enRueda(b) {
   const f = ajustesMando().menus[b.dataset.lugar]; vibrar(6);
-  if (!abiertaRueda()) { rueda.apuntar(null); $("mando").classList.add("rueda-abierta"); }
-  else if (b.dataset.b === "movs" || f === "o" || f === "sel" || f === "start") $("mando").classList.remove("rueda-abierta");
-  else if (f === "x") rueda.hacer(); else if (f === "c") rueda.repetir();
-  else if (f === "l1") rueda.pasar(-1); else if (f === "r1") rueda.pasar(1);
+  if (!abiertaRueda()) { rueda.pintar(); $("mando").classList.add("rueda-abierta"); }
+  else if (b.dataset.b === "movs" || f === "sel" || f === "start") rueda.quitar();
+  else if (f === "o" || f === "l1") rueda.volver(); else if (f === "x") rueda.aceptar(); else if (f === "c") rueda.repetir();
 }
 /** START: el anfitrión empieza (o vuelve a empezar) y en la partida pausa; los demás abren el menú. */
 function empezarOPausar() {
@@ -706,93 +706,17 @@ function empezarOPausar() {
   else if (!$("m-pausa").classList.contains("oculto")) $("m-pausa").click(); else $("menu-b").click();
 }
 $("logo-alv").onclick = () => $("menu-b").click();
-// Las flechas: gestos rápidos; con el círculo abierto, eligen el movimiento de ese lado.
-const HACIA = { saludo: "arr", festejo: "izq", especial: "der", derrota: "aba" };
-const LADO = { festejo: 0, saludo: 1, especial: 2, derrota: 3 };
-document.querySelectorAll(".pad-cruz [data-gesto]").forEach(b => b.addEventListener("pointerdown", e => {
-  e.preventDefault(); if (eligiendo) { destello(b); mandarMenu(HACIA[b.dataset.gesto]); return; }
+// ---------- Las flechas y la rueda de movimientos ----------
+// Arriba festejo, derecha saludo, abajo derrota, izquierda baile; dentro de cada una, cuatro (Elías, 27 dic 2026). La TV manda
+// la lista de su personaje y revisa que tenga el que se pide.
+let misAcciones = leerAcciones(null), firmaAcciones = "";
+const rueda = crearRueda({ en: $("rueda"), acciones: () => misAcciones, enviar: (tipo, d) => canal.enviar(tipo, d), vibrar,
+  abrir: () => $("mando").classList.add("rueda-abierta"), cerrar: () => $("mando").classList.remove("rueda-abierta") });
+document.querySelectorAll(".pad-cruz [data-flecha]").forEach(b => b.addEventListener("pointerdown", e => {
+  e.preventDefault(); if (eligiendo) { destello(b); mandarMenu(b.dataset.flecha); return; }
   if (enEspera || SIMPLES[ultimo?.juego]) return; destello(b); vibrar(8);
-  if (abiertaRueda()) rueda.apuntar(LADO[b.dataset.gesto]); else canal.enviar("gesto", { g: b.dataset.gesto });
+  rueda.flecha(b.dataset.flecha, !abiertaRueda());
 }));
-
-// ---------- Rueda de animaciones del mando (Elías, 27 nov) ----------
-// Al centro y siempre visible. Mismos gajos, colores e íconos que la rueda del HUB: izquierda Saludar, arriba Ganar,
-// derecha Especial, abajo Perder. Cada gajo manda «gesto» y la TV del cuarto pone la animación.
-// 2ª página en adelante (Elías, 27 nov: sets de movimientos): bailes, burlas, combos... de su personaje, de 4 en 4. Tocar el
-// centro cambia de página. La TV manda la lista (movs) y revisa que el personaje tenga el que se pide.
-let misMovs = [];
-const rueda = (function armarRueda() {
-  const NS = "http://www.w3.org/2000/svg", ICONOS = "../../../arte/ui/gestos/";
-  const R0 = 34, R1 = 96, HUECO = 3, ANG = [180, 270, 0, 90];
-  const GESTOS = [
-    { g: "saludo", txt: "Saludar", c1: "#9be04a", img: "gesto-saludar.webp" },
-    { g: "festejo", txt: "Ganar", c1: "#ffd84a", img: "gesto-victoria.webp" },
-    { g: "especial", txt: "Especial", c1: "#ff9a3a", img: "gesto-especial.webp" },
-    { g: "derrota", txt: "Perder", c1: "#4f86e8", img: "gesto-derrota.webp" },
-  ];
-  const el = (tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); return n; };
-  const p = (a, r) => { const t = (a * Math.PI) / 180; return `${(r * Math.cos(t)).toFixed(2)} ${(r * Math.sin(t)).toFixed(2)}`; };
-  const gajo = (a0, a1) => `M ${p(a0, R1)} A ${R1} ${R1} 0 0 1 ${p(a1, R1)} L ${p(a1, R0)} A ${R0} ${R0} 0 0 0 ${p(a0, R0)} Z`;
-  const svg = el("svg", { viewBox: "-100 -100 200 200" });
-  const logo = el("image", { href: ICONOS + "centro-logo-alv.webp", x: -40, y: -29, width: 80, height: 59, class: "logo" });
-  const nombre = el("text", { y: 6, class: "nombre" });
-  const pagina = el("text", { y: 6, class: "nombre" });
-  let quitar = 0, pag = 0, puesto = null, ultimo = null;
-  const gajos = ANG.map((a, i) => {
-    const t = (a * Math.PI) / 180, cx = 66 * Math.cos(t), cy = 66 * Math.sin(t);
-    const g = el("g", { class: "gajo", role: "menuitem",
-      style: `--c1:${GESTOS[i].c1};--dx:${(Math.cos(t) * 6).toFixed(1)}px;--dy:${(Math.sin(t) * 6).toFixed(1)}px` });
-    const img = el("image", { x: cx - 29, y: cy - 29, width: 58, height: 58 });
-    const txt = el("text", { x: cx, y: cy + 4, class: "mov" });
-    g.append(el("path", { d: gajo(a - 45 + HUECO / 2, a + 45 - HUECO / 2), class: "forma" }), img, txt);
-    const item = { g, img, txt, que: null };
-    item.hacer = () => {
-      if (!item.que) return;
-      ultimo = item.que;
-      if (item.que.g) canal.enviar("gesto", { g: item.que.g }); else canal.enviar("mov", { m: item.que.id });
-      vibrar(10);
-      svg.querySelectorAll(".gajo.on").forEach(o => o.classList.remove("on"));
-      g.classList.add("on");
-      nombre.textContent = item.que.txt || item.que.nombre; logo.style.display = "none"; pagina.style.display = "none";
-      clearTimeout(quitar);
-      quitar = setTimeout(() => { g.classList.remove("on"); nombre.textContent = ""; pintarCentro(); $("mando").classList.remove("rueda-abierta"); }, 700);
-    };
-    g.addEventListener("pointerdown", e => { e.preventDefault(); item.hacer(); });
-    svg.append(g);
-    return item;
-  });
-  const paginas = () => 1 + Math.ceil(misMovs.length / 4);
-  function pintarCentro() { logo.style.display = pag ? "none" : ""; pagina.style.display = pag ? "" : "none"; pagina.textContent = `${pag + 1}/${paginas()}`; }
-  function pintar() {
-    if (pag >= paginas()) pag = 0;
-    const lista = pag ? misMovs.slice((pag - 1) * 4, pag * 4) : GESTOS;
-    gajos.forEach((it, i) => {
-      const x = lista[i] || null;
-      it.que = x;
-      it.g.style.opacity = x ? "" : "0.35";
-      it.g.setAttribute("aria-label", x ? x.txt || x.nombre : "");
-      if (x && x.img) { it.img.setAttribute("href", ICONOS + x.img); it.img.style.display = ""; it.txt.textContent = ""; }
-      else { it.img.style.display = "none"; it.txt.textContent = x ? String(x.nombre).slice(0, 14) : ""; }
-    });
-    pintarCentro();
-  }
-  const centro = el("circle", { r: R0 - 3, class: "centro" });
-  centro.addEventListener("pointerdown", e => { e.preventDefault(); pasar(1); vibrar(6); });
-  /** Las flechas marcan un gajo y la equis lo hace. */
-  function apuntar(i) {
-    clearTimeout(quitar); puesto = i !== null && gajos[i].que ? i : null;
-    gajos.forEach((it, k) => it.g.classList.toggle("on", k === puesto));
-    const q = puesto === null ? null : gajos[puesto].que; nombre.textContent = q ? String(q.txt || q.nombre).slice(0, 12) : "";
-    if (q) { logo.style.display = "none"; pagina.style.display = "none"; } else pintarCentro();
-  }
-  function pasar(n) { if (paginas() < 2) return; pag = (pag + n + paginas()) % paginas(); pintar(); apuntar(null); }
-  const hacer = () => { if (puesto !== null) gajos[puesto].hacer(); };
-  function repetir() { if (!ultimo) return; if (ultimo.g) canal.enviar("gesto", { g: ultimo.g }); else canal.enviar("mov", { m: ultimo.id }); $("mando").classList.remove("rueda-abierta"); }
-  svg.append(centro, logo, nombre, pagina);
-  $("rueda").append(svg);
-  pintar();
-  return { pintar, apuntar, pasar, hacer, repetir };
-})();
 
 // ---------- ALVacío (cuarto): barra del anfitrión y estado de la partida ----------
 let modoElegido = null, escenaElegida = null;

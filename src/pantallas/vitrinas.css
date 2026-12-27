@@ -50,7 +50,7 @@
 .D .vt-candado { position: absolute; inset: 0; display: grid; place-items: center; } .D .vt-candado svg { box-sizing: content-box; width: 32px; height: 32px; padding: 13px; border-radius: 9px; color: #fff; background: var(--mn-tinta); }
 .D .vt-caja:focus-visible { outline: none; } .D .vt-caja:focus-visible .vt-cristal { outline: 4px solid #fff; outline-offset: 3px; }
 .D .vt-mando { display: flex; align-items: center; gap: 16px; margin-top: 4px; }
-.D .vt-mando .mn-lr { min-width: 54px; height: 48px; font-size: 20px; } .D .vt-mando .mn-lr:disabled { visibility: hidden; }
+.D .vt-mando .mn-lr { --g: 104px; height: 48px; } .D .vt-mando .mn-lr:disabled { visibility: hidden; }
 .D .vt-puntos { display: flex; gap: 6px; }
 .D .vt-puntos i { width: 18px; height: 10px; border-radius: 2px; background: #32365a; transition: background .2s; } .D .vt-puntos i.on { background: var(--mn-amar); }
 

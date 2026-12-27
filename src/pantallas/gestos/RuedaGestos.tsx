@@ -5,7 +5,7 @@
 import React, { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { LogoALV } from "../Logo";
 import type { Categoria, Opcion, TipoIcono } from "./categorias";
-import { NOMBRE_CATEGORIA } from "./categorias";
+import { FLECHAS_GAJO, NOMBRE_CATEGORIA } from "./categorias";
 import "./rueda-gestos.css";
 
 export interface GestoRueda { cual: string; txt: string; c1: string; c2: string; dibujo: JSX.Element;
@@ -27,6 +27,9 @@ const angulos = (n: number) => (n === 4 ? ANGULOS : n === 5 ? ANGULOS_5 : n === 
 /** Íconos ilustrados que no cargaron (se usa el dibujo de respaldo). */
 const sinImg = new Set<string>();
 const ICONOS = `${import.meta.env.BASE_URL}arte/ui/gestos/`;
+
+/** Cuatro bailes comparten ícono: adentro va el nombre, en dos renglones si es largo. */
+const renglones = (t: string) => { const i = t.length > 9 ? t.indexOf(" ", Math.max(0, t.length / 2 - 4)) : -1; return i > 0 ? [t.slice(0, i), t.slice(i + 1)] : [t]; };
 
 export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegir, onCerrar }: {
   /** 4 gestos en orden: izquierda, arriba, derecha, abajo (o 5: el quinto, «Transformar», abajo). */
@@ -90,12 +93,14 @@ export function RuedaGestos({ gestos, x, y, centro, boton, fija, grande, onElegi
           const a = ang[i]!, d = gajo(a - medio + HUECO / 2, a + medio - HUECO / 2, R0, R1);
           const t = (a * Math.PI) / 180, cx = 66 * Math.cos(t), cy = 66 * Math.sin(t);
           return (
-            <g key={g.cual} ref={el => { botones.current[i] = el; }} className={"rg-gajo" + (sale === g.cual ? " on" : "")} role="menuitem" data-cual={g.cual} tabIndex={foco === i ? 0 : -1}
+            <g key={g.cual} ref={el => { botones.current[i] = el; }} className={"rg-gajo" + (sale === g.cual ? " on" : "")} role="menuitem" data-cual={g.cual} data-flecha={todos.length === 4 ? FLECHAS_GAJO[i] : undefined} tabIndex={foco === i ? 0 : -1}
               aria-label={g.txt} {...toque(g.cual)} onKeyDown={e => mover(e, i)}
               onPointerEnter={() => setSenal(g.cual)} onPointerLeave={() => setSenal(x => (x === g.cual ? null : x))}
               style={{ "--c1": g.c1, "--c2": g.c2, "--i": i, "--dx": `${(Math.cos(t) * 6).toFixed(1)}px`, "--dy": `${(Math.sin(t) * 6).toFixed(1)}px` } as CSSProperties}>
               <path d={d} className="rg-forma" />
-              {g.img && !sinImg.has(g.img)
+              {gestos.length <= 5 && !g.cual.startsWith("cat:")
+                ? <text className="rg-mov">{renglones(g.txt).map((r, k, l) => <tspan key={k} x={cx} y={cy + 4 + (k - (l.length - 1) / 2) * 12}>{r}</tspan>)}</text>
+                : g.img && !sinImg.has(g.img)
                 ? <image href={g.img} x={cx - 29} y={cy - 29} width={58} height={58} className="rg-img" onError={() => { sinImg.add(g.img!); forzar(n => n + 1); }} />
                 : <svg x={cx - 20} y={cy - 20} width="40" height="40" viewBox="0 0 24 24" className="rg-ico" aria-hidden="true">{g.dibujo}</svg>}
             </g>
@@ -265,15 +270,14 @@ export const gajosOpciones = (lista: Opcion[]): GestoRueda[] => lista.slice(0, 8
 });
 const ICONO_CATEGORIA: Record<Categoria, { tipo: TipoIcono; img?: string; c: [string, string] }> = {
   poderes: { tipo: "poder", img: `${ICONOS}gesto-poderes.webp`, c: ["#4fd8ff", "#1479c9"] },
-  especial: { tipo: "poder", img: `${ICONOS}cat-especial.webp`, c: ["#ff9a3a", "#e8560f"] },
-  pelea: { tipo: "golpe", img: `${ICONOS}gesto-golpear.webp`, c: ["#ff7a59", "#d0341a"] },
-  habilidad: { tipo: "espada", img: `${ICONOS}cat-habilidad.webp`, c: ["#c8d4e8", "#5a6a8a"] },
-  fiesta: { tipo: "baile", img: `${ICONOS}cat-fiesta.webp`, c: ["#ff8fd8", "#c2368f"] },
-  gestos: { tipo: "saludar", img: `${ICONOS}cat-gestos.webp`, c: ["#9be04a", "#4fa81f"] },
+  baile: { tipo: "baile", img: `${ICONOS}tipo-baile.webp`, c: ["#ff8fd8", "#c2368f"] },
+  festejo: { tipo: "victoria", img: `${ICONOS}gesto-victoria.webp`, c: ["#ffd84a", "#e0a400"] },
+  saludo: { tipo: "saludar", img: `${ICONOS}gesto-saludar.webp`, c: ["#9be04a", "#4fa81f"] },
+  derrota: { tipo: "derrota", img: `${ICONOS}gesto-derrota.webp`, c: ["#4f86e8", "#1f4fb0"] },
 };
 export const gajosCategorias = (lista: Categoria[]): GestoRueda[] => lista.map(c => {
   const i = ICONO_CATEGORIA[c];
-  return { cual: "cat:" + c, txt: NOMBRE_CATEGORIA[c], c1: i.c[0], c2: i.c[1], dibujo: c === "especial" ? <TrazosGesto cual="especial" /> : <IconoTipo tipo={i.tipo} />, ...(i.img ? { img: i.img } : {}) };
+  return { cual: "cat:" + c, txt: NOMBRE_CATEGORIA[c], c1: i.c[0], c2: i.c[1], dibujo: <IconoTipo tipo={i.tipo} />, ...(i.img ? { img: i.img } : {}) };
 });
 export const BOTON_VOLVER: GestoRueda = { cual: "volver", txt: "Volver", c1: "#e8ecf5", c2: "#8a93ad", img: `${ICONOS}cat-volver.webp`,
   dibujo: <path fill="none" stroke="#fff" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" d="M14.5 5 7.5 12l7 7" /> };

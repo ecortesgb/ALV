@@ -1,6 +1,6 @@
 // «Revisar mazo» (Elías, 16 dic): el anfitrión ve las cartas que pueden salir y quita las que no quiere para su grupo.
 // Por páginas (sin bajar): se desliza o se usan las flechas. Lo quitado lo recuerda `app/cartasQuitadas.ts`.
-import { BotonAtras, BotonMando } from "./azotea/Mando";
+import { BotonAtras, BotonMando, Gatillo } from "./azotea/Mando";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { leerCalificadas, malasDeTotales, malasLocales, quitarMalas } from "../app/cartasCalificadas";
 import { leerVotosCartas, type TotalCarta } from "../servicios/votosCarta";
@@ -121,9 +121,9 @@ export function RevisarMazo({ cartas, quitadas, alCambiar, alCerrar }: {
       </ul>
       <footer className="rm-pie">
         <div className="rm-pags">
-          <button type="button" className="mn-lr" data-b="l1" onClick={() => mover(-1)} disabled={k === 0} aria-label="Página anterior">L1</button>
+          <button type="button" className="mn-lr" data-b="l1" onClick={() => mover(-1)} disabled={k === 0} aria-label="Página anterior"><Gatillo b="l1" /></button>
           <span>{k + 1} / {paginas}</span>
-          <button type="button" className="mn-lr" data-b="r1" onClick={() => mover(1)} disabled={k >= paginas - 1} aria-label="Página siguiente">R1</button>
+          <button type="button" className="mn-lr" data-b="r1" onClick={() => mover(1)} disabled={k >= paginas - 1} aria-label="Página siguiente"><Gatillo b="r1" /></button>
         </div>
         {totales && <button type="button" className="rm-restaurar" aria-pressed={peoresPrimero} onClick={() => { setPeoresPrimero(!peoresPrimero); setPagina(0); }}>Peor calificadas primero</button>}
         {malas > 0 && <button type="button" className="rm-restaurar" onClick={quitarLasMalas}>Quitar las {VOTO.menos} ({malas})</button>}

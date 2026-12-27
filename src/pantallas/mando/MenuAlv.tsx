@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { claveArchivo, type ColorJugador } from "../../app/colorJugador";
 import { FotoFigura, semillaDe } from "../../app/figura3d";
 import { useForma } from "../../app/forma";
-import { srcLogo } from "../../app/mandoAjustes";
+import { srcLogoMando } from "../../app/estiloBotones";
 import { useSesion } from "../../app/sesion";
 import { ARTE_FORMAS } from "../../content/arteRetos";
 import type { Saga } from "../../app/medallon";
@@ -53,7 +53,7 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
     <div ref={caja} className={"ga" + (sale ? " sale" : "")} role="dialog" aria-modal="true" aria-label="Menú de ALV" tabIndex={-1} onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); salir(alCerrar); } }}>
       <span className="ga-pared" aria-hidden="true" />
       <button type="button" className="ga-tu" onClick={ir("tu")} aria-label={`Tú: ${nombre}. Personaje, tienda y ajustes`}>
-        <img className="ga-logo" src={srcLogo(a.logo)} alt="" draggable={false} />
+        <img className="ga-logo" src={srcLogoMando(a.logo)} alt="" draggable={false} />
         <span className="ga-luz" aria-hidden="true" />
         <img className="ga-pedestal" src={srcArte(`lobby/pedestal-${color ? claveArchivo(color) : "azul"}.webp`)} alt="" draggable={false} />
         <span className="ga-fig"><FotoFigura figura={yo?.figura} semilla={yo?.figura ? undefined : semillaDe(yo?.id ?? s.uid)} size={200} nombre={nombre} /></span>

@@ -65,8 +65,8 @@
   background: var(--cr-tinta); transform: skewX(-9deg); text-transform: uppercase; }
 .D .cr-op { position: relative; display: flex; align-items: center; gap: 12px; min-height: 76px; padding: 12px 14px; border: 0; border-radius: 8px; text-align: left; color: #fff;
   font: 900 clamp(17px, calc(6.6cqi * var(--cr-k, 1)), 26px)/1.15 "Nunito", system-ui, sans-serif; text-wrap: balance; overflow-wrap: anywhere; }
-.D .cr-op.a { background: #1f63f2; box-shadow: 0 6px 0 #103a9a; }
-.D .cr-op.b { background: #ffc400; box-shadow: 0 6px 0 #a87400; color: #14183a; }
+.D .cr-op.a { background: var(--btn-x-c); box-shadow: 0 6px 0 var(--btn-x-o); color: var(--btn-x-t); }
+.D .cr-op.b { background: var(--btn-c-c); box-shadow: 0 6px 0 var(--btn-c-o); color: var(--btn-c-t); }
 .D .cr-op > .mn-f { font-size: 38px; }
 .D button.cr-op { cursor: pointer; touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 120ms cubic-bezier(.23, 1, .32, 1), filter 120ms; }
 .D button.cr-op:active:not(:disabled), .D button.cr-op.toca { transform: translateY(4px); }
@@ -96,13 +96,13 @@
 .D .cr-acciones:not(.uno) .cr-btn { flex-direction: column; gap: 7px; min-height: 96px; padding: 12px 10px; }
 .D .cr-acciones:not(.uno) .cr-btn-txt { align-items: center; text-align: center; }
 .D .cr-acciones.uno { grid-template-columns: 1fr; }
-.D .cr-btn { --c1: #ffd21a; --c3: #a87400; --txt: #14183a;
+.D .cr-btn { --c1: var(--btn-c-c); --c3: var(--btn-c-o); --txt: var(--btn-c-t);
   display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 64px; margin-bottom: 7px; padding: 10px 14px; border: 0; border-radius: 8px; cursor: pointer; color: var(--txt);
   background: linear-gradient(rgba(255, 255, 255, .32) 0 3px, transparent 3px), var(--c1); box-shadow: 0 7px 0 var(--c3), 0 14px 18px rgba(0, 0, 0, .35);
   touch-action: manipulation; -webkit-user-select: none; user-select: none; transition: transform 90ms, box-shadow 90ms; }
-.D .cr-btn.si { --c1: #17a34a; --c3: #0a6330; --txt: #fff; }
-.D .cr-btn.no { --c1: #e8242f; --c3: #8d0f18; --txt: #fff; }
-.D .cr-btn.a { --c1: #1f63f2; --c3: #103a9a; --txt: #fff; }
+.D .cr-btn.si { --c1: var(--btn-t-c); --c3: var(--btn-t-o); --txt: var(--btn-t-t); }
+.D .cr-btn.no { --c1: var(--btn-o-c); --c3: var(--btn-o-o); --txt: var(--btn-o-t); }
+.D .cr-btn:is(.a, .neutro) { --c1: var(--btn-x-c); --c3: var(--btn-x-o); --txt: var(--btn-x-t); }
 .D .cr-btn .mn-f { font-size: 38px; }
 /* La ficha del mismo color que su botón lleva un aro para no perderse. */
 .D :is(.cr-btn, .cr-op, .vr-opcion, .tr-op) .mn-f { box-shadow: 0 0 0 .07em rgba(255, 255, 255, .9), 0 .13em 0 .04em var(--o); }

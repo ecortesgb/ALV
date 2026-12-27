@@ -9,12 +9,14 @@ import qrcode from "qrcode-generator";
 import { cliente } from "/src/servicios/cliente.ts";
 import { completaActiva, completaPosible, ponerCompleta, quitarCompleta, recordarCompleta } from "/src/app/pantallaCompleta.ts";
 import { crearMandosLocales } from "./mandos-locales.js";
+import { conControl } from "/src/app/controlFisico.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
 import { tallaDe } from "/src/personajes/tallas.ts";
 import { formaEnJuego } from "/src/personajes/formas.ts";
 import { estiloDe } from "/src/personajes/minijuegos/rasgos.ts";
 import { SETS } from "/src/personajes/sets.ts";
+import { accionesDe } from "/src/personajes/acciones.ts";
 import { sonar, sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
@@ -143,13 +145,16 @@ export function lanzarEfecto(j, escena, ef, cambios) {
   } catch (e) { console.warn("efecto", e); return null; }
 }
 
-/** Movimientos de sus sets que salen en la rueda del mando (los de andar no), hasta 24 (6 páginas de 4). */
+/** Los nombres de sus poderes, los dos que se usan. Con una transformación pendiente solo está esa. */
+const poderesDe = (j, juego) => (juego === "cuarto" && j.otra && !j.cambiado ? ["Transformarse"] : j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : []);
+/** Los movimientos de sus sets que se pueden pedir (los de andar no). */
 export function deRueda(j) {
   const f = j && j.figura;
   if (!f || !Array.isArray(f.movs)) return [];
-  return f.movs.filter(m => { const i = m.id.indexOf("-"), set = SETS[m.id.slice(0, i)]; return !!set?.movs[m.id.slice(i + 1)]?.rueda; })
-    .slice(0, 24).map(m => ({ id: m.id, nombre: m.nombre }));
+  return f.movs.filter(m => { const i = m.id.indexOf("-"), set = SETS[m.id.slice(0, i)]; return !!set?.movs[m.id.slice(i + 1)]?.rueda; }).map(m => ({ id: m.id, nombre: m.nombre }));
 }
+/** Lo que hace su personaje con cada flecha del mando. */
+const flechasDe = j => accionesDe((j && j.personaje) || "", deRueda(j));
 
 export function lucirPoder(j, escena, i, cambios) {
   const f = j && j.figura;
@@ -737,6 +742,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // (Elías, 26 dic 2026: «me debe seguir mostrando el mando y yo elegir en pantalla la opción»).
   const CON_MANDO = !SOLO && q.get("tactil") !== "1" && Number(q.get("jugadores")) > 0;
   document.body.classList.toggle("con-mando", CON_MANDO);
+  // Con un control de Xbox las opciones también se marcan y se eligen con él; el ratón sigue sirviendo.
+  const CON_PAD = conControl() && (!!SOLO || q.get("tactil") === "1");
   let enfocado = null, firmaMenu = "";
   const aLaVista = b => !!b && !b.disabled && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== "hidden";
   /** Lo que se puede elegir ahora, en orden. Vacío: no hay nada que elegir. */
@@ -752,12 +759,13 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   /** 0: nada; 1: opciones con ✕; 2: además ○ sale. El mando enciende solo lo que sirve. */
   const queElige = (l = opciones()) => (l.some(b => b.dataset.f === "o") ? 2 : l.length ? 1 : 0);
   function pintarMenu() {
-    if (!CON_MANDO) return;
+    if (!CON_MANDO && !(CON_PAD && hayPad())) return;
     const l = opciones(); if (!l.includes(enfocado)) enfocado = l[0] || null;
     document.querySelectorAll(".elegido-tv").forEach(b => { if (b !== enfocado) b.classList.remove("elegido-tv"); }); enfocado?.classList.add("elegido-tv");
     document.body.classList.toggle("elige-fin", l.includes(document.getElementById("empezar")));
     const firma = fase + queElige(l); if (firma !== firmaMenu) { firmaMenu = firma; difundir(); }
   }
+  const hayPad = () => [...(navigator.getGamepads?.() ?? [])].some(p => p && p.connected);
   setInterval(pintarMenu, 200);
   function enMenu(b) {
     const l = opciones(); if (!l.length) return;
@@ -775,8 +783,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const datos = Object.assign({
       juego, fase, sala, personajes: disponibles(),
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
-        poderes: juego === "cuarto" && j.otra && !j.cambiado ? ["Transformarse"] : j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
-        ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
+        poderes: poderesDe(j, juego),
+        ...(juego === "cuarto" || juego === "piso" ? { acciones: flechasDe(j) } : {}) })),
       anfitrionId: anfitrionId(), revancha: hayRevancha(), elige: CON_MANDO ? queElige() : 0, pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());
     canal.enviar("estado", datos);
@@ -847,6 +855,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     estado: () => Object.assign({ fase }, extra()),
     /** Al terminar: ✕ es la revancha y ○ sale (con un respiro, para no contar el último golpe). */
     alFinal: b => { if (SOLO || !hayRevancha()) return false; if (Date.now() - finDesde > 2000) { if (b === "a" || b === "start") revancha(); else if (b === "b") cerrarTodos(); } return true; },
+    // En el lobby y en la pausa hay opciones a la vista; al terminar mandan `solo`, `copa` y `alFinal`.
+    menu: { hay: () => (pausaDesde !== null || fase === "lobby") && opciones().length > 0, ir: enMenu },
+    dosPoderes: id => poderesDe(jugadores.get(id) || {}, juego).length > 1, acciones: id => flechasDe(jugadores.get(id)),
     alEmpezar: () => { const b = document.getElementById("empezar"); if (b && !b.disabled && !b.classList.contains("oculto")) b.click(); },
   });
   { const caja = document.getElementById("sala"); if (caja && locales) { const a = document.createElement("small"); a.className = "locales"; a.textContent = locales.ayuda; caja.appendChild(a); } }
@@ -889,7 +900,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // Enlace del control y aviso de la red simulada.
   const control = new URL("control.html", location.href);
   control.search = new URLSearchParams({ sala, ...(q.get("lat") ? { lat: q.get("lat") } : {}), ...(q.get("jit") ? { jit: q.get("jit") } : {}) }).toString();
-  const a = document.getElementById("abrir"); if (a) { if (import.meta.env.DEV) a.href = control.href; else a.remove(); } // solo sirve al desarrollar
+  const a = document.getElementById("abrir"); if (a) { if (import.meta.env.DEV) { a.href = control.href; a.hidden = false; } else a.remove(); } // solo sirve al desarrollar
   const c = document.getElementById("codigo"); if (c) c.textContent = sala;
   const red = document.getElementById("red");
   if (red && (q.get("lat") || q.get("jit"))) red.textContent = `red simulada: ${q.get("lat") || 0} ms ± ${q.get("jit") || 0}`;

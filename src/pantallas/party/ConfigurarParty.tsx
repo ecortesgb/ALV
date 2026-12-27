@@ -27,7 +27,7 @@ import { usePantalla } from "../Sala";
 import { srcArte } from "../TarjetasConfig";
 import { Marco, Vacio, aviso } from "../comun";
 import { Ico, type IcoId } from "../../ds/Ico";
-import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { CargaParty, EscuchaParty, avisarParty } from "./CargaParty";
 import "../azotea/azotea.css";
@@ -93,7 +93,7 @@ export function ConfigurarParty({ alComenzar, alCancelar, aviso: nota, solo, ped
       <div className="pp-cuerpo">
         <section className="pp-juego" aria-label="Minijuego" style={{ "--vc": actual.color } as CSSProperties}>
           <Escena lugares={escenarios.map(x => x.id)} lugar={idEscenario} hora={ambiente} clima={clima} />
-          {!torneo && !deSerie && minis.length > 1 && <><button type="button" data-b="l1" aria-label="Minijuego anterior" onClick={() => cambiarJuego(-1)}>L1</button><button type="button" data-b="r1" aria-label="Minijuego siguiente" onClick={() => cambiarJuego(1)}>R1</button></>}
+          {!torneo && !deSerie && minis.length > 1 && <><button type="button" data-b="l1" aria-label="Minijuego anterior" onClick={() => cambiarJuego(-1)}><Gatillo b="l1" /></button><button type="button" data-b="r1" aria-label="Minijuego siguiente" onClick={() => cambiarJuego(1)}><Gatillo b="r1" /></button></>}
           <div className="pp-nombre" aria-live="polite"><img key={actual.id} src={srcArte(torneo ? "party/copa.webp" : actual.portada)} alt="" draggable={false} decoding="async" /><p><b>{torneo ? "Copa ALV" : actual.nombre}</b><span>{torneo ? `${tamanoCopa} minijuegos seguidos, con puntos.` : actual.descripcion}</span></p></div>
         </section>
         <div className="pp-lista" data-mando>
