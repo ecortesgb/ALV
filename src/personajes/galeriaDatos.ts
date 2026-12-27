@@ -36,7 +36,7 @@ export const SAGA_MINIMA = 3;
 const VISIBLES = new Set(["jugable", "revision", "aprobado"]);
 
 const NOMBRES_VISIBLES: Record<string, string> = {
-  batman: "Batman gris", "batman-returns": "Batman negro", "batman-excalibur": "Batman blanco",
+  batman: "Batman gris", "batman-returns": "Batman Returns", "batman-excalibur": "Batman blanco",
   thor: "Thor", "thor-minifig": "Thor con rayos", loki: "Loki", "loki-minifig": "Loki con traje",
   wolverine: "Wolverine", "wolverine-mascara": "Wolverine con máscara",
   superman: "Superman", "superman-ojos-rojos": "Superman clásico",

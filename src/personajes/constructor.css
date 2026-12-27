@@ -145,3 +145,5 @@
 @media (prefers-reduced-motion: reduce) { .D .pz *, .D .pz *::before { animation: none; transition: none; } }
 
 .D .pz-panel > .sg-rejilla { grid-area: rej; flex: 1 1 0; }
+/* Con tarjeta ilustrada la etiqueta va a la orilla, entre el título de arriba y el de abajo. */
+.D .pz-pieza.pz-carta:has(.t-con-arte) .pz-mov-sub { left: auto; right: 6px; bottom: auto; top: 24%; translate: none; }

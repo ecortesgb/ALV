@@ -1,4 +1,5 @@
 // Carta de personaje (álbum, apertura de sobres y trajes del personalizador). Estilo en carta-personaje.css.
+import { artePersonaje } from "../app/portadas";
 import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
 import { rarezaPersonaje as rareza } from "../content/personajesTienda";
@@ -48,12 +49,17 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
   /** Carta de accesorio (tienda v2): la pieza suelta de ese traje. La foto se acerca a la pieza y el nombre dice cuál es. */
   accesorio?: ParteAccesorio;
 }) {
-  const tema = temaDe(tarjeta);
+  const tema = temaDe(tarjeta), arte = accesorio ? null : artePersonaje(tarjeta.id);
   const emblema = tarjeta.saga === "dc" ? EMBLEMAS[tarjeta.id] : undefined;
   const archivo = tema === "villanos-marvel" ? "villanos" : tema;
   const numero = NUMEROS_PERSONAJES[tarjeta.id];
   const bigfig = tarjeta.tamano === "grande";
   const efecto = nivel === "legendaria" ? nivel : nivel === "epica" || bigfig ? "epica" : undefined;
+  // La tarjeta ilustrada ya trae nombre y logo: solo se le pone el marco de su rareza.
+  if (arte) return <span className="t-carta t-carta-personaje t-con-arte" data-rareza={nivel} data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
+    <img decoding="async" className="t-personaje-arte" src={arte} alt={tarjeta.nombre} loading={revelada ? "eager" : "lazy"} draggable={false} />
+    {precio ? <span className="t-arte-precio">{precio} monedas</span> : null}
+  </span>;
   return <span className="t-carta t-carta-personaje" data-tema={tema} data-rareza={nivel} data-accesorio={accesorio}
     data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
     <span className="t-personaje-cab">

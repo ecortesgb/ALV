@@ -73,3 +73,18 @@
   .D .er-saga { flex-wrap: nowrap; } .D .er-saga.con-grupos .er-saga-logo { display: none; } .D .er-grupos { flex: 1 1 0; width: 0; }
   .D .con-trajes .er-tira { grid-template-rows: repeat(2, 76px); } .D .con-trajes .er-pie .mn-b.ya { min-height: 54px; } .D .con-trajes .er-pie .mn-b { min-height: 44px; } }
 @media (max-height: 480px) { .D .er-sub { display: none; } .D .er-panel:has(.sg-rejilla) { grid-template-rows: minmax(0, 1fr) auto; } .D .er-traje { height: 54px; } .D .er-traje img { height: 72px; } .D .er-saga .mn-b { min-height: 34px; } .D .er-saga-logo { height: 30px; } .D .er-saga { flex-wrap: nowrap; } .D .er-saga.con-grupos .er-saga-logo { display: none; } .D .er-grupos { flex: 1 1 0; width: 0; } .D .er-grupos button { height: 36px; } .D .er-panel .er-tira { padding-bottom: 4px; scrollbar-width: none; } }
+
+/* Tarjeta ilustrada (27 dic 2026): entera, a 5:7; el nombre ya viene en la imagen y queda solo para el lector de pantalla. */
+.D .er-ficha.con-arte { grid-template-rows: minmax(0, 1fr); background: none; }
+.D .er-ficha.con-arte img { object-fit: cover; object-position: center; }
+.D .er-ficha.con-arte .er-ficha-n { position: absolute; width: 1px; height: 1px; padding: 0; clip-path: inset(50%); }
+.D .er-ficha.con-arte { width: 100%; max-height: 100%; aspect-ratio: 5 / 7; align-self: center; }
+.D .er-panel .er-tira:has(.con-arte) { --al: clamp(98px, 14.6vh, 122px); grid-template-rows: repeat(2, var(--al)); grid-auto-columns: calc(var(--al) * 5 / 7); }
+@media (min-aspect-ratio: 1/1) { .D .er-panel .er-tira:has(.con-arte) { grid-template-rows: repeat(auto-fill, minmax(168px, 1fr)); grid-auto-columns: calc((100% - 24px) / 4); } }
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) { .D .er-panel .er-tira:has(.con-arte) { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: 72px; } }
+.D .con-arte .er-cuantos { top: 23%; }
+.D .er-candado { position: absolute; left: 5px; top: 23%; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 4px; background: #0d0e1a; } .D .er-candado svg { width: 16px; height: 16px; }
+/* Con los trajes abiertos queda menos alto: mismas dos filas, tarjetas más chicas. */
+@media (max-aspect-ratio: 1/1) { .D .con-trajes .er-tira:has(.con-arte) { --al: clamp(84px, 12vh, 104px); } }
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) { .D .con-trajes .er-tira:has(.con-arte) { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: calc((100% - 32px) / 5); } }
+@media (min-aspect-ratio: 1/1) and (max-height: 480px) { .D .con-trajes .er-tira:has(.con-arte) { grid-template-rows: minmax(0, 1fr); grid-auto-columns: 88px; } }

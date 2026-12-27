@@ -7,6 +7,7 @@ import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
+import { artePersonaje, ponerPortadas, portadasValidas } from "/src/app/portadas.ts";
 import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas } from "/src/personajes/galeriaDatos.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
@@ -130,6 +131,7 @@ const fuenteFotos = EN_NUBE
 fuenteFotos.then(f => (f ? fetch(f + "indice.json").then(r => (r.ok ? r.json() : null)).then(j => ({ j, f })) : null)).then(x => {
   const j = x && x.j;
   const lista = ((j && j.personajes) || []).filter(p => p && p.ficha && !p.prueba && p.ficha.juego);
+  if (j) ponerPortadas({ base: new URL("portadas/", x.f).href, nombres: portadasValidas(j.portadas) });
   lista.forEach(p => {
     NOMBRES[p.id] = String(p.ficha.nombre || p.id).slice(0, 30);
     const foto = p.ficha.fotos && typeof p.ficha.fotos.tarjeta === "string" ? p.ficha.fotos.tarjeta : `${p.id}-tarjeta.webp`;
@@ -234,7 +236,7 @@ const filtrados = () => {
 function medir() {
   const g = $("grid"), ancho = g.clientWidth, alto = g.clientHeight, hueco = 8;
   if (!ancho || !alto) return;
-  const altoCarta = ((ancho - 2 * hueco) / 3) * 5 / 4;
+  const altoCarta = ((ancho - 2 * hueco) / 3) * (artePersonaje("spider-man") ? 7 / 5 : 5 / 4);
   porPagina = 3 * Math.max(1, Math.floor((alto + hueco) / (altoCarta + hueco)));
 }
 function irAElegido() { const i = filtrados().indexOf(elegido); if (i >= 0) pagina = Math.floor(i / porPagina); }
@@ -251,8 +253,9 @@ function pintarGrid() {
     const c = document.createElement("button");
     c.className = "carta" + (id === elegido ? " si" : "") + (fallidos.has(id) ? " fallo" : "");
     const img = document.createElement("img");
-    img.alt = ""; const foto = FOTOS[id] || (EN_NUBE ? "" : `${FUENTE}catalogo/${id}/${id}-tarjeta.webp`); if (foto) img.src = foto;
-    img.onerror = () => { img.style.visibility = "hidden"; }; // sin foto, queda el nombre
+    const arte = artePersonaje(id); c.classList.toggle("con-arte", !!arte);
+    img.alt = ""; const foto = arte || FOTOS[id] || (EN_NUBE ? "" : `${FUENTE}catalogo/${id}/${id}-tarjeta.webp`); if (foto) img.src = foto;
+    img.onerror = () => { c.classList.remove("con-arte"); if (arte && img.src === arte && FOTOS[id]) img.src = FOTOS[id]; else img.style.visibility = "hidden"; }; // sin foto, queda el nombre
     const nombre = document.createElement("span");
     nombre.textContent = (saga && quienEs(id)?.nombre) || NOMBRES[id] || legible(id);
     c.append(img, nombre);

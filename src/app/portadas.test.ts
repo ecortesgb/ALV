@@ -7,6 +7,8 @@ describe("portadas privadas", () => {
   it("solo acepta nombres con la forma esperada", () => {
     expect(portadasValidas(["juegos/trivia.webp", "../x.webp", "juegos/../a.webp", 3, "otro/a.webp", "party/digno.png", "party/digno.webp"])).toEqual(["juegos/trivia.webp", "party/digno.webp"]);
     expect(portadasValidas(null)).toEqual([]);
+    // Caben las portadas de los juegos y una tarjeta por personaje.
+    const muchas = Array.from({ length: 400 }, (_, i) => `personajes/p-${i}.webp`); expect(portadasValidas(muchas)).toEqual(muchas);
   });
   it("acepta las cartas especiales de la colección y solo muestra las que llegaron", () => {
     ponerPortadas({ base: "http://x/portadas/", nombres: portadasValidas(["cartas/x-men-1.webp", "cartas/../x.webp"]) });

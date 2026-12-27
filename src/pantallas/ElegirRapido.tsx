@@ -7,6 +7,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Escena3D, enEscena, escribirCapsulas, figuraActiva, leerCapsulas, useCapsulas } from "../app/figura3d";
 import { ir } from "../app/rutas";
+import { artePersonaje } from "../app/portadas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
@@ -134,11 +135,13 @@ export function ElegirRapido() {
               </div>
               <div className="er-tira" ref={tira} role="listbox" aria-label={`Personajes de ${nombreSaga(saga)}`} data-mando>
                 {vista.map((p, i) => {
-                  const on = p === quien, foto = (on ? elegida : p.cara)?.foto;
-                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "")}
-                    style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => { if (!on) elegir(libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id ?? sel!); }} title={p.nombre}>
+                  const on = p === quien, t = (on ? elegida : p.cara) ?? p.cara, arte = artePersonaje(t.id), foto = arte ?? t.foto;
+                  const abre = libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id; // nada libre: se compra ahí mismo
+                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "") + (arte ? " con-arte" : "")}
+                    style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => { if (!abre) comprar(p.id, p.nombre); else if (!on) elegir(abre); }} title={p.nombre} aria-label={p.nombre + (abre ? "" : ", por conseguir")}>
                     {foto ? <img src={foto} alt="" loading="lazy" decoding="async" /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
                     <span className="er-ficha-n">{p.nombre}</span>
+                    {!abre && <i className="er-candado"><Icono id="lock" /></i>}
                     {p.trajes.length > 1 && <span className="er-cuantos" aria-label={`${p.trajes.length} trajes`}>{p.trajes.length}</span>}
                   </button>;
                 })}

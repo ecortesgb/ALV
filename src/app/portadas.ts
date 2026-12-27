@@ -1,11 +1,11 @@
 // Portadas con los personajes del almacén privado (Elías, 26 dic 2026): quien tiene acceso las ve; los demás ven la pública, con un
 // héroe original. Las dos comparten nombre («juegos/trivia.webp»); el índice privado dice cuáles existen.
-const VALIDA = /^(juegos|party|retos|categorias|cartas|sobres)\/[a-z0-9-]{1,40}\.webp$/;
+const VALIDA = /^(juegos|party|retos|categorias|cartas|sobres|personajes)\/[a-z0-9-]{1,40}\.webp$/;
 let base = "", hay: ReadonlySet<string> = new Set(), version = 0;
 const oyentes = new Set<() => void>();
 
 /** Lo que trae el índice no es confiable: solo nombres con la forma esperada. */
-export const portadasValidas = (x: unknown): string[] => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string" && VALIDA.test(n)).slice(0, 200) : []);
+export const portadasValidas = (x: unknown): string[] => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string" && VALIDA.test(n)).slice(0, 600) : []);
 
 export function ponerPortadas(p: { base: string; nombres: readonly string[] } | null) {
   base = p?.base ?? ""; hay = new Set(p?.nombres ?? []); version++;
@@ -13,6 +13,8 @@ export function ponerPortadas(p: { base: string; nombres: readonly string[] } | 
 }
 /** Dirección de la portada privada, o null si no hay para ese nombre. */
 export const portadaPrivada = (nombre: string): string | null => (hay.has(nombre) ? base + nombre : null);
+/** Tarjeta ilustrada de un personaje (con su nombre ya en la imagen), o null. La foto de su ficha no trae fondo y es otra cosa. */
+export const artePersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}.webp`);
 /** Una que no bajó se deja de ofrecer. Devuelve el nombre, para poner la pública. */
 export function fallaPortada(src: string): string | null {
   if (!base || !src.startsWith(base)) return null;

@@ -68,27 +68,25 @@ const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-
 export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** El mismo personaje con sus trajes: base, transformación, cómic y película (Elías, 27 dic 2026: «dejar elegir al personaje
- *  base o a su transformación, siendo como un traje adicional»). El primero es la base. */
+ *  base o a su transformación, siendo como un traje adicional»). El primero es la base.
+ *  Cada versión de cine, cómic o serie es un personaje aparte, no un traje (Elías, 27 dic 2026): aquí solo van cambios del mismo universo. */
 const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["bruce-banner", "Banner"], ["hulk", "Hulk"]],
-  [["tony-stark", "Tony"], ["iron-man", "Iron Man"], ["iron-man-clasico", "Clásico"], ["iron-man-mk42", "Mk 42"], ["hulkbuster", "Hulkbuster"]],
+  [["tony-stark", "Tony"], ["iron-man", "Iron Man"], ["iron-man-mk42", "Mk 42"], ["hulkbuster", "Hulkbuster"]],
   [["peter-parker", "Peter"], ["spider-man", "Spider-Man"], ["spider-man-negro", "Traje negro"]],
   [["gwen-stacy", "Gwen"], ["spider-gwen", "Spider-Gwen"]],
-  [["bruce-wayne", "Bruce"], ["batman", "Batman"], ["batman-returns", "Negro"], ["batman-excalibur", "Blanco"]],
+  [["bruce-wayne", "Bruce"], ["batman", "Batman"], ["batman-excalibur", "Blanco"]],
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
   [["loki-minifig", "TVA"], ["loki", "Dios del engaño"]],
-  [["mysterio", "Cómic"], ["mysterio-pelicula", "Quentin Beck"], ["mysterio-pelicula-casco", "Película"]],
-  [["duende-verde", "Cómic"], ["duende-verde-pelicula", "Película"], ["duende-verde-ultimate", "Gigante"]],
-  [["thor", "Thor"], ["thor-minifig", "Película"]],
+  [["mysterio-pelicula", "Quentin Beck"], ["mysterio-pelicula-casco", "Mysterio"]],
+  [["thor", "Thor"], ["thor-minifig", "Con rayos"]],
   [["wolverine", "Logan"], ["wolverine-mascara", "Con máscara"]],
   [["war-machine", "War Machine"], ["iron-patriot", "Iron Patriot"]],
   [["superman", "Superman"], ["superman-ojos-rojos", "Clásico"]],
-  [["mujer-maravilla", "Actual"], ["mujer-maravilla-clasica", "Clásica"]],
   [["robin", "Robin"], ["robin-dimensions", "Dimensions"]],
-  [["joker", "Joker"], ["joker-clasico", "Clásico"], ["joker-caballero-oscuro", "Caballero Oscuro"]],
+  [["joker", "Joker"], ["joker-clasico", "Clásico"]],
   [["harry-potter", "Escuela"], ["harry-potter-quidditch", "Quidditch"]],
   [["cristiano-ronaldo", "Portugal"], ["cristiano-ronaldo-madrid-2018", "Madrid 2018"], ["cristiano-ronaldo-united-2008", "United 2008"]],
-  ...["doctor-strange", "ant-man", "avispa", "electro", "star-lord", "gamora", "drax", "hawkeye"].map((id): [Id, string][] => [[id, "Cómic"], [`${id}-pelicula`, "Película"]]),
 ];
 export const trajesDe = (id: Id): readonly (readonly [Id, string])[] => GUARDARROPA.find(g => g.some(([x]) => x === id)) ?? [];
 
