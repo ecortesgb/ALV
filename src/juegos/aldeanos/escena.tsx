@@ -4,6 +4,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena, type Momento } from "../../app/figura3d";
+import { useLugar3D } from "../../foro/ambiente";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import { fuegoDe, luzDe, revAldeanos, salidoDe } from "./logica";
@@ -24,6 +25,7 @@ export function EscenaAldea({ v, miembros, tv, yo }: { v: Publico; miembros: Mie
     const t = setTimeout(() => setVuela(sale), 1300);
     return () => clearTimeout(t);
   }, [sale, v.ronda]);
+  const luz = luzDe(v), lugar = useLugar3D("noche", v.ronda, { lugar: "aldea", hora: luz === "dia" ? "dia" : "noche" });
   const r = revAldeanos(v);
   const momentos: { id: string; cual: Momento; n: number }[] = v.fase === "revelada" && r.fin && r.papeles
     ? enMesa.map(id => ({ id, n: v.ronda, cual: ((r.papeles![id] === "asesino") === (r.fin === "asesinos") ? "victoria" : "derrota") as Momento }))
@@ -32,7 +34,7 @@ export function EscenaAldea({ v, miembros, tv, yo }: { v: Publico; miembros: Mie
   return (
     <div className={"nm-mesa al-escena" + (tv ? " tv" : "")}>
       <Escena3D modo="aldea" figuras={figuras} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")}
-        luz={luzDe(v)} fuego={fuegoDe(v)} matar={salido?.como === "matar" ? salido.id : undefined} expulsar={vuela}
+        luz={luz} lugar={lugar} fuego={fuegoDe(v)} matar={salido?.como === "matar" ? salido.id : undefined} expulsar={vuela}
         momentos={momentos} className="nm-3d" alCabezas={setCabezas} />
       <ul className="al-nombres" aria-label="Quién es quién">
         {enMesa.map(id => {

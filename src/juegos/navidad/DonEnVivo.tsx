@@ -11,6 +11,8 @@ import { CLAVE_MEMORIA_NARRADOR, hechoMesa, hechoNavidad, leerMemoriaNarrador, m
 import { quedaCrono, selFisico } from "../fisico/herramientas";
 import { nombreDe, type Publico } from "../general/texto";
 import { donMesa } from "../../pantallas/mesaEstado";
+import { foroDePartida } from "../../foro/partida";
+import { useTrajeDon } from "../../foro/ambiente";
 import { DonFigura } from "./DonFigura";
 import "./don.css";
 
@@ -91,14 +93,15 @@ export function DonEnVivo({ v }: { v: Publico }) {
   useEffect(() => { if (v.pausada) callarVoz(); }, [v.pausada]);
   useEffect(() => { if (!dice) return; const t = setTimeout(() => setDice(null), Math.max(4500, ultimo.current - Date.now())); return () => clearTimeout(t); }, [dice]);
   const [grande] = useState(() => matchMedia(GRANDE).matches);
+  const traje = useTrajeDon(foroDePartida(v), v.motor);
   const enMesa = useSyncExternalStore(donMesa.oir, donMesa.leer).esta;
   useEffect(() => { if (dice) donMesa.poner({ gesto: { cual: dice.n % 3 ? "saludar" : "victoria", n: dice.n } }); }, [dice]);
   if (!toca) return null;
   // En la raíz del documento: algunas mesas se escalan con transform y ahí «fixed» deja de ser la ventana.
-  return createPortal(<div className="alv D az gd-raiz"><div className={"don-caja" + (grande ? " con-figura" : "") + (enMesa ? " en-mesa" : "")}>
+  return createPortal(<div className="alv D az gd-raiz"><div className={"don-caja" + (grande ? " con-figura" : "") + (enMesa ? " en-mesa" : "") + (dice ? "" : " callado")}>
     {dice && <p className="don-vivo" role="status" key={dice.n}><b>Don ALVur</b>{dice.t}</p>}
     {bloqueada && <button type="button" aria-label="Activar sonido" style={{ position: "fixed", right: 16, bottom: 16, zIndex: 1001, minHeight: 44, fontSize: 14, padding: "8px 16px" }}>Activar sonido</button>}
-    {grande && !enMesa && <DonFigura className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? n.current + 1000} />}
+    {grande && !enMesa && <DonFigura traje={traje} className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? n.current + 1000} />}
   </div></div>, document.body);
 }
 

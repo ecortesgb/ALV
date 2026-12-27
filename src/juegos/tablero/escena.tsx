@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { colorDe } from "../../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena } from "../../app/figura3d";
 import { enTurno } from "../../engine/tablero/tablero";
+import { useLugar3D } from "../../foro/ambiente";
 import type { Miembro } from "../../servicios/enlace";
 import type { Publico } from "../general/texto";
 import { CASILLAS_ESCENA, tramoNuevo } from "./logica";
@@ -23,5 +24,6 @@ export function EscenaCiudad({ v, miembros, className }: { v: Publico; miembros:
   }));
   const et = t.etapa;
   const sigue = et.e === "casilla" && (et.tipo === "social" || et.tipo === "duelo") ? turno : null;
-  return <Escena3D modo="ciudad" figuras={figuras} casillas={CASILLAS_ESCENA} corona={t.corona} sigue={sigue} mover={mov.current} className={className ?? "tb-3d"} />;
+  const lugar = useLugar3D("noche", Math.max(0, ids.indexOf(turno ?? "")), { lugar: "ciudad" });
+  return <Escena3D modo="ciudad" lugar={lugar} figuras={figuras} casillas={CASILLAS_ESCENA} corona={t.corona} sigue={sigue} mover={mov.current} className={className ?? "tb-3d"} />;
 }

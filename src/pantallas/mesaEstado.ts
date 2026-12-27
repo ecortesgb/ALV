@@ -1,7 +1,6 @@
 // Estado de cada jugador en la ronda de la mesa, sacado solo de la vista pública: lo usan las caras de la mesa
 // (celular y TV) y la fila de personajes 3D de la TV (Personajes vivos, 22 dic 2026).
 import { crearAzar } from "../engine/azar";
-import type { OficioDon } from "../app/figura3d";
 import type { SeleccionVR } from "../engine/partida";
 import type { Publico } from "../juegos/general/texto";
 
@@ -86,11 +85,6 @@ export function ordenFila(v: Publico): { ids: string[]; grupos: { titulo: string
   return { ids, grupos };
 }
 
-/** En qué anda Don ALVur: sirve copas en los de confesiones y tragos, conduce los de preguntas y en lo demás pone la música. */
-export function oficioDon(v: Pick<Publico, "juegoId" | "motor">): OficioDon {
-  if (["verdad-reto", "yo-nunca", "mas-probable", "que-prefieres", "ruleta", "dados-hot"].includes(v.juegoId)) return "mesero";
-  return v.motor === "trivia" || ["conoces", "verdadera", "mejor-respuesta", "para-el-reloj", "termina-frase"].includes(v.juegoId) ? "conductor" : "dj";
-}
 export const ID_DON = "don-alvur";
 /** Don ALVur ya está dentro de la escena: DonEnVivo le pasa sus gestos y no dibuja otro. */
 let enEscenaDon = { esta: false, gesto: null as { cual: "saludar" | "victoria"; n: number } | null }; const oyenDon = new Set<() => void>();

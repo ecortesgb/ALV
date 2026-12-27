@@ -10,7 +10,10 @@
 @media (max-width: 899px), (max-height: 499px) { .D .don-caja.con-figura { position: static; width: auto; height: auto; } .D .don-caja .don-figura { display: none; } .D .don-caja.con-figura .don-vivo { position: fixed; bottom: auto; top: max(8px, env(safe-area-inset-top)); right: 14px; max-width: min(340px, 78vw); } }
 /* Lo de Don ALVur va en la raíz del documento sin tapar nada. */
 .gd-raiz { display: contents !important; }
-/* Mesa de personajes: está dentro de la escena (DJ, mesero o conductor); aquí solo va su globo, junto a su cabeza. */
+/* Narrador discreto (Elías, 27 dic 2026): sin escena propia, sale chico en la esquina solo mientras habla. */
+.D .don-caja.con-figura:not(.don-final) { width: clamp(110px, 10vw, 180px); height: clamp(150px, 24vh, 260px); }
+.D .don-caja .don-figura { transition: opacity .35s; } .D .don-caja.callado .don-figura { opacity: 0; }
+/* Mesa de personajes: está dentro de la escena, al fondo; aquí solo va su globo, junto a su cabeza. */
 @media (min-width: 900px) and (min-height: 500px) { .D .don-caja.con-figura.en-mesa .don-vivo { position: fixed; right: auto; bottom: auto; left: calc(var(--don-x, 8vw) + 3.4vw); top: clamp(1.5vh, calc(var(--don-y, 10vh) - 2vh), 70vh); width: max-content; max-width: 21vw; } }
 .D .don-caja.con-figura.don-final { z-index: 96; right: 6vw; width: clamp(150px, 17vw, 300px); height: clamp(200px, 40vh, 430px); bottom: 60px; }
 /* Escenario navideño a dos columnas: los pasos van arriba y Don ALVur abajo, sin tapar el texto. */

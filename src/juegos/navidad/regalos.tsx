@@ -6,6 +6,7 @@ import { Escena3D, enEscena } from "../../app/figura3d";
 import { colorDe } from "../../app/colorJugador";
 import { sonar } from "../../app/sonido";
 import { esEstadoRegalos, puedeTomar, type EstadoRegalos } from "../../engine/navidad/regalos";
+import { useLugar3D } from "../../foro/ambiente";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
 import type { Controlar } from "./navidad";
@@ -98,12 +99,13 @@ function PartidaRegalos({ v, t, miembros, controlar, escenario }: { v: Publico; 
   const regaloVuelo = volando ? t.regalos.find(r => r.id === volando) : null;
   const origen = posicion(u?.de ?? null), destino = posicion(u?.jugador ?? null);
   const mensaje = !u ? "Par: toma un regalo · Impar: te quedas igual" : u.que === "sin-regalos" ? `${nombreDe(v, u.jugador)}: no hay regalos que tomar; pasa el turno` : u.que === "tomo" ? `${nombreDe(v, u.jugador)} tomó un regalo` : u.valor % 2 === 0 ? "¡PAR! Toma un regalo" : "IMPAR, no tomas nada";
+  const lugar = useLugar3D("navidad", t.vuelta);
   return <section className={"rob-juego" + (escenario ? " rob-escenario" : "")} aria-label="Robo de regalos">
     <header className="rob-cabecera"><h2 className="dsp"><Ico id="regalo" color /> Robo de regalos</h2><span>Vuelta {t.vuelta} de 3 · {t.tiradas}/{ids.length * 3} tiradas</span></header>
     <p className="rob-turno dsp" role="status">{girando ? `${nombreDe(v, u!.jugador)} está tirando…` : lineaRegalos(v, t)}</p>
     <div className="rob-mesa">
-      <Escena3D modo="nave" figuras={ids.map((id, i) => ({ ...enEscena(id, miembros.find(m => m.id === id)?.figura), columna: i, foco: id === t.activo }))} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")} boton="quieto" alCabezas={setCabezas} className="rob-escena" />
-      <div className="rob-centro" style={ubicacion(null)}><span>Centro · {propios(null).length}</span><div className="rob-pila">{propios(null).map(regalo)}</div></div>
+      <Escena3D modo="nave" figuras={ids.map((id, i) => ({ ...enEscena(id, miembros.find(m => m.id === id)?.figura), columna: i, foco: id === t.activo }))} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")} boton="quieto" lugar={escenario ? lugar : null} alCabezas={setCabezas} className="rob-escena" />
+      <div className="rob-centro" style={lugar && escenario && cabezas["*"] ? { left: `${cabezas["*"][0] * 100}%`, top: `${cabezas["*"][1] * 100}%` } : ubicacion(null)}><span>Centro · {propios(null).length}</span><div className="rob-pila">{propios(null).map(regalo)}</div></div>
       <ul className="rob-jugadores" aria-label="Regalos por jugador">{ids.map(id => <li key={id} className={"rob-jugador" + (id === t.activo ? " activo" : "") + (cabezas[id] ? " con-cabeza" : "")} style={cabeza(id)}><b>{nombreDe(v, id)}</b><span>{propios(id).length} {propios(id).length === 1 ? "regalo" : "regalos"}</span><div className="rob-pila">{propios(id).map(regalo)}</div></li>)}</ul>
       <Dado valor={u?.valor ?? 1} girando={girando} n={n} espera={t.etapa === "tirar" && !girando} />
       {regaloVuelo && <div className="rob-vuelo" style={{ left: `${destino[0]}%`, top: `${destino[1]}%`, "--rob-dx": `${origen[0] - destino[0]}cqw`, "--rob-dy": `${origen[1] - destino[1]}cqh` } as CSSProperties}><CajaRegalo color={regaloVuelo.color} /></div>}

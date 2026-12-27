@@ -1,7 +1,8 @@
 import { sonarPoder } from "./sonido";
 // Figuras 3D (Minifig Studio, copiado en public/minifig): cápsulas por jugador, escena de varias figuras,
 // fotos para las listas chicas y el editor. El 3D vive en iframes del mismo origen; aquí solo se mandan mensajes.
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { Lugar3D } from "../foro/ambiente";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { FiguraV2 } from "../content/personaje";
 import { paramsEscena } from "./preferencias";
 import { alPedirGesto, animacionDe, esGesto, terminarGesto } from "./animaciones";
@@ -287,10 +288,13 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
 }
 
 /** Etapas de «ronda» (escena.js): todos sentados, gira la botella, los elegidos de cerca o los elegidos a los lados de la pregunta. */
-export interface RondaEscena { etapa: "todos" | "gira" | "foco" | "pregunta"; centro: "botella" | "flecha" | "nada"; de?: string; a?: string; /** En qué anda Don ALVur, si está en la escena. */ don?: OficioDon }
-export type OficioDon = "dj" | "mesero" | "conductor";
+export interface RondaEscena { etapa: "todos" | "gira" | "foco" | "pregunta"; centro: "botella" | "flecha" | "nada"; de?: string; a?: string; }
 
-export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover, alAviso, frente, ronda, arco, enTv }: { /** Modo «vuelo», fuera de la nave: sube y cae al suelo (1) o al agua (2). */ arco?: 1 | 2; /** Modo «nave»: cámara baja que se acerca a quien habla. */ enTv?: boolean; sinPedestal?: boolean;
+interface Marco { l: number; t: number; w: number; h: number; W: number; H: number }
+/** De fracciones de la pantalla a fracciones de la caja. */
+export const aCaja = (pos: Record<string, [number, number]>, m: Marco | null): Record<string, [number, number]> => !m ? pos : Object.fromEntries(Object.entries(pos).map(([id, [x, y]]) => [id, [(x * m.W - m.l) / m.w, (y * m.H - m.t) / m.h]]));
+
+export function Escena3D({ figuras, momentos, className, alto, modo, columnas, sinPedestal, asientos, boton, expulsar, luz, fuego, matar, alVolar, alCabezas, vida, casillas, corona, sigue, mover, alAviso, frente, ronda, arco, enTv, lugar, fiesta, traje }: { /** De qué lugar va vestido Don ALVur (escena.js, TRAJES). Sin él, su traje de siempre. */ traje?: string; /** Escenario 3D alrededor (ronda, nave, aldea y ciudad). Sin él, fondo transparente. */ lugar?: Lugar3D | null; /** Cada vez que sube, cae confeti. */ fiesta?: number; /** Modo «vuelo», fuera de la nave: sube y cae al suelo (1) o al agua (2). */ arco?: 1 | 2; /** Modo «nave»: cámara baja que se acerca a quien habla. */ enTv?: boolean; sinPedestal?: boolean;
   /** Modo «ronda» (juegos de fiesta): sentados en media luna; quién se levanta, qué gira en la mesa y hacia dónde mira la cámara. */ ronda?: RondaEscena;
   /** Modo «sala»: quiénes dan un paso al frente (el turno en la mesa de la TV). */ frente?: string[];
   /** Avisos de la escena: «listo» (ya dibuja), «figura» (la de `id` ya tiene cuerpo) y «v3» (la nueva de `id` cargó o falló). Presentación de concursantes. */ alAviso?: (d: { tipo: "listo" | "figura" | "v3"; id?: string }) => void;
@@ -321,6 +325,21 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   ultimas.current = { figuras, columnas, asientos, alVolar, alCabezas, vida, v3, alAviso };
   const listoRef = useRef(false);
   const modoRef = useRef(modo); modoRef.current = modo;
+  const conLugar = useRef(false); conLugar.current = !!lugar;
+  // El escenario llena la pantalla aunque la escena viva en una caja chica: el iframe se sale de su caja y las figuras
+  // conservan el encuadre de la caja (`margen`). Los letreros siguen midiendo sobre la caja.
+  const caja = useRef<HTMLDivElement>(null), [marco, setMarco] = useState<Marco | null>(null), marcoRef = useRef(marco); marcoRef.current = marco;
+  const medir = useRef(() => {});
+  medir.current = () => {
+    const r = conLugar.current ? caja.current?.getBoundingClientRect() : null, m = r && r.width > 0 && r.height > 0 ? { l: r.left, t: r.top, w: r.width, h: r.height, W: innerWidth, H: innerHeight } : null, a = marcoRef.current;
+    if (!m || !a ? !!m !== !!a : (Object.keys(m) as (keyof Marco)[]).some(k => Math.abs(m[k] - a[k]) > 1)) setMarco(m);
+  };
+  useLayoutEffect(() => { medir.current(); });
+  useEffect(() => {
+    if (!caja.current) return;
+    const f = () => medir.current(), ro = new ResizeObserver(f); ro.observe(caja.current); addEventListener("resize", f);
+    return () => { ro.disconnect(); removeEventListener("resize", f); };
+  }, []);
   // Animaciones de la biblioteca que tiene ESTA escena (las avisa biblioteca-anim.js).
   const bib = useRef(new Set<string>());
   const hay = (n: string) => bib.current.has(n);
@@ -336,7 +355,7 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
       if (e.origin !== location.origin || e.source !== ref.current?.contentWindow || e.data?.origen !== "minifig") return;
       // También llega si la escena se recarga: se le vuelven a mandar las figuras.
       if (e.data.tipo === "vuelo" && typeof e.data.d === "number") ultimas.current.alVolar?.(e.data.d);
-      if (e.data.tipo === "cabezas" && e.data.pos && typeof e.data.pos === "object") ultimas.current.alCabezas?.(e.data.pos);
+      if (e.data.tipo === "cabezas" && e.data.pos && typeof e.data.pos === "object") ultimas.current.alCabezas?.(aCaja(e.data.pos, marcoRef.current));
       if (e.data.tipo === "listo") { listoRef.current = true; setListo(true); mandarFiguras(); pendientes.forEach((m, id) => { if (ultimas.current.figuras.some(x => x.id === id)) enviar(m); }); pendientes.clear(); ultimas.current.alAviso?.({ tipo: "listo" }); }
       if ((e.data.tipo === "v3" || e.data.tipo === "figura") && typeof e.data.id === "string") ultimas.current.alAviso?.({ tipo: e.data.tipo, id: e.data.id });
       if (e.data.tipo === "sonido") sonarPoder(e.data.cual); // poderes: suena cuando sale el efecto
@@ -355,6 +374,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
     const fueraPoder = alPedirPoder(p => { pedido(p.jugador, { tipo: "poder", id: p.jugador, poder: p.poder }); });
     // Palanca derecha del mando: gira a uno; sin decir a quién, solo si hay una figura sola (en un grupo no se sabe cuál).
     const fueraGiro = alPedirGiro((j, cuanto) => {
+      // Con escenario, la palanca rodea la escena.
+      if (listoRef.current && conLugar.current && ref.current?.getClientRects().length) { enviar({ tipo: "girarCamara", cuanto }); return true; }
       const l = ultimas.current.figuras, id = j ?? (l.length === 1 ? l[0]!.id : null);
       if (!listoRef.current || modoRef.current !== "sala" || !id || !l.some(x => x.id === id && !x.narrador) || !ref.current?.getClientRects().length) return false;
       enviar({ tipo: "girar", id, cuanto }); return true;
@@ -376,6 +397,10 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   useEffect(() => { if (listo && modo === "ciudad" && casillas?.length) enviar({ tipo: "ciudad", casillas, corona: corona ?? -1 }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, corona, casillas?.length]);
   useEffect(() => { if (listo && modo === "ciudad") enviar({ tipo: "sigue", id: sigue ?? null }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, sigue]);
   useEffect(() => { if (listo && modo === "ronda" && ronda) enviar({ tipo: "ronda", ...ronda }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, firma, ronda?.etapa, ronda?.centro, ronda?.de, ronda?.a]);
+  useEffect(() => { if (listo && traje !== undefined) enviar({ tipo: "traje", lugar: traje }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, traje]);
+  useEffect(() => { if (listo && lugar !== undefined) enviar({ tipo: "lugar", lugar: null, ...lugar, margen: marco && [marco.l / marco.W, marco.t / marco.H, marco.w / marco.W, marco.h / marco.H] }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, lugar?.lugar, lugar?.hora, lugar?.clima, lugar?.camara, lugar?.vez, marco]);
+  const llevaba = useRef(fiesta ?? 0);
+  useEffect(() => { if (listo && (fiesta ?? 0) > llevaba.current) enviar({ tipo: "fiesta" }); llevaba.current = fiesta ?? 0; /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [fiesta]);
   const frenteFirma = (frente ?? []).join(",");
   useEffect(() => { if (listo && modo === "sala") enviar({ tipo: "frente", ids: frenteFirma ? frenteFirma.split(",") : [] }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, frenteFirma]);
   const vistos = useRef(new Map<string, number>());
@@ -391,8 +416,8 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listo, JSON.stringify(momentos ?? [])]);
   return (
-    <div className={"escena3d" + (className ? " " + className : "")} style={alto ? { height: alto } : undefined}>
-      {montar && <iframe key={clave} ref={ref} src={BASE + "escena.html?modo=" + (modo ?? "") + (modo === "hub" ? paramsCine() : "") + (sinPedestal ? "&pedestal=no" : "") + (arco ? "&arco=" + arco : "") + paramsEscena()} title="Escena con las figuras" tabIndex={-1}
+    <div ref={caja} className={"escena3d" + (className ? " " + className : "") + (marco ? " llena" : "")} style={alto ? { height: alto } : undefined}>
+      {montar && <iframe key={clave} ref={ref} style={marco ? { position: "absolute", left: -marco.l, top: -marco.t, width: marco.W, height: marco.H, maxWidth: "none" } : undefined} src={BASE + "escena.html?modo=" + (modo ?? "") + (modo === "hub" ? paramsCine() : "") + (sinPedestal ? "&pedestal=no" : "") + (arco ? "&arco=" + arco : "") + paramsEscena()} title="Escena con las figuras" tabIndex={-1}
         // Velocidad (28 nov): las figuras van desde que cargan los scripts (la escena baja los GLB nuevos mientras termina).
         onLoad={() => { if (!listoRef.current) mandarFiguras(); }} />}
       {!listo && <span className="escena3d-cargando" aria-live="polite">Armando figuras…</span>}

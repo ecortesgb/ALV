@@ -17,7 +17,7 @@ export const ElegirHerramienta = ({ v, alElegir, alMover }: { v: Pick<VistaPubli
   </div>
 );
 
-const QUES = [["lugar", "Escenario"], ["hora", "Hora"], ["clima", "Clima"]] as const;
+const QUES = [["lugar", "Escenario"], ["hora", "Hora"], ["clima", "Clima"], ["camara", "Cámara"]] as const;
 /** Lo que se ve de fondo: solo adorno, así que se cambia en este aparato y no toca la partida. */
 export function ElegirAmbiente() {
   const { elegido } = useElegido();

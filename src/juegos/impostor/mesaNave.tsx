@@ -5,6 +5,7 @@ import { Ico } from "../../ds/Ico";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena, type Momento } from "../../app/figura3d";
+import { useLugar3D } from "../../foro/ambiente";
 import { SALTAR_VOTO } from "../../engine/partida";
 import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
@@ -26,6 +27,7 @@ export function MesaPalabras({ v, miembros, yo, tv, enMesa: enMesaDada, momentos
   const ids = v.jugadores.map(j => j.id);
   const enMesa = enMesaDada ?? ids.filter(id => !im.eliminados.includes(id));
   const [cabezas, setCabezas] = useState<Record<string, [number, number]>>({});
+  const lugar = useLugar3D("nave", v.ronda);
   const votando = im.etapa === "votar" && v.fase !== "revelada";
   const habla = im.etapa === "pistas" && v.fase !== "revelada" ? v.turnoDe : undefined;
   // En la pantalla discuten: cada tanto alguien (que no sea quien habla) hace un gesto.
@@ -41,7 +43,7 @@ export function MesaPalabras({ v, miembros, yo, tv, enMesa: enMesaDada, momentos
   return (
     <div className={"nm-mesa" + (tv ? " tv" : "")}>
       <Escena3D modo="nave" figuras={figuras} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")}
-        boton={votando ? "votar" : golpe ? "golpe" : "quieto"} expulsar={expulsar} momentos={gestos.length ? [...(momentos ?? []), ...gestos] : momentos} enTv={tv} className="nm-3d" alCabezas={setCabezas} />
+        boton={votando ? "votar" : golpe ? "golpe" : "quieto"} expulsar={expulsar} momentos={gestos.length ? [...(momentos ?? []), ...gestos] : momentos} enTv={tv} lugar={lugar} className="nm-3d" alCabezas={setCabezas} />
       <ul className="nm-globos" aria-label="Palabra de cada quien">
         {enMesa.map(id => {
           const pos = cabezas[id];

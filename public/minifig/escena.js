@@ -23,6 +23,9 @@
 //   {tipo:"ambiente", brillo, clave, contra, relleno}  → luz del momento del día (colores "#rrggbb", brillo de la ranura 0…1)
 //   {tipo:"plataforma", colores:{placa, base, panelA, panelB, stud, ranura, estrella}} → colores del paquete del escenario
 //   {tipo:"llegada"} → repite la llegada · {tipo:"pausa", si} → deja de dibujar (un panel tapa el escenario)
+// En los modos ronda, nave, aldea y ciudad:
+//   {tipo:"lugar", lugar, hora, clima, camara, vez} → el escenario 3D alrededor (escenario.js); `lugar` null lo quita
+//   {tipo:"girarCamara", cuanto} → la palanca derecha rodea la escena unos segundos
 // Responde {origen:"minifig", tipo:"listo"} cuando la biblioteca y la geometría cargaron.
 (function () {
   "use strict";
@@ -307,6 +310,7 @@
     ropa: { torso: { id: null, color: "#1f3b6e", estampado: "PRINT_010", colores: ["#f4f4f4", "#1b2a34", "#6b4a2b"], texto: "★" },
       cadera: { id: null, color: "#1f3b6e" }, piernas: { tipo: "normal", id: null, color: "#1f3b6e" } } }));
   const PRUEBA = (CINE && MODO === "hub" || MODO === "azotea") && Q.get("prueba") === "cine";
+  if (/[?&]depurar=1/.test(location.search)) window.__escena = { scene, camera, renderer, get EC() { return EC; }, get NV() { return NV; }, get RD() { return RD; } };
   if (CINE || PRUEBA) window.__cine = { AO, calidad, scene }; // para revisar el prototipo desde la consola
 
   // La caja de la sombra sigue a las figuras (en la sala son varias a lo ancho).
@@ -526,7 +530,6 @@
   //   que apunte a cualquiera; la manecilla larga dice quién responde (`a`) y la corta quién pregunta (`de`)
   //   foco: `de` y `a` (o solo `a`) de cerca · pregunta: ellos en las orillas de abajo, la pregunta va en medio
   const RD = { etapa: "todos", centro: "nada", de: null, a: null, giro: null, ang: 0, piezas: {}, tapete: null, luces: [], cam: null, cierra: 0, ang2: 0, t: 0, tCab: -9, cab: "" };
-  //   `don`: en qué anda Don ALVur («dj» en su cabina, «mesero» limpiando copas, «conductor» en su atril). Va del tamaño de los demás.
   const MESA_RONDA = 0.44, RONDA_GIRA = 3.2, DON = "don-alvur";
   const arcoRonda = n => (n < 2 ? 0 : Math.min(4.3, 0.9 + n * 0.55));
   function armarMesaRonda() {
@@ -555,75 +558,73 @@
     if (!RD.tapete) {
       RD.tapete = new THREE.Group();
       [[1, 0x1a1440, 0.62], [0.985, 0xffc21a, 0.9], [0.95, 0x2a1f66, 0.75]].forEach(([r, c, o], i) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshBasicMaterial({ color: linN(c), transparent: true, opacity: o, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.002 + i * 0.001; m.renderOrder = -3 + i; RD.tapete.add(m); });
-      scene.add(RD.tapete);
+      RD.tapete.visible = !conLugar(); scene.add(RD.tapete);
       RD.luces = [0, 1].map(() => { const h = haloN(2.6, 0xffffff); h.position.y = 0.02; h.visible = false; scene.add(h); return h; });
     }
     return { g, halo: { material: {} }, anillo: null };
   }
-  const TD = { oficio: "", g: null, mueve: [], y: 0, x: null, z: 0, k: 0, col: null };
-  function armarPuesto(oficio) {
-    if (TD.oficio === oficio) return;
-    quitarN(TD.g); TD.oficio = oficio; TD.mueve = []; TD.g = new THREE.Group(); TD.x = null;
-    const pz = (geo, m, x, y, z, en) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (en || TD.g).add(o); return o; };
-    const luzM = c => new THREE.MeshBasicMaterial({ color: linN(c) }), oro = matN(0xffc21a, 0.25, 0.6), oscuro = matN(0x17132e, 0.35, 0.3), caja = (x, y, z) => new THREE.BoxGeometry(x, y, z);
-    // La tarima que lo sube cuando la pregunta tapa el piso.
-    TD.col = pz(new THREE.CylinderGeometry(1.35, 1.35, 1, 40), oscuro, 0, -0.5, -0.45);
-    const aro = pz(new THREE.TorusGeometry(1.35, 0.05, 10, 64), oro, 0, 0, -0.45); aro.rotation.x = Math.PI / 2;
-    if (oficio === "dj") {
-      pz(caja(2.1, 1.02, 0.62), oscuro, 0, 0.51, 0.1); pz(caja(2.24, 0.08, 0.78), oro, 0, 1.05, 0.1);
-      [0x35c8ff, 0xff3d8b, 0xffd21a, 0x38e07b, 0xff3d8b, 0x35c8ff].forEach((c, i) => TD.mueve.push({ o: pz(caja(0.2, 0.7, 0.03), luzM(c), -0.78 + i * 0.312, 0.5, 0.43), f: (o, t) => { const k = 0.25 + 0.75 * Math.abs(Math.sin(t * 5.2 + i * 1.7)); o.scale.y = k; o.position.y = 0.14 + 0.35 * k; } }));
-      [-0.58, 0.58].forEach((x, i) => {
-        const plato = new THREE.Group(); plato.position.set(x, 1.1, 0.1); TD.g.add(plato);
-        pz(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 40), matN(0x08080c, 0.25, 0.2), 0, 0.02, 0, plato); pz(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 24), luzM(i ? 0xff3d8b : 0x35c8ff), 0, 0.02, 0, plato); pz(caja(0.05, 0.052, 0.2), luzM(0xffffff), 0, 0.02, 0.2, plato);
-        TD.mueve.push({ o: plato, f: (o, t) => { o.rotation.y = i ? -t * 3.4 : Math.sin(t * 6) * 0.9 - t * 1.2; } }); // el de su mano va y viene: raya
-      });
-      pz(caja(0.34, 0.05, 0.42), matN(0x2a2550, 0.3, 0.3), 0, 1.11, 0.1); [-0.1, 0, 0.1].forEach((x, i) => TD.mueve.push({ o: pz(caja(0.05, 0.05, 0.07), luzM(0xffd21a), x, 1.15, 0.1), f: (o, t) => { o.position.z = 0.1 + 0.12 * Math.sin(t * 1.7 + i * 2); } }));
-    } else if (oficio === "mesero") {
-      const madera = matN(0x6b3a1c, 0.5, 0.05), vidrio = matN(0xd6f3ff, 0.05, 0.1); vidrio.transparent = true; vidrio.opacity = 0.55; vidrio.depthWrite = false;
-      pz(caja(2.1, 0.94, 0.55), madera, 0, 0.47, 0.1); [-0.68, 0, 0.68].forEach(x => pz(caja(0.56, 0.66, 0.03), matN(0x8a4d26, 0.5, 0.05), x, 0.46, 0.39)); pz(caja(2.26, 0.1, 0.76), matN(0x3d1f0e, 0.2, 0.15), 0, 0.99, 0.1); const tubo = pz(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 12), oro, 0, 0.16, 0.5); tubo.rotation.z = Math.PI / 2;
-      const copaG = new THREE.LatheGeometry([[0, 0], [0.12, 0], [0.12, 0.02], [0.025, 0.04], [0.025, 0.17], [0.11, 0.24], [0.14, 0.36], [0.12, 0.45]].map(p => new THREE.Vector2(p[0], p[1])), 24); vidrio.side = THREE.DoubleSide;
-      [[-0.85, 0.2], [-0.55, 0.1], [-0.72, -0.02]].forEach(([x, z]) => pz(copaG, vidrio, x, 1.04, z));
-      [[0.62, 0x12a05a], [0.88, 0xc2342a]].forEach(([x, c]) => { pz(new THREE.CylinderGeometry(0.1, 0.1, 0.36, 20), matN(c, 0.15, 0.1), x, 1.22, 0.05); pz(new THREE.CylinderGeometry(0.04, 0.05, 0.2, 16), matN(c, 0.15, 0.1), x, 1.5, 0.05); pz(new THREE.CylinderGeometry(0.105, 0.105, 0.14, 20), oro, x, 1.2, 0.05); });
-      TD.copa = pz(copaG, vidrio, 0, 0, 0); TD.trapo = pz(new THREE.IcosahedronGeometry(0.13, 1), matN(0xf7f4ea, 0.95, 0), 0, 0, 0); TD.trapo.scale.set(1.15, 0.8, 0.8);
-    } else {
-      pz(caja(0.9, 0.98, 0.45), matN(0x3a2a7a, 0.35, 0.15), 0, 0.49, 0.12); const tapa = pz(caja(1.06, 0.07, 0.62), oro, 0, 1.03, 0.12); tapa.rotation.x = 0.18; pz(caja(0.5, 0.02, 0.36), matN(0xffffff, 0.8, 0), 0, 1.08, 0.12).rotation.x = 0.18;
-      const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.11 : 0.25; if (i) s.lineTo(Math.sin(a) * r, Math.cos(a) * r); else s.moveTo(0, r); }
-      TD.mueve.push({ o: pz(new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }), luzM(0xffd21a), 0, 0.52, 0.36), f: (o, t) => o.scale.setScalar(1 + 0.08 * Math.sin(t * 4)) });
-    }
-    scene.add(TD.g);
-  }
-  const qD = [0, 1, 2].map(() => new THREE.Quaternion()), vD = [0, 1, 2, 3].map(() => new THREE.Vector3());
-  /** Lleva la mano a `meta` girando el hombro (el brazo de minifigura es de una pieza). `k`: qué tanto obedece. */
-  function manoA(raiz, lado, meta, k) {
-    const h = raiz.getObjectByName(lado + "Arm"), m = raiz.getObjectByName(lado + "Hand"); if (!h || !m) return;
-    h.updateWorldMatrix(true, true); const o = h.getWorldPosition(vD[0]);
-    qD[0].setFromUnitVectors(m.getWorldPosition(vD[1]).sub(o).normalize(), vD[2].copy(meta).sub(o).normalize());
-    qD[1].identity().slerp(qD[0], k); h.parent.getWorldQuaternion(qD[2]);
-    h.quaternion.premultiply(qD[2]).premultiply(qD[1]).premultiply(qD[2].invert()); h.updateWorldMatrix(false, true);
-  }
-  /** Dónde va el puesto: a la izquierda del círculo; en la pregunta sube arriba a la izquierda, sobre quien pregunta. */
-  function lugarDon(p) { return RD.etapa === "pregunta" && p.frente.length ? { x: -p.x * 1.08, y: 2.5, z: p.z - 0.6, g: 0.3 } : { x: -(NV.S + (NV.lejos || 0) + 2.1), y: 0, z: 0.2, g: 0.55 }; }
-  function animarDon(t, dt, p) {
-    const e = figuras.get(DON); if (TD.g) TD.g.visible = !!(e && e.v3); if (!e || !TD.g) return;
-    const m = lugarDon(p), v = TD, r = v.x == null || QUIETO ? 1 : 1 - Math.exp(-dt * 4.5);
-    if (v.x == null) { v.x = m.x; v.y = m.y; v.z = m.z; v.g0 = m.g; }
-    v.x += (m.x - v.x) * r; v.y += (m.y - v.y) * r; v.z += (m.z - v.z) * r; v.g0 += (m.g - v.g0) * r;
-    v.g.position.set(v.x, v.y, v.z); v.g.rotation.y = v.g0; v.col.scale.y = Math.max(0.02, Math.min(1, v.y)); v.col.position.y = -v.col.scale.y / 2 + 0.01;
-    v.g.updateMatrixWorld(true); const o = e.obj; o.position.set(0, 0.01, -0.62).applyMatrix4(v.g.matrixWorld); o.rotation.set(0, v.g0, 0); o.scale.setScalar(1);
-    if (!e.v3) return;
-    v.mueve.forEach(x => x.f(x.o, QUIETO ? 0 : t));
-    const s = QUIETO ? 0 : t, dj = v.oficio === "dj", mesero = v.oficio === "mesero", meta = (x, y, z) => vD[3].set(x, y, z).applyMatrix4(v.g.matrixWorld);
-    // Al hablar o festejar suelta la derecha para el gesto y sigue con la izquierda.
-    v.k += ((e.prio > 0 ? 0 : 1) - v.k) * Math.min(1, dt * 6);
-    e.v3.obj.traverse(x => { if (/90370/.test(x.name)) x.visible = !mesero && !dj; }); // el micrófono, solo cuando conduce
-    if (dj) { manoA(o, "Left", meta(0.55, 1.2, 0.1), 1); manoA(o, "Right", meta(-0.5 + 0.1 * Math.sin(s * 6), 1.2 + 0.05 * Math.sin(s * 3), 0.12), v.k); o.position.y += 0.05 * Math.abs(Math.sin(s * 5.2)); }
-    else if (mesero) {
-      manoA(o, "Left", meta(0.14, 1.42, 0.3), 1); manoA(o, "Right", meta(-0.02 + 0.07 * Math.cos(s * 5), 1.52 + 0.08 * Math.sin(s * 5), 0.3), v.k);
-      const iz = o.getObjectByName("LeftHand"), de = o.getObjectByName("RightHand");
-      if (iz && de) { v.copa.position.copy(v.g.worldToLocal(iz.getWorldPosition(vD[0]))); v.copa.position.y -= 0.05; v.copa.position.z += 0.08; v.copa.rotation.z = 0.12 * Math.sin(s * 2.5); v.trapo.position.copy(v.g.worldToLocal(de.getWorldPosition(vD[0]))); v.trapo.position.z += 0.08; }
-    } else manoA(o, "Left", meta(0.4, 1.15, 0.15), 1);
+  // Don ALVur narra desde el fondo, detrás de la rueda y vestido según el lugar: sin barra ni tarima (Elías, 27 dic 2026).
+  const TD = { x: null, z: 0 };
+  function animarDon(dt) {
+    const e = figuras.get(DON); if (!e) return;
+    const fondo = NV.S + (NV.lejos || 0) + 1.6, D = Math.hypot(camera.position.x, camera.position.z) + fondo, [x, z] = conGiro(-Math.min(D * Math.tan(camera.fov * Math.PI / 360) * camera.aspect * (RD.etapa === "pregunta" || RD.etapa === "foco" ? 0.5 : 0.64), fondo + 5), -fondo);
+    const r = TD.x == null || QUIETO ? 1 : 1 - Math.exp(-dt * 4.5); if (TD.x == null) { TD.x = x; TD.z = z; }
+    TD.x += (x - TD.x) * r; TD.z += (z - TD.z) * r;
+    e.obj.position.set(TD.x, 0.01, TD.z); e.obj.rotation.set(0, EC.giro + 0.3, 0); e.obj.scale.setScalar(1);
   }
   /** Lo que cada etapa enfoca: puntos que deben caber, ángulo de la cámara y en qué franja de la pantalla (de abajo a arriba, -1 a 1). */
+  // ---------- Escenario 3D y ángulos de cámara (escenario.js, Elías 27 dic 2026) ----------
+  // La cámara cambia de lado en cada ronda; «camara» la fija y la palanca derecha la mueve un rato. En la ronda, quienes
+  // pasan al frente se acomodan de cara a la cámara desde cualquier ángulo.
+  const EC = { E: null, cargando: false, d: null, camara: "auto", vez: 0, giro: 0, alta: 0, mano: 0, tMano: -99, falta: 0, margen: null };
+  const ANGULOS = [0, 1, -1, 0.5, -0.6], FIJAS = { frente: 0, izquierda: -1, derecha: 1, alta: 0 };
+  async function ponerLugar(d) {
+    EC.d = d && typeof d.lugar === "string" ? { lugar: d.lugar, hora: String(d.hora || ""), clima: String(d.clima || "") } : null;
+    const mg = d.margen; EC.margen = Array.isArray(mg) && mg.length === 4 && mg.every(Number.isFinite) && mg[2] > 0.1 && mg[3] > 0.1 && (mg[2] < 0.985 || mg[3] < 0.985) ? mg : null;
+    if (typeof d.camara === "string") EC.camara = d.camara in FIJAS ? d.camara : "auto";
+    if (Number.isFinite(d.vez)) EC.vez = Math.abs(Math.floor(d.vez));
+    if (!EC.E && !EC.cargando && EC.d && !TOON) {
+      EC.cargando = true;
+      try { await cargarJS("escenario.js"); EC.E = EscenarioALV.crear({ scene, renderer, camera, tactil: TACTIL, quieto: QUIETO, luces: { luz, contra, relleno, hemi: scene.children.find(o => o.isHemisphereLight) }, alBajar: lenteLugar }); }
+      catch (e) { console.warn("escena: sin escenario 3D", e); }
+      EC.cargando = false;
+    }
+    if (CIUDAD) lugarCiudad(); else if (EC.E) { EC.E.poner(EC.d); lenteLugar(); } else if (listo) acomodar();
+  }
+  /** El tablero: la ciudad se arma alrededor de sus calles; las piezas planas de siempre se esconden. */
+  function lugarCiudad() {
+    if (!EC.E || !CI.datos) return;
+    EC.E.poner(EC.d ? { ...EC.d, lugar: "ciudad", datos: CI.datos } : null);
+    const si = conLugar(), { x0, x1, z0, z1 } = CI.caja, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, a = Math.max(x1 - x0, z1 - z0) / 2 + 5, sc = luz.shadow.camera;
+    CI.planas.forEach(o => { o.visible = !si; }); luz.castShadow = si;
+    if (si) { luz.position.set(cx - 9, 24, cz + 9); luz.target.position.set(cx, 0, cz); sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.near = 1; sc.far = 60; sc.updateProjectionMatrix(); if (!TACTIL && luz.shadow.mapSize.x < 2048) { luz.shadow.mapSize.set(2048, 2048); if (luz.shadow.map) { luz.shadow.map.dispose(); luz.shadow.map = null; } } }
+    vistaCiudad();
+  }
+  /** Con escenario la vista llega lejos y la sombra cubre más piso. */
+  function lenteLugar() {
+    const si = conLugar(); camera.near = si ? 1.5 : 0.3; camera.far = si ? 260 : RONDA ? 90 : 60; camera.updateProjectionMatrix();
+    if (si && luz.shadow.mapSize.x < 2048 && !TACTIL) { luz.shadow.mapSize.set(2048, 2048); if (luz.shadow.map) { luz.shadow.map.dispose(); luz.shadow.map = null; } }
+    luz.shadow.camera.far = si ? 34 : 20; luz.shadow.radius = si ? 4 : 3; if (RD.tapete) RD.tapete.visible = !si; if (AL.piso) AL.piso.visible = !si;
+    if (listo) acomodar();
+  }
+  const conLugar = () => !!(EC.E && EC.E.activo);
+  /** Lo que se apoya en el piso: ahí se oscurece (oclusión). */
+  function apoyos() {
+    const l = []; if (NV.mesa) l.push([0, 0, RONDA ? 1.7 : ALDEA ? 1 : NV.R + 0.7, 0.72]);
+    NV.sillas.forEach((s, i) => { if (i < NV.n && l.length < 18) l.push([s.g.position.x, s.g.position.z, 1.05, 0.62]); });
+    figuras.forEach(e => { if (l.length < 23 && e.vuela == null && e.obj.visible && (e.lugarR ? e.lugarR !== "silla" : false)) l.push([e.obj.position.x, e.obj.position.z, 0.95, 0.68]); });
+    if (TD.x != null && figuras.has(DON)) l.push([TD.x, TD.z, 0.95, 0.68]);
+    return l;
+  }
+  /** Rodeo de la cámara en este cuadro, sin pasar de `tope`. */
+  function giroLugar(t, dt, tope, vaiven) {
+    if (!conLugar()) return (EC.falta = EC.giro = 0);
+    if (t - EC.tMano > 6) EC.mano *= Math.exp(-dt * 1.5);
+    const m = Math.max(-1, Math.min(1, (EC.camara === "auto" ? ANGULOS[EC.vez % ANGULOS.length] : FIJAS[EC.camara]) + EC.mano)) * tope + (vaiven && !QUIETO ? Math.sin(t * 0.17) * 0.05 : 0), k = QUIETO ? 1 : 1 - Math.exp(-dt * 1.6);
+    EC.alta += ((EC.camara === "alta" ? 0.26 : 0) - EC.alta) * k; EC.falta = Math.abs(m - EC.giro); return (EC.giro += (m - EC.giro) * k);
+  }
+  /** Gira un punto con la cámara. */
+  const conGiro = (x, z) => { const c = Math.cos(EC.giro), s = Math.sin(EC.giro); return [x * c + z * s, z * c - x * s]; };
   function planoRonda() {
     const S = NV.S + (NV.lejos || 0), n = NV.n, pts = [], alto = 2.75, e = RD.etapa, asp = camera.aspect;
     const frente = [RD.de, RD.a].map(id => figuras.get(String(id))).filter(Boolean);
@@ -634,19 +635,20 @@
     }
     for (let i = 0; i < n; i++) { const a = anguloN(i, n); for (const y of [0, alto]) for (const r of [S - 0.4, S + 0.6]) pts.push(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r)); }
     pts.push(new THREE.Vector3(0, 0, 1.1));
-    // Con mucha gente el círculo ocupa todo el ancho: Don ALVur solo cabe si la pantalla da.
-    if (figuras.has(DON) && n <= 8) for (const y of [0, alto + 0.3]) pts.push(new THREE.Vector3(-(S + 3.2), y, 0.2));
     return { pts, frente: [], ang: e !== "gira" ? 0.24 : RD.centro === "nada" ? 0.52 : 1.02, de: e === "gira" ? -0.9 : -0.97, a: e === "gira" ? (RD.centro === "nada" ? 0.44 : 0.74) : -0.2 };
   }
   const vRd = new THREE.Vector3(), camRd = new THREE.PerspectiveCamera();
   function encuadrarRonda(dt) {
-    const p = planoRonda(), mira = new THREE.Vector3(0, p.y || 0.9, p.z || 0);
+    // Con la media luna muy cerrada (mucha gente) se rodea menos: la orilla taparía a los de atrás.
+    giroLugar(RD.t, dt, Math.max(0.12, Math.min(RD.etapa === "todos" ? 0.62 : 0.42, (Math.PI * 2 - arcoRonda(NV.n)) / 2 - 0.4)), RD.etapa === "todos");
+    const p = planoRonda(), mira = new THREE.Vector3(0, p.y || 0.9, p.z || 0), sg = Math.sin(EC.giro), cg = Math.cos(EC.giro);
+    p.ang += RD.etapa === "gira" ? 0 : EC.alta;
     let d = p.d, sube = p.sube;
     if (p.pts) {
       camRd.fov = camera.fov; camRd.aspect = camera.aspect; camRd.near = camera.near; camRd.far = camera.far; camRd.updateProjectionMatrix();
       let ymin = 0, ymax = 0;
       for (d = 4; d < 60; d *= 1.04) {
-        camRd.position.set(0, mira.y + d * Math.sin(p.ang), mira.z + d * Math.cos(p.ang)); camRd.lookAt(mira); camRd.updateMatrixWorld(true);
+        const l = mira.z + d * Math.cos(p.ang); camRd.position.set(l * sg, mira.y + d * Math.sin(p.ang), l * cg); camRd.lookAt(mira.z * sg, mira.y, mira.z * cg); camRd.updateMatrixWorld(true);
         let xm = 0; ymin = 9; ymax = -9;
         for (const q of p.pts) { vRd.copy(q).project(camRd); xm = Math.max(xm, Math.abs(vRd.x)); ymin = Math.min(ymin, vRd.y); ymax = Math.max(ymax, vRd.y); }
         if (xm <= 0.93 && ymax - ymin <= p.a - p.de) break;
@@ -657,7 +659,7 @@
     const meta = [mira.y + d * Math.sin(p.ang), mira.z + d * Math.cos(p.ang), mira.y, mira.z, sube];
     if (!RD.cam || QUIETO) RD.cam = meta; else { const k = 1 - Math.exp(-dt * 4.2); RD.cam = RD.cam.map((v, i) => v + (meta[i] - v) * k); }
     const c = RD.cam;
-    camera.far = 90; camera.position.set(0, c[0], c[1]); camera.lookAt(0, c[2], c[3]); camera.updateProjectionMatrix();
+    camera.far = conLugar() ? 260 : 90; camera.position.set(c[1] * sg, c[0], c[1] * cg); camera.lookAt(c[3] * sg, c[2], c[3] * cg); camera.updateProjectionMatrix();
     camera.projectionMatrix.elements[9] -= c[4]; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); // recorre la imagen hacia arriba o abajo sin deformarla
     return p;
   }
@@ -666,7 +668,8 @@
     const i = p.frente.indexOf(e), n = NV.n, a = anguloN(e.columna, n), S = NV.S + (e.alejar || 0);
     if (i < 0) return { k: "silla", x: Math.sin(a) * S, y: SILLA_Y, z: Math.cos(a) * S, giro: Math.atan2(-Math.sin(a), -Math.cos(a)) };
     const lado = p.frente.length < 2 ? (RD.etapa === "foco" ? 0 : -1) : i ? 1 : -1;
-    return { k: RD.etapa + lado, x: lado * p.x, y: 0, z: p.z, giro: -lado * (RD.etapa === "foco" ? 0.45 : 0.32) };
+    const [x, z] = conGiro(lado * p.x, p.z);
+    return { k: RD.etapa + lado, x, y: 0, z, giro: EC.giro - lado * (RD.etapa === "foco" ? 0.45 : 0.32) };
   }
   function animarRonda(t, dt) {
     if (!NV.mesa) return;
@@ -683,7 +686,7 @@
     pz.botella.rotation.y = pz.flecha.rotation.y = RD.ang; pz.corta.rotation.y = RD.ang2;
     const r = NV.S + (NV.lejos || 0) + 1.15; RD.tapete.scale.set(r, 1, r);
     const p = encuadrarRonda(dt);
-    animarDon(t, dt, p);
+    animarDon(dt);
     figuras.forEach(e => {
       if (e.vuela != null || e.id === DON) return;
       const m = lugarRonda(e, p), o = e.obj;
@@ -715,7 +718,6 @@
     RD.etapa = ["gira", "foco", "pregunta"].includes(d.etapa) ? d.etapa : "todos";
     RD.centro = d.centro === "botella" || d.centro === "flecha" ? d.centro : "nada";
     RD.de = id(d.de); RD.a = id(d.a);
-    if (d.don) armarPuesto(d.don === "dj" || d.don === "mesero" ? d.don : "conductor");
     const e = figuras.get(RD.a);
     if (e && RD.etapa !== "todos") {
       // Se apunta a donde cada quien queda con el círculo cerrado.
@@ -795,12 +797,13 @@
   }
   function animarAldea(t) {
     const dt = Math.min(0.1, Math.max(0, t - AL.t)); AL.t = t;
+    girarNave(dt);
     // Luz: transición de ~1.2 s hacia la meta.
     if (AL.k !== AL.meta) { const paso = dt / 1.2; AL.k = Math.abs(AL.meta - AL.k) <= paso ? AL.meta : AL.k + Math.sign(AL.meta - AL.k) * paso; }
     AL.fuego += (AL.fuegoMeta - AL.fuego) * Math.min(1, dt * 5);
-    if (!AL.piso && NV.mesa) { AL.piso = armarPisoAldea(); AL.ult = -1; }
+    if (!AL.piso && NV.mesa) { AL.piso = armarPisoAldea(); AL.piso.visible = !conLugar(); AL.ult = -1; }
     if (AL.piso) { const r = (NV.S + (NV.lejos || 0)) + 1.6; AL.piso.scale.set(r, r, 1); }
-    if (AL.k !== AL.ult) { aplicarLuzAldea(); AL.ult = AL.k; }
+    if (conLugar()) AL.ult = -1; else if (AL.k !== AL.ult) { aplicarLuzAldea(); AL.ult = AL.k; }
     const m = NV.mesa;
     if (m) {
       const f = AL.fuego;
@@ -872,7 +875,7 @@
   const cajaCab = new THREE.Box3(), vCab = new THREE.Vector3();
   let ultCab = "", tCab = -9;
   function cabezasNave(t) {
-    if (t - tCab < (NV.gira ? 0.05 : 0.5)) return; tCab = t;
+    if (t - tCab < (NV.gira || EC.falta > 0.02 ? 0.05 : 0.5)) return; tCab = t;
     const pos = {};
     orden.forEach(id => {
       const e = figuras.get(id); if (!e || e.vuela != null || e.cae != null) return;
@@ -880,17 +883,20 @@
       vCab.set((cajaCab.min.x + cajaCab.max.x) / 2, cajaCab.max.y + 0.08, (cajaCab.min.z + cajaCab.max.z) / 2).project(camera);
       pos[id] = [Math.round((vCab.x + 1) * 500) / 1000, Math.round((1 - vCab.y) * 500) / 1000];
     });
+    // «*»: la mitad de la mesa más lejana a la cámara, que nadie tapa (ahí van los regalos).
+    vCab.set(camera.position.x, 0, camera.position.z).normalize().multiplyScalar(-0.7); vCab.y = 1; vCab.project(camera);
+    pos["*"] = [Math.round((vCab.x + 1) * 500) / 1000, Math.round((1 - vCab.y) * 500) / 1000];
     const firma = JSON.stringify(pos);
     if (firma !== ultCab) { ultCab = firma; enviar({ tipo: "cabezas", pos }); }
   }
   // En la pantalla la cámara da la vuelta a la mesa y se acerca a quien habla, para verle la cara; sin turno, vuelve al frente.
   function girarNave(dt) {
-    const c = NV.cam; if (!NV.tv || !c) return;
-    const e = orden.map(id => figuras.get(id)).find(x => x.foco && x.vuela == null), a = e ? anguloN(e.columna, NV.n) + Math.PI * (NV.n % 2 ? 1 : 1 + 1 / NV.n) : 0; // entre dos sillas: la de enfrente taparía a quien habla
+    const c = NV.cam; if (!(NV.tv || conLugar()) || !c) return;
+    const libre = giroLugar(reloj.getElapsedTime(), dt, 0.5, true), e = NV.tv && orden.map(id => figuras.get(id)).find(x => x.foco && x.vuela == null), a = e ? anguloN(e.columna, NV.n) + Math.PI * (NV.n % 2 ? 1 : 1 + 1 / NV.n) + EC.mano * 0.5 : libre; // entre dos sillas: la de enfrente taparía a quien habla
     const k = QUIETO ? 1 : 1 - Math.exp(-dt * 2.6), giro = Math.atan2(Math.sin(a - NV.az), Math.cos(a - NV.az));
     NV.az += giro * k; NV.zoom += ((e ? 0.7 : 1) - NV.zoom) * k; NV.gira = Math.abs(giro) > 0.02;
-    const d = c.d * NV.zoom, m = NV.S * 1.5 * (1 - NV.zoom), sn = Math.sin(NV.az), cs = Math.cos(NV.az);
-    camera.position.set(sn * d * Math.cos(c.ang), c.y0 + d * Math.sin(c.ang), cs * d * Math.cos(c.ang)); camera.lookAt(-sn * m, c.y0 + 0.35 + m * 0.2, -cs * m);
+    const abre = conLugar() && !EC.margen && camera.aspect >= 0.9, d = c.d * NV.zoom * (abre ? 1.16 : 1), alto = abre ? 0.85 * NV.zoom : 0, m = NV.S * 1.5 * (1 - NV.zoom), sn = Math.sin(NV.az), cs = Math.cos(NV.az), an = c.ang + EC.alta;
+    camera.position.set(sn * d * Math.cos(an), c.y0 + d * Math.sin(an), cs * d * Math.cos(an)); camera.lookAt(-sn * m, c.y0 + 0.35 + m * 0.2 + alto, -cs * m);
   }
   function animarNave(t, dt) {
     if (!NV.mesa) return;
@@ -971,11 +977,11 @@
     puesto.userData.corona = corona; g.add(puesto); CI.coronaObj = puesto;
     // Aro bajo la figura del turno.
     const aro = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 10, 48), new THREE.MeshBasicMaterial({ color: linN(0xffd23f) })); aro.rotation.x = Math.PI / 2; aro.position.y = 0.2; aro.visible = false; g.add(aro); CI.aro = aro;
-    scene.add(g); CI.plano = g;
+    scene.add(g); CI.plano = g; CI.planas = [piso, parque, calle, edif]; CI.datos = { lotes, tramos, caja: CI.caja, casillas: [...CI.casillas.keys()].map(posCI) };
     luz.castShadow = false;
     if (!CI.expuesta) { CI.expuesta = true; renderer.toneMappingExposure *= 0.85; }
     ponerCorona(CI.corona);
-    vistaCiudad();
+    vistaCiudad(); lugarCiudad();
     if (/[?&]depurar=1/.test(location.search)) window.__ciudad = { CI, camera };
   }
   function ponerCorona(id) {
@@ -985,7 +991,10 @@
     if (CI.coronaObj.visible) { const p = posCI(id); CI.coronaObj.position.set(p.x, 0, p.z); }
   }
   // Vista de todo el circuito: desde el frente, inclinada, que quepa el rectángulo con sus ramas.
-  const INCL_CI = 0.95; // radianes sobre el horizonte
+  // Radianes sobre el horizonte. Con la ciudad iluminada baja un poco más, sin que los edificios tapen las casillas.
+  const inclCI = cerca => (conLugar() ? (cerca ? 0.62 : 0.86) + EC.alta * 0.8 : 0.95);
+  /** Pone la cámara a `d` de `m`, rodeando lo que lleve el giro. */
+  const desdeCI = (m, d, i, y = 0) => { const h = d * Math.cos(i), a = conLugar() ? EC.giro : 0; return { pos: new THREE.Vector3(m.x + h * Math.sin(a), d * Math.sin(i), m.z + h * Math.cos(a)), mira: new THREE.Vector3(m.x, y, m.z) }; };
   function vistaCiudad() {
     if (!CI.caja) return;
     tamano(); camera.fov = 34; camera.near = 1; camera.far = 200; camera.updateProjectionMatrix();
@@ -996,7 +1005,7 @@
     let d = 40, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const pos = new THREE.Vector3(), mira = new THREE.Vector3(), p = new THREE.Vector3();
     for (let k = 0; k < 6; k++) {
-      mira.set(cx, 0, cz); pos.set(cx, d * Math.sin(INCL_CI), cz + d * Math.cos(INCL_CI));
+      const INC = inclCI(false); mira.set(cx, 0, cz); pos.set(cx, d * Math.sin(INC), cz + d * Math.cos(INC));
       camera.position.copy(pos); camera.lookAt(mira); camera.updateMatrixWorld(true);
       let ax = 0, y0 = Infinity, y1 = -Infinity;
       esq.forEach(v => { p.copy(v).project(camera); ax = Math.max(ax, Math.abs(p.x)); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); });
@@ -1005,7 +1014,7 @@
       cz -= ((y0 + y1) / 2) * d * 0.35;
       d *= m;
     }
-    CI.vista = { pos: new THREE.Vector3(cx, d * Math.sin(INCL_CI), cz + d * Math.cos(INCL_CI)), mira: new THREE.Vector3(cx, 0, cz) };
+    CI.todo = { x: cx, z: cz, d }; CI.vista = desdeCI(CI.todo, d, inclCI(false));
     if (!CI.camPos) { CI.camPos = CI.vista.pos.clone(); CI.camMira = CI.vista.mira.clone(); }
     camera.position.copy(CI.camPos); camera.lookAt(CI.camMira);
   }
@@ -1048,9 +1057,11 @@
     if (foco) { CI.aro.position.x = foco.obj.position.x; CI.aro.position.z = foco.obj.position.z; CI.aro.scale.setScalar(QUIETO ? 1 : 1 + 0.06 * Math.sin(t * 5)); }
     if (CI.coronaObj) { const k = CI.coronaObj.userData.corona; k.rotation.y = QUIETO ? 0 : t * 1.2; k.position.y = 3.1 + (QUIETO ? 0 : 0.15 * Math.sin(t * 2.2)); }
     // Cámara: hacia la vista de todo el circuito o cerca del jugador que se sigue.
+    // Cada turno se ve la ciudad desde otro lado; quien camina se sigue de cerca.
+    if (conLugar()) { giroLugar(t, dt, 0.42, true); if (CI.todo) CI.vista = desdeCI(CI.todo, CI.todo.d * (1 + Math.abs(EC.giro) * 0.12), inclCI(false)); }
     let meta = CI.vista;
     const s = CI.sigue && figuras.get(CI.sigue);
-    if (s) { const p = s.obj.position, d = 15; meta = { pos: new THREE.Vector3(p.x, d * Math.sin(INCL_CI), p.z + d * Math.cos(INCL_CI)), mira: new THREE.Vector3(p.x, 0.6, p.z) }; }
+    if (s) { meta = desdeCI(s.obj.position, 15, inclCI(true), 0.6); }
     if (meta && CI.camPos) {
       const k = QUIETO ? 1 : 1 - Math.exp(-dt * 3);
       CI.camPos.lerp(meta.pos, k); CI.camMira.lerp(meta.mira, k);
@@ -1091,7 +1102,7 @@
   }
   function encuadrarNave() {
     const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
-    const vertical = camera.aspect < 0.9, ang = ALDEA ? (vertical ? 1.2 : 0.95) : vertical ? 1.05 : NV.tv ? 0.52 : 0.74;
+    const vertical = camera.aspect < 0.9, ang = conLugar() && !vertical ? (ALDEA ? 0.5 : 0.42) : ALDEA ? (vertical ? 1.2 : 0.95) : vertical ? 1.05 : NV.tv ? 0.52 : 0.74; // con escenario, más baja: se ve el lugar
     const ext = NV.S + (NV.lejos || 0) + 0.75, ancho = 2 * ext; // con las sillas alejadas de los Big Fig, si las hay
     const prof = 2 * ext * Math.sin(ang) + 3.1 * Math.cos(ang);
     const d = Math.max((ancho / 2) / th, (prof / 2) / tv) * 0.98;
@@ -1114,7 +1125,7 @@
       for (let k = 0; k < 60 && !cabe(); k++) { const dd = d * Math.pow(1.02, k + 1); camera.position.set(0, y0 + dd * Math.sin(ang), dd * Math.cos(ang)); camera.lookAt(0, y0, 0); }
     }
     NV.cam = { d: camera.position.distanceTo(vCab.set(0, y0, 0)), ang, y0 };
-    if (!TOON) { const sc = luz.shadow.camera, a = ext + 1.2; sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.updateProjectionMatrix(); luz.position.set(-3.5, 8, 5); luz.target.position.set(0, 0.6, 0); }
+    if (!TOON) { const sc = luz.shadow.camera, a = ext + (conLugar() ? 6.5 : 1.2); sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.updateProjectionMatrix(); luz.position.set(-3.5, 8, 5); luz.target.position.set(0, 0.6, 0); }
   }
   if (SIN_PLAT && !TOON) scene.add(pisoSombra(1.6));
   // Celular sin plataforma: tampoco mapa de sombras (queda la sombra de contacto bajo los pies).
@@ -1501,7 +1512,7 @@
   let paso = 1.55;
   function acomodar() {
     if (EDITOR) { tamano(); orden.forEach(id => figuras.get(id).obj.position.set(0, 0, 0)); return; }
-    if (RONDA) { tamano(); acomodarNave(); if (!TOON) { const sc = luz.shadow.camera, a = NV.S + 2.4; sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.updateProjectionMatrix(); luz.position.set(-3.5, 8, 5); } return; }
+    if (RONDA) { tamano(); acomodarNave(); if (!TOON) { const sc = luz.shadow.camera, a = NV.S + (conLugar() ? 7.5 : 2.4); sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.updateProjectionMatrix(); luz.position.set(-3.5, 8, 5); } return; }
     if (NAVE) { tamano(); acomodarNave(); encuadrarNave(); return; }
     if (CIUDAD) { tamano(); acomodarCiudad(); return; }
     if (VUELO) { tamano(); camera.position.set(0, 1.35, DIST_VUELO); camera.lookAt(0, 1.35, 0); camera.updateProjectionMatrix(); orden.forEach(id => { const e = figuras.get(id); if (e.t0v == null) e.t0v = reloj.getElapsedTime(); }); return; }
@@ -1525,7 +1536,13 @@
   const lugares = () => Math.max(1, orden.length - (RONDA && figuras.has(DON) ? 1 : 0), columnas, ...orden.map(id => (figuras.get(id).columna | 0) + 1));
   function tamano() {
     const r = lienzo.getBoundingClientRect(), w = Math.max(2, r.width), h = Math.max(2, r.height);
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    // El escenario se dibuja en varias pasadas: se topan los puntos por cuadro (1.4 millones; 0.85 en calidad media).
+    EC.puntos = EC.puntos || renderer.getPixelRatio();
+    renderer.setPixelRatio(conLugar() ? Math.min(EC.puntos, Math.sqrt((EC.E.nivel === "alta" ? 1.4e6 : 0.85e6) / (w * h))) : EC.puntos);
+    renderer.setSize(w, h, false);
+    // Con margen, las figuras se encuadran en su caja y el escenario sigue hasta las orillas del lienzo.
+    const m = EC.margen; if (m) { camera.setViewOffset(w * m[2], h * m[3], -w * m[0], -h * m[1], w, h); camera.aspect = w * m[2] / (h * m[3]); } else { camera.clearViewOffset(); camera.aspect = w / h; }
+    camera.updateProjectionMatrix();
     if (AO.pase) { const v = new THREE.Vector2(); renderer.getDrawingBufferSize(v); AO.pase.setSize(Math.max(2, v.x >> 1), Math.max(2, v.y >> 1)); }
   }
   function encuadrar() {
@@ -2373,6 +2390,30 @@
   }
   // Azotea con el corte (&v3=1): el motor nuevo se pide desde el arranque, en paralelo, sin esperar a la figura.
   if (AZOTEA && Q.get("v3") === "1") motorV3().catch(() => {});
+  // ---------- Traje de Don ALVur según el lugar: sombrero de LDraw (sombreros.js) y color del saco. Sin traje, el suyo. ----------
+  const TRAJES = { barco: ["pirata", 0x15120f, 0x5a0d12], alberca: ["paja", 0xe2bd6a, 0x1f8f8a], campamento: ["explorador", 0xb89a68, 0x46592f], ring: ["referi", 0x111114, 0xe4e6ea], cabana: ["gorro", 0xa8141d, 0x1d5432], nave: ["espacio", 0xf0f2f5, 0xcfd6e2], aldea: ["capucha", 0x46301f, 0x35251a], ciudad: ["fedora", 0x2c3140, 0x39455f] };
+  let trajeDon = "";
+  async function vestirDon(lugar) {
+    if (typeof lugar === "string") trajeDon = lugar;
+    const quiero = trajeDon, tr = Object.prototype.hasOwnProperty.call(TRAJES, quiero) ? TRAJES[quiero] : null;
+    if (tr && !window.SOMBREROS_ALV) try { await cargarJS("sombreros.js"); } catch (err) { console.warn("escena: sin sombreros", err); return; }
+    const e = figuras.get(DON); if (!e || !e.v3 || quiero !== trajeDon || e.traje === quiero) return;
+    e.traje = quiero; if (e.sombrero) { e.sombrero.parent.remove(e.sombrero); e.sombrero.geometry.dispose(); [].concat(e.sombrero.material).forEach(m => m.dispose()); e.sombrero = null; }
+    let copa = null;
+    e.v3.obj.traverse(o => {
+      if (!o.isMesh) return; if (/3878/.test(o.name)) copa = o;
+      [].concat(o.material).forEach(m => { if (m.name !== "ldraw-320") return; m.userData.suyo = m.userData.suyo || m.color.clone(); if (tr) m.color.copy(linN(tr[2])); else m.color.copy(m.userData.suyo); });
+    });
+    if (!copa) return; copa.visible = !tr; if (!tr || !copa.skeleton) return;
+    // Los sombreros de LDraw comparten origen: se acomoda donde va el de copa (1 LDU = 0.004, la Y y la Z al revés).
+    const d = SOMBREROS_ALV[tr[0]], bin = x => Uint8Array.from(atob(x), c => c.charCodeAt(0)).buffer, g = new THREE.BufferGeometry(), P = new Int16Array(bin(d.p)), N = new Int8Array(bin(d.n)), pos = new Float32Array(P.length), nor = new Float32Array(N.length);
+    copa.geometry.computeBoundingBox(); const y0 = copa.geometry.boundingBox.min.y, base = 5; // el ala del de copa, en LDU
+    for (let i = 0; i < P.length; i += 3) { pos[i] = P[i] / 64 * 0.004; pos[i + 1] = y0 + (base - P[i + 1] / 64) * 0.004; pos[i + 2] = -P[i + 2] / 64 * 0.004; nor[i] = N[i] / 127; nor[i + 1] = -N[i + 1] / 127; nor[i + 2] = -N[i + 2] / 127; }
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    d.g.forEach(([de, n], i) => g.addGroup(de, n, i));
+    const muestra = [].concat(copa.material)[0], w = new THREE.Mesh(g, d.g.map(x => { const m = muestra.clone(); m.color.copy(linN(x[2] === "16" ? tr[1] : 0xf4f4f4)); m.side = THREE.DoubleSide; return m; }));
+    const h = copa.geometry.attributes.skinIndex.getX(0); w.applyMatrix4(copa.skeleton.boneInverses[h].clone().multiply(copa.bindMatrix)); w.castShadow = true; copa.skeleton.bones[h].add(w); e.sombrero = w;
+  }
   function iniciarV3(e, p3) {
     const gen = (e.gen3 = ++V3.gen);
     motorV3().then(M => M.crear(p3)).then(inst => {
@@ -2394,7 +2435,7 @@
       e.obj = grupo; e.v3 = inst;
       scene.add(grupo);
       inst.tocar("reposo", { mezcla: 0 });
-      aplicarCareta(e); aplicarAura(e);
+      aplicarCareta(e); aplicarAura(e); if (e.id === DON) void vestirDon();
       if (e.armaPend != null || e.arma) iniciarArmado(e, Math.max(reloj.getElapsedTime(), e.armaPend != null ? e.armaPend : 0));
       // Nave: hasta dónde llegan los pies sentados a la altura del tablero (todo el bucle); acomodarNave() aleja la silla y la
       // figura lo justo para que no toquen la mesa (decidió Codex, sentado-r2: Big Fig, opción 2).
@@ -2591,7 +2632,12 @@
     if (CIUDAD) animarCiudad(t);
     if (SALA) { animarArmado(t, dt); moverFrente(dt); }
     medirContorno(renderer);
-    renderer.render(scene, camera);
+    if (conLugar()) {
+      // La mesa redonda se rodea completa: lo que no tiene frente (nave, aldea) se queda quieto; lo demás acompaña a la cámara.
+      const az = NAVE && !RONDA ? NV.az : 0;
+      EC.E.cuadro(t, dt, { bruto, oc: CIUDAD ? [] : apoyos(), giro: EC.E.vuelta ? 0 : az - Math.max(-0.6, Math.min(0.6, az)) });
+      EC.E.dibujar();
+    } else renderer.render(scene, camera);
     if (AO.activo) dibujarAO();
     medirCalidad(t, bruto);
   }
@@ -2767,6 +2813,10 @@
       FRENTE.clear();
       if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 14).forEach(id => FRENTE.add(String(id)));
     }
+    else if ((NAVE || CIUDAD) && d.tipo === "lugar") void ponerLugar(d);
+    else if ((NAVE || CIUDAD) && d.tipo === "fiesta") { if (EC.E) EC.E.fiesta(); }
+    else if ((NAVE || CIUDAD) && d.tipo === "girarCamara" && Number.isFinite(d.cuanto)) { EC.mano = Math.max(-2, Math.min(2, EC.mano + Math.max(-1, Math.min(1, d.cuanto)))); EC.tMano = reloj.getElapsedTime(); }
+    else if (d.tipo === "traje") void vestirDon(String(d.lugar || ""));
     else if (RONDA && d.tipo === "ronda") ponerRonda(d);
     else if (NAVE && !ALDEA && d.tipo === "nave") {
       if (!!d.tv !== NV.tv) { NV.tv = !!d.tv; encuadrarNave(); }

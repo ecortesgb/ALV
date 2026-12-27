@@ -1,5 +1,6 @@
 /* ALV Tablero: TV y celular. La ciudad 3D ocupa todo; encima van paneles chicos que no tapan el circuito. */
 .D .tb-tv { position: absolute; inset: 0; overflow: hidden; }
+.D .tb-tv:has(> .escena3d.llena) { overflow: visible; }
 .D .tb-tv .tb-3d, .D .tb-cel .tb-3d { position: absolute; inset: 0; width: 100%; height: 100%; }
 .D .tb-cab { top: 4.4em; width: min(60%, 40em); padding: .5em 1.2em; }
 .D .tb-cab .nm-tv-t { font-size: 1.9em; }

@@ -13,9 +13,11 @@ import { tocaExplicar } from "../juegos/general/ComoJugar";
 import type { Publico } from "../juegos/general/texto";
 import { momentosFisico } from "../juegos/fisico/escenaFisicoDatos";
 import { Dado3D, Naipe3D, selFisico } from "../juegos/fisico/herramientas";
+import { useLugar3D, useTrajeDon } from "../foro/ambiente";
+import { foroDePartida } from "../foro/partida";
 import { NombreJugador } from "./comun";
 import { GestoFicha } from "./GestoFicha";
-import { FOCO_MS, GIRA_MS, ID_DON, asientos, donMesa, oficioDon, enTurno, revolver, escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, type PasoRonda, type Turno } from "./mesaEstado";
+import { FOCO_MS, GIRA_MS, ID_DON, asientos, donMesa, enTurno, revolver, escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, type PasoRonda, type Turno } from "./mesaEstado";
 
 export interface MiembroFila { id: string; figura?: FiguraV2 | null }
 
@@ -63,13 +65,14 @@ export function FilaMesa({ v, miembros, alElegir, paso, turno }: { v: Publico; m
   // Su globo (DonEnVivo) sale junto a su cabeza.
   const pd = cab[ID_DON];
   useEffect(() => { if (!pd) return; const s = document.documentElement.style; s.setProperty("--don-x", `${pd[0] * 100}vw`); s.setProperty("--don-y", `${pd[1] * 100}vh`); }, [pd?.[0], pd?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const lugar = useLugar3D(foroDePartida(v), v.ronda), traje = useTrajeDon(foroDePartida(v), v.motor);
   const h = turno?.herramienta, tiro = paso === "gira" ? turno?.tiro : undefined;
   const alFrente = (id: string) => (paso === "foco" || paso === "pregunta") && !!turno && (id === turno.a || id === turno.de);
   const rol = (id: string) => (paso !== "foco" && paso !== "pregunta" || v.fase === "revelada" ? "" : id === turno?.de ? "Pregunta" : id === turno?.a ? (turno.de ? "Responde" : "Le toca") : "");
   return (
     <section className={`mf ${paso}` + (ids.length > 7 ? " muchos" : "")} aria-label="Jugadores">
-      <Escena3D modo="ronda" figuras={figuras} columnas={ids.length} momentos={momentos} alCabezas={setCab} vida="mesa" className="mf-3d"
-        ronda={{ etapa: paso, centro: h === "ruleta" ? "botella" : h === "reloj" ? "flecha" : "nada", de: turno?.de, a: turno?.a, don: oficioDon(v) }} />
+      <Escena3D modo="ronda" figuras={figuras} columnas={ids.length} momentos={momentos} alCabezas={setCab} vida="mesa" className="mf-3d" lugar={lugar} traje={traje} fiesta={Object.values(v.puntos).reduce((s, n) => s + n, 0)}
+        ronda={{ etapa: paso, centro: h === "ruleta" ? "botella" : h === "reloj" ? "flecha" : "nada", de: turno?.de, a: turno?.a }} />
       {grupos.length > 0 && <div className="mf-grupos">{grupos.map(g => <span key={g.titulo + g.desde} className="mf-grupo"><b>{g.titulo}</b><i>{g.puntos}</i></span>)}</div>}
       <ul className="mf-rot">
         {ids.map((id, i) => {

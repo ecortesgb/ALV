@@ -10,18 +10,19 @@ export const LUGARES: { id: string; nombre: string; techo?: true; agua?: true }[
   { id: "campamento", nombre: "Campamento" }, { id: "feria", nombre: "Feria" },
   { id: "ring", nombre: "Ring", techo: true }, { id: "teatro", nombre: "Teatro", techo: true }, { id: "concurso", nombre: "Concurso", techo: true }, { id: "cabana", nombre: "Cabaña", techo: true },
 ];
-export type Que = "lugar" | "hora" | "clima";
+export type Que = "lugar" | "hora" | "clima" | "camara";
 export const OPCIONES: Record<Que, { id: string; nombre: string }[]> = {
   lugar: [{ id: "azar", nombre: "Al azar" }, ...LUGARES], hora: AMBIENTES_PARTY, clima: CLIMAS_PARTY.filter(x => x.id !== "seco"),
+  camara: [{ id: "auto", nombre: "Cambia sola" }, { id: "frente", nombre: "De frente" }, { id: "izquierda", nombre: "Izquierda" }, { id: "derecha", nombre: "Derecha" }, { id: "alta", nombre: "Alta" }],
 };
 type Elegido = Record<Que, string>;
-const CLAVE = "alv-ambiente", AZAR: Elegido = { lugar: "azar", hora: "azar", clima: "azar" };
+const CLAVE = "alv-ambiente", AZAR: Elegido = { lugar: "azar", hora: "azar", clima: "azar", camara: "auto" };
 
-/** Lo guardado viene del aparato: lo que no se conozca vuelve a «al azar». */
+/** Lo guardado viene del aparato: lo que no se conozca vuelve a como viene de fábrica. */
 export function leer(texto: string | null): Elegido {
   let x: Record<string, unknown> = {};
   try { x = (JSON.parse(texto ?? "{}") ?? {}) as Record<string, unknown>; } catch { /* dañado: al azar */ }
-  return Object.fromEntries((Object.keys(AZAR) as Que[]).map(q => [q, OPCIONES[q].some(o => o.id === x[q]) ? x[q] : "azar"])) as Elegido;
+  return Object.fromEntries((Object.keys(AZAR) as Que[]).map(q => [q, OPCIONES[q].some(o => o.id === x[q]) ? x[q] : AZAR[q]])) as Elegido;
 }
 let suerte = 0, elegido = AZAR;
 try { elegido = leer(localStorage.getItem(CLAVE)); } catch { /* sin almacenamiento */ }
@@ -39,7 +40,7 @@ export const ambiente = {
     avisar();
   },
 };
-export const useElegido = () => useSyncExternalStore(f => { oyentes.add(f); return () => { oyentes.delete(f); }; }, () => foto);
+export const useElegido = () => useSyncExternalStore(f => { oyentes.add(f); return () => { oyentes.delete(f); }; }, () => foto, () => foto);
 
 const CON_MUNDO: SeccionPartida[] = ["noche", "dia", "navidad", "podio"], DEL_CONFIGURADOR: Partial<Record<SeccionPartida, string>> = { agua: "alberca", bosque: "campamento" };
 /** Qué se ve con lo elegido y la suerte de esta partida. `null` en los juegos con su propio mundo; El impostor sale en la
@@ -50,4 +51,24 @@ export function resolver(e: Elegido, n: number, seccion: SeccionPartida | null):
   const lugar = (e.lugar === "azar" && DEL_CONFIGURADOR[seccion]) || de("lugar", 1);
   return LUGARES.find(l => l.id === lugar)!.techo ? { lugar } : { lugar, hora: de("hora", 5) as IdAmbiente, clima: de("clima", 9) as IdClima };
 }
+/** El escenario 3D que rodea a los personajes (tools/minifig/escenario.js). `vez`: cada que cambia, la cámara se ve desde otro lado. */
+export interface Lugar3D { lugar: string; hora?: string; clima?: string; camara: string; vez: number }
+/** El de esta partida. Los juegos con su propio mundo dicen cuál en `propio`. */
+export function lugar3D(e: Elegido, n: number, seccion: SeccionPartida, vez: number, propio?: { lugar: string; hora?: string }): Lugar3D {
+  // Con mundo propio, la hora y el clima salen igual que en los demás, como si fuera al aire libre.
+  const amb = propio ? { ...resolver({ ...e, lugar: "azotea" }, n, "fiesta")!, ...propio } : resolver(e, n, seccion) ?? { lugar: seccion === "nave" ? "nave" : seccion === "navidad" ? "cabana" : "azotea" };
+  return { ...amb, camara: e.camara, vez };
+}
+const ancho = typeof matchMedia === "function" ? matchMedia("(min-width: 900px)") : null, oirAncho = (g: () => void) => { ancho?.addEventListener("change", g); return () => ancho?.removeEventListener("change", g); };
+/** Solo en pantallas grandes: en el celular siguen la foto y la escena ligera, para no gastar pila. */
+export function useLugar3D(seccion: SeccionPartida, vez: number, propio?: { lugar: string; hora?: string }): Lugar3D | null {
+  const f = useElegido(), grande = useSyncExternalStore(oirAncho, () => !!ancho?.matches, () => false);
+  return grande ? lugar3D(f.elegido, f.suerte, seccion, vez, propio) : null;
+}
+/** De qué lugar se viste Don ALVur: el que se ve en la partida, o el mundo propio del juego. */
+export function trajeDon(e: Elegido, n: number, seccion: SeccionPartida, motor: string): string {
+  if (motor === "aldeanos") return "aldea"; if (motor === "tablero") return "ciudad";
+  return resolver(e, n, seccion)?.lugar ?? (seccion === "nave" ? "nave" : seccion === "navidad" ? "cabana" : "");
+}
+export const useTrajeDon = (seccion: SeccionPartida, motor: string) => { const f = useElegido(); return trajeDon(f.elegido, f.suerte, seccion, motor); };
 export const useAmbiente = (seccion: SeccionPartida | null) => { const f = useElegido(); return resolver(f.elegido, f.suerte, seccion); };
