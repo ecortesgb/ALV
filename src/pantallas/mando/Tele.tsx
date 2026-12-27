@@ -8,6 +8,7 @@ import { entrarDemo, refrescarSesion, sesionAhora, useSesion } from "../../app/s
 import { dejarTele, serTele } from "../../app/tele";
 import { activarPantalla, anotarSala, soltarPantalla, usePantallaMando } from "../../app/pantallaMando";
 import { darPase } from "../../app/puerta";
+import { usarControl } from "../../app/controlFisico";
 import { gastarPantalla, leerForma, pidioPantalla, ponerForma } from "../../app/forma";
 import { recordarPantalla, deRegreso } from "../../app/pantallaMia";
 import { useCelularEnEspera } from "./useCelularEnEspera";
@@ -21,6 +22,7 @@ import { canalTele, cifrar, claveNueva, descifrar, enlaceTele, entrarConSesion, 
 import { LogoALV } from "../Logo";
 import { Qr } from "../lobby/Cast";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { GuiaControl } from "../formas/GuiaControl";
 import "../azotea/azotea.css";
 import "./tele.css";
 
@@ -97,11 +99,14 @@ export function Tele() {
   }, [uid]);
   const llego = lista && !!p.sala && p.celulares.includes(uid), suCodigo = p.sala?.codigo;
   useEffect(() => { if (llego && suCodigo) { ir("sala", suCodigo); darPase(); } }, [llego, suCodigo]);
-  const cambiar = async () => {
-    const s = abierta.current; abierta.current = null; gastarPantalla(); soltarPantalla(); dejarTele(); ponerForma(null); ir("inicio");
+  const [xbox, setXbox] = useState(false);
+  /** Deja de esperar un celular. Con control de Xbox este aparato pasa a «En esta computadora»; si no, vuelve a preguntar. */
+  const cambiar = async (control = false) => {
+    const s = abierta.current; abierta.current = null; gastarPantalla(); soltarPantalla(); dejarTele(); usarControl(control); ponerForma(control ? "solo" : null); ir("inicio");
     // La sala que se abrió solo para esperar no se queda abierta si nadie entró.
     if (s && ((await enlace.miembros(s))?.length ?? 2) <= 1) await enlace.cerrar(s);
   };
+  if (xbox && estado === "qr") return <GuiaControl alVolver={() => setXbox(false)} alJugar={() => void cambiar(true)} />;
   return (
     <RaizDS className="alv az tl">
       <main className="tl-caja">
@@ -113,8 +118,11 @@ export function Tele() {
             <li>Toca «Conectar esta pantalla». Tu celular se vuelve el control.</li>
             {lista ? <li>¿Ya estás en ALV en tu celular como <b>{ses.nombre}</b>? Elige «Mando» y se conecta solo.</li> : <li>En el lobby sale otro código para que entren los demás.</li>}
           </ol>}
+          <div className="tl-pie">
           {!completa && completaPosible() && <BotonMando b="x" autoFocus onClick={() => void ponerCompleta()}>Pantalla completa</BotonMando>}
+          {estado === "qr" && <BotonMando b="c" onClick={() => setXbox(true)}>Usar control de Xbox</BotonMando>}
           {elegida && estado === "qr" && <BotonMando b="t" onClick={() => void cambiar()}>Cambiar modo</BotonMando>}
+          </div>
         </section>
         <section className="tl-qr"><Qr texto={enlaceTele(clave)} etiqueta="Código QR para conectar tu celular" />
           <p>Número de esta pantalla <b>{numero}</b></p></section>

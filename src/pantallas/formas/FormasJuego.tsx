@@ -1,6 +1,7 @@
 // «¿Cómo quieren jugar?» (Elías, 25 dic 2026): tres caminos separados desde el inicio. Mando: se ve en una pantalla y el
 // celular solo controla. Solo: todo en este celular. Juego rápido: escoger uno y empezar.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { usarControl } from "../../app/controlFisico";
 import { type Forma, formaPasada, pedirPantalla, ponerForma } from "../../app/forma";
 import { quitarPase, seExige } from "../../app/puerta";
 import { leerPantallaMando, sirveDePantalla, soltarPantalla } from "../../app/pantallaMando";
@@ -14,6 +15,7 @@ import { ARTE_FORMAS } from "../../content/arteRetos";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { useMandoDeSala } from "../../servicios/mandoSala";
 import { BotonAtras, BotonMando, Ficha } from "../azotea/Mando";
+import { GuiaControl } from "./GuiaControl";
 import { Marco, aviso, confirmar } from "../comun";
 import { useCelularEnEspera } from "../mando/useCelularEnEspera";
 import { olvidarMando, recordarMando, useSalaRecordada, type SalaRecordada } from "../mando/vista";
@@ -22,14 +24,14 @@ import "../azotea/azotea.css";
 import "./formas.css";
 
 const TARJETAS: { id: Forma; nombre: string; texto: string; datos: string; color: string }[] = [
-  { id: "mando", nombre: "Mando", texto: "Se ve en la tele o en una computadora. Tu celular es el control.", datos: "Necesita una pantalla", color: "#2f7fd6" },
+  { id: "mando", nombre: "Mando", texto: "Se ve en la tele o en una computadora. Tu celular es el control.", datos: "Con una pantalla o un control de Xbox", color: "#2f7fd6" },
   { id: "solo", nombre: "En mi celular", texto: "Todo se ve y se juega aquí. Los demás entran con su QR, o juegas contra el CPU.", datos: "Con el menú completo", color: "#8a4fd8" },
   { id: "rapido", nombre: "Juego rápido", texto: "Escoge un juego y empieza. Aquí o en la pantalla.", datos: "Sin pasar por el menú", color: "#e8a417" },
 ];
 
 /** En una computadora, «Mando» es ser la pantalla. */
 const EN_COMPU: Partial<Record<Forma, { nombre?: string; texto: string; datos: string }>> = {
-  mando: { nombre: "Pantalla", texto: "Aquí se ve todo. Los celulares son los controles.", datos: "Sale un QR para conectarlos" },
+  mando: { nombre: "Pantalla", texto: "Aquí se ve todo. Los celulares son los controles.", datos: "También con control de Xbox" },
   solo: { nombre: "En esta computadora", texto: "Se ve y se juega aquí, con teclado y ratón. Los demás entran con su QR.", datos: "Con el menú completo" },
   rapido: { texto: "Escoge un juego y empieza en esta computadora.", datos: "Sin pasar por el menú" },
 };
@@ -77,6 +79,7 @@ export function FormasJuego({ directo = false }: { directo?: boolean }) {
   useEffect(() => { if (!guia || !codigoVivo || fui.current === codigoVivo) return; fui.current = codigoVivo; void va.current(); }, [guia, codigoVivo]);
   useEffect(() => { if (directo && miPantalla()) void va.current(); }, [directo]);
   const elegir = async (f: Forma) => {
+    usarControl(false);
     if (compu) {
       // Dejar de ser la pantalla: los celulares de esa sala siguen con el juego completo.
       if (f === "mando") { if (leerPantallaMando().activa && leerPantallaMando().sala) { ponerForma(f); ir("sala", leerPantallaMando().sala!.codigo); return; } pedirPantalla(); }
@@ -111,8 +114,9 @@ export function FormasJuego({ directo = false }: { directo?: boolean }) {
 const DIRECCION = "ecortesgb.github.io/ALV/tv";
 /** Cómo poner la pantalla. El QR sale allá y se lee con la cámara: al leerlo, este celular queda de mando. */
 export function GuiaPantalla({ alVolver, alMenu, juego }: { alVolver: () => void; alMenu?: () => void; juego?: string }) {
-  const ancho = innerWidth >= 900 && innerHeight >= 500;
+  const ancho = innerWidth >= 900 && innerHeight >= 500, [xbox, setXbox] = useState(false);
   const copiar = async () => { const url = `https://${DIRECCION}`; try { if (navigator.share) await navigator.share({ title: "ALV en la pantalla", url }); else { await navigator.clipboard.writeText(url); aviso("Dirección copiada."); } } catch { /* cerró la hoja */ } };
+  if (xbox) return <GuiaControl alVolver={() => setXbox(false)} alJugar={() => { usarControl(true); ponerForma("solo"); ir("inicio"); }} />;
   return (
     <Marco clase="az fj" fondo={<FondoPartida escena="accion" />}>
       <main className="fj-caja fj-guia">
@@ -124,7 +128,7 @@ export function GuiaPantalla({ alVolver, alMenu, juego }: { alVolver: () => void
         </ol>
         <p className="fj-nota">¿Laptop con cable HDMI? Ábrela en la laptop y pásala a la tele.</p>
         {ancho && <p className="fj-nota">¿Esta es la tele? <button type="button" className="fj-esta" onClick={() => { ir("tele"); setTimeout(() => location.reload(), 60); }}>Usarla de pantalla</button></p>}
-        <div className="fj-pie"><BotonAtras onClick={alVolver} /><BotonMando b="c" onClick={() => void copiar()}>Mandar la dirección</BotonMando>{alMenu && <BotonMando b="t" onClick={alMenu}>Ver el menú aquí</BotonMando>}</div>
+        <div className="fj-pie"><BotonAtras onClick={alVolver} /><BotonMando b="c" onClick={() => void copiar()}>Mandar la dirección</BotonMando>{!juego && <BotonMando b="x" onClick={() => setXbox(true)}>Usar control de Xbox</BotonMando>}{alMenu && <BotonMando b="t" onClick={alMenu}>Ver el menú aquí</BotonMando>}</div>
       </main>
     </Marco>
   );

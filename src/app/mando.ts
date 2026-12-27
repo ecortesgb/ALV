@@ -5,6 +5,7 @@
 //   SELECT (`sel`) abre los movimientos y START (`start`) aprieta el botón principal de la pantalla.
 import { aviso } from "../pantallas/comun";
 import { pedirGiro } from "./giro";
+import { juegoAbierto } from "./marco";
 import { ajustesMando, type BotonFisico } from "./mandoAjustes";
 
 /** `v*`: la palanca derecha. De lado gira al personaje que se vea; de arriba abajo corre la lista sin mover lo elegido. */
@@ -169,13 +170,14 @@ export function instalarMando() {
     const g = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
     if (!g) return;
     const ahora = apretados(g);
-    if (!document.hidden) for (const b of ahora) {
+    // Con un minijuego encima, el control es del juego: aquí atrás no se aprieta nada.
+    if (!document.hidden && !juegoAbierto()) for (const b of ahora) {
       if (!antes.has(b)) pulsar(traducir(b));
       else if (b === "vizq" || b === "vder") pedirGiro(null, b === "vder" ? .09 : -.09); // sostenida, sigue girando
     }
     antes = ahora;
   };
   addEventListener("gamepadconnected", () => { aviso("Control conectado"); if (!reloj) reloj = window.setInterval(leer, 33); });
-  addEventListener("gamepaddisconnected", () => { if (![...(navigator.getGamepads?.() ?? [])].some(Boolean)) { clearInterval(reloj); reloj = 0; antes = new Set(); } });
+  addEventListener("gamepaddisconnected", () => { aviso("Control desconectado"); if (![...(navigator.getGamepads?.() ?? [])].some(Boolean)) { clearInterval(reloj); reloj = 0; antes = new Set(); } });
 }
 const conBotonDeMenu = () => [...document.querySelectorAll("[data-mando]")].some(seVe);

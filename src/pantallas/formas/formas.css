@@ -36,3 +36,19 @@
 .D .fj-port { min-width: 0; min-height: 0; display: grid; justify-items: center; gap: 8px; } .D .fj-port p { margin: 0; padding: 7px 12px; border-radius: 8px; background: #0d0e1ae6; font: 700 14px/1.25 var(--f-texto); text-align: center; text-wrap: balance; }
 .D:not(.wide) .fj-rap .fj-port img { max-height: 22dvh; }
 .D .fj-esta { min-height: 44px; margin-left: 8px; padding: 0 16px; border: 0; border-radius: 9px; background: var(--mn-amar); color: #0d0e1a; font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; cursor: pointer; }
+
+/* Control de Xbox */
+.D .fj-xbox { gap: 14px; } .D .fj-visto { margin: 0; padding: 11px 20px; border-radius: 10px; background: #0d0e1ae6; font: 700 18px/1.25 var(--f-texto); text-align: center; } .D .fj-visto.si { background: #0a6330; }
+.D .fj-letras { margin: 0; padding: 0; list-style: none; width: min(100%, 620px); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.D .fj-guia .fj-letras li { padding: 12px 8px; display: grid; grid-template-columns: auto auto; justify-content: center; align-items: center; gap: 8px; text-align: center; } .D .fj-guia .fj-letras li::before { content: none; }
+.D .fj-guia .fj-letras b { font: 800 30px/1 var(--mn-letra); color: #fff; } .D .fj-letras .mn-f { font-size: 30px; } .D .fj-letras span:not(.mn-f) { grid-column: 1 / -1; font: 600 15px/1.2 var(--f-texto); }
+.D .fj-xbox .mn-b:disabled { opacity: .45; }
+.D:not(.wide) .fj-letras { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-height: 480px) {
+  .D .fj-xbox.fj-xbox { gap: 7px; } .D .fj-visto { padding: 5px 14px; font-size: 15px; } .D .fj-xbox.fj-guia ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .D .fj-xbox.fj-guia ol li { padding: 8px 10px 8px 52px; font-size: 14px; } .D .fj-xbox.fj-guia ol li::before { top: 50%; left: 8px; translate: 0 -50%; }
+  .D .fj-letras, .D:not(.wide) .fj-letras { width: 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); } .D .fj-guia .fj-letras li { padding: 6px; font-size: 14px; } .D .fj-guia .fj-letras b { font-size: 22px; } .D .fj-letras .mn-f { font-size: 22px; }
+}
+@media (min-height: 481px) {
+  .D:not(.wide) .fj-guia { gap: 9px; padding-block: 10px; } .D:not(.wide) .fj-guia ol { gap: 8px; } .D:not(.wide) .fj-guia ol li { padding: 9px 12px 9px 62px; font-size: 16px; } .D:not(.wide) .fj-guia ol li::before { left: 12px; }
+  .D:not(.wide) .fj-guia .fj-pie { gap: 8px; } .D:not(.wide) .fj-guia .fj-letras li { padding: 7px; } .D:not(.wide) .fj-guia .fj-letras { gap: 8px; } .D:not(.wide) .fj-xbox .mn-b { min-height: 48px; font-size: 24px; padding-block: 4px; }
+}

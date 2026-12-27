@@ -9,6 +9,7 @@
 // En Martillazo, WASD o las flechas siguen formando la cruz de figuras.
 
 import { cruzDeBotones } from "./simbolos.js";
+import { conControl } from "/src/app/controlFisico.ts";
 
 /** Teclas de cada lado del teclado (KeyboardEvent.code). */
 const TECLADOS = [
@@ -36,6 +37,8 @@ const UN_BOTON_PRIORIDAD = { bala: "a", desenfunda: "b", paracaidas: "a" };
  */
 export function crearMandosLocales(o) {
   const YO = "pc-tactil", teclados = o.solo ? TECLADOS.map(t => Object.assign({}, t, { id: YO })) : TECLADOS;
+  // Quien eligió «control de Xbox» en ALV juega con él como sí mismo; los demás controles entran como jugadores aparte.
+  const mio = !o.solo && new URLSearchParams(location.search).get("tactil") === "1" && conControl();
   const n = new Map(); // id → último número de secuencia
   const mandar = (id, tipo, d = {}) => { const k = (n.get(id) || 0) + 1; n.set(id, k); o.entregar(id, tipo, Object.assign({}, d, { n: k })); };
   const dentro = id => o.jugadores.has(id);
@@ -140,7 +143,7 @@ export function crearMandosLocales(o) {
   // Jugando solo, lo que se apriete en el teclado, el control o la pantalla se junta en un solo mando.
   let junto = { ap: new Set(), x: 0, z: 0 }, tactilAhora = null;
   const aportar = (id, ap, x, z) => {
-    if (!o.solo) { sostener(id, ap, x, z); return; }
+    if (!o.solo && !(mio && id === YO)) { sostener(id, ap, x, z); return; }
     ap.forEach(b => junto.ap.add(b));
     if (Math.hypot(x, z) > Math.hypot(junto.x, junto.z)) { junto.x = x; junto.z = z; }
   };
@@ -180,9 +183,11 @@ export function crearMandosLocales(o) {
       aportar(t.id, ap, x / l, z / l);
     }
     const pads = navigator.getGamepads ? [...navigator.getGamepads()] : [];
+    const primero = pads.findIndex(p => p && p.connected);
+    if (mio) document.body.classList.toggle("con-control", primero >= 0); // sin control vuelven los botones de la pantalla
     pads.forEach((p, i) => {
       if (!p || !p.connected) return;
-      const id = o.solo ? YO : "pc-control" + (i + 1), nombre = "Control " + (i + 1);
+      const id = o.solo || (mio && i === primero) ? YO : "pc-control" + (i + 1), nombre = "Control " + (i + 1);
       const ap = new Set(BOTONES.filter(k => p.buttons[PAD[k]] && (p.buttons[PAD[k]].pressed || p.buttons[PAD[k]].value > 0.5)));
       const antes = padAntes.get(i) || new Set();
       for (const b of ap) if (!antes.has(b)) { if (o.solo) o.solo.conTeclas(); toque(id, nombre, b); }
@@ -196,7 +201,7 @@ export function crearMandosLocales(o) {
       if (l > 1) { x /= l; z /= l; }
       aportar(id, ap, x, z);
     });
-    if (o.solo) {
+    if (o.solo || mio) {
       if (tactilAhora) tactilAhora();
       const y = junto; junto = { ap: new Set(), x: 0, z: 0 };
       sostener(YO, y.ap, y.x, y.z);
@@ -234,7 +239,7 @@ export function crearMandosLocales(o) {
     }
     document.body.appendChild(capa);
     const est = document.createElement("style");
-    est.textContent = `body[data-fase=fin] .tactil{display:none!important}
+    est.textContent = `body[data-fase=fin] .tactil,.con-control .tactil{display:none!important}
 .tactil{position:fixed;inset:auto 0 0 0;height:42vh;z-index:30;pointer-events:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 18px 22px}
 .tactil button{pointer-events:auto;touch-action:none;width:84px;height:84px;border-radius:50%;border:4px solid #000;background:#3cb043;color:#fff;font:italic 800 34px "Barlow Condensed",sans-serif;text-transform:uppercase;box-shadow:0 5px 0 #000;margin-left:14px;opacity:.9}
 .tactil button[data-b=b]{background:#e8412c;width:70px;height:70px;font-size:28px}
@@ -284,7 +289,8 @@ export function crearMandosLocales(o) {
         ay.textContent = cruz ? "Flechas o WASD: ↑ △ · ← □ · → ○ · ↓ ✕" : !teclas ? `${o.juego === "alto" ? "Deja apretada" : "Toca"} la pantalla: ${la.toLowerCase()}` : palanca ? o.juego === "cuarto" ? "WASD: moverte · I/J/L/K: gestos · Espacio: ✕ salto · F: ○ golpe · Q: □ patada · V: agarre · E: △ poder · G: segundo poder · C: apuntar · R: cubrirse" : "WASD o flechas: moverte · Espacio: ✕ salto · F: ○ golpe" : `${o.juego === "alto" ? "Deja apretado Espacio" : "Espacio"} o clic: ${la.toLowerCase()}`;
         document.body.appendChild(ay); if (teclas) o.solo.conTeclas();
       }
-    } else (function tactil() { sostener(id, ap, px, pz); requestAnimationFrame(tactil); })();
+    } else if (mio) tactilAhora = () => aportar(id, ap, px, pz);
+    else (function tactil() { sostener(id, ap, px, pz); requestAnimationFrame(tactil); })();
   }
 
   /** Texto de ayuda para el panel de la sala. */

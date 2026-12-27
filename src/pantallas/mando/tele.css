@@ -28,3 +28,4 @@
 @media (max-height: 480px) { .D .sm-volver { padding: 10px 20px; } .D .sm-volver h2 { font-size: 30px; margin-bottom: 4px; } .D .sm-volver p { margin-bottom: 4px; } .D .sm-volver .pt-momento { margin-top: 8px; } }
 /* «Se desconectó…» ya trae su código: el de la esquina sobra. */
 body:has(.sm-pausa) .sm-esquina { display: none; }
+.tl-pie { display: flex; flex-wrap: wrap; gap: 12px; }
