@@ -3,12 +3,15 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { FotoFigura, figuraActiva, useCapsulas } from "../../app/figura3d";
 import { abrirChat, bloquear, canalAbierto, dejarAmigo, dejarGrupo, enviarChat, hacerAmigo, hacerGrupo, nombreDe, otroDe, pantallaDeTodos, seEnsena, tituloDe, useHubVivo, verCanal, verPersona } from "../../app/hubVivo";
+import { leerForma } from "../../app/forma";
 import { botonDeTecla, pulsar } from "../../app/mando";
+import { ir, leerRuta } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { hablarEn, salirDeVoz, silenciar, useGenteEnVoz, useVoz } from "../../app/voz";
-import { MAX_GRUPO, MAX_TEXTO, type Canal, type PerfilChat, type Relacion } from "../../servicios/chat";
+import { MAX_GRUPO, MAX_TEXTO, codigoInvitado, invitacion, type Canal, type PerfilChat, type Relacion } from "../../servicios/chat";
 import { hayNube } from "../../servicios/cliente";
-import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { enlace, modoLocal } from "../../servicios/enlace";
+import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
 import { Retrato, aviso, confirmar } from "../comun";
 import { SubPestanas } from "../SeccionMenu";
 import { hace, nombreGrupo } from "./textos";
@@ -16,20 +19,25 @@ import "../azotea/mando.css";
 import "../seccion.css";
 import "./chat.css";
 
-const RAPIDOS = ["¿Jugamos?", "¡Ya voy!", "Abran sala", "Revancha", "Al rato", "¡Buena partida!", "Entra a la voz"];
+/** No es un texto: manda el código de mi sala. */
+const INVITAR = "Invitar a mi sala";
+const TODOS_RAPIDOS = ["¿Jugamos?", INVITAR, "¡Ya voy!", "Abran sala", "Revancha", "Al rato", "¡Buena partida!", "Entra a la voz"];
 type Pestana = "chats" | "amigos" | "todos";
 const hora = (t: number) => new Date(t).toLocaleString("es-MX", { ...(Date.now() - t > 72e6 ? { day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" });
+/** La sala que se ve detrás del chat. */
+const salaAqui = () => { const r = leerRuta(location.hash); return ["sala", "configurar", "party", "modos"].includes(r.ruta) ? r.arg : undefined; };
 const escribiendo = () => document.activeElement instanceof HTMLInputElement;
 
 export function PanelChat() {
   const v = useHubVivo(), s = useSesion(), voz = useVoz(), mia = figuraActiva(useCapsulas(s.uid)), deTodos = pantallaDeTodos();
-  const [pestana, setPestana] = useState<Pestana>("chats"), [rapido, setRapido] = useState(0), [escribe, setEscribe] = useState(false), [texto, setTexto] = useState(""), [ventana, setVentana] = useState<"grupo" | "persona" | null>(null), [manda, setManda] = useState(false);
+  const [pestana, setPestana] = useState<Pestana>("chats"), [elegido, setRapido] = useState(0), [escribe, setEscribe] = useState(false), [texto, setTexto] = useState(""), [ventana, setVentana] = useState<"grupo" | "persona" | null>(null), [manda, setManda] = useState(false);
   const caja = useRef<HTMLDivElement>(null), lista = useRef<HTMLDivElement>(null), fin = useRef<HTMLOListElement>(null), campo = useRef<HTMLInputElement>(null);
   const canal = v.canales.find(c => c.id === v.viendo) ?? null, persona = v.persona ?? (canal && otroDe(canal, s.uid)), p = v.perfiles.find(x => x.id === persona) ?? null;
   const enLinea = useMemo(() => new Set(v.enLinea.map(x => x.id)), [v.enLinea]), figs = useMemo(() => new Map(v.perfiles.map(x => [x.id, x.figura])), [v.perfiles]);
   const mensajes = (v.viendo && v.mensajes[v.viendo]) || [], titulo = canal ? tituloDe(canal, v) : persona ? nombreDe(persona, v) : "Chat";
   const enVoz = useGenteEnVoz(canal && canal.tipo !== "general" ? canal.id : null), hablo = !!canal && voz.canal === canal.id;
   const rel = persona ? v.relaciones[persona] : undefined, cortado = rel === "bloqueado", mePiden = v.perfiles.filter(x => v.relaciones[x.id] === "te_pide").length;
+  const RAPIDOS = canal?.tipo === "sala" ? TODOS_RAPIDOS.filter(t => t !== INVITAR) : TODOS_RAPIDOS, rapido = elegido % RAPIDOS.length; // en la sala ya están todos
   const conVoz = canal ? canal.tipo !== "general" : !!persona && !cortado;
   const pestanas = [{ id: "chats", texto: "Chats" }, { id: "amigos", texto: "Amigos", punto: mePiden > 0, largo: mePiden ? `Amigos, ${mePiden} por contestar` : "Amigos" }, { id: "todos", texto: "Todos", largo: "Todos los perfiles" }] as const;
 
@@ -54,6 +62,23 @@ export function PanelChat() {
     setManda(true); const r = await enviarChat(t); setManda(false);
     if (r) aviso(r); else if (escribe) setTexto("");
     if (escribe) campo.current?.focus({ preventScroll: true });
+  };
+  const mandarRapido = async (k: number) => {
+    if (RAPIDOS[k] !== INVITAR) return enviar(RAPIDOS[k]!);
+    if (manda) return;
+    // La de solo este aparato no sirve: nadie más puede entrar.
+    const aqui = salaAqui(); setManda(true);
+    const codigo = aqui && modoLocal.abierto()?.codigo !== aqui ? aqui : (await enlace.miSala(leerForma()))?.codigo; setManda(false);
+    if (codigo) await enviar(invitacion(codigo)); else aviso("No tienes una sala en línea abierta.");
+  };
+  // La última invitación que me mandaron es la que se abre con R2. En la pantalla de todos no: movería la partida.
+  const invita = deTodos || cortado ? undefined : [...mensajes].reverse().find(m => m.de !== s.uid && codigoInvitado(m.texto));
+  const entrar = async (codigo: string) => {
+    if (manda) return;
+    const ya = salaAqui();
+    if (ya && ya !== codigo && !await confirmar({ titulo: "¿Cambiar de sala?", texto: "Dejas la sala en la que estás ahora.", si: "Cambiar" })) return;
+    if (ya !== codigo) { setManda(true); const r = await enlace.unirse(codigo); setManda(false); if (typeof r === "string") { aviso(r); return; } }
+    void abrirChat(false); if (ya !== codigo) ir("sala", codigo);
   };
   const hablar = async () => {
     if (hablo) { salirDeVoz(); return; }
@@ -111,13 +136,13 @@ export function PanelChat() {
           <ol ref={fin} className="ch-mensajes" aria-live="polite">
             {(s.rapida || p?.rapida) && persona && <li className="ch-aviso">{s.rapida ? "Quien sepa tu nombre puede entrar a tu perfil y leer esto." : `Quien sepa el nombre de ${titulo} puede entrar a su perfil y leer esto.`}</li>}
             {cortado ? <li className="ch-aviso">Bloqueaste a {titulo}. No pueden escribirse ni llamarse.</li> : v.falla ? <li className="ch-aviso">El chat no responde. Inténtalo en un momento.</li> : !mensajes.length && <li className="ch-aviso">Todavía no hay mensajes. Manda uno rápido.</li>}
-            {mensajes.map((m, k) => <li key={m.id} className={m.de === s.uid ? "yo" : ""}>{m.de !== s.uid && !persona && mensajes[k - 1]?.de !== m.de && <small>{nombreDe(m.de, v)}</small>}<span>{m.texto}</span><time>{hora(m.t)}</time></li>)}
+            {mensajes.map((m, k) => <li key={m.id} className={m.de === s.uid ? "yo" : ""}>{m.de !== s.uid && !persona && mensajes[k - 1]?.de !== m.de && <small>{nombreDe(m.de, v)}</small>}<span>{m.texto}</span><time>{hora(m.t)}</time>{m === invita && <button type="button" className="mn-b ch-entrar" data-b="r2" tabIndex={-1} disabled={manda} onClick={() => void entrar(codigoInvitado(m.texto)!)}><Gatillo b="r2" /><b>Entrar a la sala</b></button>}</li>)}
             {p && !cortado && !enLinea.has(p.id) && <li className="ch-aviso">{p.nombre} no está. Lo verá cuando entre.</li>}
           </ol>
           {cortado ? null : escribe
             ? <form className="ch-escribir" onSubmit={e => void enviar(texto, e)}><input ref={campo} value={texto} onChange={e => setTexto(e.target.value)} maxLength={MAX_TEXTO} placeholder="Escribe un mensaje…" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" /></form>
             : <div className="ch-rapidos" role="group" aria-label="Mensajes rápidos">
-              {RAPIDOS.map((_, k) => (rapido + k) % RAPIDOS.length).map(k => <button key={k} type="button" tabIndex={-1} aria-pressed={k === rapido} data-ir={flecha(k, RAPIDOS.length, rapido, "izq", "der")} onClick={e => { setRapido(k); if (e.isTrusted) void enviar(RAPIDOS[k]!); }}>{RAPIDOS[k]}</button>)}
+              {RAPIDOS.map((_, k) => (rapido + k) % RAPIDOS.length).map(k => <button key={k} type="button" tabIndex={-1} aria-pressed={k === rapido} data-ir={flecha(k, RAPIDOS.length, rapido, "izq", "der")} onClick={e => { setRapido(k); if (e.isTrusted) void mandarRapido(k); }}>{RAPIDOS[k]}</button>)}
             </div>}
         </section>
         <aside className={"ch-caja ch-figura" + (p && !enLinea.has(p.id) ? " fuera" : "")}>
@@ -133,7 +158,7 @@ export function PanelChat() {
         {hablo && !voz.entrando && <BotonMando b="sel" className={voz.mudo ? "ch-rojo" : ""} aria-pressed={voz.mudo} onClick={silenciar}>{voz.mudo ? "Activar" : "Silenciar"}</BotonMando>}
         {conVoz && <BotonMando b="t" className={hablo ? "ch-rojo" : enVoz.length ? "ch-verde" : ""} onClick={() => void hablar()}>{hablo ? "Salir de la voz" : enVoz.length ? "Entrar a la voz" : persona ? "Llamar" : "Hablar"}</BotonMando>}
         {!cortado && <><BotonMando b="c" aria-pressed={escribe} onClick={() => setEscribe(x => !x)}>{escribe ? "Rápidos" : "Escribir"}</BotonMando>
-        <BotonMando b="x" className="ya ch-ya" disabled={manda || escribe && !texto.trim()} onPointerDown={e => e.preventDefault()} onClick={() => void enviar(escribe ? texto : RAPIDOS[rapido]!)}>Enviar</BotonMando></>}
+        <BotonMando b="x" className="ya ch-ya" disabled={manda || escribe && !texto.trim()} onPointerDown={e => e.preventDefault()} onClick={() => void (escribe ? enviar(texto) : mandarRapido(rapido))}>Enviar</BotonMando></>}
       </footer>
       {ventana === "persona" && p && <DialogoPersona p={p} rel={rel} hablo={hablo} alGrupo={() => setVentana("grupo")} alCerrar={cerrar} />}
       {ventana === "grupo" && <DialogoGrupo canal={canal?.tipo === "grupo" ? canal : null} gente={v.perfiles.filter(x => v.relaciones[x.id] !== "bloqueado")} enLinea={enLinea} alCerrar={cerrar} alHecho={() => setPestana("chats")} />}

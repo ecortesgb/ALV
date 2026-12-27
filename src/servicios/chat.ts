@@ -15,6 +15,9 @@ export interface Mensaje { id: string; canal: string; de: string; texto: string;
 export const MAX_TEXTO = 200, MAX_GRUPO = 14;
 /** Los mensajes que deja el servidor en el chat de los dos (085). */
 export const AMISTAD = { pide: "Te mandé una solicitud de amistad.", acepta: "Acepté tu solicitud. ¡Ya somos amigos!" };
+/** La invitación a una sala es un mensaje normal con su código: quien lo recibe ve «Entrar a la sala». */
+export const invitacion = (codigo: string) => `Ven a mi sala: ${codigo}`;
+export const codigoInvitado = (texto: string) => /^Ven a mi sala: ([A-Z0-9]{6})$/.exec(texto)?.[1] ?? null;
 export const limpiarTexto = (x: string) => x.replace(/\s+/g, " ").trim().slice(0, MAX_TEXTO);
 
 /** Null = no se pudo leer. En `enviar`, un texto es el aviso para la persona. */
