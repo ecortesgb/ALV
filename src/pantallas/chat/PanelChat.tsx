@@ -31,7 +31,7 @@ const escribiendo = () => document.activeElement instanceof HTMLInputElement;
 export function PanelChat() {
   const v = useHubVivo(), s = useSesion(), voz = useVoz(), mia = figuraActiva(useCapsulas(s.uid)), deTodos = pantallaDeTodos();
   const [pestana, setPestana] = useState<Pestana>("chats"), [elegido, setRapido] = useState(0), [escribe, setEscribe] = useState(false), [texto, setTexto] = useState(""), [ventana, setVentana] = useState<"grupo" | "persona" | null>(null), [manda, setManda] = useState(false);
-  const caja = useRef<HTMLDivElement>(null), lista = useRef<HTMLDivElement>(null), fin = useRef<HTMLOListElement>(null), campo = useRef<HTMLInputElement>(null);
+  const caja = useRef<HTMLDivElement>(null), lista = useRef<HTMLDivElement>(null), fin = useRef<HTMLOListElement>(null), campo = useRef<HTMLInputElement>(null), baja = useRef({ alFinal: true, top: 0 });
   const canal = v.canales.find(c => c.id === v.viendo) ?? null, persona = v.persona ?? (canal && otroDe(canal, s.uid)), p = v.perfiles.find(x => x.id === persona) ?? null;
   const enLinea = useMemo(() => new Set(v.enLinea.map(x => x.id)), [v.enLinea]), figs = useMemo(() => new Map(v.perfiles.map(x => [x.id, x.figura])), [v.perfiles]);
   const mensajes = (v.viendo && v.mensajes[v.viendo]) || [], titulo = canal ? tituloDe(canal, v) : persona ? nombreDe(persona, v) : "Chat";
@@ -42,7 +42,13 @@ export function PanelChat() {
   const pestanas = [{ id: "chats", texto: "Chats" }, { id: "amigos", texto: "Amigos", punto: mePiden > 0, largo: mePiden ? `Amigos, ${mePiden} por contestar` : "Amigos" }, { id: "todos", texto: "Todos", largo: "Todos los perfiles" }] as const;
 
   useEffect(() => { caja.current?.focus({ preventScroll: true }); }, []);
-  useEffect(() => { fin.current?.scrollTo({ top: fin.current.scrollHeight }); }, [mensajes.length, v.viendo, v.persona]);
+  useEffect(() => { baja.current.alFinal = true; fin.current?.scrollTo({ top: fin.current.scrollHeight }); }, [mensajes.length, v.viendo, v.persona]);
+  // Al girar el celular o abrir el teclado cambia el alto: quien veía el último mensaje lo sigue viendo. Solo se
+  // deja de seguir si la lista subió: al girar llega un aviso de movimiento con las medidas nuevas y parecía que la habían subido.
+  useEffect(() => {
+    const l = fin.current; if (!l) return;
+    const ro = new ResizeObserver(() => { if (baja.current.alFinal) l.scrollTop = l.scrollHeight; }); ro.observe(l); return () => ro.disconnect();
+  }, []);
   useEffect(() => { lista.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest" }); }, [v.viendo, v.persona, pestana]);
   useEffect(() => { if (escribe) campo.current?.focus({ preventScroll: true }); }, [escribe]);
   // En una ventana abierta el teclado de los menús solo cierra: aquí hace lo mismo que el control.
@@ -133,7 +139,7 @@ export function PanelChat() {
             {voz.entrando && hablo && <li>Entrando a la voz…</li>}
             {enVoz.map(g => <li key={g.con} className={g.mudo ? "mudo" : ""}><Micro mudo={g.mudo} />{g.id === s.uid ? "Tú" : g.nombre}{hablo && voz.fallan.includes(g.con) && <em>sin conexión</em>}</li>)}
           </ul>}
-          <ol ref={fin} className="ch-mensajes" aria-live="polite">
+          <ol ref={fin} className="ch-mensajes" aria-live="polite" onScroll={e => { const l = e.currentTarget, x = baja.current; if (l.scrollHeight - l.clientHeight - l.scrollTop < 24) x.alFinal = true; else if (l.scrollTop < x.top) x.alFinal = false; x.top = l.scrollTop; }}>
             {(s.rapida || p?.rapida) && persona && <li className="ch-aviso">{s.rapida ? "Quien sepa tu nombre puede entrar a tu perfil y leer esto." : `Quien sepa el nombre de ${titulo} puede entrar a su perfil y leer esto.`}</li>}
             {cortado ? <li className="ch-aviso">Bloqueaste a {titulo}. No pueden escribirse ni llamarse.</li> : v.falla ? <li className="ch-aviso">El chat no responde. Inténtalo en un momento.</li> : !mensajes.length && <li className="ch-aviso">Todavía no hay mensajes. Manda uno rápido.</li>}
             {mensajes.map((m, k) => <li key={m.id} className={m.de === s.uid ? "yo" : ""}>{m.de !== s.uid && !persona && mensajes[k - 1]?.de !== m.de && <small>{nombreDe(m.de, v)}</small>}<span>{m.texto}</span><time>{hora(m.t)}</time>{m === invita && <button type="button" className="mn-b ch-entrar" data-b="r2" tabIndex={-1} disabled={manda} onClick={() => void entrar(codigoInvitado(m.texto)!)}><Gatillo b="r2" /><b>Entrar a la sala</b></button>}</li>)}
