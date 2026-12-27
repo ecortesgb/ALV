@@ -47,3 +47,4 @@
 .D .mc .ga-completa { position: absolute; z-index: 4; right: calc(max(calc(var(--u) * 14), env(safe-area-inset-right)) + max(52px, calc(var(--u) * 58))); top: calc(var(--u) * 10); width: max(44px, calc(var(--u) * 50)); height: max(44px, calc(var(--u) * 50)); display: grid; place-items: center; }
 .D .mc .ga-completa::before { content: ""; position: absolute; inset: 9%; z-index: -1; border-radius: 50%; background: #0d0e1a; box-shadow: 0 calc(var(--u) * 4) 0 #0007; }
 .D .ga-completa svg { width: 46%; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.D .mc .ga-completa.ga-chat { right: calc(max(calc(var(--u) * 14), env(safe-area-inset-right)) + 2 * max(52px, calc(var(--u) * 58))); }

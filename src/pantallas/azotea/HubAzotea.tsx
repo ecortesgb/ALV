@@ -18,7 +18,6 @@ import { Marco, Retrato } from "../comun";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { NieveTemporada } from "../clima/Nieve";
 import { useRecursos } from "../Recursos";
-import { PanelChat } from "../Vivo";
 import { CabeceraJugador, RecursosAzotea } from "./Cabecera";
 import { EscenaAzotea, type AccionFigura, type MandoAzotea } from "./EscenaAzotea";
 import { BotonMando, PestanasMenu } from "./Mando";
@@ -63,7 +62,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   useEffect(() => { mando.current?.pausa(quieto); }, [quieto]);
   // Al irse a otra pantalla (el HUB se queda escondido) el chat se cierra: si no, seguía «abierto», los mensajes nuevos se
   // daban por leídos sin verse y al volver reaparecía encima del HUB (auditoría 28 nov).
-  useEffect(() => { if (oculto) abrirChat(false); }, [oculto]);
+  useEffect(() => { if (oculto) void abrirChat(false); }, [oculto]);
 
   // Asomarse a una pestaña voltea la pared a esa sección y tu figura reacciona; al salir, la pared regresa.
   // Escondido ya no manda en la pared: es de la sección que se está viendo (ForoMenu.tsx).
@@ -122,7 +121,6 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           </div>
         </section>
       </div>
-      {vivo.abierto && <PanelChat />}
     </Marco>
   );
 }
@@ -135,7 +133,7 @@ function BotonChat({ mando }: { mando: React.RefObject<MandoAzotea> }) {
   const figs = useFigurasDe(otros.map(p => p.id));
   const caras = otros.slice(0, 2), mas = otros.length - caras.length;
   return (
-    <BotonMando b="c" className="hub-chat" onClick={() => abrirChat(true)}
+    <BotonMando b="c" className="hub-chat" onClick={() => void abrirChat(true)}
       onPointerEnter={e => { if (e.pointerType !== "mouse") return; const r = e.currentTarget.getBoundingClientRect(); mando.current?.mirarA({ x: r.left, y: r.top + r.height / 2 }); mando.current?.accion("saludar"); }}
       onPointerLeave={e => { if (e.pointerType === "mouse") mando.current?.mirarA(null); }}
       aria-label={`Chat. ${v.enLinea.length} en línea${v.sinLeer ? `, ${v.sinLeer} sin leer` : ""}`}>

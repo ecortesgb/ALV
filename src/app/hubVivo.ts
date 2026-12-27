@@ -1,52 +1,133 @@
 // Estado compartido de «en línea» y chat: una sola conexión mientras la sesión esté abierta (se ve desde cualquier pantalla).
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { FiguraV2 } from "../content/personaje";
+import { aviso } from "../pantallas/comun";
+import { abrirServicio, limpiarTexto, type Canal, type Mensaje, type PerfilChat, type ServicioChat } from "../servicios/chat";
 import { cliente, hayNube } from "../servicios/cliente";
-import { conectarHub, type ConexionHub, type EnLinea, type MensajeChat } from "../servicios/hubVivo";
+import { conectarHub, type EnLinea } from "../servicios/hubVivo";
 import { figuraActiva, leerCapsulas } from "./figura3d";
+import { leerForma } from "./forma";
+import { leerPantallaMando, sirveDePantalla } from "./pantallaMando";
 import { useSesion } from "./sesion";
+import { esTele } from "./tele";
+import { salirDeVoz } from "./voz";
 import { desdeBase } from "../personajes/integracion";
 
-const GUARDAR = 60;       // mensajes que se quedan en memoria
-const ESPERA_MS = 1200;   // entre un mensaje y otro (evita ráfagas)
+const GUARDAR = 100;      // mensajes de cada chat que se quedan en memoria
+const VISITA_MS = 300_000, REPASO_MS = 60_000;
 
-interface Estado { enLinea: EnLinea[]; mensajes: MensajeChat[]; sinLeer: number; abierto: boolean }
-let estado: Estado = { enLinea: [], mensajes: [], sinLeer: 0, abierto: false };
+/** `viendo`: el chat que está abierto. `persona`: alguien a quien todavía no se le escribe (su canal nace con el primer mensaje). */
+interface Estado { enLinea: EnLinea[]; canales: Canal[]; perfiles: PerfilChat[]; mensajes: Record<string, Mensaje[]>; nombres: Record<string, string>; sinLeer: number; abierto: boolean; viendo: string | null; persona: string | null; falla: boolean }
+const VACIO: Estado = { enLinea: [], canales: [], perfiles: [], mensajes: {}, nombres: {}, sinLeer: 0, abierto: false, viendo: null, persona: null, falla: false };
+let estado = VACIO;
 const oyentes = new Set<() => void>();
-const fijar = (e: Partial<Estado>) => { estado = { ...estado, ...e }; oyentes.forEach(f => f()); };
-let con: ConexionHub | null = null, conDe = "", ultimoEnvio = 0;
+const fijar = (e: Partial<Estado>) => { estado = { ...estado, ...e }; estado.sinLeer = sinLeerDe(estado.canales); oyentes.forEach(f => f()); };
+let con: { s: ServicioChat; cerrar: () => void } | null = null, conDe = "", yoId = "";
 
-function agregar(m: MensajeChat) {
-  if (estado.mensajes.some(x => x.id === m.id)) return;
-  fijar({ mensajes: [...estado.mensajes, m].slice(-GUARDAR), sinLeer: estado.abierto ? 0 : estado.sinLeer + 1 });
+/** Una pantalla que ven todos (la tele, o la computadora con el celular de mando) no enseña chats privados ni de grupo. */
+export const pantallaDeTodos = () => esTele() || sirveDePantalla() && (leerForma() === "mando" || leerPantallaMando().activa);
+export const seEnsena = (c: Pick<Canal, "tipo">, deTodos = pantallaDeTodos()) => !deTodos || c.tipo === "general" || c.tipo === "sala";
+export const sinLeerDe = (l: Canal[], deTodos = pantallaDeTodos()) => l.reduce((n, c) => n + (seEnsena(c, deTodos) ? c.sinLeer : 0), 0);
+/** Con quién es un chat de dos. */
+export const otroDe = (c: Canal, yo = yoId) => c.tipo === "directo" ? c.miembros.find(m => m !== yo) ?? null : null;
+export const nombreDe = (id: string, e: Pick<Estado, "nombres"> = estado) => e.nombres[id] ?? "Alguien";
+export const tituloDe = (c: Canal, e: Pick<Estado, "nombres"> = estado) => c.tipo === "general" ? "General" : c.tipo === "sala" ? "Sala" : c.tipo === "grupo" ? c.nombre ?? "Grupo" : nombreDe(otroDe(c) ?? "", e);
+
+const conNombres = (l: { id: string; nombre?: string }[]) => ({ ...estado.nombres, ...Object.fromEntries(l.filter(x => x.nombre).map(x => [x.id, x.nombre!])) });
+async function repasar() {
+  const c = con; if (!c) return;
+  const [canales, perfiles] = await Promise.all([c.s.lista(), c.s.perfiles()]);
+  if (con !== c) return;
+  fijar({ falla: !canales, ...(canales ? { canales: canales.map(x => estado.abierto && x.id === estado.viendo ? { ...x, sinLeer: 0 } : x) } : {}), ...(perfiles ? { perfiles, nombres: conNombres(perfiles) } : {}) });
+}
+async function traer(canal: string) {
+  const c = con, l = await c?.s.mensajes(canal);
+  if (!l || con !== c) return;
+  // Lo que llegó mientras se leía no se pierde.
+  const ya = new Set(l.map(m => m.id)), nuevos = (estado.mensajes[canal] ?? []).filter(m => !ya.has(m.id) && m.t > (l.at(-1)?.t ?? 0));
+  fijar({ mensajes: { ...estado.mensajes, [canal]: [...l, ...nuevos] }, nombres: conNombres(l.map(m => ({ id: m.de, nombre: m.nombre }))) });
+}
+function agregar(m: Mensaje) {
+  const lista = estado.mensajes[m.canal] ?? [];
+  if (lista.some(x => x.id === m.id)) return;
+  const canal = estado.canales.find(c => c.id === m.canal), mio = m.de === yoId, visto = estado.abierto && estado.viendo === m.canal && !document.hidden;
+  fijar({ mensajes: { ...estado.mensajes, [m.canal]: [...lista, m].slice(-GUARDAR) },
+    canales: estado.canales.map(c => c.id !== m.canal ? c : { ...c, texto: m.texto, t: m.t, sinLeer: mio || visto ? 0 : c.sinLeer + 1 }).sort((a, b) => (b.t ?? 0) - (a.t ?? 0)) });
+  if (visto && !mio) void con?.s.leido(m.canal);
+  if (mio) return;
+  const avisar = () => { const c = estado.canales.find(x => x.id === m.canal); if (c && !visto && c.tipo !== "general" && seEnsena(c)) aviso(`${nombreDe(m.de)}${c.tipo === "directo" ? "" : ` en ${tituloDe(c)}`}: ${m.texto.length > 60 ? m.texto.slice(0, 57) + "…" : m.texto}`); };
+  // Un chat o una persona que aún no conozco: primero la lista.
+  if (!canal || !estado.nombres[m.de]) void Promise.all([repasar(), estado.nombres[m.de] ? null : traer(m.canal)]).then(avisar); else avisar();
 }
 
 /** Conecta (una vez por cuenta) y devuelve el estado. */
 export function useHubVivo() {
   const s = useSesion();
   useEffect(() => {
-    if (s.fase !== "dentro" || !s.uid) return;
-    if (con && conDe === s.uid) return;
-    con?.cerrar();
-    fijar({ enLinea: [], mensajes: [], sinLeer: 0 });
-    conDe = s.uid;
-    con = conectarHub({ id: s.uid, nombre: s.nombre }, { enLinea: l => fijar({ enLinea: l }), mensaje: agregar });
+    if (s.fase !== "dentro" || !s.uid) { if (con && s.fase !== "cargando") desconectar(); return; }
+    if (con && conDe === s.uid + s.nombre) return;
+    desconectar();
+    conDe = s.uid + s.nombre; yoId = s.uid;
+    const yo = { id: s.uid, nombre: s.nombre }, serv = abrirServicio(yo);
+    fijar({ nombres: { [yo.id]: yo.nombre } });
+    const fin = [conectarHub(yo, l => { fijar({ enLinea: l, nombres: conNombres(l) }); }), serv.oir(agregar, () => { void repasar(); if (estado.viendo) void traer(estado.viendo); })];
+    const visitar = () => { void serv.visita(); }, volver = () => { if (document.hidden) visitar(); else { void repasar(); if (estado.abierto && estado.viendo) void traer(estado.viendo); } };
+    const r1 = setInterval(() => { if (!document.hidden) visitar(); }, VISITA_MS), r2 = setInterval(() => { if (!document.hidden && estado.abierto) void repasar(); }, REPASO_MS);
+    document.addEventListener("visibilitychange", volver);
+    con = { s: serv, cerrar: () => { fin.forEach(f => f()); clearInterval(r1); clearInterval(r2); document.removeEventListener("visibilitychange", volver); } };
+    void serv.visita().then(repasar);
   }, [s.fase, s.uid, s.nombre]);
   return useSyncExternalStore(f => { oyentes.add(f); return () => oyentes.delete(f); }, () => estado);
 }
+/** Otra cuenta en el mismo aparato no hereda nada: ni mensajes ni la voz abierta. */
+function desconectar() { con?.cerrar(); con = null; conDe = ""; salirDeVoz(); fijar(VACIO); }
 
-/** Manda un mensaje. Devuelve un aviso si no se pudo (vacío o muy seguido). */
-export function enviarChat(texto: string): string | null {
-  if (!con) return "Sin conexión.";
-  if (Date.now() - ultimoEnvio < ESPERA_MS) return "Espera un segundo.";
-  const m = con.enviar(texto);
-  if (!m) return "Escribe algo.";
-  ultimoEnvio = Date.now();
-  agregar(m);
+export function verCanal(canal: string) {
+  fijar({ viendo: canal, persona: null, canales: estado.canales.map(c => c.id === canal ? { ...c, sinLeer: 0 } : c) });
+  void traer(canal); void con?.s.leido(canal);
+}
+export function verPersona(id: string) {
+  const c = estado.canales.find(x => otroDe(x) === id);
+  if (c) verCanal(c.id); else fijar({ viendo: null, persona: id });
+}
+/** El canal que se ve; con alguien nuevo, lo crea. */
+export async function canalAbierto(): Promise<string | null> {
+  if (estado.viendo || !estado.persona) return estado.viendo;
+  const p = estado.persona, id = await con?.s.directo(p) ?? null;
+  if (id && estado.persona === p) fijar({ viendo: id, persona: null });
+  return id;
+}
+/** Manda un mensaje al chat que se ve. Devuelve un aviso si no se pudo. */
+export async function enviarChat(texto: string): Promise<string | null> {
+  const limpio = limpiarTexto(texto); if (!limpio) return "Escribe algo.";
+  const c = con, canal = await canalAbierto(); if (!c || !canal) return "No se pudo enviar.";
+  const r = await c.s.enviar(canal, limpio);
+  if (typeof r === "string") return r;
+  agregar(r); if (!estado.canales.some(x => x.id === canal)) void repasar();
   return null;
 }
-
-export function abrirChat(abierto: boolean) { fijar({ abierto, sinLeer: abierto ? 0 : estado.sinLeer }); }
+export async function abrirChat(abierto: boolean, /** Sala en línea: abre su chat. */ sala?: string) {
+  fijar({ abierto });
+  if (!abierto || !con) return;
+  void repasar();
+  const c = con, deSala = sala ? await c.s.deSala(sala) : null;
+  if (con !== c || !estado.abierto) return;
+  if (deSala) { await repasar(); verCanal(deSala); return; }
+  const visibles = estado.canales.filter(x => seEnsena(x)), v = visibles.find(x => x.id === estado.viendo) ?? visibles.find(x => x.sinLeer) ?? visibles[0];
+  if (v && !(estado.persona && !pantallaDeTodos())) verCanal(v.id);
+}
+/** Crea el grupo o agrega gente al que se ve. */
+export async function hacerGrupo(nombre: string, gente: string[], canal?: string): Promise<boolean> {
+  const c = con; if (!c || !gente.length) return false;
+  const id = canal ? (await c.s.agregar(canal, gente) ? canal : null) : await c.s.crearGrupo(nombre, gente);
+  if (!id) return false;
+  // El aviso hace que a los demás les aparezca el grupo al momento.
+  await repasar(); verCanal(id); void enviarChat(canal ? `Agregué a ${gente.map(g => nombreDe(g)).join(", ")}` : "Armé este grupo"); return true;
+}
+export async function dejarGrupo(canal: string): Promise<boolean> {
+  if (!await con?.s.salir(canal)) return false;
+  await repasar(); const g = estado.canales.find(c => c.tipo === "general"); if (g) verCanal(g.id); return true;
+}
 
 // ---------- Figuras de quienes están en línea ----------
 // Con nube solo se pueden leer las de quien ha compartido sala contigo (RLS de figuras_jugador); los demás salen con su inicial.

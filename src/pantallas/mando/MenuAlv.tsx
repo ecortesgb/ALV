@@ -12,6 +12,8 @@ import type { Miembro } from "../../servicios/enlace";
 import { almacenDemo, juntarPerfiles, leerGuardados, perfilesNube, slugPerfil, type PerfilGuardado } from "../../servicios/perfiles";
 import { leerCuentaAparte, perfilDeCuenta, SLUG_CUENTA } from "../../servicios/cuentaAparte";
 import { Ficha } from "../azotea/Mando";
+import { abrirChat, useHubVivo } from "../../app/hubVivo";
+import { Contador, Globo } from "../chat/BotonesChat";
 import { Retrato } from "../comun";
 import { MedallonNivel } from "../medallon/MedallonNivel";
 import { srcArte } from "../TarjetasConfig";
@@ -39,7 +41,7 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
   yo?: Miembro; miembros: Miembro[]; codigo: string; color: ColorJugador | null; enPartida: boolean; completa: { activa: boolean; sirve: boolean; tocar: () => void };
   alElegir: (o: OpcionAlv) => void; /** Sin perfil: escribir otro nombre. */ alPerfil: (p?: PerfilGuardado) => void; alCerrar: () => void;
 }) {
-  const puede = usePuedeEmpezar(), s = useSesion(), a = useAjustesMando(), forma = useForma() ?? "mando", caja = useRef<HTMLDivElement>(null), [sale, setSale] = useState(false);
+  const { sinLeer } = useHubVivo(), puede = usePuedeEmpezar(), s = useSesion(), a = useAjustesMando(), forma = useForma() ?? "mando", caja = useRef<HTMLDivElement>(null), [sale, setSale] = useState(false);
   const [guardados] = useState(() => leerGuardados(hayNube ? undefined : almacenDemo())), [nube, setNube] = useState<PerfilGuardado[] | null>(null);
   useEffect(() => { let v = true; void perfilesNube(codigo).then(n => { if (v && n) setNube(n); }); return () => { v = false; }; }, [codigo]);
   const nombre = yo?.nombre ?? s.nombre, [aparte] = useState(() => leerCuentaAparte()), otros = [...perfilDeCuenta(aparte, nombre), ...otrosPerfiles(juntarPerfiles(guardados, nube), nombre)], dentro = new Set(miembros.map(m => slugPerfil(m.nombre)));
@@ -74,6 +76,7 @@ export function MenuAlv({ yo, miembros, codigo, color, enPartida, alElegir, alPe
       </div>
       {completa.sirve && <button type="button" className="ga-completa" data-completa aria-label={completa.activa ? "Salir de pantalla completa" : "Pantalla completa"} onClick={completa.tocar}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={completa.activa ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"} /></svg></button>}
+      <button type="button" className={"ga-completa" + (completa.sirve ? " ga-chat" : "")} data-chat aria-label={sinLeer ? `Chat, ${sinLeer} sin leer` : "Chat"} onClick={() => salir(() => { alCerrar(); void abrirChat(true); })}><Globo /><Contador n={sinLeer} /></button>
       <button type="button" className="ga-cerrar" data-b="o" aria-label="Cerrar el menú" onClick={() => salir(alCerrar)}><Ficha b="o" /></button>
     </div>
   );

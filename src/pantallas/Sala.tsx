@@ -53,6 +53,7 @@ import { Lobby } from "./lobby/Lobby";
 import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
 import { BotonCompleta, BotonTele } from "./lobby/BotonesPantalla";
+import { BotonChatSala } from "./chat/BotonesChat";
 import { conEstudioRisa, soloEnPantalla } from "../juegos/navidad/EstudioRisa";
 import { risaDeVista } from "../juegos/fisico/risa";
 import { MesaJuego } from "./MesaJuego";
@@ -534,7 +535,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
             <Conexion red={s.red} />
             {soyAnfitrion && !local && !copas && <BotonCast sala={sala} pantalla={pantalla} className="pt-cast" />}
-            {local && <BotonTele className="pt-cast" />}<BotonCompleta />
+            {local ? <BotonTele className="pt-cast" /> : <BotonChatSala sala={sala.id} />}<BotonCompleta />
           </header>
           {/* Tu ficha: tu cabina, tus puntos, tu lugar y tus comodines. */}
           {estoy && !copas && (conPantalla || v.motor === "trivia") && (() => {

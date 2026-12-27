@@ -1,5 +1,7 @@
 // ALV 2.0: una sola app. La entrada decide por la sesión; después manda la ruta.
 // El papel del aparato lo da la ruta: #/tv/código es la Pantalla, #/sala/código un celular.
+import { useHubVivo } from "./hubVivo";
+import { VozAbierta } from "../pantallas/chat/BotonesChat";
 import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { figuraActiva, useCapsulas } from "./figura3d";
 import { cuentaActiva } from "../servicios/cliente";
@@ -57,6 +59,7 @@ const ControlTele = lazy(() => import("../pantallas/mando/Tele").then(m => ({ de
 const Logros = lazy(() => import("../pantallas/logros/Logros").then(m => ({ default: m.Logros })));
 const Ranking = lazy(() => import("../pantallas/ranking/Ranking").then(m => ({ default: m.Ranking })));
 const Perfil = lazy(() => import("../pantallas/perfil/Perfil").then(m => ({ default: m.Perfil })));
+const PanelChat = lazy(() => import("../pantallas/chat/PanelChat").then(m => ({ default: m.PanelChat })));
 const Tienda = lazy(() => import("../pantallas/Tienda").then(m => ({ default: m.Tienda })));
 const Coleccion = lazy(() => import("../pantallas/Coleccion").then(m => ({ default: m.Coleccion })));
 const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ default: m.PantallaTv })));
@@ -111,7 +114,7 @@ export function App() {
   // Cuenta sin figura: primero su personaje. Se deja pasar a una sala o Pantalla por QR (la jornada) y a Ajustes (salir).
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido", "modo"].includes(ruta);
 
-  const deMando = useSalaRecordada(), cambio = useCambio();
+  const deMando = useSalaRecordada(), cambio = useCambio(), chat = useHubVivo().abierto;
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
@@ -162,5 +165,5 @@ export function App() {
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
   const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
-  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{cambio && fase === "dentro" && <div className="cambio-perfil"><Acceso cambio={cambio} alVolver={cerrarCambio} /></div>}{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} />}{fase === "dentro" && uid && !cerrada && <VolverAlJuego />}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
+  return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{cambio && fase === "dentro" && <div className="cambio-perfil"><Acceso cambio={cambio} alVolver={cerrarCambio} /></div>}{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} />}{fase === "dentro" && uid && !cerrada && <VolverAlJuego />}{fase === "dentro" && ruta !== "tv" && !cerrada && <VozAbierta />}{chat && fase === "dentro" && ruta !== "tv" && !cerrada && <Suspense fallback={null}><div className="D"><PanelChat /></div></Suspense>}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
 }

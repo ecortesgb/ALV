@@ -26,6 +26,7 @@ import { hayNube } from "../../servicios/cliente";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { BotonCast } from "./Cast";
 import { BotonCompleta, BotonTele } from "./BotonesPantalla";
+import { BotonChatSala } from "../chat/BotonesChat";
 import { BotonInvitar, HojaQr, QrUnirse } from "./QrUnirse";
 import { DonResultado } from "../../juegos/navidad/DonEnVivo";
 import { sirveDePantalla, usePantallaMando } from "../../app/pantallaMando";
@@ -275,7 +276,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             <span className="lb-banner-t">{p.todos ? "¡Todos listos!" : `${p.listos} listo${p.listos === 1 ? "" : "s"}`}</span>
           </div>
           <div className="lb-top-der">
-            <BotonCompleta />{local && <BotonTele />}
+            <BotonCompleta />{!local && <BotonChatSala sala={sala.id} />}{local && <BotonTele />}
             {soyAnfitrion && !local && <BotonCast sala={sala} pantalla={pantalla} className="lb-cast" />}
             {soyAnfitrion && !local && miembros.length < CUPO_LOBBY && <BotonInvitar codigo={sala.codigo} />}
           </div>
