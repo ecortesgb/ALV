@@ -1,5 +1,5 @@
 -- 076 - Piso falso: XP, monedas y resultados; Digno en el texto del logro.
--- ESCRITA, NO APLICADA. Elías debe autorizar su aplicación y la prueba en
+-- NO APLICAR: la sustituye la 081 (aplicada el 27 dic 2026). Antes: Elías debe autorizar su aplicación y la prueba en
 -- transacción deshecha. No cambia el límite de jugadores ni los topes de XP.
 --
 -- BASE de terminar_partida_sala: 066 con 070 (topes de 16), 071 (Tablero)

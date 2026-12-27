@@ -13,13 +13,11 @@ describe("ALV PARTY", () => {
     expect(new URL(urlsParty({ juego: "bala", ambiente: "dia", lugar: "avion" }, "ABCD", "https://x.test/").tv).searchParams.has("escenario")).toBe(false);
     expect(leerAvisoParty({ sala: "ABCD", ...c })?.lugar).toBe("avion"); expect(leerAvisoParty({ sala: "ABCD", ...c, lugar: "luna" })?.lugar).toBeUndefined();
   });
-  it("cada minijuego tiene su TV, su portada, su tutorial, su categoría y el id que acepta la base (049 y 054)", () => {
+  it("cada minijuego tiene su TV, su portada, su tutorial, su categoría y el id que acepta la base (049, 054 y 081)", () => {
     // Se lee el archivo (la zona de personajes no se importa desde fuera; separacion.test.ts).
     const xp = readFileSync(join(__dirname, "../personajes/minijuegos/xpSala.ts"), "utf8");
     const ids = [...xp.slice(xp.indexOf("JUEGO_XP"), xp.indexOf("};", xp.indexOf("JUEGO_XP"))).matchAll(/"(mj-[a-z-]+)"/g)].map(m => m[1]);
-    expect(MINIJUEGOS.filter(m => !m.sinXp).map(m => m.idBase).sort()).toEqual(ids.sort());
-    // Los que esperan su migración no se reportan: la base los rechazaría.
-    for (const m of MINIJUEGOS.filter(x => x.sinXp)) expect(ids).not.toContain(m.idBase);
+    expect(MINIJUEGOS.map(m => m.idBase).sort()).toEqual(ids.sort());
     expect(new Set(MINIJUEGOS.map(m => m.tv)).size).toBe(MINIJUEGOS.length);
     const vite = readFileSync(join(__dirname, "../../vite.config.ts"), "utf8");
     for (const m of MINIJUEGOS) expect(vite).toContain(`"${m.tv.replace(".html", "")}"`);

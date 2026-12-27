@@ -44,7 +44,7 @@ export const LOGROS_ETAPA1: DefLogro[] = [
   { clave: "a-prueba-de-balas", categoria: "minijuego", juego: "mj-bala", rareza: "comun", nombre: "A prueba de balas", descripcion: "Gana 3 veces Esquiva la bala.", meta: 3, recompensa: "Insignia común", orden: 520 },
   { clave: "mano-de-piedra", categoria: "minijuego", juego: "mj-martillazo", rareza: "comun", nombre: "Mano de piedra", descripcion: "Gana 3 veces Martillazo.", meta: 3, recompensa: "Insignia común", orden: 530 },
   { clave: "aterrizaje-perfecto", categoria: "minijuego", juego: "mj-paracaidas", rareza: "comun", nombre: "Aterrizaje perfecto", descripcion: "Gana 3 veces Paracaídas.", meta: 3, recompensa: "Insignia común", orden: 540 },
-  { clave: "sangre-fria", categoria: "minijuego", juego: "mj-alto-total", rareza: "comun", nombre: "Sangre fría", descripcion: "Gana 3 veces Alto total.", meta: 3, recompensa: "Insignia común", orden: 550 },
+  { clave: "sangre-fria", categoria: "minijuego", juego: "mj-alto-total", rareza: "comun", nombre: "Sangre fría", descripcion: "Gana 3 veces Centinelas.", meta: 3, recompensa: "Insignia común", orden: 550 },
   { clave: "alma-de-la-party", categoria: "coleccion", juego: null, rareza: "rara", nombre: "Alma de la party", descripcion: "Juega los 5 minijuegos de ALV PARTY.", meta: 5, recompensa: "Insignia rara", orden: 560 },
 ];
 

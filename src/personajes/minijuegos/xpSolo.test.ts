@@ -33,20 +33,23 @@ describe("XP jugando solo", () => {
     expect(textoXpSolo({ tipo: "ganada", xp: 18, monedas: 5 })).toBe("+18 XP · +5 monedas");
     expect(textoXpSolo({ tipo: "ganada", xp: 0, monedas: 5 })).toBe("+5 monedas");
   });
-  it("la migración 075 acepta los mismos juegos y niveles, valida la sesión y se cierra a quien no entró", () => {
+  it("la migración 075, con lo que agrega la 081, acepta los mismos juegos y niveles, valida la sesión y se cierra a quien no entró", () => {
     const sql = readFileSync(new URL("../../../supabase/migrations/075_xp_solo.sql", import.meta.url), "utf8");
     const ids = (t: string) => [...t.matchAll(/'([a-z-]+)'/g)].map(m => m[1]).sort();
-    expect(ids(sql.match(/v_juegos text\[\] := array\[([^\]]+)\]/)![1]!)).toEqual(Object.values(JUEGO_XP).sort());
+    expect(ids(sql.match(/v_juegos text\[\] := array\[([^\]]+)\]/)![1]!)).toEqual(Object.values(JUEGO_XP).filter(id => id !== "mj-piso").sort());
+    const sql081 = readFileSync(new URL("../../../supabase/migrations/081_piso_falso_xp_centinelas.sql", import.meta.url), "utf8");
+    expect(sql081.match(/, 'mj-piso'\];/g)).toHaveLength(2);
     expect(ids(sql.match(/p_nivel not in \(([^)]+)\)/)![1]!)).toEqual(NIVELES_RIVAL.map(n => n.id).sort());
     expect(sql).toContain("if v_uid is null then raise exception");
     expect(sql).toMatch(/revoke execute on function public\.terminar_solo\(text, text, int, int\) from public, anon;/);
     expect(sql).toMatch(/security definer set search_path = ''/);
   });
-  it("un juego que la base no conoce no se reporta y lo dice", async () => {
-    let llamadas = 0;
-    const c = { rpc: async () => { llamadas++; return { data: null, error: null }; }, auth: { getSession: async () => ({ data: { session: {} } }) } };
-    const r = await reportarSolo(c, { juegoTv: "piso", nivel: "normal", lugar: 1, rivales: 3 });
-    expect(r).toEqual({ tipo: "sinXp" }); expect(llamadas).toBe(0);
-    expect(textoXpSolo(r)).toBe("Este juego todavía no da XP.");
+  it("Piso falso se reporta con el id que acepta la base; un juego desconocido no llama", async () => {
+    const c = cli({ xp: 18, monedas: 5 });
+    expect(await reportarSolo(c, { juegoTv: "piso", nivel: "normal", lugar: 1, rivales: 3 })).toEqual({ tipo: "ganada", xp: 18, monedas: 5 });
+    expect(c.rpc).toHaveBeenCalledWith("terminar_solo", { p_juego: "mj-piso", p_nivel: "normal", p_lugar: 1, p_rivales: 3 });
+    const d = cli({ xp: 18, monedas: 5 });
+    expect(await reportarSolo(d, { juegoTv: "otro", nivel: "normal", lugar: 1, rivales: 3 })).toEqual({ tipo: "error" });
+    expect(d.rpc).not.toHaveBeenCalled();
   });
 });

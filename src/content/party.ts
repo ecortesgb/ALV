@@ -57,8 +57,6 @@ export interface Minijuego {
   tutorial: string[];
   /** Botones del mando que usa (public/arte/ui/mando/x-<b>.webp). */
   botones: BotonMando[];
-  /** Todavía no da XP: la base no lo conoce (falta su migración). */
-  sinXp?: boolean;
   /** Si se juega solos o por equipos (la TV lo lee de ?modalidad=). Sin esto, cada quien para sí. */
   modalidades?: ModalidadParty[];
   /** Se elige en qué escenario se pelea (LUGARES_PARTY). */
@@ -108,7 +106,7 @@ export const MINIJUEGOS: Minijuego[] = [
     mando: "Golpea", tv: "tv-plataforma.html", categoria: "pelea", duracion: "2 a 4 min", color: "#c2185b", emoji: "🥊",
     portada: "party/plataforma.webp", botones: ["stick", "stick2", "equis", "circulo", "cuadro", "triangulo"],
     tutorial: ["Muévete con la palanca izquierda. Salta con ✕, y otra vez en el aire.", "Golpea con ○. Agarra con la palanca derecha, arrástralo y lánzalo con ○. Si te agarran, aprieta rápido para zafarte.", "□ da una patada y △ saca tu poder. Gana el último en pie, o el último equipo."], modalidades: ["solos", "equipos", "parejas"], lugares: true },
-  { id: "piso", idBase: "mj-piso", sinXp: true, nombre: "Piso falso", descripcion: "Sale un color: corre a una losa igual antes de que las demás se caigan. Gana el último en pie.",
+  { id: "piso", idBase: "mj-piso", nombre: "Piso falso", descripcion: "Sale un color: corre a una losa igual antes de que las demás se caigan. Gana el último en pie.",
     mando: "Corre", tv: "tv-piso.html", categoria: "reflejos", duracion: "1 min", color: "#2f7bff", emoji: "🟦",
     portada: "party/piso.webp", botones: ["stick", "equis", "circulo"],
     tutorial: ["Muévete con la palanca izquierda sobre las losas de colores.", "Cuando salga un color, corre a una losa de ese color: las demás se caen.", "Salta con ✕ y empuja con ○. Cada ronda hay menos tiempo; gana el último en pie."] },
