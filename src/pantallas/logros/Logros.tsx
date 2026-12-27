@@ -68,7 +68,7 @@ export function Logros() {
   };
 
   return (
-    <SeccionMenu clase="lg" activa="logros" titulo="Tu vitrina" subs={<SubPestanas etiqueta="Secciones de logros" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}
+    <SeccionMenu clase="lg" activa="logros" titulo="Tu vitrina" subs={<SubPestanas hombros etiqueta="Secciones de logros" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}
       extra={lista && (
         <div className="lg-total" role="img" aria-label={`${ganados.length} de ${todos.length} logros`}>
           <b>{ganados.length}</b><small>/ {todos.length}</small>

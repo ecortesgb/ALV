@@ -36,3 +36,8 @@
 @media (prefers-reduced-motion: reduce) { .pad .pad-b.suya { animation: none; outline: 3px solid #ffc400; } }
 /* Pantalla angosta: las señales de L1 y R1 se encogen para no tapar el título. */
 @media (max-width: 1199px) { .D .tv-pistas { gap: 8px; } .D .tv-pistas .mn-pista { gap: 6px; padding: 0 10px 0 5px; } .D .tv-pistas .mn-pista > .mn-lr { --g: 58px; height: 24px; } .D .tv-pistas .mn-pista > b { font-size: 14px; } }
+/* Las pestañas del menú, arriba del mando y con su propio renglón: los botones se encogen un poco en vez de quedar tapados. */
+.D .mc.con-tira { --tira: 46px; } .D .mc.con-tira .pad-cuerpo { --u: min(100cqw / 780, (100cqh - var(--tira)) / 379); top: var(--tira); }
+.D .mc .pad-tira { position: absolute; z-index: 4; top: 0; left: 0; right: 0; height: var(--tira); display: flex; box-sizing: border-box; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); background: #10122a; } .D .mc.girado .pad-tira { padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); }
+.D .mc .pad-tira button { flex: 1 1 auto; min-width: 0; min-height: 0; margin: 0; padding: 0 6px; border: 0; background: none; color: #d6d9f0; font: italic 800 clamp(16px, 2.7cqw, 22px)/1 var(--mn-letra); text-transform: uppercase; touch-action: none; cursor: pointer; }
+.D .mc .pad-tira button[aria-current] { background: var(--mn-amar); color: var(--mn-tinta); } .D .mc .pad-tira button.toca:not([aria-current]) { background: #ffffff33; } .D .mc .pad-tira button:disabled { opacity: .4; } .D .mc .pad-tira button:focus-visible { outline: 3px solid #fff; outline-offset: -4px; }

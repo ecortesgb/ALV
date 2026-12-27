@@ -95,7 +95,7 @@ export function Ranking() {
       alElegir={c => { const v = VOTOS.find(x => x.id === c); if (v) setVoto(v.id); else { setCat(c as Categoria); setVoto(null); } }} />
   );
   return (
-    <SeccionMenu clase="rk" activa="ranking" titulo="Salón de campeones" subs={<SubPestanas etiqueta="Secciones del ranking" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}>
+    <SeccionMenu clase="rk" activa="ranking" titulo="Salón de campeones" subs={<SubPestanas hombros etiqueta="Secciones del ranking" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}>
       {pestana === "individual" && voto
         ? <Reconocimientos categoria={voto} filtro={filtro} temporada={temporada} yo={s.uid} etiqueta={etiquetaTemporada} arriba={<>{filtros}{categorias}</>} pie={pie} />
         : (pestana === "general" || pestana === "individual") && (

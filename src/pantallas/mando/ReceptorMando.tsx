@@ -1,7 +1,7 @@
 // La pantalla de todos: recibe los botones de los celulares y los aprieta aquí, en cualquier parte de la app.
 import { useEffect, useRef } from "react";
 import { dialogo, marcarInicial, pulsar } from "../../app/mando";
-import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, soltarPantalla, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
+import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, leerPestana, ponerCelulares, prestarMando, soltarPantalla, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
 import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
 import { alCambiarMando, ajustesMando, recibirMando } from "../../app/mandoAjustes";
 import { pedirGiro } from "../../app/giro";
@@ -12,6 +12,7 @@ import { ir, leerRuta, useRuta } from "../../app/rutas";
 import { abrirPantallaDeMandos } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
 import { leerForma, ponerForma } from "../../app/forma";
+import { irPestana, PESTANAS } from "../azotea/Mando";
 import { quitarPase } from "../../app/puerta";
 
 const campo = () => { const e = document.activeElement; return e instanceof HTMLTextAreaElement || e instanceof HTMLInputElement && /^(text|search|)$/.test(e.type) ? e : null; };
@@ -24,6 +25,15 @@ const titulo = () => {
 };
 /** Cuenta y administración se manejan con el teclado de la pantalla, nunca a distancia (desde el celular solo se puede regresar). */
 const cerrado = () => { const d = leerRuta(location.hash); return d.ruta === "admin" || d.ruta === "ajustes" && (d.arg !== "experiencia" && d.arg !== "mando" && d.arg !== "acerca"); };
+
+/** La pestaña del menú que se ve, para la tira del celular; "" en perfil y ajustes, undefined fuera del menú. En el inicio, solo si ya pasó la entrada.
+ *  El lobby es «Jugar»: con celular siempre se llega primero ahí, y su ○ cierra la sala en vez de ir al menú. */
+const pestana = () => {
+  const { ruta } = leerRuta(location.hash);
+  if (leerPantallaMando().ve !== "menu" || cerrado() || ruta === "inicio" && !document.querySelector(".mn-menu")) return undefined;
+  if (ruta === "sala") return "jugar";
+  return ruta === "perfil" || ruta === "ajustes" ? "" : PESTANAS.find(p => p.ruta === ruta)?.id;
+};
 
 /** Abre el juego que pidió un celular. Devuelve por qué no se pudo, o null. */
 function abrirPedido(x: unknown): string | null {
@@ -56,13 +66,19 @@ export function ReceptorMando({ uid }: { uid: string }) {
         if (!aqui && !e.activa && !e.quieta && e.sala && ids.includes(e.sala.anfitrion)) { activarPantalla(true); aviso("Tu celular es el control. Todo se ve aquí."); c.avisar(); }
       },
       boton: (de, b) => {
-        const e = leerPantallaMando(), boton = leerBoton(b), que = alcanceDe(de, e);
+        const e = leerPantallaMando(), boton = leerBoton(b), que = alcanceDe(de, e), seccion = leerPestana(b);
+        if (seccion) {
+          const en = pestana(); if (!e.activa || que !== "todo" || en === undefined || dialogo()) return;
+          if (seccion === "jugar" && e.sala) ir("sala", e.sala.codigo); else if (en !== seccion) irPestana(PESTANAS.find(p => p.id === seccion)!.ruta, en || undefined);
+          return;
+        }
         if (!e.activa || !boton || cerrado() && boton !== "o") return;
         // Girar a su propio personaje lo puede hacer cualquiera, aunque no mande.
         if (que !== "todo" && (boton === "vizq" || boton === "vder")) { pedirGiro(de, boton === "vder" ? .5 : -.5, false); return; }
         if (que === "nada") return;
         const suyo = que === "turno" ? document.querySelector("[data-equipo]") : undefined;
         if (suyo !== null) pulsar(boton, suyo, de);
+        if (boton === "sigue") return;
         setTimeout(() => c.avisar(), 120);
       },
       abrir: (de, g, n) => {
@@ -94,7 +110,7 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
     }, () => {
       const e = leerPantallaMando();
-      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current, caja: !!dialogo(), mando: ajustesMando() } : null;
+      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current, caja: !!dialogo(), pestana: pestana(), mando: ajustesMando() } : null;
     });
     canal.current = c;
     const fuera = alCambiarMando(() => c.avisar());

@@ -21,6 +21,10 @@
 .D .sm-subs button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); transition: background .15s; }
 .D .sm-subs button[aria-pressed="true"] { color: var(--mn-tinta); } .D .sm-subs button[aria-pressed="true"]::before { background: var(--mn-papel); }
 .D .sm-subs button:active { scale: .95; }
+/* L1 y R1 a los lados. En un celular no se ven, pero siguen ahí para un control conectado. */
+.D .sm-hombros { --g: 62px; flex: 0 1 auto; min-width: 0; position: relative; display: flex; align-items: center; gap: 10px; }
+.D .sm-hombros > .sm-subs { margin-inline: 0; }
+@media (max-width: 899px) { .D .sm-hombros { flex: 1 1 100%; } .D .sm-hombros > .sm-subs { flex: 1 1 100%; } .D .sm-hombros > .mn-lr { position: absolute; opacity: 0; pointer-events: none; } }
 .D .sm-subs button:disabled { opacity: .55; cursor: default; }
 .D .sm-subs button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .D .sm-subs button[aria-pressed="true"]:focus-visible { outline-color: var(--mn-amar); }

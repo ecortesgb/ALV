@@ -7,7 +7,7 @@ import type { SeccionForo } from "../foro/dibujos";
 import { Marco } from "./comun";
 import { useRecursos } from "./Recursos";
 import { RecursosAzotea } from "./azotea/Cabecera";
-import { BotonAtras, PestanasMenu } from "./azotea/Mando";
+import { BotonAtras, Gatillo, PestanasMenu } from "./azotea/Mando";
 import "./azotea/azotea.css";
 import "./perfil/perfil.css";
 import "./seccion.css";
@@ -42,21 +42,30 @@ export function SeccionMenu({ clase, activa, titulo, alAtras = regresar, enTiend
 export interface OpcionSub<T extends string> { id: T; texto: string; /** Para lector de pantalla, si el texto va corto. */ largo?: string; punto?: boolean }
 
 /** Pestañas de una sección: placas inclinadas, la elegida en claro. Si no caben, se deslizan. */
-export function SubPestanas<T extends string>({ opciones, valor, alElegir, etiqueta, chico, desactivado }: {
+export function SubPestanas<T extends string>({ opciones, valor, alElegir, etiqueta, chico, desactivado, flechas, hombros }: {
   opciones: readonly OpcionSub<T>[]; valor: T | null; alElegir: (v: T) => void; etiqueta: string; chico?: boolean; desactivado?: boolean;
+  /** Con qué flechas del control se pasa a la anterior y a la siguiente, sin mover el foco. */ flechas?: readonly ["arr" | "izq", "aba" | "der"]; /** L1 y R1 pasan a la de al lado. */ hombros?: boolean;
 }) {
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const c = caja.current, b = c?.querySelector<HTMLElement>("[aria-pressed=true]"); if (!c || !b) return;
     c.scrollTo({ left: b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }, [valor]);
-  return (
+  const n = opciones.length, i = opciones.findIndex(o => o.id === valor), otra = (k: number, d: number) => n > 1 && i >= 0 && k === (i + d + n) % n;
+  const tira = (
     <div ref={caja} className={"sm-subs" + (chico ? " chico" : "")} role="group" aria-label={etiqueta}>
-      {opciones.map(o => (
-        <button key={o.id} type="button" aria-pressed={o.id === valor} aria-label={o.largo} disabled={desactivado} onClick={() => alElegir(o.id)}>
+      {opciones.map((o, k) => (
+        <button key={o.id} type="button" data-ir={flechas && [otra(k, -1) && flechas[0], otra(k, 1) && flechas[1]].filter(Boolean).join(" ") || undefined} aria-pressed={o.id === valor} aria-label={o.largo} disabled={desactivado} onClick={() => alElegir(o.id)}>
           <span>{o.texto}</span>{o.punto && <i className="sm-punto" aria-label="nuevo" />}
         </button>
       ))}
     </div>
   );
+  if (!hombros || n < 2) return tira;
+  const paso = (d: number) => alElegir(opciones[(Math.max(i, 0) + d + n) % n]!.id);
+  return <div className="sm-hombros">
+    <button type="button" className="mn-lr" data-b="l1" tabIndex={-1} onClick={() => paso(-1)} aria-label="Sección anterior"><Gatillo b="l1" /></button>
+    {tira}
+    <button type="button" className="mn-lr" data-b="r1" tabIndex={-1} onClick={() => paso(1)} aria-label="Sección siguiente"><Gatillo b="r1" /></button>
+  </div>;
 }

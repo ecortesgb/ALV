@@ -69,3 +69,10 @@
   .D .co-filtros { flex-wrap: nowrap; } .D .co-filtros .sm-subs { flex: 1 1 0; } .D .co-busca { flex: 0 0 auto; } .D .co-busca input { display: none; } .D .co-hojas .sm-b { min-height: 38px; } .D .co-total progress { display: none; } }
 @media (prefers-reduced-motion: reduce) { .D .co-cartas > ul { animation: none; } }
 .alv-quieto .D .co-cartas > ul { animation: none; }
+/* La carta abierta se gira con la palanca derecha; con las flechas se pasa a la de al lado. */
+.D .ap-vitrina .t-album-carta { perspective: 2600px; } .D .co-botones { grid-template-columns: minmax(0, 1fr); }
+.co-giro { position: absolute; inset: 0; display: block; transform-style: preserve-3d; transform: rotateY(calc(var(--giro, 0deg) + var(--palanca, 0deg))); transition: transform .3s cubic-bezier(.23, 1, .32, 1); }
+.co-giro[data-arrastre] { transition: none; }
+.co-cara { position: absolute; inset: 0; display: block; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.co-dorso { transform: rotateY(180deg); object-fit: cover; border-radius: 14px; }
+.D .co-pasar { display: flex; gap: 8px; } .D .co-pasar .sm-b { flex: 1 1 0; width: auto; padding-inline: 8px; }

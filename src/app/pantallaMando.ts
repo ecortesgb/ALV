@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import type { BotonMando } from "./mando";
 import { limpiarAjustes, type AjustesMando } from "./mandoAjustes";
+import { SECCIONES_FORO, type SeccionForo } from "../foro/dibujos";
 import { esTele } from "./tele";
 
 /** Qué enseña la pantalla: «menu» (lobby y configurar), «tv» (la partida, sin secretos) o «mesa» (alguien juega en este aparato). */
@@ -54,9 +55,13 @@ export function alcanceDe(id: string, e: Pick<EstadoPantallaMando, "sala" | "cel
   return e.equipo.includes(id) ? "turno" : "nada";
 }
 
-const BOTONES: ReadonlySet<string> = new Set<BotonMando>(["x", "o", "c", "t", "l1", "r1", "arr", "aba", "izq", "der", "varr", "vaba", "vizq", "vder", "sel", "start"]);
+const BOTONES: ReadonlySet<string> = new Set<BotonMando>(["x", "o", "c", "t", "l1", "r1", "arr", "aba", "izq", "der", "varr", "vaba", "vizq", "vder", "sel", "start", "sigue"]);
 /** Lo que llega de un celular no es confiable: solo pasan los botones que existen. */
 export const leerBoton = (x: unknown): BotonMando | null => (typeof x === "string" && BOTONES.has(x) ? (x as BotonMando) : null);
+
+/** Una pestaña del menú, tocada en la tira del celular (Elías, 27 dic 2026): viaja como un botón más. */
+export type BotonPestana = `ir:${SeccionForo}`;
+export const leerPestana = (x: unknown): SeccionForo | null => SECCIONES_FORO.find(s => x === `ir:${s}`) ?? null;
 
 /** `n` es el número del pedido; `motivo` null: se abrió. */
 export interface Respuesta { id: string; n: number; motivo: string | null }
@@ -70,11 +75,11 @@ export const alcanceEn = (id: string, a: AvisoPantalla["alcance"]): "todo" | "tu
   (id === a.anfitrion || id === a.manda || !a.conAnfitrion ? "todo" : a.equipo.includes(id) ? "turno" : "nada");
 
 /** Lo que la pantalla les cuenta a los celulares. */
-export interface AvisoPantalla { ve: VePantalla; titulo: string; alcance: { anfitrion: string; conAnfitrion: boolean; equipo: string[]; manda: string | null }; /** Quién trae celular. */ celulares: string[]; /** Cuáles van directo por wifi. */ directos: string[]; /** Hay un cuadro abierto encima. */ caja?: boolean; /** Lo que pasó con el último juego que pidió un celular. */ respuesta: Respuesta | null; /** Hay un campo de texto elegido: el celular ofrece su teclado. */ texto: string | null; /** El mando del anfitrión: si lo cambia en la pantalla, le llega a su celular. */ mando?: AjustesMando }
+export interface AvisoPantalla { ve: VePantalla; titulo: string; alcance: { anfitrion: string; conAnfitrion: boolean; equipo: string[]; manda: string | null }; /** Quién trae celular. */ celulares: string[]; /** Cuáles van directo por wifi. */ directos: string[]; /** Hay un cuadro abierto encima. */ caja?: boolean; /** Pestaña del menú que se ve; "" en perfil y ajustes. Sin esto, la pantalla no está en el menú. */ pestana?: SeccionForo | ""; /** Lo que pasó con el último juego que pidió un celular. */ respuesta: Respuesta | null; /** Hay un campo de texto elegido: el celular ofrece su teclado. */ texto: string | null; /** El mando del anfitrión: si lo cambia en la pantalla, le llega a su celular. */ mando?: AjustesMando }
 export function leerAvisoPantalla(d: Record<string, unknown>): AvisoPantalla | null {
-  const { ve, titulo, alcance, texto, celulares, directos, respuesta, mando, caja } = d as Partial<AvisoPantalla>;
+  const { ve, titulo, alcance, texto, celulares, directos, respuesta, mando, caja, pestana } = d as Partial<AvisoPantalla>;
   if (ve !== "menu" && ve !== "tv" && ve !== "mesa") return null;
   return { ve, titulo: typeof titulo === "string" ? titulo.slice(0, 60) : "", texto: typeof texto === "string" ? texto.slice(0, 120) : null,
     alcance: { anfitrion: String(alcance?.anfitrion ?? "").slice(0, 60), conAnfitrion: alcance?.conAnfitrion === true, equipo: ids(alcance?.equipo), manda: typeof alcance?.manda === "string" ? alcance.manda.slice(0, 60) : null },
-    celulares: ids(celulares), directos: ids(directos), respuesta: leerRespuesta(respuesta), caja: caja === true, ...(mando ? { mando: limpiarAjustes(mando) } : {}) };
+    celulares: ids(celulares), directos: ids(directos), respuesta: leerRespuesta(respuesta), caja: caja === true, ...(pestana === "" || SECCIONES_FORO.includes(pestana!) ? { pestana } : {}), ...(mando ? { mando: limpiarAjustes(mando) } : {}) };
 }

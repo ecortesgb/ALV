@@ -10,6 +10,7 @@ import { cargarTienda } from "../../servicios/tienda";
 import { aviso, confirmar } from "../comun";
 import { useRecursos } from "../Recursos";
 import { arteHub } from "../azotea/Cabecera";
+import { useSostener } from "../azotea/sostener";
 import { MedallonNivel } from "./MedallonNivel";
 import "./aros.css";
 
@@ -30,11 +31,11 @@ export function ArosTienda() {
   const comprando = useRef(false);
   if (e === undefined) return <p className="t-frase">Cargando aros…</p>;
   if (e === null) return <p className="t-frase">Los aros de saga llegan pronto.</p>;
-  const comprar = async (a: Saga) => {
+  const comprar = async (a: Saga, pregunta: boolean) => {
     if (comprando.current) return;
     comprando.current = true;
     try {
-      if (!await confirmar({ titulo: `¿Comprar el aro ${NOMBRE_SAGA[a]}?`, texto: `Cuesta ${e.precio} monedas. Lo eliges en tu perfil.`, si: "Comprar", no: "Ahora no" })) return;
+      if (pregunta && !await confirmar({ titulo: `¿Comprar el aro ${NOMBRE_SAGA[a]}?`, texto: `Cuesta ${e.precio} monedas. Lo eliges en tu perfil.`, si: "Comprar", no: "Ahora no" })) return;
       const res = await comprarAro(a, e.precio);
       if (!res.ok) { aviso(res.motivo === "saldo" ? "No te alcanzan las monedas." : res.motivo === "precio" ? "El precio cambió. Vuelve a abrir la tienda." : "No se pudo completar la compra. Intenta otra vez."); return; }
       sonar("exito");
@@ -45,7 +46,7 @@ export function ArosTienda() {
   };
   return (
     <section className="ar-tienda" aria-label="Aros de saga">
-      <p className="t-frase">Un aro para tu medallón. Se ve en tu perfil, en el HUB y en las partidas.</p>
+      <p className="t-frase">Un aro para tu medallón. Se ve en tu perfil, en el HUB y en las partidas. Deja presionado su precio para comprarlo.</p>
       <ul className="ar-rejilla">
         {(e.sagas.length ? e.sagas : SAGAS).map(a => {
           const mio = e.mios.includes(a);
@@ -55,15 +56,19 @@ export function ArosTienda() {
               <b className="ar-nombre">{NOMBRE_SAGA[a]}</b>
               {mio
                 ? <span className="ar-tuyo">Tuyo</span>
-                : <button type="button" className="sm-b si ar-comprar" onClick={() => void comprar(a)} aria-label={`Comprar el aro ${NOMBRE_SAGA[a]} por ${e.precio} monedas`}>
-                    <img decoding="async" src={arteHub("moneda")} alt="" draggable={false} />{e.precio}
-                  </button>}
+                : <ComprarAro nombre={NOMBRE_SAGA[a]} precio={e.precio} alComprar={p => void comprar(a, p)} />}
             </li>
           );
         })}
       </ul>
     </section>
   );
+}
+
+function ComprarAro({ nombre, precio, alComprar }: { nombre: string; precio: number; alComprar: (pregunta: boolean) => void }) {
+  return <button type="button" data-primero="" className="sm-b si ar-comprar" {...useSostener(() => alComprar(false), () => alComprar(true))} aria-label={`Comprar el aro ${nombre} por ${precio} monedas. Déjalo presionado`}>
+    <img decoding="async" src={arteHub("moneda")} alt="" draggable={false} />{precio}
+  </button>;
 }
 
 /** «Tu aro» del Perfil (grupo completo con su título): el de tu rango o una saga tuya. Sin la 072 o mientras carga, nada. */

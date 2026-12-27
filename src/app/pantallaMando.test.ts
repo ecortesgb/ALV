@@ -3,7 +3,7 @@ import { esMiMandoEnEspera } from "../servicios/mandoSala";
 import { activarPantalla, seSolto, soltarPantalla } from "./pantallaMando";
 import type { Publico } from "../juegos/general/texto";
 import { necesitaCelular } from "./necesitaCelular";
-import { alcanceDe, alcanceEn, leerAvisoPantalla, leerBoton } from "./pantallaMando";
+import { alcanceDe, alcanceEn, leerAvisoPantalla, leerBoton, leerPestana } from "./pantallaMando";
 
 const sala = { id: "s", codigo: "ABCDEF", anfitrion: "ana" };
 describe("quién maneja la pantalla", () => {
@@ -25,6 +25,11 @@ describe("quién maneja la pantalla", () => {
     const l = leerAvisoPantalla({ ve: "menu", alcance: { equipo: [..."abcdefghij"] }, celulares: ["ana", 3], respuesta: { id: "ana", n: 7, motivo: "x".repeat(200) } })!;
     expect([l.alcance.equipo.length, l.celulares, l.respuesta?.motivo?.length]).toEqual([10, ["ana"], 120]);
     expect(leerAvisoPantalla({ ve: "menu", respuesta: { n: "7" } })?.respuesta).toBeNull();
+  });
+  it("la tira del celular: solo pestañas que existen, y nada fuera del menú", () => {
+    expect(["ir:tienda", "ir:admin", "tienda", 3].map(leerPestana)).toEqual(["tienda", null, null, null]);
+    expect(leerBoton("ir:tienda")).toBeNull();
+    expect(["ranking", "", "admin", undefined].map(pestana => leerAvisoPantalla({ ve: "menu", pestana })!.pestana)).toEqual(["ranking", "", undefined, undefined]);
   });
   it("lo que llega por el canal se limpia", () => {
     expect(["x", "der", "F5", 3, null].map(leerBoton)).toEqual(["x", "der", null, null, null]);

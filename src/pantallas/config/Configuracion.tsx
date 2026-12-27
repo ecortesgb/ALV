@@ -50,7 +50,7 @@ export function Configuracion({ forzar }: { forzar?: Categoria }) {
   const abrir = (c: Categoria) => location.replace(href("ajustes", c));
 
   return (
-    <SeccionMenu clase="cf" titulo="Configuración" alAtras={atras} subs={<SubPestanas etiqueta="Categorías" valor={abierta} opciones={categorias} alElegir={abrir} />}>
+    <SeccionMenu clase="cf" titulo="Configuración" alAtras={atras} subs={<SubPestanas hombros etiqueta="Categorías" valor={abierta} opciones={categorias} alElegir={abrir} />}>
       <div className="sm-cuerpo" key={abierta}><section className={abierta === "mando" ? "cmd" : "cf-panel"} aria-label={categorias.find(c => c.id === abierta)?.texto}>
         {abierta === "cuenta" && <PanelCuenta />}
         {abierta === "experiencia" && <PanelExperiencia />}

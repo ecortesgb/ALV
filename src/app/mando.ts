@@ -1,7 +1,11 @@
 // Manejar los menús con control, teclado o dedo (estilo aprobado por Elías, 23 dic 2026). Un botón de la pantalla dice qué
 // tecla lo aprieta con data-b: ✕ confirmar, ○ regresar, △ y □ acciones, L1/R1 cambiar de sección.
-//   Teclado: Enter o espacio ✕ · Esc ○ · T △ · C □ · Q/E L1/R1 · flechas para moverse (solo donde hay data-mando).
+//   Teclado: Enter o espacio ✕ · Esc ○ · T △ · C □ · Q/E L1/R1 · 1/3 L2/R2 · flechas para moverse (solo donde hay data-mando).
 //   Control: cruceta o palanca para moverse y sus botones, con los cambios de cada quien (mandoAjustes.ts).
+//   L2/R2 pasan de pestaña del menú y L1/R1 de sección dentro de ella; donde no hay secciones, L1/R1 también pasan de
+//   pestaña: el celular no tiene gatillos (Elías, 27 dic 2026).
+//   Donde la pantalla dice qué hace una flecha (data-ir), la aprieta directo en vez de mover el foco.
+//   Un botón con data-sostener se confirma dejándolo apretado (pantallas/azotea/sostener.ts).
 //   SELECT (`sel`) abre los movimientos y START (`start`) aprieta el botón principal de la pantalla.
 import { aviso } from "../pantallas/comun";
 import { pedirGiro } from "./giro";
@@ -10,11 +14,12 @@ import { juegoAbierto } from "./marco";
 import { ajustesMando, type BotonFisico } from "./mandoAjustes";
 
 /** `v*`: la palanca derecha. De lado gira al personaje que se vea; de arriba abajo corre la lista sin mover lo elegido. */
-export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "arr" | "aba" | "izq" | "der" | "varr" | "vaba" | "vizq" | "vder" | "sel" | "start";
+export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "l2" | "r2" | "arr" | "aba" | "izq" | "der" | "varr" | "vaba" | "vizq" | "vder" | "sel" | "start"
+  /** El celular lo repite mientras no sueltan el botón de aceptar. */ | "sigue";
 const FLECHAS: ReadonlySet<BotonMando> = new Set(["arr", "aba", "izq", "der"]);
-const TECLA: Record<string, BotonMando> = { enter: "x", " ": "x", escape: "o", t: "t", c: "c", q: "l1", e: "r1", arrowup: "arr", arrowdown: "aba", arrowleft: "izq", arrowright: "der" };
+const TECLA: Record<string, BotonMando> = { enter: "x", " ": "x", escape: "o", t: "t", c: "c", q: "l1", e: "r1", 1: "l2", 3: "r2", arrowup: "arr", arrowdown: "aba", arrowleft: "izq", arrowright: "der" };
 /** Botones del control en orden estándar (PlayStation, Xbox o genérico). */
-const DEL_CONTROL: Record<number, BotonMando> = { 0: "x", 1: "o", 2: "c", 3: "t", 4: "l1", 5: "r1", 8: "sel", 9: "start", 12: "arr", 13: "aba", 14: "izq", 15: "der" };
+const DEL_CONTROL: Record<number, BotonMando> = { 0: "x", 1: "o", 2: "c", 3: "t", 4: "l1", 5: "r1", 6: "l2", 7: "r2", 8: "sel", 9: "start", 12: "arr", 13: "aba", 14: "izq", 15: "der" };
 
 export const botonDeTecla = (tecla: string): BotonMando | null => TECLA[tecla.toLowerCase()] ?? null;
 
@@ -58,6 +63,11 @@ const COMO_TECLA: Partial<Record<BotonMando, string>> = { x: "Enter", arr: "Arro
 const seVe = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== "hidden" && !e.closest("[inert]"); };
 export const dialogo = () => [...document.querySelectorAll(DIALOGO)].filter(seVe).pop() ?? null;
 const conBoton = (raiz: ParentNode, b: BotonMando) => [...raiz.querySelectorAll<HTMLElement>(`[data-b="${b}"]`)].find(e => !(e as HTMLButtonElement).disabled && seVe(e));
+/** Las pestañas del menú: en una ventana angosta no caben en la cabecera, pero el gatillo sigue sirviendo. */
+const pestana = (raiz: ParentNode, b: BotonMando) => {
+  const cual = b === "l1" || b === "l2" ? "l2" : b === "r1" || b === "r2" ? "r2" : null;
+  return cual ? [...raiz.querySelectorAll<HTMLElement>(`[data-b="${cual}"]`)].filter(e => !e.closest("[inert]")).pop() : undefined;
+};
 const escribe = (e: Element | null) => !!e?.closest?.("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true]");
 
 function apretarBoton(e: HTMLElement) {
@@ -88,16 +98,42 @@ function correrBarra(e: HTMLInputElement, hacia: BotonMando) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, nuevo); // React solo se entera por el valor nativo
   e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
 }
+/** El botón que la pantalla puso en esa flecha, si hay. */
+const enFlecha = (raiz: ParentNode, b: BotonMando) => FLECHAS.has(b) ? [...raiz.querySelectorAll<HTMLElement>(`[data-ir~="${b}"]`)].find(seVe) : undefined;
+/** Aprieta el de esa flecha y deja listo el ✕ de la pantalla: así el siguiente ✕ siempre es el que se anuncia. */
+function irDirecto(raiz: ParentNode, b: BotonMando): boolean {
+  const e = enFlecha(raiz, b); if (!e) return false;
+  if (!(e as HTMLButtonElement).disabled) apretarBoton(e); // en la orilla no hace nada, pero tampoco se va a otro botón
+  conBoton(raiz, "x")?.focus({ preventScroll: true });
+  return true;
+}
+// ---------- Dejar apretado ----------
+/** El botón data-sostener oye lo mismo con el dedo, el control o el teclado: apretar y soltar. */
+const comoDedo = (e: HTMLElement, tipo: "pointerdown" | "pointerup") => e.dispatchEvent(new PointerEvent(tipo, { bubbles: true, pointerId: -1, isPrimary: true }));
+let sostenido: HTMLElement | null = null, vence = 0;
+function soltarSostenido() { clearTimeout(vence); const e = sostenido; sostenido = null; if (e) comoDedo(e, "pointerup"); }
+function sostener(e: HTMLElement) { soltarSostenido(); sostenido = e; comoDedo(e, "pointerdown"); }
+/** El celular no avisa cuando suelta (podría perderse): si deja de repetir, se suelta solo. */
+const caducar = () => { clearTimeout(vence); vence = +setTimeout(soltarSostenido, 600); };
+/** A cuál ✕ le toca: el enfocado, salvo que la pantalla se maneje con flechas directas. */
+const sostenible = (raiz: ParentNode): HTMLElement | null => {
+  const foco = document.activeElement, x = [...raiz.querySelectorAll<HTMLElement>('[data-b="x"][data-sostener]:not(:disabled)')].find(seVe);
+  if (foco instanceof HTMLElement && foco.matches("[data-sostener]:not(:disabled)") && raiz.contains(foco)) return foco;
+  return x && (!foco || foco === document.body || !foco.matches(TOCABLES) || !!raiz.querySelector("[data-ir]")) ? x : null;
+};
 function mover(raiz: ParentNode, hacia: BotonMando): boolean {
   const lista = [...raiz.querySelectorAll<HTMLElement>(TOCABLES)].filter(e => !(e as HTMLButtonElement).disabled && e.tabIndex >= 0 && seVe(e));
   if (!lista.length) return false;
   const yo = document.activeElement as HTMLElement | null;
   const desde = yo && lista.includes(yo) ? yo : null;
+  // En una lista por hojas (data-hojas) la orilla pasa de hoja; solo en la primera o la última se sale de ella.
+  const hojas = desde?.closest<HTMLElement>("[data-hojas]"), orilla = hojas && [...raiz.querySelectorAll<HTMLElement>(`[data-orilla="${hacia}"]`)].find(e => !(e as HTMLButtonElement).disabled);
+  if (orilla && vecino(desde!.getBoundingClientRect(), lista.filter(e => hojas.contains(e)).map(e => e.getBoundingClientRect()), hacia) < 0) { orilla.click(); return true; }
   const i = desde ? vecino(desde.getBoundingClientRect(), lista.map(e => e.getBoundingClientRect()), hacia) : -1;
-  // Primer toque: el ✕ de la pantalla; si no hay, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
+  // Primer toque: el ✕ de la pantalla; si no hay, lo que la pantalla marca con data-primero, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
   const menu = lista.filter(e => e.closest("[data-mando]") && e.dataset.b !== "o");
   if (desde && i < 0 && bajar(desde, hacia)) return true;
-  const a = desde ? lista[i] : conBoton(raiz, "x") ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista.find(e => e.dataset.b !== "o") ?? lista[0];
+  const a = desde ? lista[i] : conBoton(raiz, "x") ?? lista.find(e => "primero" in e.dataset) ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista.find(e => e.dataset.b !== "o") ?? lista[0];
   a?.focus({ focusVisible: true } as FocusOptions);
   return !!a;
 }
@@ -114,6 +150,7 @@ const GIRO = .5;
 export const traducir = (b: BotonMando): BotonMando => (ajustesMando().menus[b as BotonFisico] as BotonMando | undefined) ?? b;
 /** Aprieta un botón del control en la pantalla de ahora. Devuelve si hizo algo. */
 export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es anfitrión, en su turno). */ dentro?: ParentNode, /** Quién lo apretó: la palanca derecha gira primero a su personaje. */ de: string | null = null): boolean {
+  if (b === "sigue") { if (sostenido) caducar(); return !!sostenido; }
   if ((b === "vizq" || b === "vder") && pedirGiro(de, b === "vder" ? GIRO : -GIRO, !dentro)) return true;
   const caja = dialogo(); if (dentro && caja) return false;
   const raiz: ParentNode = dentro ?? caja ?? document;
@@ -125,7 +162,9 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
     const giro = [...raiz.querySelectorAll<HTMLElement>("[data-giro]")].find(seVe), lado = giro && conBoton(giro, b === "izq" ? "l1" : "r1");
     if (giro && lado && (!enfocado || enfocado === document.body || giro.contains(enfocado))) { apretarBoton(lado); return true; }
   }
-  if (b === "start") { const e = conBoton(raiz, "start") ?? [...raiz.querySelectorAll<HTMLElement>(".mn-b.ya")].find(e => !(e as HTMLButtonElement).disabled && seVe(e)); if (e) apretarBoton(e); return !!e; }
+  if (irDirecto(raiz, b)) return true;
+  if (b === "x") { const e = sostenible(raiz); if (e) { sostener(e); caducar(); return true; } }
+  if (b === "start") { const e = conBoton(raiz, "start") ?? [...raiz.querySelectorAll<HTMLElement>(".mn-b.ya")].find(e => !(e as HTMLButtonElement).disabled && seVe(e)); if (e?.matches("[data-sostener]")) return false; if (e) apretarBoton(e); return !!e; }
   if (b === "sel") { if (caja?.matches(".rg")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; } const e = [...raiz.querySelectorAll<HTMLElement>("[data-gestos]")].find(seVe); if (e) apretarBoton(e); return !!e; }
   if (b.length === 4) {
     const hacia = b.slice(1) as BotonMando;
@@ -136,7 +175,7 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
   }
   if (FLECHAS.has(b)) return mover(raiz, b);
   if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.tabIndex >= 0 && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
-  const e = conBoton(raiz, b);
+  const e = conBoton(raiz, b) ?? pestana(raiz, b);
   if (e) { apretarBoton(e); return true; }
   // Las ventanas ya se cierran con Esc: el ○ del control hace lo mismo.
   if (b === "o" && caja) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; }
@@ -154,6 +193,9 @@ export function instalarMando() {
     const b = botonDeTecla(e.key), foco = document.activeElement;
     if (!b || escribe(foco)) return;
     const ventana = dialogo();
+    const mantiene = b === "x" ? sostenible(ventana ?? document) : null;
+    if (mantiene) { e.preventDefault(); if (!e.repeat) sostener(mantiene); return; }
+    if (irConTecla(e, ventana ?? document, b)) return;
     if (ventana) { // en una ventana abierta mandan sus propias teclas; aquí solo su botón de regresar
       const salir = b === "o" && !e.repeat && conBoton(ventana, "o");
       if (salir) { e.preventDefault(); apretarBoton(salir); }
@@ -163,21 +205,27 @@ export function instalarMando() {
     if (e.repeat) return;
     // Enter y espacio sobre un botón ya enfocado los resuelve el navegador.
     if (b === "x" && foco instanceof HTMLElement && foco !== document.body && foco.matches(TOCABLES)) return;
-    const el = conBoton(document, b);
+    const el = conBoton(document, b) ?? pestana(document, b);
     if (el && teclaVale(e.key, "firme" in el.dataset)) { e.preventDefault(); apretarBoton(el); }
   });
-  let antes = new Set<BotonMando>(), reloj = 0, sosten = 0;
+  addEventListener("keyup", e => { if (sostenido && botonDeTecla(e.key) === "x") { e.preventDefault(); soltarSostenido(); } });
+  addEventListener("blur", soltarSostenido);
+  let antes = new Set<BotonMando>(), reloj = 0, sosten = 0, teniaX = false;
   /** Los comodines a la mano: SELECT sostenido los abre, como en el celular; un toque, los movimientos al soltar. */
   const comodines = () => dialogo() ? undefined : [...document.querySelectorAll<HTMLElement>(".cm-flotante-btn")].find(seVe);
   const leer = () => {
     const g = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
     if (!g) return;
     const ahora = apretados(enOrden(g));
+    const conX = [...ahora].some(b => traducir(b) === "x");
     // Con un minijuego encima, el control es del juego: aquí atrás no se aprieta nada.
     if (!document.hidden && !juegoAbierto()) for (const b of ahora) {
       if (!antes.has(b)) { if (traducir(b) === "sel" && comodines()) sosten = performance.now(); else pulsar(traducir(b)); }
+      else if (traducir(b) === "x") pulsar("sigue");
       else if (b === "vizq" || b === "vder") pedirGiro(null, b === "vder" ? .09 : -.09); // sostenida, sigue girando
     }
+    if (teniaX && !conX) soltarSostenido();
+    teniaX = conX;
     if (sosten) {
       if (![...ahora].some(b => traducir(b) === "sel")) { sosten = 0; pulsar("sel"); }
       else if (performance.now() - sosten > 420) { sosten = 0; const c = comodines(); if (c) apretarBoton(c); }
@@ -187,4 +235,5 @@ export function instalarMando() {
   addEventListener("gamepadconnected", () => { aviso("Control conectado"); if (!reloj) reloj = window.setInterval(leer, 33); });
   addEventListener("gamepaddisconnected", () => { aviso("Control desconectado"); if (![...(navigator.getGamepads?.() ?? [])].some(Boolean)) { clearInterval(reloj); reloj = 0; antes = new Set(); } });
 }
+function irConTecla(e: KeyboardEvent, raiz: ParentNode, b: BotonMando) { if (!FLECHAS.has(b) || document.activeElement?.closest("[role=menu]") || !irDirecto(raiz, b)) return false; e.preventDefault(); return true; }
 const conBotonDeMenu = () => [...document.querySelectorAll("[data-mando]")].some(seVe);

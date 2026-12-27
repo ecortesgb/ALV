@@ -11,12 +11,14 @@ import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
 import { banderaV3, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { cargarTienda, comprarPersonajes, descartarRepetidas, marcarVistas, pagoDescarte, reponerComodin, useTienda, type Descarte } from "../servicios/tienda";
-import { CartaFrente } from "./Apertura";
+import { CartaFrente, REVERSO } from "./Apertura";
 import { acomodo, armarAlbum, avance, filtrarAlbum, repetidas, SAGA_COMODINES, type CartaAlbum, type EstadoAlbum, type TipoAlbum } from "./coleccionDatos";
 import { aviso, confirmar } from "./comun";
 import { LogoSeccion } from "./Sagas";
 import { SeccionMenu, SubPestanas } from "./SeccionMenu";
 import { BotonMando } from "./azotea/Mando";
+import { useSostener } from "./azotea/sostener";
+import { useGiroLibre } from "../app/giroLibre";
 import "./tienda.css";
 import "./coleccion.css";
 
@@ -55,7 +57,8 @@ export function Coleccion() {
   const lista = vista === "repetidas" ? filtrarAlbum(todas, { tipo: deTipo }).filter(c => c.cuantas > 1)
     : filtrarAlbum(todas, buscando ? { tipo: deTipo, estado, texto } : { tipo: deTipo, estado, ...(vista === "rareza" ? { rareza } : { saga: enSaga }) });
   const total = avance(todas), sobran = repetidas(todas), pago = pagoDescarte(sobran);
-  const carta = todas.find(c => c.clave === abierta);
+  const carta = todas.find(c => c.clave === abierta), aqui = lista.findIndex(c => c.clave === abierta);
+  const otraCarta = (d: number) => { sonar("tic"); setAbierta(lista[(aqui + d + lista.length) % lista.length]!.clave); };
   const ofertas = useMemo(() => t.demo ? ofertasPersonajes(personajes) : t.catalogoPersonajes ?? [], [t.demo, t.catalogoPersonajes, personajes]);
 
   const hacer = async (f: () => Promise<void>) => {
@@ -70,19 +73,19 @@ export function Coleccion() {
     if (typeof r === "string") { sonar("error"); aviso(r); return; }
     sonar("exito"); aviso(`Ganaste ${monedas(r)}.`);
   });
-  const comprar = (c: CartaAlbum, precio: number) => hacer(async () => {
+  const comprar = (c: CartaAlbum, precio: number, pregunta: boolean) => hacer(async () => {
     if (t.monedas < precio) { sonar("error"); aviso(`Te faltan ${monedas(precio - t.monedas)}.`); return; }
-    if (!await confirmar({ titulo: `¿Comprar ${c.nombre}?`, texto: `Cuesta ${monedas(precio)}.`, si: "Comprar", no: "Ahora no" })) return;
+    if (pregunta && !await confirmar({ titulo: `¿Comprar ${c.nombre}?`, texto: `Cuesta ${monedas(precio)}.`, si: "Comprar", no: "Ahora no" })) return;
     const r = c.tipo === "comodin" ? await reponerComodin(c.id) : await comprarPersonajes("carta", c.id, precio, ofertas);
     if (typeof r === "string") { sonar("error"); aviso(r); return; }
     sonar("exito"); aviso(`${c.nombre} ya es tuyo.`);
   });
 
   return (
-    <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Colección" alAtras={() => ir("inicio")}
-      subs={<SubPestanas etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
+    <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Colección"
+      subs={<SubPestanas hombros etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
       extra={<p className="co-total" aria-label={`Tienes ${total.mias} de ${total.total} cartas`}><strong>{total.mias}<small> / {total.total}</small></strong><progress value={total.mias} max={total.total} /></p>}
-      fijo={carta && <Detalle key={carta.clave} c={carta} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
+      fijo={carta && <Detalle c={carta} alPasar={aqui >= 0 && lista.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
       <div className="co-cuerpo" data-vista={vista}>
         {vista === "repetidas" ? <aside className="pf-bloque co-lado co-cambio" aria-label="Cambiar repetidas">
           <h2>{sobran.length ? `${sobran.reduce((s, x) => s + x.cuantas, 0)} repetidas` : "Sin repetidas"}</h2>
@@ -133,13 +136,16 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
     const ro = new ResizeObserver(medir); ro.observe(c); return () => ro.disconnect();
   }, []);
   const porHoja = m.columnas * m.filas, hojas = Math.ceil(lista.length / porHoja), hoja = Math.min(Math.floor(primera / porHoja), hojas - 1);
-  const pasar = (d: number) => { const h = hoja + d; if (h < 0 || h >= hojas) return; sonar("tic"); setPrimera(h * porHoja); };
+  const enfocar = useRef<"primera" | "ultima" | null>(null);
+  const pasar = (d: number) => { const h = hoja + d; if (h < 0 || h >= hojas) return; sonar("tic"); if (caja.current?.contains(document.activeElement)) enfocar.current = d > 0 ? "primera" : "ultima"; setPrimera(h * porHoja); };
+  // Con el control, al cambiar de hoja se sigue en la carta de esa orilla.
+  useEffect(() => { const l = caja.current?.querySelectorAll<HTMLElement>(".co-carta"), e = enfocar.current; enfocar.current = null; if (e && l?.length) l[e === "primera" ? 0 : Math.min(m.columnas, l.length) - 1]!.focus(); }, [hoja]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
-    <div ref={caja} className="co-cartas" onPointerDown={e => { toque.current = e.clientX; deslizo.current = false; }}
+    <div ref={caja} className="co-cartas" data-hojas onPointerDown={e => { toque.current = e.clientX; deslizo.current = false; }}
       onPointerUp={e => { const d = toque.current === null ? 0 : e.clientX - toque.current; toque.current = null; if (Math.abs(d) > 45) { deslizo.current = true; pasar(d < 0 ? 1 : -1); } }} onPointerCancel={() => { toque.current = null; }}>
       {m.carta > 0 && <ul key={hoja} style={{ "--cw": `${m.carta}px`, "--cc": m.columnas } as CSSProperties}>
-        {lista.slice(hoja * porHoja, (hoja + 1) * porHoja).map(c => <li key={c.clave}>
-          <button type="button" className={"co-carta" + (c.cuantas ? "" : " falta")} data-rareza={c.rareza} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
+        {lista.slice(hoja * porHoja, (hoja + 1) * porHoja).map((c, k) => <li key={c.clave}>
+          <button type="button" data-primero={k ? undefined : ""} className={"co-carta" + (c.cuantas ? "" : " falta")} data-rareza={c.rareza} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
             aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_RAREZA[c.rareza]}, ${c.cuantas ? `tienes ${c.cuantas}` : "te falta"}. Ver carta`}>
             <Frente c={c} />
             {c.cuantas > 1 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}
@@ -149,9 +155,9 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
       </ul>}
     </div>
     {hojas > 1 && <nav className="co-hojas" aria-label="Hojas">
-      <button type="button" className="sm-b" disabled={hoja === 0} onClick={() => pasar(-1)}>Anterior</button>
+      <button type="button" className="sm-b" data-orilla="izq" disabled={hoja === 0} onClick={() => pasar(-1)}>Anterior</button>
       <span aria-live="polite">{hoja + 1} / {hojas}</span>
-      <button type="button" className="sm-b" disabled={hoja === hojas - 1} onClick={() => pasar(1)}>Siguiente</button>
+      <button type="button" className="sm-b" data-orilla="der" disabled={hoja === hojas - 1} onClick={() => pasar(1)}>Siguiente</button>
     </nav>}
   </>;
 }
@@ -166,16 +172,20 @@ function precioDe(c: CartaAlbum, reposicion: Readonly<Record<string, number>>, o
 }
 
 const AUTORES = { "Cómic": "Autores", "Película": "Dirección", "Serie": "Creada por" } as const;
-function Detalle({ c, precio, ocupado, alComprar, alDescartar, alCerrar }: { c: CartaAlbum; precio?: number; ocupado: boolean;
-  alComprar: (c: CartaAlbum, precio: number) => void; alDescartar: (l: Descarte[], pregunta: string) => void; alCerrar: () => void }) {
+function Detalle({ c, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar }: { c: CartaAlbum; precio?: number; ocupado: boolean;
+  /** Ver la anterior o la siguiente sin cerrar. */ alPasar?: (d: number) => void; alComprar: (c: CartaAlbum, precio: number, pregunta: boolean) => void; alDescartar: (l: Descarte[], pregunta: string) => void; alCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogo.current?.showModal(); }, []);
+  const giro = useRef<HTMLSpanElement>(null), [medias, setMedias] = useState(0);
+  useEffect(() => setMedias(0), [c.clave]);
+  useGiroLibre(giro, n => { sonar("voltear"); setMedias(x => x + n); });
   // La pregunta va encima: primero se cierra la vitrina.
   const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
+  const sostener = useSostener(() => { if (precio) cerrarY(() => alComprar(c, precio, false)); }, () => { if (precio) cerrarY(() => alComprar(c, precio, true)); });
   const e = c.tipo === "coleccionable" ? c.especial : null, numero = c.tipo === "personaje" ? NUMEROS_PERSONAJES[c.id] : undefined;
   return <dialog ref={dialogo} className={"t-album-detalle ap-vitrina" + (e ? " ce-vitrina" : "")} role="dialog" aria-modal="true" aria-label={c.nombre}
     onClose={alCerrar} onClick={ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
-    <div className="ap-vitrina-arte"><div className="t-album-carta"><Frente c={c} />{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div></div>
+    <div className="ap-vitrina-arte"><div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div></div>
     <div className="ap-vitrina-info">
       {c.tipo !== "comodin" && <div className="ap-vitrina-saga"><LogoSeccion id={c.saga} nombre={nombreSaga(c.saga)} /></div>}
       <h2>{c.nombre}</h2>
@@ -189,10 +199,11 @@ function Detalle({ c, precio, ocupado, alComprar, alDescartar, alCerrar }: { c: 
         <div className="ce-dato"><dt>Dato curioso</dt><dd>{e.dato}</dd></div>
       </dl>}
       {c.tipo === "comodin" && <p className="co-texto">{c.comodin.efecto}</p>}
-      {c.tipo === "personaje" && <p className="co-texto">{precio ? "Este traje está bloqueado. Sale en los sobres o se compra aquí." : c.cuantas ? "Su carta es tuya." : "Ya lo puedes usar para jugar. Su carta sale en los sobres."}</p>}
+      {c.tipo === "personaje" && <p className="co-texto">{precio ? "Este traje está bloqueado. Sale en los sobres o lo compras aquí dejando presionado el botón." : c.cuantas ? "Su carta es tuya." : "Ya lo puedes usar para jugar. Su carta sale en los sobres."}</p>}
       <div className="co-botones">
         {c.cuantas > 1 && <BotonMando b="c" disabled={ocupado} onClick={() => cerrarY(() => alDescartar([{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: 1 }], "¿Descartar una repetida?"))}>Descartar una · +{PAGO_REPETIDA[c.rareza]}</BotonMando>}
-        {precio && <BotonMando b="x" disabled={ocupado} onClick={() => cerrarY(() => alComprar(c, precio))}>Comprar · {precio}</BotonMando>}
+        {precio && <BotonMando b="x" disabled={ocupado} {...sostener}>{`Comprar · ${precio}`}</BotonMando>}
+        {alPasar && <div className="co-pasar"><button type="button" className="sm-b" data-ir="izq" onClick={() => alPasar(-1)}>Anterior</button><button type="button" className="sm-b" data-ir="der" onClick={() => alPasar(1)}>Siguiente</button></div>}
         <BotonMando b="o" onClick={() => dialogo.current?.close()}>Cerrar</BotonMando>
       </div>
     </div>
