@@ -127,7 +127,7 @@ function Tira<T extends string>({ titulo, grupo, items, puesto, alPoner }: { tit
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { const f = ref.current, b = f?.querySelector<HTMLElement>("[aria-pressed=true]"); if (f && b) f.scrollTo({ left: b.offsetLeft - (f.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }, [puesto]);
   const fotos = items.filter(x => !AL_AZAR.includes(x.id)).slice(0, 4);
-  return <section className="pp-tira" aria-label={titulo}><h2>{titulo}</h2><div ref={ref}>
+  return <section className="pp-tira" aria-label={titulo}><h2>{titulo}</h2><div ref={ref} data-una="">
     {items.map(x => <button key={x.id} type="button" aria-pressed={x.id === puesto} aria-label={`${titulo}: ${x.nombre}. ${x.texto}`} onClick={() => { alPoner(x.id); sonar("clic"); }}>
       {AL_AZAR.includes(x.id) ? <span className="pp-varias">{fotos.map(y => <img key={y.id} src={VISTA(grupo, y.id)} alt="" draggable={false} decoding="async" />)}</span> : <img src={VISTA(grupo, x.id)} alt="" draggable={false} decoding="async" />}<b>{x.nombre}</b></button>)}</div></section>;
 }

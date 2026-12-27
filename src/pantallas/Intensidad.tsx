@@ -86,7 +86,7 @@ function Medidor({ eje, nivel, alCambiar, apagado, minimo, impostor, sinUso }: {
         <span className="in-num">Nivel {nivel} de 3</span>
         <p className="in-desc">{apagado ? sinUso ?? `Este juego no usa ${que}.` : (impostor ? DESCRIPCION_IMPOSTOR : DESCRIPCION_NIVEL)[eje][nivel]}</p>
       </div>
-      <div className="in-pasos" role="radiogroup" aria-label={termo ? "Temperatura" : "Voltaje"}>
+      <div className="in-pasos" role="radiogroup" data-una="" aria-label={termo ? "Temperatura" : "Voltaje"}>
         {NIVELES.map(n => (
           <button key={n} type="button" role="radio" aria-checked={nivel === n} className={nivel === n ? "on" : ""} disabled={apagado || n < minimo}
             onClick={() => alCambiar(n)}>{NIVELES_EJE[eje][n]}</button>

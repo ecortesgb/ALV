@@ -7,7 +7,7 @@ import { desdeBase } from "../personajes/integracion";
 import { cliente, clienteAparte, fijarUsuario, hayNube } from "./cliente";
 
 export interface Almacen { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void }
-export interface PerfilGuardado { slug: string; nombre: string; figura?: FiguraV2 | null; nivel?: number; aro?: string | null }
+export interface PerfilGuardado { slug: string; nombre: string; figura?: FiguraV2 | null; nivel?: number }
 
 const CLAVE = "alv-perfiles-aparato";
 const MAX = 8;
@@ -64,7 +64,7 @@ export interface PerfilNube extends PerfilGuardado { /** Solo lo recibe un admin
 export function leerPerfilesNube(x: unknown): PerfilNube[] {
   return (Array.isArray(x) ? x as Record<string, unknown>[] : []).filter(p => p && typeof p.slug === "string" && SLUG.test(p.slug) && typeof p.nombre === "string" && p.nombre.trim())
     .map(p => ({ id: typeof p.id === "string" ? p.id : null, slug: p.slug as string, nombre: (p.nombre as string).slice(0, 20), figura: (desdeBase(p.figura) as unknown as FiguraV2 | null) ?? null,
-      nivel: Number.isFinite(p.nivel) ? Math.max(1, Math.min(100, Number(p.nivel))) : 1, aro: typeof p.aro === "string" ? p.aro : null }));
+      nivel: Number.isFinite(p.nivel) ? Math.max(1, Math.min(100, Number(p.nivel))) : 1 }));
 }
 /** Los perfiles que existen, o null si no se pueden ver (sin red, sin código de sala o con la 079 sin aplicar). */
 export async function perfilesNube(codigo?: string | null): Promise<PerfilNube[] | null> {

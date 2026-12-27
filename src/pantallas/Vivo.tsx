@@ -82,7 +82,7 @@ export function PanelChat() {
         <header className="vv-cab">
           <span className="dsp">Chat</span>
           <small><i className="vv-punto vv-punto-t" aria-hidden="true" />{v.enLinea.length} en línea</small>
-          <button type="button" className="vv-cerrar" onClick={() => abrirChat(false)} aria-label="Cerrar el chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+          <button type="button" className="vv-cerrar" data-b="o" onClick={() => abrirChat(false)} aria-label="Cerrar el chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
         </header>
         <div className="vv-conectados">
           {v.enLinea.map(p => <span key={p.id} className="vv-conectado"><Cara p={p} figura={figs(p.id)} size={34} /><small>{p.id === s.uid ? "Tú" : p.nombre}</small></span>)}

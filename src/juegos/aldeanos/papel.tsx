@@ -5,7 +5,6 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { sonar } from "../../app/sonido";
 import type { PrivadoAldeano } from "../../engine/aldeanos";
-import type { Saga } from "../../app/medallon";
 import { MedallonNivel } from "../../pantallas/medallon/MedallonNivel";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
@@ -46,7 +45,7 @@ export function TarjetaPapel({ v, mio, modo = "papel" }: { v: Publico; mio: Priv
 export function PapelAldeano({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alNoche, local, nivelDe }: {
   v: Publico; mio: PrivadoAldeano | null; miembros: Miembro[]; yo: string; vi: boolean; alVisto: () => void;
   soyAnfitrion: boolean; alNoche: () => void; local?: boolean;
-  /** Nivel y aro de cada quien para el medallón nuevo (sin esto, sin medalla). */ nivelDe?: (id: string) => { nivel: number | null; aro: Saga | null };
+  /** Nivel y aro de cada quien para el medallón nuevo (sin esto, sin medalla). */ nivelDe?: (id: string) => { nivel: number | null };
 }) {
   useEffect(precargarPapeles, []);
   const a = v.aldeanos!;

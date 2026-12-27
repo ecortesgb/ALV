@@ -5,7 +5,7 @@ import { NieveTemporada } from "../../pantallas/clima/Nieve";
 import { useCuentaAtras } from "../../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../../juegos/general/espera";
 import { useEffect, useMemo, useState } from "react";
-import { nivelYAro, useMiAro, useNivelesSala } from "../../servicios/aros";
+import { nivelEnSala, useNivelesSala } from "../../servicios/aros";
 import { usePublicarNiveles } from "../../pantallas/medallon/nivelesPantalla";
 import { cancionesDe, useFondoTema } from "../../app/temas";
 import { sinMusica, tocarFanfarria, useMusicaPartida } from "../../app/musica";
@@ -22,7 +22,7 @@ import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
 import { FichaJugador } from "../../pantallas/lobby/Ficha";
 import { QrUnirse } from "../../pantallas/lobby/QrUnirse";
-import { BotonMando, PistaMando } from "../../pantallas/azotea/Mando";
+import { BotonMando, PistaMando, Ficha } from "../../pantallas/azotea/Mando";
 import { FondoPared } from "../../pantallas/lobby/Cuarto";
 import { FondoLobby } from "../../foro/FondoLobby";
 import { FondoPartida } from "../../foro/FondoPartida";
@@ -59,8 +59,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
   const s = useSala(codigo, ses.uid);
   // Aro y medalla de nivel de cada quien en todos los medallones de la TV (072; sin ella, aro blanco).
   const nivelesTv = useNivelesSala(esLocal(s.sala?.id) ? null : s.sala?.id ?? null, s.miembros.map(m => m.id));
-  const miAroTv = useMiAro();
-  const nivelDeTv = useMemo(() => (id: string) => nivelYAro(nivelesTv, id, ses.uid, ses.nivel, miAroTv), [nivelesTv, ses.uid, ses.nivel, miAroTv]);
+  const nivelDeTv = useMemo(() => (id: string) => nivelEnSala(nivelesTv, id, ses.uid, ses.nivel), [nivelesTv, ses.uid, ses.nivel]);
   usePublicarNiveles(nivelDeTv);
   const ordenados = useColoresSala(s.sala, s.miembros);
   // La TV solo escucha los gestos de los jugadores (no tiene figura propia).
@@ -221,12 +220,12 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
       {tengoControl && !copas && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && (
         <div className={"a-tv-respaldo" + (conMandos ? " firme" : "")} aria-label="Controles de respaldo">
           {conMandos && !v.pausada ? null
-            : <button type="button" data-b={conMandos ? "start" : "t"} onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}>{v.pausada ? "Seguir" : "Pausar"}</button>}
+            : <button type="button" data-b={conMandos ? "start" : "t"} onClick={() => void control(pid, v.pausada ? "reanudar" : "pausar")}><Ficha b={conMandos ? "start" : "t"} /> {v.pausada ? "Seguir" : "Pausar"}</button>}
           {v.aldeanos?.etapa === "discusion" && v.fase === "contestando" && <button type="button" data-b="x" data-firme="" onClick={() => void control(pid, "discutir")}>¡A votar!</button>}
           {!conMandos && vMesa?.anidada && <button type="button" onClick={() => void control(pid, "tablero-mj-saltar", { ronda: vMesa.tablero!.ronda })}>Saltar juego</button>}
-          {v.tablero || v.navidad ? null : v.fase === "contestando" ? !conMandos && <button type="button" onClick={() => void control(pid, "saltar")}>Saltar</button>
-            : ultimaOportunidad(v) ? <button type="button" onClick={() => void control(pid, "saltar")}>No contestó</button>
-            : !conMandos && <button type="button" onClick={() => void control(pid, "siguiente")}>{siguiente}</button>}
+          {v.tablero || v.navidad ? null : v.fase === "contestando" ? !conMandos && <button type="button" data-b="c" onClick={() => void control(pid, "saltar")}><Ficha b="c" /> Saltar</button>
+            : ultimaOportunidad(v) ? <button type="button" data-b="c" onClick={() => void control(pid, "saltar")}><Ficha b="c" /> No contestó</button>
+            : !conMandos && <button type="button" data-b="x" onClick={() => void control(pid, "siguiente")}><Ficha b="x" /> {siguiente}</button>}
           {!conMandos && <button type="button" onClick={() => void terminar()}>Terminar</button>}
         </div>
       )}

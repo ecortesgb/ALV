@@ -81,3 +81,36 @@ describe("flechas directas y dejar presionado", () => {
     });
   });
 });
+
+describe("cada botón con su botón físico y las flechas para elegir", () => {
+  class Op {
+    disabled = false; clics = 0; tabIndex = 0; classList = { add() {}, remove() {} };
+    constructor(public x: number, public dataset: Record<string, string> = {}, public dentro: Record<string, unknown> = {}, public sirve: string[] = []) {}
+    getBoundingClientRect() { return { width: 80, height: 44, left: this.x, top: 0, bottom: 44, right: this.x + 80 }; }
+    closest(s: string) { return this.dentro[s] ?? null; }
+    matches(s: string) { return this.sirve.some(x => s.includes(x)); }
+    focus() { (document as unknown as { activeElement: unknown }).activeElement = this; }
+    click() { this.clics++; } dispatchEvent() { return true; }
+  }
+  const con = (ops: Op[], f: (raiz: ParentNode) => void) => {
+    vi.useFakeTimers();
+    vi.stubGlobal("HTMLElement", Op); vi.stubGlobal("HTMLInputElement", class {}); vi.stubGlobal("PointerEvent", class {});
+    vi.stubGlobal("document", { querySelectorAll: () => [], activeElement: null, dispatchEvent: () => true });
+    vi.stubGlobal("getComputedStyle", () => ({ visibility: "visible" })); vi.stubGlobal("innerHeight", 540); vi.stubGlobal("innerWidth", 960);
+    const lista = (s: string) => s.startsWith("button") ? ops : ops.filter(o => o.dataset.b && s.startsWith(`[data-b="${o.dataset.b}"]`));
+    try { f({ querySelectorAll: lista, querySelector: () => null, contains: (o: Op) => ops.includes(o) } as unknown as ParentNode); }
+    finally { vi.runAllTimers(); vi.useRealTimers(); vi.unstubAllGlobals(); }
+  };
+  const foco = () => (document as unknown as { activeElement: unknown }).activeElement;
+  it("la flecha se salta lo que ya tiene su botón y las barras", () => {
+    const uno = new Op(0), chat = new Op(100, { b: "c" }), barra = new Op(200, {}, { "[data-tira]": {} }), dos = new Op(300);
+    con([uno, chat, barra, dos], raiz => { uno.focus(); pulsar("der", raiz); expect(foco()).toBe(dos); });
+  });
+  it("en una fila de una sola la flecha va eligiendo; en las demás solo señala", () => {
+    const fila = { contains: () => true };
+    const a = new Op(0, {}, { "[data-una]": fila }, ["true"]), b = new Op(100, {}, { "[data-una]": fila }, ["false"]);
+    con([a, b], raiz => { a.focus(); pulsar("der", raiz); expect(foco()).toBe(b); expect(b.clics).toBe(1); });
+    const voto = new Op(0, {}, {}, ["true"]), otro = new Op(100, {}, {}, ["false"]);
+    con([voto, otro], raiz => { voto.focus(); pulsar("der", raiz); expect(foco()).toBe(otro); expect(otro.clics).toBe(0); });
+  });
+});

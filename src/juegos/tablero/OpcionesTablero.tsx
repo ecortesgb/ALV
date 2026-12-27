@@ -40,7 +40,7 @@ export function OpcionesTablero(p: OpcionesTableroProps) {
       <section className="on-bloque" aria-labelledby="otb-largo">
         <header className="on-cab"><span id="otb-largo" className="on-bt dsp">¿Qué tan larga?</span>
           <span className="on-elegida">~{minutosTablero(n, p.largo)} min</span></header>
-        <div className="otb-largos" role="radiogroup" aria-labelledby="otb-largo">
+        <div className="otb-largos" role="radiogroup" data-una="" aria-labelledby="otb-largo">
           {(["corta", "normal", "larga"] as const).map(l => (
             <button key={l} type="button" role="radio" aria-checked={p.largo === l} className={"otb-largo" + (p.largo === l ? " si" : "")} onClick={() => p.alLargo(l)}>
               <b className="dsp">{NOMBRE_LARGO[l]}</b><small>{rondasTablero(n, l)} rondas · ~{minutosTablero(n, l)} min</small>

@@ -5,14 +5,13 @@ import { varsColor, type ColorJugador } from "../../app/colorJugador";
 import { apodoDe } from "../../app/figura3d";
 import type { FiguraV2 } from "../../content/personaje";
 import { useNivelDe } from "../medallon/nivelesPantalla";
-import type { Saga } from "../../app/medallon";
 import { MedallonNivel } from "../medallon/MedallonNivel";
 import "../azotea/azotea.css";
 
 export function FichaJugador({ id, figura, nombre, color, tamano = 64, className = "", yo, soloCara, nuevo, children }: {
   id: string; figura: FiguraV2 | null | undefined; nombre: string; color: ColorJugador | null; tamano?: number; className?: string; yo?: boolean;
   /** Solo la cabina con el busto (sin nombre), para podios. */ soloCara?: boolean;
-  /** Medallón nuevo con aro y nivel (ficha propia de la partida); sin esto, el viejo. */ nuevo?: { nivel: number | null; aro: Saga | null; resaltar?: boolean };
+  /** Medallón nuevo con aro y nivel (ficha propia de la partida); sin esto, el viejo. */ nuevo?: { nivel: number | null; resaltar?: boolean };
   children?: ReactNode;
 }) {
   const apodo = apodoDe(figura ?? null);

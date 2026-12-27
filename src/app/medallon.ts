@@ -8,12 +8,10 @@ export type Aro = Rango | Saga | "blanco";
 /** Un rango cada 10 niveles (1–9 común … 90–99 inmortal), Leyenda ALV en el 100. */
 const RANGOS: readonly Rango[] = ["comun", "rara", "epica", "legendaria", "maestro", "gran-maestro", "diamante", "campeon", "mitico", "inmortal"];
 export const SAGAS: readonly Saga[] = ["saga-magia", "saga-heroes", "saga-noche", "saga-galaxia", "saga-cuento", "saga-caricatura"];
-/** Precio de un aro de saga en la tienda (llamada de Claude en el diseño; la base usa el mismo). */
 /** Nombre de cada saga en pantalla (sin marcas). */
 export const NOMBRE_SAGA: Record<Saga, string> = {
   "saga-magia": "Magia", "saga-heroes": "Héroes", "saga-noche": "Noche", "saga-galaxia": "Galaxia", "saga-cuento": "Cuento", "saga-caricatura": "Caricatura",
 };
-export const PRECIO_ARO = 250;
 
 export function rangoDeNivel(n: number): Rango {
   if (!Number.isFinite(n) || n < 1) return "comun";
@@ -23,12 +21,14 @@ export function rangoDeNivel(n: number): Rango {
 
 export const esSaga = (a: string): a is Saga => (SAGAS as readonly string[]).includes(a);
 
-/** Sin nivel conocido: aro base blanco. Con saga elegida: esa. Si no: el del rango. */
-export function aroVisible(nivel: number | null | undefined, elegido: Saga | null | undefined): Aro {
-  if (elegido && esSaga(elegido)) return elegido;
-  if (nivel == null) return "blanco";
-  return rangoDeNivel(nivel);
-}
+/** El aro de cada saga del catálogo (`ficha.saga`). La que no está aquí lleva el de caricatura. */
+const ARO_DE: Record<string, Saga> = {
+  marvel: "saga-heroes", invincible: "saga-heroes", "the-boys": "saga-heroes", increibles: "saga-heroes", dc: "saga-noche", gremlins: "saga-noche", monstruos: "saga-noche",
+  "star-wars": "saga-galaxia", et: "saga-galaxia", "volver-al-futuro": "saga-galaxia", "harry-potter": "saga-magia", "senor-de-los-anillos": "saga-magia", "mago-de-oz": "saga-magia",
+  disney: "saga-cuento", piratas: "saga-cuento",
+};
+/** El aro es el de la saga del personaje; sin personaje conocido, el blanco (Elías, 27 dic 2026: «solo el aro de cada saga»). */
+export const aroDeSaga = (saga: string | null | undefined): Saga | "blanco" => (saga ? ARO_DE[saga] ?? "saga-caricatura" : "blanco");
 
 /** Ancho de cada dígito dibujado cuando mide 120 px de alto (`arte-niveles/digitos/anchos.json`). */
 export const ANCHOS_DIGITO: Record<string, number> = { 0: 87, 1: 54, 2: 79, 3: 81, 4: 87, 5: 83, 6: 83, 7: 79, 8: 83, 9: 83 };

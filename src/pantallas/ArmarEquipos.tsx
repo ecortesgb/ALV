@@ -7,6 +7,7 @@ import { GRUPOS_EQUIPOS, GRUPOS_SEXOS } from "../engine/nucleo";
 import type { ColorJugador } from "../app/colorJugador";
 import type { FiguraV2 } from "../content/personaje";
 import { FichaJugador } from "./lobby/Ficha";
+import { Ficha } from "./azotea/Mando";
 import "./equipos.css";
 
 export interface MiembroEq { id: string; nombre: string; figura?: FiguraV2 | null }
@@ -121,13 +122,13 @@ export function ArmarEquipos({ tipo, miembros, grupos, alGrupos, cuantos, alCuan
     <div className={"eq eq-" + tipo + (arr ? " arrastrando" : "")}>
       <div className="eq-barra">
         <span className="eq-ayuda">{sel ? `Ahora toca el equipo para ${miembros.find(m => m.id === sel)?.nombre ?? ""}` : tipo === "parejas" ? "Arrastra a alguien sobre otra persona para cambiarlos de pareja" : "Arrastra cada ficha a su equipo (o tócala y luego toca el equipo)"}</span>
-        <div className="eq-acciones">
+        <div className="eq-acciones" data-una="">
           {tipo === "equipos" && repartos.map(t => (
             <button key={t} type="button" className={"eq-chip" + (cuantos === t ? " on" : "")} aria-pressed={cuantos === t} onClick={() => alCuantos(t)}>
               {t} equipos<small>{n % t === 0 ? `de ${n / t}` : Array.from({ length: t }, (_, i) => Math.floor(n / t) + (i < n % t ? 1 : 0)).join("+")}</small>
             </button>
           ))}
-          <button type="button" className="eq-chip azar" onClick={() => alGrupos(repartoAzar(tipo, miembros.map(m => m.id), cuantos))}>Al azar</button>
+          <button type="button" className="eq-chip azar" data-b="c" onClick={() => alGrupos(repartoAzar(tipo, miembros.map(m => m.id), cuantos))}><Ficha b="c" />Al azar</button>
         </div>
       </div>
 

@@ -6,7 +6,7 @@ import { alCambiarEstilo, estiloBotones, nombreGatillo, type Gatillos } from "..
 import type { SeccionForo } from "../../foro/dibujos";
 import "./mando.css";
 
-export type Simbolo = "x" | "o" | "c" | "t";
+export type Simbolo = "x" | "o" | "c" | "t" | "sel" | "start";
 /** Ficha redonda con el símbolo del botón (adorno: el texto del botón dice qué hace). */
 export const Ficha = ({ b }: { b: Simbolo }) => <span className={`mn-f ${b}`} aria-hidden="true" />;
 /** LB, RB, LT y RT, o L1, R1, L2 y R2, según el estilo. */
@@ -59,7 +59,7 @@ export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: Se
   return (
     <div className={`mn-menu ${className}`.trim()}>
       <button type="button" className="mn-lr" data-b="l2" onClick={() => paso(-1)} aria-label="Pestaña anterior del menú"><Gatillo b="l2" /></button>
-      <nav ref={nav} className="mn-tabs" aria-label="Secciones" onPointerLeave={() => alAsomar?.(null)}>
+      <nav ref={nav} data-tira="" className="mn-tabs" aria-label="Secciones" onPointerLeave={() => alAsomar?.(null)}>
         <span ref={marca} className="mn-marca" aria-hidden="true" />
         {PESTANAS.map((p, i) => (
           <button key={p.id} type="button" style={{ "--i": i } as CSSProperties} aria-current={p.id === activa ? "page" : undefined} onClick={() => cambia(p.ruta)}

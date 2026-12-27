@@ -1,14 +1,16 @@
 // Manejar los menús con control, teclado o dedo (estilo aprobado por Elías, 23 dic 2026). Un botón de la pantalla dice qué
 // tecla lo aprieta con data-b: ✕ confirmar, ○ regresar, △ y □ acciones, L1/R1 cambiar de sección.
-//   Teclado: Enter o espacio ✕ · Esc ○ · T △ · C □ · Q/E L1/R1 · 1/3 L2/R2 · flechas para moverse (solo donde hay data-mando).
-//   Control: cruceta o palanca para moverse y sus botones, con los cambios de cada quien (mandoAjustes.ts).
+//   Regla de Elías (27 dic 2026): cada botón de la pantalla tiene su botón físico y las flechas no pasean por ellos. Las flechas
+//   eligen lo que no tiene botón (cartas, juegos, opciones); si no hay nada que elegir y se ve tu personaje, lo animan.
+//   Teclado: Enter o espacio ✕ · Esc ○ · T △ · C □ · Q/E L1/R1 · 1/3 L2/R2 · flechas para elegir (solo donde hay data-mando).
+//   Control: cruceta o palanca para elegir y sus botones, con los cambios de cada quien (mandoAjustes.ts).
 //   L2/R2 pasan de pestaña del menú y L1/R1 de sección dentro de ella; donde no hay secciones, L1/R1 también pasan de
 //   pestaña: el celular no tiene gatillos (Elías, 27 dic 2026).
 //   Donde la pantalla dice qué hace una flecha (data-ir), la aprieta directo en vez de mover el foco.
 //   Un botón con data-sostener se confirma dejándolo apretado (pantallas/azotea/sostener.ts).
-//   SELECT (`sel`) abre los movimientos y START (`start`) aprieta el botón principal de la pantalla.
+//   SELECT (`sel`) abre los movimientos (o lo que la pantalla le ponga) y START (`start`) aprieta el botón principal de la pantalla.
 import { aviso } from "../pantallas/comun";
-import { pedirGiro } from "./giro";
+import { pedirAnimar, pedirGiro } from "./giro";
 import { enOrden } from "./controlFisico";
 import { juegoAbierto } from "./marco";
 import { ajustesMando, type BotonFisico } from "./mandoAjustes";
@@ -16,6 +18,7 @@ import { ajustesMando, type BotonFisico } from "./mandoAjustes";
 /** `v*`: la palanca derecha. De lado gira al personaje que se vea; de arriba abajo corre la lista sin mover lo elegido. */
 export type BotonMando = "x" | "o" | "c" | "t" | "l1" | "r1" | "l2" | "r2" | "arr" | "aba" | "izq" | "der" | "varr" | "vaba" | "vizq" | "vder" | "sel" | "start"
   /** El celular lo repite mientras no sueltan el botón de aceptar. */ | "sigue";
+type Flecha = "arr" | "aba" | "izq" | "der";
 const FLECHAS: ReadonlySet<BotonMando> = new Set(["arr", "aba", "izq", "der"]);
 const TECLA: Record<string, BotonMando> = { enter: "x", " ": "x", escape: "o", t: "t", c: "c", q: "l1", e: "r1", 1: "l2", 3: "r2", arrowup: "arr", arrowdown: "aba", arrowleft: "izq", arrowright: "der" };
 /** Botones del control en orden estándar (PlayStation, Xbox o genérico). */
@@ -63,6 +66,8 @@ const COMO_TECLA: Partial<Record<BotonMando, string>> = { x: "Enter", arr: "Arro
 const seVe = (e: Element) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== "hidden" && !e.closest("[inert]"); };
 export const dialogo = () => [...document.querySelectorAll(DIALOGO)].filter(seVe).pop() ?? null;
 const conBoton = (raiz: ParentNode, b: BotonMando) => [...raiz.querySelectorAll<HTMLElement>(`[data-b="${b}"]`)].find(e => !(e as HTMLButtonElement).disabled && seVe(e));
+/** Lo que se elige con flechas: ni lo que ya tiene su botón físico ni las filas que se cambian con los de arriba (data-tira). */
+const esOpcion = (raiz: ParentNode, e: HTMLElement) => !(e.dataset.b && conBoton(raiz, e.dataset.b as BotonMando) === e) && !("gestos" in e.dataset) && !e.closest("[data-tira]");
 /** Las pestañas del menú: en una ventana angosta no caben en la cabecera, pero el gatillo sigue sirviendo. */
 const pestana = (raiz: ParentNode, b: BotonMando) => {
   const cual = b === "l1" || b === "l2" ? "l2" : b === "r1" || b === "r2" ? "r2" : null;
@@ -118,25 +123,29 @@ function sostener(e: HTMLElement) { soltarSostenido(); sostenido = e; comoDedo(e
 /** El celular no avisa cuando suelta (podría perderse): si deja de repetir, se suelta solo. */
 const caducar = () => { clearTimeout(vence); vence = +setTimeout(soltarSostenido, 600); };
 /** A cuál ✕ le toca: el enfocado, salvo que la pantalla se maneje con flechas directas. */
-const sostenible = (raiz: ParentNode): HTMLElement | null => {
+const sostenible = (raiz: ParentNode, /** Con teclado, Enter es del botón enfocado. */ teclado = false): HTMLElement | null => {
   const foco = document.activeElement, x = [...raiz.querySelectorAll<HTMLElement>('[data-b="x"][data-sostener]:not(:disabled)')].find(seVe);
   if (foco instanceof HTMLElement && foco.matches("[data-sostener]:not(:disabled)") && raiz.contains(foco)) return foco;
-  return x && (!foco || foco === document.body || !foco.matches(TOCABLES) || !!raiz.querySelector("[data-ir]")) ? x : null;
+  return x && (!foco || foco === document.body || !foco.matches(TOCABLES) || !teclado && foco instanceof HTMLElement && !esOpcion(raiz, foco) || !!raiz.querySelector("[data-ir]")) ? x : null;
 };
 function mover(raiz: ParentNode, hacia: BotonMando): boolean {
-  const lista = [...raiz.querySelectorAll<HTMLElement>(TOCABLES)].filter(e => !(e as HTMLButtonElement).disabled && e.tabIndex >= 0 && seVe(e));
-  if (!lista.length) return false;
+  const propio = conBoton(raiz, "x");
+  const lista = [...raiz.querySelectorAll<HTMLElement>(TOCABLES)].filter(e => !(e as HTMLButtonElement).disabled && e.tabIndex >= 0 && seVe(e) && (e === propio || esOpcion(raiz, e)));
+  if (!lista.some(e => e !== propio)) return false; // nada que elegir. El ✕ de la pantalla se queda para poder salirse de las opciones
   const yo = document.activeElement as HTMLElement | null;
   const desde = yo && lista.includes(yo) ? yo : null;
   // En una lista por hojas (data-hojas) la orilla pasa de hoja; solo en la primera o la última se sale de ella.
   const hojas = desde?.closest<HTMLElement>("[data-hojas]"), orilla = hojas && [...raiz.querySelectorAll<HTMLElement>(`[data-orilla="${hacia}"]`)].find(e => !(e as HTMLButtonElement).disabled);
   if (orilla && vecino(desde!.getBoundingClientRect(), lista.filter(e => hojas.contains(e)).map(e => e.getBoundingClientRect()), hacia) < 0) { orilla.click(); return true; }
   const i = desde ? vecino(desde.getBoundingClientRect(), lista.map(e => e.getBoundingClientRect()), hacia) : -1;
-  // Primer toque: el ✕ de la pantalla; si no hay, lo que la pantalla marca con data-primero, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
-  const menu = lista.filter(e => e.closest("[data-mando]") && e.dataset.b !== "o");
+  // Primer toque: lo que la pantalla marca con data-primero, lo que ya está elegido en el menú o su primera opción (nunca «Atrás»).
+  const menu = lista.filter(e => e.closest("[data-mando]") && e !== propio);
   if (desde && i < 0 && bajar(desde, hacia)) return true;
-  const a = desde ? lista[i] : conBoton(raiz, "x") ?? lista.find(e => "primero" in e.dataset) ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista.find(e => e.dataset.b !== "o") ?? lista[0];
-  a?.focus({ focusVisible: true } as FocusOptions);
+  const a = desde ? lista[i] : lista.find(e => "primero" in e.dataset) ?? menu.find(e => e.matches(".on, [aria-checked=true], [aria-pressed=true]")) ?? menu[0] ?? lista.find(e => e !== propio);
+  // Una fila donde solo vale una (data-una): al llegar va a la que está puesta y al recorrerla la va eligiendo; el ✕ queda para seguir.
+  const fila = a?.closest<HTMLElement>(UNA_SOLA), puesta = fila && desde && !fila.contains(desde) ? lista.find(e => fila.contains(e) && elegida(e)) : undefined;
+  (puesta ?? a)?.focus({ focusVisible: true } as FocusOptions);
+  if (a && !puesta && fila?.contains(desde) && a.matches("[aria-checked=false], [aria-pressed=false], input[type=radio]:not(:checked)")) apretarBoton(a);
   return !!a;
 }
 
@@ -146,6 +155,11 @@ export function marcarInicial(): void {
   const raiz: ParentNode = dialogo() ?? document;
   if (!conBoton(raiz, "x") && [...raiz.querySelectorAll("[data-mando]")].some(seVe)) mover(raiz, "aba");
 }
+/** Solo donde la pantalla lo pide: en un voto o donde tocar ya avanza, la flecha no debe elegir sola. */
+const UNA_SOLA = "[data-una]";
+const elegida = (e: HTMLElement) => !!e.closest(UNA_SOLA) && e.matches("[aria-checked=true], [aria-pressed=true], input[type=radio]:checked");
+/** ¿El ✕ es del enfocado? No, si la pantalla tiene su ✕ y lo enfocado es otro botón o la opción que ya está elegida. */
+const leTocaX = (raiz: ParentNode, e: HTMLElement) => { const x = conBoton(raiz, "x"); return !x || x === e || esOpcion(raiz, e) && !elegida(e); };
 /** Cuánto gira cada toque de la palanca derecha (radianes). */
 const GIRO = .5;
 /** Lo que cada quien puso en ese botón para los menús; las palancas y las flechas no se cambian. */
@@ -158,7 +172,7 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
   if ((b === "vizq" || b === "vder") && pedirGiro(de, b === "vder" ? GIRO : -GIRO, !dentro)) return true;
   if (dentro && caja) return false;
   const enfocado = document.activeElement, tecla = COMO_TECLA[b];
-  if (!dentro && tecla && enfocado?.closest("[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
+  if (!dentro && tecla && enfocado?.closest(".rg[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
   if ((b === "izq" || b === "der") && enfocado instanceof HTMLInputElement && enfocado.type === "range" && raiz.contains(enfocado)) { correrBarra(enfocado, b); return true; }
   // En un carrusel (`data-giro`) la palanca de lado pasa de vitrina, igual que L1 y R1; antes solo movía el foco (25 dic 2026).
   if (b === "izq" || b === "der") {
@@ -168,7 +182,7 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
   if (irDirecto(raiz, b)) return true;
   if (b === "x") { const e = sostenible(raiz); if (e) { sostener(e); caducar(); return true; } }
   if (b === "start") { const e = conBoton(raiz, "start") ?? [...raiz.querySelectorAll<HTMLElement>(".mn-b.ya")].find(e => !(e as HTMLButtonElement).disabled && seVe(e)); if (e?.matches("[data-sostener]")) return false; if (e) apretarBoton(e); return !!e; }
-  if (b === "sel") { if (caja?.matches(".rg")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; } const e = [...raiz.querySelectorAll<HTMLElement>("[data-gestos]")].find(seVe); if (e) apretarBoton(e); return !!e; }
+  if (b === "sel" && !conBoton(raiz, "sel")) { if (caja?.matches(".rg")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; } const e = [...raiz.querySelectorAll<HTMLElement>("[data-gestos]")].find(seVe); if (e) apretarBoton(e); return !!e; }
   if (esPalanca(b)) {
     const hacia = b.slice(1) as BotonMando;
     if (correrLista(raiz, hacia)) return true;
@@ -176,8 +190,8 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
     const e = hacia === "izq" ? conBoton(raiz, "l1") : hacia === "der" ? conBoton(raiz, "r1") : null;
     if (e) apretarBoton(e); return !!e;
   }
-  if (FLECHAS.has(b)) return mover(raiz, b);
-  if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.tabIndex >= 0 && enfocado.matches(TOCABLES) && raiz.contains(enfocado)) { apretarBoton(enfocado); return true; }
+  if (FLECHAS.has(b)) return mover(raiz, b) || !dentro && !caja && pedirAnimar(b as Flecha) || correrLista(raiz, b);
+  if (b === "x" && enfocado instanceof HTMLElement && enfocado !== document.body && enfocado.tabIndex >= 0 && enfocado.matches(TOCABLES) && raiz.contains(enfocado) && leTocaX(raiz, enfocado)) { apretarBoton(enfocado); return true; }
   const e = conBoton(raiz, b) ?? pestana(raiz, b);
   if (e) { apretarBoton(e); return true; }
   // Las ventanas ya se cierran con Esc: el ○ del control hace lo mismo.
@@ -196,7 +210,7 @@ export function instalarMando() {
     const b = botonDeTecla(e.key), foco = document.activeElement;
     if (!b || escribe(foco)) return;
     const ventana = dialogo();
-    const mantiene = b === "x" ? sostenible(ventana ?? document) : null;
+    const mantiene = b === "x" ? sostenible(ventana ?? document, true) : null;
     if (mantiene) { e.preventDefault(); if (!e.repeat) sostener(mantiene); return; }
     if (irConTecla(e, ventana ?? document, b)) return;
     if (ventana) { // en una ventana abierta mandan sus propias teclas; aquí solo su botón de regresar
@@ -204,7 +218,7 @@ export function instalarMando() {
       if (salir) { e.preventDefault(); apretarBoton(salir); }
       return;
     }
-    if (FLECHAS.has(b)) { if (conBotonDeMenu() && mover(document, b)) e.preventDefault(); return; }
+    if (FLECHAS.has(b)) { if (conBotonDeMenu() && (mover(document, b) || pedirAnimar(b as Flecha))) e.preventDefault(); return; }
     if (e.repeat) return;
     // Enter y espacio sobre un botón ya enfocado los resuelve el navegador.
     if (b === "x" && foco instanceof HTMLElement && foco !== document.body && foco.matches(TOCABLES)) return;

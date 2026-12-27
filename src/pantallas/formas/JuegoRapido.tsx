@@ -80,10 +80,10 @@ function Armar({ t, alVolver }: { t: Tarjeta; alVolver: () => void }) {
         <div className="fj-rap">
           <div className="fj-port"><img src={srcArte(t.arte ?? "")} alt="" draggable={false} decoding="async" />{torneo && <p>{t.texto}</p>}</div>
           <div className="fj-ops" data-mando>
-            {!grande && <fieldset><legend>¿Dónde se ve?</legend><div className="fj-seg">
+            {!grande && <fieldset><legend>¿Dónde se ve?</legend><div className="fj-seg" data-una="">
               <button type="button" aria-pressed={donde === "aqui"} onClick={() => setDonde("aqui")}>En este celular</button>
               <button type="button" aria-pressed={donde === "pantalla"} onClick={() => setDonde("pantalla")}>En la pantalla</button></div></fieldset>}
-            <fieldset><legend>¿Quién más juega?</legend><div className="fj-seg">
+            <fieldset><legend>¿Quién más juega?</legend><div className="fj-seg" data-una="">
               {opciones.map(q => <button key={q.id} type="button" aria-pressed={quien === q.id} onClick={() => setQuien(q.id)}>{q.nombre}</button>)}</div>
               {sinQuien ? <small>En un solo celular este torneo no se puede: los minijuegos son contra el CPU y los retos no los juega el CPU. Quita unos u otros.</small> : quien === "celulares" ? <small>{hayNube ? "Sale un código QR. Cada quien elige su perfil y entra." : "Sin servidor no se pueden conectar celulares."}</small>
                 : <div className="fj-cuantos"><span>{quien === "cpu" ? "Cuántos rivales" : "Cuántos más, pasando el celular"}</span>

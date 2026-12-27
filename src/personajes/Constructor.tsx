@@ -2,12 +2,11 @@
 // cómic): secciones a la izquierda (en celular, una tira que se desliza), tu figura parada en la columna de la pared y las
 // opciones a la derecha. Cada parte tiene Originales (piezas de los personajes, por saga) y Comunes (piezas de producción,
 // por tipo); con las comunes la pared cambia de dibujo. L1/R1 cambian de sección, □ deshace, △ rehace, ✕ guarda.
-// Va dentro de <RaizDS className="az sm">.
+// Va dentro de <RaizDS className="az sm">. ARCHIVADO: el jugador usa Selector.tsx; este taller solo se abre en la página de prueba (demoGaleria.tsx).
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from "react";
 import { caraDeMascara, esMascara, PALETAS, paletaDePieza, piezasDe, planoConstructor, ponerPiel, ponerPieza, quitarTinte, teñir, type Color, type PiezaCons, type Piezas } from "./constructorDatos";
-import { trajesDe } from "./formas";
 import { DONANTES_FUERA, VERSION_MINIFIG } from "./cabezas";
-import { caben, nombreSaga, nombreVisible, paginas, porPersonaje, tarjetas, type Tarjeta } from "./galeriaDatos";
+import { caben, nombreSaga, nombreVisible, paginas, tarjetas, type Tarjeta } from "./galeriaDatos";
 import { GRUPOS_GENERICAS } from "./genericas";
 import { esOtros, grupoMostrado, juntarVersiones, nombreBase } from "./agrupar";
 import { conMovimientos, elegirMovimiento, GESTOS, movimientosElegidos, NOMBRE_GESTO, opcionesMovimiento, type BaseGenerica, type Gesto, type OpcionMov } from "./movimientos";
@@ -16,13 +15,13 @@ import type { FiguraV3, Id, Parte } from "./tipos";
 import { TrazosGesto } from "../pantallas/gestos/RuedaGestos";
 import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { Icono } from "../ds";
-import { foroMenu, sitioMenu, vistaMenu } from "../foro/ForoMenu";
+import { foroMenu } from "../foro/ForoMenu";
+import { useLugarFigura } from "./lugarFigura";
 import { SubPestanas } from "../pantallas/SeccionMenu";
 import { BotonAtras, BotonMando, Gatillo } from "../pantallas/azotea/Mando";
 import { useMiniaturas } from "./useMiniaturas";
 import { Vista3D } from "./Vista3D";
 import { CartaPersonaje, LOGOS, logo, temaDe } from "../pantallas/CartaPersonaje";
-import { RejillaSagas } from "../pantallas/Sagas";
 import "../pantallas/azotea/azotea.css";
 import "../pantallas/seccion.css";
 import "./constructor.css";
@@ -78,8 +77,6 @@ function ordenar(ids: Iterable<Id>, conocidos: { id: Id; nombre: string }[]): { 
 const RUEDA_DE: Record<Gesto, string> = { saludo: "saludar", victoria: "victoria", derrota: "derrota", especial: "especial" };
 type Fuente = "original" | "generica";
 const FUENTES = [{ id: "original", texto: "Originales" }, { id: "generica", texto: "Comunes" }] as const satisfies readonly { id: Fuente; texto: string }[];
-/** La caja de la figura (1.4 veces más ancha que alta, en constructor.css): a qué parte de su alto quedan los pies y cuánto aire lleva (encuadre cerca=1 de la escena). */
-const PIES = .925, AIRE = 1.5;
 /** Elemento de la rejilla: pieza o movimiento. */
 /** Elemento de la rejilla: pieza, movimiento o traje completo (un personaje del catálogo tal cual). */
 /** Un traje con varias versiones del mismo personaje sale una vez; al tocarlo se abren sus versiones (Elías, 2026-11-27). */
@@ -98,8 +95,6 @@ function IconoLosa({ id }: { id: string }) {
 const Dibujo = ({ d }: { d: string }) => <svg className="pz-trazo" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
 export interface ConstructorProps {
-  /** Selector actual: sin construcción por piezas. El taller completo queda archivado. */
-  simple?: boolean;
   catalogo: Catalogo;
   piezas: Piezas;
   inicial: FiguraV3;
@@ -133,14 +128,13 @@ function sinMovimientosSi(si: boolean, f: FiguraV3): FiguraV3 {
 const fotoValida = (u: string | null | undefined) => !!u;
 
 export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onGuardar, onSalir, base = null, pared = false,
-  estudioUrl = escenaUrl.replace(/escena\.html.*$/, "estudio.html"), frente = 10, puedeUsar, piezaComprada, alComprar, simple = false }: ConstructorProps) {
-  const losas = simple ? LOSAS.filter(l => l.id === "trajes" || l.id === "movimientos") : LOSAS;
+  estudioUrl = escenaUrl.replace(/escena\.html.*$/, "estudio.html"), frente = 10, puedeUsar, piezaComprada, alComprar }: ConstructorProps) {
   const mini = useMiniaturas(estudioUrl, catalogo);
   const [figura, setFigura] = useState(inicial);
   const [historia, setHistoria] = useState<FiguraV3[]>([]);
   const [futuro, setFuturo] = useState<FiguraV3[]>([]);
-  const [pestana, setPestana] = useState<Pestana>(simple ? "trajes" : seccion ?? "cabeza");
-  const [sub, setSub] = useState<Sub>(simple || seccion ? "traje" : "cabeza");
+  const [pestana, setPestana] = useState<Pestana>(seccion ?? "cabeza");
+  const [sub, setSub] = useState<Sub>(seccion ? "traje" : "cabeza");
   /** Switch Originales / Genéricas, recordado por sub-parte. */
   /** Switch Originales / Común: uno para todo el taller (Elías, 2026-11-26). Cambia las piezas que se ofrecen y el fondo:
    *  cómic con las originales, clóset con las comunes. */
@@ -200,20 +194,13 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
       foto: /\.(webp|png|jpg)$/i.test(f.fotos.tarjeta) && !/no-hay/.test(f.fotos.tarjeta) ? new URL(f.fotos.tarjeta, carpeta).href : null })), [catalogo]);
   /** Carta de cada personaje (el mismo diseño del Álbum de la tienda; Elías, 2026-11-27). */
   const cartas = useMemo(() => new Map<Id, Tarjeta>(tarjetas(catalogo, { conBorradores: true }).map(t => [t.id, t])), [catalogo]);
-  const gente = useMemo(() => { if (!simple) return []; const ids = new Set(trajes.map(t => (t.tipo === "traje" ? t.id : ""))); return porPersonaje([...cartas.values()].filter(t => ids.has(t.id))); }, [simple, trajes, cartas]);
-  const puede = (id: Id) => !puedeUsar || puedeUsar(id);
   /** Trajes a mostrar: uno por personaje (con sus versiones) o, con uno abierto, sus versiones y «Volver». */
   const vistaTrajes = useMemo<Item[]>(() => {
     const solo = trajes as Extract<Item, { tipo: "traje" }>[];
-    // Uno por personaje, con todos sus trajes (Elías, 27 dic 2026: saga → personaje → traje). Los trajes van en las pestañas.
-    if (simple) return gente.map(q => {
-      const c = (q.trajes.find(x => x.t.id === q.id && puede(x.t.id)) ?? q.trajes.find(x => puede(x.t.id)) ?? q.trajes[0]!).t;
-      return { tipo: "traje" as const, id: c.id, nombre: q.nombre, grupo: c.grupo, foto: c.foto, ...(q.trajes.length > 1 ? { versiones: q.trajes.map(x => x.t.id) } : {}) };
-    });
     if (abierto) { const vs = solo.filter(t => nombreBase(t.nombre) === abierto); if (vs.length > 1) return [{ tipo: "volver" }, ...vs.map(v => ({ ...v, nombre: /\(([^)]*)\)\s*$/.exec(v.nombre)?.[1] ?? v.nombre }))]; }
     return juntarVersiones(solo, t => t.nombre).map(j => (j.versiones.length > 1 ? { ...j.rep, nombre: j.base, base: j.base, versiones: j.versiones.map(v => v.id) } : j.rep));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trajes, abierto, simple, gente, puedeUsar]);
+  }, [trajes, abierto]);
   const todas = useMemo<Item[]>(() => {
     if (sub === "traje" || sub === "transformacion") return vistaTrajes;
     if (bloqueada) return [];
@@ -258,8 +245,6 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
     return (parte ? GRUPOS_GENERICAS[parte] ?? [] : []).filter(x => de.some(it => grupoDe(it) === x.id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todas, fuente, parte, sg, grupoDe]);
-  /** Primero los logos de las sagas; dentro, sus personajes. */
-  const enSagas = simple && sub === "traje" && sg === "todas";
   const g = grupos.some(x => x.id === grupo) ? grupo : "todas";
   /** ¿Es de un personaje que aún no tiene? (un traje con versiones, si no tiene ninguna). */
   const porConseguir = (it: Item) => {
@@ -285,13 +270,11 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   const paleta = parte && sub !== "cabeza" && pzPuesta?.origen === "generica" ? paletaDePieza(pzPuesta, parte) : undefined; // las originales ya traen su color
   const tinte = parte && paleta ? figura.piezas[parte]?.tintes?.[paleta] ?? null : null;
   const baseId = figura.origen.tipo === "catalogo" ? figura.origen.personaje : null;
-  /** Los otros trajes del que trae puesto: base, transformación, cómic y película. */
-  const trajesPropios = sub === "traje" && baseId ? trajesDe(baseId).filter(([id]) => catalogo.has(id)) : [];
   const piel = figura.piezas.cabeza?.tintes?.piel ?? null;
   const otraForma = figura.extensiones.alv?.transformacion ?? null;
   const visible = (it: Item) => it.tipo === "volver" ? false : sub === "transformacion" ? it.tipo === "traje" && (it.versiones ? !!otraForma && it.versiones.includes(otraForma) : it.id === otraForma) : it.tipo === "color" ? (it.c?.id ?? null) === piel && !esMascara(piezas.get(figura.piezas.cabeza?.id ?? "")) : it.tipo === "traje" ? (it.versiones ? !!baseId && it.versiones.includes(baseId) : it.id === baseId) : it.tipo === "pieza" ? it.pz.id === puesta || (!puesta && it.pz.donante === baseId) : (it.op?.id ?? null) === (gesto ? elegidos[gesto] ?? null : null);
   const bloqueado = (it: Item) => porConseguir(it) && !visible(it);
-  const losa = losas.find(l => l.id === pestana)!;
+  const losa = LOSAS.find(l => l.id === pestana)!;
   /** Palomita de cada sección: algo cambió respecto al personaje base. */
   const hecha = (t: Pestana) => t === "transformacion" ? !!otraForma : t === "trajes" ? baseId !== (inicial.origen.tipo === "catalogo" ? inicial.origen.personaje : null) : t === "movimientos" ? Object.keys(elegidos).length > 0 : SUBPARTES[t].some(x => !!figura.piezas[x as Parte]);
   // Pide las fotos de las piezas de la página que se ve (las demás, cuando se llegue a ellas).
@@ -334,7 +317,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
     if (t === pestana) return;
     setPestana(t); setSub(SUBPARTES[t][0]!); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null);
   };
-  const pasoLosa = (d: number) => elegirLosa(losas[(losas.findIndex(l => l.id === pestana) + d + losas.length) % losas.length]!.id);
+  const pasoLosa = (d: number) => elegirLosa(LOSAS[(LOSAS.findIndex(l => l.id === pestana) + d + LOSAS.length) % LOSAS.length]!.id);
   const elegirSub = (x: Sub) => { setSub(x); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null); };
   const elegirModo = (f: Fuente) => { if (f === modo) return; setModo(f); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null); };
   const elegirSaga = (x: Id) => { setSaga(x); setGrupo("todas"); setPagina(0); setPasa(null); setAbierto(null); };
@@ -392,7 +375,6 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
    *  encuadra la figura de cuerpo entero: arriba la cabeza, al centro el torso (los lados, los brazos), abajo las piernas. */
   const [marca, setMarca] = useState<{ t: Pestana; n: number } | null>(null);
   const tocarParte = (nx: number, ny: number) => {
-    if (simple) return;
     if (rueda) { cerrarRueda("fuera"); return; }
     if (Math.abs(nx - 0.5) > 0.34) return; // la caja es más ancha que la figura
     const t: Pestana = ny < 0.4 ? "cabeza" : ny < 0.66 ? (Math.abs(nx - 0.5) > 0.1 ? "brazos" : "torso") : "piernas";
@@ -424,30 +406,10 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   // Girar con el teclado: con el personaje enfocado y la rueda cerrada, ← y → (Codex, cierre-r1).
   const [giro, setGiro] = useState<{ n: number; cuanto: number } | null>(null);
   // Círculo de animaciones fijo, arriba a la derecha de la figura, y la figura parada en la columna de la pared.
-  const [fijo, setFijo] = useState<{ x: number; y: number } | null>(null);
   const raiz = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    let punto: { x: number; y: number; alto: number } | null = null;
-    const medir = () => {
-      const e = escena.current, r0 = raiz.current; if (!e || !r0) return;
-      const re = e.getBoundingClientRect(), r = r0.getBoundingClientRect();
-      // Mismo tamaño que .pz-escena .rg-fija en constructor.css.
-      const radio = Math.min(150, Math.max(112, innerWidth * 0.12)) / 2, borde = radio + 4;
-      setFijo(f => (f && f.x === re.width - borde && f.y === borde ? f : { x: re.width - borde, y: borde }));
-      const p = punto ?? { x: re.left + re.width / 2, y: re.bottom - Math.min(70, re.height * .2), alto: re.height };
-      const alto = Math.max(90, Math.min(p.alto * AIRE, (p.y - re.top) / PIES));
-      r0.style.setProperty("--fx", `${(p.x - r.left).toFixed(1)}px`); r0.style.setProperty("--fy", `${(p.y - r.top).toFixed(1)}px`); r0.style.setProperty("--fh", `${alto.toFixed(1)}px`);
-    };
-    medir();
-    const soltar = pared ? sitioMenu(p => { punto = p; medir(); }) : undefined;
-    const ro = new ResizeObserver(medir); if (escena.current) ro.observe(escena.current);
-    addEventListener("resize", medir);
-    return () => { soltar?.(); ro.disconnect(); removeEventListener("resize", medir); };
-  }, [pared]);
-  // La pared: la columna sube con la figura de cuerpo entero y se hunde al acercarse a la cara; con las piezas comunes cambia de dibujo.
-  useEffect(() => { if (!pared) return; vistaMenu(cerca ? "seccion" : "taller"); }, [pared, cerca]);
+  const fijo = useLugarFigura(raiz, escena, pared, cerca);
+  // Con las piezas comunes la pared cambia de dibujo.
   useEffect(() => { if (pared) foroMenu.current?.ir(modo === "generica" ? "ajustes" : "personaje"); }, [pared, modo]);
-  useEffect(() => { if (!pared) return; return () => { vistaMenu("seccion"); foroMenu.current?.ir("personaje"); }; }, [pared]);
   const puente = useMemo(() => ({ extensiones: { alv: { v3: figura } } }), [figura]);
   const accionRueda = (a: Accion) => {
     if (a.tipo === "gesto") gestoRueda(a.cual);
@@ -478,25 +440,25 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
   return (
     <div ref={raiz} className={"pz" + (pared ? "" : " sola") + (cerca ? " cerca" : "")} data-mando>
       {!pared && <><div className="pz-fondo fr-foro" aria-hidden="true" /><span className="pz-base" aria-hidden="true" /></>}
-      <div className="pz-toca" ref={toca} tabIndex={0} role="button" aria-label={simple ? "Tu personaje; flechas para girarlo" : "Tu personaje: toca una parte para editarla; flechas para girarlo"} onKeyDown={teclaFigura}>
+      <div className="pz-toca" ref={toca} tabIndex={0} role="button" aria-label="Tu personaje: toca una parte para editarla; flechas para girarlo" onKeyDown={teclaFigura}>
         <Vista3D url={escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + ["cerca=1", frente ? "frente=" + frente : ""].filter(Boolean).join("&")} plano={plano} alLlegar={llego ? null : "entrada"} className="pz-vista" momento={momento} onArmado={alArmar} onToque={tocarParte} correr={correr} giro={giro} orden={orden}
           onPresion={() => { if (rueda) cerrarRueda("fuera"); }} />
       </div>
 
       <header className="pz-top">
         {onSalir && <BotonAtras onClick={salir} />}
-        <h1 className="sm-titulo pz-titulo">{simple ? "Mi personaje" : "Arma tu figura"}</h1>
-        {!simple && <SubPestanas etiqueta="Piezas originales o comunes" chico opciones={FUENTES} valor={modo} alElegir={elegirModo} />}
+        <h1 className="sm-titulo pz-titulo">Arma tu figura</h1>
+        <SubPestanas etiqueta="Piezas originales o comunes" chico opciones={FUENTES} valor={modo} alElegir={elegirModo} />
       </header>
 
       <nav className="pz-nav" aria-label="Secciones del personaje">
         <button type="button" className="mn-lr" data-b="l1" onClick={() => pasoLosa(-1)} aria-label="Sección anterior"><Gatillo b="l1" /></button>
         <button type="button" className="mn-lr" data-b="r1" onClick={() => pasoLosa(1)} aria-label="Sección siguiente"><Gatillo b="r1" /></button>
         <div className="pz-secs" ref={secs}>
-          {losas.map((l, i) => (
+          {LOSAS.map((l, i) => (
             <button key={l.id} type="button" className={"pz-sec" + (pestana === l.id ? " on" : "") + (marca?.t === l.id ? " marca" : "")} aria-pressed={pestana === l.id} style={{ "--i": i } as CSSProperties} onClick={() => elegirLosa(l.id)}>
               <IconoLosa id={l.ico} />
-              <span className="pz-sec-txt">{simple && l.id === "trajes" ? "Personajes" : l.titulo}</span>
+              <span className="pz-sec-txt">{l.titulo}</span>
               {hecha(l.id) && <i className="pz-palomita" aria-label="con cambios" />}
             </button>
           ))}
@@ -504,7 +466,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
       </nav>
 
       <div className="pz-escena" ref={escena}>
-        {!simple && pista && !rueda && <p className="pz-pista" aria-hidden="true">Toca una parte para editarla</p>}
+        {pista && !rueda && <p className="pz-pista" aria-hidden="true">Toca una parte para editarla</p>}
         <div className="pz-controles">
           <button type="button" onClick={() => girar(-0.5)} aria-label="Girar a la izquierda" title="Girar"><Dibujo d="M4 5v5h5M4.6 10A8 8 0 1 1 4 14.5" /></button>
           <button type="button" onClick={() => girar(0.5)} aria-label="Girar a la derecha" title="Girar"><Dibujo d="M20 5v5h-5M19.4 10A8 8 0 1 0 20 14.5" /></button>
@@ -515,17 +477,17 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
         {aviso && <div className="pz-aviso" role="status">{aviso}</div>}
       </div>
 
-      <section className={"pz-panel" + (SUBPARTES[pestana].length > 1 || trajesPropios.length > 1 ? " con-subs" : "")} aria-label={losa.titulo}>
+      <section className={"pz-panel" + (SUBPARTES[pestana].length > 1 ? " con-subs" : "")} aria-label={losa.titulo}>
         <header className="pz-cab">
-          <h2>{simple && pestana === "trajes" ? "Personajes" : losa.titulo}</h2>
-          <p>{enSagas ? "Escoge una saga" : pocas ? (indiceSel >= 0 ? `${indiceSel + 1} de ${pocas}` : `${pocas} ${gesto ? "gestos" : sub === "cabeza" ? "colores" : sub === "traje" || sub === "transformacion" ? "personajes" : "piezas"}`) : "Nada por ahora"}</p>
+          <h2>{losa.titulo}</h2>
+          <p>{pocas ? (indiceSel >= 0 ? `${indiceSel + 1} de ${pocas}` : `${pocas} ${gesto ? "gestos" : sub === "cabeza" ? "colores" : sub === "traje" || sub === "transformacion" ? "personajes" : "piezas"}`) : "Nada por ahora"}</p>
         </header>
         {SUBPARTES[pestana].length > 1 && <SubPestanas etiqueta={`Partes de ${losa.titulo}`} chico opciones={SUBPARTES[pestana].map(x => ({ id: x, texto: NOMBRE_SUB[x]! }))} valor={sub} alElegir={elegirSub} />}
-        {todas[0]?.tipo !== "volver" && todas[0]?.tipo !== "color" && !enSagas && (sagas.length > 0 || grupos.length > 1 || paleta) && (
+        {todas[0]?.tipo !== "volver" && todas[0]?.tipo !== "color" && (sagas.length > 0 || grupos.length > 1 || paleta) && (
           <div className="pz-filtros">
             {sagas.length > 0 && (
               <div className="pz-chips pz-sagas" role="group" aria-label="Sagas">
-                {[{ id: "todas", nombre: simple && sub === "traje" ? "Sagas" : "Todas" }, ...sagas].map(x => (
+                {[{ id: "todas", nombre: "Todas" }, ...sagas].map(x => (
                   <button key={x.id} type="button" className={"pz-chip" + (conLogo(x.id) ? " pz-chip-logo" : "") + (sg === x.id ? " on" : "")} aria-pressed={sg === x.id} onClick={() => elegirSaga(x.id)}><NombreSeccion id={x.id} nombre={x.nombre} /></button>
                 ))}
               </div>
@@ -549,10 +511,8 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
             )}
           </div>
         )}
-        {trajesPropios.length > 1 && <SubPestanas etiqueta="Trajes" chico opciones={trajesPropios.map(([id, texto]) => ({ id, texto }))} valor={baseId!} alElegir={id => { const it = trajes.find(t => t.tipo === "traje" && t.id === id); if (it) tocarItem(it); }} />}
-        {enSagas && <RejillaSagas personajes={gente} alElegir={elegirSaga} />}
         <div className={"pz-rejilla" + (pasa ? " pasa-" + pasa : "")} ref={rejilla} onPointerDown={bajar} onPointerUp={subir}
-          style={{ display: enSagas ? "none" : undefined, gridTemplateColumns: `repeat(${caja.columnas}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${caja.filas}, minmax(0, 1fr))` }}>
+          style={{ gridTemplateColumns: `repeat(${caja.columnas}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${caja.filas}, minmax(0, 1fr))` }}>
           {(pags[p] ?? []).map(it => {
             const clave = it.tipo === "volver" ? "volver" : it.tipo === "traje" ? "traje-" + it.id + (it.versiones ? "-v" : "") : it.tipo === "pieza" ? it.pz.id : it.tipo === "color" ? "color-" + (it.c?.id ?? "original") : it.op?.id ?? "de-siempre";
             const nombre = it.tipo === "volver" ? "Volver" : it.tipo === "traje" ? it.nombre : it.tipo === "pieza" ? (it.pz.glb ? it.pz.nombre : "Ninguno") : it.tipo === "color" ? it.c?.nombre ?? "Original" : it.op ? it.op.nombre : "De siempre";
@@ -581,7 +541,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
                 })()}
                 {!(it.tipo === "traje" && cartas.has(it.id)) && <span>{nombre}</span>}
                 {it.tipo === "mov" && it.op && <small className="pz-mov-sub">{it.op.sub}</small>}
-                {it.tipo === "traje" && it.versiones && <small className="pz-mov-sub">{it.versiones.length} {simple ? "trajes" : "versiones"}</small>}
+                {it.tipo === "traje" && it.versiones && <small className="pz-mov-sub">{it.versiones.length} versiones</small>}
                 {on && <i className="pz-check" aria-hidden="true"><Dibujo d="M5 12.5 10 17.5 19.5 7" /></i>}
                 {bloqueado(it) && <i className="pz-candado" aria-label="Por conseguir"><Icono id="lock" /></i>}
               </button>
@@ -591,7 +551,7 @@ export function Constructor({ catalogo, piezas, inicial, seccion, escenaUrl, onG
             <p className="pz-vacio">{bloqueada ? "Las figuras grandes se usan tal cual: para cambiar piezas elige un traje de minifigura." : comun ? "Pronto: aún no hay piezas comunes de este tipo. Prueba con las originales." : "Todavía no hay piezas de este tipo."}</p>
           )}
         </div>
-        {pags.length > 1 && !enSagas && (
+        {pags.length > 1 && (
           <div className="pz-paginas">
             <button type="button" onClick={() => irA(p - 1)} disabled={p === 0} aria-label="Página anterior"><Dibujo d="M15 4.5 7.5 12l7.5 7.5" /></button>
             <span aria-label={`Página ${p + 1} de ${pags.length}`}><i style={{ width: `${((p + 1) / pags.length) * 100}%` }} /><b>{p + 1}/{pags.length}</b></span>

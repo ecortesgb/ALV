@@ -48,12 +48,12 @@ import { usePantalla } from "./Sala";
 import { ArteCfg, CartaEscenario, CartaTipo, SinArte, srcArte } from "./TarjetasConfig";
 import { Marco, Vacio, aviso, confirmar } from "./comun";
 import { arteHub } from "./azotea/Cabecera";
-import { BotonMando } from "./azotea/Mando";
+import { BotonMando, Ficha, Gatillo } from "./azotea/Mando";
 import { CabConfig, SeguirConfig } from "./CabConfig";
 import { FondoPartida } from "../foro/FondoPartida";
 import { foroDePartida, type SeccionPartida } from "../foro/partida";
 import { MedallonNivel } from "./medallon/MedallonNivel";
-import { nivelYAro, useMiAro, useNivelesSala } from "../servicios/aros";
+import { nivelEnSala, useNivelesSala } from "../servicios/aros";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 import "./azotea/azotea.css";
 import "./perfil/perfil.css";
@@ -273,9 +273,8 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   const n = miembros.length;
   const ses = useSesion();
   const niveles = useNivelesSala(salaId ?? null, miembros.map(m => m.id));
-  const miAro = useMiAro();
   const ids = useMemo(() => miembros.map(m => m.id), [miembros]);
-  const nivelDeCfg = useMemo(() => (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro), [niveles, ses.uid, ses.nivel, miAro]);
+  const nivelDeCfg = useMemo(() => (id: string) => nivelEnSala(niveles, id, ses.uid, ses.nivel), [niveles, ses.uid, ses.nivel]);
   usePublicarNiveles(nivelDeCfg); // fichas de «Armar equipos» y demás medallones del configurador
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
   // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
@@ -515,7 +514,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
         <div className="a-pila cfg-opciones-lado">
           {conOpcionesPropias(j) ? <>
             {conTemporizador && <section className="a-pila"><span className="cfg-sub dsp ol"><ArteCfg nombre="herr-tiempo" className="cfg-sub-ico" />Temporizador</span>
-              <div className="a-fila a-envuelve">{[null, 20, 30, 60, 90].map(x => (
+              <div data-una="" className="a-fila a-envuelve">{[null, 20, 30, 60, 90].map(x => (
                 <button key={x ?? 0} type="button" className={"cfg-tiempo" + (temporizador === x ? " on" : "")} aria-pressed={temporizador === x} onClick={() => setTemporizador(x)}>{x ? `${x} s` : "Sin tiempo"}</button>
               ))}</div>
               <p className="a-nota">{esAldeanos(j)
@@ -537,7 +536,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               </div>
               <p className="a-nota">Durante la partida tú das o quitas puntos y usas estas herramientas cuando quieras; todos ven lo que sale.</p>
             </section> : instrumentos.length > 0 && <section className="a-pila"><span className="cfg-sub dsp ol">¿Con qué se juega?</span>
-              <div className="cfg-instr" style={{ "--n": instrumentos.length } as CSSProperties}>
+              <div data-una="" className="cfg-instr" style={{ "--n": instrumentos.length } as CSSProperties}>
                 {instrumentos.map(x => (
                   <button key={x.id} type="button" className={"cfg-tema" + (inst?.id === x.id ? " on" : "")} aria-pressed={inst?.id === x.id} onClick={() => setInstrumento(x.id)}>
                     <ArteCfg nombre={`herr-${x.id}`} className="cfg-tema-ico" />
@@ -548,7 +547,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               <p className="a-nota cfg-queda" aria-live="polite">{(inst ?? instrumentos[0]!).detalle}</p>
             </section>}
             {conTemporizador && <section className="a-pila"><span className="cfg-sub dsp ol"><ArteCfg nombre="herr-tiempo" className="cfg-sub-ico" />Temporizador</span>
-              <div className="a-fila a-envuelve">{[null, 20, 30, 60, 90].map(x => (
+              <div data-una="" className="a-fila a-envuelve">{[null, 20, 30, 60, 90].map(x => (
                 <button key={x ?? 0} type="button" className={"cfg-tiempo" + (temporizador === x ? " on" : "")} aria-pressed={temporizador === x} onClick={() => setTemporizador(x)}>{x ? `${x} s` : "Sin tiempo"}</button>
               ))}</div>
               <p className="a-nota">{temporizador ? `Cada turno dura ${temporizador} s; si se acaba, el turno pasa al siguiente.` : "Sin tiempo por turno: si alguien tarda, el anfitrión decide esperar o seguir."}</p>
@@ -561,31 +560,31 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               })}</div>
             </section>}
             {j?.motor === "trivia" && <section className="a-pila"><span className="cfg-sub dsp ol">Último lugar</span>
-              <div className="a-fila a-envuelve">{([[false, "Sin castigo"], [true, "Con castigo"]] as const).map(([x, t]) => (
+              <div data-una="" className="a-fila a-envuelve">{([[false, "Sin castigo"], [true, "Con castigo"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (castigoTrivia === x ? " on" : "")} aria-pressed={castigoTrivia === x} onClick={() => setCastigoTrivia(x)}>{t}</button>
               ))}</div>
               <p className="a-nota">{castigoTrivia ? "Cumple un castigo según el Voltaje." : "15 s por pregunta; en un solo teléfono, sin reloj."}</p>
             </section>}
             {j?.motor === "senalar" && <section className="a-pila"><span className="cfg-sub dsp ol">Votos</span>
-              <div className="a-fila a-envuelve">{([[false, "A la vista"], [true, "Secretos"]] as const).map(([x, t]) => (
+              <div data-una="" className="a-fila a-envuelve">{([[false, "A la vista"], [true, "Secretos"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (votoSecreto === x ? " on" : "")} aria-pressed={votoSecreto === x} onClick={() => setVotoSecreto(x)}>{t}</button>
               ))}</div>
               <p className="a-nota">{votoSecreto ? "Al revelar solo se ve cuántos votos tuvo cada quien. Nadie sabe por quién votaste." : "Al revelar se ve quién votó por quién."}</p>
             </section>}
             {conComodines && <section className="a-pila"><span className="cfg-sub dsp ol">Comodines</span>
-              <div className="a-fila a-envuelve">{([[true, "Se pueden usar"], [false, "Sin comodines"]] as const).map(([x, t]) => (
+              <div data-una="" className="a-fila a-envuelve">{([[true, "Se pueden usar"], [false, "Sin comodines"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (comodines === x ? " on" : "")} aria-pressed={comodines === x} onClick={() => setComodines(x)}>{t}</button>
               ))}</div>
               <p className="a-nota">{comodines ? "Cada quien puede usar los comodines de su colección que sirven en este juego, uno por turno. Si no tiene, puede comprarlo ahí mismo." : "En esta partida nadie usa comodines."}</p>
             </section>}
             {j?.motor === "votacion" && <section className="a-pila"><span className="cfg-sub dsp ol">La minoría</span>
-              <div className="a-fila a-envuelve">{([[false, "Sin castigo"], [true, "Bebe algo"]] as const).map(([x, t]) => (
+              <div data-una="" className="a-fila a-envuelve">{([[false, "Sin castigo"], [true, "Bebe algo"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (minoriaBebe === x ? " on" : "")} aria-pressed={minoriaBebe === x} onClick={() => setMinoriaBebe(x)}>{t}</button>
               ))}</div>
               <p className="a-nota">{minoriaBebe ? "Quien quede en la minoría bebe algo: lo que quiera, agua vale. No da puntos." : "La minoría no tiene castigo."}</p>
             </section>}
             {conMazo && <section className="a-pila"><span className="cfg-sub dsp ol">Cartas</span>
-              <div className="a-fila a-envuelve">{([[true, "Solo nuevas"], [false, "Todas"]] as const).map(([x, t]) => (
+              <div data-una="" className="a-fila a-envuelve">{([[true, "Solo nuevas"], [false, "Todas"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (soloNuevas === x ? " on" : "")} aria-pressed={soloNuevas === x} onClick={() => { setSoloNuevas(x); guardarSoloNuevas(x); }}>{t}</button>
               ))}
                 {nuevas!.nuevas < nuevas!.total && <button type="button" className="cfg-tiempo cfg-decero" aria-label="Empezar el mazo de cero" onClick={() => void (async () => {
@@ -595,7 +594,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               </div>
               <p className="a-nota cfg-queda">{nuevas!.nuevas} de {nuevas!.total} cartas sin salir en este aparato{soloNuevas ? "; salen primero." : "."}</p>
             </section>}
-            <section className="a-pila"><span className="cfg-sub dsp ol">{j?.motor === "trivia" ? "Preguntas" : j?.motor === "verdadera" ? "Datos" : j?.motor === "mejor" ? "Preguntas" : "Rondas"}</span><div className="a-fila a-envuelve">{[5, 8, 12].map(x => (
+            <section className="a-pila"><span className="cfg-sub dsp ol">{j?.motor === "trivia" ? "Preguntas" : j?.motor === "verdadera" ? "Datos" : j?.motor === "mejor" ? "Preguntas" : "Rondas"}</span><div data-una="" className="a-fila a-envuelve">{[5, 8, 12].map(x => (
               <button key={x} type="button" className={"cp-num dsp ol" + (rondas === x ? " on" : "")} aria-pressed={rondas === x} onClick={() => setRondas(x)}>{x}</button>
             ))}</div></section>
           </>}
@@ -667,10 +666,10 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
             <div className={"rz-chicas n" + chicas.length}>{chicas}</div>
             <div className="cfg-casilla rz-gente">
               <span className="cfg-casilla-t dsp">Jugadores<span className="rz-act"> activos</span></span>
-              <ul className="rz-burbujas" aria-label={`${n} jugadores`}>{miembros.map(x => <li key={x.id} style={varsColor(color(x.id))}><MedallonNivel id={x.id} figura={x.figura} nombre={x.nombre} {...nivelYAro(niveles, x.id, ses.uid, ses.nivel, miAro)} color={color(x.id)} tamano="calc(var(--rz-b) * var(--rz-x, 1.2))" /><span className="rz-nom">{x.nombre}</span></li>)}</ul>
+              <ul className="rz-burbujas" aria-label={`${n} jugadores`}>{miembros.map(x => <li key={x.id} style={varsColor(color(x.id))}><MedallonNivel id={x.id} figura={x.figura} nombre={x.nombre} {...nivelEnSala(niveles, x.id, ses.uid, ses.nivel)} color={color(x.id)} tamano="calc(var(--rz-b) * var(--rz-x, 1.2))" /><span className="rz-nom">{x.nombre}</span></li>)}</ul>
               {(alCancelar || conducir) && <span className="rz-botones">
-                {conducir && <button type="button" className="rz-editar dsp" aria-pressed={conducir.solo} onClick={conducir.alCambiar}>{conducir.solo ? "Yo solo conduzco" : "Yo juego"}</button>}
-                {alCancelar && <button type="button" className="rz-editar dsp" onClick={alCancelar} aria-label="Editar jugadores">Editar</button>}
+                {conducir && <button type="button" className="rz-editar dsp" data-b="c" aria-pressed={conducir.solo} onClick={conducir.alCambiar}><Ficha b="c" /> {conducir.solo ? "Yo solo conduzco" : "Yo juego"}</button>}
+                {alCancelar && <button type="button" className="rz-editar dsp" data-b="l1" onClick={alCancelar} aria-label="Editar jugadores"><Gatillo b="l1" /> Editar</button>}
               </span>}
             </div>
           </div>

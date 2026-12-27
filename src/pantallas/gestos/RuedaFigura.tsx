@@ -3,6 +3,7 @@
 // Va en una capa fija porque la figura del HUB puede estar anclada al pedestal (position: fixed).
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, forwardRef } from "react";
 import { pedirGesto, type Gesto } from "../../app/animaciones";
+import { alAnimar } from "../../app/giro";
 import { sonar } from "../../app/sonido";
 import { tocarVoz } from "../../app/musica";
 import { prepararVoz, urlObjeto, vozDe } from "../../app/temas";
@@ -11,7 +12,7 @@ import { BOTON_VOLVER, GAJO_PODERES, GAJO_TRANSFORMAR, RuedaGestos, gajosCategor
 import { conForma, seTransforma, transformar, useVersionFormas } from "../../app/formas";
 import { pedirPoder, prepararPoderes } from "../../app/poderes";
 import { gestosDe, movimientosDe, personajeDeFigura, poderesDe, useCatalogoV3 } from "../../personajes/integracion";
-import { armarRueda, enCruz, pagina, type Categoria } from "./categorias";
+import { armarRueda, CATEGORIA_FLECHA, enCruz, pagina, type Categoria } from "./categorias";
 
 /** Aviso de primera vez: se queda hasta que abras la rueda una vez en este aparato (Elías, 26 nov). */
 const VISTA = "alv-pista-rueda-juego";
@@ -51,7 +52,8 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
   // El toque que cierra la rueda por fuera también suelta sobre la figura: sin esto se volvería a abrir.
   const cerro = useRef(0);
 
-  useImperativeHandle(mando, () => ({
+  const manos = useRef<MandoRueda | null>(null);
+  useImperativeHandle(mando, () => (manos.current = {
     abrir(x, y, en) {
       if (performance.now() - cerro.current < 350) return;
       // Con el control o el teclado el clic llega sin coordenadas (0, 0): se usa el centro de tu figura.
@@ -63,7 +65,7 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
       const ancho = innerWidth >= 860, haciaDerecha = x < innerWidth / 2;
       const cx = ancho ? x + (haciaDerecha ? 1 : -1) * (radio + 80) : haciaDerecha ? innerWidth - borde : borde;
       const cy = y;
-      setPos(fija ? { x, y, en } : { x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)) });
+      setPos(fija ? { x, y, en } : { x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)), en });
       sonar("clic");
       prepararPoderes(jugador); // se bajan ya, para que el primer poder no espere
       setPista(null); marcarVista();
@@ -71,6 +73,12 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
     cerrar: () => cerrar(),
     repetir: () => { if (ultima.current) accion(ultima.current); },
   }), [jugador, figura]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Las flechas del control abren aquí sus movimientos, si tu figura se ve.
+  useEffect(() => fija ? undefined : alAnimar(flecha => {
+    const r = [...document.querySelectorAll<HTMLElement>(pistaSobre ?? '[aria-label="Gestos de tu figura"]')].filter(e => !e.closest("[inert], [hidden]") && getComputedStyle(e).visibility !== "hidden").map(e => e.getBoundingClientRect()).find(c => c.width > 20 && c.height > 20);
+    if (!r) return false;
+    manos.current?.abrir(r.left + r.width / 2, r.top + r.height * .55, CATEGORIA_FLECHA[flecha]); return true;
+  }), [fija, pistaSobre]);
   const abierta = !!pos, avisar = useRef(alCambiar); avisar.current = alCambiar;
   useEffect(() => { avisar.current?.(abierta); }, [abierta]);
 

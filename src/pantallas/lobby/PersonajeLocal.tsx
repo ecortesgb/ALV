@@ -6,7 +6,7 @@ import type { FiguraV2 } from "../../content/personaje";
 import { PALETA_SALA, varsColor, type ColorJugador } from "../../app/colorJugador";
 import { MedallonNivel } from "../medallon/MedallonNivel";
 import { banderaV3, trajeAlAzar, useEstadoCatalogoV3 } from "../../personajes/integracion";
-import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Ficha } from "../azotea/Mando";
 import { ElegirTraje, usePuedeUsar } from "./ElegirTraje";
 
 interface Traje { id: string; nombre: string; mini: string; figura: FiguraV2 }
@@ -68,14 +68,14 @@ function PersonajeTrajes({ titulo, inicial, soloFigura, color, alListo, alCerrar
           <div className="pl-vista">
             <MedallonNivel id={limpio || "nuevo"} figura={figura} tamano="calc(var(--pl-m) * 1.2)" className="pl-medallon" />
             <b className="pl-nombre">{limpio || "Nuevo jugador"}</b>
-            <button type="button" className="pl-azar" onClick={() => setTaller(true)}>Elegir personaje</button>
-            <button type="button" className="pl-azar" onClick={azar} disabled={!cat}>Al azar</button>
+            <button type="button" className="pl-azar" data-b="c" onClick={() => setTaller(true)}><Ficha b="c" />Elegir personaje</button>
+            <button type="button" className="pl-azar" data-b="t" onClick={azar} disabled={!cat}><Ficha b="t" />Al azar</button>
           </div>
           <div className="pl-datos">
             <label className="pl-campo"><span>Nombre</span>
               <input value={nombre} onChange={e => setNombre(e.target.value.slice(0, 20))} maxLength={20} autoComplete="off" autoFocus placeholder="Cómo le dicen" />
             </label>
-            <div className="pl-chips" role="group" aria-label="Género (para el color)">
+            <div className="pl-chips" data-una="" role="group" aria-label="Género (para el color)">
               {GENEROS.map(g => <button key={g.id} type="button" className={"pl-chip" + (genero === g.id ? " si" : "")} aria-pressed={genero === g.id} onClick={() => setGenero(g.id)}>{g.texto}</button>)}
             </div>
             {rapido && <>
@@ -113,14 +113,14 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
           <div className="pl-vista">
             <MedallonNivel id={elegido ?? (limpio || "nuevo")} figura={figura} tamano="calc(var(--pl-m) * 1.2)" className="pl-medallon" />
             <b className="pl-nombre">{soloFigura ? inicial?.nombre ?? "" : limpio || "Nuevo jugador"}</b>
-            <button type="button" className="pl-azar" onClick={azar} disabled={!trajes?.length}>Al azar</button>
+            <button type="button" className="pl-azar" data-b="t" onClick={azar} disabled={!trajes?.length}><Ficha b="t" />Al azar</button>
           </div>
           <div className="pl-datos">
             {!soloFigura && <>
               <label className="pl-campo"><span>Nombre</span>
                 <input value={nombre} onChange={e => setNombre(e.target.value.slice(0, 20))} maxLength={20} autoComplete="off" autoFocus placeholder="Cómo le dicen" />
               </label>
-              <div className="pl-chips" role="group" aria-label="Género (para el color)">
+              <div className="pl-chips" data-una="" role="group" aria-label="Género (para el color)">
                 {GENEROS.map(g => <button key={g.id} type="button" className={"pl-chip" + (genero === g.id ? " si" : "")} aria-pressed={genero === g.id} onClick={() => setGenero(g.id)}>{g.texto}</button>)}
               </div>
             </>}
@@ -130,7 +130,7 @@ function PersonajeViejo({ titulo, inicial, soloFigura, color, alListo, alCerrar,
             </>}
             {error && <p className="pl-error" role="alert">{error}</p>}{extra}
             <span className="pl-sub">Elige su figura</span>
-            <div className="pl-trajes" aria-label="Elige su figura">
+            <div className="pl-trajes" data-una="" aria-label="Elige su figura">
               {trajes ? trajes.map(t => (
                 <button key={t.id} type="button" className={"pl-traje" + (elegido === t.id ? " si" : "")} onClick={() => { setFigura(t.figura); setElegido(t.id); }} aria-pressed={elegido === t.id} title={t.nombre}>
                   <img decoding="async" src={`${BASE}arte/piezas/${t.mini}.webp`} alt={t.nombre} loading="lazy" draggable={false} />

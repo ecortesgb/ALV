@@ -65,6 +65,12 @@ export function movimientosElegidos(f: FiguraV3): Partial<Record<Gesto, string>>
   return fuera;
 }
 
+/** La figura sin gestos elegidos: cada personaje usa los suyos (Elías, 27 dic 2026). */
+export function sinMovimientos(f: FiguraV3): FiguraV3 {
+  const alv = f.extensiones.alv;
+  return alv?.animaciones?.propias ? { ...f, extensiones: { ...f.extensiones, alv: { ...alv, animaciones: { ...alv.animaciones, propias: {} } } } } : f;
+}
+
 /** Pone (o quita, con null) el movimiento de un gesto. Conserva lo demás de las extensiones. */
 export function elegirMovimiento(f: FiguraV3, gesto: Gesto, id: string | null): FiguraV3 {
   const alv = f.extensiones.alv ?? {};

@@ -11,7 +11,7 @@ import { cliente } from "../servicios/cliente";
 import { fuentePrivada } from "../servicios/personajesPrivados";
 import { BASE_CREAR, figuraInicial, piezasDeCatalogo, planoConstructor, type PiezaCons, type Piezas } from "./constructorDatos";
 import { piezasGenericas } from "./genericas";
-import { baseGenerica, conMovimientos, type BaseGenerica } from "./movimientos";
+import { baseGenerica, conMovimientos, sinMovimientos, type BaseGenerica } from "./movimientos";
 import { leerFigura } from "./figura";
 export { trajesDe } from "./formas";
 import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, luzEn, modoEn, transformacionDe, type Careta, type ModoTransformar } from "./formas";
@@ -103,7 +103,7 @@ export function sinV3<T extends FiguraV2Puente>(f: T): T {
 export function resolverFigura(id: string, f: FiguraV3, catalogo: Catalogo, piezas: Piezas, base: BaseGenerica | null = null): Plano | null {
   if (f.origen.tipo !== "catalogo") return null;
   const plano = Object.keys(f.piezas).length ? planoConstructor(id, f, catalogo, piezas) : resolver(id, f, catalogo);
-  return plano ? conMovimientos(plano, f, catalogo, base) : null;
+  return plano ? conMovimientos(plano, sinMovimientos(f), catalogo, base) : null;
 }
 
 // ---------- Frontera con la base (Codex, v3-directo-r1, opción A) ----------

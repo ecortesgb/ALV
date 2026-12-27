@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { enlaceSala } from "../../servicios/enlace";
 import { Qr } from "./Cast";
-import { BotonAtras } from "../azotea/Mando";
+import { BotonAtras, Gatillo } from "../azotea/Mando";
 import "./qrUnirse.css";
 
 export function QrUnirse({ codigo }: { codigo: string }) {
@@ -42,8 +42,8 @@ export function BotonInvitar({ codigo }: { codigo: string }) {
   // El diálogo va a la raíz de la pantalla (.D): dentro de la cabecera quedaba debajo de la nieve.
   const raiz = boton.current?.closest(".D") ?? document.body;
   return <>
-    <button ref={boton} type="button" className="qu-boton" onClick={() => setAbierto(true)} aria-label="Enseñar el QR para que se unan">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h3v3h-3zm3-3h2v3h-2zm-6 6h3v2h-3zm6 0h2v2h-2z" /></svg>
+    <button ref={boton} type="button" className="qu-boton" data-b="r1" onClick={() => setAbierto(true)} aria-label="Enseñar el QR para que se unan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 3h8v8H3zm2 2v4h4V5zm8-2h8v8h-8zm2 2v4h4V5zM3 13h8v8H3zm2 2v4h4v-4zm8-2h3v3h-3zm3 3h3v3h-3zm3-3h2v3h-2zm-6 6h3v2h-3zm6 0h2v2h-2z" /></svg><Gatillo b="r1" />
     </button>
     {abierto && createPortal(
       <HojaQr codigo={codigo} alCerrar={() => setAbierto(false)} />, raiz)}

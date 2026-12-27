@@ -21,19 +21,9 @@ import { BotonMando, Ficha } from "./azotea/Mando";
 import { useSostener } from "./azotea/sostener";
 import { useGiroLibre } from "../app/giroLibre";
 import { foroMenu, sitioMenu } from "../foro/ForoMenu";
-import { ArosTienda } from "./medallon/Aros";
-import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
 import "./tienda.css";
 import "./tienda-vitrina.css";
 
-type Pestana = "sobres" | "aros";
-const PESTANAS: { id: Pestana; nombre: string }[] = [
-  { id: "sobres", nombre: "Sobres" }, { id: "aros", nombre: "Aros" },
-];
-function pestanaInicial(): Pestana {
-  try { if (sessionStorage.getItem(CLAVE_PESTANA_TIENDA) === "aros") return "aros"; } catch { /* nada */ }
-  return "sobres";
-}
 export const srcArte = (n: string) => `${import.meta.env.BASE_URL}arte/${n}`;
 const MONEDA = <img decoding="async" className="t-moneda" src={arteHub("moneda")} width={160} height={160} alt="" />;
 /** Con acceso a los personajes, la portada con su protagonista; si no, la pública. */
@@ -58,21 +48,18 @@ export function Tienda() {
   const catalogo = useCatalogoV3();
   const personajes = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo) : []).map(x => [x.id, x])), [catalogo]);
   const t = useTienda();
-  const [pestana, setPestana] = useState<Pestana>(pestanaInicial);
   const [abierto, setAbierto] = useState<{ sobre: SobreVisual; apertura: Apertura; deEspaldas: boolean } | null>(null);
-  useEffect(() => { void cargarTienda(); try { sessionStorage.removeItem(CLAVE_PESTANA_TIENDA); } catch { /* nada */ } }, []);
+  useEffect(() => { void cargarTienda(); }, []);
   // Con un sobre en exhibición la cámara enseña la columna; en lo demás (y al abrirlo) queda solo la pared.
-  const enColumna = pestana === "sobres" && !abierto;
+  const enColumna = !abierto;
   useEffect(() => { foroMenu.current?.vista(enColumna ? "vitrina" : "seccion"); }, [enColumna]);
 
   return (
     <SeccionMenu clase={"t-tienda" + (abierto ? " t-abriendo" : "")} activa="tienda" titulo="Tienda" enTienda
-      subs={<SubPestanas hombros etiqueta="Secciones de la tienda" valor={pestana} alElegir={p => { sonar("clic"); setPestana(p); }} opciones={PESTANAS.map(p => ({ id: p.id, texto: p.nombre }))} />}
       extra={t.demo && <p className="t-demo">Monedas de prueba</p>}
       fijo={abierto && <VistaApertura sobre={abierto.sobre} apertura={abierto.apertura} deEspaldas={abierto.deEspaldas} personajes={personajes}
         alOtro={() => setAbierto(null)} alColeccion={() => ir("coleccion")} />}>
-      {pestana === "sobres" && <Sobres ids={[...personajes.keys()]} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />}
-      {pestana === "aros" && <div className="sm-cuerpo"><ArosTienda /></div>}
+      <Sobres ids={[...personajes.keys()]} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />
     </SeccionMenu>
   );
 }

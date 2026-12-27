@@ -33,7 +33,6 @@ import { telon } from "./inicio/telon";
 import "./entrada.css";
 import type { FiguraV2 } from "../content/personaje";
 import { MedallonNivel } from "./medallon/MedallonNivel";
-import type { Saga } from "../app/medallon";
 
 export { edadDe, fechaDeTexto, formatoFecha };
 
@@ -352,7 +351,7 @@ function QuienJuega({ alClasico, alVolver, cambio }: { alClasico: () => void; al
         {lista.map((p, i) => (
           <li key={p.slug} style={{ "--i": i } as CSSProperties}>
             <button type="button" className="ent-perfil" onClick={() => void elegir(p)} disabled={!!ocupado && ocupado !== p.slug} aria-label={`Entrar como ${p.nombre}`}>
-              <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel ?? null} aro={(p.aro ?? null) as Saga | null} tamano="var(--med)" />
+              <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel ?? null} tamano="var(--med)" />
               <b>{ocupado === p.slug ? "Entrando…" : p.nombre}</b>
             </button>
             {editar && guardados.some(g => g.slug === p.slug) && <button type="button" className="ent-quitar" onClick={() => { olvidarPerfil(p.slug); const l = leerGuardados(); setLista(l); if (!l.length) { setEditar(false); if (!nube) setPaso("nombre"); } }} aria-label={`Quitar a ${p.nombre} de este aparato`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg></button>}

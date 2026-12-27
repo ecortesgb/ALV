@@ -6,7 +6,7 @@ import { CUPO_LOBBY } from "../../app/cupo";
 import { sonar } from "../../app/sonido";
 import type { Miembro } from "../../servicios/enlace";
 import { COPA_NAVIDENA, RETOS_FIESTA, retoFiesta, type CategoriaFiesta, type RetoFiesta } from "../../content/fiestaVivo";
-import { BotonMando, Gatillo } from "../azotea/Mando";
+import { BotonMando, Gatillo, Ficha } from "../azotea/Mando";
 import { LienzoReto, MesaReto } from "../../juegos/navidad/MesaReto";
 import { COLORES, GRUPOS } from "./Demo";
 import { AbanicoRetos } from "./TarjetaRetos";
@@ -100,8 +100,8 @@ export function Configurar({ estado, cambiar, comenzar, gente, alLobby, vista, a
         </div>
       </section>}
     <footer className="fv-acciones">
-      <button onClick={() => setAbre("gente")}>Juegan {validos.length}</button>
-      {vista === "copa" && <><button onClick={() => setAbre("materiales")}>Qué preparar</button>
+      <button data-b="c" onClick={() => setAbre("gente")}><Ficha b="c" />Juegan {validos.length}</button>
+      {vista === "copa" && <><button data-b="t" onClick={() => setAbre("materiales")}><Ficha b="t" />Qué preparar</button>
         <BotonMando b="x" disabled={!listo || !retos.length} onClick={() => comenzar(retos)}>¡Comenzar copa!</BotonMando></>}
     </footer>
     {abre === "gente" && <DialogoFiesta titulo="Quiénes juegan" cerrar={() => setAbre(null)}>

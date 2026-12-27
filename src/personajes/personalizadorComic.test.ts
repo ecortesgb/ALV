@@ -86,7 +86,9 @@ describe("movimientos", () => {
     let f = elegirMovimiento(figuraInicial(cat)!, "especial", "p:thor:especial");
     f = elegirMovimiento(f, "saludo", "g:CHEER");
     expect(movimientosElegidos(f)).toEqual({ especial: "p:thor:especial", saludo: "g:CHEER" });
-    const plano = resolverFigura("yo", f, cat, new Map(), base)!;
+    const puro = resolverFigura("yo", f, cat, new Map(), base)!;
+    expect(puro.clipsExt).toBeUndefined(); // en la app cada personaje usa los suyos, aunque antes se eligieran otros
+    const plano = conMovimientos(puro, f, cat, base);
     expect(plano.clipsExt).toEqual({
       especial: { glb: "http://x/catalogo/thor/thor.glb", clip: "SHOOT_CATCH", carga: { colores_srgb: false, rugosidad: null, metal: [] } },
       saludo: { glb: "http://x/piezas/minifig/base.glb", clip: "CHEER" },

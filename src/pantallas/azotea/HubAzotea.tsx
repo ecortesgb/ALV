@@ -11,10 +11,8 @@ import { usePuedeEmpezar } from "../../app/anfitrion";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
-import { Ico } from "../../ds/Ico";
 import type { SeccionForo } from "../../foro/dibujos";
 import { foroMenu, sitioMenu } from "../../foro/ForoMenu";
-import { useMiAro } from "../../servicios/aros";
 import { enlace, type SalaV } from "../../servicios/enlace";
 import { Marco, Retrato } from "../comun";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
@@ -24,6 +22,7 @@ import { PanelChat } from "../Vivo";
 import { CabeceraJugador, RecursosAzotea } from "./Cabecera";
 import { EscenaAzotea, type AccionFigura, type MandoAzotea } from "./EscenaAzotea";
 import { BotonMando, PestanasMenu } from "./Mando";
+import { useSostener } from "./sostener";
 import { AMBIENTE_FORO, escenarioActual, type MomentoAzotea } from "./paquetes";
 import "./azotea.css";
 import "./hub.css";
@@ -49,7 +48,6 @@ const REACCION: Record<SeccionForo, AccionFigura> = { jugar: "listo", personaje:
 export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   const s = useSesion();
   const r = useRecursos();
-  const miAro = useMiAro();
   const f = figuraActiva(useCapsulas(s.uid));
   // Vida automática de tu figura según su personalidad (etapa 3): la decide este aparato.
   useVidaPropia({ activo: !oculto, jugador: s.uid, figura: f, contexto: "hub" });
@@ -93,6 +91,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     setSale(true); foroMenu.current?.fiesta(); mando.current?.accion("listo");
     salida.current = setTimeout(() => { setSale(false); ir("modos"); }, 430);
   };
+  const sosten = useSostener(jugar, jugar);
   const hayLobby = Boolean(sala || lobby);
   const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : !puede ? "Entras cuando el administrador abra su sala" : "Juegos de mesa, minijuegos y retos";
   const accion = sala ? "Volver al lobby" : lobby ? "Unirme al lobby" : "¡Jugar!";
@@ -111,14 +110,14 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
           <PestanasMenu activa="jugar" alAsomar={asomar} />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
-        <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} aro={miAro} />
+        <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} />
         <section className="hub-jugar" aria-label="Jugar">
           <h1>Arma la fiesta</h1>
           <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
-          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} onClick={jugar} disabled={sale} aria-busy={sale}>{accion}</BotonMando>
+          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} disabled={sale} aria-busy={sale} {...sosten}>{accion}</BotonMando>
           <div className="hub-fila">
-            {puede && <><button type="button" className="mn-b hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}><Ico id="cambio" /><b>Cambiar modo</b></button></>}
-            <BotonMando b="t" data-gestos onClick={abrirGestos}>Gestos</BotonMando>
+            {puede && <><BotonMando b="t" className="hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}>Cambiar modo</BotonMando></>}
+            <button type="button" className="mn-b hub-animar" data-gestos="" onClick={abrirGestos}><i className="mn-cruz" aria-hidden="true" /><b>Animar</b></button>
             <BotonChat mando={mando} />
           </div>
         </section>

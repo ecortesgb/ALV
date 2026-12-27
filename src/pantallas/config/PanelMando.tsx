@@ -38,7 +38,7 @@ export function PanelMando() {
         <p className="cmd-nota">En las preguntas y en Digno cada botón es siempre el suyo.</p>
       </div>
     </div>}
-    {vista === "logo" && <div className="cmd-logos" role="radiogroup" aria-label="Logo del mando">{LOGOS_MANDO.map(l => <button key={l} type="button" role="radio" aria-checked={a.logo === l} onClick={() => guardarMando({ logo: l })}><img src={srcLogoMando(l)} alt="" /><b>{NOMBRE_LOGO[l]}</b></button>)}</div>}
+    {vista === "logo" && <div className="cmd-logos" role="radiogroup" data-una="" aria-label="Logo del mando">{LOGOS_MANDO.map(l => <button key={l} type="button" role="radio" aria-checked={a.logo === l} onClick={() => guardarMando({ logo: l })}><img src={srcLogoMando(l)} alt="" /><b>{NOMBRE_LOGO[l]}</b></button>)}</div>}
     {cambia && <Elegir b={cambia} grupo={grupo} ahora={a[grupo][cambia]} alElegir={f => { guardarMando({ [grupo]: ponerFuncion(a[grupo], cambia, f) }); setCambia(null); }} alCerrar={() => setCambia(null)} />}
   </>;
 }

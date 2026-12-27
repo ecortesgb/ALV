@@ -22,7 +22,6 @@ import { hayNube } from "../../servicios/cliente";
 import { cambiarClaveConActual, cambiarUsuario, esNickInvitado, nickValido, salir, salirDeTodos, ultimoInicio } from "../../servicios/cuenta";
 import { crearPerfilPara, perfilesNube, type PerfilNube } from "../../servicios/perfiles";
 import { MedallonNivel } from "../medallon/MedallonNivel";
-import { esSaga } from "../../app/medallon";
 import { borrarMiCuenta, cambiarNombreVisible, nombreDeUsuario } from "../../servicios/preferencias";
 import { aviso, confirmar } from "../comun";
 import { useRecursos } from "../Recursos";
@@ -402,7 +401,7 @@ function PanelAdmin() {
         <form className="cf-alta" onSubmit={e => void crear(e)}><label className="cf-campo"><span>Perfil nuevo</span><span className="cf-campo-caja"><input value={alta} onChange={e => setAlta(e.target.value)} maxLength={16} placeholder="Nombre" autoComplete="off" /></span></label><Boton submit desactivado={creando || alta.trim().length < 2}>{creando ? "Creando…" : "Crear"}</Boton></form>
         {perfiles === undefined ? <p className="pf-suave" role="status">Leyendo perfiles…</p> : perfiles === null ? <p className="pf-suave">La lista con fotos necesita la actualización 079 del servidor. Mientras, los perfiles salen abajo, en Cuentas.</p>
           : <ul className="cf-perfiles">{perfiles.map(p => <li key={p.slug}>
-            <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel} aro={p.aro && esSaga(p.aro) ? p.aro : null} tamano="58px" />
+            <MedallonNivel id={p.slug} figura={p.figura ?? null} nivel={p.nivel} tamano="58px" />
             {cambia === p.slug ? <form onSubmit={e => void guardarNombre(p, e)}><input value={nuevo} onChange={e => setNuevo(e.target.value)} maxLength={20} autoFocus aria-label={`Nombre nuevo de ${p.nombre}`} /><button type="submit" className="cf-chip on">Guardar</button></form>
               : <span><b>{p.nombre}</b><small>Nivel {p.nivel}</small></span>}
             <div className="cf-chips"><button type="button" className="cf-chip" onClick={() => { setCambia(cambia === p.slug ? null : p.slug); setNuevo(p.nombre); }}>{cambia === p.slug ? "Cancelar" : "Nombre"}</button>

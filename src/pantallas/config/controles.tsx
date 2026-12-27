@@ -46,7 +46,7 @@ export function Segmentado<T extends string>({ valor, opciones, alCambiar, etiqu
 }) {
   const nombre = useId();
   return (
-    <span className="cf-seg" role="radiogroup" aria-label={etiqueta} style={{ "--n": opciones.length, "--i": Math.max(0, opciones.findIndex(o => o.id === valor)) } as CSSProperties}>
+    <span className="cf-seg" role="radiogroup" data-una="" aria-label={etiqueta} style={{ "--n": opciones.length, "--i": Math.max(0, opciones.findIndex(o => o.id === valor)) } as CSSProperties}>
       <span className="cf-seg-marca" aria-hidden="true" />
       {opciones.map(o => (
         <label key={o.id} className={"cf-seg-op" + (o.id === valor ? " on" : "")}>

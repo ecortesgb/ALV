@@ -93,3 +93,4 @@
 @media (max-height: 560px) and (orientation: landscape) {
   .D .ej-cats.ej-mods.ej-mods { grid-template: repeat(2, minmax(0, 1fr)) / repeat(12, minmax(0, 1fr)); gap: 9px; } .D .ej-cats.ej-mods .ej-cat { height: 100%; min-height: 0; }
 }
+.D .ej-ya .mn-f { font-size: 34px; vertical-align: middle; margin-right: 4px; }

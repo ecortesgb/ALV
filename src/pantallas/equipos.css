@@ -55,3 +55,4 @@
 @media (max-width: 700px) and (max-height: 700px) { .D .eq { gap: 10px; } .D .eq-ayuda { display: none; } .D .eq-base { min-height: 92px; padding-block: 8px; } }
 @media (max-height: 480px) { .D .eq { gap: 10px; } .D .eq-barra { padding: 6px 12px; } .D .eq-chip { min-height: 44px; } .D .eq-base { min-height: 88px; padding: 8px 4px; } .D .eq-placa-cab { padding: 5px 7px; } .D .eq-placas { gap: 12px; } .D .eq-ficha { width: 66px; padding-block: 0 2px; } }
 @media (prefers-reduced-motion: reduce) { .D .eq-ficha, .D .eq-placa { transition: none; animation: none; } }
+.D .eq-chip.azar { flex-direction: row; gap: 8px; } .D .eq-chip.azar .mn-f { font-size: 26px; }

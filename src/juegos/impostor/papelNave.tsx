@@ -8,7 +8,6 @@ import { colorDe, varsColor } from "../../app/colorJugador";
 import { sonar } from "../../app/sonido";
 import { CONTENIDO } from "../../content";
 import { srcArte } from "../../pantallas/TarjetasConfig";
-import type { Saga } from "../../app/medallon";
 import { MedallonNivel } from "../../pantallas/medallon/MedallonNivel";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
@@ -50,7 +49,7 @@ type Mio = { rol?: string; tema?: string; palabra?: string; companeros?: string[
 export function PapelNave({ v, mio, miembros, yo, vi, alVisto, soyAnfitrion, alDiscutir, local, nivelDe }: {
   v: Publico; mio: Mio; miembros: Miembro[]; yo: string; vi: boolean; alVisto: () => void;
   soyAnfitrion: boolean; alDiscutir: () => void; local?: boolean;
-  /** Nivel y aro de cada quien para el medallón nuevo (sin esto, sin medalla). */ nivelDe?: (id: string) => { nivel: number | null; aro: Saga | null };
+  /** Nivel y aro de cada quien para el medallón nuevo (sin esto, sin medalla). */ nivelDe?: (id: string) => { nivel: number | null };
 }) {
   const im = v.impostor!;
   const ids = v.jugadores.map(j => j.id);

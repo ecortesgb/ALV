@@ -9,7 +9,7 @@ import type { SalaV } from "../../servicios/enlace";
 import { pedirSalirPantalla } from "../../servicios/difusion";
 import type { PresenciaPantalla } from "../../servicios/tiempoReal";
 import { aviso } from "../comun";
-import { BotonAtras } from "../azotea/Mando";
+import { BotonAtras, Ficha } from "../azotea/Mando";
 import { EspejoTele, IconoCast } from "./BotonesPantalla";
 import "./cast.css";
 
@@ -49,9 +49,9 @@ export function BotonCast({ sala, pantalla, className = "" }: { sala: SalaV; pan
   const copiar = async () => { try { await navigator.clipboard.writeText(url); aviso("Enlace copiado."); } catch { aviso("No se pudo copiar; escríbelo en la TV."); } };
   return (
     <>
-      <button type="button" className={"cs-boton" + (proyectando ? " on" : "") + (className ? " " + className : "")} onClick={() => setAbierto(true)}
+      <button type="button" className={"cs-boton" + (proyectando ? " on" : "") + (className ? " " + className : "")} data-b="sel" onClick={() => setAbierto(true)}
         aria-label={proyectando ? "Proyectando en la pantalla. Opciones" : "Proyectar en una pantalla"}>
-        <IconoCast activo={proyectando} /><span className="cs-txt">{proyectando ? "En pantalla" : "Proyectar"}</span>
+        <IconoCast activo={proyectando} /><span className="cs-ficha"><Ficha b="sel" /></span><span className="cs-txt">{proyectando ? "En pantalla" : "Proyectar"}</span>
       </button>
       {abierto && (
         <div className="cs-velo" role="dialog" aria-modal="true" aria-label="Dónde se juega" onClick={() => setAbierto(false)}>

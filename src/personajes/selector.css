@@ -1,0 +1,55 @@
+/* Elegir personaje (Selector.tsx). Usa la escena y los marcos de constructor.css; la saga elegida tiñe el panel (--sg). */
+.D .sp .sp-corre { scrollbar-width: none; overscroll-behavior: contain; } .D .sp .sp-corre::-webkit-scrollbar { display: none; }
+.D .sp button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
+/* Sagas: un estante de placas; la elegida sale con el color de la suya. */
+.D .sp-sagas { grid-column: 1 / -1; min-height: 0; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding-right: 10px; }
+.D .sp-saga { position: relative; isolation: isolate; flex: 1 1 0; min-height: 34px; max-height: 56px; display: grid; place-items: center start; padding: 4px 12px 4px 16px; border: 0; background: none; color: #fff; cursor: pointer; touch-action: manipulation;
+  font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; opacity: .72; transition: translate .2s var(--mn-sal), opacity .15s; }
+.D .sp-saga::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(-5deg); transition: background .15s; }
+.D .sp-saga img { display: block; width: auto; height: auto; max-width: 100%; max-height: 30px; object-fit: contain; object-position: left; min-height: 0; filter: drop-shadow(0 1px 2px #05060d); }
+.D .sp-saga[aria-pressed="true"] { opacity: 1; translate: 8px 0; } .D .sp-saga[aria-pressed="true"]::before { background: color-mix(in srgb, var(--sg), #0d0e1a 30%); box-shadow: inset 5px 0 0 var(--mn-amar); }
+@media (hover: hover) and (pointer: fine) { .D .sp-saga:hover { opacity: 1; } }
+
+/* El personaje: nombre, su tarjeta y sus trajes adentro; abajo, los demás de su saga. */
+.D .sp .sp-panel { display: flex; flex-direction: column; gap: 10px; overflow: hidden; background: linear-gradient(160deg, color-mix(in srgb, var(--sg), #12131f 48%), #12131f 62%); transition: background .25s; }
+.D .sp-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.D .sp-cab h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; font: italic 800 clamp(26px, 2.9vw, 40px)/1.05 var(--mn-letra); text-transform: uppercase; text-shadow: 0 2px 0 #0d0e1a; }
+.D .sp-cab p { flex: none; margin: 0; font: 800 17px/1 var(--mn-letra); color: #d6daf0; font-variant-numeric: tabular-nums; }
+.D .sp .sp-ficha { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.D .sp-carta { min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; animation: spCarta .3s var(--mn-sal) backwards; }
+.D .sp-carta .t-carta { position: relative; box-sizing: border-box; width: min(100cqw, 100cqh * 5 / 7); height: auto; max-height: none; aspect-ratio: 5 / 7; overflow: hidden; text-align: start; box-shadow: 0 7px 0 #05060d; }
+@keyframes spCarta { from { opacity: 0; transform: perspective(700px) rotateY(-50deg); } }
+.D .sp-trajes { min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 7px; overflow-y: auto; }
+.D .sp-traje { position: relative; flex: 0 1 74px; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 0; overflow: hidden; border: 0; border-radius: 7px; background: rgba(13, 14, 26, .72); color: #fff; cursor: pointer; text-align: left; touch-action: manipulation; font: 800 20px/1.05 var(--mn-letra); }
+.D .sp-traje img { flex: none; align-self: stretch; width: 66px; height: 100%; object-fit: cover; object-position: 50% 12%; background: rgba(255, 255, 255, .1); }
+.D .sp-traje span { min-width: 0; overflow-wrap: anywhere; } .D .sp-traje > i { margin-left: auto; }
+.D .sp-traje[aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); }
+
+.D .sp-equipos { display: flex; gap: 6px; overflow-x: auto; }
+.D .sp-equipos button { flex: none; height: 38px; display: grid; place-items: center; padding: 0 11px; border: 0; border-radius: 6px; background: rgba(13, 14, 26, .72); color: #fff; cursor: pointer; font: 800 17px/1 var(--mn-letra); }
+.D .sp-equipos img { display: block; width: auto; height: 21px; max-width: 86px; object-fit: contain; }
+.D .sp-equipos [aria-pressed="true"] { background: #0d0e1a; box-shadow: inset 0 0 0 3px var(--mn-amar); }
+.D .sp-tira { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px; }
+.D .sp-quien { position: relative; flex: none; width: 82px; height: 96px; padding: 0; overflow: hidden; border: 0; border-radius: 7px; cursor: pointer; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--sg), #fff 26%), color-mix(in srgb, var(--sg), #0d0e1a 55%)); touch-action: manipulation; opacity: .78; transition: opacity .15s, translate .2s var(--mn-sal); }
+.D .sp-quien img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+.D .sp-quien[aria-pressed="true"] { opacity: 1; translate: 0 -3px; box-shadow: inset 0 0 0 4px var(--mn-amar); } .D .sp-quien[aria-pressed="true"] img { position: relative; z-index: -1; }
+.D .sp-quien b { position: absolute; right: 5px; bottom: 5px; min-width: 22px; padding: 3px 5px; border-radius: 4px; background: #0d0e1a; color: #fff; font: 800 15px/1 var(--mn-letra); }
+.D .sp-traje > i, .D .sp-quien > i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: #0d0e1a; color: #fff; } .D .sp-quien > i { position: absolute; left: 5px; top: 5px; } .D .sp i svg { width: 15px; height: 15px; }
+
+.D .sp-pista { display: flex; gap: 16px; margin: 0; } .D .sp-pista span { display: flex; align-items: center; gap: 6px; font: 800 19px/1 var(--mn-letra); text-shadow: 0 1px 3px #05060d; }
+
+/* De pie: sagas en tira; tarjeta y trajes lado a lado. */
+@media (max-aspect-ratio: 1/1) {
+  .D .sp-sagas { flex-direction: row; overflow: auto hidden; padding: 0 calc(var(--sm-x) + 4px); }
+  .D .sp-saga { flex: none; height: 44px; padding: 5px 14px; } .D .sp-saga img { max-width: 92px; } .D .sp-saga[aria-pressed="true"] { translate: none; }
+}
+@media (max-width: 699px) {
+  .D .sp-pista { display: none; } .D .sp .sp-panel { gap: 7px; } .D .sp-traje { min-height: 44px; font-size: 17px; gap: 8px; } .D .sp-traje img { width: 48px; } .D .sp-quien { width: 62px; height: 72px; }
+  .D .sp-equipos button { height: 36px; }
+}
+/* Acostado: la tira de personajes manda; la tarjeta va chica. */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .D .sp-pista { display: none; } .D .sp-sagas { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(38px, 1fr); height: 100%; padding: 0; } .D .sp-saga { max-height: none; padding: 3px 6px; place-items: center; font-size: 15px; } .D .sp-saga[aria-pressed="true"] { translate: none; }
+  .D .sp .sp-panel { gap: 6px; } .D .sp-cab h2 { font-size: 22px; } .D .sp-traje { flex-basis: 44px; min-height: 40px; font-size: 16px; } .D .sp-traje img { width: 44px; } .D .sp-equipos { display: none; } .D .sp-quien { width: 52px; height: 58px; }
+}

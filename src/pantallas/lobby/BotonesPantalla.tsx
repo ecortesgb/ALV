@@ -54,7 +54,7 @@ function Hoja({ titulo, alCerrar, raiz, children }: { titulo: string; alCerrar: 
 export function BotonTele({ className = "" }: { className?: string }) {
   const [abierto, setAbierto] = useState(false), b = useRef<HTMLButtonElement>(null);
   return <>
-    <button ref={b} type="button" className={"cs-boton cs-solo " + className} onClick={() => setAbierto(true)} aria-label="Ver en la tele" title="Ver en la tele"><IconoCast /></button>
+    <button ref={b} type="button" data-tira="" className={"cs-boton cs-solo " + className} onClick={() => setAbierto(true)} aria-label="Ver en la tele" title="Ver en la tele"><IconoCast /></button>
     {abierto && <Hoja titulo="Ver en la tele" alCerrar={() => setAbierto(false)} raiz={b.current?.closest(".D") ?? document.body}>
       <EspejoTele /><p className="cs-nota">En una partida en línea, el botón «Proyectar» del lobby abre además la pantalla del juego directo en la tele o en una laptop.</p>
     </Hoja>}
@@ -82,7 +82,7 @@ export function BotonCompleta({ className = "" }: { className?: string }) {
   const { activa, ayuda, setAyuda, tocar, sirve } = useCompleta(), b = useRef<HTMLButtonElement>(null);
   if (!sirve) return null;
   return <>
-    <button ref={b} type="button" className={"cs-boton cs-solo " + className} onClick={tocar} aria-label={activa ? "Salir de pantalla completa" : "Pantalla completa"} title={activa ? "Salir de pantalla completa" : "Pantalla completa"}>
+    <button ref={b} type="button" data-tira="" className={"cs-boton cs-solo " + className} onClick={tocar} aria-label={activa ? "Salir de pantalla completa" : "Pantalla completa"} title={activa ? "Salir de pantalla completa" : "Pantalla completa"}>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="cs-ico"><path fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" d={activa ? "M9 3v6H3M15 3v6h6M9 21v-6H3M15 21v-6h6" : "M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"} /></svg>
     </button>
     {ayuda && <AyudaCompleta alCerrar={() => setAyuda(false)} raiz={b.current?.closest(".D") ?? document.body} />}

@@ -118,3 +118,5 @@
 }
 
 @media (max-width: 359px) and (orientation: portrait) { .D .hub-chat .hub-caras > :nth-child(n+2) { display: none; } }
+/* Celular acostado: las seis pestañas no caben junto al saldo; se aprietan y los puntos quedan en Ranking. */
+@media (max-width: 899px) and (max-height: 480px) { .D .hub-top .sl .sl-puntos { display: none; } .D .hub-top .mn-tabs button { padding: 0 9px; font-size: 17px; } }

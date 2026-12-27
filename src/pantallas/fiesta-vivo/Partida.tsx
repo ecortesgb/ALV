@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { retoFiesta } from "../../content/fiestaVivo";
 import { ajustarPuntos, anotarMarca, cambiarForma, enTurno, ganaLado, iniciarFiesta, pausarFiesta, podioTodos, rankingFiesta, repetirTurno, siguienteReto, sinEmpezar, sortearTanda, terminarReto, terminarRonda, type Fiesta, type FormaReto } from "../../engine/fiestaVivo";
-import { BotonMando } from "../azotea/Mando";
+import { BotonMando, Ficha, Gatillo } from "../azotea/Mando";
 import { Elenco } from "../comun";
 import type { Miembro } from "../../servicios/enlace";
 import { Ico } from "../../ds/Ico";
@@ -24,12 +24,12 @@ export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra, gente }:
   const empezado = !sinEmpezar(f) && f.fase !== "podio" && f.fase !== "final";
   return <div className="fv-partida" data-mando data-tab={tab}>
     <nav className="fv-tabs" aria-label="Pantallas del reto">
-      <button aria-pressed={tab === "reto"} onClick={() => setTab("reto")}>Reto</button>
-      <button aria-pressed={tab === "marcador"} onClick={() => setTab("marcador")}>Marcador y premios</button>
-      <button onClick={abrirTV}>TV</button>
+      <button data-b={tab === "reto" ? undefined : "l1"} aria-pressed={tab === "reto"} onClick={() => setTab("reto")}>{tab !== "reto" && <Gatillo b="l1" />}Reto</button>
+      <button data-b={tab === "marcador" ? undefined : "r1"} aria-pressed={tab === "marcador"} onClick={() => setTab("marcador")}>{tab !== "marcador" && <Gatillo b="r1" />}Marcador y premios</button>
+      <button data-b="sel" onClick={abrirTV}><Ficha b="sel" />TV</button>
     </nav>
     <section className="fv-panel fv-reto">
-      {sinEmpezar(f) && r.formas.length > 1 && <div className="fv-formas" role="group" aria-label="Cómo se juega">
+      {sinEmpezar(f) && r.formas.length > 1 && <div className="fv-formas" data-una="" role="group" aria-label="Cómo se juega">
         {r.formas.map(x => <button key={x} type="button" aria-pressed={forma === x} onClick={() => poner(cambiarForma(f, x))}>{FORMAS[x]}</button>)}
       </div>}
       <Presentacion f={f} ahora={ahora} fraseFinal={fraseFinal} gente={gente} actuado alGanar={dos && (corre || f.fase === "resultado") ? gana : undefined} />
@@ -56,9 +56,9 @@ export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra, gente }:
       </div>}
     </section>
     <aside className="fv-panel fv-lateral">
-      <div className="fv-panel-head"><h2>Marcador</h2><button aria-pressed={corrige} onClick={() => setCorrige(x => !x)}>{corrige ? "Listo" : "Corregir"}</button><button onClick={abrirTV}>TV</button></div>
+      <div className="fv-panel-head"><h2>Marcador</h2><button aria-pressed={corrige} onClick={() => setCorrige(x => !x)}>{corrige ? "Listo" : "Corregir"}</button><button data-b="sel" onClick={abrirTV}><Ficha b="sel" />TV</button></div>
       <Marcador f={f} alAjustar={corrige ? (id, n) => cambiar({ f: ajustarPuntos(f, id, n) }) : undefined} />
-      <button className="fv-premio" onClick={girar}><Ico id="estrella" color /> Sortear premio</button>
+      <button className="fv-premio" data-b="start" onClick={girar}><Ficha b="start" /><Ico id="estrella" color /> Sortear premio</button>
       {sorpresa && <p className="fv-sorpresa" role="status">{sorpresa}</p>}
       {copa && <ol className="fv-lista" aria-label="Retos de la copa">
         {f.retos.map((id, i) => <li key={id} title={retoFiesta(id)?.nombre}
@@ -69,19 +69,19 @@ export function Partida({ estado, ahora, cambiar, abrirTV, girar, otra, gente }:
     <footer className="fv-acciones">
       {tab === "marcador" && <button className="fv-volver-reto" onClick={() => setTab("reto")}>Volver al reto</button>}
       <div className="fv-accion-reto">
-        {empezado && f.fase === "preparar" && <button onClick={() => poner(terminarReto(f, r.mide))}>Terminar reto</button>}
+        {empezado && f.fase === "preparar" && <button data-b="c" onClick={() => poner(terminarReto(f, r.mide))}><Ficha b="c" />Terminar reto</button>}
         {f.fase === "preparar" && <>
-          {sinEmpezar(f) && forma !== "todos" && <button onClick={() => poner(sortearTanda(f))}>Sortear {forma === "equipos" ? "equipos" : "orden"}</button>}
+          {sinEmpezar(f) && forma !== "todos" && <button data-b="c" onClick={() => poner(sortearTanda(f))}><Ficha b="c" />Sortear {forma === "equipos" ? "equipos" : "orden"}</button>}
           <BotonMando b="x" onClick={() => poner(iniciarFiesta(f, Date.now()))}>¡Empezar!</BotonMando>
         </>}
         {f.fase === "cuenta" && <span role="status">¡Prepárense!</span>}
         {corre && <>
-          <button onClick={() => cambiar({ f: pausarFiesta(f, Date.now()) })}>{f.fase === "pausa" ? "Continuar" : "Pausar"}</button>
+          <button data-b="c" onClick={() => cambiar({ f: pausarFiesta(f, Date.now()) })}><Ficha b="c" />{f.fase === "pausa" ? "Continuar" : "Pausar"}</button>
           <BotonMando b="x" onClick={() => poner(terminarRonda(f, Date.now()))}>{forma === "turnos" ? "¡Terminó!" : "¡Alto!"}</BotonMando>
         </>}
         {f.fase === "resultado" && <>
-          <button onClick={() => poner(repetirTurno(f))}>{dos ? "Empate: repetir" : "Repetir"}</button>
-          {forma === "turnos" && marca !== null && <button onClick={() => poner(anotarMarca(f, null, r.mide))}>No lo logró</button>}
+          <button data-b="c" onClick={() => poner(repetirTurno(f))}><Ficha b="c" />{dos ? "Empate: repetir" : "Repetir"}</button>
+          {forma === "turnos" && marca !== null && <button data-b="t" onClick={() => poner(anotarMarca(f, null, r.mide))}><Ficha b="t" />No lo logró</button>}
           {forma === "turnos" && <BotonMando b="x" onClick={() => poner(anotarMarca(f, marca, r.mide))}>{marca === null ? "No lo logró" : "Guardar"}</BotonMando>}
           {forma === "todos" && <BotonMando b="x" onClick={() => poner(podioTodos(f, podio))}>{podio.length ? "Guardar resultado" : "Nadie gana"}</BotonMando>}
         </>}

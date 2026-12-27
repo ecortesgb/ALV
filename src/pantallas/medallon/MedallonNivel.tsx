@@ -1,11 +1,12 @@
 // Medallón nuevo del personaje (diseño «Círculos de los personajes», Elías 22 dic 2026): foto «retrato» de frente sobre
-// fondo amarillo o celeste, nombre en arco, aro de rango o de saga, medalla redonda con el nivel en dígitos dibujados,
+// fondo amarillo o celeste, nombre en arco, aro de la saga de su personaje con los adornos de su rango, medalla redonda con el nivel en dígitos dibujados,
 // halo del color del jugador en partida y efectos del nivel 100. `tamano` es el ancho del aro (el círculo mide el 64 %).
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { varsColor, type ColorJugador } from "../../app/colorJugador";
 import { semillaDe, useFoto } from "../../app/figura3d";
-import { archivoAro, archivoDigito, archivoMedalla, aroVisible, digitosDe, esSaga, FONDOS, type Saga } from "../../app/medallon";
+import { archivoAro, archivoDigito, archivoMedalla, aroDeSaga, digitosDe, FONDOS, rangoDeNivel } from "../../app/medallon";
 import { usarTonoFoto } from "../../app/tonoFoto";
+import { leerV3, useCatalogoV3 } from "../../personajes/integracion";
 import type { FiguraV2 } from "../../content/personaje";
 import "./medallon.css";
 
@@ -13,19 +14,21 @@ const arte = (archivo: string) => `${import.meta.env.BASE_URL}arte/${archivo}`;
 /** Chispas del nivel 100: [x %, y %, retraso s]. */
 const CHISPAS: readonly [number, number, number][] = [[8, 22, 0], [88, 18, 0.5], [94, 62, 1], [4, 70, 1.3], [50, 98, 0.8], [72, 4, 1.6]];
 
-export function MedallonNivel({ id, figura, nombre, nivel, aro, color, resaltar, tamano = 160, className = "" }: {
+export function MedallonNivel({ id, figura, nombre, nivel, color, resaltar, tamano = 160, className = "" }: {
   id: string; figura: FiguraV2 | null | undefined; nombre?: string;
-  /** Sin nivel conocido no hay medalla y el aro es el blanco. */ nivel?: number | null;
-  /** Aro de saga elegido (si no, el del rango). */ aro?: Saga | null;
+  /** Sin nivel conocido no hay medalla ni adornos. */ nivel?: number | null;
   /** Solo en partida: halo de su color. */ color?: ColorJugador | null;
   /** Su turno o le pasa algo: el halo late. */ resaltar?: boolean;
   tamano?: number | string; className?: string;
 }) {
   const foto = useFoto(figura ?? null, figura ? undefined : semillaDe(id), "retrato");
   const tono = usarTonoFoto(foto);
-  const a = aroVisible(nivel ?? null, aro && esSaga(aro) ? aro : null);
+  const cat = useCatalogoV3(), origen = leerV3(figura)?.origen;
+  const a = aroDeSaga(origen?.tipo === "catalogo" ? cat?.catalogo.get(origen.personaje)?.ficha.saga : null);
+  /** El aro de la saga no cambia; el del rango asoma detrás y lo va adornando: remaches, cristales, corona, alas, fuego… */
+  const rango = nivel != null ? rangoDeNivel(nivel) : null;
   const cien = nivel != null && nivel >= 100;
-  const saga = esSaga(a);
+  const saga = a !== "blanco";
   // El nombre en arco solo cabe con un círculo de 70 px o más.
   const raiz = useRef<HTMLSpanElement>(null);
   const [ancho, setAncho] = useState(0);
@@ -45,7 +48,7 @@ export function MedallonNivel({ id, figura, nombre, nivel, aro, color, resaltar,
     "--aro": `url("${arte(archivoAro(a))}")`,
     ...varsColor(color ?? null),
   } as CSSProperties;
-  const clases = ["mdn", cien ? "cien" : "", saga ? "saga" : "", a === "inmortal" ? "inmortal" : "", color ? "halo" : "", resaltar ? "resalta" : "", className].filter(Boolean).join(" ");
+  const clases = ["mdn", cien ? "cien" : "", saga ? "saga" : "", rango === "inmortal" ? "inmortal" : "", color ? "halo" : "", resaltar ? "resalta" : "", className].filter(Boolean).join(" ");
   return (
     <span ref={raiz} className={clases} style={estilo} aria-hidden="true">
       {color && <i className="mdn-halo" />}
@@ -59,8 +62,9 @@ export function MedallonNivel({ id, figura, nombre, nivel, aro, color, resaltar,
           </svg>
         )}
       </span>
-      <img decoding="async" className="mdn-aro" src={arte(archivoAro(a))} alt="" draggable={false} />
-      {a === "inmortal" && <img decoding="async" className="mdn-aro mdn-frente" src={arte(archivoAro(a, true))} alt="" draggable={false} />}
+      {rango && <img decoding="async" className="mdn-aro mdn-rango" src={arte(archivoAro(rango))} alt="" draggable={false} />}
+      <img decoding="async" className="mdn-aro mdn-saga" src={arte(archivoAro(a))} alt="" draggable={false} />
+      {rango === "inmortal" && <img decoding="async" className="mdn-aro mdn-rango mdn-frente" src={arte(archivoAro(rango, true))} alt="" draggable={false} />}
       {cien && <i className="mdn-brillo" />}
       {nivel != null && (
         <span className="mdn-medalla">
@@ -71,7 +75,6 @@ export function MedallonNivel({ id, figura, nombre, nivel, aro, color, resaltar,
                 style={{ "--h": d.alto, "--w": d.ancho, "--mg": d.margen } as CSSProperties} />
             ))}
           </span>
-          {a === "inmortal" && <img decoding="async" className="mdn-frente" src={arte(archivoMedalla(a, true))} alt="" draggable={false} />}
         </span>
       )}
       {cien && CHISPAS.map(([x, y, r], i) => <i key={i} className="mdn-chispa" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${r}s` }} />)}

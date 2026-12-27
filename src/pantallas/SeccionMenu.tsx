@@ -53,7 +53,7 @@ export function SubPestanas<T extends string>({ opciones, valor, alElegir, etiqu
   }, [valor]);
   const n = opciones.length, i = opciones.findIndex(o => o.id === valor), otra = (k: number, d: number) => n > 1 && i >= 0 && k === (i + d + n) % n;
   const tira = (
-    <div ref={caja} className={"sm-subs" + (chico ? " chico" : "")} role="group" aria-label={etiqueta}>
+    <div ref={caja} data-tira={flechas || boton || hombros ? "" : undefined} className={"sm-subs" + (chico ? " chico" : "")} role="group" aria-label={etiqueta}>
       {opciones.map((o, k) => (
         <button key={o.id} type="button" data-b={boton && otra(k, 1) ? boton : undefined} data-ir={flechas && [otra(k, -1) && flechas[0], otra(k, 1) && flechas[1]].filter(Boolean).join(" ") || undefined} aria-pressed={o.id === valor} aria-label={o.largo} disabled={desactivado} onClick={() => alElegir(o.id)}>
           {boton && otra(k, 1) && <Ficha b={boton} />}<span>{o.texto}</span>{o.punto && <i className="sm-punto" aria-label="nuevo" />}

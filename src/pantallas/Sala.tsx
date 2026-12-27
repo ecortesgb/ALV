@@ -63,7 +63,7 @@ import { VotoCarta } from "../juegos/general/VotoCarta";
 import { anotarCarta } from "../app/cartasSalieron";
 import { claveJeopardy } from "../engine/navidad/jeopardy";
 import { AccionesALaVista } from "./lobby/AccionesALaVista";
-import { nivelYAro, useMiAro, useNivelesSala, type NivelJugador } from "../servicios/aros";
+import { nivelEnSala, useNivelesSala } from "../servicios/aros";
 import { MedallonNivel } from "./medallon/MedallonNivel";
 import { esTele } from "../app/tele";
 import { puedeEmpezar } from "../app/anfitrion";
@@ -167,8 +167,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
   const salaId = s.sala?.id;
   // Nivel y aro de cada quien (072; sin ella, solo el mío) para los medallones nuevos.
   const niveles = useNivelesSala(local ? null : salaId ?? null, s.miembros.filter(m => !m.invitado).map(m => m.id));
-  const miAro = useMiAro();
-  const nivelDe = useMemo(() => (id: string) => nivelYAro(niveles, id, ses.uid, ses.nivel, miAro), [niveles, ses.uid, ses.nivel, miAro]);
+  const nivelDe = useMemo(() => (id: string) => nivelEnSala(niveles, id, ses.uid, ses.nivel), [niveles, ses.uid, ses.nivel]);
   usePublicarNiveles(nivelDe); // todas las burbujas y fichas de la partida toman de aquí su aro y su medalla
   // Celulares como mandos (24 dic): la computadora del anfitrión es la pantalla; los celulares la oyen y la manejan.
   const deCompu = useMemo(sirveDePantalla, []), soyPantalla = !!alPantalla;
@@ -609,13 +608,13 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
 }
 
 /** Local: tapa la pantalla entre turnos para que nadie vea lo de otro. Es función y no componente para que el foro 3D de atrás siga vivo. */
-function pasaTelefono({ v, nombre, id, figura, color, nivel, alListo, menu }: { v: Publico; nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; nivel: { nivel: number | null; aro: NivelJugador["aro"] }; alListo: () => void; menu?: React.ReactNode }) {
+function pasaTelefono({ v, nombre, id, figura, color, nivel, alListo, menu }: { v: Publico; nombre: string; id: string; figura: FiguraV2 | null; color: ColorJugador | null; nivel: { nivel: number | null }; alListo: () => void; menu?: React.ReactNode }) {
   return (
     <Marco clase="az lb pt-aviso" fondo={<FondoPartida v={v} />} fijo={menu}>
       {/* Caja de bloques del lobby del color del jugador, con el medallón del HUB (Elías, 25 nov). */}
       <div className="a-pasa-caja pasa-n" style={varsColor(color)}>
         <span className="pasa-t">Pásale el teléfono a</span>
-        <MedallonNivel id={id} figura={figura} nombre={apodoDe(figura) ?? nombre} nivel={nivel.nivel} aro={nivel.aro} color={color} resaltar tamano="clamp(140px, 28dvh, 210px)" />
+        <MedallonNivel id={id} figura={figura} nombre={apodoDe(figura) ?? nombre} nivel={nivel.nivel} color={color} resaltar tamano="clamp(140px, 28dvh, 210px)" />
         <b className="pasa-nom">{nombre}</b>
         <p className="pasa-nota">Que nadie más vea la pantalla.</p>
         <BotonMando b="x" grande className="pt-momento" onClick={alListo}>Soy {nombre}</BotonMando>
@@ -637,6 +636,7 @@ function HerramientasAnfitrion({ pausada, children }: { pausada: boolean; childr
   const caja = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!abierto) return;
+    caja.current?.querySelector<HTMLElement>(".pt-host-fila button")?.focus({ preventScroll: true }); // con control, las flechas ya caen en las herramientas
     const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setAbierto(false); };
     const fuera = (e: PointerEvent) => { if (!caja.current?.contains(e.target as Node)) setAbierto(false); };
     addEventListener("keydown", tecla); addEventListener("pointerdown", fuera);
@@ -660,7 +660,7 @@ function MenuPartida({ pausada, alPausar, alTerminar, alSalir, salirTxt }: { pau
     <div className="pt-menu">
       <button type="button" className="pt-menu-btn" data-b="l1" aria-label="Menú de la partida" aria-expanded={abierto} onClick={() => setAbierto(a => !a)}><Ico id={abierto ? "no" : "menu"} /></button>
       {abierto && (
-        <div className="pt-menu-caja" role="menu">
+        <div className="pt-menu-caja" role="menu" ref={e => e?.querySelector("button")?.focus({ preventScroll: true })}>
           {alPausar && <button type="button" role="menuitem" onClick={elegir(alPausar)}><Ico id={pausada ? "play" : "pausa"} color /> {pausada ? "Seguir" : "Pausar"}</button>}
           {alTerminar && <button type="button" role="menuitem" onClick={elegir(alTerminar)}><Ico id="alto" color /> Terminar partida</button>}
           <button type="button" role="menuitem" className="peligro" onClick={elegir(alSalir)}><Ico id="salir" /> {salirTxt}</button>

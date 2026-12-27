@@ -15,7 +15,7 @@ import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
 import { leerUltima } from "../../app/ultimaPartida";
-import { BotonAtras, BotonMando } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Ficha, Gatillo } from "../azotea/Mando";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
 import { ElegirComoAgregar } from "./AgregarEnAparato";
@@ -168,8 +168,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   // Sin cuenta ni celular propio: lo lleva el CPU o quien tiene este aparato, y se cambia con un toque.
   const seLleva = (m: Miembro) => esInvitado(m.id) || (local && esLocal(m.id));
   const cambiarQuien = (m: Miembro) => { if (local) modoLocal.llevaCpu(sala, m.id, !m.bot); else cambiarControl(sala.id, m.id, !m.bot); aviso(m.bot ? `A ${m.nombre} lo llevas tú.` : `A ${m.nombre} lo lleva el CPU.`); refrescar(); };
-  const botonesAdmin = (m: Miembro) => soyAnfitrion && m.id !== yo ? (
-    <span className="lb-admin">
+  const botonesAdmin = (m: Miembro, enHoja = false) => soyAnfitrion && m.id !== yo ? (
+    <span className={enHoja ? "lb-admin en-hoja" : "lb-admin"} data-tira={enHoja ? undefined : ""}>{/* con el control se llega por Opciones; aquí las flechas animan */}
       {seLleva(m) && <button type="button" className={"lb-quien" + (m.bot ? " cpu" : "")} onClick={() => cambiarQuien(m)} aria-label={`${m.nombre}: ${m.bot ? "lo lleva el CPU" : "lo llevas tú"}. Cambiar`} title="Quién lo lleva">{m.bot ? "CPU" : "Yo"}</button>}
       {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
       {puedeFigura(m) && <button type="button" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><Trazo d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" /></button>}
@@ -188,7 +188,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   // si no, juega en el celular del anfitrión (se le pasa el turno).
   const agregaEnLinea = !local && soyAnfitrion;
   const libreLocal = (local || agregaEnLinea) && soyAnfitrion ? (i: number) => (i === miembros.length && miembros.length < CUPO_LOBBY
-    ? <button type="button" className="lb-agregar" onClick={abrirAgregar}><b>Agregar jugador</b></button> : null) : undefined;
+    ? <button type="button" className="lb-agregar" data-b="l1" onClick={abrirAgregar}><Gatillo b="l1" /><b>Agregar jugador</b></button> : null) : undefined;
   // A qué altura pisan las figuras: abajo deja lugar para la placa y mis botones.
   const pie = ancho ? (innerHeight < 480 ? .57 : .61) : innerHeight < 700 ? .505 : .575;
   const qrEnLugar = enPantalla && !local && miembros.length < CUPO_LOBBY;
@@ -265,7 +265,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
       <NieveTemporada />
       <div className="lb-caja">
         <Carrusel ancho={ancho} mio={miembros.findIndex(m => m.id === yo)} alVer={setViendo}>
-          <Pedestales miembros={miembros} lugares={lugares} yo={yo} sobre={botonesAdmin} libre={libreLocal} tocar={tocarFigura} vida="lobby" sala={sala.id} />
+          <Pedestales miembros={miembros} lugares={lugares} yo={yo} sobre={m => botonesAdmin(m)} libre={libreLocal} tocar={tocarFigura} vida="lobby" sala={sala.id} />
         </Carrusel>
         <header className="lb-top">
           <BotonAtras className="lb-salir" onClick={alSalir}>{local ? "Terminar" : soyAnfitrion ? "Cerrar" : "Salir"}</BotonAtras>
@@ -306,7 +306,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
         </div>
       )}
       {vivo && <div className={"cv-lobby" + (vivoMin ? " min" : "")} role="button" tabIndex={0} aria-expanded={!vivoMin} onClick={() => setVivoMin(x => !x)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setVivoMin(x => !x); }}><ConfigEnVivo e={vivo} /></div>}
-      {final && !verResultados && <button type="button" className="lb-ver-res" onClick={() => setResVistos(null)}><b>Resultados</b></button>}
+      {final && !verResultados && <button type="button" className="lb-ver-res" data-b="start" onClick={() => setResVistos(null)}><b><Ficha b="start" /> Resultados</b></button>}
       {final && verResultados && <DonResultado key={finalId} v={final} suena={sirveDePantalla()} />}
       {final && verResultados && (
         <div className="a-velo lb-res-velo" onClick={cerrarResultados}>
@@ -337,6 +337,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             {!local && !sinAnfitrion && <button type="button" className="lb-op" onClick={enAparato}><b>Jugar en este aparato</b><small>Todos juegan en este aparato y cada cuenta gana sus puntos.</small></button>}
             {soyAnfitrion && <button type="button" className="lb-op" disabled={copando} onClick={() => { setOpciones(false); alCopas(); }}><b>{copando ? "Entregando…" : "Entregar copas"}</b><small>Termina la sesión y anuncia a los ganadores de la noche.</small></button>}
             {soyAnfitrion && <button type="button" className="lb-op no" onClick={() => { setOpciones(false); alSalir(); }}><b>{local ? "Terminar sesión" : "Cerrar lobby"}</b><small>Todos salen.</small></button>}
+            {soyAnfitrion && miembros.length > 1 && <ul className="lb-op-gente" aria-label="Jugadores">{miembros.filter(m => m.id !== yo).map(m => <li key={m.id}><b>{m.nombre}</b>{botonesAdmin(m, true)}</li>)}</ul>}
             <BotonAtras autoFocus onClick={() => setOpciones(false)} />
           </section>
         </div>

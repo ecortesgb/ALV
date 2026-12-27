@@ -82,7 +82,7 @@ function CarruselImpostores({ jugadores, max, k, alCambiar }: { jugadores: numbe
         <button type="button" className="on-flecha izq" aria-label="Menos impostores" disabled={k <= 1} onClick={() => ir(k - 1)}>‹</button>
         <button type="button" className="on-flecha der" aria-label="Más impostores" disabled={k >= Math.min(3, max)} onClick={() => ir(k + 1)}>›</button>
         <div className="on-barra">
-          <span className="on-puntos" role="radiogroup" aria-label="Impostores">
+          <span className="on-puntos" role="radiogroup" data-una="" aria-label="Impostores">
             {[1, 2, 3].map(x => (
               <button key={x} type="button" role="radio" aria-checked={k === x} disabled={x > max} className={k === x ? "on" : ""}
                 title={x > max ? `Desde ${minimoPara(x)} jugadores` : undefined}
@@ -137,7 +137,7 @@ function RuedaCategorias({ adulto, tema, alTema }: { adulto: boolean; tema: stri
         <span className="on-elegida">{nombre}</span>
       </header>
       <div className="on-rueda-m">
-        <div ref={caja} className="on-rueda" role="radiogroup" aria-labelledby="on-cat" onScroll={alDeslizar}
+        <div ref={caja} className="on-rueda" role="radiogroup" data-una="" aria-labelledby="on-cat" onScroll={alDeslizar}
           onKeyDown={e => { if (e.key === "ArrowLeft") { e.preventDefault(); llevar(Math.max(0, centro - 1)); } if (e.key === "ArrowRight") { e.preventDefault(); llevar(Math.min(cats.length - 1, centro + 1)); } }}>
           {cats.map((t, i) => {
             const on = i === centro;

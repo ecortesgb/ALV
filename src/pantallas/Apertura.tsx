@@ -228,7 +228,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
         <span className="t-carta-banda">{NOMBRE_RAREZA[c.rareza]}</span>
         <span className="t-carta-arte">{esSaga(c.id) && <img decoding="async" src={srcArte(archivoAro(c.id))} alt="" draggable={false} />}</span>
         <span className="t-carta-nombre">{nombreCarta(c)}</span>
-        <span className="t-carta-efecto">Aro para tu medallón. Elígelo en tu perfil.</span>
+        <span className="t-carta-efecto">Aro de saga.</span>
         <span className="t-nuevo t-sfx">¡Nuevo!</span>
       </span>
     );

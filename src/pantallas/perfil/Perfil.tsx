@@ -7,7 +7,6 @@ import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { tituloPorNivel } from "../../engine/economia";
 import { sitioMenu } from "../../foro/ForoMenu";
-import { CLAVE_PESTANA_TIENDA } from "../../servicios/aros";
 import { enlace } from "../../servicios/enlace";
 import { miProgresoLogros, type FilaLogro } from "../../servicios/logros";
 import { useTienda } from "../../servicios/tienda";
@@ -21,7 +20,6 @@ import { AMBIENTE_FORO, AZOTEA } from "../azotea/paquetes";
 import { BotonMando } from "../azotea/Mando";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { Insignia } from "../logros/Logros";
-import { ElegirAro } from "../medallon/Aros";
 import "../logros/logros.css";
 import "./ficha.css";
 
@@ -92,7 +90,6 @@ export function Perfil() {
             <Bloque titulo="Tus figuras" extra={<span className="pf-falta">Toca una para jugar con ella</span>}>
               <div className="pf-favs">{caps.slots.map((c, i) => <Favorito key={i} i={i} c={c} uid={s.uid} activa={caps.activa === i} />)}</div>
             </Bloque>
-            <ElegirAro alTienda={() => { try { sessionStorage.setItem(CLAVE_PESTANA_TIENDA, "aros"); } catch { /* nada */ } ir("tienda"); }} />
             <Bloque titulo="Logros destacados" extra={<button type="button" className="pf-enlace" onClick={() => ir("logros")}>Ver todos</button>}>
               <div className="pf-logros">
                 {[0, 1, 2].map(i => {

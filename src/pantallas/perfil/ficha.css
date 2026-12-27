@@ -32,8 +32,6 @@
 .D .pf-cargando { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--sm-alta); border-top-color: var(--mn-amar); animation: pfGira .9s linear infinite; } @keyframes pfGira { to { transform: rotate(1turn); } }
 .D .pf-logro { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 5px; border-radius: 6px; text-align: center; background: var(--sm-alta); } .D .pf-logro .lg-insignia, .D .pf-hueco { width: 66px; height: 66px; }
 .D .pf-logro small { font: 800 16px/1.05 var(--mn-letra); } .D .pf-logro.vacio small { color: var(--sm-suave); } .D .pf-hueco { border-radius: 50%; background: var(--mn-tinta); }
-.D.az.pfj .ar-elegir { padding: 14px 16px 12px; border-radius: 9px; background: var(--sm-placa); box-shadow: 0 6px 0 #05060d; }
-.D.az.pfj .ar-elegir h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font: italic 800 25px/1 var(--mn-letra); text-transform: uppercase; } .D.az.pfj .ar-elegir h3 small { font: 700 14px/1.2 var(--f-texto); text-transform: none; color: var(--sm-suave); }
 
 .D .pf-tarjeta { display: flex; align-items: center; gap: 18px; }
 .D .pf-carta { position: relative; flex: none; width: 122px; height: 164px; overflow: hidden; border-radius: 7px; transform: rotate(-4deg); background: #2f63e0; border: 4px solid var(--mn-amar); margin: 4px 6px; }

@@ -130,7 +130,7 @@ export function ElegirRapido() {
               <div className={"er-saga" + (grupos.length > 1 ? " con-grupos" : "")}>
                 <BotonMando b="o" onClick={() => { sonar("tic"); setSaga(null); setGrupo(null); }}>Sagas</BotonMando>
                 <span className="er-saga-logo"><LogoSeccion id={saga} nombre={nombreSaga(saga)} /></span>
-                {grupos.length > 1 && <div className="er-grupos" role="group" aria-label="Equipos">
+                {grupos.length > 1 && <div className="er-grupos" data-una="" role="group" aria-label="Equipos">
                   {[null, ...grupos].map(g => <button key={g ?? "todos"} type="button" aria-pressed={grupo === g} onClick={() => { sonar("tic"); setGrupo(g); }}>
                     {g === null ? "Todos" : g === "otros" ? "Otros" : <LogoSeccion id={g} nombre={nombreSaga(g)} />}</button>)}
                 </div>}
@@ -149,7 +149,7 @@ export function ElegirRapido() {
                   </button>;
                 })}
               </div>
-              {trajes.length > 1 && <div className="er-trajes" role="group" aria-label={`Trajes de ${quien!.nombre}`}>
+              {trajes.length > 1 && <div className="er-trajes" data-una="" role="group" aria-label={`Trajes de ${quien!.nombre}`}>
                 {trajes.map(({ t, texto }) => <button key={t.id} type="button" className={"er-traje" + (t.id === sel ? " on" : "")} aria-pressed={t.id === sel}
                   aria-label={texto + (libre.has(t.id) ? "" : ", por conseguir")} onClick={() => (libre.has(t.id) ? elegir(t.id) : comprar(t.id, t.nombre))}>
                   {t.foto && <img src={t.foto} alt="" decoding="async" />}<span>{texto}</span>{!libre.has(t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}

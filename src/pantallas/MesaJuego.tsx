@@ -57,7 +57,7 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
     return (
       <li key={id} className={"ms-ficha" + (estado ? " " + estado : "") + (id === yo ? " yo" : "")} style={{ "--ms-t": `${t}px` } as CSSProperties} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
         <span className="ms-cuerpo" key={`${id}-${estado}-${v.ronda}`}>
-          {modo === "celular" && id === yo && <button type="button" className="ms-toca" aria-label="Gestos de tu figura" onClick={e => rueda.current?.abrir(e.clientX, e.clientY)} />}
+          {modo === "celular" && id === yo && <button type="button" className="ms-toca" data-gestos="" aria-label="Gestos de tu figura" onClick={e => rueda.current?.abrir(e.clientX, e.clientY)} />}
           <FichaJugador id={id} figura={miembros.find(m => m.id === id)?.figura} nombre={nombre} color={colorDe(id, ids)} tamano={t} soloCara />
           {insignia && <span className="ms-insignia" aria-hidden="true"><Ico id={insignia} color /></span>}
           <GestoFicha id={id} />

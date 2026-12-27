@@ -21,8 +21,6 @@ import "./azotea/azotea.css";
 import "./perfil/perfil.css";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { tarjetas, type CatalogoV3 } from "../personajes/integracion";
-import { ElegirAro } from "./medallon/Aros";
-import { CLAVE_PESTANA_TIENDA } from "../servicios/aros";
 
 // Sincronizar con la nube (fase 5, Codex paso4-r1). guardarCapsulasNube() BORRA los espacios ausentes, así que:
 //  · todo va en UNA fila (lectura incluida): dos sincronizaciones nunca se cruzan;
@@ -217,7 +215,6 @@ function MiPersonajeApp() {
     <Suspense fallback={null}>
       <MiPersonaje jugador={uid} catalogo={cat} estadoCatalogo={estado} onReintentar={reintentar} espacios={espacios} activa={caps.activa}
         onGuardar={(i, f, n) => guardarFiguraNueva(uid, i, f, n)} onActivar={activar} onSalir={() => salirPersonalizador(leerCapsulas(uid).slots.some(Boolean))} puedeUsar={puedeUsar} alComprar={comprar}
-        aro={<ElegirAro alTienda={() => { try { sessionStorage.setItem(CLAVE_PESTANA_TIENDA, "aros"); } catch { /* nada */ } ir("tienda"); }} />}
         barra={<><PestanasMenu className="en-cab" activa="personaje" /><RecursosAzotea monedas={r.monedas} puntos={r.puntos} /></>} />
     </Suspense>
   );

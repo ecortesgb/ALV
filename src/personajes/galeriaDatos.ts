@@ -80,6 +80,13 @@ export function porPersonaje(lista: readonly Tarjeta[]): PersonajeConTrajes[] {
   return fuera.sort((a, b) => sagas.indexOf(a.cara.saga) - sagas.indexOf(b.cara.saga) || a.nombre.localeCompare(b.nombre, "es"));
 }
 
+/** Los personajes de una saga ordenados por equipo. Solo una saga grande (Marvel) se parte; las demás son un solo equipo. */
+export function porEquipo(deSaga: readonly PersonajeConTrajes[], saga: string) {
+  const equipoDe = (p: PersonajeConTrajes) => (p.cara.grupo === saga || p.cara.grupo.startsWith("otros") ? "otros" : p.cara.grupo);
+  const equipos = deSaga.length > 30 ? [...new Set(deSaga.map(equipoDe))].sort((a, b) => +(a === "otros") - +(b === "otros")) : [];
+  return { equipos, equipoDe, lista: equipos.length ? equipos.flatMap(g => deSaga.filter(p => equipoDe(p) === g)) : [...deSaga] };
+}
+
 /** Color de fondo de cada saga y quién la representa. */
 export const ASPECTO_SAGA: Record<string, { color: string; cara: string }> = {
   marvel: { color: "#b3121d", cara: "spider-man" }, dc: { color: "#8fa3c9", cara: "batman" }, "star-wars": { color: "#3a4056", cara: "darth-vader" },

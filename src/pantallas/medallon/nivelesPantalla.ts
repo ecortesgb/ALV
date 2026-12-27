@@ -1,12 +1,11 @@
-// Nivel y aro de cada jugador para TODOS los medallones de la partida (burbujas, marcadores, votos, resultados, TV).
+// Nivel de cada jugador para TODOS los medallones de la partida (burbujas, marcadores, votos, resultados, TV).
 // La sala (celular o TV) publica cómo saber el nivel de cada quien; las burbujas lo leen sin pasarlo juego por juego.
 // Sin sala publicada, cada quien sale con el aro blanco y sin medalla (Elías, 22 dic: «todos deben traer los aros nuevos»).
 import { useEffect, useSyncExternalStore } from "react";
-import type { Saga } from "../../app/medallon";
 
-export type NivelDe = (id: string) => { nivel: number | null; aro: Saga | null };
+export type NivelDe = (id: string) => { nivel: number | null };
 
-const SIN: NivelDe = () => ({ nivel: null, aro: null });
+const SIN: NivelDe = () => ({ nivel: null });
 let actual: NivelDe = SIN;
 const oyentes = new Set<() => void>();
 const avisar = () => oyentes.forEach(f => f());

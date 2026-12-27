@@ -4,11 +4,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { textoPedido } from "../../app/pedidoJuego";
 import { CATEGORIAS, type IdCategoria } from "../../content/categorias";
 import { ARTE_CATEGORIAS } from "../../content/arteRetos";
-import { Ico } from "../../ds/Ico";
 import { FondoPartida } from "../../foro/FondoPartida";
 import type { SeccionPartida } from "../../foro/partida";
 import { Marco, aviso, useAncho } from "../comun";
-import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Ficha, Gatillo } from "../azotea/Mando";
 import { razonDe, tarjetasDe, type Tarjeta } from "../mando/catalogoMando";
 import { srcArte } from "../TarjetasConfig";
 import "../azotea/azotea.css";
@@ -70,7 +69,7 @@ export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás
                   onFocus={() => setViendo(t)} onPointerEnter={e => { if (e.pointerType === "mouse") setViendo(t); }} onClick={() => { setViendo(t); if (ancho) abrir(t); else setFicha(true); }}>
                   <img src={srcArte(t.arte ?? "")} alt="" loading="lazy" decoding="async" draggable={false} /><b>{t.nombre}</b>{c && <i>{c}</i>}{k >= 0 && <em>{k + 1}</em>}</button></div>; })}
             </div>
-            {ancho && viendo && <aside className="ej-ficha" aria-live="polite">{detalle(viendo)}<button type="button" tabIndex={-1} className="ej-ya" disabled={!!no(viendo)} onClick={() => abrir(viendo)}>{no(viendo) ?? <><Ico id="play" /> {accion(viendo)}</>}</button></aside>}
+            {ancho && viendo && <aside className="ej-ficha" aria-live="polite">{detalle(viendo)}<button type="button" tabIndex={-1} data-b="x" className="ej-ya" disabled={!!no(viendo)} onClick={() => abrir(viendo)}>{no(viendo) ?? <><Ficha b="x" /> {accion(viendo)}</>}</button></aside>}
           </div>
         </>}
         {pie}

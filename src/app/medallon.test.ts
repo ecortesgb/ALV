@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aroVisible, digitosDe, rangoDeNivel, tonoDePixeles } from "./medallon";
+import { aroDeSaga, digitosDe, rangoDeNivel, tonoDePixeles } from "./medallon";
 
 describe("rangoDeNivel", () => {
   it("un rango cada 10 niveles hasta Leyenda ALV en el 100", () => {
@@ -19,11 +19,12 @@ describe("rangoDeNivel", () => {
   });
 });
 
-describe("aroVisible", () => {
-  it("rango por nivel, saga elegida o blanco sin nivel", () => {
-    expect(aroVisible(35, null)).toBe("legendaria");
-    expect(aroVisible(35, "saga-noche")).toBe("saga-noche");
-    expect(aroVisible(null, null)).toBe("blanco");
+describe("aroDeSaga", () => {
+  it("cada saga lleva el suyo; sin personaje, el blanco", () => {
+    expect(aroDeSaga("marvel")).toBe("saga-heroes");
+    expect(aroDeSaga("dc")).toBe("saga-noche");
+    expect(aroDeSaga("looney-tunes")).toBe("saga-caricatura");
+    expect(aroDeSaga(null)).toBe("blanco");
   });
 });
 
