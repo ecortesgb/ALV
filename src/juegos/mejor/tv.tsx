@@ -8,8 +8,7 @@ export function TvMejor({ v, espera }: { v: Publico; /** Quién falta por contes
   const opciones = opcionesVerdadera(v), r = reveladoMejor(v), tema = temaMejor(v);
   return (
     <div className="a-tv-escena vd-tv">
-      <div className="vd-arriba"><span className="dsp ol">{tema ? `${tema.emoji} ${tema.nombre}` : "La mejor respuesta"} · Pregunta {v.ronda} de {v.totalRondas}</span></div>
-      <Dato v={v} />
+      <Dato v={v} tema={tema?.nombre} />
       {r ? <RevelacionMejor v={v} r={r} />
         : opciones ? <><p className="dsp ol vd-aviso">¿Cuál es la mejor? Voten en su celular</p><OpcionesVotar opciones={opciones} />{espera}</>
           : <><p className="dsp ol vd-aviso">Escriban su respuesta en su celular</p>{espera}</>}

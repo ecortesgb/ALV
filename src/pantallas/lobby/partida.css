@@ -202,3 +202,14 @@
 @media (max-width: 480px) { .D .pt-banner > .lb-banner-t.largo { font-size: 18px; white-space: nowrap; } }
 /* En el Robo de regalos abajo se escoge: el aviso de quién se desconectó va a la izquierda, sobre Deshacer. */
 @media (min-width: 900px) { .D.a-tv:has(.rob-escenario) .es-espera.tv { left: 20px; bottom: 76px; transform: none; max-width: 30vw; font-size: 16px; } }
+/* Celular acostado: Herramientas y Comodines suben a la fila del título y la ficha propia cede su lugar a la palabra o la pregunta. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .D .pt-herr:not(.abierto) { inset: 12px 142px auto auto; } body:has(.pt-herr) .cm-flotante:not(.abierto) { inset: 12px 194px auto auto; } .cm-flotante:not(.abierto) { inset: 12px 142px auto auto; }
+  .D .pt-herr:not(.abierto) .pt-herr-btn, .cm-flotante:not(.abierto) .cm-flotante-btn { width: 44px; height: 44px; }
+  .D .pt-herr:not(.abierto) small, .cm-flotante:not(.abierto) .cm-flotante-btn small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .D.az.pt .pt-caja > .pt-mia { display: none; }
+  .D .pt-caja.con-barra:not(:has(~ .pt-host .pt-momento)), body:has(.cm-flotante) .D .pt-caja.con-barra { padding-bottom: 12px; }
+  .D .cr-zona:has(> .cr-celular) > .a-kick:first-child { grid-column: 1; } .D .cr-zona > .a-kick:first-child ~ .cr-acciones, .D .cr-zona > .a-kick:first-child ~ .cr-quien { align-self: start; } .D .cr-zona:has(> .cr-celular) > .a-kick:first-child ~ * { margin-block: -3px; }
+}
+/* El reloj de la ronda, a la derecha: junto al título no se distinguía de los letreros. */
+@media (min-width: 900px) and (min-height: 500px) { .D.a-tv .a-tv-top > .d-ring { position: fixed !important; inset: 10vh 3vw auto auto !important; } }

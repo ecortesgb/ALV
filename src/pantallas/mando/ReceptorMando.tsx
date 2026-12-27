@@ -1,6 +1,6 @@
 // La pantalla de todos: recibe los botones de los celulares y los aprieta aquí, en cualquier parte de la app.
 import { useEffect, useRef } from "react";
-import { marcarInicial, pulsar } from "../../app/mando";
+import { dialogo, marcarInicial, pulsar } from "../../app/mando";
 import { activarPantalla, alcanceDe, leerBoton, leerPantallaMando, ponerCelulares, prestarMando, soltarPantalla, usePantallaMando, type Respuesta } from "../../app/pantallaMando";
 import { destinoPedido, leerPedido, pedirJuego } from "../../app/pedidoJuego";
 import { alCambiarMando, ajustesMando, recibirMando } from "../../app/mandoAjustes";
@@ -94,7 +94,7 @@ export function ReceptorMando({ uid }: { uid: string }) {
       },
     }, () => {
       const e = leerPantallaMando();
-      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current, mando: ajustesMando() } : null;
+      return e.activa && e.sala ? { ve: e.ve, titulo: titulo(), texto: campo()?.value ?? null, alcance: { anfitrion: e.sala.anfitrion, conAnfitrion: e.celulares.includes(e.sala.anfitrion), equipo: e.equipo, manda: e.manda }, celulares: e.celulares, respuesta: respuesta.current, caja: !!dialogo(), mando: ajustesMando() } : null;
     });
     canal.current = c;
     const fuera = alCambiarMando(() => c.avisar());

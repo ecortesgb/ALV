@@ -79,13 +79,14 @@ export function CartaJuego({ id, nombre, sigla, color, jugadores, duracion, eleg
   );
 }
 
-/** Tarjeta de tipo de partida: la ilustración completa (trae su nombre dibujado) con marco de neón al elegirla. */
+/** Tarjeta de tipo de partida: la ilustración completa con su nombre encima. */
 export function CartaTipo({ id, nombre, texto, elegida, bloqueada, indice = 0, onClick }: { id: Modalidad; nombre: string; texto: string; elegida?: boolean; bloqueada?: string | null; indice?: number; onClick: () => void }) {
   const inc = useInclina();
   return (
     <button type="button" {...inc} className={"tc tc-tipo" + (elegida ? " on" : "") + (bloqueada ? " bloq" : "")} style={{ "--i": indice } as CSSProperties}
       aria-pressed={!!elegida} aria-label={`${nombre}: ${bloqueada ?? texto}`} disabled={!!bloqueada} onClick={onClick}>
       <img decoding="async" src={srcArte(ARTE_TIPOS[id])} alt="" draggable={false} />
+      <b className="tc-tipo-nom">{nombre}</b>
       {bloqueada && <span className="tc-tipo-candado"><Icono id="lock" /> {bloqueada}</span>}
       {elegida && <span className="tc-check" aria-hidden="true"><img decoding="async" src={`${import.meta.env.BASE_URL}arte/lobby/ico-listo.webp`} alt="" draggable={false} /></span>}
       <span className="tc-brillo" aria-hidden="true" />

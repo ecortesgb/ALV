@@ -22,9 +22,9 @@ export function instruccion(v: Publico): string {
       const vr = v.verdadReto;
       if (vr) {
         const r = nombreDe(v, vr.responde), p = nombreDe(v, vr.pregunta);
-        if (vr.etapa === "elegir") return `${r} elige: ¿verdad o reto?`;
-        if (vr.etapa === "fuente") return `${p} prepara ${vr.eleccion === "reto" ? "el reto" : "la pregunta"} para ${r}`;
-        if (vr.etapa === "calificar") return `${r}: ${vr.eleccion === "reto" ? "haz el reto" : "responde"} o toma. ${p} califica`;
+        if (vr.etapa === "elegir") return `${r}: ¿verdad o reto?`;
+        if (vr.etapa === "fuente") return `${p}: ¿${vr.eleccion === "reto" ? "pones tú el reto" : "haces tú la pregunta"} o quieres una idea?`;
+        if (vr.etapa === "calificar") return `${r}: ${vr.eleccion === "reto" ? "haz el reto" : "responde"} o toma. ${p} dice cómo te fue`;
         return `${r} pasó con un comodín`;
       }
       return `Turno de ${turno}: ${v.carta?.tipo === "reto" ? "reto" : "verdad"}`;
@@ -75,6 +75,7 @@ export function desenlace(v: Publico): { titular: string; detalle?: string } {
         const quien = nombreDe(v, r.jugador as string), reto = r.eleccion === "reto";
         if (r.resultado === "cumplio") return { titular: reto ? `¡${quien} cumplió el reto!` : `¡${quien} respondió!`, detalle: `+${reto ? VR_PUNTOS.reto : VR_PUNTOS.verdad} ${reto ? "puntos" : "punto"}` };
         if (r.resultado === "tomo") return { titular: `${quien} tomó`, detalle: `+${VR_PUNTOS.tomar} ${VR_PUNTOS.tomar === 1 ? "punto" : "puntos"}` };
+        if (r.resultado === "no") return { titular: reto ? `${quien} no cumplió el reto` : `${quien} respondió mal`, detalle: "Sin puntos esta vez." };
         if (r.resultado === "tiempo") return { titular: `Se le acabó el tiempo a ${quien}`, detalle: "Pierde el turno: sin puntos." };
         return { titular: `${quien} pasó con un comodín`, detalle: "Sin puntos esta vez." };
       }

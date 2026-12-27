@@ -12,7 +12,8 @@ import { desenlaceImpostor, nombreDe, nombreJuego, ultimaOportunidad, type Publi
 import { RelojTurno } from "../general/RelojTurno";
 import { ExpulsionNave, FinNave, TableroVotos, VictoriaNave, arteNave, esNave, revNave, usePasoExpulsion, UltimaOportunidad, ganadores } from "./nave";
 import { AnuncioDiscusion, useAnuncioDiscusion } from "./papelNave";
-import { MesaPalabras, PizarraVotos } from "./mesaNave";
+import { MesaPalabras, PizarraVotos, Sombras } from "./mesaNave";
+import { useAmbiente } from "../../foro/ambiente";
 import "./impostor.css";
 
 const COLOR_ESCENARIO: Record<string, string> = { alverca: "#22E1FF", fogata: "#FFC23D", parque: "#C6FF3D" };
@@ -38,6 +39,7 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   // Papeles en la mesa (Elías, 24 nov): tablero con palabras, quién ya vio su papel y «¡A discutir!».
   const sala = !!im.palabras;
   const anuncio = useAnuncioDiscusion(v);
+  const lugar = useAmbiente("nave")?.lugar;
   // La figura sale volando un momento después de mostrar el conteo.
   const [vuela, setVuela] = useState<string | null>(null);
   useEffect(() => {
@@ -53,10 +55,10 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   const faltan = im.etapa === "votar" ? v.esperados.filter(j => !v.contestaron.includes(j)).length : 0;
   const d = revelada ? desenlaceImpostor(v) : null;
   const vistos = im.vistos ?? [];
-  const titulo = im.etapa === "papeles" ? `Hay ${im.total} ${im.total === 1 ? "impostor" : "impostores"} a bordo`
-    : revelada ? d!.titular : im.etapa === "votar" ? "¡Asamblea en la nave!" : `Le toca a ${nombreDe(v, v.turnoDe)}`;
+  const titulo = im.etapa === "papeles" ? `Hay ${im.total} ${im.total === 1 ? "impostor" : "impostores"} ${lugar ? "en la mesa" : "a bordo"}`
+    : revelada ? d!.titular : im.etapa === "votar" ? lugar ? "¡Asamblea!" : "¡Asamblea en la nave!" : `Le toca a ${nombreDe(v, v.turnoDe)}`;
   const sub = im.etapa === "papeles" ? `Cada quien mira su papel en su celular · ${vistos.length} de ${ids.length} listos`
-    : revelada ? (r.fin ? "" : d!.detalle ?? "") : im.etapa === "votar" ? `¿Quién se baja de la nave? Voten en su celular · faltan ${faltan}` : "Dice su palabra en voz alta y la escribe en su celular";
+    : revelada ? (r.fin ? "" : d!.detalle ?? "") : im.etapa === "votar" ? `${lugar ? "¿Quién se va?" : "¿Quién se baja de la nave?"} Voten en su celular · faltan ${faltan}` : "Dice su palabra en voz alta y la escribe en su celular";
   const kick = im.etapa === "papeles" ? `Categoría: ${tema}`
     : `Vuelta ${v.ronda} · Tema: ${tema} · ${im.total} ${im.total === 1 ? "impostor" : "impostores"}${im.nave?.votos === "secretos" ? " · votos secretos" : ""}`;
 
@@ -65,7 +67,7 @@ function TvNave({ v, miembros }: { v: Publico; miembros: Miembro[] }) {
   if (sala) {
     const atrapado = ultimaOportunidad(v);
     const conPizarra = !atrapado && (im.etapa === "votar" || (revelada && paso === "listo" && !r.fin));
-    const pie = revelada ? <p className="nm-estado">{d?.detalle ?? ""}</p> : <p className="nm-estado">Voten en su celular · faltan {faltan}</p>;
+    const pie = revelada ? <p className="nm-estado">{d?.detalle ?? ""}</p> : <p className="nm-estado">{im.nave?.votos === "secretos" && <span className="nm-urna"><Sombras n={v.contestaron.length} /></span>}Voten en su celular · faltan {faltan}</p>;
     return (
       <div className="nv-tv nm-tv" style={{ "--cuarto": arteNave("nave-cuarto") } as CSSProperties}>
         <MesaPalabras v={v} miembros={miembros} yo="" tv enMesa={enMesa} momentos={momentos} expulsar={vuela} golpe={anuncio} />
@@ -153,7 +155,7 @@ function TvImpostorClasico({ v, miembros }: { v: Publico; miembros: Miembro[] })
     <div className={"im-tv" + (v.escenario ? ` esc-${v.escenario}` : "")} style={estilo}>
       <div className="im-tv-cab">
         <Cartel titulo={nombreJuego(v.juegoId)} sub={sub} />
-        <div className="im-tv-datos"><span className="dsp ol">Vuelta {v.ronda}</span><small>Tema: {v.carta?.texto ?? ""} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</small><RelojTurno v={v} size="4.5em" /></div>
+        <div className="im-tv-datos"><small>Tema: {v.carta?.texto ?? ""} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</small><RelojTurno v={v} size="4.5em" /></div>
       </div>
       <div className={"im-tv-escena" + (enEscena_.length > 5 ? " muchos" : "")}>
         <div className="im-tv-cols" aria-hidden="true">

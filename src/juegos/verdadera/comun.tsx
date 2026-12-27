@@ -26,8 +26,8 @@ export function puntosDeLaRonda(r: ReveladoVerdadera): [string, number][] {
 }
 
 /** El dato con su hueco. */
-export function Dato({ v }: { v: Publico }) {
-  return <p className="vd-dato">{v.carta?.texto ?? "Sin datos para estos temas"}</p>;
+export function Dato({ v, tema }: { v: Publico; tema?: string }) {
+  return <p className="vd-dato">{tema && <span className="vd-tema">{tema}</span>}{v.carta?.texto ?? "Sin datos para estos temas"}</p>;
 }
 
 /** Las opciones a votar. Con `alElegir` son botones (la propia va apagada); sin él, solo se ven. */

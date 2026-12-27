@@ -17,3 +17,19 @@
 /* Celular acostado. */
 @media (max-height: 480px) { .D .bt4 { gap: 7px; } .D .bt4-b { flex-direction: row; justify-content: flex-start; min-height: 78px; margin-bottom: 5px; padding: 6px 10px; box-shadow: 0 5px 0 var(--c3); font-size: 17px; text-align: left; } .D .bt4-b .mn-f { font-size: 40px; } .D .bt4.compacta .bt4-b { min-height: 48px; } .D .bt4.compacta .mn-f { font-size: 28px; } }
 @media (prefers-reduced-motion: reduce) { .D .bt4-b { transition: none; } }
+
+/* En la pantalla: lo que puede escoger quien tiene el turno (BotonesTv.tsx). */
+.D .btv { display: flex; justify-content: center; gap: 2vw; width: min(64vw, 1300px); margin-inline: auto; }
+.D .btv-b { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh; min-height: 38vh; padding: 2vh 1.4vw; border-radius: 12px; color: var(--ct); background: var(--c1); box-shadow: 0 10px 0 var(--c3), 0 0 0 4px #ffffff2e inset; text-align: center; animation: btv-entra .38s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+.D .btv-b:nth-child(2) { animation-delay: .08s; } .D .btv-b:nth-child(3) { animation-delay: .16s; }
+.D .btv-b > .mn-f { font-size: clamp(40px, 11vh, 120px); }
+.D .btv-b > span { display: grid; gap: .5vh; min-width: 0; }
+.D .btv-b b { font: italic 800 clamp(26px, min(4.6vw, 9vh), 96px)/1 var(--mn-letra); text-transform: uppercase; text-wrap: balance; }
+.D .btv-b small { font: 800 clamp(14px, 2.7vh, 30px)/1.15 var(--letra-cuerpo); opacity: .92; }
+.D .btv.chicas { gap: 1.2vw; } .D .ms-fila > .btv.chicas { position: absolute; left: 50%; bottom: 1.4vh; width: 58vw; translate: -50% 0; }
+.D .btv.chicas .btv-b { flex-direction: row; gap: 1vw; min-height: 0; padding: 1.1vh 1vw; }
+.D .btv.chicas .btv-b > .mn-f { font-size: clamp(26px, 5.4vh, 60px); }
+.D .btv.chicas .btv-b b { font-size: clamp(18px, min(2.4vw, 4.4vh), 50px); } .D .btv.chicas .btv-b > span { text-align: left; }
+.D .btv.chicas .btv-b small { font-size: clamp(12px, 1.9vh, 20px); }
+@keyframes btv-entra { from { transform: translateY(5vh) scale(.92); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .D .btv-b { animation: none; } }

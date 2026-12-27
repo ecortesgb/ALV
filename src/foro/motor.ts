@@ -5,10 +5,10 @@
 import { ALTO, ANCHO, DIBUJO as DEL_MENU, K, LUZ as LUZ_MENU, PISO as PISO_MENU, azar, lineal, mezclar, type SeccionMenu, type Tono } from "./dibujos";
 import { DIBUJO_PARTIDA, LUZ_PARTIDA, PISO_PARTIDA } from "./dibujosPartida";
 import { columnaEn, escalaFigura, paredLobby, queCambio, type ForoLobby } from "./lobby";
-import type { SeccionPartida } from "./partida";
+import type { ParedPartida } from "./partida";
 import { ENCUADRE, type VistaForo } from "./vista";
 
-export type Escena = SeccionMenu | SeccionPartida;
+export type Escena = SeccionMenu | ParedPartida;
 const DIBUJO = { ...DEL_MENU, ...DIBUJO_PARTIDA }, LUZ = { ...LUZ_MENU, ...LUZ_PARTIDA }, PISO = { ...PISO_MENU, ...PISO_PARTIDA };
 const LUZ_LOBBY = ["#ffe2b8", "#9fc0ff"] as const;
 

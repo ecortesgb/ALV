@@ -8,7 +8,8 @@ import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { desenlace, instruccion, nombreDe, nombreJuego, type Publico } from "../general/texto";
 import { CartaTurno, claveCarta } from "../general/CartaTurno";
-import { Herramienta } from "./herramienta";
+import { BotonesTv } from "../general/BotonesTv";
+import { quienContesta } from "../general/contestaMando";
 import { RelojTurno } from "../general/RelojTurno";
 import "./verdadReto.css";
 
@@ -35,8 +36,8 @@ export function TvVerdadReto({ v, miembros }: { v: Publico; miembros: Miembro[] 
       <div className={"vr-tv-centro" + (conCarta ? " con-carta" : "")}>
         {lado(vr.pregunta, "Pregunta")}
         <div className="vr-tv-medio">
-          <div className="vr-arriba"><Herramienta v={v} /><RelojTurno v={v} size="5em" /></div>
-          {conCarta ? (vr.fuente === "voz"
+          <div className="vr-arriba"><RelojTurno v={v} size="clamp(80px, 15vh, 180px)" /></div>
+          {!revelada && !conCarta && !v.pausada && (vr.etapa === "elegir" || vr.etapa === "fuente") ? <BotonesTv v={v} quien={quienContesta(v)} /> : conCarta ? (vr.fuente === "voz"
             ? <CartaTurno modo="tv" clave={claveCarta(v, "voz")} tono="voz" sello={`${sello} · en voz alta`} texto={`${nombreDe(v, vr.pregunta)} lo dice en voz alta`} />
             : <CartaTurno modo="tv" clave={claveCarta(v)} tono={esReto ? "reto" : "verdad"} sello={sello} texto={v.carta?.texto ?? ""} cartaId={v.carta?.id} />
           ) : vr.eleccion ? (
@@ -50,7 +51,7 @@ export function TvVerdadReto({ v, miembros }: { v: Publico; miembros: Miembro[] 
       </div>
       {revelada && d && <p className="dsp ol vr-tv-res">{d.detalle}</p>}
       {/* Arriba a la derecha: en medio tapaba la carta. */}
-      {revelada && d?.titular.startsWith("¡") && <Onomatopeya texto="¡BIEN!" color="var(--amarillo)" tamano="4em" giro={-8} style={{ position: "absolute", top: "-.4em", right: "6%", zIndex: 5, pointerEvents: "none" }} />}
+      {revelada && d?.titular.startsWith("¡") && <Onomatopeya texto="¡BIEN!" color="var(--amarillo)" tamano="4em" giro={-8} style={{ position: "absolute", top: "-.2em", left: "4%", zIndex: 5, pointerEvents: "none" }} />}
     </div>
   );
 }

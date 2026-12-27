@@ -2,19 +2,21 @@
 // cada quien sobre su cabeza; la pizarra para votar, que se abre solo cuando toca votar; y las palabras de las vueltas
 // anteriores para comparar y no repetir. Solo leen la vista pública.
 import { Ico } from "../../ds/Ico";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena, type Momento } from "../../app/figura3d";
 import { SALTAR_VOTO } from "../../engine/partida";
 import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "../general/texto";
-import { votosVisibles } from "./nave";
+import { revNave, votosVisibles } from "./nave";
 import "./mesaNave.css";
 
 const persona = (v: Publico, miembros: Miembro[], id: string) => ({
   id, nombre: nombreDe(v, id), figura: miembros.find(m => m.id === id)?.figura, color: colorDe(id, v.jugadores.map(j => j.id)),
 });
+
+const DISCUTEN: Momento[] = ["saludar", "derrota", "punto"];
 
 /** La mesa: minifiguras sentadas (sillas del color de cada quien; la de quien salió, vacía) y su palabra sobre la cabeza. */
 export function MesaPalabras({ v, miembros, yo, tv, enMesa: enMesaDada, momentos, expulsar, golpe }: { v: Publico; miembros: Miembro[]; yo: string;
@@ -26,11 +28,20 @@ export function MesaPalabras({ v, miembros, yo, tv, enMesa: enMesaDada, momentos
   const [cabezas, setCabezas] = useState<Record<string, [number, number]>>({});
   const votando = im.etapa === "votar" && v.fase !== "revelada";
   const habla = im.etapa === "pistas" && v.fase !== "revelada" ? v.turnoDe : undefined;
+  // En la pantalla discuten: cada tanto alguien (que no sea quien habla) hace un gesto.
+  const [gestos, setGestos] = useState<{ id: string; cual: Momento; n: number }[]>([]);
+  const discuten = !!tv && v.fase !== "revelada" && im.etapa !== "papeles", mesa = enMesa.join();
+  useEffect(() => {
+    if (!discuten) { setGestos([]); return; }
+    let n = 1000;
+    const t = setInterval(() => { const l = mesa.split(",").filter(id => id !== habla); setGestos([{ id: l[Math.floor(Math.random() * l.length)]!, cual: DISCUTEN[n % DISCUTEN.length]!, n: ++n }]); }, 1700);
+    return () => clearInterval(t);
+  }, [discuten, mesa, habla]);
   const figuras: EnEscena[] = enMesa.map(id => ({ ...enEscena(id, miembros.find(m => m.id === id)?.figura ?? null), color: colorDe(id, ids)?.base, columna: ids.indexOf(id), foco: !!tv && id === habla }));
   return (
     <div className={"nm-mesa" + (tv ? " tv" : "")}>
       <Escena3D modo="nave" figuras={figuras} columnas={ids.length} asientos={ids.map(id => colorDe(id, ids)?.base ?? "#4a5687")}
-        boton={votando ? "votar" : golpe ? "golpe" : "quieto"} expulsar={expulsar} momentos={momentos} className="nm-3d" alCabezas={setCabezas} />
+        boton={votando ? "votar" : golpe ? "golpe" : "quieto"} expulsar={expulsar} momentos={gestos.length ? [...(momentos ?? []), ...gestos] : momentos} enTv={tv} className="nm-3d" alCabezas={setCabezas} />
       <ul className="nm-globos" aria-label="Palabra de cada quien">
         {enMesa.map(id => {
           const pos = cabezas[id];
@@ -71,6 +82,8 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
     const voto = v.contestaron.includes(id) && !fuera;
     const actual = v.pistas[id];
     const antes = (im.palabras?.[id] ?? []).slice(0, actual ? -1 : undefined);
+    // Votos secretos: al revelar solo se sabe cuántos fueron; en la pantalla salen como sombras.
+    const sombras = tv && !visibles && v.fase === "revelada" ? revNave(v).votos?.[id] ?? 0 : 0;
     const recibidos = visibles ? Object.entries(visibles).filter(([, x]) => x === id).map(([de]) => de) : [];
     return (
       <li key={id} className={"nm-fila" + (fuera ? " fuera" : "") + (id === yo ? " yo" : "") + (sel === id ? " sel" : "") + (puede ? " elegible" : "") + (cand?.includes(id) ? " empatado" : "")}
@@ -82,7 +95,8 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
           <b className="nm-palabra dsp">{fuera ? "fuera" : actual ?? "—"}</b>
           {antes.length > 0 && !fuera && <small className="nm-antes">{antes.join(" · ")}</small>}
         </span>
-        {recibidos.length > 0 && <span className="nm-votos" aria-label={`${recibidos.length} votos`}>{recibidos.map(de => <i key={de} style={varsColor(colorDe(de, ids))} />)}</span>}
+        {recibidos.length > 0 && <span className="nm-votos" aria-label={`${recibidos.length} votos`}>{recibidos.map(de => tv ? <Burbuja key={de} p={persona(v, miembros, de)} tamano="1.9em" /> : <i key={de} style={varsColor(colorDe(de, ids))} />)}</span>}
+        {sombras > 0 && <span className="nm-votos" aria-label={`${sombras} votos`}><Sombras n={sombras} /></span>}
       </li>
     );
   };
@@ -100,6 +114,7 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
             <span className="nm-nadie-ico" aria-hidden="true"><Ico id="saltar" /></span>
             <span className="nm-txt"><span className="nm-nom">Nadie, todavía</span></span>
             {nadieVotos > 0 && <span className="nm-votos"><b>{nadieVotos}</b></span>}
+            {!visibles && v.fase === "revelada" && !!revNave(v).saltos && <span className="nm-votos"><b>{revNave(v).saltos}</b></span>}
           </li>
         </ul>
         {pie !== undefined ? pie : puedo ? (
@@ -111,6 +126,9 @@ export function PizarraVotos({ v, miembros, yo, sel, alElegir, alVotar, puedo, m
     </section>
   );
 }
+
+/** Votos sin decir de quién: siluetas iguales, para que la sombra no delate a nadie. */
+export const Sombras = ({ n }: { n: number }) => <>{Array.from({ length: n }, (_, i) => <i key={i} className="nm-sombra" />)}</>;
 
 /** Palabras de todas las vueltas, por jugador: para comparar y no repetir. */
 export function HistorialPalabras({ v, miembros, alCerrar }: { v: Publico; miembros: Miembro[]; alCerrar: () => void }) {

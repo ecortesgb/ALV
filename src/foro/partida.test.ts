@@ -1,20 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { ALTO, ANCHO } from "./dibujos";
 import { DIBUJO_PARTIDA, LUZ_PARTIDA, PISO_PARTIDA } from "./dibujosPartida";
-import { SECCIONES_PARTIDA, foroDePartida } from "./partida";
+import { PAREDES_PARTIDA, foroDePartida } from "./partida";
 
 const v = (x: Record<string, unknown>) => ({ juegoId: "que-prefieres", motor: "votacion", escenario: undefined, ...x }) as never;
 
+import { existsSync } from "node:fs";
+import { FOTO_PARTIDA } from "./partida";
+
 describe("pared del foro en la partida", () => {
   it("cada dibujo pinta toda la pared con colores válidos y sin sacar las piezas de más", () => {
-    for (const s of SECCIONES_PARTIDA) for (const t of [0, 3.7, 812]) for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
+    for (const s of PAREDES_PARTIDA) for (const t of [0, 3.7, 812]) for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++) {
       const [c, sale] = DIBUJO_PARTIDA[s](x, y, t);
       expect(c.every(n => n >= 0 && n <= 1), `${s} ${x},${y} color ${c}`).toBe(true);
       expect(sale > -.3 && sale < .8, `${s} ${x},${y} sale ${sale}`).toBe(true);
     }
   });
+  it("cada escenario tiene su foto en los dos tamaños", () => {
+    for (const f of Object.values(FOTO_PARTIDA)) for (const w of [1100, 1920]) expect(existsSync(`public/arte/fondos/${f}-${w}.webp`), `${f}-${w}`).toBe(true);
+  });
   it("todos tienen piso y luces", () => {
-    for (const s of SECCIONES_PARTIDA) { expect(PISO_PARTIDA[s]).toHaveLength(2); expect(LUZ_PARTIDA[s]).toHaveLength(2); }
+    for (const s of PAREDES_PARTIDA) { expect(PISO_PARTIDA[s]).toHaveLength(2); expect(LUZ_PARTIDA[s]).toHaveLength(2); }
   });
   it("cada juego trae su pared", () => {
     expect(foroDePartida(v({}))).toBe("duelo");
@@ -24,8 +30,8 @@ describe("pared del foro en la partida", () => {
   });
   it("el lugar elegido manda en los juegos generales, no en los que tienen su propio mundo", () => {
     expect(foroDePartida(v({ escenario: "alverca" }))).toBe("agua");
-    expect(foroDePartida(v({ escenario: "fogata" }))).toBe("fuego");
-    expect(foroDePartida(v({ escenario: "parque" }))).toBe("bosque");
+    expect(foroDePartida(v({ escenario: "fogata" }))).toBe("bosque");
+    expect(foroDePartida(v({ escenario: "parque" }))).toBe("accion");
     expect(foroDePartida(v({ escenario: "bar" }))).toBe("duelo");
     expect(foroDePartida(v({ motor: "rol-secreto", escenario: "alverca" }))).toBe("nave");
     expect(foroDePartida(v({ motor: "regalos", escenario: "fogata" }))).toBe("navidad");

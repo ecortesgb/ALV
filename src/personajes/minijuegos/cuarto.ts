@@ -73,6 +73,8 @@ export interface ConfigCuarto {
   combate: boolean; recargaMs: number;
   /** Viento de este momento (rascacielos, avión): mueve a todos, en unidades por segundo. */
   viento: { x: number; z: number };
+  /** Piso mojado o con nieve: 0 agarra como siempre; más, tarda más en arrancar y en frenar (segundos). */
+  resbala: number;
   /** Ring: media cancha de cuerdas (rebotan a quien llega caminando; un golpe fuerte o un salto las pasa). null: no hay. */
   cuerdas: number | null;
   /** ¿Son del mismo equipo? No se pegan ni se agarran. */
@@ -92,7 +94,7 @@ export const CONFIG_CUARTO: ConfigCuarto = {
   vueloAlto: 3, vueloPaso: 1.6, vueloTecho: 7, vueloVel: 7.5,
   reaparecer: true, sinVuelo: false,
   agil: false, agarre: false, agarreMs: 2600, tironesZafa: 5, cargaVel: 0.5, combate: false, recargaMs: 5000,
-  viento: { x: 0, z: 0 }, cuerdas: null,
+  viento: { x: 0, z: 0 }, resbala: 0, cuerdas: null,
 };
 
 export interface Mando { x: number; z: number; saltar?: boolean; golpe?: boolean; patada?: boolean; festejo?: boolean; agarrar?: boolean; agarrarX?: number; agarrarZ?: number; poder?: boolean; poder2?: boolean; gesto?: GestoCuarto;
@@ -107,6 +109,8 @@ export interface Cuerpo {
   id: string; x: number; z: number; y: number; vy: number; rot: number;
   anim: Anim; hasta: number; golpeo: boolean; recibidos: number[]; empujeX: number; empujeZ: number;
   radio: number; enPiso: boolean; cayendo: boolean;
+  /** Velocidad que trae al caminar sobre piso resbaloso. */
+  patina?: { x: number; z: number };
   mando: Mando; animDesde: number; mandoT: number;
   /** En vuelo: sin gravedad, va hacia la altura metaY. */
   vuela: boolean; metaY: number;
@@ -488,6 +492,11 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
       if (c.enPiso && !pegando && c.anim !== "cubre") poner(e, c, fuerza >= cfg.umbralCorrer && !c.agarra ? "correr" : "caminar");
     } else if (meta && c.enPiso && c.anim === "reposo") c.rot = angulo(c.rot + angulo(Math.atan2(meta.x - c.x, meta.z - c.z) - c.rot) * Math.min(1, cfg.giro * s));
     else if (c.enPiso && (c.anim === "caminar" || c.anim === "correr")) poner(e, c, "reposo");
+    // Piso resbaloso: la velocidad no cambia de golpe. En el aire conserva la que traía.
+    if (cfg.resbala > 0) {
+      const p = (c.patina ??= { x: 0, z: 0 }), k = c.enPiso ? 1 - Math.exp(-s / cfg.resbala) : 1;
+      p.x += (vx - p.x) * k; p.z += (vz - p.z) * k; vx = p.x; vz = p.z;
+    }
     // Empuje de un golpe recibido (se apaga solo).
     vx += c.empujeX; vz += c.empujeZ;
     const freno = Math.exp(-6 * s); c.empujeX *= freno; c.empujeZ *= freno;

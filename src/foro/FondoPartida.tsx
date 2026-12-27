@@ -1,21 +1,36 @@
-// Fondo de la partida (celular y TV): el foro de piezas con la pared del juego o del lugar elegido. Cada ronda las piezas
-// se voltean en onda y, cuando alguien suma puntos, llueven. Vive en el mismo lugar del árbol en todas las etapas de la
-// partida para que no se vuelva a armar en cada cambio.
-import { useEffect, useRef } from "react";
+// Fondo de la partida y de sus menús: el escenario del juego (foto grande con luces que se mueven). Cada ronda cruza un
+// destello y, cuando alguien suma puntos, cae confeti. El impostor, Aldeanos y el tablero siguen con su pared de piezas:
+// casi todo lo tapa su propia escena.
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Publico } from "../juegos/general/texto";
 import { Foro, type MandoForo } from "./Foro";
-import { foroDePartida, type SeccionPartida } from "./partida";
+import { FOTO_PARTIDA, foroDePartida, type ParedPartida, type SeccionPartida } from "./partida";
+import { ambiente, useAmbiente } from "./ambiente";
+import "./fondo-partida.css";
 
-export function FondoPartida({ v, escena, oscuro, paso = 0 }: { /** Cada vez que cambia, las piezas se voltean (pasos del configurador). */ paso?: number; v?: Publico | null; /** Sin partida en curso (resultados). */ escena?: SeccionPartida; /** Pantallas con un secreto: la pared baja la luz. */ oscuro?: boolean }) {
+const CONFETI = ["#ffd21a", "#ff3f8e", "#2aa8ff", "#36b24a", "#ff8a2e", "#fff"];
+const base = import.meta.env.BASE_URL;
+
+export function FondoPartida({ partida, v, escena, oscuro, paso = 0 }: { /** Id de la partida: de ahí salen el lugar, la hora y el clima al azar. */ partida?: string; /** Cada vez que cambia, cruza un destello (pasos del configurador). */ paso?: number; v?: Publico | null; /** Sin partida en curso (resultados). */ escena?: SeccionPartida; /** Pantallas con un secreto: el escenario baja la luz. */ oscuro?: boolean }) {
+  useLayoutEffect(() => { if (partida) ambiente.partida(partida); }, [partida]);
   const foro = useRef<MandoForo>(null);
-  const esc = escena ?? (v ? foroDePartida(v) : "podio"), ronda = v?.ronda ?? paso;
-  const antes = useRef({ esc, ronda });
+  const esc = escena ?? (v ? foroDePartida(v) : "podio"), ronda = v?.ronda ?? paso, amb = useAmbiente(!escena && v ? esc : null), foto = amb?.lugar ?? (esc in FOTO_PARTIDA ? FOTO_PARTIDA[esc as keyof typeof FOTO_PARTIDA] : null);
+  const antes = useRef({ esc, ronda }), [destello, setDestello] = useState(0), [fiesta, setFiesta] = useState(0);
   useEffect(() => {
     const a = antes.current; antes.current = { esc, ronda };
-    if (a.esc !== esc) foro.current?.ir(esc); else if (a.ronda !== ronda) foro.current?.ola();
+    if (a.esc !== esc) { if (!foto) foro.current?.ir(esc as ParedPartida); } else if (a.ronda !== ronda) { foro.current?.ola(); setDestello(n => n + 1); }
   }, [esc, ronda]);
   // Suma de puntos de la mesa: si sube al revelar, fiesta. Lo que ya estaba al abrir (recargar) no se celebra.
   const total = v ? Object.values(v.puntos).reduce((s, n) => s + n, 0) : 0, llevaba = useRef(total);
-  useEffect(() => { if (total > llevaba.current) foro.current?.fiesta(); llevaba.current = total; }, [total]);
-  return <div className={"fp" + (oscuro ? " oscuro" : "")} aria-hidden="true"><Foro ref={foro} partida={esc} /></div>;
+  useEffect(() => { if (total > llevaba.current) { foro.current?.fiesta(); setFiesta(n => n + 1); } llevaba.current = total; }, [total]);
+  if (!foto) return <div className={"fp" + (oscuro ? " oscuro" : "")} aria-hidden="true"><Foro ref={foro} partida={esc as ParedPartida} /></div>;
+  return (
+    <div className={"fp fp-set" + (oscuro ? " oscuro" : "")} aria-hidden="true">
+      <div className="fp-lugar" data-hora={amb?.hora} data-clima={amb?.clima}>
+      <img key={foto} className="fp-foto" alt="" decoding="async" src={`${base}arte/fondos/${foto}-1920.webp`} srcSet={`${base}arte/fondos/${foto}-1100.webp 1100w, ${base}arte/fondos/${foto}-1920.webp 1920w`} sizes="(max-width: 900px) 360px, 100vw" />{amb && <><i className="pp-luz" />{amb.clima && <i className="pp-cielo" />}</>}</div>
+      <i className="fp-luz a" /><i className="fp-luz b" />
+      {destello > 0 && <i key={`d${destello}`} className="fp-destello" />}
+      {fiesta > 0 && <span key={`f${fiesta}`} className="fp-confeti">{Array.from({ length: 36 }, (_, i) => <i key={i} style={{ "--x": `${(i * 37) % 100}%`, "--r": `${(i * 53) % 40 - 20}vw`, "--t": `${(i % 9) * 70}ms`, "--g": `${(i * 97) % 720 + 180}deg`, background: CONFETI[i % CONFETI.length] } as CSSProperties} />)}</span>}
+    </div>
+  );
 }

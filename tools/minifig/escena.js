@@ -434,7 +434,7 @@
     map: TOON ? null : (function () { const cv = document.createElement("canvas"); cv.width = cv.height = 64; const g = cv.getContext("2d"), r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.55, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })() });
   // Sin pedestal (marcador de la TV, listas): un piso invisible recibe la sombra.
   // Vuelo (expulsión de El impostor): una sola figura girando en el espacio, sin piso.
-  const VUELO = MODO === "vuelo";
+  const VUELO = MODO === "vuelo", ARCO = Number(/[?&]arco=([12])/.exec(location.search)?.[1] || 0);
   // Ciudad (ALV Tablero): el piso es la ciudad misma.
   const CIUDAD = MODO === "ciudad";
   if (!TOON && !pedestal && !SALA && !AZOTEA && !VUELO && !CIUDAD) scene.add(pisoSombra(14));
@@ -449,8 +449,9 @@
   //   {tipo:"aldea", luz:"noche"|"dia", fuego:"vivo"|"bajo"} → luz (transición de ~1.2 s) y altura de la llama
   //   {tipo:"matar", id}                                      → cae hacia atrás junto a su tronco, se queda un momento y se hunde
   const ALDEA = MODO === "aldea";
-  const NAVE = MODO === "nave" || ALDEA;
-  const NV = { n: 0, R: 1.5, S: 1.9, mesa: null, sillas: [], colores: [], boton: "quieto", golpe: -9, sueltos: [] };
+  const RONDA = MODO === "ronda";
+  const NAVE = MODO === "nave" || ALDEA || RONDA;
+  const NV = { n: 0, R: 1.5, S: 1.9, mesa: null, sillas: [], colores: [], boton: "quieto", golpe: -9, sueltos: [], tv: false, cam: null, az: 0, zoom: 1, gira: false };
   const QUIETO = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const MESA_Y = 1.02, SILLA_Y = 0.52;
   const linN = c => new THREE.Color(c).convertSRGBToLinear();
@@ -517,7 +518,214 @@
   const esBigFig = e => !!(e && e.v3 && e.v3.obj.userData.plano && e.v3.obj.userData.plano.familia === "bigfig");
   const alejarN = e => (esBigFig(e) && e.pies != null ? Math.max(0, NV.R + CANTO + PIES_HOLGURA - (NV.S - e.pies)) : 0);
   // Ángulo del asiento i de n: el 0 queda al fondo, de frente a la cámara, y siguen alrededor.
-  const anguloN = (i, n) => Math.PI + (i - (n - 1) / 2) * (Math.PI * 2 / n);
+  const anguloN = (i, n) => Math.PI + (i - (n - 1) / 2) * (RONDA ? arcoRonda(n) / Math.max(1, n - 1) * (1 - RD.cierra) + Math.PI * 2 / n * RD.cierra : Math.PI * 2 / n);
+  // ---------- Ronda (juegos de fiesta, Elías 26 dic 2026): media luna de personajes sentados, abierta hacia la cámara, con la
+  // botella (o la flecha del reloj) sobre una mesa baja. A quien le toca se levanta, brinca al frente y la cámara se acerca.
+  //   {tipo:"ronda", etapa:"todos"|"gira"|"foco"|"pregunta", centro:"botella"|"flecha"|"nada", de, a}
+  //   todos: la mesa abajo (arriba va la pregunta) · gira: con botella o reloj el círculo se cierra y se ve desde arriba, para
+  //   que apunte a cualquiera; la manecilla larga dice quién responde (`a`) y la corta quién pregunta (`de`)
+  //   foco: `de` y `a` (o solo `a`) de cerca · pregunta: ellos en las orillas de abajo, la pregunta va en medio
+  const RD = { etapa: "todos", centro: "nada", de: null, a: null, giro: null, ang: 0, piezas: {}, tapete: null, luces: [], cam: null, cierra: 0, ang2: 0, t: 0, tCab: -9, cab: "" };
+  //   `don`: en qué anda Don ALVur («dj» en su cabina, «mesero» limpiando copas, «conductor» en su atril). Va del tamaño de los demás.
+  const MESA_RONDA = 0.44, RONDA_GIRA = 3.2, DON = "don-alvur";
+  const arcoRonda = n => (n < 2 ? 0 : Math.min(4.3, 0.9 + n * 0.55));
+  function armarMesaRonda() {
+    const g = new THREE.Group();
+    const pz = (geo, m, y) => { const o = new THREE.Mesh(geo, m); o.position.y = y; o.castShadow = o.receiveShadow = true; g.add(o); return o; };
+    pz(new THREE.CylinderGeometry(0.86, 0.8, 0.12, 48), matN(0x3a2a7a, 0.35, 0.15), MESA_RONDA - 0.06);
+    const canto = pz(new THREE.TorusGeometry(0.86, 0.045, 10, 72), matN(0xffc21a, 0.25, 0.6), MESA_RONDA - 0.03); canto.rotation.x = Math.PI / 2;
+    pz(new THREE.CylinderGeometry(0.3, 0.42, MESA_RONDA - 0.12, 24), matN(0x241a52, 0.4, 0.2), (MESA_RONDA - 0.12) / 2);
+    // Botella acostada: el cuello mira a +z; se gira el grupo.
+    const botella = new THREE.Group(), vidrio = matN(0x12a05a, 0.12, 0.05);
+    vidrio.transparent = true; vidrio.opacity = 0.92;
+    const perfil = [[0, -0.62], [0.2, -0.62], [0.225, -0.57], [0.225, 0.02], [0.17, 0.2], [0.085, 0.33], [0.075, 0.56], [0.1, 0.57], [0.1, 0.64], [0, 0.64]].map(p => new THREE.Vector2(p[0], p[1]));
+    const cuerpo = new THREE.Mesh(new THREE.LatheGeometry(perfil, 32), vidrio), eti = new THREE.Mesh(new THREE.CylinderGeometry(0.231, 0.231, 0.32, 32, 1, true), matN(0xffc21a, 0.45, 0.05));
+    eti.position.y = -0.3; [cuerpo, eti].forEach(m => { m.castShadow = true; });
+    const eje = new THREE.Group(); eje.add(cuerpo, eti); eje.rotation.x = Math.PI / 2; botella.add(eje); botella.position.y = MESA_RONDA + 0.24;
+    // Flecha del reloj: plana, dorada, con su perno.
+    const f = new THREE.Shape(); [[-0.07, -0.35], [0.07, -0.35], [0.07, 0.35], [0.2, 0.35], [0, 0.7], [-0.2, 0.35], [-0.07, 0.35]].forEach((p, i) => (i ? f.lineTo(p[0], p[1]) : f.moveTo(p[0], p[1])));
+    const flecha = new THREE.Group(), hoja = new THREE.Mesh(new THREE.ExtrudeGeometry(f, { depth: 0.06, bevelEnabled: false }), matN(0xffd21a, 0.3, 0.3));
+    hoja.rotation.x = Math.PI / 2; hoja.castShadow = true; flecha.add(hoja); flecha.position.y = MESA_RONDA + 0.12;
+    const perno = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.1, 20), matN(0xe8242f, 0.3, 0.2)); perno.position.y = 0.02; flecha.add(perno);
+    // La manecilla corta: quién pregunta. Va debajo de la larga.
+    const chica = new THREE.Mesh(hoja.geometry, matN(0x35c8ff, 0.3, 0.3)); chica.rotation.x = Math.PI / 2; chica.scale.set(1.15, 0.62, 1); chica.castShadow = true;
+    const corta = new THREE.Group(); corta.add(chica); corta.position.y = MESA_RONDA + 0.07;
+    g.add(botella, flecha, corta); RD.piezas = { botella, flecha, corta };
+    scene.add(g);
+    if (!RD.tapete) {
+      RD.tapete = new THREE.Group();
+      [[1, 0x1a1440, 0.62], [0.985, 0xffc21a, 0.9], [0.95, 0x2a1f66, 0.75]].forEach(([r, c, o], i) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 72), new THREE.MeshBasicMaterial({ color: linN(c), transparent: true, opacity: o, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.002 + i * 0.001; m.renderOrder = -3 + i; RD.tapete.add(m); });
+      scene.add(RD.tapete);
+      RD.luces = [0, 1].map(() => { const h = haloN(2.6, 0xffffff); h.position.y = 0.02; h.visible = false; scene.add(h); return h; });
+    }
+    return { g, halo: { material: {} }, anillo: null };
+  }
+  const TD = { oficio: "", g: null, mueve: [], y: 0, x: null, z: 0, k: 0, col: null };
+  function armarPuesto(oficio) {
+    if (TD.oficio === oficio) return;
+    quitarN(TD.g); TD.oficio = oficio; TD.mueve = []; TD.g = new THREE.Group(); TD.x = null;
+    const pz = (geo, m, x, y, z, en) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; (en || TD.g).add(o); return o; };
+    const luzM = c => new THREE.MeshBasicMaterial({ color: linN(c) }), oro = matN(0xffc21a, 0.25, 0.6), oscuro = matN(0x17132e, 0.35, 0.3), caja = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+    // La tarima que lo sube cuando la pregunta tapa el piso.
+    TD.col = pz(new THREE.CylinderGeometry(1.35, 1.35, 1, 40), oscuro, 0, -0.5, -0.45);
+    const aro = pz(new THREE.TorusGeometry(1.35, 0.05, 10, 64), oro, 0, 0, -0.45); aro.rotation.x = Math.PI / 2;
+    if (oficio === "dj") {
+      pz(caja(2.1, 1.02, 0.62), oscuro, 0, 0.51, 0.1); pz(caja(2.24, 0.08, 0.78), oro, 0, 1.05, 0.1);
+      [0x35c8ff, 0xff3d8b, 0xffd21a, 0x38e07b, 0xff3d8b, 0x35c8ff].forEach((c, i) => TD.mueve.push({ o: pz(caja(0.2, 0.7, 0.03), luzM(c), -0.78 + i * 0.312, 0.5, 0.43), f: (o, t) => { const k = 0.25 + 0.75 * Math.abs(Math.sin(t * 5.2 + i * 1.7)); o.scale.y = k; o.position.y = 0.14 + 0.35 * k; } }));
+      [-0.58, 0.58].forEach((x, i) => {
+        const plato = new THREE.Group(); plato.position.set(x, 1.1, 0.1); TD.g.add(plato);
+        pz(new THREE.CylinderGeometry(0.34, 0.34, 0.04, 40), matN(0x08080c, 0.25, 0.2), 0, 0.02, 0, plato); pz(new THREE.CylinderGeometry(0.12, 0.12, 0.05, 24), luzM(i ? 0xff3d8b : 0x35c8ff), 0, 0.02, 0, plato); pz(caja(0.05, 0.052, 0.2), luzM(0xffffff), 0, 0.02, 0.2, plato);
+        TD.mueve.push({ o: plato, f: (o, t) => { o.rotation.y = i ? -t * 3.4 : Math.sin(t * 6) * 0.9 - t * 1.2; } }); // el de su mano va y viene: raya
+      });
+      pz(caja(0.34, 0.05, 0.42), matN(0x2a2550, 0.3, 0.3), 0, 1.11, 0.1); [-0.1, 0, 0.1].forEach((x, i) => TD.mueve.push({ o: pz(caja(0.05, 0.05, 0.07), luzM(0xffd21a), x, 1.15, 0.1), f: (o, t) => { o.position.z = 0.1 + 0.12 * Math.sin(t * 1.7 + i * 2); } }));
+    } else if (oficio === "mesero") {
+      const madera = matN(0x6b3a1c, 0.5, 0.05), vidrio = matN(0xd6f3ff, 0.05, 0.1); vidrio.transparent = true; vidrio.opacity = 0.55; vidrio.depthWrite = false;
+      pz(caja(2.1, 0.94, 0.55), madera, 0, 0.47, 0.1); [-0.68, 0, 0.68].forEach(x => pz(caja(0.56, 0.66, 0.03), matN(0x8a4d26, 0.5, 0.05), x, 0.46, 0.39)); pz(caja(2.26, 0.1, 0.76), matN(0x3d1f0e, 0.2, 0.15), 0, 0.99, 0.1); const tubo = pz(new THREE.CylinderGeometry(0.035, 0.035, 2.1, 12), oro, 0, 0.16, 0.5); tubo.rotation.z = Math.PI / 2;
+      const copaG = new THREE.LatheGeometry([[0, 0], [0.12, 0], [0.12, 0.02], [0.025, 0.04], [0.025, 0.17], [0.11, 0.24], [0.14, 0.36], [0.12, 0.45]].map(p => new THREE.Vector2(p[0], p[1])), 24); vidrio.side = THREE.DoubleSide;
+      [[-0.85, 0.2], [-0.55, 0.1], [-0.72, -0.02]].forEach(([x, z]) => pz(copaG, vidrio, x, 1.04, z));
+      [[0.62, 0x12a05a], [0.88, 0xc2342a]].forEach(([x, c]) => { pz(new THREE.CylinderGeometry(0.1, 0.1, 0.36, 20), matN(c, 0.15, 0.1), x, 1.22, 0.05); pz(new THREE.CylinderGeometry(0.04, 0.05, 0.2, 16), matN(c, 0.15, 0.1), x, 1.5, 0.05); pz(new THREE.CylinderGeometry(0.105, 0.105, 0.14, 20), oro, x, 1.2, 0.05); });
+      TD.copa = pz(copaG, vidrio, 0, 0, 0); TD.trapo = pz(new THREE.IcosahedronGeometry(0.13, 1), matN(0xf7f4ea, 0.95, 0), 0, 0, 0); TD.trapo.scale.set(1.15, 0.8, 0.8);
+    } else {
+      pz(caja(0.9, 0.98, 0.45), matN(0x3a2a7a, 0.35, 0.15), 0, 0.49, 0.12); const tapa = pz(caja(1.06, 0.07, 0.62), oro, 0, 1.03, 0.12); tapa.rotation.x = 0.18; pz(caja(0.5, 0.02, 0.36), matN(0xffffff, 0.8, 0), 0, 1.08, 0.12).rotation.x = 0.18;
+      const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, r = i % 2 ? 0.11 : 0.25; if (i) s.lineTo(Math.sin(a) * r, Math.cos(a) * r); else s.moveTo(0, r); }
+      TD.mueve.push({ o: pz(new THREE.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: false }), luzM(0xffd21a), 0, 0.52, 0.36), f: (o, t) => o.scale.setScalar(1 + 0.08 * Math.sin(t * 4)) });
+    }
+    scene.add(TD.g);
+  }
+  const qD = [0, 1, 2].map(() => new THREE.Quaternion()), vD = [0, 1, 2, 3].map(() => new THREE.Vector3());
+  /** Lleva la mano a `meta` girando el hombro (el brazo de minifigura es de una pieza). `k`: qué tanto obedece. */
+  function manoA(raiz, lado, meta, k) {
+    const h = raiz.getObjectByName(lado + "Arm"), m = raiz.getObjectByName(lado + "Hand"); if (!h || !m) return;
+    h.updateWorldMatrix(true, true); const o = h.getWorldPosition(vD[0]);
+    qD[0].setFromUnitVectors(m.getWorldPosition(vD[1]).sub(o).normalize(), vD[2].copy(meta).sub(o).normalize());
+    qD[1].identity().slerp(qD[0], k); h.parent.getWorldQuaternion(qD[2]);
+    h.quaternion.premultiply(qD[2]).premultiply(qD[1]).premultiply(qD[2].invert()); h.updateWorldMatrix(false, true);
+  }
+  /** Dónde va el puesto: a la izquierda del círculo; en la pregunta sube arriba a la izquierda, sobre quien pregunta. */
+  function lugarDon(p) { return RD.etapa === "pregunta" && p.frente.length ? { x: -p.x * 1.08, y: 2.5, z: p.z - 0.6, g: 0.3 } : { x: -(NV.S + (NV.lejos || 0) + 2.1), y: 0, z: 0.2, g: 0.55 }; }
+  function animarDon(t, dt, p) {
+    const e = figuras.get(DON); if (TD.g) TD.g.visible = !!(e && e.v3); if (!e || !TD.g) return;
+    const m = lugarDon(p), v = TD, r = v.x == null || QUIETO ? 1 : 1 - Math.exp(-dt * 4.5);
+    if (v.x == null) { v.x = m.x; v.y = m.y; v.z = m.z; v.g0 = m.g; }
+    v.x += (m.x - v.x) * r; v.y += (m.y - v.y) * r; v.z += (m.z - v.z) * r; v.g0 += (m.g - v.g0) * r;
+    v.g.position.set(v.x, v.y, v.z); v.g.rotation.y = v.g0; v.col.scale.y = Math.max(0.02, Math.min(1, v.y)); v.col.position.y = -v.col.scale.y / 2 + 0.01;
+    v.g.updateMatrixWorld(true); const o = e.obj; o.position.set(0, 0.01, -0.62).applyMatrix4(v.g.matrixWorld); o.rotation.set(0, v.g0, 0); o.scale.setScalar(1);
+    if (!e.v3) return;
+    v.mueve.forEach(x => x.f(x.o, QUIETO ? 0 : t));
+    const s = QUIETO ? 0 : t, dj = v.oficio === "dj", mesero = v.oficio === "mesero", meta = (x, y, z) => vD[3].set(x, y, z).applyMatrix4(v.g.matrixWorld);
+    // Al hablar o festejar suelta la derecha para el gesto y sigue con la izquierda.
+    v.k += ((e.prio > 0 ? 0 : 1) - v.k) * Math.min(1, dt * 6);
+    e.v3.obj.traverse(x => { if (/90370/.test(x.name)) x.visible = !mesero && !dj; }); // el micrófono, solo cuando conduce
+    if (dj) { manoA(o, "Left", meta(0.55, 1.2, 0.1), 1); manoA(o, "Right", meta(-0.5 + 0.1 * Math.sin(s * 6), 1.2 + 0.05 * Math.sin(s * 3), 0.12), v.k); o.position.y += 0.05 * Math.abs(Math.sin(s * 5.2)); }
+    else if (mesero) {
+      manoA(o, "Left", meta(0.14, 1.42, 0.3), 1); manoA(o, "Right", meta(-0.02 + 0.07 * Math.cos(s * 5), 1.52 + 0.08 * Math.sin(s * 5), 0.3), v.k);
+      const iz = o.getObjectByName("LeftHand"), de = o.getObjectByName("RightHand");
+      if (iz && de) { v.copa.position.copy(v.g.worldToLocal(iz.getWorldPosition(vD[0]))); v.copa.position.y -= 0.05; v.copa.position.z += 0.08; v.copa.rotation.z = 0.12 * Math.sin(s * 2.5); v.trapo.position.copy(v.g.worldToLocal(de.getWorldPosition(vD[0]))); v.trapo.position.z += 0.08; }
+    } else manoA(o, "Left", meta(0.4, 1.15, 0.15), 1);
+  }
+  /** Lo que cada etapa enfoca: puntos que deben caber, ángulo de la cámara y en qué franja de la pantalla (de abajo a arriba, -1 a 1). */
+  function planoRonda() {
+    const S = NV.S + (NV.lejos || 0), n = NV.n, pts = [], alto = 2.75, e = RD.etapa, asp = camera.aspect;
+    const frente = [RD.de, RD.a].map(id => figuras.get(String(id))).filter(Boolean);
+    if ((e === "foco" || e === "pregunta") && frente.length) {
+      // La cámara se aleja lo mismo que se separan: en la pregunta van a las orillas.
+      const h = e === "foco" ? 4.1 : 5.7, tv = Math.tan(camera.fov * Math.PI / 360), d = h / 2 / tv, z = S * 0.42 + 0.7, x = e === "foco" ? Math.min(1.25, h * asp * 0.3) : h * asp * 0.5 - Math.min(1.05, h * asp * 0.2);
+      return { frente, z, x, y: e === "foco" ? 1.5 : 1.2, d, ang: e === "foco" ? 0.1 : 0.16, sube: e === "foco" ? -0.06 : -0.5 };
+    }
+    for (let i = 0; i < n; i++) { const a = anguloN(i, n); for (const y of [0, alto]) for (const r of [S - 0.4, S + 0.6]) pts.push(new THREE.Vector3(Math.sin(a) * r, y, Math.cos(a) * r)); }
+    pts.push(new THREE.Vector3(0, 0, 1.1));
+    // Con mucha gente el círculo ocupa todo el ancho: Don ALVur solo cabe si la pantalla da.
+    if (figuras.has(DON) && n <= 8) for (const y of [0, alto + 0.3]) pts.push(new THREE.Vector3(-(S + 3.2), y, 0.2));
+    return { pts, frente: [], ang: e !== "gira" ? 0.24 : RD.centro === "nada" ? 0.52 : 1.02, de: e === "gira" ? -0.9 : -0.97, a: e === "gira" ? (RD.centro === "nada" ? 0.44 : 0.74) : -0.2 };
+  }
+  const vRd = new THREE.Vector3(), camRd = new THREE.PerspectiveCamera();
+  function encuadrarRonda(dt) {
+    const p = planoRonda(), mira = new THREE.Vector3(0, p.y || 0.9, p.z || 0);
+    let d = p.d, sube = p.sube;
+    if (p.pts) {
+      camRd.fov = camera.fov; camRd.aspect = camera.aspect; camRd.near = camera.near; camRd.far = camera.far; camRd.updateProjectionMatrix();
+      let ymin = 0, ymax = 0;
+      for (d = 4; d < 60; d *= 1.04) {
+        camRd.position.set(0, mira.y + d * Math.sin(p.ang), mira.z + d * Math.cos(p.ang)); camRd.lookAt(mira); camRd.updateMatrixWorld(true);
+        let xm = 0; ymin = 9; ymax = -9;
+        for (const q of p.pts) { vRd.copy(q).project(camRd); xm = Math.max(xm, Math.abs(vRd.x)); ymin = Math.min(ymin, vRd.y); ymax = Math.max(ymax, vRd.y); }
+        if (xm <= 0.93 && ymax - ymin <= p.a - p.de) break;
+      }
+      // Pegado abajo mientras se pregunta; centrado mientras gira.
+      sube = p.de - ymin;
+    }
+    const meta = [mira.y + d * Math.sin(p.ang), mira.z + d * Math.cos(p.ang), mira.y, mira.z, sube];
+    if (!RD.cam || QUIETO) RD.cam = meta; else { const k = 1 - Math.exp(-dt * 4.2); RD.cam = RD.cam.map((v, i) => v + (meta[i] - v) * k); }
+    const c = RD.cam;
+    camera.far = 90; camera.position.set(0, c[0], c[1]); camera.lookAt(0, c[2], c[3]); camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[9] -= c[4]; camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert(); // recorre la imagen hacia arriba o abajo sin deformarla
+    return p;
+  }
+  /** Dónde va cada quien ahora: su silla, o el frente si le toca. */
+  function lugarRonda(e, p) {
+    const i = p.frente.indexOf(e), n = NV.n, a = anguloN(e.columna, n), S = NV.S + (e.alejar || 0);
+    if (i < 0) return { k: "silla", x: Math.sin(a) * S, y: SILLA_Y, z: Math.cos(a) * S, giro: Math.atan2(-Math.sin(a), -Math.cos(a)) };
+    const lado = p.frente.length < 2 ? (RD.etapa === "foco" ? 0 : -1) : i ? 1 : -1;
+    return { k: RD.etapa + lado, x: lado * p.x, y: 0, z: p.z, giro: -lado * (RD.etapa === "foco" ? 0.45 : 0.32) };
+  }
+  function animarRonda(t, dt) {
+    if (!NV.mesa) return;
+    RD.t = t;
+    const pz = RD.piezas; pz.botella.visible = RD.centro === "botella"; pz.flecha.visible = RD.centro === "flecha";
+    pz.corta.visible = pz.flecha.visible && figuras.has(String(RD.de));
+    // El círculo se cierra para girar y se abre después; las sillas se recorren con su dueño.
+    const meta = RD.etapa === "gira" && RD.centro !== "nada" ? 1 : 0;
+    if (RD.cierra !== meta) {
+      RD.cierra = QUIETO || Math.abs(meta - RD.cierra) < 0.004 ? meta : RD.cierra + (meta - RD.cierra) * (1 - Math.exp(-dt * 5));
+      NV.sillas.forEach((s, i) => { if (i >= NV.n) return; const e = [...figuras.values()].find(f => f.columna === i), a = anguloN(i, NV.n), S = NV.S + ((e && e.alejar) || 0); s.g.position.set(Math.sin(a) * S, 0, Math.cos(a) * S); s.g.rotation.y = a + Math.PI; });
+    }
+    if (RD.giro) { const k = Math.min(1, (t - RD.giro.t0) / RONDA_GIRA), u = 1 - Math.pow(1 - k, 3.2); RD.ang = RD.giro.de + (RD.giro.a - RD.giro.de) * u; RD.ang2 = RD.giro.de2 + (RD.giro.a2 - RD.giro.de2) * u; if (k >= 1) RD.giro = null; }
+    pz.botella.rotation.y = pz.flecha.rotation.y = RD.ang; pz.corta.rotation.y = RD.ang2;
+    const r = NV.S + (NV.lejos || 0) + 1.15; RD.tapete.scale.set(r, 1, r);
+    const p = encuadrarRonda(dt);
+    animarDon(t, dt, p);
+    figuras.forEach(e => {
+      if (e.vuela != null || e.id === DON) return;
+      const m = lugarRonda(e, p), o = e.obj;
+      if (e.lugarR !== m.k || e.lugarC !== e.columna) {
+        const nuevo = e.lugarR == null || QUIETO; e.lugarR = m.k; e.lugarC = e.columna; // también brinca al cambiar de asiento
+        e.saltoR = nuevo ? null : { t0: t, x: o.position.x, y: o.position.y, z: o.position.z, g: o.rotation.y };
+        if (e.v3) { const pl = e.v3.obj.userData.plano; e.v3.reposoEn(m.k === "silla" ? pl.sentado : pl.clips.reposo); }
+      }
+      let k = 1, u = 1; const s = e.saltoR;
+      if (s) { k = Math.min(1, (t - s.t0) / 0.75); u = k * k * (3 - 2 * k); if (k >= 1) e.saltoR = null; }
+      const de = s || { x: m.x, y: m.y, z: m.z, g: m.giro };
+      o.position.set(de.x + (m.x - de.x) * u, de.y + (m.y - de.y) * u + (s ? Math.sin(Math.PI * k) * 0.9 : 0), de.z + (m.z - de.z) * u);
+      let dg = m.giro - de.g; dg = Math.atan2(Math.sin(dg), Math.cos(dg)); o.rotation.set(0, de.g + dg * u, 0); o.scale.setScalar(1);
+    });
+    RD.luces.forEach((h, i) => { const e = p.frente[i]; h.visible = !!e; if (e) { h.position.x = e.obj.position.x; h.position.z = e.obj.position.z; h.material.color.copy(linN(e.color || "#ffd21a")); h.material.opacity = 0.7 + 0.2 * Math.sin(t * 4); } });
+    NV.sillas.forEach(s => { s.halo.material.opacity = 0.3; });
+    animarVuelos(t);
+    // Dónde queda cada cabeza: ALV pone ahí el nombre y los puntos. Diez veces por segundo y solo si cambió.
+    if (t - RD.tCab < 0.1) return; RD.tCab = t;
+    camera.updateMatrixWorld(true);
+    const pos = {};
+    orden.forEach(id => { const e = figuras.get(id); if (!e || e.vuela != null) return; const pie = e.lugarR !== "silla" || id === DON;
+      vRd.copy(e.obj.position); vRd.y += (e.altoMeta || 2.6) - (pie ? 0 : (e.altoMeta || 0) > 2.95 ? 1.15 : 0.62) + 0.06; vRd.project(camera);
+      pos[id] = [Math.round((vRd.x + 1) * 500) / 1000, Math.round((1 - vRd.y) * 500) / 1000]; });
+    const f = JSON.stringify(pos); if (f !== RD.cab) { RD.cab = f; enviar({ tipo: "cabezas", pos }); }
+  }
+  function ponerRonda(d) {
+    const id = x => (x == null ? null : String(x).slice(0, 80)), antes = RD.etapa;
+    RD.etapa = ["gira", "foco", "pregunta"].includes(d.etapa) ? d.etapa : "todos";
+    RD.centro = d.centro === "botella" || d.centro === "flecha" ? d.centro : "nada";
+    RD.de = id(d.de); RD.a = id(d.a);
+    if (d.don) armarPuesto(d.don === "dj" || d.don === "mesero" ? d.don : "conductor");
+    const e = figuras.get(RD.a);
+    if (e && RD.etapa !== "todos") {
+      // Se apunta a donde cada quien queda con el círculo cerrado.
+      const n = NV.n || 1, v = Math.PI * 2, donde = f => Math.PI + (f.columna - (n - 1) / 2) * v / n, meta = donde(e), otro = figuras.get(RD.de), meta2 = otro ? donde(otro) : meta;
+      if (RD.etapa === "gira" && antes !== "gira" && !QUIETO) {
+        const da = (base, m, vueltas) => base + v * vueltas + ((((m - base) % v) + v) % v);
+        RD.giro = { t0: reloj.getElapsedTime(), de: RD.ang, a: da(RD.ang, meta, 5), de2: RD.ang2, a2: da(RD.ang2, meta2, 3) };
+      } else if (!RD.giro) { RD.ang = meta; RD.ang2 = meta2; }
+    }
+  }
   // ---------- Aldea: fogata a ras del piso, troncos de asiento, luz de noche y de día ----------
   const FOGATA_R = 0.62;
   const AL = { k: 1, meta: 1, fuego: 1, fuegoMeta: 1, ult: -1, base: null, piso: null, t: 0, luzF: null };
@@ -626,13 +834,14 @@
     });
   }
   function acomodarNave() {
-    const n = Math.max(3, lugares());
-    const R = ALDEA ? FOGATA_R : 1.05 + n * 0.13;
+    const n = Math.max(RONDA ? 1 : 3, lugares());
+    const R = ALDEA ? FOGATA_R : RONDA ? 0.9 : 1.05 + n * 0.13;
+    if (RONDA) { if (!NV.mesa) NV.mesa = armarMesaRonda(); NV.n = n; NV.R = R; NV.S = Math.max(2.1, 1.12 * (n - 1) / Math.max(1, arcoRonda(n))); } else
     if (ALDEA) { if (!NV.mesa) NV.mesa = armarFogata(); NV.n = n; NV.R = R; NV.S = Math.max(1.9, n * 0.3 + 0.45); }
     else if (!NV.mesa || NV.n !== n) { quitarN(NV.mesa && NV.mesa.g); NV.mesa = armarMesa(R); NV.n = n; NV.R = R; NV.S = R + 0.42; }
     while (NV.sillas.length < n) NV.sillas.push(ALDEA ? armarTronco() : armarSilla());
     const colorDe = new Map(), lejos = new Map(), deColumna = new Map();
-    orden.forEach(id => { const e = figuras.get(id); colorDe.set(e.columna, e.color); deColumna.set(e.columna, e); e.alejar = alejarN(e); if (e.alejar) lejos.set(e.columna, e.alejar); });
+    orden.forEach(id => { if (id === DON) return; const e = figuras.get(id); colorDe.set(e.columna, e.color); deColumna.set(e.columna, e); e.alejar = alejarN(e); if (e.alejar) lejos.set(e.columna, e.alejar); });
     NV.lejos = Math.max(0, ...lejos.values());
     NV.sillas.forEach((s, i) => {
       s.g.visible = i < n; if (i >= n) return;
@@ -647,7 +856,7 @@
     });
     orden.forEach(id => {
       const e = figuras.get(id), a = anguloN(e.columna, n);
-      if (e.vuela != null || e.cae != null) return;
+      if (id === DON || e.vuela != null || e.cae != null || (RONDA && e.lugarR != null)) return;
       const S = NV.S + (e.alejar || 0);
       e.obj.position.set(Math.sin(a) * S, SILLA_Y, Math.cos(a) * S); e.obj.rotation.set(0, a + Math.PI, 0); e.obj.scale.setScalar(1);
     });
@@ -663,7 +872,7 @@
   const cajaCab = new THREE.Box3(), vCab = new THREE.Vector3();
   let ultCab = "", tCab = -9;
   function cabezasNave(t) {
-    if (t - tCab < 0.5) return; tCab = t;
+    if (t - tCab < (NV.gira ? 0.05 : 0.5)) return; tCab = t;
     const pos = {};
     orden.forEach(id => {
       const e = figuras.get(id); if (!e || e.vuela != null || e.cae != null) return;
@@ -674,8 +883,18 @@
     const firma = JSON.stringify(pos);
     if (firma !== ultCab) { ultCab = firma; enviar({ tipo: "cabezas", pos }); }
   }
-  function animarNave(t) {
+  // En la pantalla la cámara da la vuelta a la mesa y se acerca a quien habla, para verle la cara; sin turno, vuelve al frente.
+  function girarNave(dt) {
+    const c = NV.cam; if (!NV.tv || !c) return;
+    const e = orden.map(id => figuras.get(id)).find(x => x.foco && x.vuela == null), a = e ? anguloN(e.columna, NV.n) + Math.PI * (NV.n % 2 ? 1 : 1 + 1 / NV.n) : 0; // entre dos sillas: la de enfrente taparía a quien habla
+    const k = QUIETO ? 1 : 1 - Math.exp(-dt * 2.6), giro = Math.atan2(Math.sin(a - NV.az), Math.cos(a - NV.az));
+    NV.az += giro * k; NV.zoom += ((e ? 0.7 : 1) - NV.zoom) * k; NV.gira = Math.abs(giro) > 0.02;
+    const d = c.d * NV.zoom, m = NV.S * 1.5 * (1 - NV.zoom), sn = Math.sin(NV.az), cs = Math.cos(NV.az);
+    camera.position.set(sn * d * Math.cos(c.ang), c.y0 + d * Math.sin(c.ang), cs * d * Math.cos(c.ang)); camera.lookAt(-sn * m, c.y0 + 0.35 + m * 0.2, -cs * m);
+  }
+  function animarNave(t, dt) {
     if (!NV.mesa) return;
+    girarNave(dt);
     const m = NV.mesa, b = NV.boton;
     const late = b === "votar" ? 0.55 + 0.45 * Math.sin(t * 4.2) : b === "golpe" ? 1 : 0.18;
     m.halo.material.opacity = late; m.anillo.material.color.setRGB(0.18 * (0.4 + late), 0.9 * (0.4 + late), 0.84 * (0.4 + late));
@@ -843,7 +1062,7 @@
       if (e.vuela == null) return;
       const d = (t - e.vuela) / 2.4;
       if (d >= 1) { e.obj.visible = false; return; }
-      const k = d * d, a = anguloN(e.columna, Math.max(3, lugares()));
+      const k = d * d, a = anguloN(e.columna, NV.n);
       const S = NV.S + (e.alejar || 0);
       e.obj.position.set(Math.sin(a) * S * (1 + d * 0.6), SILLA_Y + 0.6 * Math.min(1, d * 4) + k * 9, Math.cos(a) * S * (1 + d * 0.6));
       e.obj.rotation.set(d * 3, a + Math.PI + d * 14, d * 2);
@@ -865,13 +1084,14 @@
     else e.obj.rotation.set(0, 0, 0);
     // Gira sobre su centro: se corrige la posición del origen (los pies) según la rotación.
     vGiro.set(0, MEDIO_FIG, 0).applyEuler(e.obj.rotation);
-    const cx = (uVuelo(d) * 2 - 1) * hw, cy = 1.35 + Math.sin(d * Math.PI) * 0.22 - d * 0.1;
+    // Fuera de la nave sube y cae: `?arco=1` al suelo (d ≈ 0.65), `?arco=2` al agua del fondo, más lejos (d ≈ 0.72).
+    const cx = (uVuelo(d) * 2 - 1) * hw, cy = 1.35 + (ARCO ? 1.2 - (ARCO === 2 ? Math.pow(d - 0.3, 2) * 13 : Math.pow(d - 0.25, 2) * 31) : Math.sin(d * Math.PI) * 0.22 - d * 0.1);
     e.obj.position.set(cx - vGiro.x, cy - vGiro.y, -vGiro.z);
     e.obj.scale.setScalar(1);
   }
   function encuadrarNave() {
     const tv = Math.tan(camera.fov * Math.PI / 360), th = tv * camera.aspect;
-    const vertical = camera.aspect < 0.9, ang = ALDEA ? (vertical ? 1.2 : 0.95) : vertical ? 1.05 : 0.74;
+    const vertical = camera.aspect < 0.9, ang = ALDEA ? (vertical ? 1.2 : 0.95) : vertical ? 1.05 : NV.tv ? 0.52 : 0.74;
     const ext = NV.S + (NV.lejos || 0) + 0.75, ancho = 2 * ext; // con las sillas alejadas de los Big Fig, si las hay
     const prof = 2 * ext * Math.sin(ang) + 3.1 * Math.cos(ang);
     const d = Math.max((ancho / 2) / th, (prof / 2) / tv) * 0.98;
@@ -893,6 +1113,7 @@
       };
       for (let k = 0; k < 60 && !cabe(); k++) { const dd = d * Math.pow(1.02, k + 1); camera.position.set(0, y0 + dd * Math.sin(ang), dd * Math.cos(ang)); camera.lookAt(0, y0, 0); }
     }
+    NV.cam = { d: camera.position.distanceTo(vCab.set(0, y0, 0)), ang, y0 };
     if (!TOON) { const sc = luz.shadow.camera, a = ext + 1.2; sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.updateProjectionMatrix(); luz.position.set(-3.5, 8, 5); luz.target.position.set(0, 0.6, 0); }
   }
   if (SIN_PLAT && !TOON) scene.add(pisoSombra(1.6));
@@ -1196,8 +1417,8 @@
   function dispose(o) { o.traverse(m => { if (m.geometry && !m.userData.compartida && m.geometry !== sombraGeo) m.geometry.dispose(); const ms = Array.isArray(m.material) ? m.material : m.material ? [m.material] : []; ms.forEach(x => { if (x === sombraMat || x === contorno) return; ["map", "emissiveMap"].forEach(k => x[k] && x[k].dispose()); x.dispose(); }); }); }
 
   function ponerFiguras(lista, cols, asientos) {
-    if (SALA || NAVE) columnas = Math.max(0, Math.min(12, cols | 0));
-    if (NAVE && Array.isArray(asientos)) NV.colores = asientos.slice(0, 12).map(colorValido);
+    if (SALA || NAVE) columnas = Math.max(0, Math.min(14, cols | 0));
+    if (NAVE && Array.isArray(asientos)) NV.colores = asientos.slice(0, 14).map(colorValido);
     if (PRUEBA) lista = lista.slice(0, 1).map(x => ({ id: x.id, foco: x.foco, figura: figuraPrueba() }));
     const ids = new Set(lista.map(x => String(x.id)));
     [...figuras.keys()].forEach(id => { if (!ids.has(id)) quitar(id); });
@@ -1227,7 +1448,7 @@
         if (e) { if (arma && habia) { figuras.delete(id); desarmar(e, t); } else quitar(id); }
         // Velocidad (28 nov): una figura del sistema nuevo ya no arma antes la vieja (LDraw) de respaldo; queda un hueco
         // vacío hasta que llega la nueva. Si la nueva falla, ahí se arma la vieja (respaldoV3).
-        const sinRespaldo = !!p3 && !EDITOR && !(NAVE && !p3.sentado);
+        const sinRespaldo = !!p3 && !EDITOR && !(NAVE && !p3.sentado && id !== DON);
         try { const a = sinRespaldo ? { obj: new THREE.Group(), momentos: {}, plano: null } : armar(fx); e = { id, obj: a.obj, sinRespaldo, fx, fxH, p3H, momentos: a.momentos, plano: a.plano, huella: h, mom: a.momentos.espera || "respirar", t0: t - Math.random() * 3,
           pop: EDITOR && habia ? t : -9, parpadeo: t + 2 + Math.random() * 2, sonrisa: t + 7 + Math.random() * 4,
           fase: Math.random() * Math.PI * 2, mira: { y: 0, v: 0, meta: 0, inc: 0, prox: t + 1 + Math.random() * 2 }, lx: 0, lz: 0, saludoK: 0 }; }
@@ -1236,7 +1457,7 @@
         // Ya tiene cuerpo (la vieja): ALV lo usa para esperar a la figura (presentación de concursantes). La nueva avisa «v3».
         if (!sinRespaldo) enviar({ tipo: "figura", id });
         // Nave: la figura nueva solo si trae clip «sentado» (Codex, ajuste 5); sin él se queda la v2 de respaldo, sentada.
-        if (p3 && !(NAVE && !p3.sentado)) iniciarV3(e, p3);
+        if (p3 && !(NAVE && !p3.sentado && id !== DON)) iniciarV3(e, p3);
         // Sala: la figura llega «teletransportada»: crece desde los pies sobre su pedestal. O se arma pieza por pieza.
         if (SALA && arma) iniciarArmado(e, t + (habia ? ARMA.espera : 0));
         else if (SALA) { e.tele = t; e.obj.visible = false; }
@@ -1269,7 +1490,7 @@
       // La siguiente forma de quien se transforma: se baja antes de que toque «Transformar».
       e.sigue = planoV3(x.sigue3); bajarSiguiente(e);
       e.foco = !!x.foco; orden.push(id);
-      if (SALA || NAVE) { e.columna = Number.isInteger(x.columna) && x.columna >= 0 ? x.columna : orden.length - 1; e.color = colorValido(x.color); }
+      if (SALA || NAVE) { e.columna = RONDA && id === DON ? -1 : Number.isInteger(x.columna) && x.columna >= 0 ? x.columna : orden.length - 1; e.color = colorValido(x.color); }
       if (CIUDAD) e.casilla = Number.isInteger(x.casilla) && x.casilla >= 0 ? x.casilla : 0;
     });
     acomodar();
@@ -1280,6 +1501,7 @@
   let paso = 1.55;
   function acomodar() {
     if (EDITOR) { tamano(); orden.forEach(id => figuras.get(id).obj.position.set(0, 0, 0)); return; }
+    if (RONDA) { tamano(); acomodarNave(); if (!TOON) { const sc = luz.shadow.camera, a = NV.S + 2.4; sc.left = -a; sc.right = a; sc.top = a; sc.bottom = -a; sc.updateProjectionMatrix(); luz.position.set(-3.5, 8, 5); } return; }
     if (NAVE) { tamano(); acomodarNave(); encuadrarNave(); return; }
     if (CIUDAD) { tamano(); acomodarCiudad(); return; }
     if (VUELO) { tamano(); camera.position.set(0, 1.35, DIST_VUELO); camera.lookAt(0, 1.35, 0); camera.updateProjectionMatrix(); orden.forEach(id => { const e = figuras.get(id); if (e.t0v == null) e.t0v = reloj.getElapsedTime(); }); return; }
@@ -1300,7 +1522,7 @@
     orden.forEach(id => { const e = figuras.get(id); e.obj.position.set(x0(e.columna), 0, 0); e.obj.rotation.y = -x0(e.columna) * 0.05 + (e.girado || 0); e.obj.scale.setScalar(1); color.set(e.columna, e.color); });
     pedestales.forEach((p, i) => { if (i < n) pintarPedestal(p, color.get(i)); });
   }
-  const lugares = () => Math.max(1, orden.length, columnas, ...orden.map(id => (figuras.get(id).columna | 0) + 1));
+  const lugares = () => Math.max(1, orden.length - (RONDA && figuras.has(DON) ? 1 : 0), columnas, ...orden.map(id => (figuras.get(id).columna | 0) + 1));
   function tamano() {
     const r = lienzo.getBoundingClientRect(), w = Math.max(2, r.width), h = Math.max(2, r.height);
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
@@ -2156,7 +2378,7 @@
     motorV3().then(M => M.crear(p3)).then(inst => {
       if (figuras.get(e.id) !== e || e.gen3 !== gen || e.v3) { inst.quitar(); return; } // llegó tarde
       // Nave: el clip «sentado» declarado tiene que existir en el GLB ANTES de retirar la v2; si no, se queda el respaldo.
-      if (NAVE && !inst.reposoEn(p3.sentado)) { inst.quitar(); respaldoV3(e); enviar({ tipo: "v3", id: e.id, ok: false }); return; }
+      if (NAVE && e.id !== DON && !inst.reposoEn(p3.sentado)) { inst.quitar(); respaldoV3(e); enviar({ tipo: "v3", id: e.id, ok: false }); return; }
       const grupo = new THREE.Group();
       grupo.add(inst.obj);
       // Figuras grandes (Big Fig): en escenas con lugares (sala, nave, azotea) se topa su altura para que no invadan el
@@ -2178,7 +2400,7 @@
       // figura lo justo para que no toquen la mesa (decidió Codex, sentado-r2: Big Fig, opción 2).
       // Además, el punto más bajo del cuerpo sobre la huella del asiento (cojín si queda en el aire) y el más alto (encuadre).
       if (NAVE && p3.familia === "bigfig") {
-        const ms = inst.medirSentado(p3.sentado, grupo, { yMinPies: ALDEA ? -1 : MESA_Y - 0.14 - PIES_HOLGURA_Y - SILLA_Y, huella: { x: 0.46, z0: -0.43, z1: 0.35 } });
+        const ms = inst.medirSentado(p3.sentado, grupo, { yMinPies: ALDEA || RONDA ? -1 : MESA_Y - 0.14 - PIES_HOLGURA_Y - SILLA_Y, huella: { x: 0.46, z0: -0.43, z1: 0.35 } });
         e.pies = ms && ms.pies; e.apoyo = ms && ms.apoyo; e.techo = ms && ms.techo;
       }
       // Si el respaldo estaba a media animación de un gesto, la nueva la sigue con su lógica y el tiempo que le quedaba
@@ -2353,7 +2575,7 @@
       mezclar(e, t);
       inclinar(J, e.lx, e.lz);
       cuidarCuello(J);
-      if (NAVE) sentar(e);
+      if (NAVE && !(RONDA && e.lugarR !== "silla")) sentar(e);
       if (VUELO) volar(e, t);
       if (EDITOR) {
         e.obj.rotation.y = cam.giro;
@@ -2368,7 +2590,7 @@
       }
     });
     if (AZOTEA) animarAzotea(t);
-    if (NAVE) { if (ALDEA) animarAldea(t); else animarNave(t); cabezasNave(t); }
+    if (RONDA) animarRonda(t, dt); else if (NAVE) { if (ALDEA) animarAldea(t); else animarNave(t, dt); cabezasNave(t); }
     if (CIUDAD) animarCiudad(t);
     if (SALA) { animarArmado(t, dt); moverFrente(dt); }
     medirContorno(renderer);
@@ -2535,7 +2757,7 @@
   }
 
   function atender(d) {
-    if (d.tipo === "figuras" && Array.isArray(d.lista)) ponerFiguras(d.lista.slice(0, 12), d.columnas, d.asientos);
+    if (d.tipo === "figuras" && Array.isArray(d.lista)) ponerFiguras(d.lista.slice(0, 15), d.columnas, d.asientos);
     else if (ALDEA && d.tipo === "aldea") {
       if ("luz" in d) AL.meta = String(d.luz) === "dia" ? 0 : 1;
       if ("fuego" in d) AL.fuegoMeta = d.fuego === "vivo" ? 1.45 : d.fuego === "bajo" ? 0.55 : 1;
@@ -2546,9 +2768,11 @@
     }
     else if (SALA && d.tipo === "frente") {
       FRENTE.clear();
-      if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 12).forEach(id => FRENTE.add(String(id)));
+      if (!MENOS_MOVIMIENTO && Array.isArray(d.ids)) d.ids.slice(0, 14).forEach(id => FRENTE.add(String(id)));
     }
+    else if (RONDA && d.tipo === "ronda") ponerRonda(d);
     else if (NAVE && !ALDEA && d.tipo === "nave") {
+      if (!!d.tv !== NV.tv) { NV.tv = !!d.tv; encuadrarNave(); }
       if ("boton" in d) { const b = String(d.boton || "quieto"); NV.boton = b === "votar" || b === "golpe" ? b : "quieto"; if (b === "golpe") NV.golpe = reloj.getElapsedTime(); }
     }
     else if (CIUDAD && d.tipo === "ciudad") {
@@ -2641,7 +2865,7 @@
   /** ¿Este mensaje arma o mueve alguna figura vieja (sin plano nuevo usable)? */
   function pideLD(d) {
     if (!d || typeof d !== "object") return false;
-    if (d.tipo === "figuras" && Array.isArray(d.lista)) return EDITOR || PRUEBA || d.lista.slice(0, 12).some(x => { const p = x && x.plano3 && typeof x.plano3 === "object" ? planoV3({ ...x.plano3 }) : null; return !p || (NAVE && !p.sentado); });
+    if (d.tipo === "figuras" && Array.isArray(d.lista)) return EDITOR || PRUEBA || d.lista.slice(0, 14).some(x => { const p = x && x.plano3 && typeof x.plano3 === "object" ? planoV3({ ...x.plano3 }) : null; return !p || (NAVE && !p.sentado); });
     if (d.tipo === "foto") return !(d.plano3 && typeof d.plano3 === "object" && planoV3({ ...d.plano3 }));
     // Gestos y pruebas solo esperan si en la escena hay alguna figura vieja (las nuevas no usan la geometría).
     if (d.tipo === "probar" || d.tipo === "gesto") return [...figuras.values()].some(x => !x.v3 && !x.sinRespaldo);
@@ -2655,7 +2879,7 @@
   }
   function adelantarV3(d) {
     if (!d || d.tipo !== "figuras" || !Array.isArray(d.lista)) return;
-    const planos = d.lista.slice(0, 12).map(x => x && x.plano3 && typeof x.plano3 === "object" && planoV3({ ...x.plano3 })).filter(p => p && !(NAVE && !p.sentado));
+    const planos = d.lista.slice(0, 15).map(x => x && x.plano3 && typeof x.plano3 === "object" && planoV3({ ...x.plano3 })).filter(p => p && !(NAVE && !p.sentado));
     if (!planos.length) return;
     motorV3().then(M => planos.forEach(p => {
       M.bajar(p.glb, p.carga).catch(() => {});

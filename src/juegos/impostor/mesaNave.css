@@ -158,3 +158,49 @@
   .D .nm-cel .nm-fila.nadie { grid-column: auto; }
   .D .nm-cel .nm-piz-marco { gap: .25em; padding: .4em; }
 }
+/* Pantalla (Elías, 26 dic 2026): los votos van a los lados y la mesa se queda a la vista. Cada voto es la cara de quien votó,
+   o una sombra igual para todos si son secretos. */
+.D .nm-tv:not(.al-tv) > .nm-pizarra.tv { width: 100%; padding: 0 2vw; pointer-events: none; }
+.D .nm-tv:has(> .nm-pizarra) .nm-globos { display: none; }
+.D .nm-pizarra.tv .nm-piz-marco { grid-template-rows: minmax(0, 1fr) auto; padding: 0 0 13vh; background: none; box-shadow: none; color: #fff; }
+.D .nm-pizarra.tv .nm-piz-t { display: none; }
+.D .nm-pizarra.tv .nm-filas { grid-template-columns: repeat(2, minmax(0, 27vw)); justify-content: space-between; gap: 1vh; }
+.D .nm-pizarra.tv .nm-fila { min-height: 0; max-height: 15vh; padding: .35em .6em; color: #fff; background: rgba(13, 14, 26, .9); box-shadow: inset 6px 0 0 var(--pj, #8a93a8), 0 3px 0 #05060d; }
+.D .nm-pizarra.tv .nm-fila.fuera { background: rgba(13, 14, 26, .6); }
+.D .nm-pizarra.tv :is(.nm-nom, .nm-palabra, .nm-antes, .nm-estado) { color: #fff; }
+.D .nm-pizarra.tv .nm-palabra { font: italic 800 1.35em/1 var(--mn-letra); color: var(--mn-amar); }
+.D .nm-pizarra.tv .nm-votos { bottom: auto; top: 50%; right: .5em; translate: 0 -50%; max-width: 48%; }
+.D .nm-pizarra.tv .nm-votos > * { animation: nmPalabra .35s cubic-bezier(.2, 1.6, .4, 1); }
+.D .nm-pizarra.tv .nm-votos b { font: italic 800 1.4em/1 var(--mn-letra); color: var(--mn-amar); }
+.D .nm-pizarra.tv .nm-fila.nadie { grid-column: 1 / -1; justify-self: center; width: 30vw; align-self: end; }
+.D .nm-pizarra.tv .nm-nadie-ico { color: #10142e; }
+.D .nm-pizarra.tv .nm-estado { justify-self: center; display: flex; align-items: center; gap: .8em; padding: .5em 1em; border-radius: 8px; background: rgba(13, 14, 26, .9); }
+.D .nm-urna { display: flex; gap: 3px; }
+.D .nm-sombra { flex: none; width: 1.7em; height: 1.7em; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #0b0d1c 0 27%, transparent 28%), radial-gradient(ellipse 62% 46% at 50% 100%, #0b0d1c 0 98%, transparent 100%), #9aa4bd; box-shadow: 0 0 0 2px #fff; }
+.D .nm-votos i.nm-sombra { width: 1.7em; height: 1.7em; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #0b0d1c 0 27%, transparent 28%), radial-gradient(ellipse 62% 46% at 50% 100%, #0b0d1c 0 98%, transparent 100%), #9aa4bd; box-shadow: 0 0 0 2px #fff; }
+@media (prefers-reduced-motion: reduce) { .D .nm-pizarra.tv .nm-votos > * { animation: none; } }
+/* La mesa ocupa la pantalla; el letrero va encima, sin caja. */
+.D .nv-tv.nm-tv:not(.al-tv) { gap: 1vh; padding: 12.5vh 0 3vh; background: none; }
+.D .nm-tv:not(.al-tv) > .nm-mesa { grid-row: 1 / 3; margin-top: 2vh; }
+.D .nm-tv:not(.al-tv):has(> .nm-tv-vistos) > .nm-mesa { margin-bottom: 15vh; }
+.D .nm-tv:not(.al-tv) > .nm-tv-cab { width: auto; padding: 0 0 .3em; background: none; box-shadow: none; text-shadow: 0 2px 6px #000, 0 0 18px #000a; }
+.D .nm-tv:not(.al-tv) .nm-tv-t { font-size: clamp(30px, 6.4vh, 64px); }
+.D .nm-tv:not(.al-tv) .nm-tv-cab .nv-pant-sub { font-size: clamp(16px, 2.7vh, 26px); }
+.D .nm-tv:not(.al-tv) > .nm-tv-cab > :last-child:not(span) { position: fixed; right: 3vw; top: 11vh; translate: none; }
+.D .nm-tv:not(.al-tv) :is(.nm-3d, .nm-globos) { inset: 0; }
+@media (max-height: 520px) and (orientation: landscape) { .D .nm-cel .nm-txt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; } }
+/* Celular acostado: el lector a la izquierda; nombre, ayuda y «Ya lo vi» a la derecha, sin bajar. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .D .ns-papel.ns-lector-pant:has(> .ns-lector-caja) { display: grid; grid-template: "caja yo" auto "caja ayuda" auto "caja ya" auto / 1fr 1fr; align-content: center; place-items: center; gap: 10px 24px; min-height: calc(100dvh - 24px); padding-block: 0; box-sizing: border-box; }
+  .D .ns-papel.ns-lector-pant:has(> .ns-lector-caja) > .ns-lector-caja { grid-area: caja; } .D .ns-papel.ns-lector-pant:has(> .ns-lector-caja) > .ns-yo { grid-area: yo; } .D .ns-papel.ns-lector-pant > .ns-l-ayuda { grid-area: ayuda; } .D .ns-papel.ns-lector-pant:has(> .ns-lector-caja) > .pt-momento { grid-area: ya; }
+}
+.D .nm-tv-vistos:has(> li:nth-child(11)) { flex-wrap: nowrap; gap: .3em; } .D .nm-tv-vistos:has(> li:nth-child(11)) > li { flex: 1 1 0; min-width: 0; zoom: .9; }
+/* Con mucha gente: en la TV, nombre y palabra en un renglón; en el celular acostado, cinco columnas. */
+.D .nm-pizarra.tv .nm-filas:has(> :nth-child(10)) { gap: .6vh; } .D .nm-pizarra.tv .nm-filas:has(> :nth-child(10)) .nm-fila { padding-block: 0; }
+.D .nm-pizarra.tv .nm-filas:has(> :nth-child(10)) .nm-cara { zoom: .72; } .D .nm-pizarra.tv .nm-filas:has(> :nth-child(10)) .nm-txt { display: flex; align-items: baseline; gap: .5em; white-space: nowrap; }
+.D .nm-tv:not(.al-tv) .nm-tv-cab { position: relative; z-index: 4; }
+@media (max-height: 520px) and (orientation: landscape) {
+  .D:has(.pt-host) .nv-cel.nm-cel, .D:has(.pt-host .pt-momento) .nv-cel.nm-cel { padding-bottom: 12px; }
+  .D .nm-cel .nm-filas:has(> :nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .D .nm-cel .nm-filas:has(> :nth-child(9)) .nm-cara { zoom: .72; } .D .nm-cel .nm-filas:has(> :nth-child(9)) .nm-txt { display: grid; gap: 0; } .D .nm-cel .nm-filas:has(> :nth-child(9)) .nm-palabra { font-size: 15px; }
+}

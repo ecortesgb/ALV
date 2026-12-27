@@ -73,7 +73,7 @@ export function Presentacion({ ids, todos, miembros, sala, alTerminar, conSaltar
       <header className="pr-cab">
         <span className="pr-etq">{uno ? "Concursante" : "¡Estos son los concursantes!"}</span>
         {uno && <span className="pr-cuenta">{paso + 1} de {n}</span>}
-        {conSaltar && <button type="button" className="pr-saltar" onClick={terminar}>Saltar <span aria-hidden="true">▶▶</span></button>}
+        {conSaltar && <button type="button" className="pr-saltar" data-b="x" onClick={terminar}>Saltar <span aria-hidden="true">▶▶</span></button>}
       </header>
       <div className="pr-escena">
         <Escena3D modo="sala" figuras={figuras} columnas={uno ? 1 : pagina.length} className="pr-3d" alAviso={alAviso} />

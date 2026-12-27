@@ -227,7 +227,7 @@
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-jn { display: none; }
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-placa { font-size: .82em; border-bottom: 4px solid var(--pj, #888); }
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-nom { padding-inline: 6px; }
-.D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { flex-direction: column; top: max(76px, calc(var(--pie) - var(--alto) * 1.16 - 100px)); }
+.D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { flex-direction: column; top: max(76px, calc(var(--pie) - var(--alto) * 1.16 - 136px)); }
 @media (max-height: 480px) { .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { top: 54px; gap: 4px; } .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-placa { font-size: .66em; } }
 
 /* Quién lleva a cada jugador sin celular, y el marcador del torneo o mejor de 3 */

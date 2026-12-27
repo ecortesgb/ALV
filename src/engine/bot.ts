@@ -24,6 +24,9 @@ function primeraValida(e: EstadoPartida, j: string, candidatos: unknown[], az: A
 /** Lo que escriben los falsos en «La verdadera» (cualquier cosa sirve para ver correr el juego). */
 const FALSAS_DE_PRUEBA = ["Un misterio", "Nadie lo sabe", "Cuarenta y dos", "Pura suerte", "El color azul", "Un dragón", "Mil", "Depende"];
 
+/** Lo que dicen en El impostor: palabras vagas, que ni ayudan ni delatan. */
+const PISTAS_CPU = ["Común", "Curioso", "Clásico", "Conocido", "Bonito", "Raro", "Popular", "Útil", "Divertido", "Grande", "Cotidiano", "Especial"];
+
 export interface OpcionesBot {
   /** «Empate de prueba»: en la primera votación del día los falsos se reparten entre los dos últimos para que empaten (y se vea la segunda vuelta). */
   empate?: boolean;
@@ -61,7 +64,7 @@ export function respuestaBot(e: EstadoPartida, j: string, az: Azar, opc: Opcione
     return null;
   }
   if (conEliminacion(e)) {
-    if (etapaImpostor(e) === "pistas") return j === e.turnoDe ? { tipo: "pista", jugador: j, texto: `pista ${j}` } : null;
+    if (etapaImpostor(e) === "pistas") return j === e.turnoDe ? { tipo: "pista", jugador: j, texto: az.elegir(PISTAS_CPU) } : null;
     const candidatos = (e.desempate?.candidatos ?? vivos(e)).filter(x => x !== j);
     const empate = opc.empate ? votoDeEmpate(e, j, opc.bots) : null;
     if (empate) return { tipo: "contestar", jugador: j, valor: empate };

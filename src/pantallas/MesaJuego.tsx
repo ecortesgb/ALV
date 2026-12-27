@@ -7,11 +7,13 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { colorDe } from "../app/colorJugador";
 import type { FiguraV2 } from "../content/personaje";
 import type { Publico } from "../juegos/general/texto";
+import { BotonesTv } from "../juegos/general/BotonesTv";
+import { quienContesta } from "../juegos/general/contestaMando";
 import { FichaJugador } from "./lobby/Ficha";
 import { RuedaFigura, type MandoRueda } from "./gestos/RuedaFigura";
 import { estadoDe, reaccionesRonda, turnoDe } from "./mesaEstado";
 import { GestoFicha } from "./GestoFicha";
-import { CentroAjustado, FilaMesa } from "./FilaMesa";
+import { CentroAjustado, FilaMesa, usePaso } from "./FilaMesa";
 import "./mesa.css";
 
 export { turnoDe };
@@ -25,6 +27,19 @@ export function lados(v: Publico): { izq: { titulo?: string; puntos?: number; id
     return { izq: gs.filter((_, i) => i % 2 === 0), der: gs.filter((_, i) => i % 2 === 1) };
   }
   return { izq: [{ ids: ids.filter((_, i) => i % 2 === 0) }], der: [{ ids: ids.filter((_, i) => i % 2 === 1) }] };
+}
+
+/** Mientras gira la herramienta o la cámara enfoca a alguien no hay nada encima de los personajes. */
+function MesaTv({ v, miembros, children }: { v: Publico; miembros: MiembroMesa[]; children: ReactNode }) {
+  const p = usePaso(v);
+  return (
+    <div className={`ms ms-tv ms-fila ${p.paso}`}>
+      <FilaMesa v={v} miembros={miembros} {...p} />
+      {p.paso !== "gira" && p.paso !== "foco" && <><CentroAjustado key={`c${v.ronda}`}>{children}</CentroAjustado>
+        {/* Abajo al centro, sobre la mesa: las caras quedan libres. Lo que ya va enorme en medio no se repite. */}
+        {!["votacion", "trivia"].includes(v.motor) && !["elegir", "fuente"].includes(v.verdadReto?.etapa ?? "") && <BotonesTv v={v} quien={v.motor === "confesion" ? v.esperados.find(j => !v.contestaron.includes(j)) : quienContesta(v)} chicas />}</>}
+    </div>
+  );
 }
 
 export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; miembros: MiembroMesa[]; yo?: string; modo: "tv" | "celular"; children: ReactNode }) {
@@ -65,12 +80,8 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
   );
   // TV (Personajes vivos, 22 dic): el juego arriba y la fila de personajes 3D abajo, en lugar de las caras de los lados.
   // Físico trae su propia fila.
-  if (modo === "tv" && v.motor !== "fisico") return (
-    <div className="ms ms-tv ms-fila">
-      <CentroAjustado key={`c${v.ronda}`}>{children}</CentroAjustado>
-      <FilaMesa v={v} miembros={miembros} />
-    </div>
-  );
+  if (modo === "tv" && v.motor === "fisico") return <>{children}</>;
+  if (modo === "tv") return <MesaTv v={v} miembros={miembros}>{children}</MesaTv>;
   const l = lados(v);
   return (
     <div className={`ms ms-${modo}`}>

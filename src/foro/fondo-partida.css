@@ -1,0 +1,29 @@
+/* Escenario de la partida (FondoPartida.tsx): foto que respira, dos haces de luz, destello de ronda y confeti. */
+.D .fp-set { overflow: hidden; }
+.D .fp-foto { position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; object-position: 50% 60%; animation: fpRespira 26s ease-in-out infinite alternate, fpEntra .5s ease-out; }
+@keyframes fpRespira { from { transform: scale(1) translate(-.8%, 0); } to { transform: scale(1.06) translate(.8%, -.8%); } }
+@keyframes fpEntra { from { opacity: 0; } }
+.D .fp-luz { position: absolute; z-index: 1; top: -12%; width: 26vw; height: 105%; transform-origin: 50% 0; mix-blend-mode: screen; opacity: .34; clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); }
+.D .fp-luz.a { left: 12%; background: linear-gradient(#ffe9b0, transparent 82%); animation: fpHaz 9s ease-in-out infinite alternate; }
+.D .fp-luz.b { right: 12%; background: linear-gradient(#a8dcff, transparent 82%); animation: fpHaz 11s ease-in-out infinite alternate-reverse; }
+@keyframes fpHaz { from { transform: rotate(-22deg); } to { transform: rotate(20deg); } }
+.D .fp-destello { position: absolute; z-index: 1; inset: 0; background: linear-gradient(100deg, transparent 38%, rgba(255, 255, 255, .5) 50%, transparent 62%); animation: fpCruza .8s ease-out both; }
+@keyframes fpCruza { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.D .fp-confeti i { position: absolute; z-index: 2; top: -4%; left: var(--x); width: 1.1vmax; height: .7vmax; border-radius: 2px; animation: fpCae 2.6s cubic-bezier(.3, .2, .6, 1) var(--t) both; }
+@keyframes fpCae { 85% { opacity: 1; } to { opacity: 0; transform: translate(var(--r), 108vh) rotate(var(--g)); } }
+/* El velo: en los menús baja la luz para leer; en la partida deja vivo el escenario. */
+.D .fp-set::after { z-index: 1; background: linear-gradient(rgba(9, 10, 26, .6), rgba(9, 10, 26, .34) 24%, rgba(9, 10, 26, .34) 70%, rgba(9, 10, 26, .66)); }
+.D.a-tv .fp-set::after { background: linear-gradient(rgba(9, 10, 26, .55), rgba(9, 10, 26, .12) 26%, rgba(9, 10, 26, .08) 62%, rgba(9, 10, 26, .5)); }
+.D .fp-set.oscuro::after { background: rgba(9, 10, 26, .74); }
+@media (prefers-reduced-motion: reduce) { .D .fp-foto, .D .fp-luz { animation: none; } .D .fp-destello, .D .fp-confeti { display: none; } }
+/* La hora y el clima (también en la vista del configurador de minijuegos): la luz multiplica y el cielo cae encima. */
+.D .fp-lugar, .D .fp-lugar > :is(.pp-luz, .pp-cielo) { position: absolute; inset: 0; } .D .fp-lugar { overflow: hidden; }
+.D .pp-luz { mix-blend-mode: multiply; transition: background-color .5s; }
+.D [data-hora=amanecer] > .pp-luz { background: #ffc9a8; } .D [data-hora=atardecer] > .pp-luz { background: #ee8f5c; } .D [data-hora=noche] > .pp-luz { background: #6173bd; }
+.D [data-clima=nubes] > img { filter: saturate(.6) brightness(.86); } .D [data-clima=lluvia] > img { filter: saturate(.5) brightness(.76); } .D [data-clima=tormenta] > img { filter: saturate(.4) brightness(.62); } .D [data-clima=niebla] > img { filter: saturate(.4) contrast(.7) brightness(1.1); }
+.D [data-clima=niebla] > .pp-cielo { background: linear-gradient(#cfd6dcd0, #cfd6dc70); }
+.D :is([data-clima=lluvia], [data-clima=tormenta]) > .pp-cielo { inset: -30% -20%; width: auto; height: auto; rotate: 9deg; background: linear-gradient(transparent 55%, #dbe8ffb0) 0 0 / 2px 34px, linear-gradient(transparent 60%, #dbe8ff80) 0 0 / 2px 48px; background-repeat: repeat; mask: repeating-linear-gradient(90deg, #000 0 2px, transparent 2px 17px); animation: ppLluvia .32s linear infinite; }
+.D [data-clima=tormenta] > .pp-cielo { rotate: 17deg; animation-duration: .22s; } .D [data-clima=tormenta]::after { content: ""; position: absolute; inset: 0; background: #cfdcff; opacity: 0; animation: ppRayo 4.4s linear infinite; }
+.D [data-clima=nieve] > .pp-cielo { background: radial-gradient(circle at 22% 30%, #fff 0 2.5px, transparent 3.5px) 0 0 / 90px 90px, radial-gradient(circle at 70% 65%, #fff 0 1.8px, transparent 2.8px) 0 0 / 62px 62px; animation: ppNieve 7s linear infinite; }
+@keyframes ppLluvia { to { background-position: 0 34px, 0 48px; } } @keyframes ppNieve { to { background-position: 18px 270px, -12px 248px; } } @keyframes ppRayo { 0%, 91%, 94%, 100% { opacity: 0; } 92% { opacity: .5; } 95% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .D .fp-lugar > *, .D .fp-lugar::after { animation: none !important; } }

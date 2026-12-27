@@ -25,7 +25,7 @@ export function CelularTrivia({ v, mi, mandar }: { v: Publico; mi: MiVista; mand
   if (v.pausada && !r) return <Panel className="a-herr"><span className="dsp ol a-t1">En pausa</span><p className="a-suave">El anfitrión detuvo la partida un momento.</p></Panel>;
   return (
     <section className="a-herr cr-zona tr-celular" aria-label="Trivia">
-      <div className="tr-arriba"><span className="a-kick">{tema ? `${tema.emoji} ${tema.nombre}` : "Trivia"} · {v.ronda} de {v.totalRondas}</span><RelojTurno v={v} size="2.6em" /></div>
+      <div className="tr-arriba"><span className="a-kick">{tema ? tema.nombre : "Trivia"} · {v.ronda} de {v.totalRondas}</span><RelojTurno v={v} size="2.6em" /></div>
       {/* Con castigos (última pregunta) la pregunta se quita para que quepan. */}
       {!r?.castigos && <p className="tr-pregunta">{v.carta?.texto ?? "Sin preguntas para estos temas"}</p>}
       {r ? <><Resultado v={v} r={r} yo={mi.yo} mia={mia} opciones={opciones} /><Castigos v={v} r={r} /></> : <>

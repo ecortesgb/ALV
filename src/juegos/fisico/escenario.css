@@ -1,0 +1,44 @@
+/* Juegos físicos en la pantalla (escenario.tsx). La fila de personajes es la de mesa.css. */
+.D .ff { gap: 1vh; }
+.D .ff-quien { flex: none; display: flex; align-items: stretch; justify-content: center; gap: .8vw; min-width: 0; }
+.D .ff-chip { display: flex; flex-direction: column; justify-content: center; padding: .3em .9em; border-radius: 8px; color: #fff; background: var(--mn-tinta); border-left: 8px solid var(--pj, var(--mn-amar)); }
+.D .ff-chip small, .D .ff-gana { font: 700 clamp(13px, 1.9vh, 22px)/1.15 var(--f-texto); color: #d6dbea; }
+.D .ff-chip b { font: italic 800 clamp(24px, 4.8vh, 56px)/1 var(--mn-letra); text-transform: uppercase; }
+.D .ff-gana { align-self: center; max-width: 26vw; padding: .5em .9em; border-radius: 8px; background: #0d0e1ab8; }
+.D .ff-centro { display: flex; align-items: center; justify-content: center; gap: 2.4vw; width: min(94vw, 1700px); }
+.D .ff-centro > .fi-reto.grande, .D .ff-res { flex: 0 1 auto; min-width: min(46vw, 760px); max-width: 66vw; box-sizing: border-box; padding: 2.6vh 2.6vw 3vh; border-radius: 16px; text-align: center; align-items: center; gap: 1.2vh; color: #0d0e1a; background: #fff; box-shadow: 0 0 0 7px var(--mn-amar), 0 14px 0 6px #05060d; animation: ffSale .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes ffSale { from { opacity: 0; transform: scale(.8) rotate(-2deg); } }
+.D .ff-centro .fi-kick { padding: .2em .8em; border-radius: 6px; color: #fff; background: var(--mn-tinta); font: italic 800 clamp(16px, 2.6vh, 30px)/1.1 var(--mn-letra); }
+.D .ff-centro .fi-reto.grande .fi-reto-t { font: italic 800 clamp(38px, min(14vh, 7.4vw), 170px)/.98 var(--mn-letra); color: #0d0e1a; text-shadow: none; text-wrap: balance; }
+.D .ff-centro.con-herr .fi-reto.grande .fi-reto-t { font-size: clamp(34px, min(11vh, 5.4vw), 130px); }
+.D .ff-centro .fi-reto.grande .fi-reto-t.ri-oculta { font-size: clamp(26px, 5.4vh, 64px); color: #0d0e1a; }
+.D .ff-centro .fi-reto.grande p { font: 700 clamp(18px, 3vh, 36px)/1.25 var(--f-texto); color: #33374f; }
+.D .ff-centro .fi-reto.grande p.ri-resp { padding: .15em .6em; border-radius: 8px; background: #1f8a4c; color: #fff !important; font-size: clamp(24px, 4.6vh, 54px); }
+.D .ff-centro .fi-reto.grande p.ri-prohibidas { color: #c4122a !important; }
+.D .ff-centro .fi-reto.grande .ri-lista { color: #0d0e1a; text-align: left; font-size: clamp(20px, 3.6vh, 42px); }
+.D .ff-centro > .fi-res.grande { flex: none; zoom: 1; padding: 0; background: none; border: 0; box-shadow: none; }
+.D .ff-centro > .fi-res.grande .fi-res-t { display: none; }
+.D .ff-centro .fi-res.grande .fi-crono { --cr: clamp(150px, 34vh, 400px); }
+.D .ff-centro .fi-res.grande .fi-rueda { --rueda: clamp(170px, 34vh, 440px); }
+.D .ff-centro .fi-res.grande .fi-dados { --dado: clamp(70px, 13vh, 150px); }
+.D .ff-centro .fi-res.grande .fi-naipe3d { --carta: clamp(110px, 20vh, 240px); }
+.D .ff-centro .fi-res.grande .fi-orden { --ob: clamp(30px, 4.4vh, 56px); gap: .3em; }
+.D .ff-centro .fi-crono-pista { fill: #0d0e1a; }
+.D .ff-res { display: flex; flex-direction: column; } .D .ff-res b { font: italic 800 clamp(36px, 9vh, 110px)/1 var(--mn-letra); text-transform: uppercase; } .D .ff-res p { margin: 0; font: 700 clamp(18px, 3vh, 36px)/1.3 var(--f-texto); }
+.D .ff-ctrl { flex: none; position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1.2vw; }
+.D .ff-ctrl .mn-b { min-height: 48px; } .D .ff-herr .mn-lr { display: grid; place-items: center; min-width: 36px; height: 32px; } .D .ff-ctrl .mn-b.ya > b { font-size: clamp(22px, 3.8vh, 40px); }
+.D .ff-velo { position: fixed; inset: 0; z-index: 380; display: grid; place-items: center; padding: 3vh 3vw; background: rgba(9, 10, 26, .72); animation: aVelo .18s ease-out; }
+.D .ff-caja { width: min(900px, 100%); max-height: 100%; box-sizing: border-box; padding: 22px 26px 26px; border-radius: 14px; color: #fff; background: #14162e; border-top: 10px solid var(--pj, var(--mn-amar)); box-shadow: 0 12px 0 #05060d; }
+.D .ff-caja header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 18px; } .D .ff-caja h2 { margin: 0; font: italic 800 clamp(30px, 6vh, 56px)/1 var(--mn-letra); text-transform: uppercase; }
+.D .ff-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
+.D .ff-tools button { display: grid; justify-items: center; gap: 6px; padding: 12px 8px; border: 0; border-radius: 10px; color: #fff; background: #262a52; cursor: pointer; } .D .ff-tools img { width: 64px; height: 64px; object-fit: contain; } .D .ff-tools b { font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; }
+.D .ff-tools button.on { background: #3a3f86; box-shadow: inset 0 -5px 0 var(--mn-amar); } .D .ff-sub { margin: 14px 0 8px; font: italic 800 clamp(18px, 3vh, 28px)/1 var(--mn-letra); color: var(--mn-amar); }
+.D .ff-amb { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .D .ff-amb button { display: grid; gap: 4px; min-height: 56px; padding: 10px 12px; border: 0; border-radius: 10px; text-align: left; color: #fff; background: #262a52; cursor: pointer; } .D .ff-amb small { font: 700 14px/1 var(--f-texto); opacity: .8; } .D .ff-amb b { font: italic 800 20px/1 var(--mn-letra); text-transform: uppercase; }
+.D :is(.ff-tools, .ff-amb) button:focus-visible { outline: 4px solid var(--mn-amar); outline-offset: 2px; }
+.D .ff-pts { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.D .ff-centro.de-reloj { flex-wrap: wrap; } .D .ff-centro .ri-reloj-esp { padding: .5em 1em; border-radius: 8px; color: #fff; background: var(--mn-tinta); font: 800 clamp(18px, 3vh, 34px)/1.2 var(--f-texto); }
+/* Celular de quien conduce, cuando le toca ver algo que nadie más debe ver: su carta y los mismos botones de la pantalla. */
+.D .ff-cel { display: flex; flex-direction: column; gap: 14px; } .D .ff-cel .mn-b { width: 100%; min-height: 60px; } .D .ff-cel .fi-palabra b, .D .ff-cel .fi-reto-t { font-size: 34px; } .D .ff-cel .ri-solo-tu { font-size: 20px; }
+@media (max-width: 700px) { .D .ff-centro { flex-direction: column; } .D .ff-centro > .fi-reto.grande, .D .ff-res { max-width: 100%; } .D .ff-gana { display: none; } }
+@media (max-height: 600px) { .D .ff-gana { display: none; } .D .ff-tools img { width: 44px; height: 44px; } }
+@media (prefers-reduced-motion: reduce) { .D .ff-centro > * { animation: none !important; } }

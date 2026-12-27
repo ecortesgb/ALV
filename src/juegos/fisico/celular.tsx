@@ -10,9 +10,11 @@ import { desenlace, instruccion, nombreDe, resumenDeltas, type Publico } from ".
 import type { MiVista } from "../general/celular";
 import { HERR_FISICO, ResultadoHerramienta, selFisico } from "./herramientas";
 import type { HerramientaFisico } from "../../engine/partida";
-import { RisaCelular, risaDeVista } from "./risa";
+import { BotonMando } from "../../pantallas/azotea/Mando";
+import { useFlujo } from "./escenario";
+import { CartaRisa, RelojCiego, RisaCelular, risaDeVista } from "./risa";
 import { conEstudioRisa, EstudioRisa } from "../navidad/EstudioRisa";
-import { AvisoCastigo } from "./escenaFisico";
+import { AvisoCastigo } from "./AvisoCastigo";
 import "./fisico.css";
 
 type Mandar = (tipo: "contestar" | "carta" | "pista", datos: Record<string, unknown>) => Promise<boolean>;
@@ -20,7 +22,7 @@ const PASOS = [-1, 1, 2, 3];
 const TIEMPOS = [30, 60, 120];
 
 /** `escenario`: este aparato es la pantalla que todos ven (no hay TV). */
-export function CelularFisico({ v, mi, miembros, mandar, escenario }: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar; escenario?: boolean }) {
+export function CelularFisico({ v, mi, miembros, mandar, escenario, presentar }: { /** Hay una pantalla donde se ve todo: aquí solo va lo secreto y los botones. */ presentar?: unknown; v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar; escenario?: boolean }) {
   const yo = mi.yo;
   const soyAdmin = v.esperados.includes(yo);
   const ids = v.jugadores.map(j => j.id);
@@ -41,7 +43,7 @@ export function CelularFisico({ v, mi, miembros, mandar, escenario }: { v: Publi
   );
 
   if (escenario && r && conEstudioRisa(v) && !s.castigo) return <EstudioRisa v={v} r={r} miembros={miembros} yo={yo} mio={mi.mio as { secreto?: string } | undefined} soyAdmin={soyAdmin} enviar={x => void enviar(x)} />;
-  const cas = s.castigo;
+  const cas = s.castigo, { pasos, manda } = useFlujo(v, soyAdmin && presentar ? enviar : undefined);
   // La persona castigada decide aunque no sea administradora ni tenga el turno (y aunque la ronda ya esté revelada).
   const pregunta = cas && cas.estado === "pregunta" && cas.jugador === yo ? (
     <div className="fi-pregunta" role="alertdialog" aria-label="Permiso para el castigo">
@@ -92,6 +94,17 @@ export function CelularFisico({ v, mi, miembros, mandar, escenario }: { v: Publi
       </section>
     );
   }
+
+  if (presentar && r && !conEstudioRisa(v)) return (
+    <section className="fi fi-cel ff-cel a-entra">
+      {castigo}
+      {r.muestra === "reloj" ? <><span className="fi-kick">{v.carta?.texto}</span><RelojCiego v={v} yo={yo} mandar={mandar} /></> : <>
+        {v.turnoDe === yo && r.turno && <b className="fi-titular ri-tuyo">Te toca: {r.turno.rol.toLowerCase()}</b>}
+        <CartaRisa v={v} r={r} mio={mi.mio as { secreto?: string; respuesta?: string } | undefined} />
+        <ResultadoHerramienta v={v} miembros={miembros} />
+        {pasos.map(p => <BotonMando key={p.b} b={p.b} grande={p.b === "x"} onClick={() => void manda(p.manda)}>{p.texto}</BotonMando>)}</>}
+    </section>
+  );
 
   // Administrador: herramientas, puntos por jugador (o por grupo) y terminar la ronda.
   const Fila = ({ id }: { id: string }) => {

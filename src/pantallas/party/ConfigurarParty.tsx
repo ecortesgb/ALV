@@ -35,6 +35,7 @@ import "../perfil/perfil.css";
 import "../configurar.css";
 import "../configurar-az.css";
 import "../vitrinas.css";
+import "../../foro/fondo-partida.css";
 import "./party.css";
 
 const CLAVE = "alv-party-ultima";

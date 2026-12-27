@@ -1,68 +1,96 @@
-// Fila de personajes 3D de la TV durante los juegos de mesa (Personajes vivos, 22 dic 2026): cada quien con su color,
-// nombre y puntos; da un paso al frente en su turno, saluda al contestar y festeja o se lamenta al revelar. Todo sale de
-// la vista pública. La vida de cada figura la decide la TV para esta fila y no sale a la red.
+// Los personajes en la TV durante los juegos de fiesta (Elías, 26 dic 2026): sentados en media luna a pantalla completa. Si la
+// herramienta elige a alguien, la botella gira en medio, los elegidos se levantan, la cámara los enfoca y sale la pregunta.
+// Todo sale de la vista pública. La vida de cada figura la decide la TV y no sale a la red.
 import { Ico } from "../ds/Ico";
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { colorDe, varsColor } from "../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena } from "../app/figura3d";
 import { emitirVidaEscena } from "../app/vidaPerfil";
 import { useVidaVarios } from "../app/vidaVarios";
+import { useCatalogoV3 } from "../personajes/integracion";
 import type { FiguraV2 } from "../content/personaje";
+import { tocaExplicar } from "../juegos/general/ComoJugar";
 import type { Publico } from "../juegos/general/texto";
+import { momentosFisico } from "../juegos/fisico/escenaFisicoDatos";
+import { Dado3D, Naipe3D, selFisico } from "../juegos/fisico/herramientas";
 import { NombreJugador } from "./comun";
 import { GestoFicha } from "./GestoFicha";
-import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, turnoDe } from "./mesaEstado";
+import { FOCO_MS, GIRA_MS, ID_DON, asientos, donMesa, oficioDon, enTurno, revolver, escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, type PasoRonda, type Turno } from "./mesaEstado";
 
 export interface MiembroFila { id: string; figura?: FiguraV2 | null }
 
 const INSIGNIA = { festeja: "confeti", lamenta: "triste", turno: "estrella", listo: "si", pensando: "pensar", fuera: "no", "": "" } as const;
 
-export function FilaMesa({ v, miembros }: { v: Publico; miembros: MiembroFila[] }) {
+/** En qué va la ronda para la cámara. La TV que se abre a media ronda no repite el giro. */
+export function usePaso(v: Publico): { paso: PasoRonda; turno: Turno | null } {
+  const turno = enTurno(v), clave = turno ? `${v.juegoId}|${v.ronda}|${turno.herramienta}|${turno.de ?? ""}|${turno.a}` : "";
+  const gira = !!turno && turno.herramienta !== "orden", abierta = v.fase === "contestando" && !tocaExplicar(v), activa = !!turno && abierta;
+  const [et, setEt] = useState<{ c: string; p: PasoRonda } | null>(() => (v.contestaron.length || v.verdadReto && v.verdadReto.etapa !== "elegir" ? { c: clave, p: "pregunta" } : null));
+  useEffect(() => {
+    if (!activa || et?.c === clave) return;
+    setEt({ c: clave, p: gira ? "gira" : "foco" });
+    const a = gira ? setTimeout(() => setEt({ c: clave, p: "foco" }), GIRA_MS) : 0, b = setTimeout(() => setEt({ c: clave, p: "pregunta" }), (gira ? GIRA_MS : 0) + FOCO_MS);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [activa, clave]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (v.fase === "revelada") {
+    if (turno) return { paso: "pregunta", turno };
+    // Ganaron uno o dos: pasan al frente.
+    const g = Object.entries(reaccionesRonda(v)).filter(([, r]) => r.tipo === "festeja").map(([id]) => id);
+    return g.length === 1 || g.length === 2 && v.jugadores.length > 2 ? { paso: "pregunta", turno: { herramienta: "orden", a: g[0]!, de: g[1] } } : { paso: "todos", turno: null };
+  }
+  return { paso: !activa ? "todos" : et?.c === clave ? et.p : gira ? "gira" : "foco", turno };
+}
+
+export function FilaMesa({ v, miembros, alElegir, paso, turno }: { v: Publico; miembros: MiembroFila[]; paso: PasoRonda; turno: Turno | null; /** Cada personaje es un botón (dar puntos en los juegos físicos). */ alElegir?: (id: string) => void }) {
   const todos = v.jugadores.map(j => j.id);
-  const { ids, grupos } = ordenFila(v);
+  const giro = useSyncExternalStore(asientos.oir, asientos.leer), fila = ordenFila(v), { grupos } = fila, ids = grupos.length ? fila.ids : revolver(fila.ids, giro); // por equipos cada quien se queda con los suyos
   const figuraDe = (id: string) => miembros.find(m => m.id === id)?.figura ?? null;
-  const reac = reaccionesRonda(v);
+  // En los físicos los puntos llegan a media ronda: se festejan al momento.
+  const fisico = v.motor === "fisico", reac = reaccionesRonda(v);
+  if (fisico && v.fase === "contestando") for (const [id, delta] of Object.entries(selFisico(v).deltas)) if (delta) reac[id] = { tipo: delta > 0 ? "festeja" : "lamenta", delta };
   const figuras: EnEscena[] = ids.map((id, i) => ({ ...enEscena(id, figuraDe(id)), color: colorDe(id, todos)?.base, columna: i }));
+  const hayDon = !!useCatalogoV3()?.narrador, don = useSyncExternalStore(donMesa.oir, donMesa.leer);
+  if (hayDon) figuras.push({ id: ID_DON, narrador: true });
+  useEffect(() => { donMesa.poner({ esta: hayDon }); return () => donMesa.poner({ esta: false, gesto: null }); }, [hayDon]);
   // Lo que ya había pasado cuando se abrió la TV (recargar a media ronda) no se vuelve a festejar ni a saludar.
-  const mom = momentosMesa(v, reac);
+  const mom = fisico ? momentosFisico(v) : momentosMesa(v, reac);
   const viejos = useRef<Set<string> | null>(null);
   if (viejos.current === null) viejos.current = new Set(mom.map(m => `${m.id}:${m.cual}:${m.n}`));
   const momentos = mom.filter(m => !viejos.current!.has(`${m.id}:${m.cual}:${m.n}`));
+  if (hayDon && don.gesto) momentos.push({ id: ID_DON, ...don.gesto });
   useVidaVarios({ activo: true, contexto: "mesa", jugadores: ids.map(id => ({ id, figura: figuraDe(id) })), emitir: emitirVidaEscena });
+  const [cab, setCab] = useState<Record<string, [number, number]>>({});
+  // Su globo (DonEnVivo) sale junto a su cabeza.
+  const pd = cab[ID_DON];
+  useEffect(() => { if (!pd) return; const s = document.documentElement.style; s.setProperty("--don-x", `${pd[0] * 100}vw`); s.setProperty("--don-y", `${pd[1] * 100}vh`); }, [pd?.[0], pd?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
+  const h = turno?.herramienta, tiro = paso === "gira" ? turno?.tiro : undefined;
+  const alFrente = (id: string) => (paso === "foco" || paso === "pregunta") && !!turno && (id === turno.a || id === turno.de);
+  const rol = (id: string) => (paso !== "foco" && paso !== "pregunta" || v.fase === "revelada" ? "" : id === turno?.de ? "Pregunta" : id === turno?.a ? (turno.de ? "Responde" : "Le toca") : "");
   return (
-    <section className={"mf" + (ids.length > 5 ? " muchos" : "") + (grupos.length ? " con-grupos" : "")} style={{ "--lugares": ids.length } as CSSProperties} aria-label="Jugadores">
-      {grupos.length > 0 && (
-        <div className="mf-grupos">
-          {grupos.map(g => (
-            <header key={g.titulo + g.desde} className="mf-grupo" style={{ gridColumn: `${g.desde + 1} / ${g.hasta + 2}` }}>
-              <b>{g.titulo}</b><span>{g.puntos}</span>
-            </header>
-          ))}
-        </div>
-      )}
-      <div className="mf-esc">
-        <div className="mf-cols" aria-hidden="true">
-          {ids.map(id => <div key={id} className="mf-col" style={varsColor(colorDe(id, todos))} />)}
-        </div>
-        <Escena3D modo="sala" figuras={figuras} columnas={ids.length} momentos={momentos} frente={turnoDe(v)} vida="mesa" className="mf-3d" />
-        <ul className="mf-rot">
-          {ids.map(id => {
-            const estado = estadoDe(v, id, reac), r = reac[id];
-            const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "";
-            return (
-              <li key={id} className={"mf-j" + (estado ? " " + estado : "")} style={varsColor(colorDe(id, todos))} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
-                <span className="mf-arriba">
-                  {INSIGNIA[estado] !== "" && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true"><Ico id={INSIGNIA[estado]} color /></span>}
-                  {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
-                  <GestoFicha id={id} />
-                </span>
-                <span className="mf-nom"><NombreJugador nombre={nombre} figura={figuraDe(id)} /></span>
-                <b className="mf-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small title="Comodines"><Ico id="rayo" />{v.cartasEnMano[id]}</small>}</b>
-              </li>
-            );
-          })}
-        </ul>
-      </div>
+    <section className={`mf ${paso}` + (ids.length > 7 ? " muchos" : "")} aria-label="Jugadores">
+      <Escena3D modo="ronda" figuras={figuras} columnas={ids.length} momentos={momentos} alCabezas={setCab} vida="mesa" className="mf-3d"
+        ronda={{ etapa: paso, centro: h === "ruleta" ? "botella" : h === "reloj" ? "flecha" : "nada", de: turno?.de, a: turno?.a, don: oficioDon(v) }} />
+      {grupos.length > 0 && <div className="mf-grupos">{grupos.map(g => <span key={g.titulo + g.desde} className="mf-grupo"><b>{g.titulo}</b><i>{g.puntos}</i></span>)}</div>}
+      <ul className="mf-rot">
+        {ids.map((id, i) => {
+          const est = estadoDe(v, id, reac), /* no se adelanta a la botella */ estado = paso === "gira" && est === "turno" ? "" : est, r = reac[id], p = cab[id], frente = alFrente(id);
+          const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "";
+          return (
+            <li key={id} className={"mf-j" + (estado ? " " + estado : "") + (frente ? " frente" : "")} hidden={!p} style={{ ...varsColor(colorDe(id, todos)), left: `${(p?.[0] ?? 0) * 100}%`, top: `${(p?.[1] ?? 0) * 100}%` }} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
+              {alElegir && <button type="button" className="mf-toca" aria-label={`Puntos de ${nombre}`} onClick={() => alElegir(id)} />}
+              <span className="mf-arriba">
+                {tiro?.dados && <Dado3D valor={tiro.dados[id] ?? 1} anima semilla={v.ronda * 8 + i} retraso={i * 80} />}
+                {tiro?.cartas?.[id] && <Naipe3D carta={tiro.cartas[id]!} mini anima retraso={i * 80} />}
+                {!tiro && INSIGNIA[estado] !== "" && estado !== "turno" && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true"><Ico id={INSIGNIA[estado]} color /></span>}
+                {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
+                <GestoFicha id={id} />
+              </span>
+              {rol(id) && <span className="mf-rol">{rol(id)}</span>}
+              <span className="mf-nom"><NombreJugador nombre={nombre} figura={figuraDe(id)} /><b className="mf-pts">{v.puntos[id] ?? 0}</b></span>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

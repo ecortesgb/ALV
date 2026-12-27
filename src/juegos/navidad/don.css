@@ -10,8 +10,8 @@
 @media (max-width: 899px), (max-height: 499px) { .D .don-caja.con-figura { position: static; width: auto; height: auto; } .D .don-caja .don-figura { display: none; } .D .don-caja.con-figura .don-vivo { position: fixed; bottom: auto; top: max(8px, env(safe-area-inset-top)); right: 14px; max-width: min(340px, 78vw); } }
 /* Lo de Don ALVur va en la raíz del documento sin tapar nada. */
 .gd-raiz { display: contents !important; }
-/* Mesa con jugadores en fila (trivia, votaciones): se para entre las respuestas y los jugadores, y habla hacia la izquierda. */
-@media (min-width: 900px) and (min-height: 500px) { body:has(.ms-fila) .D .don-caja.con-figura { bottom: 21vh; width: 120px; height: 21vh; } body:has(.ms-fila) .D .don-caja.con-figura .don-vivo { right: 100%; bottom: 22%; width: max-content; max-width: 34vw; } }
+/* Mesa de personajes: está dentro de la escena (DJ, mesero o conductor); aquí solo va su globo, junto a su cabeza. */
+@media (min-width: 900px) and (min-height: 500px) { .D .don-caja.con-figura.en-mesa .don-vivo { position: fixed; right: auto; bottom: auto; left: calc(var(--don-x, 8vw) + 3.4vw); top: clamp(1.5vh, calc(var(--don-y, 10vh) - 2vh), 70vh); width: max-content; max-width: 21vw; } }
 .D .don-caja.con-figura.don-final { z-index: 96; right: 6vw; width: clamp(150px, 17vw, 300px); height: clamp(200px, 40vh, 430px); bottom: 60px; }
 /* Escenario navideño a dos columnas: los pasos van arriba y Don ALVur abajo, sin tapar el texto. */
 @media (min-width: 900px) and (min-height: 500px) { .D .er2.con-mesa .er2-pasos { justify-content: flex-start; padding-bottom: 26vh; } body:has(.er2.con-mesa) .D .don-caja.con-figura .don-vivo { right: 100%; bottom: 30%; width: max-content; max-width: 20vw; } }
@@ -23,3 +23,5 @@
 @media (min-width: 900px) and (min-height: 500px) { .D.a-tv .nv-juego.nv-cel { box-sizing: border-box; padding-right: 13vw; } }
 /* Con 11 a 14 jugadores la fila llega hasta la orilla: Don ALVur se para más arriba y más chico, sin tapar al último. */
 @media (min-width: 900px) and (min-height: 500px) { body:has(.mf-j:nth-child(11)) .D .don-caja.con-figura:not(.don-final), body:has(.mf-col:nth-child(11)) .D .don-caja.con-figura:not(.don-final) { bottom: 34vh; width: 84px; height: 16vh; } }
+/* Resultados: la tabla y sus botones le dejan su lugar a la derecha, sin que tape nombres ni «Otro juego». */
+@media (min-width: 900px) and (min-height: 500px) { body:has(.don-final) .D .lb-res-velo { padding-right: 23vw; } }

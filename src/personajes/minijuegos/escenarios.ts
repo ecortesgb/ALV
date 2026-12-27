@@ -87,6 +87,12 @@ export function vientoEn(id: IdEscenario, s: number, ronda = 1): { x: number; z:
   return { x: Math.cos(a) * f, z: Math.sin(a) * f, llega: k > CADA - 1.2 };
 }
 
+/** Lo que hace el clima en la pista (Elías, 26 dic 2026): mojada o con nieve resbala un poco; con tormenta, además, hay rachas. */
+export function climaEnPista(clima: string, s: number): { resbala: number; x: number; z: number } {
+  const racha = clima === "tormenta" && s > 3 ? Math.max(0, Math.sin(s * 0.8)) * 0.9 : 0, a = Math.floor(s * 0.8 / (Math.PI * 2)) * 2.4;
+  return { resbala: { lluvia: 0.14, tormenta: 0.17, nieve: 0.17 }[clima] ?? 0, x: Math.cos(a) * racha, z: Math.sin(a) * racha };
+}
+
 // ---------- Estación: el andén, las vías al fondo y el tren (Elías, 26 dic 2026) ----------
 /** El andén va de `borde` a `frente`; atrás, `hondo` más abajo, están las vías hasta `fondo`. `eje`: por dónde corre el tren. */
 export const VIAS = { borde: -2.6, frente: 3.4, fondo: -6.4, lado: 8.4, hondo: 1.25, eje: -4.5, ancho: 2.9, largo: 23, vel: 30, sale: 27, avisa: 1.9 } as const;

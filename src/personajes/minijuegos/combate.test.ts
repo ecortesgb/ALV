@@ -1,7 +1,7 @@
 // Controles nuevos de ALVacío (Elías, 24 dic 2026): salto suave y encadenado, golpe rápido, agarre, poderes, equipos y escenarios.
 import { describe, expect, it } from "vitest";
 import { colocar, crearCuarto, dejarDeFijar, duraSalto, entrar, fijar, formaDe, mandar, pasoCuarto, type ConfigCuarto, type EventoCuarto, type Mando } from "./cuarto";
-import { avisa, ESCENARIOS, escenarioDeRonda, hayPisoEn, losasDe, puesta, salidas, vientoEn, type IdEscenario } from "./escenarios";
+import { avisa, climaEnPista, ESCENARIOS, escenarioDeRonda, hayPisoEn, losasDe, puesta, salidas, vientoEn, type IdEscenario } from "./escenarios";
 import { bandos, crearPlataforma, repartir } from "./plataforma";
 import { crearRival, pensarVacio } from "./rivales";
 import { estiloDe, rasgosDe } from "./rasgos";
@@ -220,6 +220,13 @@ describe("escenarios", () => {
     const c = crearCuarto().cfg; let aviso = false, sopla = 0;
     for (let s = 0; s < 40; s += 0.05) { const v = vientoEn("rascacielos", s); aviso ||= v.llega; sopla = Math.max(sopla, Math.hypot(v.x, v.z), Math.hypot(vientoEn("avion", s).x, vientoEn("avion", s).z)); }
     expect(aviso).toBe(true); expect(sopla).toBeGreaterThan(2); expect(sopla).toBeLessThan(c.correr / 2);
+  });
+  it("mojado resbala un poco y la tormenta empuja sin ganarle a quien camina", () => {
+    const frena = (resbala: number) => { const { a, corre } = dos({ hayPiso: () => true, resbala }); a.x = 0; corre(500, { x: 1 }); const x = a.x; corre(600); return a.x - x; };
+    expect(frena(0)).toBeLessThan(0.15);
+    const d = frena(climaEnPista("lluvia", 0).resbala); expect(d).toBeGreaterThan(0.3); expect(d).toBeLessThan(1.5);
+    { const k = climaEnPista("despejado", 9); expect(k.resbala + Math.hypot(k.x, k.z)).toBe(0); }
+    for (let s = 0; s < 60; s += 0.1) { const k = climaEnPista("tormenta", s); expect(Math.hypot(k.x, k.z)).toBeLessThan(crearCuarto().cfg.caminar / 2); }
   });
   it("las cuerdas rebotan a quien camina y dejan pasar a quien sale volando", () => {
     const { a, corre } = dos({ hayPiso: (x, z) => Math.abs(x) <= 6 && Math.abs(z) <= 6, cuerdas: 5.7 });

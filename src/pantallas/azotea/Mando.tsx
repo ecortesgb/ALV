@@ -18,6 +18,12 @@ export function BotonMando({ b, children, className = "", grande, ...resto }: { 
   return <button type="button" data-b={b} className={`mn-b${grande ? " ya" : ""} ${className}`.trim()} {...resto}><Ficha b={b} />{Children.toArray(children).every(c => typeof c !== "object") ? <b>{children}</b> : children}</button>;
 }
 
+/** Qué se abre con L1 o R1, con la tecla de las pestañas del menú. Sin `onClick` solo avisa: se abre en el celular. */
+export function PistaMando({ b, onClick, children }: { b: "l1" | "r1"; onClick?: () => void; children: ReactNode }) {
+  const dentro = <><kbd className="mn-lr">{b.toUpperCase()}</kbd><b>{children}</b></>;
+  return onClick ? <button type="button" className="mn-pista" data-b={b} data-firme="" onClick={onClick}>{dentro}</button> : <span className="mn-pista">{dentro}</span>;
+}
+
 /** «Atrás» de todas las cabeceras: ○, Esc o el dedo. */
 export const BotonAtras = ({ onClick, children = "Atrás", className = "", ...resto }: { children?: ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>) =>
   <button type="button" data-b="o" className={`mn-b mn-atras ${className}`.trim()} onClick={onClick} {...resto}><Ficha b="o" /><b>{children}</b></button>;

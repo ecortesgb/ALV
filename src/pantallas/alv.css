@@ -231,7 +231,7 @@ body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; font
 .D.alv.a-tv { font-size: clamp(16px, 1.5vw, 44px); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .D .a-tv-top, .D .a-tv-main, .D .a-tv-pie { position: relative; z-index: 1; }
 .D .a-tv-top { display: flex; align-items: center; gap: 1em; padding: 1em 1.6em .4em; min-height: 4.5em; }
-.D .a-tv-top .d-ring { margin-left: auto; position: relative !important; inset: auto !important; }
+.D .a-tv-top .d-ring { flex: none; position: relative !important; inset: auto !important; }
 .D .a-tv-main { display: grid; place-items: center; padding: .4em 1.6em; min-height: 0; }
 .D .a-tv-escena { width: 100%; max-width: 60em; display: flex; flex-direction: column; align-items: center; gap: 1em; }
 .D .a-tv-centro { width: 100%; display: flex; align-items: center; justify-content: center; gap: 1.6em; }

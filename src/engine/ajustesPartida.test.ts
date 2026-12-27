@@ -138,3 +138,28 @@ describe("control del anfitrión", () => {
     }
   });
 });
+
+describe("cambiar de herramienta a media partida", () => {
+  it("vuelve a sortear la ronda si nadie contestó, y rechaza lo que no existe", () => {
+    const m = mesa("verdad-reto", { herramienta: "orden" } as OpcionesPartida).manda("j0", "control", { que: "comenzar" });
+    const v = m.e.version;
+    m.admin("herramienta", { herramienta: "bazuca" }).manda("j1", "control", { que: "admin-herramienta", herramienta: "dados" });
+    expect(m.e.version).toBe(v);
+    m.admin("herramienta", { herramienta: "dados" });
+    expect((m.e.seleccion as { herramienta: string }).herramienta).toBe("dados");
+  });
+  it("en los demás juegos de turnos la botella elige a quién le toca, y sigue en la ronda que viene", () => {
+    const m = mesa("mimica").manda("j0", "control", { que: "comenzar" }).admin("herramienta", { herramienta: "ruleta" });
+    expect(m.e.sorteo?.responde).toBe(m.e.turnoDe);
+    expect(Object.keys(m.e.privado)).toEqual([m.e.turnoDe]);
+    m.manda("j0", "control", { que: "saltar" }).manda("j0", "control", { que: "siguiente" });
+    expect(m.e.ronda).toBe(2);
+    expect(m.e.sorteo?.responde).toBe(m.e.turnoDe);
+  });
+  it("no se puede en trivia ni por equipos", () => {
+    for (const m of [mesa("trivia"), mesa("mimica", EQUIPOS)]) {
+      const v = m.e.version;
+      expect(m.admin("herramienta", { herramienta: "ruleta" }).e.version).toBe(v);
+    }
+  });
+});

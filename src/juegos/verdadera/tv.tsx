@@ -7,8 +7,7 @@ export function TvVerdadera({ v, espera }: { v: Publico; /** Quién falta por co
   const opciones = opcionesVerdadera(v), r = reveladoVerdadera(v), tema = temaVerdadera(v);
   return (
     <div className="a-tv-escena vd-tv">
-      <div className="vd-arriba"><span className="dsp ol">{tema ? `${tema.emoji} ${tema.nombre}` : "La verdadera"} · Dato {v.ronda} de {v.totalRondas}</span></div>
-      <Dato v={v} />
+      <Dato v={v} tema={tema?.nombre} />
       {r ? <Revelacion v={v} r={r} />
         : opciones ? <><p className="dsp ol vd-aviso">¿Cuál es la verdadera? Voten en su celular</p><OpcionesVotar opciones={opciones} />{espera}</>
           : <><p className="dsp ol vd-aviso">Inventen una respuesta falsa en su celular</p>{espera}</>}

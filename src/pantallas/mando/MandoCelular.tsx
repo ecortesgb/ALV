@@ -34,6 +34,7 @@ import { guardarAviso } from "../party/alControl";
 import { useHayPantalla, useSalaRecordada, useVerAqui, verAqui } from "./vista";
 import "../azotea/azotea.css";
 import { GuiaDon } from "../GuiaDon";
+import { RespondeMando, type Contesta, type JuegoMando } from "./RespondeMando";
 import "./mando-consola.css";
 import "./mando-celular.css";
 
@@ -84,10 +85,10 @@ function Palanca({ girado, dar, derecha, apagada }: { girado: boolean; dar: (b: 
     <i style={{ transform: `translate(${p.x}px, ${p.y}px)` }} /></div>;
 }
 
-export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines, cargando = false }: { /** En vez de «Mira la pantalla» mientras carga. */ nota?: string; /** La pantalla enseña la carga de un juego: aquí sigue el mando. */ cargando?: boolean;
+export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, alListo, alSalir, alCambiarPerfil, apretar, escribir, alControl, abrir, prestar, codigo, comodines, juego, cargando = false }: { /** La partida, para contestar con los botones. */ juego?: JuegoMando; /** En vez de «Mira la pantalla» mientras carga. */ nota?: string; /** La pantalla enseña la carga de un juego: aquí sigue el mando. */ cargando?: boolean;
   pantalla: AvisoPantalla; alcance: "todo" | "turno" | "nada"; miembros: Miembro[]; yo: string; enLobby: boolean; alListo: () => void; alSalir: () => void; /** Sin perfil: a escribir otro nombre. */ alCambiarPerfil: (p?: PerfilGuardado) => void;
   apretar: (b: BotonMando) => void; escribir: (t: string) => void; codigo: string; abrir: (juego: string, n: number) => void; prestar: (a: string | null) => void; /** Solo el anfitrión, en partida. */ alControl?: () => void;
-  /** En partida: tus comodines, que se abren con SELECT sostenido. */ comodines?: (en: EnMando) => ReactNode;
+  /** En partida: tus comodines, que se abren con R1 o con SELECT sostenido. */ comodines?: (en: EnMando) => ReactNode;
 }) {
   const mio = miembros.find(m => m.id === yo), rueda = useRef<MandoRueda>(null), caja = useRef<HTMLDivElement>(null), [texto, setTexto] = useState("");
   useEffect(() => { menuVoluntario = false; }, []);
@@ -95,6 +96,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
   useEffect(() => { if (conTexto) setTexto(pantalla.texto ?? ""); }, [conTexto]); // eslint-disable-line react-hooks/exhaustive-deps
   const acostado = useAcostado(), girado = !acostado, a = useAjustesMando();
   const [abierta, setAbierta] = useState(false), [escribe, setEscribe] = useState(false), [menu, setMenu] = useState(false), [cartas, setCartas] = useState(false), [cuantas, setCuantas] = useState(0);
+  const [turno, setTurno] = useState<Contesta | null>(null), contesta = manda && pantalla.caja ? null : turno; // con un cuadro abierto en la pantalla, los botones son de ese cuadro
   const cerrarCartas = useCallback(() => setCartas(false), []);
   useEffect(() => { if (!cuantas) setCartas(false); }, [cuantas]);
   const verCartas = () => { vibrar(25); rueda.current?.cerrar(); setCartas(true); };
@@ -120,6 +122,8 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
       else if (b === "vizq" || b === "vder") apretar(b); else if (b.length === 3 || b === "x") pulsar(b);
       return;
     }
+    const op = contesta?.ops.find(o => o.b === b);
+    if (op) return contesta!.elegir(op);
     if (b === "sel") return abrirRueda();
     if (b === "start") return empezar();
     if (b === "x" && conTexto) return setEscribe(true);
@@ -157,10 +161,10 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
       onClick: (e: React.MouseEvent<HTMLButtonElement>) => { if (e.detail === 0) tocar(e.currentTarget, -1); }, onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
     };
   };
-  const rotulo = (f: BotonMando) => f === "sel" ? (abierta ? "Cerrar" : "Movimientos") : f === "start" ? (cargando ? manda ? "¡Iniciar!" : "" : enElLobby && !mio?.listo ? "¡Listo!" : alControl ? "Pausa" : manda ? "Jugar" : enElLobby ? "Ya no" : "") : FUNCIONES.menus[f] ?? "";
+  const rotulo = (f: BotonMando) => !abierta && contesta?.ops.find(o => o.b === f)?.texto || (f === "sel" ? (abierta ? "Cerrar" : "Movimientos") : f === "start" ? (cargando ? manda ? "¡Iniciar!" : "" : enElLobby && !mio?.listo ? "¡Listo!" : alControl ? "Pausa" : manda ? "Jugar" : enElLobby ? "Ya no" : "") : FUNCIONES.menus[f] ?? "");
   const boton = (b: BotonFisico) => {
-    const f = traducir(b), sirve = abierta || manda || f === "sel" || f === "start" && enElLobby && !cargando;
-    return <button key={b} type="button" className={`pad-b l-${b}${sirve ? "" : " apagado"}${f === "start" && (cargando ? manda : enElLobby && !mio?.listo) ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...(f === "sel" && cuantas && !abierta ? conSosten(pulsacion(b, () => {})) : pulsacion(b, () => dar(f)))}>{caraDe(b)}{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
+    const f = traducir(b), suya = !abierta && !!contesta?.ops.some(o => o.b === f), sirve = suya || (!contesta || abierta || !["x", "o", "t", "c"].includes(f)) && (abierta || manda) || f === "sel" || f === "start" && enElLobby && !cargando;
+    return <button key={b} type="button" className={`pad-b l-${b}${suya ? " suya" : ""}${sirve ? "" : " apagado"}${f === "start" && (cargando ? manda : enElLobby && !mio?.listo) ? " ya" : ""}`} aria-label={rotulo(f) || FUNCIONES.menus[f]} {...(f === "sel" && cuantas && !abierta ? conSosten(pulsacion(b, () => {})) : pulsacion(b, () => (f === "r1" && cuantas && !abierta ? verCartas() : dar(f))))}>{caraDe(b)}{(b === "sel" || b === "start") && <small>{rotulo(f)}</small>}</button>;
   };
   const palanca = (derecha: boolean) => <Palanca key={String(derecha)} derecha={derecha} girado={girado} dar={dar} apagada={!derecha && !manda && !abierta} />;
   const color = colorDe(yo, miembros.map(m => m.id));
@@ -215,7 +219,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
           <div className="pad-cen">
             <button type="button" className="pad-logo" aria-label="Menú de ALV" aria-expanded={menu} {...pulsacion("logo", () => { vibrar(12); rueda.current?.cerrar(); setMenu(true); })}><img src={srcLogo(a.logo)} alt="" draggable={false} /></button>
             {boton("sel")}{boton("start")}
-            <p className="pad-dice" role="status"><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></p>
+            <p className="pad-dice" role="status">{juego && !cargando ? <RespondeMando {...juego} alCambiar={setTurno}><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></RespondeMando> : <><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></>}</p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>
               : cuantas > 0 ? <button type="button" className="pad-pild ya" aria-label={`Comodines (${cuantas}). También con SELECT sostenido`} {...pulsacion("cartas", verCartas)}><Ico id="rayo" /> Comodines</button>
               : completa.sirve && <button type="button" className="pad-pild pad-completa" data-completa onClick={completa.tocar}>{completa.activa ? "Ver barras" : "Pantalla completa"}</button>}

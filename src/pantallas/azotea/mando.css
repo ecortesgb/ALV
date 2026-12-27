@@ -25,6 +25,13 @@
 .D .mn-b.ya > b { font-size: 52px; } .D .mn-b.ya > .mn-f { font-size: 60px; }
 .D .mn-atras { min-height: 48px; padding: 0 20px 0 10px; gap: 9px; } .D .mn-atras > b { font-size: 21px; } .D .mn-atras > .mn-f { font-size: 32px; }
 
+/* ---------- Qué abre L1 o R1 ---------- */
+.D .mn-pista { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px 0 8px; border: 0; background: none; color: var(--mn-papel); }
+.D button.mn-pista { cursor: pointer; } .D button.mn-pista:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D .mn-pista::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
+.D .mn-pista > .mn-lr { display: grid; place-items: center; min-width: 40px; height: 28px; margin-top: -3px; font-size: 18px; border-radius: 6px 6px 11px 11px; }
+.D .mn-pista > b { font: italic 800 clamp(18px, 2.7vh, 28px)/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; }
+
 /* ---------- Pestañas ---------- */
 .D .mn-menu { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .D .mn-tabs { position: relative; isolation: isolate; display: flex; height: 48px; padding: 0 4px; }
