@@ -1,0 +1,59 @@
+// La colección en una sola lista: tarjetas de personaje, coleccionables y comodines, con cuántas tienes de cada una.
+import { CARTAS_ESPECIALES, fotoEspecial, type CartaEspecial } from "../content/cartasEspeciales";
+import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
+import { rarezaPersonaje } from "../content/personajesTienda";
+import type { Rareza } from "../content/rarezas";
+import { COMODINES, rarezaComodin, type ComodinTienda } from "../content/tienda";
+import { claveCarta, nivelRareza } from "../engine/sobresTienda";
+import { nombreSaga, type Tarjeta } from "../personajes/integracion";
+import type { Descarte } from "../servicios/tienda";
+
+/** Los comodines no son de ninguna saga: van en la suya. */
+export const SAGA_COMODINES = "comodines";
+type Base = { clave: string; id: string; nombre: string; rareza: Rareza; saga: string; cuantas: number };
+export type CartaAlbum = Base & ({ tipo: "personaje"; tarjeta: Tarjeta } | { tipo: "coleccionable"; especial: CartaEspecial } | { tipo: "comodin"; comodin: ComodinTienda });
+export type TipoAlbum = CartaAlbum["tipo"];
+export type EstadoAlbum = "todas" | "mias" | "faltan";
+
+/** Lo mejor primero; dentro de cada rareza, coleccionables, personajes y comodines. */
+const ORDEN_TIPO: readonly TipoAlbum[] = ["coleccionable", "personaje", "comodin"];
+export function armarAlbum(personajes: readonly Tarjeta[], cartas: Readonly<Record<string, number>>, comodines: Readonly<Record<string, number>>): CartaAlbum[] {
+  return [
+    ...CARTAS_ESPECIALES.filter(c => fotoEspecial(c.id)).map((c): CartaAlbum => ({ tipo: "coleccionable", clave: claveCarta("coleccionable", c.id), id: c.id, nombre: c.titulo, rareza: c.rareza, saga: c.saga, cuantas: cartas[claveCarta("coleccionable", c.id)] ?? 0, especial: c })),
+    ...personajes.map((t): CartaAlbum => ({ tipo: "personaje", clave: claveCarta("personaje", t.id), id: t.id, nombre: t.nombre, rareza: rarezaPersonaje(t.id), saga: t.saga, cuantas: cartas[claveCarta("personaje", t.id)] ?? 0, tarjeta: t })),
+    ...COMODINES.map((c): CartaAlbum => ({ tipo: "comodin", clave: "comodin:" + c.id, id: c.id, nombre: c.nombre, rareza: rarezaComodin(c), saga: SAGA_COMODINES, cuantas: comodines[c.id] ?? 0, comodin: c })),
+  ].sort((a, b) => nivelRareza(b.rareza) - nivelRareza(a.rareza) || ORDEN_TIPO.indexOf(a.tipo) - ORDEN_TIPO.indexOf(b.tipo));
+}
+
+export interface FiltroAlbum { rareza?: Rareza; saga?: string; tipo?: TipoAlbum; estado?: EstadoAlbum; texto?: string }
+const plano = (s: string) => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+export function filtrarAlbum(todas: readonly CartaAlbum[], f: FiltroAlbum): CartaAlbum[] {
+  const q = (f.texto ?? "").trim(), n = /^#?\s*\d+$/.test(q) ? Number(q.replace(/\D/g, "")) : null, terminos = plano(q).split(" ").filter(Boolean);
+  return todas.filter(c => {
+    if (f.rareza && c.rareza !== f.rareza || f.saga && c.saga !== f.saga || f.tipo && c.tipo !== f.tipo) return false;
+    if (f.estado === "mias" && !c.cuantas || f.estado === "faltan" && c.cuantas) return false;
+    if (n !== null) return c.tipo === "personaje" && NUMEROS_PERSONAJES[c.id] === n;
+    if (!q) return true;
+    if (!terminos.length) return false;
+    const texto = plano([c.nombre, c.id, nombreSaga(c.saga), c.tipo === "personaje" ? `${c.tarjeta.familia} ${nombreSaga(c.tarjeta.grupo)}` : c.tipo === "coleccionable" ? c.especial.personajes : ""].join(" ")), junto = texto.replace(/ /g, "");
+    return terminos.every(t => texto.includes(t) || junto.includes(t));
+  });
+}
+
+export const avance = (l: readonly CartaAlbum[]) => ({ mias: l.filter(c => c.cuantas > 0).length, total: l.length });
+/** Las repetidas que se pueden cambiar de una vez. Los comodines no entran: varias copias sirven para jugar. */
+export const repetidas = (l: readonly CartaAlbum[]): Descarte[] => l.flatMap(c => c.tipo !== "comodin" && c.cuantas > 1 ? [{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: c.cuantas - 1 }] : []);
+
+/** Cuántas cartas (5 × 7) caben sin bajar: las más que se puedan sin pasar del ancho mínimo. */
+export function acomodo(ancho: number, alto: number, minimo: number, hueco: number): { columnas: number; filas: number; carta: number } {
+  let mejor = { columnas: 1, filas: 1, carta: Math.max(40, Math.min(ancho, alto * 5 / 7)) };
+  for (let filas = 1; filas <= 6; filas++) {
+    const porAlto = (alto - hueco * (filas - 1)) / filas * 5 / 7;
+    if (porAlto < minimo && filas > 1) break;
+    const columnas = Math.max(1, Math.floor((ancho + hueco) / (Math.max(minimo, Math.min(porAlto, minimo * 1.15)) + hueco)));
+    const carta = Math.min(porAlto, (ancho - hueco * (columnas - 1)) / columnas);
+    if (columnas * filas > mejor.columnas * mejor.filas) mejor = { columnas, filas, carta };
+  }
+  return mejor;
+}

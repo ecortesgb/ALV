@@ -20,7 +20,7 @@ export const ENCUADRE: Record<VistaForo, { ancho: Encuadre; alto: Encuadre }> = 
 /** Pared y encuadre de cada pantalla del menú; las que no están aquí traen su propio fondo y la pared se duerme. */
 const DE_RUTA: Partial<Record<Ruta, { seccion: SeccionMenu; vista: VistaForo }>> = {
   inicio: { seccion: "jugar", vista: "inicio" }, perfil: { seccion: "personaje", vista: "perfil" }, tienda: { seccion: "tienda", vista: "vitrina" },
-  ranking: { seccion: "ranking", vista: "seccion" }, logros: { seccion: "logros", vista: "seccion" },
+  coleccion: { seccion: "coleccion", vista: "seccion" }, ranking: { seccion: "ranking", vista: "seccion" }, logros: { seccion: "logros", vista: "seccion" },
   personalizar: { seccion: "personaje", vista: "seccion" }, elegir: { seccion: "personaje", vista: "elegir" }, editor: { seccion: "personaje", vista: "seccion" },
   ajustes: { seccion: "ajustes", vista: "seccion" }, admin: { seccion: "ajustes", vista: "seccion" },
 };

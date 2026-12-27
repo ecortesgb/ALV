@@ -1,6 +1,6 @@
 // Portadas con los personajes del almacén privado (Elías, 26 dic 2026): quien tiene acceso las ve; los demás ven la pública, con un
 // héroe original. Las dos comparten nombre («juegos/trivia.webp»); el índice privado dice cuáles existen.
-const VALIDA = /^(juegos|party|retos|categorias|cartas)\/[a-z0-9-]{1,40}\.webp$/;
+const VALIDA = /^(juegos|party|retos|categorias|cartas|sobres)\/[a-z0-9-]{1,40}\.webp$/;
 let base = "", hay: ReadonlySet<string> = new Set(), version = 0;
 const oyentes = new Set<() => void>();
 

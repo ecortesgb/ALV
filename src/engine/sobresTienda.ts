@@ -2,7 +2,8 @@
 // En la nube la tirada la hace el servidor; esta función es la referencia que el SQL debe imitar
 // y es la que usa la demostración sin nube.
 import type { Azar } from "./azar";
-import { COMODINES, GARANTIA, PROB_CUALQUIERA, sobreAlvPorId, MONEDAS_SI_TOPE, TOPE_COMODIN, piezasDeSobre, type RarezaSobre, type Sobre } from "../content/tienda";
+import { COMODINES, GARANTIA, MONEDAS_SI_TOPE, TOPE_COMODIN, piezasDeSobre, type RarezaSobre, type Sobre, type SobreAlv } from "../content/tienda";
+import type { Rareza } from "../content/rarezas";
 
 export const ORDEN: RarezaSobre[] = ["rara", "epica", "legendaria"];
 const nivel = (r: RarezaSobre) => ORDEN.indexOf(r);
@@ -10,7 +11,9 @@ const nivel = (r: RarezaSobre) => ORDEN.indexOf(r);
 export type Carta =
   | { tipo: "pieza"; id: string; rareza: RarezaSobre }
   | { tipo: "comodin"; id: string; especial: boolean }
-  | { tipo: "personaje"; id: string; rareza: RarezaSobre }
+  /** `cantidad`: cuántas tienes ya con esta (083). Más de una es repetida. */
+  | { tipo: "personaje"; id: string; rareza: Rareza; cantidad?: number }
+  | { tipo: "coleccionable"; id: string; rareza: Rareza; cantidad?: number }
   /** Carta de accesorio (tienda v2): una pieza suelta de un traje, `${personaje}--${parte}`. */
   | { tipo: "accesorio"; id: string; rareza: RarezaSobre }
   /** Aro de saga para el medallón (072): sale como carta épica. */
@@ -152,39 +155,44 @@ export function abrirSobre(s: Sobre, tengo: ReadonlySet<string>, comodines: Read
   return { cartas, racha: nueva, mejor };
 }
 
-import type { PersonajeEnVenta } from "../content/personajesTienda";
-type CartaAlvDemo = Extract<Carta, { tipo: "personaje" | "comodin" | "monedas" }>;
-const nivelR = (r: string) => ORDEN.indexOf(r as RarezaSobre);
-/** Tirada local (solo demostración). Mismas reglas que abrir_sobre_alv en el servidor. */
-export function tirarAlv(id: string, d: { comodines: Readonly<Record<string, number>>; personajes: readonly string[] }, personajes: readonly PersonajeEnVenta[], azar = Math.random): { cartas: CartaAlvDemo[]; comodines: Record<string, number>; extra: number } {
-  const s = sobreAlvPorId(id)!;
-  const tomados = new Set<string>(), comodines = { ...d.comodines }, cartas: CartaAlvDemo[] = [];
-  let mejor = -1, extra = 0;
-  const elegir = <T extends { id: string; rareza: string }>(lista: T[], rar: string) => {
-    if (!lista.length) return null;
-    const dist = (x: T) => Math.abs(nivelR(x.rareza) - nivelR(rar));
-    const min = Math.min(...lista.map(dist)), mejores = lista.filter(x => dist(x) === min);
-    return mejores[Math.floor(azar() * mejores.length)]!;
-  };
-  s.ranuras.forEach((ranura, k) => {
-    let tipo: string = ranura;
-    if (tipo === "cualquiera") { const t = azar(); tipo = t < PROB_CUALQUIERA.personaje ? "personaje" : "comodin"; }
-    const total = s.pesos.rara + s.pesos.epica + s.pesos.legendaria;
+// ---------- Los tres sobres de cartas (Elías, 27 dic 2026) ----------
+export type TipoCarta = "personaje" | "coleccionable";
+export interface CartaPozo { id: string; rareza: Rareza }
+export type Pozo = Record<TipoCarta, readonly CartaPozo[]>;
+export type CartaSobre = Extract<Carta, { tipo: "personaje" | "coleccionable" | "comodin" | "monedas" }>;
+export const RAREZAS: readonly Rareza[] = ["comun", "rara", "epica", "legendaria"];
+export const nivelRareza = (r: Rareza) => RAREZAS.indexOf(r);
+/** Un personaje y un coleccionable pueden llamarse igual: la carta se identifica con su tipo. */
+export const claveCarta = (tipo: TipoCarta, id: string) => `${tipo}:${id}`;
+
+/** Tirada local (solo demostración). Mismas reglas que abrir_sobre_cartas en el servidor (083). */
+export function tirarSobre(s: SobreAlv, pozo: Pozo, tengo: { cartas: Readonly<Record<string, number>>; comodines: Readonly<Record<string, number>> }, azar = Math.random) {
+  const al = <T,>(l: readonly T[]) => l[Math.floor(azar() * l.length)]!;
+  const cartas: CartaSobre[] = [], mias = { ...tengo.cartas }, comodines = { ...tengo.comodines }, tomadas = new Set<string>();
+  let extra = 0;
+  const total = RAREZAS.reduce((t, r) => t + s.pesos[r], 0);
+  const plan = s.ranuras.map(ranura => {
+    const tipo = ranura === "extra" ? (azar() < .5 ? "personaje" as const : "coleccionable" as const) : ranura;
     let t = azar() * total;
-    let rar = t < s.pesos.rara ? "rara" : (t -= s.pesos.rara) < s.pesos.epica ? "epica" : "legendaria";
-    if (s.minimo && k === s.ranuras.length - 1 && mejor < nivelR(s.minimo) && nivelR(rar) < nivelR(s.minimo)) rar = s.minimo;
-    let hecho = false;
-    if (tipo === "personaje") {
-      const x = elegir(personajes.filter(p => !tomados.has(p.id) && !d.personajes.includes(p.id)), rar);
-      if (x) { cartas.push({ tipo: "personaje", id: x.id, rareza: x.rareza }); tomados.add(x.id); mejor = Math.max(mejor, nivelR(x.rareza)); hecho = true; }
-      else tipo = "comodin";
-    }
-    if (!hecho) {
-      const c = COMODINES[Math.floor(azar() * COMODINES.length)]!;
+    return { tipo, rareza: RAREZAS.find(r => (t -= s.pesos[r]) < 0) ?? "legendaria" };
+  });
+  const sin = plan.filter(p => p.tipo !== "comodin"), pide = s.asegura;
+  if (pide && !sin.some(p => nivelRareza(p.rareza) >= nivelRareza(pide))) al(sin).rareza = pide;
+  for (const { tipo, rareza } of plan) {
+    if (tipo === "comodin") {
+      const c = al(COMODINES.filter(x => !tomadas.has("comodin:" + x.id)));
+      tomadas.add("comodin:" + c.id);
       if ((comodines[c.id] ?? 0) >= TOPE_COMODIN) { cartas.push({ tipo: "monedas", cantidad: MONEDAS_SI_TOPE, comodin: c.id }); extra += MONEDAS_SI_TOPE; }
       else { comodines[c.id] = (comodines[c.id] ?? 0) + 1; cartas.push({ tipo: "comodin", id: c.id, especial: c.especial }); }
-      mejor = Math.max(mejor, 0);
+      continue;
     }
-  });
-  return { cartas, comodines, extra };
+    // Si a esa rareza no le quedan cartas, la más cercana.
+    const libres = pozo[tipo].filter(c => !tomadas.has(claveCarta(tipo, c.id)));
+    if (!libres.length) continue;
+    const lejos = (c: CartaPozo) => Math.abs(nivelRareza(c.rareza) - nivelRareza(rareza)), min = Math.min(...libres.map(lejos));
+    const c = al(libres.filter(x => lejos(x) === min)), k = claveCarta(tipo, c.id);
+    tomadas.add(k); mias[k] = (mias[k] ?? 0) + 1;
+    cartas.push({ tipo, id: c.id, rareza: c.rareza, cantidad: mias[k] });
+  }
+  return { cartas, mias, comodines, extra };
 }

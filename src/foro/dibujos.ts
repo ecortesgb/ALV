@@ -1,10 +1,10 @@
 // Dibujos de la pared del foro (estilo aprobado por Elías, 23 dic 2026): un mosaico de piezas que se voltean y arman
 // otra escena en cada sección. Aquí solo hay cuentas (color, cuánto sale la pieza y si trae poste); el 3D va en motor.ts.
 
-export type SeccionForo = "jugar" | "personaje" | "tienda" | "ranking" | "logros";
+export type SeccionForo = "jugar" | "personaje" | "tienda" | "coleccion" | "ranking" | "logros";
 /** Las del menú con pared propia: las pestañas y la configuración. */
 export type SeccionMenu = SeccionForo | "ajustes";
-export const SECCIONES_FORO: readonly SeccionForo[] = ["jugar", "personaje", "tienda", "ranking", "logros"];
+export const SECCIONES_FORO: readonly SeccionForo[] = ["jugar", "personaje", "tienda", "coleccion", "ranking", "logros"];
 
 /** Piezas a lo ancho y a lo alto de la pared. */
 export const ANCHO = 62, ALTO = 27;
@@ -82,6 +82,14 @@ export const DIBUJO: Record<SeccionMenu, (x: number, y: number, t: number) => Pi
     const a = Math.atan2(y - 6, x - CX) + t * .1, raya = !!(Math.floor(a / (Math.PI / 9)) & 1), d = Math.hypot(x - CX, y - 6);
     return [raya ? mezclar(K.oro, K.coral, Math.min(1, d / 26)) : mezclar(K.rosa, K.viole, Math.min(1, d / 26)), raya ? .3 + .06 * Math.sin(d * .5 - t * 3) : .02, raya && azar(x, y) > .85];
   },
+  // Un álbum: hileras de cartas azules y amarillas que se voltean una por una.
+  coleccion(x, y, t) {
+    const c = Math.floor((x + 3) / 7), f = Math.floor((y + 1) / 9), i = (x + 3) % 7, j = (y + 1) % 9;
+    if (i > 5 || j > 7) return [mezclar(K.marino, K.negro, .45), 0, false];
+    const de = Math.floor(t * .28 + azar(c, f) * 6), cara = azar(c + de * 3, f + 11) > .5, orilla = i === 0 || i === 5 || j === 0 || j === 7;
+    if (orilla) return [cara ? K.amar : K.oro, .42, false];
+    return [Math.abs(i - 2.5) + Math.abs(j - 3.5) < 2.2 ? (cara ? K.azul : K.amar) : cara ? K.dura : K.azul, .26, false];
+  },
   // Barras de marcador que suben y bajan.
   ranking(x, y, t) {
     const c = Math.floor(x / 3), alto = 5 + (.5 + .5 * Math.sin(t * (1.6 + azar(c, 1) * 2.4) + c * 1.7)) * 15;
@@ -108,9 +116,9 @@ export const DIBUJO: Record<SeccionMenu, (x: number, y: number, t: number) => Pi
 
 /** Los dos colores del piso de cada sección. */
 export const PISO: Record<SeccionMenu, readonly [Tono, Tono]> = {
-  jugar: [K.noche, K.viole], personaje: [K.negro, K.azul], tienda: [K.viole, K.rosa], ranking: [K.marino, K.azul], logros: [K.negro, K.turq], ajustes: [K.negro, K.marino],
+  jugar: [K.noche, K.viole], personaje: [K.negro, K.azul], tienda: [K.viole, K.rosa], coleccion: [K.negro, K.azul], ranking: [K.marino, K.azul], logros: [K.negro, K.turq], ajustes: [K.negro, K.marino],
 };
 /** Contraluces de cada sección (izquierda y derecha). */
 export const LUZ: Record<SeccionMenu, readonly [string, string]> = {
-  jugar: ["#ff3f8e", "#ffb23e"], personaje: ["#2aa8ff", "#ffffff"], tienda: ["#ff3f8e", "#ffcf12"], ranking: ["#2aa8ff", "#12e8c8"], logros: ["#ffcf12", "#12e8c8"], ajustes: ["#2aa8ff", "#ffb23e"],
+  jugar: ["#ff3f8e", "#ffb23e"], personaje: ["#2aa8ff", "#ffffff"], tienda: ["#ff3f8e", "#ffcf12"], coleccion: ["#2aa8ff", "#ffcf12"], ranking: ["#2aa8ff", "#12e8c8"], logros: ["#ffcf12", "#12e8c8"], ajustes: ["#2aa8ff", "#ffb23e"],
 };

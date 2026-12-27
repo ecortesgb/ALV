@@ -58,14 +58,15 @@ const Logros = lazy(() => import("../pantallas/logros/Logros").then(m => ({ defa
 const Ranking = lazy(() => import("../pantallas/ranking/Ranking").then(m => ({ default: m.Ranking })));
 const Perfil = lazy(() => import("../pantallas/perfil/Perfil").then(m => ({ default: m.Perfil })));
 const Tienda = lazy(() => import("../pantallas/Tienda").then(m => ({ default: m.Tienda })));
+const Coleccion = lazy(() => import("../pantallas/Coleccion").then(m => ({ default: m.Coleccion })));
 const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ default: m.PantallaTv })));
 
 /** Pantallas del menú detrás de las cuales el HUB se queda montado (escondido y en pausa): al volver no se arma de nuevo
  *  la escena 3D (velocidad, 28 nov). Salas, Pantalla y partidas no: ahí se libera para dejar memoria al juego. */
-const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "perfil", "ajustes", "modos", "jugar", "formas"]);
+const MENU_CON_HUB = new Set(["personalizar", "editor", "ranking", "logros", "tienda", "coleccion", "perfil", "ajustes", "modos", "jugar", "formas"]);
 
 // Secciones que Don ALVur explica la primera vez. El lobby y el mando la ponen ellos.
-const DE_GUIA: Partial<Record<Ruta, TemaGuia>> = { inicio: "inicio", modos: "modos", configurar: "configurar", party: "party", personalizar: "personalizar", tienda: "tienda", ranking: "ranking", logros: "logros", perfil: "perfil", ajustes: "ajustes", solo: "solo" };
+const DE_GUIA: Partial<Record<Ruta, TemaGuia>> = { inicio: "inicio", modos: "modos", configurar: "configurar", party: "party", personalizar: "personalizar", tienda: "tienda", coleccion: "coleccion", ranking: "ranking", logros: "logros", perfil: "perfil", ajustes: "ajustes", solo: "solo" };
 export function App() {
   const { ruta, arg } = useRuta();
   useSyncExternalStore(suscribirPortadas, versionPortadas); // al llegar las portadas privadas, todo se vuelve a pintar
@@ -142,6 +143,7 @@ export function App() {
     : ruta === "ranking" ? <Ranking />
     : ruta === "logros" ? <Logros />
     : ruta === "tienda" ? <Tienda />
+    : ruta === "coleccion" ? <Coleccion />
     : ruta === "perfil" ? <Perfil />
     : ruta === "ajustes" ? <Ajustes />
     : ruta === "admin" ? <Admin />

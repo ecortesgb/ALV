@@ -30,6 +30,7 @@ export const BotonAtras = ({ onClick, children = "Atrás", className = "", ...re
 
 const PESTANAS: { id: SeccionForo; ruta: Ruta; texto: string }[] = [
   { id: "jugar", ruta: "inicio", texto: "Jugar" }, { id: "personaje", ruta: "personalizar", texto: "Personaje" }, { id: "tienda", ruta: "tienda", texto: "Tienda" },
+  { id: "coleccion", ruta: "coleccion", texto: "Colección" },
   { id: "ranking", ruta: "ranking", texto: "Ranking" }, { id: "logros", ruta: "logros", texto: "Logros" },
 ];
 

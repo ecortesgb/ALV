@@ -15,12 +15,14 @@ import { ponermelo } from "../servicios/tienda";
 import { aviso } from "./comun";
 import { infoPieza } from "./Desbloqueo";
 import { miniatura } from "./Libro";
-import { ComodinIcono, Momento, srcArte } from "./Tienda";
+import { ComodinIcono, Foil, Momento, srcArte } from "./Tienda";
 import { arteHub } from "./azotea/Cabecera";
 import { BotonMando } from "./azotea/Mando";
 import { foroMenu } from "../foro/ForoMenu";
 import { CartaPersonaje } from "./CartaPersonaje";
 import { PERSONAJES_OCULTOS, type Tarjeta } from "../personajes/integracion";
+import { cartaEspecial, fotoEspecial } from "../content/cartasEspeciales";
+import { FotoEspecial } from "./CartaEspecial";
 import { accesorioPorId, NOMBRE_PARTE } from "../content/accesoriosTienda";
 import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
@@ -71,7 +73,7 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
     if (vistas + 1 >= n) setFase("resumen");
     else { setVistas(vistas + 1); setRevelada(!sobreDeEspaldas); }
   };
-  const frenteSobre = srcArte("tienda/" + sobre.arte);
+  const frenteSobre = sobre.src;
 
   // Capa propia sobre todo (como los avisos): dentro del marco la posición fija no cubría la pantalla.
   return createPortal(
@@ -104,6 +106,7 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
                 <span className={"t-sobre-cara" + (i ? " t-sobre-dorso" : "")} key={arte}>
                   <img decoding="async" className="t-ap-cuerpo" src={arte} alt="" draggable={false} />
                   <img decoding="async" className="t-ap-tira" src={arte} alt="" draggable={false} />
+                  {!i && !corte && <Foil nivel={sobre.foil} src={arte} />}
                 </span>
               ))}
             </span>
@@ -140,7 +143,7 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
             onClick={e => { if (e.detail === 0 || !deslizoCarta.current) siguiente(); deslizoCarta.current = false; }}>
             <span key={vistas} className={"t-mazo-carta" + (revelada ? " t-volteada" : "")}>
               <span className="t-cara t-reverso" aria-hidden="true"><img decoding="async" src={REVERSO} alt="" /></span>
-              <span className="t-cara t-frente" aria-hidden={!revelada} data-revelado={revelada ? destelloDe(carta, personaje) : undefined}><CartaFrente c={carta} personaje={personaje} /></span>
+              <span className="t-cara t-frente" aria-hidden={!revelada} data-revelado={revelada ? destelloDe(carta, personaje) : undefined}><CartaFrente c={carta} personaje={personaje} />{revelada && <Cuantas c={carta} />}</span>
             </span>
           </button>
           <div className="t-ap-mandos">
@@ -158,15 +161,21 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
 }
 
 const nombreCarta = (c: Carta, t?: Tarjeta) => c.tipo === "personaje" ? t?.nombre ?? c.id
+  : c.tipo === "coleccionable" ? cartaEspecial(c.id)?.titulo ?? c.id
   : c.tipo === "accesorio" ? `${NOMBRE_PARTE[accesorioPorId(c.id)?.parte ?? "accesorio"]} · ${t?.nombre ?? c.id}`
   : c.tipo === "pieza" ? infoPieza(c.id).nombre : c.tipo === "comodin" ? comodinPorId(c.id)?.nombre ?? c.id
   : c.tipo === "aro" ? `Aro ${esSaga(c.id) ? NOMBRE_SAGA[c.id] : c.id}` : `${c.cantidad} monedas`;
-const destelloDe = (c: Carta, t?: Tarjeta) => (c.tipo === "pieza" || c.tipo === "personaje" || c.tipo === "accesorio" || c.tipo === "aro") && (c.rareza === "epica" || c.rareza === "legendaria")
+const destelloDe = (c: Carta, t?: Tarjeta) => (c.tipo === "pieza" || c.tipo === "personaje" || c.tipo === "coleccionable" || c.tipo === "accesorio" || c.tipo === "aro") && (c.rareza === "epica" || c.rareza === "legendaria")
   ? c.rareza : (c.tipo === "comodin" && c.especial) || t?.tamano === "grande" ? "epica" : undefined;
 
 export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta }) {
   if (c.tipo === "personaje") return personaje ? <CartaPersonaje tarjeta={personaje} nivel={c.rareza} conseguida />
     : <span className={"t-carta r-" + c.rareza}><span className="t-carta-nombre">{nombreCarta(c)}</span></span>;
+  if (c.tipo === "coleccionable") {
+    const e = cartaEspecial(c.id);
+    return e && fotoEspecial(e.id) ? <FotoEspecial carta={e} /> : <span className={"t-carta r-" + c.rareza}>
+      <span className="t-carta-banda">{NOMBRE_RAREZA[c.rareza]}</span><span className="t-carta-nombre">{nombreCarta(c)}</span></span>;
+  }
   if (c.tipo === "accesorio") {
     const a = accesorioPorId(c.id);
     return personaje ? <CartaPersonaje tarjeta={personaje} nivel={c.rareza} conseguida accesorio={a?.parte ?? "accesorio"} />
@@ -227,6 +236,12 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
   );
 }
 
+/** «¡Nueva!» o cuántas llevas ya de esa carta. */
+function Cuantas({ c }: { c: Carta }) {
+  if (c.tipo !== "personaje" && c.tipo !== "coleccionable" || !c.cantidad) return null;
+  return c.cantidad === 1 ? <span className="t-cuantas nueva">¡Nueva!</span> : <span className="t-cuantas">Repetida ×{c.cantidad}</span>;
+}
+
 function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resultado; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
   const piezas = apertura.cartas.filter((c): c is Extract<Carta, { tipo: "pieza" }> => c.tipo === "pieza");
   const [elegida, setElegida] = useState<string | null>(piezas[piezas.length - 1]?.id ?? null);
@@ -245,7 +260,7 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
   };
 
   return (
-    <div className={"t-ap-resumen" + (piezas.length ? "" : " sin-figura")}>
+    <div className={"t-ap-resumen" + (piezas.length ? "" : " sin-figura")} data-cartas={apertura.cartas.length}>
       {piezas.length > 0 && (
         <div className="t-ap-figura">
           <FiguraViva figura={vista} className="t-ap-viva" />
@@ -259,7 +274,7 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
             <button key={k} type="button" disabled={c.tipo !== "pieza"}
               className={"t-ap-item" + (c.tipo === "pieza" && c.id === elegida ? " t-on" : "")}
               onClick={() => { if (c.tipo === "pieza") { sonar("tic"); setElegida(c.id); } }}>
-              <CartaFrente c={c} personaje={tarjetaDeCarta(c, personajes)} />
+              <CartaFrente c={c} personaje={tarjetaDeCarta(c, personajes)} /><Cuantas c={c} />
               {c.tipo === "pieza" && puestas.has(c.id) && <span className="t-puesta">Puesta</span>}
             </button>
           ))}

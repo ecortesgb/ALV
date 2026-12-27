@@ -42,7 +42,7 @@ export function useMomentoAzotea(): MomentoAzotea {
 
 
 /** Gesto de tu figura al asomarte a cada pestaña. */
-const REACCION: Record<SeccionForo, AccionFigura> = { jugar: "listo", personaje: "mirarse", tienda: "frotar", ranking: "flexionar", logros: "orgullo" };
+const REACCION: Record<SeccionForo, AccionFigura> = { jugar: "listo", personaje: "mirarse", tienda: "frotar", coleccion: "orgullo", ranking: "flexionar", logros: "orgullo" };
 
 /** `oculto`: el HUB sigue montado (escondido y en pausa) mientras se ve otra pantalla del menú, para no volver a armar
  *  la escena 3D al regresar (velocidad, 28 nov). Ver App.tsx. */

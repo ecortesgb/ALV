@@ -4,7 +4,7 @@
 import { RAREZA, type Rareza } from "./rarezas";
 
 export type IdSobre = "basico" | "accesorios" | "comodines" | "mixto" | "epico";
-export const DORSO_SOBRE = "sobre-dorso-alv.webp";
+export const DORSO_SOBRE = "sobre-dorso-alv-v2.webp";
 /** Rarezas que salen en sobres de piezas (lo común ya es libre en el personalizador). */
 export type RarezaSobre = Exclude<Rareza, "comun">;
 
@@ -12,8 +12,6 @@ export interface Sobre {
   id: IdSobre;
   nombre: string;
   precio: number;
-  /** Imagen en public/arte/tienda/. */
-  arte: string;
   /** Cuántas piezas y cuántos comodines trae. */
   piezas: number;
   comodines: number;
@@ -28,63 +26,57 @@ export interface Sobre {
   frase: string;
 }
 
-export type SobreVisual = Pick<Sobre, "nombre" | "arte" | "color">;
+/** Lo que la apertura necesita para pintar el sobre. `src`: dirección completa de la portada. */
+export interface SobreVisual { nombre: string; color: string; src: string; foil?: string }
 
 export type Seccion = "pelo" | "casco" | "rostro" | "detalle" | "cuello" | "torso" | "objeto" | "momentos";
 
 export const SOBRES: Sobre[] = [
-  { id: "basico", nombre: "Sobre básico", precio: 50, arte: "sobre-basico.webp", piezas: 2, comodines: 0,
+  { id: "basico", nombre: "Sobre básico", precio: 50, piezas: 2, comodines: 0,
     pesos: { rara: 88, epica: 11, legendaria: 1 }, color: "#3fb6ff", frase: "Dos piezas para empezar tu colección." },
-  { id: "accesorios", nombre: "Sobre de accesorios", precio: 120, arte: "sobre-accesorios-v2.webp", piezas: 3, comodines: 0,
+  { id: "accesorios", nombre: "Sobre de accesorios", precio: 120, piezas: 3, comodines: 0,
     pesos: { rara: 65, epica: 28, legendaria: 7 }, secciones: ["casco", "detalle", "cuello", "objeto"], color: "#2ee6c5",
     frase: "Cascos, lentes, cuellos, capas y objetos." },
-  { id: "comodines", nombre: "Sobre de comodines", precio: 150, arte: "sobre-comodines-v2.webp", piezas: 0, comodines: 3,
+  { id: "comodines", nombre: "Sobre de comodines", precio: 150, piezas: 0, comodines: 3,
     pesos: { rara: 0, epica: 0, legendaria: 0 }, color: "#ff3fb4", frase: "Tres comodines para salvarte en la partida." },
-  { id: "mixto", nombre: "Sobre mixto", precio: 180, arte: "sobre-mixto.webp", piezas: 2, comodines: 2,
+  { id: "mixto", nombre: "Sobre mixto", precio: 180, piezas: 2, comodines: 2,
     pesos: { rara: 60, epica: 32, legendaria: 8 }, color: "#b06bff", frase: "Dos piezas y dos comodines." },
-  { id: "epico", nombre: "Sobre épico", precio: 200, arte: "sobre-epico-v2.webp", piezas: 3, comodines: 0,
+  { id: "epico", nombre: "Sobre épico", precio: 200, piezas: 3, comodines: 0,
     pesos: { rara: 40, epica: 45, legendaria: 15 }, minimo: "epica", color: "#ffb21f", frase: "Tres piezas, mínimo una épica." },
 ];
 export const sobrePorId = (id: string) => SOBRES.find(s => s.id === id) ?? null;
 
-/** Portadas del sobre de personajes (v1.73: todas traen personajes de cualquier saga; solo cambia la portada). */
-export const SOBRES_PERSONAJES = [
-  { id: "marvel", nombre: "Trajes · Marvel", arte: "sobre-personajes-marvel.webp", color: "#fc694e", frase: "Héroes, villanos y Bigfig de Marvel." },
-  { id: "dc", nombre: "Trajes · DC", arte: "sobre-personajes-dc.webp", color: "#7abaff", frase: "Figuras de DC para el álbum de personajes." },
-  { id: "star-wars", nombre: "Trajes · Star Wars", arte: "sobre-personajes-star-wars.webp", color: "#42d4e8", frase: "Figuras de Star Wars para el álbum de personajes." },
-  { id: "harry-potter", nombre: "Trajes · Harry Potter", arte: "sobre-personajes-harry-potter.webp", color: "#d996e8", frase: "Figuras de Harry Potter para el álbum de personajes." },
-];
-
 /**
- * Sobres de la tienda v2 (Maestro v1.73, 28 nov). Igual que privado.sobres_alv en 058_tienda_v2.sql (una prueba compara).
- * Todos traen personajes de cualquier saga: la portada de saga es solo una variante visual del sobre de personajes.
- * Cada ranura es una carta: «cualquiera» sale personaje 40 % o comodín 60 %. Nada se repite con lo que ya tienes;
- * si ya no quedan personajes nuevos sale un comodín.
+ * Los tres sobres de cartas (Elías, 27 dic 2026). Igual que privado.sobres_cartas en la migración 083 (una prueba compara).
+ * Cada ranura es una carta; «extra» es mitad personaje, mitad coleccionable. Salen repetidas y también personajes que ya
+ * usas; solo no se repite una carta dentro del mismo sobre. La carta asegurada nunca es el comodín.
  */
-export type IdSobreAlv = "basico" | "comodines" | "personajes" | "mixto" | "epico";
-export type RanuraSobre = "personaje" | "comodin" | "cualquiera";
+export type IdSobreAlv = "basico" | "epico" | "legendario";
+export type RanuraSobre = "comodin" | "coleccionable" | "personaje" | "extra";
 export interface SobreAlv {
-  id: IdSobreAlv; nombre: string; precio: number; arte: string; color: string; frase: string;
+  id: IdSobreAlv; nombre: string; corto: string; precio: number; color: string; frase: string;
   ranuras: RanuraSobre[];
-  /** Pesos por rareza de cada personaje. */
-  pesos: Record<RarezaSobre, number>;
-  /** La última carta asegura esta rareza si no salió antes. */
-  minimo?: RarezaSobre;
+  /** Porcentaje por rareza de cada personaje o coleccionable. */
+  pesos: Record<Rareza, number>;
+  asegura?: Rareza;
+  /** Portadas para escoger por superstición (`sobres/<nivel>-<id>.webp`, privadas). No cambian lo que sale. */
+  disenos: { id: string; nombre: string }[];
 }
-export const PROB_CUALQUIERA = { personaje: 0.4, comodin: 0.6 } as const;
+const FIJAS: RanuraSobre[] = ["comodin", "coleccionable", "personaje"];
 export const SOBRES_ALV: SobreAlv[] = [
-  { id: "basico", nombre: "Sobre básico", precio: 60, arte: "sobre-basico.webp", color: "#3fb6ff", ranuras: ["cualquiera"],
-    pesos: { rara: 80, epica: 17, legendaria: 3 }, frase: "Una carta al azar: traje o comodín." },
-  { id: "comodines", nombre: "Sobre de comodines", precio: 150, arte: "sobre-comodines-v2.webp", color: "#ff3fb4", ranuras: ["comodin", "comodin", "comodin"],
-    pesos: { rara: 100, epica: 0, legendaria: 0 }, frase: "Tres comodines para salvarte en la partida." },
-  { id: "personajes", nombre: "Sobre de trajes", precio: 180, arte: "sobre-personajes-marvel.webp", color: "#fc694e", ranuras: ["personaje", "personaje"],
-    pesos: { rara: 75, epica: 20, legendaria: 5 }, frase: "Dos trajes de cualquier saga." },
-  { id: "mixto", nombre: "Sobre mixto", precio: 200, arte: "sobre-mixto.webp", color: "#b06bff", ranuras: ["personaje", "comodin", "comodin"],
-    pesos: { rara: 70, epica: 24, legendaria: 6 }, frase: "Un traje y dos comodines." },
-  { id: "epico", nombre: "Sobre épico", precio: 380, arte: "sobre-epico-v2.webp", color: "#ffb21f", ranuras: ["personaje", "personaje", "personaje"],
-    pesos: { rara: 50, epica: 38, legendaria: 12 }, minimo: "epica", frase: "Tres trajes, mínimo uno épico." },
+  { id: "basico", nombre: "Sobre básico", corto: "Básico", precio: 100, color: "#3fb6ff", ranuras: FIJAS,
+    pesos: { comun: 60, rara: 30, epica: 8.5, legendaria: 1.5 }, frase: "Tres cartas para empezar tu colección.",
+    disenos: [{ id: "spider-man", nombre: "Spider-Man" }, { id: "flash", nombre: "Flash" }, { id: "harry-potter", nombre: "Harry Potter" }, { id: "sonic", nombre: "Sonic" }] },
+  { id: "epico", nombre: "Sobre épico", corto: "Épico", precio: 200, color: "#b06bff", ranuras: [...FIJAS, "extra"],
+    pesos: { comun: 35, rara: 42, epica: 19, legendaria: 4 }, asegura: "epica", frase: "Cuatro cartas, y una es épica o mejor.",
+    disenos: [{ id: "doctor-strange", nombre: "Doctor Strange" }, { id: "batman", nombre: "Batman" }, { id: "iron-man", nombre: "Iron Man" }, { id: "lionel-messi", nombre: "Messi" }] },
+  { id: "legendario", nombre: "Sobre legendario", corto: "Legendario", precio: 350, color: "#ffb21f", ranuras: [...FIJAS, "extra", "extra"],
+    pesos: { comun: 15, rara: 43, epica: 32, legendaria: 10 }, asegura: "legendaria", frase: "Cinco cartas, y una es legendaria.",
+    disenos: [{ id: "thanos", nombre: "Thanos" }, { id: "moon-knight", nombre: "Moon Knight" }, { id: "superman", nombre: "Superman" }, { id: "cristiano-ronaldo", nombre: "Cristiano Ronaldo" }] },
 ];
 export const sobreAlvPorId = (id: string) => SOBRES_ALV.find(s => s.id === id) ?? null;
+/** Monedas por descartar una repetida. Siempre queda una de cada carta. */
+export const PAGO_REPETIDA: Record<Rareza, number> = { comun: 5, rara: 10, epica: 25, legendaria: 75 };
 
 /** Garantía anti-mala-racha: al sobre número N sin esa rareza, una pieza sale de esa rareza o mejor. */
 export const GARANTIA = { epica: 8, legendaria: 25 } as const;
@@ -120,6 +112,8 @@ const NUEVOS = [
 /** Comodines a la venta y en sobres: los 18 (Elías, 27 nov, Maestro v1.67). Igual que las migraciones 036 y 052.
  *  En el sobre todos salen con la misma probabilidad, como en el servidor. */
 export const COMODINES: ComodinTienda[] = [...BASICOS, ...NUEVOS];
+/** Los especiales y las trampas cuentan como raros. */
+export const rarezaComodin = (c: Pick<ComodinTienda, "especial">): Rareza => c.especial ? "rara" : "comun";
 export const comodinPorId = (id: string) => COMODINES.find(c => c.id === id) ?? null;
 /** Máximo por tipo; si ya lo tienes, esa carta se cambia por monedas. */
 export const TOPE_COMODIN = 9;

@@ -6,7 +6,7 @@
 /* ---------- Sobre en exhibición ---------- */
 .D .t-sobres { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); gap: clamp(14px, 3vw, 44px); }
 .D .t-escaparate { position: fixed; z-index: 1; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
-.D .t-sobre-zona { position: absolute; left: 0; bottom: 0; height: var(--alto, 40vh); aspect-ratio: 322 / 395; translate: -50% 4%; }
+.D .t-sobre-zona { position: absolute; left: 0; bottom: 0; height: var(--alto, 40vh); aspect-ratio: 2 / 3; translate: -50% 4%; }
 .D .t-sobre-elige:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 8px; }
 .D .t-flecha { position: absolute; top: 42%; width: 48px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; isolation: isolate; touch-action: manipulation; }
 .D .t-flecha::before { content: ""; position: absolute; inset: 4px 2px; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); transition: background .15s; }
@@ -26,6 +26,7 @@
 .D .t-frase { margin: 0; color: var(--sm-suave); font: 700 16px/1.35 var(--f-texto); }
 .D .t-minis { display: flex; gap: 8px; } .D .t-minis button { flex: 0 1 60px; min-width: 44px; aspect-ratio: 2 / 3; padding: 5px; border: 0; border-radius: 6px; cursor: pointer; background: var(--sm-alta); touch-action: manipulation; }
 .D .t-minis button[aria-pressed="true"] { background: var(--mn-amar); } .D .t-minis button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } .D .t-minis img { width: 100%; height: 100%; object-fit: contain; }
+.D .t-minis { flex: none; align-items: center; } .D .t-minis p { flex: 1 1 0; min-width: 0; margin: 0 0 0 4px; font: 700 14px/1.3 var(--f-texto); color: var(--sm-suave); } .D .t-minis p b { display: block; margin-bottom: 3px; font: italic 800 21px/1 var(--mn-letra); color: #fff; }
 .D .t-contenido-posible summary { display: flex; align-items: center; gap: 9px; min-height: 44px; color: var(--mn-amar); font: 800 18px/1 var(--mn-letra); cursor: pointer; list-style: none; } .D .t-contenido-posible summary::-webkit-details-marker { display: none; }
 .D .t-contenido-posible summary::after { content: ""; width: 8px; height: 8px; border: solid currentColor; border-width: 0 3px 3px 0; transform: translateY(-2px) rotate(45deg); } .D .t-contenido-posible[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .D .t-contenido-posible summary:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
@@ -36,6 +37,21 @@
 .D .t-pagar { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .D .t-pagar .mn-b { flex: 1 1 260px; justify-content: center; }
 .D .t-precio { display: inline-flex; align-items: center; gap: 5px; font: italic 800 28px/1 var(--mn-letra); } .D .t-moneda { width: 1.15em; height: 1.15em; object-fit: contain; vertical-align: middle; }
 .D .t-precio-toque { margin: 0; font: 800 17px/1.2 var(--mn-letra); color: var(--mn-amar); }
+
+/* Papel brillante de épico y legendario: la luz corre por el empaque y sigue el giro del dedo. */
+.D .t-sobre-cara { isolation: isolate; }
+.t-foil { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: color-dodge; opacity: .62; -webkit-mask: var(--sobre) center bottom / contain no-repeat; mask: var(--sobre) center bottom / contain no-repeat;
+  background: linear-gradient(112deg, transparent 38%, #5cf2ff55 44%, #b58cff99 48%, #fff 50%, #ff8ce099 52%, #ffe07055 56%, transparent 62%) 120% 0 / 300% 100% no-repeat; }
+.t-foil[data-nivel="legendario"] { opacity: .78; background-image: linear-gradient(112deg, transparent 36%, #ffb02066 42%, #ffe680bb 47%, #fff 50%, #ffe680bb 53%, #ff9a2066 58%, transparent 64%); }
+@media (prefers-reduced-motion: no-preference) { .t-foil { animation: tFoil 3.8s ease-in-out infinite; } .t-foil[data-nivel="legendario"] { animation-duration: 2.7s; } }
+@keyframes tFoil { 0% { background-position: 120% 0; } 62%, 100% { background-position: -20% 0; } }
+.alv-quieto .t-foil { animation: none; background-position: 62% 0; }
+
+/* Porcentajes a la vista, con el color de su rareza. */
+.D .t-odds { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .D .t-odds li { display: grid; gap: 4px; padding: 8px 9px; border-radius: 4px; background: var(--sm-alta); box-shadow: inset 0 -4px 0 var(--co, #b9c4e6); }
+.D .t-odds [data-rareza="rara"] { --co: #3fb6ff; } .D .t-odds [data-rareza="epica"] { --co: #c08bff; } .D .t-odds [data-rareza="legendaria"] { --co: #ffb21f; } .D .t-odds b { font: 800 15px/1 var(--mn-letra); color: var(--co, #b9c4e6); } .D .t-odds strong { font: italic 800 23px/1 var(--mn-letra); }
+.D .t-cartas .t-sorpresa { background: var(--mn-amar); }
+.D .t-cuantas { position: absolute; z-index: 2; left: 50%; bottom: -7px; translate: -50% 0; padding: 5px 10px; border-radius: 4px; white-space: nowrap; color: var(--mn-tinta); background: var(--mn-amar); font: italic 800 16px/1 var(--mn-letra); } .D .t-cuantas.nueva { color: #fff; background: #c41c27; }
 
 /* ---------- Colección ---------- */
 .D .t-coleccion { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -89,3 +105,17 @@
   .D.t-ap-raiz .t-ap-centro { grid-template-columns: auto auto; column-gap: 34px; } .D.t-ap-raiz .t-ap-escenario { grid-row: 1 / 3; } .D.t-ap-raiz .t-ap-sobre { width: min(64vw, 58dvh); } .D.t-ap-raiz .t-ap-mesa { gap: 8px; } }
 @media (prefers-reduced-motion: reduce) { .D.az.sm .t-lado, .D .t-hojas, .D .t-album-detalle[open] { animation: none; } }
 @media (max-width: 339px) { .D .t-lado .mn-b.ya { gap: 8px; padding: 0 12px; } .D .t-lado .mn-b.ya > b { font-size: 25px; } .D .t-lado .mn-b.ya > .mn-f { font-size: 32px; } }
+/* Celular: el nombre del nivel ya está en su pestaña. */
+@media (max-width: 899px), (max-height: 480px) { .D .t-ficha h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .D .t-minis button { flex-basis: 48px; padding: 3px; } .D .t-minis p { font-size: 13px; } .D .t-odds li { padding: 6px 7px; } .D .t-odds b { font-size: 14px; } }
+@media (max-height: 480px) { .D .t-minis p, .D .t-frase { display: none; } }
+@media (max-width: 699px) and (min-height: 481px) { .D .t-minis { display: flex; } .D .t-minis button { flex-basis: 44px; } .D .t-minis p { font-size: 0; } .D .t-frase { display: none; } .D .t-cartas { gap: 4px; } .D .t-cartas span { padding: 5px 6px; font-size: 14px; } .D.az.sm .t-lado { gap: 8px; } .D .t-odds { gap: 4px; } }
+
+@media (max-height: 480px) { .D .t-contenido-posible summary { min-height: 32px; } }
+/* El resumen cabe sin bajar aunque salgan 4 o 5 cartas: una fila en pantalla ancha, 2 o 3 por fila en el celular. */
+.D.t-ap-raiz .t-ap-item .t-cuantas { bottom: -13px; } .D.t-ap-raiz .t-ap-lista { row-gap: 20px; padding-bottom: 14px; }
+@media (min-aspect-ratio: 1/1) { .D.t-ap-raiz .t-ap-resumen.sin-figura:is([data-cartas="4"], [data-cartas="5"]) { max-width: min(1180px, 94vw); } .D.t-ap-raiz .t-ap-resumen:is([data-cartas="4"], [data-cartas="5"]) .t-ap-lista { flex-wrap: nowrap; } .D.t-ap-raiz .t-ap-resumen:is([data-cartas="4"], [data-cartas="5"]) .t-ap-item { flex: 0 1 min(210px, 36dvh); min-width: 0; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 699px) { .D.t-ap-raiz .t-ap-lado { padding: 14px 12px; } .D.t-ap-raiz .t-ap-lado h2 { font-size: 30px; } .D.t-ap-raiz .t-ap-lista { gap: 20px 8px; } .D.t-ap-raiz .t-ap-resumen[data-cartas="4"] .t-ap-item { flex-basis: min(42vw, 22dvh); } .D.t-ap-raiz .t-ap-resumen[data-cartas="5"] .t-ap-item { flex-basis: calc((100% - 16px) / 3); }
+  .D.t-ap-raiz .t-cuantas { font-size: 14px; padding: 4px 8px; } .D .t-ap-botones { flex-wrap: nowrap; justify-content: center; gap: 8px; } .D .t-ap-botones .mn-b { flex: 1 1 0; min-width: 0; padding-inline: 10px; justify-content: center; font-size: 19px; } }
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) { .D.t-ap-raiz .t-ap-resumen .t-ap-lista { flex-wrap: nowrap; } .D.t-ap-raiz .t-ap-resumen.sin-figura:not([data-cartas="0"]) .t-ap-item { flex: 0 1 25dvh; } .D.t-ap-raiz .t-ap-lado { gap: 8px; padding: 12px 16px; } .D.t-ap-raiz .t-ap-lado h2 { font-size: 28px; } }
+/* Celular bajito: el sobre cede lugar para que los porcentajes se vean sin bajar. */
+@media (max-width: 699px) and (min-height: 481px) { .D.az.sm .t-lado { max-height: 48dvh; } } @media (max-width: 699px) and (min-height: 481px) and (max-height: 740px) { .D .t-cartas { display: none; } }

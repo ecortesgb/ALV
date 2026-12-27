@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { fallaPortada, ponerPortadas, portadaPrivada, portadasValidas } from "./portadas";
-import { CARTAS_ESPECIALES, cartasDeSaga } from "../content/cartasEspeciales";
+import { CARTAS_ESPECIALES, fotoEspecial } from "../content/cartasEspeciales";
+import { SOBRES_ALV } from "../content/tienda";
 afterEach(() => ponerPortadas(null));
 describe("portadas privadas", () => {
   it("solo acepta nombres con la forma esperada", () => {
@@ -9,9 +10,14 @@ describe("portadas privadas", () => {
   });
   it("acepta las cartas especiales de la colección y solo muestra las que llegaron", () => {
     ponerPortadas({ base: "http://x/portadas/", nombres: portadasValidas(["cartas/x-men-1.webp", "cartas/../x.webp"]) });
-    expect(cartasDeSaga("marvel").map(c => c.id)).toEqual(["x-men-1"]);
-    expect(cartasDeSaga("dc")).toEqual([]);
+    expect(CARTAS_ESPECIALES.filter(c => fotoEspecial(c.id)).map(c => c.id)).toEqual(["x-men-1"]);
     expect(new Set(CARTAS_ESPECIALES.map(c => c.id)).size).toBe(CARTAS_ESPECIALES.length);
+  });
+  it("cada nivel de sobre tiene al menos tres diseños con nombre de archivo válido", () => {
+    for (const s of SOBRES_ALV) {
+      expect(s.disenos.length, s.id).toBeGreaterThanOrEqual(3);
+      const n = s.disenos.map(d => `sobres/${s.id}-${d.id}.webp`); expect(portadasValidas(n)).toEqual(n); expect(new Set(n).size).toBe(n.length);
+    }
   });
   it("cada carta especial trae su ficha: fecha, autores, quién sale, un dato y, si es cómic, su número", () => {
     for (const c of CARTAS_ESPECIALES) {

@@ -75,3 +75,5 @@
 @media (max-width: 700px) { .D .sl:has(.sl-pant) { gap: 8px; } }
 @media (max-width: 700px) and (orientation: portrait) { /* En celular parado la cabecera ya va llena: bajan a la orilla derecha. */
   .D .hub-top .sl .sl-pant { position: absolute; right: 0; top: 126px; } .D .hub-top .sl .sl-pant + .sl-pant { top: 178px; } }
+/* Seis pestañas (Colección tiene la suya desde el 27 dic 2026): en pantallas medianas van más juntas para no tapar R1. */
+@media (min-width: 1181px) and (max-width: 1560px) { .D .mn-menu.en-cab .mn-tabs button { padding: 0 11px; font-size: 20px; } }

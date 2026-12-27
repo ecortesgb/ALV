@@ -6,11 +6,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escribirCapsulas, leerCapsulas } from "../app/figura3d";
 import { ponerPieza } from "../app/equiparPieza";
 import { sesionAhora } from "../app/sesion";
-import { COMODINES, MONEDAS_DEMO, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
+import { COMODINES, MONEDAS_DEMO, PAGO_REPETIDA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
+import type { Rareza } from "../content/rarezas";
 import { ACCESORIOS, type AccesorioTienda } from "../content/accesoriosTienda";
-import { CARTAS_POR_SOBRE_PERSONAJES, PESO_PERSONAJE, precioSobrePersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
+import { CARTAS_POR_SOBRE_PERSONAJES, esLibre, PESO_PERSONAJE, precioSobrePersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
 import { crearAzar } from "../engine/azar";
-import { ORDEN, RACHA_CERO, abrirSobre, tirarAlv, type Apertura, type Carta, type Racha } from "../engine/sobresTienda";
+import { RACHA_CERO, abrirSobre, claveCarta, nivelRareza, tirarSobre, type Apertura, type Carta, type CartaSobre, type Pozo, type Racha, type TipoCarta } from "../engine/sobresTienda";
 import { cliente, hayNube } from "./cliente";
 import { agregarPiezasDemo, cargarPiezas, piezasAhora } from "./piezas";
 import { enlace } from "./enlace";
@@ -26,29 +27,32 @@ export interface EstadoTienda {
   /** Cartas de accesorio a la venta (058) y las que ya tiene (desbloquean esa pieza en el personalizador). */
   catalogoAccesorios: AccesorioTienda[] | null;
   accesorios: ReadonlySet<string>;
+  /** Cuántas tienes de cada carta, por `tipo:id` (083). null: la nube todavía no tiene la 083 y los sobres no se venden. */
+  cartas: Readonly<Record<string, number>> | null;
   racha: Racha;
-  /** Piezas ganadas que todavía no se ven en la colección (punto azul). */ nuevas: Set<string>;
+  /** Cartas (`tipo:id`) y piezas ganadas que todavía no se ven en la colección. */ nuevas: Set<string>;
 }
 let estado: EstadoTienda = { activa: !hayNube, demo: !hayNube, monedas: 0, comodines: {}, preciosReposicion: {}, catalogoPersonajes: null,
-  personajes: new Set(), catalogoAccesorios: null, accesorios: new Set(), racha: RACHA_CERO, nuevas: new Set() };
+  personajes: new Set(), catalogoAccesorios: null, accesorios: new Set(), cartas: null, racha: RACHA_CERO, nuevas: new Set() };
 const oyentes = new Set<() => void>();
 const fijar = (e: Partial<EstadoTienda>) => { estado = { ...estado, ...e }; oyentes.forEach(f => f()); };
 export const useTienda = () => useSyncExternalStore(f => { oyentes.add(f); return () => oyentes.delete(f); }, () => estado);
 
 // ---------- Demostración ----------
-type Demo = { monedas: number; comodines: Record<string, number>; racha: Racha; nuevas: string[]; personajes: string[]; accesorios: string[] };
+type Demo = { monedas: number; comodines: Record<string, number>; cartas: Record<string, number>; racha: Racha; nuevas: string[]; personajes: string[]; accesorios: string[] };
 const CLAVE = (uid: string) => "alv-tienda-demo-" + (uid.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 64) || "local");
 function leerDemo(uid: string): Demo {
   try {
     const d = JSON.parse(localStorage.getItem(CLAVE(uid)) ?? "null") as Demo | null;
-    if (d && typeof d.monedas === "number") return { monedas: d.monedas, comodines: d.comodines ?? {}, racha: d.racha ?? RACHA_CERO,
+    if (d && typeof d.monedas === "number") return { monedas: d.monedas, comodines: d.comodines ?? {},
+      cartas: d.cartas ?? Object.fromEntries((Array.isArray(d.personajes) ? d.personajes : []).map(id => [claveCarta("personaje", id), 1])), racha: d.racha ?? RACHA_CERO,
       nuevas: d.nuevas ?? [], personajes: Array.isArray(d.personajes) ? d.personajes : [],
       accesorios: Array.isArray(d.accesorios) ? d.accesorios : [] };
   } catch { /* nada */ }
-  return { monedas: MONEDAS_DEMO, comodines: {}, racha: RACHA_CERO, nuevas: [], personajes: [], accesorios: [] };
+  return { monedas: MONEDAS_DEMO, comodines: {}, cartas: {}, racha: RACHA_CERO, nuevas: [], personajes: [], accesorios: [] };
 }
 function escribirDemo(uid: string, d: Demo) { try { localStorage.setItem(CLAVE(uid), JSON.stringify(d)); } catch { /* sin espacio */ } }
-const desdeDemo = (d: Demo): Partial<EstadoTienda> => ({ monedas: d.monedas, comodines: d.comodines, racha: d.racha, nuevas: new Set(d.nuevas), personajes: new Set(d.personajes), accesorios: new Set(d.accesorios) });
+const desdeDemo = (d: Demo): Partial<EstadoTienda> => ({ monedas: d.monedas, comodines: d.comodines, cartas: d.cartas, racha: d.racha, nuevas: new Set(d.nuevas), personajes: new Set(d.personajes), accesorios: new Set(d.accesorios) });
 
 export async function cargarPersonajesTienda() {
   const uid = sesionAhora().uid;
@@ -61,9 +65,19 @@ export async function cargarPersonajesTienda() {
     catalogoAccesorios: resultado && resultado.accesorios ? resultado.accesorios : null, accesorios: new Set(resultado ? resultado.mis_accesorios ?? [] : []) });
 }
 
+/** Las cartas que tienes (083). Sin ella aplicada, null. */
+async function cargarCartas() {
+  if (!hayNube) return; // la demostración las trae desdeDemo
+  const uid = sesionAhora().uid;
+  const { data, error } = await (cliente! as unknown as { rpc: (f: string) => PromiseLike<{ data: unknown; error: unknown }> }).rpc("mis_cartas");
+  if (uid !== sesionAhora().uid) return;
+  fijar({ cartas: error || !Array.isArray(data) ? null
+    : Object.fromEntries((data as { tipo: TipoCarta; carta: string; cantidad: number }[]).map(c => [claveCarta(c.tipo, c.carta), c.cantidad])) });
+}
+
 /** Lee el saldo y lo ganado. Llamar al abrir la tienda. */
 export async function cargarTienda(): Promise<void> {
-  await Promise.all([cargarPiezas(), cargarPersonajesTienda()]);
+  await Promise.all([cargarPiezas(), cargarPersonajesTienda(), cargarCartas()]);
   if (!hayNube) {
     fijar({ activa: true, demo: true, preciosReposicion: Object.fromEntries(COMODINES.map(c => [c.id, c.reposicion])), ...desdeDemo(leerDemo(sesionAhora().uid)) });
     return;
@@ -82,6 +96,10 @@ export async function cargarTienda(): Promise<void> {
   } catch (e) { console.error("cargarTienda", e); fijar({ activa: false, demo: false, preciosReposicion: {} }); }
 }
 
+/** Comprar un traje también da su carta, si no la tenías (en la nube lo hace la 083). */
+const conCompradas = (mias: Readonly<Record<string, number>>, compradas: readonly { id: string }[]) =>
+  ({ ...Object.fromEntries(compradas.map(c => [claveCarta("personaje", c.id), 1])), ...mias });
+
 export async function comprarPersonajes(modo: "sobre" | "carta", destino: string, precio: number,
   catalogoDemo: readonly PersonajeEnVenta[]): Promise<Apertura | string> {
   const uid = sesionAhora().uid;
@@ -99,7 +117,7 @@ export async function comprarPersonajes(modo: "sobre" | "carta", destino: string
       const [c] = lista.splice(i, 1);
       return { tipo: "personaje", id: c!.id, rareza: c!.rareza };
     });
-    const nuevo = { ...d, monedas: d.monedas - precio, personajes: [...d.personajes, ...cartas.map(c => c.id)] };
+    const nuevo = { ...d, monedas: d.monedas - precio, personajes: [...d.personajes, ...cartas.map(c => c.id)], cartas: conCompradas(d.cartas, cartas) };
     escribirDemo(uid, nuevo);
     fijar(desdeDemo(nuevo));
   } else {
@@ -114,10 +132,9 @@ export async function comprarPersonajes(modo: "sobre" | "carta", destino: string
     }
     const compra = r.data as { cartas: typeof cartas; monedas: number };
     cartas = compra.cartas;
-    fijar({ monedas: compra.monedas, personajes: new Set([...estado.personajes, ...cartas.map(c => c.id)]) });
+    fijar({ monedas: compra.monedas, personajes: new Set([...estado.personajes, ...cartas.map(c => c.id)]), cartas: estado.cartas && conCompradas(estado.cartas, cartas) });
   }
-  cartas.sort((a, b) => ORDEN.indexOf(a.rareza) - ORDEN.indexOf(b.rareza));
-  return { cartas, racha: estado.racha, mejor: cartas.at(-1)!.rareza };
+  return comoApertura(cartas);
 }
 
 export async function reponerComodin(id: string): Promise<string | null> {
@@ -251,55 +268,89 @@ export async function abrir(id: string): Promise<Apertura | string> {
   return a;
 }
 
-// ---------- Tienda v2 (058): sobres de cualquier saga y cartas de accesorio ----------
-type CartaAlv = Extract<Carta, { tipo: "personaje" | "accesorio" | "comodin" | "monedas" }>;
-const nivelR = (r: string) => ORDEN.indexOf(r as never);
-
+// ---------- Los tres sobres de cartas y las repetidas (083) ----------
 /** Lo mejor al final y la luz de esa carta. */
-function comoApertura(cartas: CartaAlv[]): Apertura {
-  const nivel = (c: CartaAlv) => "rareza" in c ? nivelR(c.rareza) + 1 : 0;
+function comoApertura(cartas: CartaSobre[]): Apertura {
+  const nivel = (c: CartaSobre) => "rareza" in c ? nivelRareza(c.rareza) + 1 : 0;
   const orden = cartas.slice().sort((a, b) => nivel(a) - nivel(b));
   const ult = orden.at(-1);
-  return { cartas: orden, racha: estado.racha, mejor: ult && "rareza" in ult ? ult.rareza : "rara" };
+  return { cartas: orden, racha: estado.racha, mejor: ult && "rareza" in ult && ult.rareza !== "comun" ? ult.rareza : "rara" };
+}
+const nuevasDe = (cartas: readonly CartaSobre[]) => cartas.flatMap(c => "rareza" in c && c.cantidad === 1 ? [claveCarta(c.tipo, c.id)] : []);
+type Rpc = (f: string, datos: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { message: string } | null }>;
+/** Con el mismo pedido, un reintento no cobra ni paga dos veces. */
+async function pedir(f: string, datos: Record<string, unknown>) {
+  const rpc = ((g, d) => (cliente as unknown as { rpc: Rpc }).rpc(g, d)) as Rpc, todo = { ...datos, p_pedido: crypto.randomUUID() };
+  const r = await rpc(f, todo);
+  return r.error && /fetch|network|failed/i.test(r.error.message) ? rpc(f, todo) : r;
 }
 
-/** Abre un sobre de la tienda v2. El servidor cobra, tira y entrega; un reintento con el mismo pedido no cobra dos veces. */
-export async function abrirAlv(id: string, catalogoDemo: readonly PersonajeEnVenta[]): Promise<Apertura | string> {
+/** Abre un sobre. El servidor cobra, tira y entrega. */
+export async function abrirAlv(id: string, pozo: Pozo): Promise<Apertura | string> {
   const s = sobreAlvPorId(id);
   if (!s) return "Ese sobre no existe.";
-  if (!estado.activa) return "La tienda abre pronto.";
+  if (!estado.activa || !estado.cartas) return "Los sobres nuevos todavía no están activos.";
   if (estado.monedas < s.precio) return `Te faltan ${s.precio - estado.monedas} monedas.`;
   const uid = sesionAhora().uid;
+  const trajes = (cartas: readonly CartaSobre[]) => cartas.flatMap(c => c.tipo === "personaje" && !esLibre(c.id) ? [c.id] : []);
   if (estado.demo) {
-    const d = leerDemo(uid);
-    const r = tirarAlv(id, d, catalogoDemo);
-    const nuevo: Demo = { ...d, monedas: d.monedas - s.precio + r.extra, comodines: r.comodines,
-      personajes: [...d.personajes, ...r.cartas.flatMap(c => c.tipo === "personaje" ? [c.id] : [])],
-      accesorios: d.accesorios };
+    const d = leerDemo(uid), r = tirarSobre(s, pozo, d);
+    const nuevo: Demo = { ...d, monedas: d.monedas - s.precio + r.extra, comodines: r.comodines, cartas: r.mias,
+      personajes: [...new Set([...d.personajes, ...trajes(r.cartas)])], nuevas: [...new Set([...d.nuevas, ...nuevasDe(r.cartas)])] };
     escribirDemo(uid, nuevo);
     fijar(desdeDemo(nuevo));
     return comoApertura(r.cartas);
   }
-  if (!cliente || !estado.catalogoPersonajes) return "Los sobres nuevos todavía no están activos.";
-  const datos = { p_sobre: id, p_precio: s.precio, p_pedido: crypto.randomUUID() };
-  let r = await cliente.rpc("abrir_sobre_alv", datos);
-  if (r.error && /fetch|network|failed/i.test(r.error.message)) r = await cliente.rpc("abrir_sobre_alv", datos);
+  const r = await pedir("abrir_sobre_cartas", { p_sobre: id, p_precio: s.precio });
   if (uid !== sesionAhora().uid) return "Cambió la sesión.";
   if (r.error) {
-    console.error("abrir_sobre_alv", r.error.message);
+    console.error("abrir_sobre_cartas", r.error.message);
     const m = r.error.message;
     if (m.includes("precio")) return "El precio cambió. Vuelve a abrir la tienda.";
     return m.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo abrir el sobre. Intenta otra vez.";
   }
-  const res = r.data as { cartas: CartaAlv[]; monedas: number };
-  const comodines = { ...estado.comodines };
-  for (const c of res.cartas) if (c.tipo === "comodin") comodines[c.id] = (comodines[c.id] ?? 0) + 1;
-  fijar({ monedas: res.monedas, comodines,
-    personajes: new Set([...estado.personajes, ...res.cartas.flatMap(c => c.tipo === "personaje" ? [c.id] : [])]),
-    accesorios: new Set([...estado.accesorios, ...res.cartas.flatMap(c => c.tipo === "accesorio" ? [c.id] : [])]) });
-  return comoApertura(res.cartas.filter(c => c.tipo !== "accesorio"));
+  const res = r.data as { cartas: CartaSobre[]; monedas: number };
+  const comodines = { ...estado.comodines }, cartas = { ...estado.cartas };
+  for (const c of res.cartas) {
+    if (c.tipo === "comodin") comodines[c.id] = (comodines[c.id] ?? 0) + 1;
+    else if (c.tipo !== "monedas") cartas[claveCarta(c.tipo, c.id)] = c.cantidad ?? 1;
+  }
+  fijar({ monedas: res.monedas, comodines, cartas, personajes: new Set([...estado.personajes, ...trajes(res.cartas)]), nuevas: new Set([...estado.nuevas, ...nuevasDe(res.cartas)]) });
+  return comoApertura(res.cartas);
 }
 
+/** Lo que se cambia por monedas: siempre repetidas, nunca la última. */
+export interface Descarte { tipo: TipoCarta | "comodin"; id: string; rareza: Rareza; cuantas: number }
+export const pagoDescarte = (lista: readonly Descarte[]) => lista.reduce((t, x) => t + PAGO_REPETIDA[x.rareza] * x.cuantas, 0);
+
+/** Descarta repetidas. Devuelve las monedas ganadas o el mensaje para el jugador. */
+export async function descartarRepetidas(lista: readonly Descarte[]): Promise<number | string> {
+  const uid = sesionAhora().uid, tengo = (x: Descarte, e: Pick<EstadoTienda, "comodines" | "cartas">) => (x.tipo === "comodin" ? e.comodines[x.id] : e.cartas?.[claveCarta(x.tipo, x.id)]) ?? 0;
+  if (!lista.length || lista.some(x => x.cuantas < 1 || tengo(x, estado) <= x.cuantas)) return "Ya no tienes esas repetidas.";
+  const quitar = (e: { comodines: Readonly<Record<string, number>>; cartas: Readonly<Record<string, number>> | null }) => {
+    const comodines = { ...e.comodines }, cartas = { ...e.cartas };
+    for (const x of lista) if (x.tipo === "comodin") comodines[x.id] = tengo(x, e) - x.cuantas; else cartas[claveCarta(x.tipo, x.id)] = tengo(x, e) - x.cuantas;
+    return { comodines, cartas };
+  };
+  if (estado.demo) {
+    const d = leerDemo(uid);
+    if (lista.some(x => tengo(x, d) <= x.cuantas)) return "Ya no tienes esas repetidas.";
+    const gano = pagoDescarte(lista), nuevo: Demo = { ...d, ...quitar(d), monedas: d.monedas + gano };
+    escribirDemo(uid, nuevo);
+    fijar(desdeDemo(nuevo));
+    return gano;
+  }
+  const r = await pedir("descartar_repetidas", { p_lista: lista.map(x => ({ tipo: x.tipo, id: x.id, cuantas: x.cuantas })) });
+  if (uid !== sesionAhora().uid) return "Cambió la sesión.";
+  if (r.error) {
+    console.error("descartar_repetidas", r.error.message);
+    await cargarTienda();
+    return r.error.message.includes("repetidas") ? "Ya no tienes esas repetidas." : "No se pudieron descartar. Intenta otra vez.";
+  }
+  const res = r.data as { monedas: number; gano: number };
+  fijar({ ...quitar(estado), monedas: res.monedas });
+  return res.gano;
+}
 /** Compra directa de una carta de accesorio. Devuelve null si salió bien o el mensaje para el jugador. */
 export async function comprarAccesorio(a: AccesorioTienda): Promise<string | null> {
   const uid = sesionAhora().uid;

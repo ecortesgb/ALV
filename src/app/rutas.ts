@@ -4,12 +4,12 @@ import { useEffect, useState } from "react";
 
 export type Ruta =
   | "inicio" | "modos" | "jugar" | "sala" | "tv" | "configurar" | "personalizar" | "editor"
-  | "tienda" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo" | "tele" | "control" | "formas" | "rapido" | "modo";
-const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo", "tele", "control", "formas", "rapido", "modo"];
+  | "tienda" | "coleccion" | "ranking" | "logros" | "perfil" | "ajustes" | "admin" | "ds" | "party" | "elegir" | "solo" | "tele" | "control" | "formas" | "rapido" | "modo";
+const RUTAS: Ruta[] = ["inicio", "modos", "jugar", "sala", "tv", "configurar", "personalizar", "editor", "tienda", "coleccion", "ranking", "logros", "perfil", "ajustes", "admin", "ds", "party", "elegir", "solo", "tele", "control", "formas", "rapido", "modo"];
 /** Nombres viejos o alternos que siguen funcionando (enlaces guardados y QR ya impresos). */
 const ALIAS: Record<string, Ruta> = {
   hub: "inicio", "hub-prototipo": "inicio", s: "sala", unirse: "sala", mesa: "sala", proyectar: "jugar", lobby: "jugar", juegos: "jugar", catalogo: "jugar", juego: "jugar",
-  figura: "editor", coleccion: "personalizar", historial: "ranking", grupo: "jugar", fisico: "jugar",
+  figura: "editor", historial: "ranking", grupo: "jugar", fisico: "jugar",
 };
 const CON_CODIGO = new Set<Ruta>(["sala", "tv", "configurar", "party"]);
 
