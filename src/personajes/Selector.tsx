@@ -8,9 +8,10 @@ import { sonar } from "../app/sonido";
 import { Icono } from "../ds";
 import { foroMenu } from "../foro/ForoMenu";
 import { BotonAtras, BotonMando, Gatillo } from "../pantallas/azotea/Mando";
-import { CartaPersonaje } from "../pantallas/CartaPersonaje";
+import { CartaOculta, CartaPersonaje } from "../pantallas/CartaPersonaje";
 import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { LogoSeccion } from "../pantallas/Sagas";
+import { rarezaPersonaje } from "../content/personajesTienda";
 import { DONANTES_FUERA } from "./cabezas";
 import { ASPECTO_SAGA, nombreSaga, porEquipo, porPersonaje, tarjetas } from "./galeriaDatos";
 import { resolverFigura, type CatalogoV3 } from "./integracion";
@@ -96,10 +97,10 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
     [n === (actual - 1 + de) % de && antes, n === (actual + 1) % de && despues].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div ref={raiz} className={"pz sp" + (pared ? "" : " sola") + (cerca ? " cerca" : "")} style={{ "--sg": ASPECTO_SAGA[saga]?.color ?? "#6a49b8" } as CSSProperties} data-mando>
+    <div ref={raiz} className={"pz sp" + (pared ? "" : " sola") + (cerca ? " cerca" : "") + (puedeUsar(armado) ? "" : " oculto")} style={{ "--sg": ASPECTO_SAGA[saga]?.color ?? "#6a49b8" } as CSSProperties} data-mando>
       {!pared && <><div className="pz-fondo fr-foro" aria-hidden="true" /><span className="pz-base" aria-hidden="true" /></>}
       <div className="pz-toca">
-        <Vista3D url={escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + "cerca=1&frente=10"} plano={plano} alLlegar="entrada" className="pz-vista" momento={momento} giro={giro} orden={orden} />
+        <Vista3D url={escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + "cerca=1&frente=10"} plano={plano} alLlegar="entrada" className="pz-vista sp-figura" momento={momento} giro={giro} orden={orden} />
       </div>
 
       <header className="pz-top">
@@ -122,17 +123,17 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
           <button type="button" onClick={() => girar(0.5)} aria-label="Girar a la derecha" title="Girar"><Trazo d="M20 5v5h-5M19.4 10A8 8 0 1 0 20 14.5" /></button>
           <button type="button" onClick={enfocar} aria-pressed={cerca} aria-label={cerca ? "Ver cuerpo entero" : "Acercar a la cara"} title={cerca ? "Alejar" : "Acercar"}><Trazo d={"M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM15.4 15.4 21 21M7.6 10.5h5.8" + (cerca ? "" : "M10.5 7.6v5.8")} /></button>
         </div>
-        {fijo && <RuedaAnimaciones figura={puente} jugador="yo" x={fijo.x} y={fijo.y} fija sinTransformar onAccion={animar} onCerrar={nada} />}
+        {fijo && libre && <RuedaAnimaciones figura={puente} jugador="yo" x={fijo.x} y={fijo.y} fija sinTransformar onAccion={animar} onCerrar={nada} />}
       </div>
 
       <section className="pz-panel sp-panel" aria-label={quien.nombre}>
         <header className="sp-cab"><h2 aria-live="polite">{quien.nombre}</h2><p>{i + 1} de {lista.length}</p></header>
         <div className="sp-ficha">
-          <span key={id} className="sp-carta"><CartaPersonaje tarjeta={traje.t} conseguida={libre} revelada /></span>
+          <span key={id} className="sp-carta">{libre ? <CartaPersonaje tarjeta={traje.t} conseguida revelada /> : <CartaOculta nombre={traje.t.nombre} nivel={rarezaPersonaje(id)} figura={traje.t.foto} />}</span>
           <div className="sp-trajes sp-corre" role="group" aria-label={`Trajes de ${quien.nombre}`}>
             {trajes.map(({ t, texto }, n) => <button key={t.id} type="button" className="sp-traje" aria-pressed={n === k} data-ir={flecha(n, k, trajes.length, "arr", "aba")}
               aria-label={texto + (puedeUsar(t.id) ? "" : ", por conseguir")} onClick={() => ver(t.id)}>
-              {t.foto && <img src={t.foto} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}<span>{trajes.length > 1 ? texto : "Traje único"}</span>{!puedeUsar(t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}
+              {t.foto && <img className={puedeUsar(t.id) ? undefined : "sp-sombra"} src={t.foto} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}<span>{trajes.length > 1 ? texto : "Traje único"}</span>{!puedeUsar(t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}
             </button>)}
           </div>
         </div>
@@ -142,7 +143,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
         <div className="sp-tira sp-corre" role="group" aria-label={`Personajes de ${nombreSaga(saga)}`}>
           {lista.map((p, n) => { const t = p === quien ? traje.t : p.cara; return <button key={p.id} type="button" className="sp-quien" aria-pressed={p === quien} data-ir={flecha(n, i, lista.length, "izq", "der")}
             title={p.nombre} aria-label={p.nombre + (p.trajes.length > 1 ? `, ${p.trajes.length} trajes` : "")} onClick={() => { if (p !== quien) verA(p); }}>
-            {t.foto && <img src={t.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
+            {t.foto && <img className={puedeUsar(t.id) ? undefined : "sp-sombra"} src={t.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
             {p.trajes.length > 1 && <b aria-hidden="true">{p.trajes.length}</b>}
             {!p.trajes.some(x => puedeUsar(x.t.id)) && <i aria-hidden="true"><Icono id="lock" /></i>}
           </button>; })}

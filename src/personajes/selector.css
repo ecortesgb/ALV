@@ -53,3 +53,7 @@
   .D .sp-pista { display: none; } .D .sp-sagas { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(38px, 1fr); height: 100%; padding: 0; } .D .sp-saga { max-height: none; padding: 3px 6px; place-items: center; font-size: 15px; } .D .sp-saga[aria-pressed="true"] { translate: none; }
   .D .sp .sp-panel { gap: 6px; } .D .sp-cab h2 { font-size: 22px; } .D .sp-traje { flex-basis: 44px; min-height: 40px; font-size: 16px; } .D .sp-traje img { width: 44px; } .D .sp-equipos { display: none; } .D .sp-quien { width: 52px; height: 58px; }
 }
+/* Lo bloqueado, en sombra (Elías, 27 dic 2026): ni la figura ni su foto se ven. */
+.sp .sp-sombra { filter: brightness(0) drop-shadow(0 0 2px #b9c4e6); }
+.sp.oculto .sp-figura { filter: brightness(0) drop-shadow(0 0 5px #b9c4e6); }
+.D .sp-carta .t-oculta { width: min(100cqw, 100cqh * 5 / 7); box-shadow: 0 7px 0 #05060d; }

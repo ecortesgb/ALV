@@ -21,6 +21,7 @@ import { dondeGuardar } from "./elegirRapidoDatos";
 import { BotonMando } from "./azotea/Mando";
 import { usePuedeUsar } from "./lobby/ElegirTraje";
 import { guardarFiguraNueva, irTrasElegir } from "./Personalizar";
+import { CartaOculta } from "./CartaPersonaje";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { LogoSeccion, RejillaSagas } from "./Sagas";
 import "./elegirRapido.css";
@@ -137,14 +138,14 @@ export function ElegirRapido() {
               </div>
               <div className="er-tira" ref={tira} role="listbox" aria-label={`Personajes de ${nombreSaga(saga)}`} data-mando>
                 {vista.map((p, i) => {
-                  const on = p === quien, t = (on ? elegida : p.cara) ?? p.cara, arte = artePersonaje(t.id), foto = arte ?? t.foto;
-                  const abre = libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id; // nada libre: se compra ahí mismo
-                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "") + (arte ? " con-arte br-carta" : "")} data-rareza={arte ? rarezaPersonaje(t.id) : undefined}
+                  const on = p === quien, abre = libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id; // nada libre: se compra ahí mismo
+                  // De lo bloqueado solo se ve el nombre.
+                  const t = (on ? elegida : p.trajes.find(x => x.t.id === abre)?.t) ?? p.cara, arte = abre ? artePersonaje(t.id) : null, foto = arte ?? t.foto;
+                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "") + (arte ? " con-arte br-carta" : abre ? "" : " con-arte")} data-rareza={arte ? rarezaPersonaje(t.id) : undefined}
                     style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => { if (!abre) comprar(p.id, p.nombre); else if (!on) elegir(abre); }} title={p.nombre} aria-label={p.nombre + (abre ? "" : ", por conseguir")}>
-                    {foto ? <img src={foto} alt="" loading="lazy" decoding="async" onError={reintentarFoto} /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
+                    {!abre ? <CartaOculta nombre={p.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} /> : foto ? <img src={foto} alt="" loading="lazy" decoding="async" onError={reintentarFoto} /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
                     {arte && <BrilloRareza id={t.id} nivel={rarezaPersonaje(t.id)} />}
                     <span className="er-ficha-n">{p.nombre}</span>
-                    {!abre && <i className="er-candado"><Icono id="lock" /></i>}
                     {p.trajes.length > 1 && <span className="er-cuantos" aria-label={`${p.trajes.length} trajes`}>{p.trajes.length}</span>}
                   </button>;
                 })}
@@ -152,7 +153,7 @@ export function ElegirRapido() {
               {trajes.length > 1 && <div className="er-trajes" data-una="" role="group" aria-label={`Trajes de ${quien!.nombre}`}>
                 {trajes.map(({ t, texto }) => <button key={t.id} type="button" className={"er-traje" + (t.id === sel ? " on" : "")} aria-pressed={t.id === sel}
                   aria-label={texto + (libre.has(t.id) ? "" : ", por conseguir")} onClick={() => (libre.has(t.id) ? elegir(t.id) : comprar(t.id, t.nombre))}>
-                  {t.foto && <img src={t.foto} alt="" decoding="async" />}<span>{texto}</span>{!libre.has(t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}
+                  {t.foto && <img className={libre.has(t.id) ? undefined : "er-sombra"} src={t.foto} alt="" decoding="async" />}<span>{texto}</span>{!libre.has(t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}
                 </button>)}
               </div>}
             </>}
