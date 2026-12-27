@@ -85,6 +85,9 @@ export function reaccionLuz(r: Rival, color: "verde" | "rojo", azar: () => numbe
   if (azar() < m.distrae) return 430 + azar() * 150;
   return Math.max(150, m.rojo + campana(azar) * m.rojoVar);
 }
+/** Centinelas: en verde nadie corre sin parar; corre un rato, se asoma y sigue. Los arrojados aguantan más. */
+export const ratoCorriendo = (r: Rival, azar: () => number = Math.random): number => 700 + r.arrojo * 700 + azar() * 1100;
+export const ratoAsomado = (r: Rival, azar: () => number = Math.random): number => MEDIDAS[r.nivel].verde * (0.9 + azar()) * r.mano;
 
 // ---------- ALVacío ----------
 const angulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));

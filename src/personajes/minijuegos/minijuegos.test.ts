@@ -236,13 +236,51 @@ describe("Centinelas: niveles", () => {
     const e = alto.crearPartida([{ id: "a" }], { ...alto.NIVELES[2]!.cfg, amaga: 1, verdeMinMs: 2400 }, () => 0.5);
     alto.empezar(e, 0); const t = e.tramos[0]!;
     expect(t.amago).toBeGreaterThan(200); expect(t.amago + 420).toBeLessThan(t.fin - 300);
-    expect(alto.volteado(e, t.amago + 10)).toBeGreaterThan(0); expect(alto.volteado(e, t.amago + 10)).toBeLessThan(1);
-    expect(alto.volteado(e, t.fin - 50)).toBe(0); expect(e.color).toBe("verde");
+    expect(alto.volteado(e, t.amago + 10, t.quien)).toBeGreaterThan(0); expect(alto.volteado(e, t.amago + 10, t.quien)).toBeLessThan(1);
+    for (const i of [0, 1, 2]) expect(alto.volteado(e, t.fin - 50, i)).toBe(0); expect(e.color).toBe("verde");
   });
   it("en el primer nivel avisa antes de voltear", () => {
     const e = alto.crearPartida([{ id: "a" }], alto.NIVELES[0]!.cfg, () => 0); alto.empezar(e, 0);
     expect(alto.volteado(e, 1000)).toBe(0); expect(alto.volteado(e, 1300)).toBe(0.3);
     alto.avanzar(e, 1501); expect(alto.volteado(e, 1501)).toBe(1);
+  });
+  it("con varios Centinelas, en rojo siempre mira alguno, se relevan y en verde ninguno", () => {
+    const e = alto.crearPartida([{ id: "a" }], { ...alto.NIVELES[2]!.cfg, limiteMs: 200000 }, 7); alto.empezar(e, 0);
+    const miran = new Set<number>(); let relevos = 0;
+    for (let t = 0; t < 190000; t += 20) {
+      alto.avanzar(e, t); const de = [0, 1, 2].filter(i => alto.volteado(e, t, i) === 1);
+      if (e.color === "rojo") { expect(de.length, String(t)).toBeGreaterThan(0); de.forEach(i => miran.add(i)); if (de.length > 1) relevos++; } else expect(de).toEqual([]);
+    }
+    expect(miran.size).toBe(3); expect(relevos).toBeGreaterThan(10);
+  });
+  it("acaba con tres en la meta, no con el primero; quien cruzó ya está a salvo", () => {
+    const e = alto.crearPartida(["a", "b", "c", "d"].map(id => ({ id })), { cupo: 3, metaMs: 1000, verdeMinMs: 4000 }, () => 0), evs: alto.Evento[] = []; alto.empezar(e, 0);
+    const corre = (id: string, desde: number) => { evs.push(...alto.recibir(e, id, { a: "aprieta", s: desde }, desde)); };
+    corre("a", 0); corre("b", 300);
+    for (let t = 320; t < 8000 && e.fase === "juego"; t += 20) {
+      if (t === 2000) corre("c", t);
+      if (t % 200 === 0) for (const id of t > 2000 ? ["a", "b", "c"] : ["a", "b"]) evs.push(...alto.recibir(e, id, { a: "latido", s: t }, t));
+      evs.push(...alto.avanzar(e, t));
+    }
+    expect(evs.filter(x => x.tipo === "cruza").map(x => "id" in x && x.id)).toEqual(["a", "b", "c"]);
+    expect(evs.some(x => x.tipo === "atrapado")).toBe(false);
+    const fin = evs.at(-1)!; expect(fin.tipo === "fin" && fin.ranking.map(l => [l.id, l.lugar])).toEqual([["a", 1], ["b", 2], ["c", 3], ["d", 4]]);
+    expect(e.fin).toBeGreaterThan(3000);
+  });
+  it("a la tercera que lo cachan queda eliminado: ya no corre, y si no queda nadie en carrera se acaba", () => {
+    const e = alto.crearPartida([{ id: "a" }, { id: "b" }], { cupo: 2 }, () => 0), evs: alto.Evento[] = []; alto.empezar(e, 0);
+    const terco = (id: string) => { for (let t = Math.ceil(e.hora / 20) * 20 + 20; t < 60000 && e.fase === "juego" && e.jugadores.find(j => j.id === id)!.vidas > 0; t += 20) { // nunca respeta la roja
+      if (t % 200 === 0) for (const a of ["suelta", "aprieta"] as const) evs.push(...alto.recibir(e, id, { a, s: t }, t));
+      evs.push(...alto.avanzar(e, t));
+    } };
+    terco("a");
+    expect(evs.filter(x => x.tipo === "atrapado")).toHaveLength(3);
+    expect(evs.filter(x => x.tipo === "elimina")).toEqual([{ tipo: "elimina", id: "a" }]);
+    expect(e.fase).toBe("juego"); // «b» sigue
+    alto.recibir(e, "a", { a: "aprieta", s: e.hora }, e.hora + 1); expect(e.jugadores[0]!.entradas).toEqual([]);
+    terco("b");
+    const fin = evs.at(-1)!; expect(fin.tipo).toBe("fin"); expect(e.hora).toBeLessThan(e.cfg.limiteMs);
+    expect(fin.tipo === "fin" && fin.ranking.map(alto.puntosDeNivel)).toEqual([0, 0]);
   });
   it("suma 3, 2 y 1; quien no avanzó no suma, y el empate lo decide lo corrido", () => {
     expect([1, 2, 3, 4].map(lugar => alto.puntosDeNivel({ lugar, distancia: 1 }))).toEqual([3, 2, 1, 0]);

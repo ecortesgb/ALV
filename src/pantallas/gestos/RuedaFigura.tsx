@@ -7,11 +7,11 @@ import { sonar } from "../../app/sonido";
 import { tocarVoz } from "../../app/musica";
 import { prepararVoz, urlObjeto, vozDe } from "../../app/temas";
 import type { FiguraV2 } from "../../content/personaje";
-import { BOTON_VOLVER, GAJO_TRANSFORMAR, RuedaGestos, gajosCategorias, gajosOpciones } from "./RuedaGestos";
+import { BOTON_VOLVER, GAJO_PODERES, GAJO_TRANSFORMAR, RuedaGestos, gajosCategorias, gajosOpciones } from "./RuedaGestos";
 import { conForma, seTransforma, transformar, useVersionFormas } from "../../app/formas";
 import { pedirPoder, prepararPoderes } from "../../app/poderes";
-import { gestosDe, movimientosDe, poderesDe, useCatalogoV3 } from "../../personajes/integracion";
-import { armarRueda, pagina, type Categoria } from "./categorias";
+import { gestosDe, movimientosDe, personajeDeFigura, poderesDe, useCatalogoV3 } from "../../personajes/integracion";
+import { armarRueda, enCruz, pagina, type Categoria } from "./categorias";
 
 /** Aviso de primera vez: se queda hasta que abras la rueda una vez en este aparato (Elías, 26 nov). */
 const VISTA = "alv-pista-rueda-juego";
@@ -20,7 +20,7 @@ const marcarVista = () => { try { localStorage.setItem(VISTA, "vista"); } catch 
 
 export interface MandoRueda {
   /** Abre la rueda junto al punto tocado (coordenadas de la ventana). */
-  abrir(x: number, y: number): void;
+  abrir(x: number, y: number, /** Directo en una de las cuatro (las flechas del mando). */ en?: Categoria): void;
   cerrar(): void;
   /** Hace otra vez el último movimiento que se eligió aquí. */
   repetir(): void;
@@ -29,7 +29,7 @@ export interface MandoRueda {
 export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: FiguraV2 | null;
   /** Selector de lo que se toca (tu figura): el aviso de primera vez sale sobre su parte de abajo. Sin él, no hay aviso. */
   pistaSobre?: string; /** Sale justo en ese punto, sin acomodarse a la ventana (el mando del celular, que puede ir girado). */ fija?: boolean; alCambiar?: (abierta: boolean) => void }>(function RuedaFigura({ jugador, figura, pistaSobre, fija, alCambiar }, mando) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [pos, setPos] = useState<{ x: number; y: number; en?: Categoria } | null>(null);
   const [pista, setPista] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!pistaSobre || pistaVista()) { setPista(null); return; }
@@ -52,7 +52,7 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
   const cerro = useRef(0);
 
   useImperativeHandle(mando, () => ({
-    abrir(x, y) {
+    abrir(x, y, en) {
       if (performance.now() - cerro.current < 350) return;
       // Con el control o el teclado el clic llega sin coordenadas (0, 0): se usa el centro de tu figura.
       const r = !x && !y ? document.querySelector('[aria-label="Gestos de tu figura"]')?.getBoundingClientRect() : null;
@@ -63,7 +63,7 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
       const ancho = innerWidth >= 860, haciaDerecha = x < innerWidth / 2;
       const cx = ancho ? x + (haciaDerecha ? 1 : -1) * (radio + 80) : haciaDerecha ? innerWidth - borde : borde;
       const cy = y;
-      setPos(fija ? { x, y } : { x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)) });
+      setPos(fija ? { x, y, en } : { x: Math.max(borde, Math.min(innerWidth - borde, cx)), y: Math.max(borde, Math.min(innerHeight - borde, cy)) });
       sonar("clic");
       prepararPoderes(jugador); // se bajan ya, para que el primer poder no espere
       setPista(null); marcarVista();
@@ -89,7 +89,7 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
   if (!pos && !pista) return null;
   return (
     <div className="rg-capa">
-      {pos && <RuedaAnimaciones figura={figura} jugador={jugador} x={pos.x} y={pos.y} onAccion={accion} onCerrar={cerrar} />}
+      {pos && <RuedaAnimaciones figura={figura} jugador={jugador} x={pos.x} y={pos.y} en={pos.en} onAccion={accion} onCerrar={cerrar} />}
       {!pos && pista && <p className="rg-pista" style={{ left: `clamp(148px, ${pista.x}px, calc(100% - 148px))`, top: pista.y }} aria-hidden="true">Toca a tu personaje para animarlo</p>}
     </div>
   );
@@ -99,23 +99,24 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
 export type Accion = { tipo: "gesto"; cual: Gesto } | { tipo: "poder"; id: string } | { tipo: "transformar" };
 
 /**
- * Círculo de animaciones por categorías (Elías, 27 nov; categorias.ts): el principal con Poderes, Especial, Pelea, Habilidad,
- * Fiesta y Gestos (Transformar al centro), y cada categoría con sus movimientos directo (Volver al centro). Lo usan la
- * rueda que sale al tocar tu figura (RuedaFigura) y la fija del personalizador (`fija`).
+ * Círculo de animaciones (categorias.ts): Baile, Festejo, Saludo y Derrota en las cuatro flechas, cada una con sus movimientos,
+ * y al centro Poderes (transformarse, poderes, pelea y habilidades). Dentro, el centro es Volver. Lo usan la rueda que sale al
+ * tocar tu figura (RuedaFigura) y la fija del personalizador (`fija`).
  */
-export function RuedaAnimaciones({ figura, jugador, x, y, fija, sinTransformar, onAccion, onCerrar }: {
-  figura: unknown; jugador: string; x: number; y: number; fija?: boolean; sinTransformar?: boolean;
+export function RuedaAnimaciones({ figura, jugador, x, y, en, fija, sinTransformar, onAccion, onCerrar }: {
+  figura: unknown; jugador: string; x: number; y: number; en?: Categoria; fija?: boolean; sinTransformar?: boolean;
   onAccion: (a: Accion) => void; onCerrar: () => void;
 }) {
   const cat = useCatalogoV3();
   useVersionFormas();
   // En su forma de ahora: Spider-Man tiene sus poderes, Peter no.
   const enForma = figura ? conForma({ id: jugador, figura: figura as FiguraV2 }, cat).figura : null;
-  const armada = armarRueda(enForma ? poderesDe(enForma, cat) : [], enForma ? movimientosDe(enForma, cat) : [], gestosDe(enForma, cat));
-  const [sub, setSub] = useState<{ c: Categoria; pag: number } | null>(null);
+  const armada = armarRueda(enForma ? poderesDe(enForma, cat) : [], enForma ? movimientosDe(enForma, cat) : [], gestosDe(enForma, cat), personajeDeFigura(enForma) ?? "");
+  const [sub, setSub] = useState<{ c: Categoria; pag: number } | null>(en ? { c: en, pag: 0 } : null);
   const [n, setN] = useState(0); // vuelve a montar la rueda (anima al cambiar de nivel)
   const ir = (s: { c: Categoria; pag: number } | null) => { setSub(s); setN(v => v + 1); };
   const transforma = !sinTransformar && !!figura && seTransforma(figura);
+  if (transforma) armada.opciones.poderes.unshift({ cual: "transformar", txt: "Transformar", tipo: "poder" });
   const cerrarYa = useRef(onCerrar); cerrarYa.current = onCerrar;
   // Suelta: la rueda se cierra al elegir; para cambiar de nivel se queda abierta (elegir devuelve true).
   const cerrar = useCallback(() => {
@@ -131,15 +132,12 @@ export function RuedaAnimaciones({ figura, jugador, x, y, fija, sinTransformar, 
     if (cual === "mas" && sub) return pasar({ c: sub.c, pag: sub.pag + 1 });
     if (cual.startsWith("cat:")) {
       const c = cual.slice(4) as Categoria, lista = armada.opciones[c];
-      // Especial y las categorías de un solo movimiento se tocan directo.
-      if (c === "especial") return hacer({ tipo: "gesto", cual: "especial" });
-      if (lista.length === 1) { const o = lista[0]!; return hacer(o.cual.includes(":") ? { tipo: "poder", id: o.cual.slice(o.cual.indexOf(":") + 1) } : { tipo: "gesto", cual: o.cual as Gesto }); }
-      return pasar({ c, pag: 0 });
+      return lista.length === 1 ? elegir(lista[0]!.cual) : pasar({ c, pag: 0 }); // con uno solo se toca directo
     }
     if (cual.startsWith("poder:") || cual.startsWith("mov:")) return hacer({ tipo: "poder", id: cual.slice(cual.indexOf(":") + 1) });
     return hacer({ tipo: "gesto", cual: cual as Gesto });
   };
-  const gestos = sub ? gajosOpciones(pagina(armada.opciones[sub.c], sub.pag)) : gajosCategorias(armada.principal);
-  const boton = sub ? BOTON_VOLVER : transforma ? GAJO_TRANSFORMAR : null;
-  return <RuedaGestos key={(sub ? sub.c + sub.pag : "principal") + n} gestos={gestos} boton={boton} x={x} y={y} fija={fija} grande={!fija} onElegir={elegir} onCerrar={cerrar} />;
+  const gestos = sub ? gajosOpciones(enCruz(pagina(armada.opciones[sub.c], sub.pag))).map(g => (g.cual === "transformar" ? GAJO_TRANSFORMAR : g)) : gajosCategorias(armada.principal);
+  const centro = armada.opciones.poderes, boton = sub ? BOTON_VOLVER : centro.length ? { ...GAJO_PODERES, cual: "cat:poderes" } : null;
+  return <RuedaGestos key={(sub ? sub.c + sub.pag : "principal") + n} gestos={gestos} boton={boton} x={x} y={y} fija={fija} grande={!fija || (!!sub && gestos.length <= 5)} onElegir={elegir} onCerrar={cerrar} />;
 }

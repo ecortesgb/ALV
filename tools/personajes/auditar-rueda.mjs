@@ -64,9 +64,8 @@ for (const { ficha: f, base } of cat.values()) {
   const sets=[];
   for(const m of movs){const sid=m.id.slice(0,m.id.indexOf('-')),def=api.SETS[sid];if(!def?.movs[m.id.slice(sid.length+1)]?.rueda)continue;let s=sets.find(s=>s.set===sid);if(!s)sets.push(s={set:sid,nombre:def.nombre,movs:[]});s.movs.push({...m,recurso:m.glb+'#'+m.clip});}
   const gestos = Object.fromEntries(['saludar','victoria','derrota','especial'].map(k=>{const l=k==='saludar'?'saludo':k,e=pl.clipsExt?.[l];return [k,e?e.glb+'#'+e.clip:pl.clips[l]?pl.glb+'#'+pl.clips[l]:null];}));
-  const r=api.armarRueda(poderes.map(p=>({...p,tipo:p.efectos[0]?.tipo,recurso:p.glb+'#'+p.clip})),sets,gestos);
+  const r=api.armarRueda(poderes.map(p=>({...p,tipo:p.efectos[0]?.tipo,recurso:p.glb+'#'+p.clip})),sets,gestos,f.id);
   const opciones=Object.entries(r.opciones).flatMap(([categoria,os])=>os.map(o=>({...o,categoria})));
-  if(r.principal.includes('especial')&&!opciones.some(o=>o.cual==='especial'))opciones.push({cual:'especial',txt:'Especial',categoria:'especial'});
   const visto=new Map(), lineas=[]; total.personajes++;
   const destino=glb(pl.glb);
   for(const o of opciones){total.opciones++;const k=o.cual.startsWith('mov:')?movs.find(m=>m.id===o.cual.slice(4)):o.cual.startsWith('poder:')?poderes.find(m=>m.id===o.cual.slice(6)):null;

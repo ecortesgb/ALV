@@ -36,16 +36,11 @@ const tv = crearTV({
       Object.assign(entrar(cuarto, j.id, escala, j.figura?.ancho()), rasgosDeJ(j));
       tv.pop(j, "¡Llegó!", j.color.claro);
       if (j.figura) j.figura.anim("saludo");
-    }
+    } else if (j.figura && cuarto.cuerpos.has(j.id)) mudar(j); // cambió de personaje sin salir: antes se quedaba con el tamaño y el poder del otro
     visto.delete(j.id);
     $("sub").textContent = conBotones(`${tv.jugadores.size} en el cuarto · {x} salta · {c} patada · {o} golpe · {t} poder · el anfitrión inicia ALVacío`);
   },
-  alTransformar: j => { // el cuerpo cambia de tamaño y de poder, en el mismo lugar
-    const c = cuarto.cuerpos.get(j.id); if (!c) return;
-    const { x, z, y, rot, vy, enPiso } = c, listo = cuarto.t + 1200; salir(cuarto, j.id); visto.delete(j.id);
-    Object.assign(entrar(cuarto, j.id, j.figura.alto() / 2.7, j.figura.ancho()), rasgosDeJ(j), { x, z, y, rot, vy, enPiso }, partida ? { poderListo: listo, recarga: 1200 } : {});
-    if (tv.fase === "juego") tv.difundir();
-  },
+  alTransformar: j => { mudar(j); if (tv.fase === "juego") tv.difundir(); },
   alSalir: j => { salir(cuarto, j.id); defensa.quitar(j.id); visto.delete(j.id); if (partida) eventos(salioDePartida(partida, j.id, reloj)); },
   alMensaje: (j, m) => {
     if (m.tipo === "empezar" && tv.esAnfitrion(j)) { if (m.d.escenario) elegido = escenarioDe(m.d.escenario); return iniciar(m.d.modalidad); }
@@ -74,11 +69,26 @@ const tv = crearTV({
   },
 });
 
+/** Otro cuerpo en el mismo lugar: cambia de tamaño y de poder. */
+function mudar(j) {
+  const c = cuarto.cuerpos.get(j.id); if (!c) return;
+  const { x, z, y, rot, vy, enPiso } = c, listo = cuarto.t + 1200; salir(cuarto, j.id); visto.delete(j.id);
+  Object.assign(entrar(cuarto, j.id, j.figura.alto() / 2.7, j.figura.ancho()), rasgosDeJ(j), { x, z, y, rot, vy, enPiso }, partida ? { poderListo: listo, recarga: 1200 } : {});
+}
+
 /** △ en su forma base (Banner, Tony, Peter…): se transforma en lugar de usar un poder; ya transformado, △ es su poder. */
 function seTransforma(j, c) {
   if (!j.otra || j.cambiado || partida && tv.fase !== "juego") return false;
   if (!c.cayendo && !c.de && !["ko", "herido"].includes(c.anim) && cuarto.t >= c.poderListo) tv.transformar(true, j);
   return true;
+}
+
+/** La patada de verdad viene en el set «pelea» de las minifiguras; los que no lo tienen usan su golpe. */
+const PATADA = "pelea-golpe2";
+function patear(j, cu) {
+  const f = j.figura, desde = cu.animDesde, golpe = () => f.anim("patada", { mezcla: 0.03, vel: 1.5 });
+  if (!f.tieneMov?.(PATADA)) return golpe();
+  f.mov(PATADA, { vel: 1.3 }).then(r => { const ya = cuarto.cuerpos.get(j.id); if (!r && ya && ya.animDesde === desde) golpe(); });
 }
 
 /** Festejar: cada toque saca el siguiente de los suyos (gestos y bailes de sus sets). */
@@ -146,6 +156,7 @@ function animar(j, cu) {
     case "aterrizar": tv.polvo(j, { n: 7, tam: 0.45 }); if (j.vieneDeLejos) { f.anim("aterrizar", { vel: 2.4, mezcla: 0.05 }); j.vieneDeLejos = false; } break;
     // El golpe entra casi sin mezcla y más rápido: pega a la décima de segundo.
     case "golpe": f.anim("golpe", { mezcla: 0.03, vel: 1.7 }); break;
+    case "patada": patear(j, cu); break;
     case "agarrar": f.anim("golpe", { mezcla: 0.03, vel: 2 }); break;
     case "agarrado": f.anim("caer", { mezcla: 0.08 }); break; // patalea en el aire
     case "cubre": f.anim("nervios", { mezcla: 0.06 }); break; // encogido detrás del escudo

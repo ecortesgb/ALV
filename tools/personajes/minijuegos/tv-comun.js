@@ -16,6 +16,7 @@ import { tallaDe } from "/src/personajes/tallas.ts";
 import { formaEnJuego } from "/src/personajes/formas.ts";
 import { estiloDe } from "/src/personajes/minijuegos/rasgos.ts";
 import { SETS } from "/src/personajes/sets.ts";
+import { accionesDe } from "/src/personajes/acciones.ts";
 import { sonar, sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
@@ -146,13 +147,14 @@ export function lanzarEfecto(j, escena, ef, cambios) {
 
 /** Los nombres de sus poderes, los dos que se usan. Con una transformación pendiente solo está esa. */
 const poderesDe = (j, juego) => (juego === "cuarto" && j.otra && !j.cambiado ? ["Transformarse"] : j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : []);
-/** Movimientos de sus sets que salen en la rueda del mando (los de andar no), hasta 24 (6 páginas de 4). */
+/** Los movimientos de sus sets que se pueden pedir (los de andar no). */
 export function deRueda(j) {
   const f = j && j.figura;
   if (!f || !Array.isArray(f.movs)) return [];
-  return f.movs.filter(m => { const i = m.id.indexOf("-"), set = SETS[m.id.slice(0, i)]; return !!set?.movs[m.id.slice(i + 1)]?.rueda; })
-    .slice(0, 24).map(m => ({ id: m.id, nombre: m.nombre }));
+  return f.movs.filter(m => { const i = m.id.indexOf("-"), set = SETS[m.id.slice(0, i)]; return !!set?.movs[m.id.slice(i + 1)]?.rueda; }).map(m => ({ id: m.id, nombre: m.nombre }));
 }
+/** Lo que hace su personaje con cada flecha del mando. */
+const flechasDe = j => accionesDe((j && j.personaje) || "", deRueda(j));
 
 export function lucirPoder(j, escena, i, cambios) {
   const f = j && j.figura;
@@ -782,7 +784,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       juego, fase, sala, personajes: disponibles(),
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
         poderes: poderesDe(j, juego),
-        ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
+        ...(juego === "cuarto" || juego === "piso" ? { acciones: flechasDe(j) } : {}) })),
       anfitrionId: anfitrionId(), revancha: hayRevancha(), elige: CON_MANDO ? queElige() : 0, pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());
     canal.enviar("estado", datos);
@@ -855,7 +857,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     alFinal: b => { if (SOLO || !hayRevancha()) return false; if (Date.now() - finDesde > 2000) { if (b === "a" || b === "start") revancha(); else if (b === "b") cerrarTodos(); } return true; },
     // En el lobby y en la pausa hay opciones a la vista; al terminar mandan `solo`, `copa` y `alFinal`.
     menu: { hay: () => (pausaDesde !== null || fase === "lobby") && opciones().length > 0, ir: enMenu },
-    dosPoderes: id => poderesDe(jugadores.get(id) || {}, juego).length > 1, movimientos: id => (juego === "cuarto" ? deRueda(jugadores.get(id)) : []),
+    dosPoderes: id => poderesDe(jugadores.get(id) || {}, juego).length > 1, acciones: id => flechasDe(jugadores.get(id)),
     alEmpezar: () => { const b = document.getElementById("empezar"); if (b && !b.disabled && !b.classList.contains("oculto")) b.click(); },
   });
   { const caja = document.getElementById("sala"); if (caja && locales) { const a = document.createElement("small"); a.className = "locales"; a.textContent = locales.ayuda; caja.appendChild(a); } }
@@ -898,7 +900,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // Enlace del control y aviso de la red simulada.
   const control = new URL("control.html", location.href);
   control.search = new URLSearchParams({ sala, ...(q.get("lat") ? { lat: q.get("lat") } : {}), ...(q.get("jit") ? { jit: q.get("jit") } : {}) }).toString();
-  const a = document.getElementById("abrir"); if (a) { if (import.meta.env.DEV) a.href = control.href; else a.remove(); } // solo sirve al desarrollar
+  const a = document.getElementById("abrir"); if (a) { if (import.meta.env.DEV) { a.href = control.href; a.hidden = false; } else a.remove(); } // solo sirve al desarrollar
   const c = document.getElementById("codigo"); if (c) c.textContent = sala;
   const red = document.getElementById("red");
   if (red && (q.get("lat") || q.get("jit"))) red.textContent = `red simulada: ${q.get("lat") || 0} ms ± ${q.get("jit") || 0}`;

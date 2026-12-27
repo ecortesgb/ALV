@@ -7,19 +7,25 @@ export interface ConfigAltoTotal {
   sinLatidoMs: number; koMs: number; metaMs: number; limiteMs: number;
   /** Con cuánta frecuencia amaga en verde (0 a 1) y cuánto antes de la roja empieza a voltear, para que se note. */
   amaga: number; avisoMs: number;
+  /** Cuántos deben cruzar para que acabe (con menos jugadores, todos) y cuántos Centinelas vigilan. */
+  cupo: number; centinelas: number;
+  /** Cuántas veces lo pueden cachar en un nivel antes de quedar eliminado (Elías, 27 dic 2026). */
+  vidas: number;
 }
 export const CONFIG_ALTO_TOTAL: ConfigAltoTotal = {
   verdeMinMs: 1500, verdeMaxMs: 4000, rojoMinMs: 2000, rojoMaxMs: 3500,
   graciaMs: 300, margenMs: 70, esperaJuicioMs: 250,
   sinLatidoMs: 600, koMs: 1000, metaMs: 7000, limiteMs: 60000,
-  amaga: 0, avisoMs: 0,
+  amaga: 0, avisoMs: 0, cupo: 1, centinelas: 1, vidas: 3,
 };
-/** Los tres niveles de una partida (Elías, 26 dic 2026): entre más destruido el Centinela, más rápido y sin aviso voltea. */
-export interface Nivel { nombre: string; /** Qué tan rápido gira. */ gira: number; arma: "ojos" | "manos" | "todo"; cfg: Partial<ConfigAltoTotal> }
+/** Los tres niveles de una partida (Elías, 26 y 27 dic 2026): en cada uno llega otro Centinela y voltean más rápido y sin aviso.
+ *  Se relevan: cuando uno te da la espalda, otro ya está volteando. El nivel acaba con los tres primeros en la meta. */
+export interface Nivel { nombre: string; /** Qué tan rápido giran. */ gira: number; cfg: Partial<ConfigAltoTotal> }
+const LARGO = { metaMs: 9000, limiteMs: 75000, cupo: 3 };
 export const NIVELES: readonly Nivel[] = [
-  { nombre: "Centinela en guardia", gira: 12, arma: "ojos", cfg: { metaMs: 5000, limiteMs: 45000, avisoMs: 380 } },
-  { nombre: "Centinela dañado", gira: 20, arma: "manos", cfg: { metaMs: 5000, limiteMs: 45000, verdeMinMs: 1000, verdeMaxMs: 3200, rojoMinMs: 1500, rojoMaxMs: 3000, graciaMs: 280, amaga: 0.45 } },
-  { nombre: "Centinela destruido", gira: 34, arma: "todo", cfg: { metaMs: 5000, limiteMs: 45000, verdeMinMs: 650, verdeMaxMs: 2600, rojoMinMs: 1100, rojoMaxMs: 2600, graciaMs: 260, amaga: 0.7 } },
+  { nombre: "Un Centinela", gira: 12, cfg: { ...LARGO, centinelas: 1, verdeMaxMs: 3400, avisoMs: 380 } },
+  { nombre: "Dos Centinelas", gira: 20, cfg: { ...LARGO, centinelas: 2, verdeMinMs: 1000, verdeMaxMs: 3000, rojoMinMs: 1700, rojoMaxMs: 3600, graciaMs: 280, amaga: 0.45 } },
+  { nombre: "Tres Centinelas", gira: 34, cfg: { ...LARGO, centinelas: 3, verdeMinMs: 750, verdeMaxMs: 2700, rojoMinMs: 1800, rojoMaxMs: 4000, graciaMs: 260, amaga: 0.7 } },
 ];
 /** Puntos de un nivel: 3, 2 y 1 a los tres primeros que avanzaron algo. */
 export const puntosDeNivel = (l: Pick<Lugar, "lugar" | "distancia">) => (l.distancia > 0 ? Math.max(0, 4 - l.lugar) : 0);
@@ -33,13 +39,18 @@ export function rankingTotal(total: Readonly<Record<string, Total>>): (Total & {
 export type Entrada = { a: "aprieta" | "suelta" | "latido"; s: number };
 export interface Lugar { id: string; lugar: number; distancia: number; cruce: number | null }
 export type Evento = { tipo: "luz"; color: "verde" | "rojo" }
-  | { tipo: "atrapado"; id: string } | { tipo: "cruza"; id: string }
+  | { tipo: "atrapado"; id: string } | /** Se quedó sin vidas: fuera de este nivel. */ { tipo: "elimina"; id: string } | { tipo: "cruza"; id: string }
   | { tipo: "fin"; ranking: Lugar[]; porTiempo: boolean };
 interface Jugador {
   id: string; entradas: (Entrada & { llegada: number })[];
   desde: number; koHasta: number; exigeSoltar: boolean; cruce: number | null;
+  /** Las que le quedan en este nivel; en 0 está eliminado. */ vidas: number;
 }
-interface Tramo { color: "verde" | "rojo"; inicio: number; fin: number; /** Hora del amago, si hay. */ amago: number }
+interface Tramo { color: "verde" | "rojo"; inicio: number; fin: number; /** Hora del amago, si hay. */ amago: number;
+  /** En verde, quién amaga y voltea primero; en rojo, quién mira en cada rato. */ quien: number; turnos: Turno[] }
+interface Turno { quien: number; desde: number; hasta: number }
+/** Cuánto dura cada mirada, por lo menos, y cuánto se enciman dos al relevarse. */
+const MIRADA_MS = 800, RELEVO_MS = 350;
 const AMAGO_MS = 420;
 interface Intervalo { inicio: number; fin: number }
 export interface EstadoAltoTotal {
@@ -51,7 +62,7 @@ export function crearPartida(jugadores: { id: string }[], cfg: Partial<ConfigAlt
   semilla: number | (() => number) = Date.now()): EstadoAltoTotal {
   return {
     cfg: { ...CONFIG_ALTO_TOTAL, ...cfg }, azar: typeof semilla === "function" ? semilla : azarCon(semilla),
-    jugadores: jugadores.map(j => ({ id: j.id, entradas: [], desde: 0, koHasta: 0, exigeSoltar: false, cruce: null })),
+    jugadores: jugadores.map(j => ({ id: j.id, entradas: [], desde: 0, koHasta: 0, exigeSoltar: false, cruce: null, vidas: cfg.vidas ?? CONFIG_ALTO_TOTAL.vidas })),
     fase: "espera", inicio: 0, hora: 0, fin: Infinity, tramos: [], color: "verde",
   };
 }
@@ -61,15 +72,22 @@ function abrir(e: EstadoAltoTotal, inicio: number, color: Tramo["color"]): Event
   const dura = Math.max(1, min + e.azar() * (max - min));
   // Un amago necesita verde de sobra: nunca se junta con la roja de verdad.
   const amago = color === "verde" && c.amaga > 0 && dura > 1100 && e.azar() < c.amaga ? inicio + 250 + e.azar() * (dura - 250 - AMAGO_MS - 350) : Infinity;
-  e.tramos.push({ color, inicio, fin: inicio + dura, amago });
+  const n = c.centinelas, otro = (de: number) => n > 1 ? (de + 1 + Math.floor(e.azar() * (n - 1))) % n : 0;
+  const quien = color === "rojo" ? e.tramos.at(-1)?.quien ?? 0 : otro(e.tramos.at(-1)?.quien ?? 0), turnos: Turno[] = [];
+  if (color === "rojo") {
+    const veces = n > 1 ? Math.max(1, Math.min(1 + Math.floor(e.azar() * n), Math.floor(dura / MIRADA_MS))) : 1, cada = dura / veces;
+    for (let k = 0, q = quien; k < veces; k++, q = otro(q)) turnos.push({ quien: q, desde: inicio + k * cada, hasta: inicio + (k + 1) * cada + (k + 1 < veces ? RELEVO_MS : 0) });
+  }
+  e.tramos.push({ color, inicio, fin: inicio + dura, amago, quien, turnos });
   e.color = color;
   return { tipo: "luz", color };
 }
-/** Cuánto va volteado: 0 de espaldas, 1 de frente. En medio, el aviso del primer nivel o un amago. Solo para dibujarlo en la TV. */
-export function volteado(e: EstadoAltoTotal, horaTv: number): number {
+/** Cuánto va volteado ese Centinela: 0 de espaldas, 1 de frente. En medio, el aviso del primer nivel o un amago. Solo para dibujarlo en la TV. */
+export function volteado(e: EstadoAltoTotal, horaTv: number, quien = 0): number {
   const t = e.tramos.at(-1);
   if (e.fase !== "juego" || !t) return 0;
-  if (t.color === "rojo") return 1;
+  if (t.color === "rojo") return t.turnos.some(u => u.quien === quien && horaTv >= u.desde && horaTv < u.hasta) ? 1 : 0;
+  if (t.quien !== quien) return 0;
   return t.fin - horaTv < e.cfg.avisoMs ? 0.3 : horaTv >= t.amago && horaTv < t.amago + AMAGO_MS ? 0.45 : 0;
 }
 export function empezar(e: EstadoAltoTotal, horaTv: number): Evento[] {
@@ -163,31 +181,37 @@ export function avanzar(e: EstadoAltoTotal, horaTv: number): Evento[] {
     ev.push(abrir(e, t.fin, t.color === "verde" ? "rojo" : "verde"));
   }
   const hasta = Math.min(horaTv, limite);
-  const juicios = e.jugadores.map(j => ({ j, falta: infraccion(e, j, hasta, horaTv), meta: cruce(e, j, hasta, horaTv) }));
-  const primero = Math.min(...juicios.filter(x => x.meta < x.falta && x.meta + e.cfg.esperaJuicioMs <= horaTv).map(x => x.meta));
-  const cierre = Math.min(limite, primero + e.cfg.esperaJuicioMs);
+  const vale = (m: number) => m + e.cfg.esperaJuicioMs <= horaTv;
+  // Quien ya cruzó está a salvo y quien se quedó sin vidas ya no juega: no se les juzga.
+  const enCarrera = (j: Jugador) => j.cruce === null && j.vidas > 0;
+  const juicios = e.jugadores.filter(enCarrera).map(j => ({ j, falta: infraccion(e, j, hasta, horaTv), meta: cruce(e, j, hasta, horaTv) }));
+  const metas = [...e.jugadores.flatMap(j => j.cruce ?? []), ...juicios.filter(x => x.meta < x.falta && vale(x.meta)).map(x => x.meta)].sort((a, b) => a - b);
+  const ultimo = metas[Math.max(1, Math.min(e.cfg.cupo, e.jugadores.length)) - 1] ?? Infinity; // el que completa los lugares
+  const cierre = Math.min(limite, ultimo + e.cfg.esperaJuicioMs);
   for (const { j, falta, meta } of juicios) {
-    if (falta <= meta && falta <= cierre && falta + e.cfg.esperaJuicioMs <= horaTv) {
+    if (falta <= meta && falta <= cierre && vale(falta)) {
       // Si ya había soltado (lo normal: se da cuenta y suelta antes de que pasen los 250 ms del juicio), no se le
       // exige otra suelta; solo una aprieta nueva al acabar el KO.
       const ultima = [...j.entradas].sort((a, b) => a.s - b.s).at(-1);
       j.desde = horaTv; j.koHasta = horaTv + e.cfg.koMs; j.exigeSoltar = ultima?.a !== "suelta";
       j.entradas = []; ev.push({ tipo: "atrapado", id: j.id });
+      if (--j.vidas <= 0) ev.push({ tipo: "elimina", id: j.id });
     }
-    if (meta < falta && meta <= cierre && meta + e.cfg.esperaJuicioMs <= horaTv) {
+    if (meta < falta && meta <= cierre && vale(meta)) {
       j.cruce = meta; ev.push({ tipo: "cruza", id: j.id });
     }
   }
-  if (Number.isFinite(primero) || horaTv >= limite + e.cfg.esperaJuicioMs) {
-    e.fin = cierre;
+  const nadie = !e.jugadores.some(enCarrera); // todos llegaron o quedaron eliminados
+  if (nadie || Number.isFinite(ultimo) || horaTv >= limite + e.cfg.esperaJuicioMs) {
+    e.fin = nadie ? Math.min(cierre, horaTv) : cierre;
     e.fase = "fin";
-    ev.push({ tipo: "fin", ranking: ranking(e), porTiempo: !Number.isFinite(primero) });
+    ev.push({ tipo: "fin", ranking: ranking(e), porTiempo: !metas.length });
   }
   return ev;
 }
 export function recibir(e: EstadoAltoTotal, id: string, entrada: Entrada, llegada: number): Evento[] {
   const j = e.jugadores.find(x => x.id === id);
-  if (e.fase !== "juego" || !j || !Number.isFinite(entrada.s) || !Number.isFinite(llegada) ||
+  if (e.fase !== "juego" || !j || j.vidas <= 0 || !Number.isFinite(entrada.s) || !Number.isFinite(llegada) ||
     entrada.s < e.inicio || entrada.s > llegada || !["aprieta", "suelta", "latido"].includes(entrada.a)) return [];
   // Se incorpora ANTES de resolver los juicios de esta llegada (incluido el borde de 250 ms).
   j.entradas.push({ ...entrada, llegada });

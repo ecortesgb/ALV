@@ -14,13 +14,13 @@ import { ponerEnEspera } from "../../servicios/mandoSala";
 import { vibrar } from "../../app/preferencias";
 import { colorDe, varsColor } from "../../app/colorJugador";
 import { ir, useRuta, type Ruta } from "../../app/rutas";
-import { pedirGesto, type Gesto } from "../../app/animaciones";
 import type { AvisoPantalla } from "../../app/pantallaMando";
 import type { Miembro } from "../../servicios/enlace";
 import { Ico } from "../../ds/Ico";
 import { RaizDS } from "../../ds";
 import { srcLogoMando } from "../../app/estiloBotones";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
+import { CATEGORIA_FLECHA, type Categoria } from "../gestos/categorias";
 import { useMandoDeSala } from "../../servicios/mandoSala";
 import { aviso } from "../comun";
 import { debeVolverAlMando, leerPalanca, puedePulsar } from "./palanca";
@@ -40,8 +40,8 @@ import "./mando-celular.css";
 
 let menuVoluntario = false;
 
-/** Las flechas de quien solo mira: animan a su personaje. Quien manda elige con ellas. */
-const GESTOS: Partial<Record<BotonMando, Gesto>> = { arr: "saludar", izq: "victoria", der: "especial", aba: "derrota" };
+/** Las flechas de quien solo mira animan a su personaje: una escoge y la otra hace. Quien manda elige con ellas. */
+const DE_FLECHA: Partial<Record<BotonMando, Categoria>> = CATEGORIA_FLECHA;
 const FLECHAS = [["arr", "Arriba", "M12 6l7 9H5z"], ["izq", "Izquierda", "M6 12l9-7v14z"], ["der", "Derecha", "M18 12l-9 7V5z"], ["aba", "Abajo", "M12 18L5 9h14z"]] as const;
 export const useAjustesMando = () => useSyncExternalStore(alCambiarMando, ajustesMando, ajustesMando);
 /** Cuánto se sostiene SELECT para que salgan los comodines. */
@@ -105,7 +105,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
     const f = (e: MouseEvent) => { removeEventListener("click", f, true); if (!(e.target as Element | null)?.closest?.("[data-completa]") && completaSola()) void ponerCompleta(); };
     addEventListener("click", f, true); return () => removeEventListener("click", f, true);
   }, []);
-  const abrirRueda = () => { const c = caja.current; if (c) rueda.current?.abrir(c.clientWidth / 2, c.clientHeight * .36); };
+  const abrirRueda = (en?: Categoria) => { const c = caja.current; if (c) rueda.current?.abrir(c.clientWidth / 2, c.clientHeight * .36, en); };
   const enRueda = (cual: string) => document.querySelector(`.pad .rg [data-cual="${cual}"]`)?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const enElLobby = enLobby && pantalla.ve === "menu" && pantalla.titulo === "Lobby";
   /** START: en el lobby «¡Listo!», en la partida la pausa de quien manda, y en los menús el botón principal de la pantalla. */
@@ -113,6 +113,8 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
   const dar = (b: BotonMando) => {
     vibrar(12);
     if (abierta) { // el círculo está en este celular: aquí mismo se recorre
+      const gajo = document.querySelector(`.pad .rg [data-flecha="${b}"]`);
+      if (gajo) { gajo.dispatchEvent(new MouseEvent("click", { bubbles: true })); return; }
       if (b === "sel" || b === "start" || b === "o") rueda.current?.cerrar(); else if (b === "c") rueda.current?.repetir();
       else if (b === "t") enRueda("cat:poderes"); else if (b === "l1") enRueda("volver"); else if (b === "r1") enRueda("mas");
       else if (b === "vizq" || b === "vder") apretar(b); else if (b.length === 3 || b === "x") pulsar(b);
@@ -123,8 +125,8 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
     if (b === "sel") return abrirRueda();
     if (b === "start") return empezar();
     if (b === "x" && conTexto) return setEscribe(true);
-    const g = GESTOS[b];
-    if (!manda && g) { pedirGesto(yo, g, mio?.figura); return; }
+    const g = DE_FLECHA[b];
+    if (!manda && g) return abrirRueda(g);
     if (manda || b === "vizq" || b === "vder") apretar(b);
   };
   const pulsados = useRef(new Map<string, { id: number; el: HTMLButtonElement }>()), ultimos = useRef(new Map<string, number>());

@@ -30,7 +30,8 @@ const CON_PALANCA = new Set(["cuarto", "plataforma", "piso"]);
 const CRUZ = { a: "a", b: "b", x: "x", y: "y", abajo: "a", der: "b", izq: "x", arriba: "y" };
 /** Acciones de combate; la TV decide si el personaje tiene el poder. */
 const BOTON_CUARTO = { a: "saltar", b: "golpe", x: "patada", y: "poder", lb: "fijar", lt: "poder2" };
-const GESTOS_CRUZ = { arriba: "saludo", izq: "festejo", der: "especial", abajo: "derrota" };
+/** Las flechas: arriba festejo, derecha saludo, abajo derrota, izquierda baile (acciones.ts). */
+const FLECHA = { arriba: "arr", der: "der", abajo: "aba", izq: "izq" };
 /** Tocar hace una cosa y sostener otra: lo mismo que en el celular (alSostener de control.js). */
 const SOSTEN_MS = 350;
 const BOTONES = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "sel", "start", "arriba", "abajo", "izq", "der"];
@@ -39,7 +40,7 @@ const UN_BOTON_PRIORIDAD = { bala: "a", desenfunda: "b", paracaidas: "a" };
 /**
  * @param {{ juego: string, entregar: (id: string, tipo: string, d: object) => void, estado: () => object,
  *   jugadores: Map<string, any>, ahora: () => number, alEmpezar: () => void,
- *   menu: { hay: () => boolean, ir: (b: string) => void }, dosPoderes: (id: string) => boolean, movimientos: (id: string) => {id: string, nombre: string}[],
+ *   menu: { hay: () => boolean, ir: (b: string) => void }, dosPoderes: (id: string) => boolean, acciones: (id: string) => import("/src/personajes/acciones.ts").Acciones,
  *   solo?: { boton: (b: string) => boolean, conTeclas: () => void } | null }} o  — solo: teclado, control y pantalla son la misma persona
  */
 export function crearMandosLocales(o) {
@@ -75,8 +76,9 @@ export function crearMandosLocales(o) {
       if (CRUZ[boton] && e.pid && e.fase === "juego") mandar(id, "salto", { pid: e.pid, s: o.ahora(), inc: 0, b: CRUZ[boton] });
       return;
     }
-    if (CON_PALANCA.has(o.juego) && GESTOS_CRUZ[boton]) {
-      mandar(id, "gesto", { g: GESTOS_CRUZ[boton] });
+    if (CON_PALANCA.has(o.juego) && FLECHA[boton]) {
+      if (id === YO) { hacerRueda().flecha(FLECHA[boton], caja.hidden); return; }
+      const x = o.acciones(id)[FLECHA[boton]][0]; if (x) mandar(id, x.g ? "gesto" : "mov", x.g ? { g: x.g } : { m: x.id }); // un control de más: el principal de cada flecha
       return;
     }
     if (CON_PALANCA.has(o.juego) && (boton === "agarrar" || boton === "rt")) {
@@ -169,9 +171,9 @@ export function crearMandosLocales(o) {
     if (ev.code === "Enter") { if (ev.target && ev.target.tagName === "BUTTON") return; if (o.copa && o.copa.boton("start")) return; if (o.solo) o.solo.boton("start"); else { const e = o.estado(); if (e.fase !== "lobby" && e.fase !== "fin") toque(teclados[0].id, teclados[0].nombre, "start"); else o.alEmpezar(); } return; }
     if (o.solo && ev.target && ev.target.tagName === "BUTTON") return; // Espacio sobre un botón enfocado es de ese botón
     for (const t of teclados) {
-      const gesto = o.juego === "cuarto" && [["arriba", "saludo"], ["izq", "festejo"], ["der", "especial"], ["abajo", "derrota"]].find(([dir]) => t[`${dir}Gesto`] === ev.code);
+      const gesto = o.juego === "cuarto" && Object.keys(FLECHA).find(dir => t[`${dir}Gesto`] === ev.code);
       const cruz = o.juego === "martillazo" && ["arriba", "abajo", "izq", "der"].find(k => t[k] === ev.code);
-      const b = gesto ? gesto[0] : cruz || ["a", "b", "x", "y", "lb", "rb", "lt", "agarrar"].find(k => t[k] === ev.code);
+      const b = gesto ? gesto : cruz || ["a", "b", "x", "y", "lb", "rb", "lt", "agarrar"].find(k => t[k] === ev.code);
       if (b) { ev.preventDefault(); if (o.solo) o.solo.conTeclas(); toque(t.id, t.nombre, b); }
       if ([t.arriba, t.abajo, t.izq, t.der].includes(ev.code)) ev.preventDefault();
     }
@@ -182,25 +184,27 @@ export function crearMandosLocales(o) {
   // ---------- Controles (Gamepad API) ----------
   const padAntes = new Map(); // índice → Set de botones apretados
   // La rueda de movimientos de quien juega con su perfil: en el celular va en el mando; aquí, en la pantalla.
-  const GAJO = { izq: 0, arriba: 1, der: 2, abajo: 3 };
-  let rueda = null, caja = null, movs = [], hacia = null, desde = 0;
-  const cerrarRueda = () => { if (caja) caja.hidden = true; };
+  let rueda = null, caja = null, hacia = null, desde = 0;
+  const cerrarRueda = () => { if (rueda && !caja.hidden) rueda.quitar(); };
   const sinRueda = () => { const e = o.estado(); return !!e.pausa || e.fase === "fin"; };
+  function hacerRueda() {
+    if (!rueda) {
+      caja = document.createElement("div"); caja.className = "rueda en-tv"; caja.hidden = true; caja.setAttribute("role", "menu"); caja.setAttribute("aria-label", "Movimientos de tu personaje"); document.body.append(caja);
+      rueda = crearRueda({ en: caja, acciones: () => o.acciones(YO), enviar: (tipo, d) => mandar(YO, tipo, d), vibrar: () => {}, abrir: () => { caja.hidden = false; }, cerrar: () => { caja.hidden = true; } });
+    }
+    return rueda;
+  }
   function abrirRueda() {
     if (!dentro(YO) || !CON_PALANCA.has(o.juego) || sinRueda()) return;
-    if (!rueda) {
-      caja = document.createElement("div"); caja.className = "rueda en-tv"; caja.setAttribute("role", "menu"); caja.setAttribute("aria-label", "Movimientos de tu personaje"); document.body.append(caja);
-      rueda = crearRueda({ en: caja, movs: () => movs, enviar: (tipo, d) => mandar(YO, tipo, d), vibrar: () => {}, cerrar: cerrarRueda });
-    }
-    movs = o.movimientos(YO); caja.hidden = false; rueda.pintar(); rueda.apuntar(null);
+    hacerRueda().pintar(); caja.hidden = false;
   }
   /** Un botón del control de quien juega con su perfil. `b` ya viene con sus cambios del juego; `fisico`, como está en el control. */
   function delDueno(b, fisico) {
     const m = delMenu(fisico, ajustesMando().menus);
-    if (caja && !caja.hidden) { // con la rueda abierta los botones la manejan, como en el celular
-      if (fisico in GAJO) rueda.apuntar(GAJO[fisico]);
-      else if (b === "sel" || m === "o" || m === "sel" || m === "start") cerrarRueda();
-      else if (m === "x") rueda.hacer(); else if (m === "c") rueda.repetir(); else if (m === "l1") rueda.pasar(-1); else if (m === "r1") rueda.pasar(1);
+    if (caja && !caja.hidden && !(rueda.esRapida() && !FLECHA[fisico] && b !== "sel")) { // con la rueda abierta los botones la manejan, como en el celular
+      if (FLECHA[fisico]) rueda.flecha(FLECHA[fisico]);
+      else if (b === "sel" || m === "sel" || m === "start") cerrarRueda();
+      else if (m === "o" || m === "l1") rueda.volver(); else if (m === "x") rueda.aceptar(); else if (m === "c") rueda.repetir();
       return;
     }
     if (o.menu.hay()) { if (b === "start" || ["x", "o", "arr", "aba", "izq", "der"].includes(m)) o.menu.ir(b === "start" ? "start" : m); return; }
@@ -238,7 +242,7 @@ export function crearMandosLocales(o) {
         if (o.solo) o.solo.conTeclas();
         const b = logico(fisico);
         // △ con dos poderes: al soltar sale el primero; sostenido, el segundo.
-        if (b === "y" && o.juego === "cuarto" && !enMenu && !(suyo && caja && !caja.hidden) && o.dosPoderes(id)) s.poderDesde = performance.now();
+        if (b === "y" && o.juego === "cuarto" && !enMenu && !(suyo && caja && !caja.hidden && !rueda.esRapida()) && o.dosPoderes(id)) s.poderDesde = performance.now();
         else dar(b, fisico);
       }
       if (s.poderDesde) {

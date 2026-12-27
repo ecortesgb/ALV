@@ -122,7 +122,7 @@ export const EXPLICACIONES = {
 } as const;
 /** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
 export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
-  alto: "Corre mientras el Centinela te da la espalda y quédate quieto cuando voltee. Son tres niveles: entre más destruido está, más rápido y sin aviso voltea.",
+  alto: "Corre mientras los Centinelas te dan la espalda y quédate quieto cuando alguno voltee. A la tercera que te cachen, quedas fuera del nivel. Ganan los tres primeros en llegar.",
   bienvenida: "En treinta segundos, cada quien nombra cosas de la lista sin repetir. Sigan el turno y cuenten cuántas respuestas alcanzaron antes del silbatazo.",
   "verdad-reto": "Toma una carta y elige verdad o reto. Cumple lo que salga o usa un comodín; el grupo suma puntos según la opción elegida.",
   conoces: "Los dos escriben su respuesta en secreto y luego la muestran. Cada coincidencia suma; a ver quién conoce mejor a su pareja en esta ronda.",
