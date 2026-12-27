@@ -35,6 +35,12 @@
 .D .mn-pista > .mn-lr { display: grid; place-items: center; --g: 72px; height: 28px; }
 .D .mn-pista > b { font: italic 800 clamp(18px, 2.7vh, 28px)/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; }
 
+/* Fila de opciones que se mueve con la cruceta o la palanca derecha. En un celular suelto no hay control: no sale. */
+.D .mn-eje { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 3px; border-radius: 20px; background: #05060d; } .D .mn-eje.v { flex-direction: column; }
+.D .mn-eje > i { width: 24px; height: 24px; background: var(--btn-palanca-img) center / contain no-repeat; } .D .mn-eje > .cruz { background-image: var(--btn-cruz-img); }
+.D .mn-eje::before, .D .mn-eje::after { content: ""; border: 5px solid transparent; } .D .mn-eje.h::before { border-right: 6px solid #fff; border-left: 0; } .D .mn-eje.h::after { border-left: 6px solid #fff; border-right: 0; } .D .mn-eje.v::before { border-bottom: 6px solid #fff; border-top: 0; } .D .mn-eje.v::after { border-top: 6px solid #fff; border-bottom: 0; }
+@media (max-width: 899px) { .D .mn-eje { display: none; } }
+
 /* ---------- Pestañas ---------- */
 .D .mn-menu { display: flex; align-items: center; gap: 10px; min-width: 0; } .D .mn-menu.en-cab { --g: 62px; gap: 6px; } .D .mn-menu.en-cab .mn-tabs button { padding-inline: clamp(12px, 1.35vw, 23px); }
 .D .mn-tabs { position: relative; isolation: isolate; display: flex; height: 48px; padding: 0 4px; }

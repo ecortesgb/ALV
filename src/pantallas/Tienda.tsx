@@ -45,6 +45,15 @@ const artesDe = (s: SobreAlv) => {
 export const Foil = ({ nivel, src }: { nivel?: string; src: string }) => nivel === "epico" || nivel === "legendario"
   ? <span className="t-foil" data-nivel={nivel} style={{ "--sobre": `url("${src}")` } as CSSProperties} aria-hidden="true" /> : null;
 
+/** Sobres en el anillo de la vitrina: los diseños del nivel, repetidos hasta dar la vuelta. */
+export const EN_ANILLO = 12;
+const vuelta = (n: number, de: number) => (n % de + de) % de;
+/** Cuántos lugares girar para tener enfrente el diseño `k`, por el lado más corto. */
+export const haciaDiseno = (i: number, k: number, disenos: number) => {
+  for (let d = 0; d <= EN_ANILLO; d++) for (const x of [d, -d]) if (vuelta(i + x, EN_ANILLO) % disenos === k) return x;
+  return 0;
+};
+
 export function Tienda() {
   const catalogo = useCatalogoV3();
   const personajes = useMemo(() => new Map((catalogo ? tarjetas(catalogo.catalogo) : []).map(x => [x.id, x])), [catalogo]);
@@ -73,33 +82,27 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
   const t = useTienda();
   const [i, setI] = useState(0);
   const [ocupado, setOcupado] = useState(false);
-  // De cada nivel se recuerda el diseño que escogiste.
-  const [diseno, setDiseno] = useState<Record<string, number>>({});
-  const s = SOBRES_ALV[i]!, precio = s.precio, artes = artesDe(s), k = Math.min(diseno[s.id] ?? 0, artes.length - 1), arte = artes[k]!, sorpresas = s.ranuras.length - 3;
+  /** Cuánto se ha girado el anillo. */ const [lugar, setLugar] = useState(0);
+  const s = SOBRES_ALV[i]!, precio = s.precio, artes = artesDe(s), frente = vuelta(lugar, EN_ANILLO), k = frente % artes.length, arte = artes[k]!, sorpresas = s.ranuras.length - 3;
   const pozo = useMemo<Pozo>(() => ({ personaje: ids.map(id => ({ id, rareza: rarezaPersonaje(id) })), coleccionable: CARTAS_ESPECIALES }), [ids]);
   const abierta = t.activa && !!t.cartas && ids.length > 0;
   const [giro, setGiro] = useState(0);
   const deEspaldas = giro % 360 !== 0;
-  const caras = useRef<HTMLSpanElement>(null);
+  const caras = useRef<HTMLSpanElement>(null), aro = useRef<HTMLSpanElement>(null);
   const toque = useRef<{ id: number; x: number } | null>(null);
   const omitirClic = useRef(false);
   const alcanza = t.monedas >= precio;
   const elegir = (k: number) => { sonar("tic"); setI((k + SOBRES_ALV.length) % SOBRES_ALV.length); setGiro(0); };
-  const vestir = (n: number) => { sonar("tic"); setDiseno(d => ({ ...d, [s.id]: n })); setGiro(0); };
-  /** Las flechas pasan por los diseños del nivel y siguen con el nivel de al lado. */
-  const pasar = (d: number) => {
-    if (artes[k + d]) return vestir(k + d);
-    const otro = SOBRES_ALV[(i + d + SOBRES_ALV.length) % SOBRES_ALV.length]!;
-    setDiseno(x => ({ ...x, [otro.id]: d > 0 ? 0 : artesDe(otro).length - 1 })); elegir(i + d);
-  };
+  /** Gira el anillo: los hay iguales y diferentes, todos del mismo nivel. */
+  const pasar = (d: number) => { if (!d) return; sonar("tic"); setLugar(x => x + d); setGiro(0); };
   const voltear = (d = 1) => {
     sonar("voltear");
     setGiro(x => x + d * 180);
   };
   const soltar = () => {
     toque.current = null;
-    caras.current?.removeAttribute("data-arrastre");
-    caras.current?.style.removeProperty("--arrastre-sobre");
+    aro.current?.removeAttribute("data-arrastre");
+    aro.current?.style.removeProperty("--arrastre");
   };
 
   useGiroLibre(caras, n => { sonar("voltear"); setGiro(x => x + n * 180); }, !ocupado);
@@ -138,7 +141,7 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
     <div className="t-sobres">
       <div ref={zona} className="t-escaparate">
         <div className="t-sobre-zona">
-          <button type="button" className="t-sobre-elige" disabled={ocupado}
+          <button type="button" className="t-anillo t-sobre-elige" disabled={ocupado}
             aria-label={`Girar ${s.nombre} ${deEspaldas ? "al frente" : "al reverso"}`}
             onClick={e => {
               if (e.detail !== 0 && omitirClic.current) return;
@@ -155,25 +158,27 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
               const dx = e.clientX - toque.current.x;
               omitirClic.current ||= Math.abs(dx) > 8;
               if (!omitirClic.current || movimientoReducido()) return;
-              caras.current?.setAttribute("data-arrastre", "");
-              caras.current?.style.setProperty("--arrastre-sobre", Math.max(-155, Math.min(155, dx * 2)) + "deg");
+              aro.current?.setAttribute("data-arrastre", "");
+              aro.current?.style.setProperty("--arrastre", dx / 5 + "deg");
             }}
             onPointerUp={e => {
               if (toque.current?.id !== e.pointerId) return;
               const dx = e.clientX - toque.current.x;
               omitirClic.current ||= Math.abs(dx) > 8;
-              if (Math.abs(dx) >= 44) voltear(Math.sign(dx));
               soltar();
+              if (omitirClic.current) pasar(-(Math.round(dx / 5 / (360 / EN_ANILLO)) || (Math.abs(dx) >= 44 ? Math.sign(dx) : 0)));
             }}
             onLostPointerCapture={e => { if (toque.current?.id === e.pointerId) soltar(); }}>
-            <span key={arte.src} className="t-portada">
-              <span ref={caras} className="t-sobre-caras t-giro-exhibidor" style={{ "--giro-sobre": giro + "deg" } as CSSProperties}>
-                <span className="t-sobre-cara">
-                  <img decoding="async" className="t-sobre-img" src={arte.src} width={512} height={768} alt="" draggable={false} />
-                  <Foil nivel={s.id} src={arte.src} />
-                </span>
-                <img decoding="async" className="t-sobre-img t-sobre-cara t-sobre-dorso" src={srcArte("tienda/" + DORSO_SOBRE)} width={512} height={768} alt="" draggable={false} />
-              </span>
+            <span key={s.id} ref={aro} className="t-anillo-aro" style={{ "--giro": -lugar * 360 / EN_ANILLO + "deg" } as CSSProperties}>
+              {Array.from({ length: EN_ANILLO }, (_, n) => {
+                const a = artes[n % artes.length]!, cara = <img decoding="async" className="t-sobre-img" src={a.src} width={512} height={768} alt="" draggable={false} />;
+                return <span key={n} className="t-anillo-sobre" data-frente={n === frente || undefined} style={{ "--a": n * 360 / EN_ANILLO + "deg" } as CSSProperties}>
+                  {n !== frente ? cara : <span ref={caras} className="t-sobre-caras t-giro-exhibidor" style={{ "--giro-sobre": giro + "deg" } as CSSProperties}>
+                    <span className="t-sobre-cara">{cara}<Foil nivel={s.id} src={a.src} /></span>
+                    <img decoding="async" className="t-sobre-img t-sobre-cara t-sobre-dorso" src={srcArte("tienda/" + DORSO_SOBRE)} width={512} height={768} alt="" draggable={false} />
+                  </span>}
+                </span>;
+              })}
             </span>
           </button>
           <>
@@ -186,7 +191,7 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
       <section className="pf-bloque t-lado" aria-label="Sobre elegido">
         <SubPestanas chico flechas={["arr", "aba"]} etiqueta="Tipos de sobres" valor={s.id} desactivado={ocupado} opciones={SOBRES_ALV.map(x => ({ id: x.id, texto: x.corto }))} alElegir={id => elegir(SOBRES_ALV.findIndex(x => x.id === id))} />
         {artes.length > 1 && <div className="t-minis" role="group" aria-label="Diseño del sobre">
-          {artes.map((a, n) => <button key={a.id} type="button" disabled={ocupado} aria-pressed={n === k} aria-label={a.nombre} onClick={() => vestir(n)}><img decoding="async" src={a.src} width={512} height={768} alt="" /></button>)}
+          {artes.map((a, n) => <button key={a.id} type="button" disabled={ocupado} aria-pressed={n === k} aria-label={a.nombre} onClick={() => pasar(haciaDiseno(lugar, n, artes.length))}><img decoding="async" src={a.src} width={512} height={768} alt="" /></button>)}
           <p><b>{arte.nombre}</b>Escoge tu sobre de la suerte. Todos traen lo mismo.</p>
         </div>}
         <div className="t-ficha sm-desliza" key={s.id}>

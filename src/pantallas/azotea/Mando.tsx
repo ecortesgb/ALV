@@ -12,6 +12,9 @@ export const Ficha = ({ b }: { b: Simbolo }) => <span className={`mn-f ${b}`} ar
 /** LB, RB, LT y RT, o L1, R1, L2 y R2, según el estilo. */
 export const Gatillo = ({ b }: { b: Gatillos }) => { useSyncExternalStore(alCambiarEstilo, estiloBotones, estiloBotones); return <span className={"mn-g " + b}>{nombreGatillo(b)}</span>; };
 
+/** Con qué se mueve una fila de opciones: la cruceta o la palanca derecha, y hacia dónde (adorno). */
+export const PistaEje = ({ con, eje }: { con: "cruz" | "palanca"; eje: "v" | "h" }) => <span className={`mn-eje ${eje}`} aria-hidden="true"><i className={con} /></span>;
+
 export function BotonMando({ b, children, className = "", grande, ...resto }: { b: Simbolo; children: ReactNode; grande?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return <button type="button" data-b={b} className={`mn-b${grande ? " ya" : ""} ${className}`.trim()} {...resto}><Ficha b={b} />{Children.toArray(children).every(c => typeof c !== "object") ? <b>{children}</b> : children}</button>;
 }
