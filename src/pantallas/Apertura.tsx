@@ -1,4 +1,4 @@
-// Apertura de un sobre: escoger uno del anillo, rasgarlo, luz por rareza y pasar las cartas del mazo una por una.
+// Apertura de un sobre (se escoge en el anillo de la Tienda): rasgarlo, luz por rareza y pasar las cartas del mazo una por una.
 // El orden viene del video que mandó Elías (Pokémon Pocket, 27 dic 2026), con nuestro sobre, cartas y botones.
 // El resultado ya viene decidido (servidor o, en la demostración, la tirada local): la animación solo lo muestra.
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -28,7 +28,7 @@ import { FotoEspecial } from "./CartaEspecial";
 import { accesorioPorId, NOMBRE_PARTE } from "../content/accesoriosTienda";
 import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
-type Fase = "anillo" | "rasgar" | "extraer" | "cartas" | "resumen";
+type Fase = "rasgar" | "extraer" | "cartas" | "resumen";
 const quieto = movimientoReducido;
 export const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv-v2.webp`;
 /** Tarjeta que ilustra la carta: el personaje, o el dueño del traje en una carta de accesorio. */
@@ -37,7 +37,7 @@ export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta
 export function Apertura({ sobre, apertura: resultado, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
   // Las aperturas anteriores pueden incluir cartas retiradas. Conservamos el resultado contable, no las mostramos.
   const apertura = { ...resultado, cartas: resultado.cartas.filter(c => c.tipo !== "accesorio" && c.tipo !== "pieza" && (c.tipo !== "personaje" || !PERSONAJES_OCULTOS.has(c.id))) };
-  const [fase, setFase] = useState<Fase>("anillo");
+  const [fase, setFase] = useState<Fase>("rasgar");
   // El sobre y cada carta guardan sus grados: media vuelta enseña el otro lado. Una carta de frente está a 180.
   const [giroSobre, setGiroSobre] = useState(deEspaldas ? 180 : 0), sobreDeEspaldas = giroSobre % 360 !== 0;
   const [giros, setGiros] = useState<Record<number, number>>({});
@@ -100,8 +100,6 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
       style={{ "--c": sobre.color } as CSSProperties}>
       <div className="t-ap-rayos" aria-hidden="true" />
       {mejor === "legendaria" && fase === "extraer" && <Confeti />}
-
-      {fase === "anillo" && <Anillo src={frenteSobre} foil={sobre.foil} deEspaldas={sobreDeEspaldas} alElegir={() => { sonar("voltear"); setFase("rasgar"); }} alSaltar={() => setFase("resumen")} />}
 
       {(fase === "rasgar" || fase === "extraer") && (
         <div className="t-ap-centro">
@@ -319,40 +317,6 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
       </div>
     </div>
   );
-}
-
-const EN_ANILLO = 12;
-/** Sobres iguales en círculo para tomar uno. Las cartas ya vienen decididas desde la compra: cualquiera trae lo mismo, y así lo dice. */
-function Anillo({ src, foil, deEspaldas, alElegir, alSaltar }: { src: string; foil?: string; deEspaldas: boolean; alElegir: () => void; alSaltar: () => void }) {
-  const [i, setI] = useState(0), aro = useRef<HTMLSpanElement>(null), toque = useRef<number | null>(null), deslizo = useRef(false);
-  const paso = (d: number) => { sonar("tic"); setI(x => x + d); };
-  const inclina = (dx: number) => { const e = aro.current; if (!e) return; if (dx) { e.setAttribute("data-arrastre", ""); e.style.setProperty("--arrastre", dx / 5 + "deg"); } else { e.removeAttribute("data-arrastre"); e.style.removeProperty("--arrastre"); } };
-  useGiroLibre(aro, n => paso(-n), true, 360 / EN_ANILLO); // la palanca derecha también le da vuelta
-  return <div className="t-ap-centro t-ap-anillo">
-    <p className="t-ap-texto t-sfx">Toma un sobre</p>
-    <div className="t-anillo-zona">
-      <button type="button" className="t-flecha t-izq" data-ir="izq" onClick={() => paso(-1)} aria-label="Sobre anterior"><i /></button>
-      <button type="button" className="t-anillo" aria-label="Tomar este sobre"
-        onPointerDown={e => { toque.current = e.clientX; deslizo.current = false; e.currentTarget.setPointerCapture(e.pointerId); }}
-        onPointerMove={e => { if (toque.current === null) return; const dx = e.clientX - toque.current; if (Math.abs(dx) > 8) { deslizo.current = true; inclina(dx); } }}
-        onPointerUp={e => { if (toque.current === null) return; const n = -Math.round((e.clientX - toque.current) / 5 / (360 / EN_ANILLO)); toque.current = null; inclina(0); if (n) paso(n); }}
-        onLostPointerCapture={() => { toque.current = null; inclina(0); }}
-        onClick={e => { if (e.detail === 0 || !deslizo.current) alElegir(); }}>
-        <span ref={aro} className="t-anillo-aro" style={{ "--giro": -i * 360 / EN_ANILLO + "deg" } as CSSProperties}>
-          {Array.from({ length: EN_ANILLO }, (_, k) => <span key={k} className="t-anillo-sobre" data-frente={(i % EN_ANILLO + EN_ANILLO) % EN_ANILLO === k || undefined} style={{ "--a": k * 360 / EN_ANILLO + "deg" } as CSSProperties}>
-            <img decoding="async" src={deEspaldas ? srcArte("tienda/" + DORSO_SOBRE) : src} alt="" draggable={false} />
-            {!deEspaldas && (i % EN_ANILLO + EN_ANILLO) % EN_ANILLO === k && <Foil nivel={foil} src={src} />}
-          </span>)}
-        </span>
-      </button>
-      <button type="button" className="t-flecha t-der" data-ir="der" onClick={() => paso(1)} aria-label="Sobre siguiente"><i /></button>
-    </div>
-    <p className="t-anillo-nota">Escoge el de la suerte. Todos traen lo mismo.</p>
-    <div className="t-ap-mandos">
-      <BotonMando b="o" onClick={alSaltar}>Saltar</BotonMando>
-      <BotonMando b="x" grande onClick={alElegir}>Este</BotonMando>
-    </div>
-  </div>;
 }
 
 function Confeti() {

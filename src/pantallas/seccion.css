@@ -25,6 +25,10 @@
 .D .sm-hombros { --g: 62px; flex: 0 1 auto; min-width: 0; position: relative; display: flex; align-items: center; gap: 10px; }
 .D .sm-hombros > .sm-subs { margin-inline: 0; }
 @media (max-width: 899px) { .D .sm-hombros { flex: 1 1 100%; } .D .sm-hombros > .sm-subs { flex: 1 1 100%; } .D .sm-hombros > .mn-lr { position: absolute; opacity: 0; pointer-events: none; } }
+.D .sm-con-eje { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; } .D .sm-con-eje > .sm-subs { flex: 1 1 auto; margin-inline: 0; }
+@media (max-width: 899px) { .D .sm-con-eje { flex-basis: 100%; } .D .sm-con-eje > .sm-subs { margin-inline: -8px; } }
+.D .sm-subs button:has(> .mn-f) { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .D .sm-subs button > .mn-f { font-size: 27px; }
+@media (max-width: 699px) { .D .sm-subs button > .mn-f { display: none; } }
 .D .sm-subs button:disabled { opacity: .55; cursor: default; }
 .D .sm-subs button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
 .D .sm-subs button[aria-pressed="true"]:focus-visible { outline-color: var(--mn-amar); }

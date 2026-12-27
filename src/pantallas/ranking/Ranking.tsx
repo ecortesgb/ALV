@@ -80,8 +80,8 @@ export function Ranking() {
   // Con quién y de cuándo: van dentro del panel, arriba de la tabla.
   const filtros = (
     <div className="rk-filtros">
-      <SubPestanas chico etiqueta="Con quién comparar" valor={filtro} alElegir={setFiltro} opciones={[{ id: "amigos", texto: "Amigos", largo: "Amigos Legendarios Verdaderos" }, { id: "global", texto: "Global" }]} />
-      {pestana !== "records" && <SubPestanas chico etiqueta="Periodo" valor={temporada ? "t" : "h"} alElegir={v => setTemporada(v === "t")} opciones={[{ id: "t", texto: "Temporada" }, { id: "h", texto: "Histórico" }]} />}
+      <SubPestanas chico boton="c" etiqueta="Con quién comparar" valor={filtro} alElegir={setFiltro} opciones={[{ id: "amigos", texto: "Amigos", largo: "Amigos Legendarios Verdaderos" }, { id: "global", texto: "Global" }]} />
+      {pestana !== "records" && <SubPestanas chico boton="t" etiqueta="Periodo" valor={temporada ? "t" : "h"} alElegir={v => setTemporada(v === "t")} opciones={[{ id: "t", texto: "Temporada" }, { id: "h", texto: "Histórico" }]} />}
     </div>
   );
   const pie = filtro === "global" && enGlobal !== null && (
@@ -91,7 +91,7 @@ export function Ranking() {
     </p>
   );
   const categorias = pestana === "individual" && (
-    <SubPestanas chico etiqueta="Categoría" valor={voto ?? cat} opciones={[...CATEGORIAS, ...VOTOS].map(c => ({ id: c.id as Categoria | CategoriaVoto, texto: c.titulo }))}
+    <SubPestanas chico flechas={["vizq", "vder"]} etiqueta="Categoría" valor={voto ?? cat} opciones={[...CATEGORIAS, ...VOTOS].map(c => ({ id: c.id as Categoria | CategoriaVoto, texto: c.titulo }))}
       alElegir={c => { const v = VOTOS.find(x => x.id === c); if (v) setVoto(v.id); else { setCat(c as Categoria); setVoto(null); } }} />
   );
   return (

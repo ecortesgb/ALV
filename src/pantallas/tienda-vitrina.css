@@ -16,7 +16,7 @@
 @media (hover: hover) and (pointer: fine) { .D .t-flecha:hover::before { background: var(--sm-hover); } }
 
 /* ---------- Ficha del sobre ---------- */
-.D.az.sm .t-lado { grid-column: 2; align-self: center; justify-self: end; width: 100%; max-width: 620px; max-height: 100%; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation: smEntraDer .42s var(--mn-sal) backwards; }
+.D.az.sm .t-lado { position: relative; z-index: 2; grid-column: 2; align-self: center; justify-self: end; width: 100%; max-width: 620px; max-height: 100%; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation: smEntraDer .42s var(--mn-sal) backwards; }
 .D .t-lado .sm-subs { flex: none; }
 .D .t-lado .mn-b.ya { min-height: 72px; } .D .t-lado .mn-b.ya > b { font-size: 42px; } .D .t-lado .mn-b.ya > .mn-f { font-size: 50px; }
 .D .t-ficha { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 9px; }

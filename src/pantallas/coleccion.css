@@ -76,3 +76,7 @@
 .co-cara { position: absolute; inset: 0; display: block; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .co-dorso { transform: rotateY(180deg); object-fit: cover; border-radius: 14px; }
 .D .co-pasar { display: flex; gap: 8px; } .D .co-pasar .sm-b { flex: 1 1 0; width: auto; padding-inline: 8px; }
+/* La señal de la palanca va sobre la orilla de los apartados. */
+.D .co-cuerpo { position: relative; } .D .co-lado { grid-area: 1 / 1; } .D .co-cuerpo > .mn-eje { grid-area: 1 / 1; align-self: center; justify-self: end; z-index: 2; margin-right: calc(var(--sm-gap) / -2 - 15px); box-shadow: 0 2px 8px #000a; } .D .co-hoja { grid-area: 1 / 2; }
+@media (max-width: 899px), (max-aspect-ratio: 1/1) { .D .co-hoja { grid-area: 2 / 1; } .D .co-cuerpo > .mn-eje { display: none; } }
+@media (max-height: 480px) { .D .co-hoja { grid-area: 1 / 2; } }

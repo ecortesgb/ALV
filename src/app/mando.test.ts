@@ -66,6 +66,10 @@ describe("flechas directas y dejar presionado", () => {
       expect(pulsar("izq", raiz)).toBe(true); expect(izq.clics).toBe(0);
     });
   });
+  it("la palanca derecha cambia el selector que la pantalla le puso", () => {
+    const saga = new Elemento();
+    con({ '[data-ir~="vaba"]': saga }, raiz => { expect(pulsar("vaba", raiz)).toBe(true); expect(saga.clics).toBe(1); });
+  });
   it("un botón de dejar presionado no se compra con un toque, y se suelta solo si el celular deja de avisar", () => {
     const comprar = new Elemento();
     con({ '[data-b="x"]': comprar }, raiz => {

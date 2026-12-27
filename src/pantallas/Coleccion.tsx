@@ -16,7 +16,7 @@ import { acomodo, armarAlbum, avance, filtrarAlbum, repetidas, SAGA_COMODINES, t
 import { aviso, confirmar } from "./comun";
 import { LogoSeccion } from "./Sagas";
 import { SeccionMenu, SubPestanas } from "./SeccionMenu";
-import { BotonMando } from "./azotea/Mando";
+import { BotonMando, PistaEje } from "./azotea/Mando";
 import { useSostener } from "./azotea/sostener";
 import { useGiroLibre } from "../app/giroLibre";
 import "./tienda.css";
@@ -61,6 +61,16 @@ export function Coleccion() {
   const otraCarta = (d: number) => { sonar("tic"); setAbierta(lista[(aqui + d + lista.length) % lista.length]!.clave); };
   const ofertas = useMemo(() => t.demo ? ofertasPersonajes(personajes) : t.catalogoPersonajes ?? [], [t.demo, t.catalogoPersonajes, personajes]);
 
+  // La palanca derecha pasa de rareza o de saga sin salir de las cartas (Elías, 27 dic 2026).
+  const apartados: readonly string[] = vista === "rareza" ? [...RAREZAS].reverse() : vista === "saga" ? sagas : [], en = apartados.indexOf(vista === "rareza" ? rareza : enSaga);
+  const haciaApartado = (id: string) => { const n = apartados.length, k = apartados.indexOf(id); return n < 2 ? undefined : [k === (en - 1 + n) % n && "varr", k === (en + 1) % n && "vaba"].filter(Boolean).join(" ") || undefined; };
+  const lado = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const c = lado.current, e = c?.querySelector<HTMLElement>("[aria-pressed=true]"); if (!c || !e) return;
+    const a = c.getBoundingClientRect(), b = e.getBoundingClientRect();
+    c.scrollBy({ top: b.top + b.height / 2 - a.top - a.height / 2, left: b.left + b.width / 2 - a.left - a.width / 2, behavior: "smooth" });
+  }, [vista, rareza, enSaga]);
+
   const hacer = async (f: () => Promise<void>) => {
     if (ocupado) return;
     setOcupado(true);
@@ -93,13 +103,14 @@ export function Coleccion() {
           <BotonMando b="c" disabled={!sobran.length || ocupado} onClick={() => void descartar(sobran, "¿Descartar todas tus repetidas?")}>{sobran.length ? `Descartar todas · ${pago}` : "Nada que descartar"}</BotonMando>
           <p>Los comodines repetidos se guardan para jugar. Puedes descartarlos uno por uno.</p>
         </aside>
-          : <nav className="pf-bloque co-lado sm-desliza" aria-label={vista === "rareza" ? "Rarezas" : "Sagas"}>
-            {vista === "rareza" ? [...RAREZAS].reverse().map(r => <Apartado key={r} rareza={r} activo={!buscando && r === rareza} a={avance(filtrarAlbum(todas, { rareza: r }))} nombre={NOMBRE_RAREZA[r]} alElegir={() => { setRareza(r); setTexto(""); }} />)
-              : sagas.map(id => <Apartado key={id} saga={id} activo={!buscando && id === enSaga} a={avance(filtrarAlbum(todas, { saga: id }))} nombre={id === SAGA_COMODINES ? "Comodines" : nombreSaga(id)} alElegir={() => { setSaga(id); setTexto(""); }} />)}
+          : <nav ref={lado} className="pf-bloque co-lado sm-desliza" aria-label={vista === "rareza" ? "Rarezas" : "Sagas"}>
+            {vista === "rareza" ? [...RAREZAS].reverse().map(r => <Apartado key={r} hacia={haciaApartado(r)} rareza={r} activo={!buscando && r === rareza} a={avance(filtrarAlbum(todas, { rareza: r }))} nombre={NOMBRE_RAREZA[r]} alElegir={() => { setRareza(r); setTexto(""); }} />)
+              : sagas.map(id => <Apartado key={id} hacia={haciaApartado(id)} saga={id} activo={!buscando && id === enSaga} a={avance(filtrarAlbum(todas, { saga: id }))} nombre={id === SAGA_COMODINES ? "Comodines" : nombreSaga(id)} alElegir={() => { setSaga(id); setTexto(""); }} />)}
           </nav>}
+        {vista !== "repetidas" && <PistaEje con="palanca" eje="v" />}
         <section className="pf-bloque co-hoja" aria-label="Cartas">
           <div className="co-filtros">
-            <SubPestanas chico etiqueta="Tipo de carta" valor={tipo} opciones={TIPOS} alElegir={x => { sonar("tic"); setTipo(x); }} />
+            <SubPestanas chico flechas={["vizq", "vder"]} etiqueta="Tipo de carta" valor={tipo} opciones={TIPOS} alElegir={x => { sonar("tic"); setTipo(x); }} />
             {vista !== "repetidas" && <div className="co-busca">
               <input type="search" aria-label="Buscar en toda la colección" value={texto} maxLength={60} onChange={e => setTexto(e.target.value)} placeholder="Buscar" />
               <BotonMando b="t" aria-label={`Viendo: ${NOMBRE_ESTADO[estado]}. Cambiar`} onClick={() => { sonar("tic"); setEstado(ESTADOS[(ESTADOS.indexOf(estado) + 1) % ESTADOS.length]!); }}>{NOMBRE_ESTADO[estado]}</BotonMando>
@@ -116,8 +127,8 @@ export function Coleccion() {
   );
 }
 
-function Apartado({ nombre, rareza, saga, activo, a, alElegir }: { nombre: string; rareza?: Rareza; saga?: string; activo: boolean; a: { mias: number; total: number }; alElegir: () => void }) {
-  return <button type="button" className="co-apartado" data-rareza={rareza} aria-pressed={activo} onClick={() => { sonar("tic"); alElegir(); }}>
+function Apartado({ nombre, rareza, saga, activo, a, hacia, alElegir }: { nombre: string; /** Palanca derecha: cuál lo elige. */ hacia?: string; rareza?: Rareza; saga?: string; activo: boolean; a: { mias: number; total: number }; alElegir: () => void }) {
+  return <button type="button" className="co-apartado" data-ir={hacia} data-rareza={rareza} aria-pressed={activo} onClick={() => { sonar("tic"); alElegir(); }}>
     <span className="co-nombre">{saga && saga !== SAGA_COMODINES ? <LogoSeccion id={saga} nombre={nombre} /> : nombre}</span>
     <span className="co-cuenta">{a.mias} / {a.total}</span>
     <progress value={a.mias} max={a.total || 1} aria-label={`Avance de ${nombre}`} />

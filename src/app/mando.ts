@@ -98,13 +98,15 @@ function correrBarra(e: HTMLInputElement, hacia: BotonMando) {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, nuevo); // React solo se entera por el valor nativo
   e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true }));
 }
-/** El botón que la pantalla puso en esa flecha, si hay. */
-const enFlecha = (raiz: ParentNode, b: BotonMando) => FLECHAS.has(b) ? [...raiz.querySelectorAll<HTMLElement>(`[data-ir~="${b}"]`)].find(seVe) : undefined;
+/** Hacia dónde va la palanca derecha: varr, vaba, vizq, vder. */
+const esPalanca = (b: BotonMando) => /^v(arr|aba|izq|der)$/.test(b);
+/** El botón que la pantalla puso en esa flecha o en la palanca derecha, si hay. */
+const enFlecha = (raiz: ParentNode, b: BotonMando) => FLECHAS.has(b) || esPalanca(b) ? [...raiz.querySelectorAll<HTMLElement>(`[data-ir~="${b}"]`)].find(seVe) : undefined;
 /** Aprieta el de esa flecha y deja listo el ✕ de la pantalla: así el siguiente ✕ siempre es el que se anuncia. */
 function irDirecto(raiz: ParentNode, b: BotonMando): boolean {
   const e = enFlecha(raiz, b); if (!e) return false;
   if (!(e as HTMLButtonElement).disabled) apretarBoton(e); // en la orilla no hace nada, pero tampoco se va a otro botón
-  conBoton(raiz, "x")?.focus({ preventScroll: true });
+  if (!esPalanca(b)) conBoton(raiz, "x")?.focus({ preventScroll: true }); // la palanca derecha cambia el selector sin mover lo elegido
   return true;
 }
 // ---------- Dejar apretado ----------
@@ -151,9 +153,10 @@ export const traducir = (b: BotonMando): BotonMando => (ajustesMando().menus[b a
 /** Aprieta un botón del control en la pantalla de ahora. Devuelve si hizo algo. */
 export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es anfitrión, en su turno). */ dentro?: ParentNode, /** Quién lo apretó: la palanca derecha gira primero a su personaje. */ de: string | null = null): boolean {
   if (b === "sigue") { if (sostenido) caducar(); return !!sostenido; }
+  const caja = dialogo(), raiz: ParentNode = dentro ?? caja ?? document;
+  if (esPalanca(b) && !(dentro && caja) && irDirecto(raiz, b)) return true;
   if ((b === "vizq" || b === "vder") && pedirGiro(de, b === "vder" ? GIRO : -GIRO, !dentro)) return true;
-  const caja = dialogo(); if (dentro && caja) return false;
-  const raiz: ParentNode = dentro ?? caja ?? document;
+  if (dentro && caja) return false;
   const enfocado = document.activeElement, tecla = COMO_TECLA[b];
   if (!dentro && tecla && enfocado?.closest("[role=menu]")) { enfocado.dispatchEvent(new KeyboardEvent("keydown", { key: tecla, bubbles: true, cancelable: true })); return true; }
   if ((b === "izq" || b === "der") && enfocado instanceof HTMLInputElement && enfocado.type === "range" && raiz.contains(enfocado)) { correrBarra(enfocado, b); return true; }
@@ -166,7 +169,7 @@ export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es
   if (b === "x") { const e = sostenible(raiz); if (e) { sostener(e); caducar(); return true; } }
   if (b === "start") { const e = conBoton(raiz, "start") ?? [...raiz.querySelectorAll<HTMLElement>(".mn-b.ya")].find(e => !(e as HTMLButtonElement).disabled && seVe(e)); if (e?.matches("[data-sostener]")) return false; if (e) apretarBoton(e); return !!e; }
   if (b === "sel") { if (caja?.matches(".rg")) { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); return true; } const e = [...raiz.querySelectorAll<HTMLElement>("[data-gestos]")].find(seVe); if (e) apretarBoton(e); return !!e; }
-  if (b.length === 4) {
+  if (esPalanca(b)) {
     const hacia = b.slice(1) as BotonMando;
     if (correrLista(raiz, hacia)) return true;
     // Sin lista que correr, de lado pasa de sección o de vitrina, como L1 y R1.
