@@ -25,7 +25,7 @@ import { foroMenu, ForoEntrada } from "../foro/ForoMenu";
 import type { SeccionMenu } from "../foro/dibujos";
 import { BotonAtras, BotonMando, type Simbolo } from "./azotea/Mando";
 import { SubPestanas } from "./SeccionMenu";
-import { TemporadaNavidad } from "./navidad/Navidad";
+import { NieveTemporada } from "./clima/Nieve";
 import { avance } from "./inicio/ladrillos";
 import { PantallaCarga } from "./inicio/PantallaCarga";
 import { PortadaViva, type EstadoViva } from "./inicio/PortadaViva";
@@ -164,7 +164,7 @@ export function Inicio({ fase, alTerminar }: { fase: Fase; alTerminar: () => voi
       fijo={!fuera && <PantallaCarga sale={lista} avance={lista ? 1 : avance({ sesion, letras, personajes: viva !== "espera", escena })} texto={!sesion ? "Entrando…" : viva === "preparando" ? "Armando la azotea…" : "Cargando…"}
         onSaltar={sesion ? () => { sonar("clic"); setSaltar(true); } : undefined} />}>
       <PortadaViva visible={enVivo} entra={entra} alCambiar={setViva} />
-      {lista && <TemporadaNavidad />}
+      {lista && <NieveTemporada />}
       <div className="a-inicio-caja">
         {lista && <BotonCompleta className="ent-completa" />}
         <div className="a-inicio-logo">{lista && <LogoALV />}</div>

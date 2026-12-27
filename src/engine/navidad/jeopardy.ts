@@ -1,4 +1,4 @@
-// Jeopardy navideño (Navidad en familia, 22 dic 2026). Tablero de 5 categorías × 100–500. Lo lleva el anfitrión: toca la
+// Jeopardy. Tablero de 5 categorías × 100–500. Lo lleva el anfitrión: toca la
 // casilla que pide quien tiene el turno, la familia contesta en voz alta y él marca quién acertó (+valor y elige la
 // siguiente), quién falló (los demás pueden robar; si fallan todos, nadie) o «Nadie» (sin puntos; el turno pasa al
 // siguiente). Sin puntos negativos: hay niños.
@@ -49,14 +49,10 @@ export function claveJeopardy(id: string): string {
   return m ? `${m[1]}-${String((Number(m[2]) - 1) * 4 + "abcd".indexOf(m[3]!) + 1).padStart(3, "0")}` : "";
 }
 
-/** Las navideñas. El resto son de cultura general, para que niños y adultos tengan de dónde escoger (Elías, 24 dic). */
+/** Fuera del tablero desde el 27 dic 2026 (Elías: sin Navidad); siguen en el paquete por las partidas ya empezadas. */
 export const CATEGORIAS_NAVIDAD: readonly string[] = ["Villancicos", "Películas navideñas", "Tradiciones mexicanas", "Comida de Navidad", "Navidad en el mundo"];
-/** Dos navideñas y tres generales al azar; si faltan de un lado, se completa con el otro. */
-function elegirCategorias(todas: string[], azar: Azar): string[] {
-  const nav = azar.mezclar(todas.filter(c => CATEGORIAS_NAVIDAD.includes(c))), gen = azar.mezclar(todas.filter(c => !CATEGORIAS_NAVIDAD.includes(c)));
-  const van = [...nav.slice(0, 2), ...gen.slice(0, 3)];
-  return azar.mezclar([...van, ...[...nav, ...gen].filter(c => !van.includes(c))].slice(0, 5));
-}
+/** Cinco temas al azar, sin los navideños. */
+const elegirCategorias = (todas: string[], azar: Azar): string[] => azar.mezclar(todas.filter(c => !CATEGORIAS_NAVIDAD.includes(c))).slice(0, 5);
 
 /** Arma el tablero: 5 categorías del paquete y, en cada casilla, una de sus preguntas al azar. */
 export function crearJeopardy(participantes: { id: string; nombre: string }[], preguntas: PreguntaJeopardy[], azar: Azar, yaSalio: (id: string) => boolean = () => false): EstadoJeopardy {

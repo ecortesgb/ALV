@@ -1,4 +1,4 @@
-// Juegos físicos navideños (Navidad en familia, 22 dic 2026): aptos para niños, sin trago ni contacto en el castigo.
+// Juegos físicos en familia: aptos para niños, sin trago ni contacto en el castigo.
 import { describe, expect, it } from "vitest";
 import { CONTENIDO } from ".";
 import { JUEGOS } from "./catalogo";
@@ -8,8 +8,8 @@ import { RISA } from "./risa";
 
 const FISICOS = ["mimica-navidad", "dibujalo", "globos-vasos", "tararea", "congelados", "momia-navidena", "galleta-frente"];
 
-describe("juegos físicos navideños", () => {
-  it("existen, son de Físico, están en la fila de Navidad y tienen emoji", () => {
+describe("juegos físicos en familia", () => {
+  it("existen, son de Físico, son de familia y tienen emoji", () => {
     for (const id of FISICOS) {
       expect(RISA[id], id).toBeTruthy();
       expect(JUEGOS_FISICO, id).toContain(id);
@@ -25,6 +25,11 @@ describe("juegos físicos navideños", () => {
       expect(cartas.every(c => !c.adulto && !c.drunk && !c.contacto), id).toBe(true);
       expect(new Set(cartas.map(c => c.texto)).size, id).toBe(cartas.length);
     }
+  });
+  it("ni los nombres ni las tarjetas son navideños (Elías, 27 dic 2026)", () => {
+    const NAVIDAD = /navid|santa\b|villancico|\breno\b|nochebuena|posada|reyes magos|grinch|duende/i;
+    for (const j of JUEGOS) expect(`${j.nombre} ${j.descripcion}`, j.id).not.toMatch(NAVIDAD);
+    for (const id of FISICOS) expect(CONTENIDO.cartas.filter(c => c.mazo === `risa-${id}` && NAVIDAD.test(c.texto)).map(c => c.texto), id).toEqual([]);
   });
   it("los castigos no piden tomar nada ni tienen contacto", () => {
     for (const id of FISICOS) {

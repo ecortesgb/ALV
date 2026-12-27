@@ -10,7 +10,7 @@ import { rellenar } from "../../app/relleno";
 import { leerForma } from "../../app/forma";
 import { cambiarControl, cambiarFiguraInvitado, esInvitado } from "../../servicios/invitados";
 import { marcador } from "../../juegos/general/texto";
-import { TemporadaNavidad } from "../navidad/Navidad";
+import { NieveTemporada } from "../clima/Nieve";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
@@ -262,7 +262,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   };
   return (
     <Marco clase="az lb" fondo={<FondoLobby foro={foroDeLugares(lugares, pie, ancho ? undefined : viendo)} fiesta={fiesta} />}>
-      <TemporadaNavidad />
+      <NieveTemporada />
       <div className="lb-caja">
         <Carrusel ancho={ancho} mio={miembros.findIndex(m => m.id === yo)} alVer={setViendo}>
           <Pedestales miembros={miembros} lugares={lugares} yo={yo} sobre={botonesAdmin} libre={libreLocal} tocar={tocarFigura} vida="lobby" sala={sala.id} />

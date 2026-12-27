@@ -81,6 +81,13 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["duende-verde", "Cómic"], ["duende-verde-pelicula", "Película"], ["duende-verde-ultimate", "Gigante"]],
   [["thor", "Thor"], ["thor-minifig", "Película"]],
   [["wolverine", "Logan"], ["wolverine-mascara", "Con máscara"]],
+  [["war-machine", "War Machine"], ["iron-patriot", "Iron Patriot"]],
+  [["superman", "Superman"], ["superman-ojos-rojos", "Clásico"]],
+  [["mujer-maravilla", "Actual"], ["mujer-maravilla-clasica", "Clásica"]],
+  [["robin", "Robin"], ["robin-dimensions", "Dimensions"]],
+  [["joker", "Joker"], ["joker-clasico", "Clásico"], ["joker-caballero-oscuro", "Caballero Oscuro"]],
+  [["harry-potter", "Escuela"], ["harry-potter-quidditch", "Quidditch"]],
+  [["cristiano-ronaldo", "Portugal"], ["cristiano-ronaldo-madrid-2018", "Madrid 2018"], ["cristiano-ronaldo-united-2008", "United 2008"]],
   ...["doctor-strange", "ant-man", "avispa", "electro", "star-lord", "gamora", "drax", "hawkeye"].map((id): [Id, string][] => [[id, "Cómic"], [`${id}-pelicula`, "Película"]]),
 ];
 export const trajesDe = (id: Id): readonly (readonly [Id, string])[] => GUARDARROPA.find(g => g.some(([x]) => x === id)) ?? [];

@@ -69,7 +69,7 @@ describe("Robo de regalos en el motor", () => {
   });
 });
 
-describe("Jeopardy navideño en el motor", () => {
+describe("Jeopardy en el motor", () => {
   it("la respuesta solo la ve el anfitrión mientras está la pregunta; al verla, todos", () => {
     let e = nueva("jeopardy", 3);
     e = manda(e, fila("j0", "navidad-elegir", { casilla: 0 }));

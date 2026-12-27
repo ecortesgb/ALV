@@ -23,6 +23,13 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
 .carta img{width:100%;height:100%;object-fit:contain}
 .carta span{position:absolute;left:0;right:0;bottom:0;font:italic 800 13px/1.1 "Barlow Condensed",sans-serif;background:rgba(10,16,48,.75);padding:3px 4px;text-align:center}
 .carta.si{outline:4px solid var(--amarillo);outline-offset:-1px}
+.elige{display:flex;align-items:center;gap:10px;min-height:44px;margin-bottom:4px}.elige button{min-height:44px;padding:0 14px;border:0;border-radius:7px;background:#1a2050;color:#fff;font:italic 800 19px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+.grid.de-sagas{grid-auto-rows:minmax(0,1fr);align-content:stretch}
+.saga{position:relative;min-width:0;min-height:0;padding:0;overflow:hidden;border:0;border-radius:8px;color:#fff;isolation:isolate;background:linear-gradient(150deg,color-mix(in srgb,var(--sg),#0d0e1a 62%),var(--sg));box-shadow:0 3px 0 #05060d}
+.saga-logo{position:absolute;left:7px;right:7px;top:6px;height:44%;display:flex;align-items:center;font:italic 800 18px/1 "Barlow Condensed",sans-serif;text-align:left;text-transform:uppercase}.saga-logo img{max-width:100%;max-height:100%;object-fit:contain;filter:drop-shadow(0 2px 3px rgba(5,6,13,.75))}
+.saga-cara{position:absolute;z-index:-1;right:-6%;bottom:-46%;height:122%;width:auto}
+.trajes{display:flex;gap:7px;margin-top:8px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}.traje{position:relative;flex:1 0 74px;max-width:120px;height:74px;padding:0;overflow:hidden;border:0;border-radius:7px;background:#2a3170;color:#fff}
+.traje img{width:100%;height:100%;object-fit:contain}.traje span{position:absolute;left:0;right:0;bottom:0;padding:2px 3px;background:rgba(10,16,48,.8);font:italic 800 13px/1.1 "Barlow Condensed",sans-serif}.traje.si{outline:3px solid var(--amarillo);outline-offset:-3px}
 .carta.fallo img{filter:grayscale(1) opacity(.5)}
 .pager{display:flex;align-items:center;gap:8px;margin-top:8px}
 .pager button{flex:none;width:44px;height:44px;font:italic 800 28px/1 "Barlow Condensed",sans-serif;color:var(--noche);background:var(--amarillo);border:0;
@@ -88,8 +95,9 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
   <section id="unirse" style="display:flex;flex-direction:column;flex:1;min-height:0">
     <div class="suave" id="sala-txt">Sala ----</div>
     <input id="nombre" maxlength="16" placeholder="Tu nombre" autocomplete="off">
-    <div class="suave" style="margin-bottom:6px">Elige tu personaje</div>
+    <div class="elige"><button id="sagas" class="oculto">‹ Sagas</button><span class="suave" id="que-elige">Elige tu personaje</span></div>
     <div class="grid" id="grid"></div>
+    <div class="trajes oculto" id="trajes" role="group" aria-label="Trajes"></div>
     <div class="pager">
       <button id="ant" aria-label="Página anterior">‹</button>
       <input id="buscar" maxlength="20" placeholder="Buscar" autocomplete="off" aria-label="Buscar personaje">

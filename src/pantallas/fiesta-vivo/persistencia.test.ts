@@ -57,7 +57,7 @@ describe("persistencia de Fiesta en Vivo", () => {
   });
   it("la voz de copa y empate corresponde a una grabación existente", () => {
     for (const momento of ["copa", "empate"] as const) {
-      const r = sacarFrase(momento, "familiar", momento === "empate" ? {} : { nombre: "Ana" }, {}, () => 0, true, 7000);
+      const r = sacarFrase(momento, "familiar", momento === "empate" ? {} : { nombre: "Ana" }, {}, () => 0, 7000);
       expect(r?.v).toBeTruthy();
       expect(GRABADAS.some(g => g.m === momento && g.v === r?.v)).toBe(true);
       if (momento === "empate") expect(r?.texto).not.toContain("Ana");

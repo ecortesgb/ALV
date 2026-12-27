@@ -1,5 +1,5 @@
 // Lo que dice Don ALVur en los minijuegos (Documento Maestro 1.3.1: albur con respeto y sin humillar). Solo textos y reglas.
-// Comenta hechos del marcador. Nunca habla del cuerpo ni invita a tomar. «p» marca las del tono pícaro y «n» las de temporada navideña.
+// Comenta hechos del marcador. Nunca habla del cuerpo ni invita a tomar. «p» marca las del tono pícaro.
 // Se escriben sin género para {nombre}: puede ser cualquiera.
 
 import { GRABADAS } from "./narradorVoz";
@@ -12,16 +12,15 @@ export type JuegoTv = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaida
 export type MomentoTu = "remontada" | "punta" | "trampa" | "adelantado" | "estrella" | "gana" | "ultimo" | "copa";
 /** Mientras se juega: por un golpe, por una caída, o de relleno. */
 export type MomentoVivo = "vivo-golpe" | "vivo-cae" | "vivo-dato" | "vivo-canto" | "vivo-charla";
-/** Juegos navideños en persona: lo que pasa en la ronda, y lo propio de cada juego mientras se juega. Todavía sin grabar. */
+/** Juegos en familia, en persona: lo que pasa en la ronda, y lo propio de cada juego mientras se juega. Todavía sin grabar. */
 export type MomentoNavidad = "nav-ronda" | "nav-arranca" | "nav-ultimos" | "nav-tiempo" | "nav-punto" | `nav-${"regalos" | "mimica-navidad" | "dibujalo" | "globos-vasos" | "tararea" | "congelados" | "momia-navidena" | "galleta-frente"}`;
 /** Los demás juegos de mesa y físicos en la pantalla de todos: lo que pasa en la ronda y lo propio de cada mecánica. Sin grabar. */
 export type MomentoMesa = `mesa-${"ronda" | "arranca" | "ultimos" | "tiempo" | "todos" | "revela" | "punto" | "puntos" | "varios" | "relleno" | "impostor" | "aldeanos" | "trivia" | "verdad" | "fisico" | "tablero"}`;
 export type Momento = MomentoFin | MomentoRonda | MomentoVivo | MomentoNavidad | MomentoMesa | `${MomentoTu}-tu` | `regla-${JuegoTv}` | "saludo";
 /** v y d: su audio y lo que dura en segundos, si está grabada. */
-export interface Frase { t: string; p?: true; n?: true; v?: string; d?: number }
+export interface Frase { t: string; p?: true; v?: string; d?: number }
 const f = (...t: string[]): Frase[] => t.map(x => ({ t: x }));
 const p = (...t: string[]): Frase[] => t.map(x => ({ t: x, p: true as const }));
-const n = (...t: string[]): Frase[] => t.map(x => ({ t: x, n: true as const }));
 
 export const FRASES: Record<Momento, Frase[]> = {
   "vivo-golpe": [], "vivo-cae": [],
@@ -29,15 +28,15 @@ export const FRASES: Record<Momento, Frase[]> = {
   "vivo-canto": [...f("De la sierra vengo, señores, cansado de tanto andar; me dijeron que había juego, ¡pónganse a jugar!", "Pasé ayer por tu casa y me aventaste un limón. Me cayó dentro del caldo, ¡y qué bueno está el sazón!", "Que perder no duele nada, eso dice el que ganó; al que le duele hasta el hueso es a este que perdió.", "Mi caballo ya no corre, mi gallo ya no cantó; pregúntenles a los viejos cuál de los dos era yo.", "Arriba de aquel cerrito tengo un puesto de elote; al que pierda esta partida le tocan puros olotes.", "Al que nace pa' tamal del cielo le caen hojas; al que nace pa' jugar ni la suerte se le enoja.", "Una vieja y un viejito se cayeron en un pozo; y la viejita decía: «¡qué viejito tan sabroso!»", "Échenle leña a la lumbre y chile al chicharrón, que esta partida se gana con maña y con corazón.", "Tengo una vaca lechera, pero no es vaca cualquiera: cuando pierde la partida me patea la escalera.", "Ya se va el último burro, ya se fue por el camino; el que llegue de último, que se traiga al vecino.", "Una rana en el pantano le decía a su comadre: «no me enseñe a brincar, que brinco como mi madre»."), ...p("En la puerta de mi casa tengo un palo de limón; el que se arrima a la sombra ya no sale, patrón.")],
   "vivo-charla": [...f("Yo una vez gané un torneo. De comer. Pero lo gané.", "Me pidieron que fuera imparcial. Me salió caro el favor.", "Mi compadre dice que el secreto es respirar. Por eso ronca.", "Si van perdiendo, pónganse contentos. Es más barato que enojarse.", "Traigo este sombrero porque adentro guardo los chistes buenos.", "A mí me contrataron por la voz. Por la cara no iba a ser.", "Tengo un gallo que juega mejor, pero no lo dejan entrar.", "En mis tiempos jugábamos con un bote y una piedra. Y la piedra hacía trampa.", "¿Alguien pidió pizza? No, nomás pregunto. Con hambre.", "Los veo muy unidos. ¿Quién debe dinero?", "No es que yo sepa mucho. Es que ustedes saben poquito.", "Mi señora dice que hablo de más. Llevo media hora contestándole."), ...p("Tranquilos, que lo bueno entra despacito. La confianza, digo.", "Agárrenlo bien, con las dos manos. El control, ¿qué pensaron?")],
   saludo: [],
-  // ---------- Juegos navideños en persona ----------
-  "nav-ronda": f("¿Quién sigue? No se hagan, que los estoy viendo.", "Otra ronda. El que se esconda en el baño también juega.", "Acomódense, que esto se va a poner bueno.", "Pásenle, pásenle, que no muerde.", "Siguiente ronda. Suelten el ponche tantito."),
-  "nav-arranca": f("¡Ya corre el tiempo, y corre más que yo!", "¡Arrancan! Con ganas, que es Navidad.", "¡Échenle, que el reloj no espera a nadie!", "¡Fuera! Digo… ¡empiecen!", "¡Se soltó el reloj! Muévanse."),
+  // ---------- Juegos en familia, en persona ----------
+  "nav-ronda": f("¿Quién sigue? No se hagan, que los estoy viendo.", "Otra ronda. El que se esconda en el baño también juega.", "Acomódense, que esto se va a poner bueno.", "Pásenle, pásenle, que no muerde.", "Siguiente ronda. Suelten el refresco tantito."),
+  "nav-arranca": f("¡Ya corre el tiempo, y corre más que yo!", "¡Arrancan! Con ganas, que nadie los graba.", "¡Échenle, que el reloj no espera a nadie!", "¡Fuera! Digo… ¡empiecen!", "¡Se soltó el reloj! Muévanse."),
   "nav-ultimos": f("¡Diez segundos! ¡Córranle!", "¡Ya se acaba, ya se acaba!", "¡Últimos segundos! ¡Con todo!", "¡Apúrenle, que se enfría la cena!"),
   "nav-tiempo": f("¡Tiempo! Suelten todo.", "¡Se acabó! Manos arriba.", "¡Tiempo! El que siga, lava los trastes.", "¡Alto ahí! Ya no cuenta."),
-  "nav-punto": f("¡Punto! Anótenlo antes de que lo discutan.", "¡Eso! Hasta el pavo aplaudió.", "Punto bien ganado. O bien robado, no vi.", "¡Va para arriba el marcador!", "¡Punto! Y todavía falta el postre."),
+  "nav-punto": f("¡Punto! Anótenlo antes de que lo discutan.", "¡Eso! Hasta el perro aplaudió.", "Punto bien ganado. O bien robado, no vi.", "¡Va para arriba el marcador!", "¡Punto! Y todavía falta el postre."),
   "nav-regalos": f("Agarren bien su regalo, que aquí hay mucha mano larga.", "Ese regalo ya tiene más dueños que mi camioneta.", "No se encariñen, que todavía se los roban.", "Si suena a calcetines, son calcetines."),
-  "nav-mimica-navidad": f("¿Eso es un reno o un calambre?", "Sin hablar. Los ruiditos también cuentan.", "Con más ganas, que parece que espera el camión.", "¡Díganle algo, aunque sea mentira!", "Yo ya supe qué es. No les voy a decir."),
-  "nav-dibujalo": f("¿Es un reno o una mesa con cuernos?", "Picasso empezó igual. Bueno, no.", "Más grande, que la abuelita trae lentes.", "Se vale borrar. Se vale llorar.", "¿Eso qué es? ¡Griten lo que sea!"),
+  "nav-mimica-navidad": f("¿Eso es un baile o un calambre?", "Sin hablar. Los ruiditos también cuentan.", "Con más ganas, que parece que espera el camión.", "¡Díganle algo, aunque sea mentira!", "Yo ya supe qué es. No les voy a decir."),
+  "nav-dibujalo": f("¿Es un caballo o una mesa con cola?", "Picasso empezó igual. Bueno, no.", "Más grande, que la abuelita trae lentes.", "Se vale borrar. Se vale llorar.", "¿Eso qué es? ¡Griten lo que sea!"),
   "nav-globos-vasos": f("Pulso de cirujano, no de licuadora.", "¡Con calma, que los vasos se huelen el miedo!", "Si se cae, se levanta. Como en la vida.", "Respire. El globo no muerde.", "Esa torre está más chueca que mi compadre."),
   "nav-tararea": f("¡Qué voz! Ya lloró el perro del vecino.", "Sin letra, que esa sí me la sé.", "Esa suena en todos los mercados.", "Afina o desafina, pero no pares."),
   "nav-congelados": f("¡Bailen, que ahorita los congelo!", "Más duros que tamal de ayer.", "Vi una pestaña moverse. Una.", "Ni respiren. Bueno, poquito."),
@@ -61,38 +60,35 @@ export const FRASES: Record<Momento, Frase[]> = {
   "mesa-fisico": f("Con cuidado, que los muebles no juegan.", "Más ganas, que parece junta de lunes.", "Así mero. Con estilo y sin seguro.", "Hagan espacio, que viene lo bueno.", "Si se cae alguien, primero la foto."),
   "mesa-tablero": f("Tira con fe, que el dado huele el miedo.", "En este tablero nadie está a salvo.", "Avanza con cuidado. O sin cuidado, es más divertido.", "Una casilla cambia todo. Pregúntenle a mi primo.", "Las monedas van y vienen. Más se van."),
   // ---------- Reglas: qué hacer, en una línea ----------
-  "regla-bala": [...f("Salta cuando llegue la bala. Ni antes ni después, que no es camión para alcanzarla.", "Viene la bala y tú saltas. Como cuando ves la chancla volar.", "Brinca a tiempo. La bala no trae frenos ni seguro."), ...p("Brinca cuando la veas llegar. Ya que pasó, ni para qué."), ...n("Salta la bala como quien esquiva la pregunta: «¿y para cuándo la boda?»")],
-  "regla-desenfunda": [...f("Dispara con el ¡YA! Si te adelantas, quedas fuera, como quien aplaude antes de tiempo.", "Quietos hasta el ¡YA! Sí, tú también. Ya te vi el dedo.", "Voy a decir puras mentiras hasta que diga ¡YA!"), ...p("Aguántense hasta el ¡YA! Terminar antes de tiempo aquí se castiga."), ...n("Quietos hasta el ¡YA!, como con la cena: nadie toca nada todavía.")],
-  "regla-martillazo": [...f("Dale al botón cuando se cierre el aro. El tachado no se toca, como la sala de las visitas.", "Botón correcto, momento exacto. Si le das a todos, el martillo se ofende.", "El martillo elige a quien le atina. A mí me dijo que luego me llamaba."), ...p("Agárrenlo con ganas y suéltenlo a tiempo. Hablo del botón."), ...n("Atínale al aro y levantas el martillo. Pesa menos que el recalentado.")],
-  "regla-alto": [...f("En verde corres. En rojo, estatua, como cuando preguntan quién lava los trastes.", "Suelta en rojo. El vigilante ve más que tía en ventana.", "Verde, corre. Rojo, ni parpadees. Amarillo no hay, no somos semáforo."), ...p("En verde le das con todo. En rojo te aguantas, aunque quieras seguir."), ...n("En rojo, quietos como pastorcito de nacimiento.")],
-  "regla-paracaidas": [...f("Abre lo más abajo que te atrevas. El piso siempre llega puntual.", "Más cerca del piso, más puntos. En el piso, cero puntos y un chichón.", "Jala el cordón a tiempo. No hay modelo con reversa."), ...p("Mientras más bajo llegues, mejor. Nomás no se te olvide abrir."), ...n("Cae como Santa: con estilo y sin romper el techo.")],
-  "regla-cuarto": [...f("Quien se quede arriba gana. Se vale empujar, como en el metro a las siete.", "Empujen con confianza, que aquí nadie levanta actas.", "Cuiden la orilla. Ya saben cómo se pone."), ...p("Pégense, empújense, pero nadie se me caiga antes de tiempo."), ...n("Empujen como si repartieran el último tamal.")],
-  "regla-piso": [...f("Sale un color y corres a una losa igual. Las demás se van sin despedirse.", "Busca tu color y corre. Es como apartar lugar, pero con caída.", "El piso avisa una vez y ya. No insiste."), ...p("Encuentra tu lugar rápido, que si dudas te lo ganan."), ...n("Corre a tu color, que esto se cae como esfera con gato en casa.")],
+  "regla-bala": [...f("Salta cuando llegue la bala. Ni antes ni después, que no es camión para alcanzarla.", "Viene la bala y tú saltas. Como cuando ves la chancla volar.", "Brinca a tiempo. La bala no trae frenos ni seguro."), ...p("Brinca cuando la veas llegar. Ya que pasó, ni para qué.")],
+  "regla-desenfunda": [...f("Dispara con el ¡YA! Si te adelantas, quedas fuera, como quien aplaude antes de tiempo.", "Quietos hasta el ¡YA! Sí, tú también. Ya te vi el dedo.", "Voy a decir puras mentiras hasta que diga ¡YA!"), ...p("Aguántense hasta el ¡YA! Terminar antes de tiempo aquí se castiga.")],
+  "regla-martillazo": [...f("Dale al botón cuando se cierre el aro. El tachado no se toca, como la sala de las visitas.", "Botón correcto, momento exacto. Si le das a todos, el martillo se ofende.", "El martillo elige a quien le atina. A mí me dijo que luego me llamaba."), ...p("Agárrenlo con ganas y suéltenlo a tiempo. Hablo del botón.")],
+  "regla-alto": [...f("En verde corres. En rojo, estatua, como cuando preguntan quién lava los trastes.", "Suelta en rojo. El vigilante ve más que tía en ventana.", "Verde, corre. Rojo, ni parpadees. Amarillo no hay, no somos semáforo."), ...p("En verde le das con todo. En rojo te aguantas, aunque quieras seguir.")],
+  "regla-paracaidas": [...f("Abre lo más abajo que te atrevas. El piso siempre llega puntual.", "Más cerca del piso, más puntos. En el piso, cero puntos y un chichón.", "Jala el cordón a tiempo. No hay modelo con reversa."), ...p("Mientras más bajo llegues, mejor. Nomás no se te olvide abrir.")],
+  "regla-cuarto": [...f("Quien se quede arriba gana. Se vale empujar, como en el metro a las siete.", "Empujen con confianza, que aquí nadie levanta actas.", "Cuiden la orilla. Ya saben cómo se pone."), ...p("Pégense, empújense, pero nadie se me caiga antes de tiempo.")],
+  "regla-piso": [...f("Sale un color y corres a una losa igual. Las demás se van sin despedirse.", "Busca tu color y corre. Es como apartar lugar, pero con caída.", "El piso avisa una vez y ya. No insiste."), ...p("Encuentra tu lugar rápido, que si dudas te lo ganan.")],
 
   // ---------- Entre rondas: cortas, se leen de un vistazo ----------
-  remontada: [...f("¡{nombre} resucitó! Y nosotros ya con las flores.", "{otro}, cuidado: {nombre} viene sin frenos.", "{nombre} se quitó las pesas de los pies.", "{otro}, ya te bajaron del trono. Fue {nombre}.", "¿{nombre} de líder? Revisen el control.", "{nombre} iba de adorno y ya es líder."), ...n("¡Milagro de Navidad! {nombre} va adelante.")],
-  punta: [...f("{nombre} va ganando y ya se puso insoportable.", "{nombre} va adelante. Desconéctenle el control.", "Va ganando {nombre}. Alguien estornúdele.", "{nombre} va ganando. Yo tampoco lo entiendo.", "{nombre} ya está ensayando el discurso.", "Todos contra {nombre}. Yo no dije nada."), ...p("{nombre} trae ritmo. Que le dure.", "{nombre} ya le agarró el modo."), ...n("{nombre} va ganando. Alguien escóndale el ponche.")],
-  parejos: [...f("Van tan parejos que parecen fila de tortillas.", "Empate. Qué bonito, qué tenso.", "Parejos arriba. Huele a pleito familiar.", "Van iguales. Alguien finja un calambre."), ...p("Van pegaditos. Que corra el aire."), ...n("Van parejos, como tíos por el último romerito.")],
-  trampa: [...f("Decía que no, {nombre}. Con tache y todo.", "{nombre} también abre los correos raros.", "Era trampa. {nombre} firmó sin leer.", "{nombre} vio «no tocar» y lo tomó personal.", "Gracias, {nombre}. Alguien tenía que caer."), ...p("{nombre} no pudo aguantarse las ganas de tocar."), ...n("{nombre} también sacude los regalos ajenos.")],
-  adelantado: [...f("{nombre}, eso fue un estornudo, no un ¡YA!", "{nombre} se va antes de que pongan el semáforo.", "Con calma, {nombre}. No regalan nada.", "{nombre} aplaude entre canciones, seguro.", "{nombre} oye voces. Y le dicen ¡YA!"), ...p("{nombre} acabó antes de empezar. Pasa."), ...n("{nombre} ya abrió su regalo, ¿verdad?")],
-  nadieDispara: [...f("¿Hola? ¿Se cayó el internet?", "Dije ¡YA! ¿Se los mando por carta?", "Parecen foto de generación.", "Qué duelo tan respetuoso."), ...n("Quietos todos. Ya les ganó la cena.")],
-  todosCaen: [...f("Se fueron todos. ¿Dije algo?", "Ganó el vacío. Muy buen jugador.", "Todos abajo, como mis acciones.", "¡Qué unidos! Hasta para caerse."), ...n("Cayeron todos, como piñata con hambre.")],
-  estrella: [...f("{nombre}, el paracaídas venía incluido.", "{nombre} revisó el piso. Sí está duro.", "{nombre} aterrizó con toda la cara.", "{nombre} dejó un hoyo. Lo descontamos.", "El piso pregunta por {nombre}. Se conocieron."), ...p("{nombre} esperó tanto que ya para qué abría."), ...n("{nombre} cayó como Santa sin reno.")],
+  remontada: [...f("¡{nombre} resucitó! Y nosotros ya con las flores.", "{otro}, cuidado: {nombre} viene sin frenos.", "{nombre} se quitó las pesas de los pies.", "{otro}, ya te bajaron del trono. Fue {nombre}.", "¿{nombre} de líder? Revisen el control.", "{nombre} iba de adorno y ya es líder.")],
+  punta: [...f("{nombre} va ganando y ya se puso insoportable.", "{nombre} va adelante. Desconéctenle el control.", "Va ganando {nombre}. Alguien estornúdele.", "{nombre} va ganando. Yo tampoco lo entiendo.", "{nombre} ya está ensayando el discurso.", "Todos contra {nombre}. Yo no dije nada."), ...p("{nombre} trae ritmo. Que le dure.", "{nombre} ya le agarró el modo.")],
+  parejos: [...f("Van tan parejos que parecen fila de tortillas.", "Empate. Qué bonito, qué tenso.", "Parejos arriba. Huele a pleito familiar.", "Van iguales. Alguien finja un calambre."), ...p("Van pegaditos. Que corra el aire.")],
+  trampa: [...f("Decía que no, {nombre}. Con tache y todo.", "{nombre} también abre los correos raros.", "Era trampa. {nombre} firmó sin leer.", "{nombre} vio «no tocar» y lo tomó personal.", "Gracias, {nombre}. Alguien tenía que caer."), ...p("{nombre} no pudo aguantarse las ganas de tocar.")],
+  adelantado: [...f("{nombre}, eso fue un estornudo, no un ¡YA!", "{nombre} se va antes de que pongan el semáforo.", "Con calma, {nombre}. No regalan nada.", "{nombre} aplaude entre canciones, seguro.", "{nombre} oye voces. Y le dicen ¡YA!"), ...p("{nombre} acabó antes de empezar. Pasa.")],
+  nadieDispara: [...f("¿Hola? ¿Se cayó el internet?", "Dije ¡YA! ¿Se los mando por carta?", "Parecen foto de generación.", "Qué duelo tan respetuoso.")],
+  todosCaen: [...f("Se fueron todos. ¿Dije algo?", "Ganó el vacío. Muy buen jugador.", "Todos abajo, como mis acciones.", "¡Qué unidos! Hasta para caerse.")],
+  estrella: [...f("{nombre}, el paracaídas venía incluido.", "{nombre} revisó el piso. Sí está duro.", "{nombre} aterrizó con toda la cara.", "{nombre} dejó un hoyo. Lo descontamos.", "El piso pregunta por {nombre}. Se conocieron."), ...p("{nombre} esperó tanto que ya para qué abría.")],
 
   // ---------- Al terminar ----------
   gana: [...f("¡Ganó {nombre}! Prepárense, lo va a contar hasta en la fila del banco.", "¡{nombre}! Que alguien le quite el control antes de que pida estatua.", "Ganó {nombre}. El premio es presumir. No hay presupuesto para más.", "¡{nombre}! Hoy juega así y mañana no encuentra las llaves.", "Gana {nombre}. Los demás participaron, que también es bonito.", "¡{nombre}! Que revisen el VAR, porque ni yo me la creo.",
     "Ganó {nombre}. Ya era justo, tantos años practicando en la baraja del tío.", "{nombre} gana y se retira en la cima. Mentira, viene otra.", "¡{nombre}! Con esto ya puede poner «gamer» en su currículum.", "Victoria de {nombre}. Los demás, a revisar si su control tenía pilas."),
-    ...p("{nombre} llegó, metió segunda y no soltó la palanca.", "Ganó {nombre}. Los demás se quedaron con las ganas.", "{nombre} se la llevó completa y sin quejarse.", "Así se hace, {nombre}: con maña y sin prisa."),
-    ...n("¡Ganó {nombre}! Le toca primera ronda de recalentado.", "¡{nombre}! Su regalo es ganar, así que ya no le compren nada.", "Ganó {nombre}. Los demás lavan los trastes. Yo no hice las reglas. Bueno, sí.")],
+    ...p("{nombre} llegó, metió segunda y no soltó la palanca.", "Ganó {nombre}. Los demás se quedaron con las ganas.", "{nombre} se la llevó completa y sin quejarse.", "Así se hace, {nombre}: con maña y sin prisa.")],
   ultimo: [...f("{nombre} quedó al final, pero con una dignidad preciosa.", "{nombre} jugó con los ojos cerrados, ¿verdad? Díganme que sí.", "Un aplauso para {nombre}, que nos hizo sentir buenos a todos.", "{nombre} dice que su control no servía. Su control dice otra cosa.", "{nombre} viene llegando. Guárdenle un lugar.", "{nombre} ganó… empezando a contar desde abajo.",
     "{nombre} no perdió: está coleccionando experiencias.", "A {nombre} le tocó el control de prestado, el que no está conectado.", "{nombre} pide revancha. Y un vaso de agua, por el susto.", "Tranquilidad, {nombre}: peor me fue a mí, que vivo en una tele."),
-    ...p("{nombre} llegó al final, pero llegó con gusto.", "{nombre} se fue despacito, que así se disfruta más."),
-    ...n("{nombre} va al final. Compensen con doble postre.", "{nombre}, tranquilidad: los trastes no se van a lavar solos.")],
+    ...p("{nombre} llegó al final, pero llegó con gusto.", "{nombre} se fue despacito, que así se disfruta más.")],
   empate: [...f("Empate. Se arregla como en casa: gritando.", "¡Empate! Corten la corona a la mitad. ¿Quién trae segueta?", "Empataron. Desempaten con piedra, papel o tijera, como la gente seria.", "Empate. Tanto brinco para quedar igual.", "Empate. A partir de aquí ya no son familia, son rivales.", "Quedaron iguales. Yo ya me quería ir, pero ni modo: otra.", "¡Empate! El trofeo se queda conmigo, por seguridad.", "Empate técnico. El técnico soy yo y no sé qué hacer."),
-    ...p("Terminaron al mismo tiempo. Eso no se ve seguido.", "Empate. Arréglenlo entre ustedes, con cariño."),
-    ...n("Empate. Quien parta mejor el pavo, desempata.")],
-  nadieDigno: [...f("Nadie pudo. El martillo pide vacaciones.", "Nadie fue digno. Lo voy a usar de tope para la puerta.", "Ni se movió. ¿Alguien probó pidiéndoselo por favor?", "Cero dignos. Llamen a la señora de los tamales, ella sí carga."), ...n("Nadie lo movió. Le pongo una esfera y pasa por adorno.")],
-  copa: [...f("¡La Copa es de {nombre}! Se aceptan reverencias y préstamos.", "¡{nombre} gana la Copa! Ya no va a caber por la puerta de tanto orgullo.", "¡Copa para {nombre}! Es prestada, y sí le conté las piedritas.", "¡{nombre}! Tanto juego y tanto grito, y los vecinos ya saben su nombre."), ...p("{nombre} aguantó hasta el último juego. Eso se respeta."), ...n("¡La Copa es de {nombre}! Sirve para el ponche, no me pregunten cómo sé.")],
+    ...p("Terminaron al mismo tiempo. Eso no se ve seguido.", "Empate. Arréglenlo entre ustedes, con cariño.")],
+  nadieDigno: [...f("Nadie pudo. El martillo pide vacaciones.", "Nadie fue digno. Lo voy a usar de tope para la puerta.", "Ni se movió. ¿Alguien probó pidiéndoselo por favor?", "Cero dignos. Llamen a la señora de los tamales, ella sí carga.")],
+  copa: [...f("¡La Copa es de {nombre}! Se aceptan reverencias y préstamos.", "¡{nombre} gana la Copa! Ya no va a caber por la puerta de tanto orgullo.", "¡Copa para {nombre}! Es prestada, y sí le conté las piedritas.", "¡{nombre}! Tanto juego y tanto grito, y los vecinos ya saben su nombre."), ...p("{nombre} aguantó hasta el último juego. Eso se respeta.")],
 
   // ---------- De tú, jugando solo ----------
   "remontada-tu": f("¡Resucitaste! Yo ya traía las flores.", "¿Tú, de líder? Ya vi todo.", "Ibas de adorno y ya vas ganando.", "Los rebasaste sin direccional."),
@@ -159,8 +155,8 @@ export function elegirIdNarrador(grupo: string, ids: readonly string[], memoria:
 
 export const guardarMemoriaNarrador = (memoria: MemoriaNarrador): string => JSON.stringify(memoria);
 /** Elige una frase propia con el mismo historial que usan la app y las páginas de minijuegos. */
-export function sacarFraseJuego(id: string, momento: MomentoFraseJuego, tono: "familiar" | "picaro", navidad: boolean, memoria: MemoriaNarrador, ahora = Date.now(), azar: () => number = Math.random): { texto: string; memoria: MemoriaNarrador; fraseId: string } | null {
-  const frases = frasesJuego(id, momento).map((frase, indice) => ({ frase, indice })).filter(x => (tono === "picaro" || !x.frase.p) && (navidad || !x.frase.n));
+export function sacarFraseJuego(id: string, momento: MomentoFraseJuego, tono: "familiar" | "picaro", memoria: MemoriaNarrador, ahora = Date.now(), azar: () => number = Math.random): { texto: string; memoria: MemoriaNarrador; fraseId: string } | null {
+  const frases = frasesJuego(id, momento).map((frase, indice) => ({ frase, indice })).filter(x => (tono === "picaro" || !x.frase.p));
   const ids = frases.map(x => `${id}:${momento}:${x.indice}`);
   const elegida = elegirIdNarrador(`${id}:${momento}`, ids, memoria, ahora, azar);
   if (!elegida) return null;
@@ -168,12 +164,12 @@ export function sacarFraseJuego(id: string, momento: MomentoFraseJuego, tono: "f
   return { texto: frases[indice]!.frase.texto, memoria: elegida.memoria, fraseId: elegida.id };
 }
 /** Selección persistente para los grupos generales grabados y de texto. */
-export function sacarFrasePersistente(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, memoria: MemoriaNarrador, navidad = false, voz?: number, ahora = Date.now(), azar: () => number = Math.random): { texto: string; v?: string; memoria: MemoriaNarrador; fraseId: string } | null {
+export function sacarFrasePersistente(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, memoria: MemoriaNarrador, voz?: number, ahora = Date.now(), azar: () => number = Math.random): { texto: string; v?: string; memoria: MemoriaNarrador; fraseId: string } | null {
   if (voz !== undefined && momento.endsWith("-tu")) {
-    const base = sacarFrasePersistente(momento.slice(0, -3) as Momento, tono, {}, memoria, navidad, voz, ahora, azar);
+    const base = sacarFrasePersistente(momento.slice(0, -3) as Momento, tono, {}, memoria, voz, ahora, azar);
     if (base?.v) return base;
   }
-  const todas = FRASES[momento].map((frase, indice) => ({ frase, indice })).filter(x => (tono === "picaro" || !x.frase.p) && (navidad || !x.frase.n) && (datos.nombre || !x.frase.t.includes("{nombre}")) && (datos.otro || !x.frase.t.includes("{otro}")));
+  const todas = FRASES[momento].map((frase, indice) => ({ frase, indice })).filter(x => (tono === "picaro" || !x.frase.p) && (datos.nombre || !x.frase.t.includes("{nombre}")) && (datos.otro || !x.frase.t.includes("{otro}")));
   const conVoz = voz === undefined ? [] : todas.filter(x => x.frase.v && (x.frase.d ?? 0) * 1000 <= voz);
   const texto = voz === undefined ? [] : todas.filter(x => !x.frase.v);
   // Casi siempre con voz; de vez en cuando una escrita, para que las grabadas no se repitan tanto.
@@ -187,11 +183,11 @@ export function sacarFrasePersistente(momento: Momento, tono: "familiar" | "pica
 }
 /** Saca una frase sin repetir hasta que salgan todas las de ese momento. null si faltan datos para decirla.
  *  `voz`: con la voz encendida, los milisegundos que hay para hablar; busca primero una grabada que quepa (también al hablar de tú). */
-export function sacarFrase(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, usadas: Usadas, azar: () => number = Math.random, navidad = false, voz?: number): { texto: string; usadas: Usadas; v?: string } | null {
+export function sacarFrase(momento: Momento, tono: "familiar" | "picaro", datos: { nombre?: string; otro?: string }, usadas: Usadas, azar: () => number = Math.random, voz?: number): { texto: string; usadas: Usadas; v?: string } | null {
   if (voz !== undefined && momento.endsWith("-tu")) {
-    const r = sacarFrase(momento.slice(0, -3) as Momento, tono, {}, usadas, azar, navidad, voz); if (r?.v) return r;
+    const r = sacarFrase(momento.slice(0, -3) as Momento, tono, {}, usadas, azar, voz); if (r?.v) return r;
   }
-  const todas = FRASES[momento].map((x, i) => ({ ...x, i })).filter(x => (tono === "picaro" || !x.p) && (navidad || !x.n) && (datos.nombre || !x.t.includes("{nombre}")) && (datos.otro || !x.t.includes("{otro}")));
+  const todas = FRASES[momento].map((x, i) => ({ ...x, i })).filter(x => (tono === "picaro" || !x.p) && (datos.nombre || !x.t.includes("{nombre}")) && (datos.otro || !x.t.includes("{otro}")));
   const grabadas = voz === undefined ? [] : todas.filter(x => x.v && (x.d ?? 0) * 1000 <= voz), sirve = grabadas.length ? grabadas : todas;
   if (!sirve.length) return null;
   const antes = usadas[momento] ?? [], quedan = sirve.filter(x => !antes.includes(x.i));

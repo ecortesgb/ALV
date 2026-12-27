@@ -6,7 +6,7 @@ import { NOMBRE_PARTE } from "../content/accesoriosTienda";
 import { NOMBRE_RAREZA } from "../content/rarezas";
 import { nombreSaga, paginas, type Tarjeta } from "../personajes/integracion";
 import { comprarAccesorio, useTienda } from "../servicios/tienda";
-import { LogoSeccion } from "./AlbumPersonajes";
+import { LogoSeccion } from "./Sagas";
 import { CartaPersonaje } from "./CartaPersonaje";
 import { aviso, confirmar } from "./comun";
 import { BotonMando } from "./azotea/Mando";

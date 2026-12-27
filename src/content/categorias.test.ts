@@ -9,8 +9,8 @@ import { TARJETAS, tarjetasDe } from "../pantallas/mando/catalogoMando";
 describe("los juegos por tema", () => {
   it("todos los que se pueden jugar tienen tema, y ninguno inventado", () => {
     const con = new Set(CATEGORIAS.flatMap(c => c.juegos));
-    // El tablero es una modalidad, no un juego con tema.
-    expect(JUEGOS.filter(j => j.motor && j.id !== "tablero" && j.id in MODALIDADES_JUEGO && !con.has(j.id)).map(j => j.id)).toEqual([]);
+    // El tablero es una modalidad; «mimica» es la anterior, y en el menú queda una sola Mímica (27 dic 2026).
+    expect(JUEGOS.filter(j => j.motor && j.id !== "tablero" && j.id !== "mimica" && j.id in MODALIDADES_JUEGO && !con.has(j.id)).map(j => j.id)).toEqual([]);
     expect([...con].filter(id => !JUEGOS.some(j => j.id === id && j.motor))).toEqual([]);
   });
   it("cada tema trae juegos, y todos salen en «Todos»", () => {

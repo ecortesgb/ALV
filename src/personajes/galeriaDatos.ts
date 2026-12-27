@@ -3,6 +3,7 @@
 import type { Catalogo } from "./plano";
 import type { Bando, Id } from "./tipos";
 import { PERSONAJES_OCULTOS } from "./cabezas";
+import { trajesDe } from "./formas";
 
 export interface Tarjeta {
   id: Id; nombre: string; saga: Id; grupo: Id; bando: Bando; familia: Id;
@@ -59,6 +60,33 @@ export function tarjetas(catalogo: Catalogo, opciones: { conBorradores?: boolean
   const orden = (s: string) => { const i = ORDEN_SAGA.indexOf(s); return i < 0 ? ORDEN_SAGA.length : i; };
   return fuera.sort((a, b) => orden(a.saga) - orden(b.saga) || a.saga.localeCompare(b.saga) || a.nombre.localeCompare(b.nombre, "es"));
 }
+
+/** Un personaje con todos sus trajes y transformaciones (Elías, 27 dic 2026: saga → personaje → traje). */
+export interface PersonajeConTrajes { id: Id; nombre: string; /** El traje que lo representa en la lista. */ cara: Tarjeta; trajes: { t: Tarjeta; texto: string }[] }
+/** Con qué traje y nombre se reconoce a quien tiene identidad secreta; los demás, con el primero de su guardarropa. */
+const CARA: Readonly<Record<Id, string>> = { hulk: "Hulk", "iron-man": "Iron Man", "spider-man": "Spider-Man", "spider-gwen": "Spider-Gwen", batman: "Batman", loki: "Loki",
+  "cristiano-ronaldo": "Cristiano Ronaldo" };
+export function porPersonaje(lista: readonly Tarjeta[]): PersonajeConTrajes[] {
+  const por = new Map(lista.map(t => [t.id, t])), vistos = new Set<Id>(), fuera: PersonajeConTrajes[] = [];
+  for (const t of lista) {
+    if (vistos.has(t.id)) continue;
+    const suyos = trajesDe(t.id).flatMap(([id, texto]) => (por.has(id) ? [{ t: por.get(id)!, texto }] : []));
+    const trajes = suyos.length ? suyos : [{ t, texto: t.nombre }];
+    trajes.forEach(x => vistos.add(x.t.id));
+    const cara = (trajes.find(x => x.t.id in CARA) ?? trajes[0]!).t;
+    fuera.push({ id: cara.id, nombre: CARA[cara.id] ?? cara.nombre, cara, trajes });
+  }
+  const sagas = [...new Set(lista.map(t => t.saga))]; // en el orden en que vienen
+  return fuera.sort((a, b) => sagas.indexOf(a.cara.saga) - sagas.indexOf(b.cara.saga) || a.nombre.localeCompare(b.nombre, "es"));
+}
+
+/** Color de fondo de cada saga y quién la representa. */
+export const ASPECTO_SAGA: Record<string, { color: string; cara: string }> = {
+  marvel: { color: "#b3121d", cara: "spider-man" }, dc: { color: "#8fa3c9", cara: "batman" }, "star-wars": { color: "#3a4056", cara: "darth-vader" },
+  "harry-potter": { color: "#74212d", cara: "harry-potter" }, disney: { color: "#e8c65a", cara: "mickey-mouse" }, simpsons: { color: "#2f9fd8", cara: "bart-simpson" },
+  "looney-tunes": { color: "#d9571c", cara: "bugs-bunny" }, muppets: { color: "#c9552b", cara: "animal" }, "hora-de-aventura": { color: "#2aa7a1", cara: "finn" },
+  "chicas-superpoderosas": { color: "#d6458f", cara: "burbuja" }, futbol: { color: "#1f8a4c", cara: "lionel-messi" }, otros: { color: "#6a49b8", cara: "sonic" },
+};
 
 export interface Categoria { id: string; nombre: string; cuantos: number }
 /** «Todos», «Favoritos» (si hay) y las sagas que tienen al menos un personaje, en su orden. */

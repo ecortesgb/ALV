@@ -18,7 +18,7 @@ const JUEGOS: Record<string, readonly [string, string, string, string]> = {
   "catalogo:tablero": ["El dado manda. Yo nomás cobro.", "Las monedas van y vienen. Más bien van.", "Una corona no se compra con carita. Bueno, con veinte monedas sí.", "Qué paseo. Cansa más que ir por las tortillas."],
   "catalogo:regalos": ["Al dado, y que Dios reparta parejo.", "No se encariñen con el regalo, que aquí todo se presta.", "Ese paquete pesa bien poquito. Yo digo que son calcetines.", "Ya quedó cada quien con lo suyo. Lloriqueos, afuera."],
   "catalogo:jeopardy": ["Escojan categoría. La que sea, igual van a sudar.", "Las de quinientos no muerden, pero sí humillan.", "Pidan opciones si hace falta. Preguntar no es de cobardes.", "Se acabó el tablero. Mañana lo repasan, ¿eh?"],
-  "catalogo:mimica-navidad": ["Mímica, y sin ruiditos. Lo oí, eh.", "¿Eso es un reno o un señor con reuma?", "Muévase con ganas, que nadie de aquí lo va a contratar.", "Punto pa' la actuación y dos pa' la vergüenza."],
+  "catalogo:mimica-navidad": ["Mímica, y sin ruiditos. Lo oí, eh.", "¿Eso es un pulpo o un señor con reuma?", "Muévase con ganas, que nadie de aquí lo va a contratar.", "Punto pa' la actuación y dos pa' la vergüenza."],
   "catalogo:dibujalo": ["Tomen el lápiz. No es examen, pero sí da pena.", "Eso o es una casa o es una vaca muy cuadrada.", "Letras no, números no. Talento, si se puede.", "Lo voy a colgar en el refri. Del vecino."],
   "catalogo:globos-vasos": ["Vasos listos, globos listos. Pulmones, ahí veremos.", "Con calma, que el vaso siente el miedo.", "Ya sopló tres veces y nomás se despeinó.", "Recojan los vasos, que aquí no hay servicio."],
   "catalogo:tararea": ["Puro na na na. La letra ni aunque se la sepan.", "Esa canción no la conoce ni el que la compuso.", "Afinar no es obligatorio, y se nota.", "Se cantó bonito. Allá en la otra casa."],
@@ -77,7 +77,7 @@ const JUEGOS: Record<string, readonly [string, string, string, string]> = {
   "fiesta:reflejos": ["Cabeza, hombros… no se adelante, que lo vi.", "Cuando diga vaso, agarre el vaso. No la mano ajena.", "Tan rápido que ni él se dio cuenta.", "Ganó el más despierto. Al otro, un café."],
   "fiesta:gato": ["Gato, pero con vasos. El gato de verdad no quiso.", "Tape esa línea. ¡Esa! Ay, no la tapó.", "Volteó bien el vaso. Mal lugar, pero lo volteó bien.", "Tres en línea. Maúllen."],
   "fiesta:colores": ["Hay un orden secreto. Yo ya lo vi, y no digo.", "Dos bien. No le digo cuáles.", "Cambie uno nomás, no los revuelva todos.", "Lo sacó con cabeza. O con suerte. Vale igual."],
-  "fiesta:equipo": ["Todos jalan parejo o no sale. Como las posadas.", "El de la cuerda roja, despierte.", "Hablen, coordínense. Sin gritos… bueno, con gritos.", "Quedó la torre. Y siguen hablándose."],
+  "fiesta:equipo": ["Todos jalan parejo o no sale. Como las mudanzas.", "El de la cuerda roja, despierte.", "Hablen, coordínense. Sin gritos… bueno, con gritos.", "Quedó la torre. Y siguen hablándose."],
   "fiesta:carta": ["Saque la carta sin despertar al vaso.", "De un jaloncito, sin pensarlo.", "Tembló la torre. Yo también.", "Limpiecito. Ese pulso no lo tiene ni mi dentista."],
 };
 

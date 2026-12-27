@@ -12,7 +12,7 @@ export const LUGARES: { id: IdEscena; nombre: string; texto: string; color: stri
   { id: "ring", nombre: "Ring", texto: "Arena con público y reflectores.", color: "#e8242f", techo: true },
   { id: "teatro", nombre: "Teatro", texto: "Escenario con telón rojo.", color: "#a8141d", techo: true },
   { id: "concurso", nombre: "Concurso", texto: "Estudio de televisión.", color: "#5a43d6", techo: true },
-  { id: "cabana", nombre: "Cabaña", texto: "Navidad junto a la chimenea.", color: "#1d5432", techo: true },
+  { id: "cabana", nombre: "Cabaña", texto: "Chimenea, troncos y nieve afuera.", color: "#1d5432", techo: true },
   { id: "nave", nombre: "Nave", texto: "Puente de mando en el espacio.", color: "#3b6ea8", techo: true },
   { id: "aldea", nombre: "Aldea", texto: "Casas de madera y faroles.", color: "#7c6244" },
   { id: "ciudad", nombre: "Ciudad", texto: "Calle con edificios y neones.", color: "#527da2" },

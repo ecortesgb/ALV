@@ -138,7 +138,7 @@ export function desenlace(v: Publico): { titular: string; detalle?: string } {
       return { titular: `¡Ganó ${nombreDe(v, r.ganador as string)}!`, detalle: "+3 puntos" };
     case "aldeanos": return { titular: "Ronda terminada" };
     case "tablero": return { titular: "Ronda terminada" };
-    case "regalos": return { titular: "¡Todos tienen regalo!", detalle: "Feliz Navidad." };
+    case "regalos": return { titular: "¡Todos tienen regalo!", detalle: "Cada quien se queda con los suyos." };
     case "jeopardy": return { titular: "¡Se acabó el tablero!" };
     case "fisico": {
       const txt = resumenDeltas(v, r.deltas as Record<string, number> | undefined);

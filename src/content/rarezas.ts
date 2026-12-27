@@ -54,7 +54,7 @@ const GORRAS = ["HELM_001", "HELM_002", "HELM_003", "HELM_004", "HELM_008"];
 
 export const RETOS: Reto[] = [
   // Diarios: uno por día (rotan); se pueden repetir otro día que toque.
-  { id: "dia-rojo-verde", tipo: "diario", nombre: "Navidad adelantada", texto: "Usa al menos una pieza roja y una verde.", condicion: { colores: [ROJOS, VERDES] }, premio: "NECK_010" },
+  { id: "dia-rojo-verde", tipo: "diario", nombre: "Rojo y verde", texto: "Usa al menos una pieza roja y una verde.", condicion: { colores: [ROJOS, VERDES] }, premio: "NECK_010" },
   { id: "dia-negro", tipo: "diario", nombre: "De negro", texto: "Torso y piernas negros.", condicion: { torso: NEGROS, piernas: NEGROS }, premio: "HELM_007" },
   { id: "dia-gorra", tipo: "diario", nombre: "Gorra puesta", texto: "Lleva una gorra o casco de trabajo.", condicion: { alguna: [GORRAS] }, premio: "CAPE_001" },
   { id: "dia-barba-lentes", tipo: "diario", nombre: "Intelectual", texto: "Lentes y barba o bigote al mismo tiempo.", condicion: { alguna: [LENTES, BARBAS] }, premio: "DETAIL_004" },

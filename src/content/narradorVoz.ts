@@ -1,6 +1,6 @@
 // Frases grabadas de Don ALVur (Elías, 24 dic 2026): señor de rancho, voz diseñada en ElevenLabs. Cada una es el archivo
 // public/audio/don-alvur/<v>.mp3. No llevan nombres (el globo lo pone aparte), así sirven para cualquiera.
-// Para cambiar un texto hay que volver a grabar su audio. d: segundos que dura. p: pícara. n: solo en temporada navideña.
+// Para cambiar un texto hay que volver a grabar su audio. d: segundos que dura. p: pícara.
 export interface Grabada { m: string; v: string; d: number; t: string; p?: true; n?: true }
 
 export const GRABADAS: Grabada[] = [
@@ -77,10 +77,7 @@ export const GRABADAS: Grabada[] = [
   { m: "copa", v: "copa-1", d: 4.9, t: "¡La Copa tiene dueño! Se aceptan reverencias… y préstamos." },
   { m: "copa", v: "copa-2", d: 4.7, t: "¡Copa ganada! Es prestada, ¿eh? Y sí le conté las piedritas." },
   { m: "copa", v: "copa-3", d: 4.1, t: "¡Aguantó hasta el último sin rajarse! Así me gustan.", p: true },
-  { m: "remontada", v: "navidad-1", d: 3.9, t: "¡Milagro de Navidad! ¡Hasta el Niño Dios volteó a ver!", n: true },
-  { m: "ultimo", v: "navidad-2", d: 5.3, t: "¡El último lava los trastes! Yo no hice las reglas. Bueno… sí.", n: true },
-  { m: "gana", v: "navidad-3", d: 6.2, t: "Al que ganó, primera ronda de recalentado. Al que perdió… el pescuezo del pavo.", n: true },
-  { m: "gana", v: "navidad-4", d: 4.4, t: "Al que ganó, su ponche. Y al que perdió, ¡pura caña!", p: true, n: true },
+  { m: "ultimo", v: "navidad-2", d: 5.3, t: "¡El último lava los trastes! Yo no hice las reglas. Bueno… sí." },
   // Durante la partida: al pegarle a alguien, al caer y de relleno (datos curiosos, coplas inventadas y plática).
   { m: "vivo-golpe", v: "vivo-golpe-1", d: 2.2, t: "¡Ese se oyó hasta el rancho!" },
   { m: "vivo-golpe", v: "vivo-golpe-2", d: 2.1, t: "¡Sóbese, que ahí le va el otro!" },
@@ -95,7 +92,6 @@ export const GRABADAS: Grabada[] = [
   { m: "vivo-dato", v: "vivo-dato-4", d: 6.1, t: "Dato curioso: el plátano es una baya, y la fresa no. ¡Ya no confío en nadie!" },
   { m: "vivo-canto", v: "vivo-canto-1", d: 7.1, t: "¡Ay, ay, ay, qué golpazo te van a dar! ¡Y si te me caes al piso, no te vuelvo a invitar!" },
   { m: "vivo-canto", v: "vivo-canto-2", d: 7.6, t: "¡Mi caballo salió flojo, y mi suegra corredora! ¡Y al que juega por allá, lo esperamos una hora!" },
-  { m: "vivo-canto", v: "vivo-canto-3", d: 6.8, t: "¡Ya huele a ponche, ya huele a pavo! ¡Y al que pierda esta partida, le toca lavarlo!", n: true },
   { m: "vivo-charla", v: "vivo-charla-1", d: 3.7, t: "Esto está más reñido que la última pierna del pollo." },
   { m: "vivo-charla", v: "vivo-charla-2", d: 3.1, t: "Mi abuelita juega mejor, y eso que ya no ve." },
   { m: "vivo-charla", v: "vivo-charla-3", d: 3.2, t: "Yo jugaba de joven. Me corrieron por guapo." },
@@ -112,12 +108,8 @@ export const EXPLICACIONES = {
   cuarto: { d: 11.3, t: "Esto es Al vacío. Salten, peguen, y agarren al descuidado pa' aventarlo. Cada quien trae su poder: ¡úselo! El último que quede arriba gana la ronda." },
   piso: { d: 14.9, t: "Esto es Piso falso. Todos arriba de las losas de colores. Cuando salga un color, corra a una losa igual, porque las demás se caen. Se vale brincar y empujar. Cada vez hay menos tiempo, y menos piso. Gana el último en pie." },
   copa: { d: 13.5, t: "¡Bienvenidos a la Copa! Van varios juegos seguidos. Entre mejor queden, más puntos se llevan, y el último juego vale doble. Así que no se me agüiten si empiezan mal. El que junte más, ¡se lleva la Copa!" },
-  // Juegos navideños: suenan en la pantalla de cómo se juega.
-  "jeopardy": { d: 8.9, t: "Jeopardy navideño: elijan categoría y valor. El primero que conteste bien se lleva los puntos. Y si fallan, nadie pierde nada." },
-  "mimica-navidad": { d: 7.5, t: "Mímica navideña: actúe lo que le salió, sin hablar y sin ruiditos. Si le atinan, punto pa' los dos." },
-  "tararea": { d: 7.1, t: "Tararea el villancico: puro na na na, nada de letra. Gana el que le atine, y el que tararea también." },
+  // Juegos en familia: suenan en la pantalla de cómo se juega.
   "congelados": { d: 7.5, t: "Congelados: bailen, y cuando pare la música, ¡tiesos en la pose de la pantalla! El que se mueva, sale." },
-  "momia-navidena": { d: 6.7, t: "Momia navideña: envuelvan en papel de baño al que se ofrezca. Sobre la ropa, y nunca en la cara." },
   "galleta-frente": { d: 6.6, t: "Galleta a la boca: póngasela en la frente, y bájela a puras caras, sin meter las manos." },
 } as const;
 /** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
@@ -182,7 +174,11 @@ export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
   equipo: "Cada integrante sujeta una cuerda y todos coordinan la liga para tomar y apilar vasos. Trabajen juntos; gana el equipo más rápido.",
   carta: "Arma una torre alternando vasos y cartas, luego retira las cartas una por una. Apila todo sin tirar la estructura para ganar.",
   regalos: "¡Échenle al dado! Par: agarre un regalo del centro o de alguien más. Impar: se queda igual. Son tres vueltas; al final se lleva los que juntó. ¡Sin encariñarse!",
-  dibujalo: "Dibújalo navideño: vea su palabra sin que nadie se asome, y dibújela. Sin letras, sin números y sin hablar. Si su equipo le atina, ¡punto!",
+  jeopardy: "Jeopardy: elijan categoría y valor. El primero que conteste bien se lleva los puntos. Y si fallan, nadie pierde nada.",
+  "mimica-navidad": "Mímica: actúe lo que le salió, sin hablar y sin ruiditos. Si le atinan, punto pa' los dos.",
+  tararea: "Tararea la canción: puro na na na, nada de letra. Gana el que le atine, y el que tararea también.",
+  "momia-navidena": "Momia: envuelvan en papel de baño al que se ofrezca. Sobre la ropa, y nunca en la cara.",
+  dibujalo: "Dibújalo: vea su palabra sin que nadie se asome, y dibújela. Sin letras, sin números y sin hablar. Si su equipo le atina, ¡punto!",
   "globos-vasos": "Globos y vasos: fíjense cómo lo hacen los muñecos en la pantalla, y ahora háganlo ustedes en la mesa. ¡Gana el que acabe primero!",
 };
 export type ClaveExplica = keyof typeof EXPLICACIONES;

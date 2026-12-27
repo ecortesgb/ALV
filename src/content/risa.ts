@@ -248,7 +248,7 @@ export const RISA: Record<string, JuegoRisa> = {
     castigo: { contacto: true, exterior: "Quien se rió recibe un globo con agua en la espalda", interior: `Quien se rió cuenta un chiste propio; si nadie se ríe, ${BEBE.slice(2)}` },
     material: ["Globos con agua (exterior)"],
   },
-  // Navidad en familia (22 dic 2026): aptos para niños. Sin trago ni contacto en el castigo; solo salen en temporada.
+  // Juegos en familia: aptos para niños, sin trago ni contacto en el castigo.
   "mimica-navidad": {
     etiqueta: "Mímica", muestra: "pantalla", turno: { rol: "Actúa", segundo: "Adivina de espaldas" }, segundos: 60,
     pasos: [
@@ -257,14 +257,14 @@ export const RISA: Record<string, JuegoRisa> = {
       "Quien adivina ya puede voltear a ver a quien actúa, nunca a la pantalla. Si le atina, toquen «Siguiente mímica» hasta que se acabe el tiempo.",
     ],
     puntos: ["+1 al equipo (o a los dos) por cada una adivinada"],
-    castigo: { exterior: "Si nadie lo adivinó, canta un pedazo de villancico", interior: "Si nadie lo adivinó, canta un pedazo de villancico" },
+    castigo: { exterior: "Si nadie lo adivinó, canta un pedazo de su canción favorita", interior: "Si nadie lo adivinó, canta un pedazo de su canción favorita" },
     material: [],
   },
   // Dibujar y adivinar, con nombre propio (Elías, 24 dic 2026).
   dibujalo: {
     etiqueta: "Dibujo", muestra: "tapada", escena: "dibujo", turno: { rol: "Dibuja" }, segundos: 60,
     pasos: [
-      "A quien le toca ve en secreto una palabra o una acción de Navidad.",
+      "A quien le toca ve en secreto una palabra o una acción.",
       "La dibuja en la pantalla (o en una hoja), sin letras, sin números y sin hablar.",
       "Su equipo la adivina antes de que se acabe el tiempo. Sin equipos, adivina quien sea.",
     ],
@@ -285,25 +285,25 @@ export const RISA: Record<string, JuegoRisa> = {
     material: ["Vasos de plástico", "Globos", "Pelotas de ping-pong"],
   },
   tararea: {
-    etiqueta: "Villancico", muestra: "tapada", turno: { rol: "Tararea" }, segundos: 45,
+    etiqueta: "Canción", muestra: "tapada", turno: { rol: "Tararea" }, segundos: 45,
     pasos: [
-      "Al que le toca ve en su celular el nombre de una canción de Navidad.",
+      "Al que le toca ve en su celular el nombre de una canción.",
       "La tararea («na na na», «mmm») sin decir ni una palabra de la letra. Los demás adivinan cuál es.",
     ],
     puntos: ["+1 a quien tararea si la adivinan", "+1 a quien la adivinó"],
-    castigo: { exterior: "Si nadie la adivinó, baila como reno 10 segundos", interior: "Si nadie la adivinó, baila como reno 10 segundos" },
+    castigo: { exterior: "Si nadie la adivinó, baila como robot 10 segundos", interior: "Si nadie la adivinó, baila como robot 10 segundos" },
     material: [],
   },
   congelados: {
     etiqueta: "Pose", muestra: "publica", segundos: 30,
     pasos: [
-      "Pon música navideña. Todos bailan mientras suena.",
+      "Pon música. Todos bailan mientras suena.",
       "El anfitrión para la música: todos se congelan en la pose que sale en la pantalla.",
       "Quien se mueva o se ría sale de esa ronda. Vuelve la música y sale otra pose.",
     ],
     puntos: ["+1 a quien aguanta toda la ronda congelado", "+1 extra a la mejor pose (la elige el anfitrión)"],
-    castigo: { exterior: "El primero en moverse dice «jo, jo, jo» con voz de Santa", interior: "El primero en moverse dice «jo, jo, jo» con voz de Santa" },
-    material: ["Música navideña"],
+    castigo: { exterior: "El primero en moverse cuenta hasta diez con voz de robot", interior: "El primero en moverse cuenta hasta diez con voz de robot" },
+    material: ["Música"],
   },
   "momia-navidena": {
     etiqueta: "Reto", muestra: "publica", segundos: 90,

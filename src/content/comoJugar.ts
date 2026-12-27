@@ -54,7 +54,7 @@ PROPIAS.tablero = [
   { titulo: "El minijuego", texto: "Al cerrar cada ronda se juega un minijuego: 1.º +10 monedas, 2.º +6, 3.º +4, los demás +2.", icono: "🎮" },
 ];
 
-// Navidad en familia (22 dic 2026): lo lleva el anfitrión desde su celular; nadie más necesita teléfono.
+// Juegos en familia: lo lleva el anfitrión desde su celular; nadie más necesita teléfono.
 PROPIAS.regalos = [
   { titulo: "Tira el dado", texto: "De 2 a 14 jugadores. Hay un regalo por persona en el centro. Se sortea el orden y cada quien tira cuando le toca." },
   { titulo: "Par: toma un regalo", texto: "Si sale 2, 4 o 6, elige un regalo del centro o de alguien más, incluso si solo queda una opción. Puedes juntar varios; los robos no tienen límite." },
@@ -62,7 +62,7 @@ PROPIAS.regalos = [
   { titulo: "Tres vueltas", texto: "Cada quien tira tres veces. Después de la última tirada y su elección, cada quien se queda con los regalos que juntó." },
 ];
 PROPIAS.jeopardy = [
-  { titulo: "El tablero", texto: "5 temas (2 de Navidad y 3 generales) con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor.", icono: "🎄" },
+  { titulo: "El tablero", texto: "5 temas con preguntas de 100 a 500. Quien tiene el turno elige categoría y valor.", icono: "🧠" },
   { titulo: "¿Quién acertó?", texto: "Se contesta en voz alta y el anfitrión marca quién acertó. Si nadie la sabe, pidan opciones: salen cuatro y vale la mitad. No se restan puntos.", icono: "🙋" },
   { titulo: "Solo el anfitrión", texto: "La respuesta solo aparece en el celular del anfitrión. Los demás no necesitan teléfono: miran la TV.", icono: "📱" },
 ];

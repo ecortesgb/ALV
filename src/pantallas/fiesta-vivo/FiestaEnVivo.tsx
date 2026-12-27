@@ -7,7 +7,6 @@ import { leerNarrador } from "../../app/narrador";
 import { decirVoz } from "../../app/vozNarrador";
 import { ir } from "../../app/rutas";
 import { sonar } from "../../app/sonido";
-import { enTemporadaNavidad } from "../../app/temporada";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { useSesion } from "../../app/sesion";
 import { useSala } from "../../roles/sala";
@@ -81,7 +80,7 @@ export function FiestaEnVivo({ codigo, alSalir, pedido }: { codigo: string; alSa
           if (!f.puntos[lista[0]!.id]) return;
           const empate = lista.length > 1 && f.puntos[lista[0]!.id] === f.puntos[lista[1]!.id];
           const r = sacarFrase(empate ? "empate" : "copa", tono, empate ? {} : { nombre: lista[0]!.nombre },
-            {}, Math.random, enTemporadaNavidad(), 7000);
+            {}, Math.random, 7000);
           if (r) { decirVoz(r.v); setEstado(e => ({ ...e, fraseFinal: r.texto })); }
         }
       }

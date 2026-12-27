@@ -2393,7 +2393,7 @@
   // Azotea con el corte (&v3=1): el motor nuevo se pide desde el arranque, en paralelo, sin esperar a la figura.
   if (AZOTEA && Q.get("v3") === "1") motorV3().catch(() => {});
   // ---------- Traje de Don ALVur según el lugar: sombrero de LDraw (sombreros.js) y color del saco. Sin traje, el suyo. ----------
-  const TRAJES = { barco: ["pirata", 0x15120f, 0x5a0d12], alberca: ["paja", 0xe2bd6a, 0x1f8f8a], campamento: ["explorador", 0xb89a68, 0x46592f], ring: ["referi", 0x111114, 0xe4e6ea], cabana: ["gorro", 0xa8141d, 0x1d5432], nave: ["espacio", 0xf0f2f5, 0xcfd6e2], aldea: ["capucha", 0x46301f, 0x35251a], ciudad: ["fedora", 0x2c3140, 0x39455f], playa: ["paja", 0xe8cf8e, 0xd9603f], desierto: ["explorador", 0xc9a46a, 0x8a5a34], "bosque-nevado": ["gorro", 0x2c5f96, 0x27405f], volcan: ["explorador", 0x5a4a44, 0x8a2f1a] };
+  const TRAJES = { barco: ["pirata", 0x15120f, 0x5a0d12], alberca: ["paja", 0xe2bd6a, 0x1f8f8a], campamento: ["explorador", 0xb89a68, 0x46592f], ring: ["referi", 0x111114, 0xe4e6ea], cabana: ["gorro", 0x6b4a30, 0x7a4726], nave: ["espacio", 0xf0f2f5, 0xcfd6e2], aldea: ["capucha", 0x46301f, 0x35251a], ciudad: ["fedora", 0x2c3140, 0x39455f], playa: ["paja", 0xe8cf8e, 0xd9603f], desierto: ["explorador", 0xc9a46a, 0x8a5a34], "bosque-nevado": ["gorro", 0x2c5f96, 0x27405f], volcan: ["explorador", 0x5a4a44, 0x8a2f1a] };
   let trajeDon = "";
   async function vestirDon(lugar) {
     if (typeof lugar === "string") trajeDon = lugar;
@@ -2849,7 +2849,7 @@
       // guarda y pide la de respaldo.
       const p3 = d.tipo === "foto" ? planoV3(d.plano3) : null;
       if (p3) {
-        fotoV3(Object.assign({}, p3, { sinGorro: true }), d.ancho, d.alto, zf).then(u => enviar({ tipo: d.tipo, pid: d.pid, url: u, zona: zf || undefined, v3: true }),
+        fotoV3(p3, d.ancho, d.alto, zf).then(u => enviar({ tipo: d.tipo, pid: d.pid, url: u, zona: zf || undefined, v3: true }),
           err => { console.warn("escena: foto nueva", err); enviar({ tipo: d.tipo, pid: d.pid, url: null, zona: zf || undefined, v3: false }); });
         return;
       }

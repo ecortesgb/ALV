@@ -8,7 +8,7 @@ const EQ = [{ id: "a", nombre: "Los Reyes" }, { id: "b", nombre: "Los Pastores" 
 const nuevo = (): EstadoJeopardy => crearJeopardy(EQ, P, crearAzar(3));
 const c = (t: EstadoJeopardy, que: Parameters<typeof controlJeopardy>[1], datos: Record<string, unknown> = {}) => controlJeopardy(t, que, datos);
 
-describe("Jeopardy navideño: preguntas", () => {
+describe("Jeopardy: preguntas", () => {
   it("220 preguntas, ids sin repetir, 11 categorías con 4 por valor", () => {
     expect(P).toHaveLength(220);
     expect(new Set(P.map(p => p.id)).size).toBe(220);
@@ -19,7 +19,7 @@ describe("Jeopardy navideño: preguntas", () => {
   });
 });
 
-describe("Jeopardy navideño: tablero", () => {
+describe("Jeopardy: tablero", () => {
   it("25 casillas, 5 por categoría con 100…500", () => {
     const t = nuevo();
     expect(t.casillas).toHaveLength(25);
@@ -156,15 +156,15 @@ describe("Jeopardy navideño: tablero", () => {
 });
 
 describe("Jeopardy: temas para toda la familia", () => {
-  it("cada tablero trae dos temas navideños, tres generales y las 25 casillas; con el tiempo salen todos", () => {
+  it("cada tablero trae cinco temas, ninguno navideño, y las 25 casillas; con el tiempo salen todos", () => {
     const todas = P, vistos = new Set<string>();
     for (let s = 1; s <= 200; s++) {
       const t = crearJeopardy([{ id: "a", nombre: "A" }, { id: "b", nombre: "B" }], todas, crearAzar(s * 977));
       expect(t.casillas).toHaveLength(25);
-      expect(t.categorias.filter(c => CATEGORIAS_NAVIDAD.includes(c))).toHaveLength(2);
+      expect(t.categorias.filter(c => CATEGORIAS_NAVIDAD.includes(c))).toHaveLength(0);
       t.categorias.forEach(c => vistos.add(c));
     }
-    expect(vistos.size).toBe(11);
+    expect(vistos.size).toBe(6);
     expect(new Set(todas.map(p => p.id)).size).toBe(todas.length);
   });
 });

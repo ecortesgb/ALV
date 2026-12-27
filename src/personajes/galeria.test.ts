@@ -6,7 +6,7 @@ import { personajesElegibles, type CatalogoV3 } from "./integracion";
 import { describe, expect, it } from "vitest";
 import { leerFicha } from "./ficha";
 import { deCatalogo } from "./figura";
-import { SIN_FILTRO, caben, categorias, filtrar, paginas, tarjetas } from "./galeriaDatos";
+import { SIN_FILTRO, caben, categorias, filtrar, paginas, porPersonaje, tarjetas, type Tarjeta } from "./galeriaDatos";
 import { figuraActiva, normalizar, ponerEnColeccion, vacia } from "./coleccion";
 import type { Catalogo } from "./plano";
 import type { Ficha } from "./tipos";
@@ -96,5 +96,16 @@ describe("colección v3", () => {
   it("limpia lo que llega roto", () => {
     expect(normalizar({ activa: 1, espacios: [f, { version: 2 }, "x"] })).toEqual({ version: 1, activa: 0, espacios: [f, null, null] });
     expect(normalizar(null)).toEqual(vacia());
+  });
+});
+
+describe("porPersonaje", () => {
+  const t = (id: string, saga = "marvel") => ({ tipo: "traje", id, nombre: id, saga }) as unknown as Tarjeta;
+  it("junta los trajes de cada quien, sin repetir ni inventar", () => {
+    const lista = ["spider-man", "hulk", "peter-parker", "batman"].map(id => t(id, id === "batman" ? "dc" : "marvel"));
+    const gente = porPersonaje(lista);
+    expect(gente.flatMap(p => p.trajes.map(x => x.t.id)).sort()).toEqual(lista.map(x => x.id).sort());
+    expect(gente.find(p => p.trajes.some(x => x.t.id === "spider-man"))!.trajes.map(x => x.t.id)).toContain("peter-parker");
+    expect(gente.at(-1)!.id).toBe("batman");
   });
 });

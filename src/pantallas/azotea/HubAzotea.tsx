@@ -18,7 +18,7 @@ import { useMiAro } from "../../servicios/aros";
 import { enlace, type SalaV } from "../../servicios/enlace";
 import { Marco, Retrato } from "../comun";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
-import { TemporadaNavidad } from "../navidad/Navidad";
+import { NieveTemporada } from "../clima/Nieve";
 import { useRecursos } from "../Recursos";
 import { PanelChat } from "../Vivo";
 import { CabeceraJugador, RecursosAzotea } from "./Cabecera";
@@ -103,7 +103,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
 
   return (
     <Marco clase="az hub" fondo={<></>}>
-      <TemporadaNavidad />
+      <NieveTemporada />
       <div className={"hub-caja" + (oculto ? "" : " entra")} data-mando>
         <EscenaAzotea ref={mando} id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={escenarioActual().plataforma} vida="hub" sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
         <RuedaFigura ref={rueda} jugador={s.uid} figura={f} pistaSobre=".hub .az-figura" />

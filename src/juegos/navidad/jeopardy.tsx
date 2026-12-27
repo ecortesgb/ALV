@@ -250,7 +250,7 @@ function Estudio({ v, miembros, suena, respuesta, controlar }: { v: Publico; mie
   // Con su celular conectado, quien lleva el juego trae los botones en la mano y la pantalla queda limpia y grande.
   const aqui = controlar && !(pm.activa && pm.sala && pm.celulares.includes(pm.sala.anfitrion)) ? controlar : undefined;
   return (
-    <section className={"je-estudio" + (amplio ? "" : " corto") + (et.e === "pregunta" ? " abierta" : "") + (abierta && et.opciones ? " con-opciones" : "")} aria-label="Jeopardy navideño">
+    <section className={"je-estudio" + (amplio ? "" : " corto") + (et.e === "pregunta" ? " abierta" : "") + (abierta && et.opciones ? " con-opciones" : "")} aria-label="Jeopardy">
       <Letrero t={t} />
       <div className="je-centro">
         {abierta ? <Pregunta t={t} grande lleva={!!aqui} /> : et.e === "elegir" ? <Tablero t={t} alElegir={aqui ? i => aqui("navidad-elegir", { casilla: i }) : undefined} />
@@ -295,7 +295,7 @@ export function CelularJeopardy({ v, mi, miembros, controlar, mandar, escenario 
   const miTurno = et.e === "elegir" && t.participantes[t.turno]?.id === yo && !!mandar;
   const escoger = miTurno ? (i: number) => mandar!({ casilla: i }) : controlar ? (i: number) => controlar("navidad-elegir", { casilla: i }) : undefined;
   return (
-    <section className="nv-juego nv-cel je-cel" aria-label="Jeopardy navideño">
+    <section className="nv-juego nv-cel je-cel" aria-label="Jeopardy">
       <Letrero t={t} yo={yo} />
       {et.e === "elegir" && <Tablero t={t} alElegir={escoger} />}
       {et.e === "final" && <Ganador t={t} />}

@@ -35,7 +35,7 @@ export const DEMO_NAVIDAD: Record<string, PasoDemo[]> = {
     { hacen: [[2, "victoria"], [0, "derrota"]], pie: "Punto para quien gane el reto", sobre: { ico: "trofeo", en: 2 } },
   ],
   tararea: [
-    { hacen: [[1, "saludar"]], pie: "Uno ve el villancico en secreto", sobre: { ico: "oculto", en: 1 } },
+    { hacen: [[1, "saludar"]], pie: "Uno ve la canción en secreto", sobre: { ico: "oculto", en: 1 } },
     { hacen: [[1, "bailar"]], pie: "Lo tararea sin decir la letra", efecto: "notas" },
     { hacen: [[2, "punto"]], pie: "¡El primero que lo diga!", sobre: { ico: "megafono", en: 2 } },
     { hacen: [[2, "victoria"], [1, "victoria"]], pie: "Punto para los dos", sobre: { ico: "estrella", en: 2 } },

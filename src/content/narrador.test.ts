@@ -22,14 +22,14 @@ describe("frases de Don ALVur", () => {
     for (const m of ["remontada", "punta", "parejos", "trampa", "adelantado", "nadieDispara", "todosCaen", "estrella", "remontada-tu", "punta-tu", "trampa-tu", "adelantado-tu", "estrella-tu"] as Momento[]) for (const x of FRASES[m]) expect(x.t.length, x.t).toBeLessThanOrEqual(x.v ? 76 : 56);
   });
   it("no repite hasta que salen todas, y al reiniciar no repite la última", () => {
-    let u: Usadas = {}; const dichas: string[] = [], n = FRASES.gana.filter(x => !x.p && !x.n).length;
+    let u: Usadas = {}; const dichas: string[] = [], n = FRASES.gana.filter(x => !x.p).length;
     for (let i = 0; i < n + 1; i++) { const r = sacarFrase("gana", "familiar", { nombre: "Ana" }, u)!; dichas.push(r.texto); u = r.usadas; }
     expect(new Set(dichas.slice(0, n)).size).toBe(n);
     expect(dichas[n]).not.toBe(dichas[n - 1]);
   });
   it("el tono familiar nunca saca una pícara; el pícaro saca de las dos", () => {
     const picaras = new Set(FRASES.empate.filter(x => x.p).map(x => x.t));
-    const salen = (tono: "familiar" | "picaro") => { let u: Usadas = {}; return Array.from({ length: FRASES.empate.filter(x => !x.n).length }, () => { const r = sacarFrase("empate", tono, {}, u)!; u = r.usadas; return r.texto; }); };
+    const salen = (tono: "familiar" | "picaro") => { let u: Usadas = {}; return Array.from({ length: FRASES.empate.length }, () => { const r = sacarFrase("empate", tono, {}, u)!; u = r.usadas; return r.texto; }); };
     expect(salen("familiar").some(t => picaras.has(t))).toBe(false);
     expect(salen("picaro").filter(t => picaras.has(t)).length).toBe(picaras.size);
   });
@@ -43,10 +43,8 @@ describe("frases de Don ALVur", () => {
     expect(deTu("gana")).toBe("gana-tu");
     expect(deTu("empate")).toBe("empate");
   });
-  it("las navideñas solo salen en temporada", () => {
-    const n = FRASES.gana.find(x => x.n)!.t, dice = (navidad: boolean) => { let u: Usadas = {}; return Array.from({ length: 40 }, () => { const r = sacarFrase("gana", "familiar", { nombre: "{nombre}" }, u, Math.random, navidad)!; u = r.usadas; return r.texto; }); };
-    expect(dice(false)).not.toContain(n);
-    expect(dice(true)).toContain(n);
+  it("sin frases navideñas en todo el año (Elías, 27 dic 2026)", () => {
+    for (const m of momentos) for (const x of FRASES[m]) expect(x.t).not.toMatch(/navid|santa|villancico|nochebuena|ponche/i);
   });
   it("grabadas: cada una tiene su audio, y no sobra ninguno", () => {
     // Se conservan las grabaciones anteriores de regalos y de Alto total (hoy Centinelas), retiradas porque describen otras reglas.
@@ -56,13 +54,13 @@ describe("frases de Don ALVur", () => {
   });
   it("con voz saca grabadas que quepan, y pone el nombre aparte", () => {
     for (let i = 0; i < 20; i++) {
-      const r = sacarFrase("punta", "picaro", { nombre: "Ana" }, {}, () => i / 20, true, 3400)!, g = GRABADAS.find(x => x.v === r.v)!;
+      const r = sacarFrase("punta", "picaro", { nombre: "Ana" }, {}, () => i / 20, 3400)!, g = GRABADAS.find(x => x.v === r.v)!;
       expect(g.d).toBeLessThanOrEqual(3.4); expect(r.texto).toBe(`Ana: ${g.t}`);
     }
     // Si ninguna cabe, queda el texto sin voz.
-    expect(sacarFrase("punta", "familiar", { nombre: "Ana" }, {}, () => 0, false, 1000)!.v).toBeUndefined();
+    expect(sacarFrase("punta", "familiar", { nombre: "Ana" }, {}, () => 0, 1000)!.v).toBeUndefined();
     // De tú no hay grabadas: usa las del momento base. Sin voz, sigue la de tú.
-    expect(sacarFrase("gana-tu", "familiar", {}, {}, () => 0, false, 9000)!.v).toMatch(/^gana-/);
+    expect(sacarFrase("gana-tu", "familiar", {}, {}, () => 0, 9000)!.v).toMatch(/^gana-/);
     expect(sacarFrase("gana-tu", "familiar", {}, {}, () => 0)!.v).toBeUndefined();
   });
   it("todo lo que dice en familiar tiene al menos dos grabadas para no aburrir", () => {

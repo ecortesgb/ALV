@@ -219,17 +219,16 @@
     if (amb.tapado) cielo.visible = false;
     return cielo;
   }
-  const NAVIDAD = [0xff3b30, 0xffc22e, 0x35d06a, 0x3f8cff, 0xff8a1f];
   /**
    * Ciudad en arco alrededor de la azotea (nunca del lado de la cámara): tres filas de edificios con fachada, azoteas con
-   * tinacos y antenas, luna o sol y bruma. En temporada, nieve en los techos, focos de colores en las cornisas y un árbol.
+   * tinacos y antenas, luna o sol y bruma. Con nieve, techos blancos.
    * hacia: ángulo del centro del arco (−z si no se dice).
    */
   function ciudad(scene, op) {
     const { hacia = -Math.PI / 2, abre = 1.9, lejos = 38 } = op || {}, nevado = CLIMA === "nieve";
     const g = new T.Group(), BASE = -44;
     let semilla = 7; const azar = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
-    const B = FACHADAS.map(bloques), techos = [], cosas = [], focos = [], rojos = [], frente = [], bruma = col(amb.cielo), blanco = new T.Color(1, 1, 1);
+    const B = FACHADAS.map(bloques), techos = [], cosas = [], rojos = [], frente = [], bruma = col(amb.cielo), blanco = new T.Color(1, 1, 1);
     const eje = new T.Vector3(0, 1, 0), m = new T.Matrix4(), q = new T.Quaternion(), p = new T.Vector3(), e = new T.Vector3();
     [[0, 7, 13], [15, 13, 19], [34, 20, 24]].forEach(([mas, minimo, varia], fila) => {
       const radio = lejos + mas;
@@ -245,7 +244,6 @@
             cosas.push(t < 0.35 ? ["t", cx, tope + 0.9, cz, 1.3, 1.8] : ["c", cx, tope + 0.5, cz, 1 + azar(), 1, giro]); }
         }
         if (azar() < 0.3) { const h = 3 + azar() * 3, [cx, cz] = en(tw * 0.22, 0); cosas.push(["a", cx, tope + h / 2, cz, 0.1, h]); rojos.push([cx, tope + h, cz]); }
-        if (nevado && fila < 2 && azar() < 0.62) { const cada = 0.62, n = Math.floor(w / cada), un = azar() < 0.4 ? 0xffe2a0 : null; for (let i = 0; i <= n; i++) { const [cx, cz] = en((i / n - 0.5) * w, d / 2 + 0.1); focos.push([cx, alto - 0.25 - Math.abs(Math.sin((i / n) * Math.PI * Math.max(1, Math.round(w / 3)))) * 0.45, cz, un || NAVIDAD[i % 5]]); } }
         if (!fila) frente.push({ a, x, z, giro, w, d, alto, tope });
         a += (w / 2 + 0.25) / radio;
       }
@@ -262,8 +260,7 @@
     techos.forEach((t, i) => losa.setMatrixAt(i, m.compose(p.set(t[0], t[1] + 0.12, t[2]), q.setFromAxisAngle(eje, t[3]), e.set(t[4] + 0.3, nevado ? 0.42 : 0.3, t[5] + 0.3)))); g.add(losa);
     const metal = new T.MeshStandardMaterial({ color: col(0x565b63).multiplyScalar(amb.oscuro ? 0.6 : 1), roughness: 0.8 }), por = k => cosas.filter(c => c[0] === k);
     [["t", tuerca], ["c", caja1], ["a", caja1]].forEach(([k, geo]) => { const l = por(k); if (!l.length) return; const w = lote(geo, metal, l.length); l.forEach((c, i) => w.setMatrixAt(i, m.compose(p.set(c[1], c[2], c[3]), q.setFromAxisAngle(eje, c[6] || 0), e.set(c[4], c[5], c[4])))); g.add(w); });
-    const bolita = new T.SphereGeometry(0.5, 8, 6), luces = [];
-    if (focos.length) { const w = lote(bolita, new T.MeshBasicMaterial({ color: 0xffffff }), focos.length); focos.forEach((f, i) => { w.setMatrixAt(i, m.makeScale(0.24, 0.24, 0.24).setPosition(f[0], f[1], f[2])); w.setColorAt(i, col(f[3])); }); luces.push([w, focos]); g.add(w); }
+    const bolita = new T.SphereGeometry(0.5, 8, 6);
     if (rojos.length && amb.oscuro) { const w = lote(bolita, new T.MeshBasicMaterial({ color: col(0xff2a1f) }), rojos.length); rojos.forEach((f, i) => w.setMatrixAt(i, m.makeScale(0.3, 0.3, 0.3).setPosition(...f))); w.onBeforeRender = () => { w.material.color.setRGB(0.35 + 0.65 * Math.max(0, Math.sin(performance.now() / 500)), 0.02, 0.02); }; g.add(w); }
 
     // Letrero propio en la azotea del edificio que queda a la derecha.
@@ -273,15 +270,6 @@
       t.shadowColor = "#ff3b30"; t.shadowBlur = 34; t.fillStyle = "#ff5a4a"; t.font = "italic 900 188px 'Barlow Condensed',Impact,sans-serif"; t.textAlign = "center"; t.textBaseline = "middle"; for (let i = 0; i < 3; i++) t.fillText("ALV", 248, 138); t.shadowBlur = 0; t.fillStyle = "#fff1ec"; t.font = "italic 900 180px 'Barlow Condensed',Impact,sans-serif"; t.fillText("ALV", 248, 138);
       const l = new T.Mesh(new T.PlaneGeometry(6.4, 3.2), new T.MeshBasicMaterial({ map: textura(c), side: T.DoubleSide })); l.position.set(f.x * 0.97, f.tope + 2.6, f.z * 0.97); l.rotation.y = f.giro; g.add(l);
     }
-    const n = nevado && del(-0.42);
-    if (n) { // árbol de Navidad con sus focos
-      const ar = new T.Group(), verde = new T.MeshStandardMaterial({ color: col(0x1f5a35), roughness: 0.95 }), nieve = new T.MeshStandardMaterial({ color: col(0xe9f1fa), roughness: 0.9 }), l = [];
-      for (let i = 0; i < 4; i++) { const rr = 2.3 - i * 0.5, y = 1.2 + i * 1.25, k = new T.Mesh(new T.ConeGeometry(rr, 2.1, 12), verde), w = new T.Mesh(new T.ConeGeometry(rr * 0.55, 1.1, 12), nieve); k.position.y = y; w.position.y = y + 0.54; ar.add(k, w); for (let b = 0; b < 12; b++) { const an = (b / 12) * Math.PI * 2 + i; l.push([Math.cos(an) * rr * 0.95, y - 0.95, Math.sin(an) * rr * 0.95, NAVIDAD[(b + i) % 5]]); } }
-      const w = lote(bolita, new T.MeshBasicMaterial({ color: 0xffffff }), l.length); l.forEach((o, i) => { w.setMatrixAt(i, m.makeScale(0.26, 0.26, 0.26).setPosition(o[0], o[1], o[2])); w.setColorAt(i, col(o[3])); }); luces.push([w, l]);
-      const es = halo("#ffd86a", 4, 0.95), punta = new T.Mesh(bolita, new T.MeshBasicMaterial({ color: col(0xffe27a) })); punta.scale.setScalar(0.7); punta.position.y = es.position.y = 6.3; es.rotation.y = n.giro; ar.add(w, punta, es); ar.position.set(n.x, n.tope + 0.2, n.z); g.add(ar);
-    }
-    // Los focos se prenden por turnos, dos veces por segundo.
-    luces.forEach(([w, l]) => { let v = -1; const c = new T.Color(); w.onBeforeRender = () => { const t = QUIETO ? 0 : Math.floor(performance.now() / 520); if (t === v) return; v = t; l.forEach((o, i) => w.setColorAt(i, c.copy(col(o[3])).multiplyScalar((i + t) % 3 ? 1.1 : 0.3))); w.instanceColor.needsUpdate = true; }; });
 
     g.add(astroDe(hacia));
     g.userData.ciudad = true; scene.add(g);

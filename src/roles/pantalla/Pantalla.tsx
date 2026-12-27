@@ -1,7 +1,7 @@
 // La Pantalla (#/tv/código): la laptop o TV que todos ven. No juega: corre el motor y dibuja lo público.
 // Sin QR (Elías, 18 nov): quien abre ALV entra al lobby único con «¡Jugar!». Tiene controles de respaldo para quien tiene el control.
 import { Ico } from "../../ds/Ico";
-import { TemporadaNavidad } from "../../pantallas/navidad/Navidad";
+import { NieveTemporada } from "../../pantallas/clima/Nieve";
 import { useCuentaAtras } from "../../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../../juegos/general/espera";
 import { useEffect, useMemo, useState } from "react";
@@ -152,7 +152,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
     : final ? <FondoPartida escena="podio" /> : <FondoPared />;
   const marco = (hijos: React.ReactNode) => <RaizDS ancho className={"alv a-tv az pt"}>{fondoTv}{hijos}
     {!conMandos && <button type="button" className="cs-boton on tv-dejar" onClick={dejar} aria-label="Dejar de proyectar"><span aria-hidden="true">✕</span> Dejar de proyectar</button>}
-    <AvisoLogro tv={s.sala?.id ?? ""} /><TemporadaNavidad /></RaizDS>;
+    <AvisoLogro tv={s.sala?.id ?? ""} /><NieveTemporada /></RaizDS>;
   if (s.error || s.cerrada) return marco(<div className="lb-vacio a-tv-msj"><b>{s.cerrada ? "La sala se cerró" : "No se pudo abrir la pantalla"}</b>{s.error && <p>{s.error}</p>}<BotonMando b="x" grande className="pt-momento" onClick={() => ir("inicio")}>Ir al inicio</BotonMando></div>);
   if (!s.sala) return marco(<div className="lb-vacio a-tv-msj"><b>Abriendo la sala…</b></div>);
   const pid = s.partida?.id ?? "";

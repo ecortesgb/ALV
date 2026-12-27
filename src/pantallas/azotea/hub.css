@@ -74,8 +74,6 @@
 }
 .alv-quieto .D .hub-caja.entra :is(.hub-top, .hj, .hub-jugar > *) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D .hub-caja.entra :is(.hub-top, .hj, .hub-jugar > *) { animation: none; } .D .hj-xp i > span { transition: none; } }
-/* La guirnalda de Navidad cuelga detrás de la cabecera. */
-.D.hub .nv-guirnalda { z-index: 2; }
 .D .hub-retos .az-reto.plegado { overflow: visible; }
 
 /* HUB v5: contraste local, una acción central clara y controles compactos. La escena sigue siendo protagonista. */

@@ -365,7 +365,7 @@ export function movimientosDe(f: unknown, cat: CatalogoV3 | null): SetRueda[] {
 
 // Tienda y álbum de personajes (fuera de la zona): entran por aquí, igual que el resto de la app.
 export { deCatalogo } from "./figura";
-export { categorias, nombreSaga, paginas, tarjetas, type Tarjeta } from "./galeriaDatos";
+export { ASPECTO_SAGA, categorias, nombreSaga, paginas, porPersonaje, tarjetas, type PersonajeConTrajes, type Tarjeta } from "./galeriaDatos";
 export { useMiniaturas } from "./useMiniaturas";
 export { PERSONAJES_OCULTOS } from "./cabezas";
 

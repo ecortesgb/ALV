@@ -34,8 +34,8 @@ describe("memoria compartida de Don ALVur", () => {
   });
 
   it("comparte el historial de frases generales con la misma memoria", () => {
-    const una = sacarFrasePersistente("vivo-charla", "familiar", {}, leerMemoriaNarrador(null), false, 9000, 1000, () => 0)!;
-    const dos = sacarFrasePersistente("vivo-charla", "familiar", {}, una.memoria, false, 9000, 2000, () => 0)!;
+    const una = sacarFrasePersistente("vivo-charla", "familiar", {}, leerMemoriaNarrador(null), 9000, 1000, () => 0)!;
+    const dos = sacarFrasePersistente("vivo-charla", "familiar", {}, una.memoria, 9000, 2000, () => 0)!;
     expect(dos.fraseId).not.toBe(una.fraseId);
   });
 });

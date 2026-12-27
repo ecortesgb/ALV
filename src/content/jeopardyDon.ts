@@ -1,4 +1,4 @@
-// Don ALVur como anfitrión del Jeopardy navideño (Elías, 24 dic 2026): lo que suelta cuando aciertan, cuando fallan y cuando
+// Don ALVur como anfitrión del Jeopardy (Elías, 24 dic 2026): lo que suelta cuando aciertan, cuando fallan y cuando
 // nadie supo. Son frases ya grabadas (narradorVoz.ts) que caen bien ahí; ninguna lleva nombres.
 import { GRABADAS, type Grabada } from "./narradorVoz";
 
@@ -10,11 +10,11 @@ export const FRASES_JEOPARDY: Record<HechoJeopardy, readonly string[]> = {
   empate: ["empate-1", "empate-2"],
   // Cómo va el marcador, después de unos puntos.
   punta: ["punta-1", "punta-2", "punta-3"],
-  remontada: ["remontada-1", "remontada-2", "remontada-3", "navidad-1"],
+  remontada: ["remontada-1", "remontada-2", "remontada-3"],
   parejos: ["parejos-1", "parejos-2"],
   // Plática mientras lo piensan.
-  relleno: ["vivo-dato-1", "vivo-dato-2", "vivo-dato-3", "vivo-dato-4", "vivo-canto-3", "vivo-charla-1", "vivo-charla-2", "vivo-charla-3", "vivo-charla-4"],
-  final: ["gana-2", "gana-5", "navidad-2", "navidad-3"],
+  relleno: ["vivo-dato-1", "vivo-dato-2", "vivo-dato-3", "vivo-dato-4", "vivo-charla-1", "vivo-charla-2", "vivo-charla-3", "vivo-charla-4"],
+  final: ["gana-2", "gana-5", "navidad-2"],
 };
 const DE = new Map(GRABADAS.map(g => [g.v, g]));
 

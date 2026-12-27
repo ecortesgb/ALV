@@ -4,35 +4,21 @@ import { rarezaPersonaje as rareza, type PersonajeEnVenta } from "../content/per
 import { banderaV3, categorias, nombreSaga, paginas, tarjetas, useEstadoCatalogoV3, type CatalogoV3, type Tarjeta } from "../personajes/integracion";
 import { comprarPersonajes, useTienda } from "../servicios/tienda";
 import { aviso, confirmar } from "./comun";
-import { CartaPersonaje, etiquetaRareza, LOGOS, logo } from "./CartaPersonaje";
+import { CartaPersonaje, etiquetaRareza } from "./CartaPersonaje";
+import { DetalleEspecial, FotoEspecial } from "./CartaEspecial";
+import { cartasDeSaga, type CartaEspecial } from "../content/cartasEspeciales";
+import { LogoSeccion } from "./Sagas";
 import { BotonMando } from "./azotea/Mando";
 import { conseguidoEnAlbum, filtrarAlbum, type FiltroAlbum } from "./filtroAlbumPersonajes";
 import "./albumPersonajes.css";
 
 const SIN_FAVORITOS = new Set<string>();
 const POR_PAGINA = 12;
-// Tamaños de los logos públicos; el marco los reduce sin estirarlos.
-const TAMANOS_LOGO: Record<string, { width: number; height: number }> = {
-  avengers: { width: 435, height: 195 }, batman: { width: 440, height: 127 },
-  "chicas-superpoderosas": { width: 575, height: 160 }, "cuatro-fantasticos": { width: 430, height: 149 },
-  daredevil: { width: 419, height: 190 }, dc: { width: 190, height: 190 }, disney: { width: 393, height: 160 },
-  futbol: { width: 440, height: 222 }, "guardianes-plata": { width: 375, height: 130 },
-  "harry-potter": { width: 440, height: 124 }, "hora-de-aventura": { width: 589, height: 172 },
-  increibles: { width: 236, height: 172 }, "liga-justicia": { width: 400, height: 190 },
-  "looney-tunes": { width: 333, height: 160 }, marvel: { width: 440, height: 179 },
-  muppets: { width: 321, height: 160 }, "plaza-sesamo": { width: 442, height: 160 }, simpsons: { width: 367, height: 160 },
-  "star-wars": { width: 440, height: 128 }, venom: { width: 334, height: 190 },
-  villanos: { width: 430, height: 157 }, wolverine: { width: 407, height: 190 }, "x-men": { width: 373, height: 195 },
-};
+const ESPECIALES = "especiales";
 const GRUPOS_MARVEL = new Map([
   ["avengers", "Avengers"], ["x-men", "X-Men"], ["guardianes", "Guardianes"],
   ["villanos-marvel", "Villanos"], ["otros-marvel", "Otros"],
 ]);
-
-export function LogoSeccion({ id, nombre }: { id: string; nombre: string }) {
-  const archivo = id === "guardianes" ? "guardianes-plata" : id === "villanos-marvel" ? "villanos" : id;
-  return LOGOS[id] ? <img decoding="async" src={logo(archivo)} {...TAMANOS_LOGO[archivo]} alt={nombre} draggable={false} /> : <>{nombre}</>;
-}
 
 export function AlbumPersonajes({ mercado }: { mercado: readonly PersonajeEnVenta[] | null }) {
   const { catalogo, estado, reintentar } = useEstadoCatalogoV3();
@@ -54,6 +40,7 @@ function Figuras({ catalogo, mercado }: { catalogo: CatalogoV3; mercado: readonl
   const [sagaElegida, setSaga] = useState<string>();
   const [grupoElegido, setGrupo] = useState<string>();
   const [elegida, setElegida] = useState<Tarjeta | null>(null);
+  const [especial, setEspecial] = useState<CartaEspecial | null>(null);
   const [consulta, setConsulta] = useState("");
   const [filtro, setFiltro] = useState<FiltroAlbum>("todos");
   const comprando = useRef(false);
@@ -71,6 +58,9 @@ function Figuras({ catalogo, mercado }: { catalogo: CatalogoV3; mercado: readonl
   const grupos = [...gruposConocidos, ...idsGrupo].map(id => ({
     id, nombre: (saga.id === "marvel" ? GRUPOS_MARVEL.get(id) : undefined) ?? nombreSaga(id),
   }));
+  const especiales = cartasDeSaga(saga.id);
+  /** La saga abre en sus cartas especiales, si tiene. */
+  const enEspeciales = especiales.length > 0 && (!grupoElegido || grupoElegido === ESPECIALES);
   const grupo = grupos.find(g => g.id === grupoElegido) ?? grupos[0]!;
   const lista = deSaga.filter(t => t.grupo === grupo.id);
   const comprar = async (tarjeta: Tarjeta, oferta: PersonajeEnVenta) => {
@@ -129,19 +119,26 @@ function Figuras({ catalogo, mercado }: { catalogo: CatalogoV3; mercado: readonl
         </button>;
       })}
     </nav>}
-    {grupos.length > 1 && <nav className="t-album-nav t-album-grupos" aria-label={`Colecciones de ${saga.nombre}`}>
+    {(grupos.length > 1 || especiales.length > 0) && <nav className="t-album-nav t-album-grupos" aria-label={`Colecciones de ${saga.nombre}`}>
+      {especiales.length > 0 && <button type="button" aria-pressed={enEspeciales} onClick={() => setGrupo(ESPECIALES)}>Especiales<span className="ap-grupo-cantidad">{especiales.length}</span></button>}
       {grupos.map(g => {
         const cartas = deSaga.filter(t => t.grupo === g.id);
-        return <button key={g.id} type="button" aria-pressed={grupo.id === g.id}
+        return <button key={g.id} type="button" aria-pressed={!enEspeciales && grupo.id === g.id}
           onClick={() => setGrupo(g.id)}><LogoSeccion id={g.id} nombre={g.nombre} /><span className="ap-grupo-cantidad">{mercado ? `${cartas.filter(t => conseguidoEnAlbum(t, personajes)).length}/` : ""}{cartas.length}</span></button>;
       })}
     </nav>}
+    {enEspeciales ? <>
+      <div className="t-album-cab"><h3>{saga.nombre} · Cartas especiales</h3><p>{especiales.length} {especiales.length === 1 ? "carta" : "cartas"}</p></div>
+      <ul className="t-album-rejilla ap-especiales">{especiales.map(c => <li className="t-album-ranura" key={c.id}><button type="button" className="t-album-carta" onClick={() => setEspecial(c)} aria-label={`${c.titulo}, carta especial. Ver carta`}><FotoEspecial carta={c} /></button></li>)}</ul>
+    </> : <>
     <div className="t-album-cab">
       <h3>{grupo.nombre === saga.nombre ? saga.nombre : `${saga.nombre} · ${grupo.nombre}`}</h3>
       <p>{mercado ? `${lista.filter(t => conseguidoEnAlbum(t, personajes)).length} de ${lista.length} conseguidas` : `${lista.length} cartas · Vista previa`}</p>
     </div>
     <FormatosGrupo key={`${saga.id}/${grupo.id}`} lista={lista} alElegir={setElegida} ofertas={ofertas} adquiridos={personajes} />
     </>}
+    </>}
+    {especial && <DetalleEspecial key={especial.id} carta={especial} alCerrar={() => setEspecial(null)} />}
     {elegida && <DetallePersonaje key={elegida.id} tarjeta={elegida} mercadoDisponible={mercado !== null}
       oferta={conseguidoEnAlbum(elegida, personajes) ? undefined : ofertas.get(elegida.id)} conseguida={conseguidoEnAlbum(elegida, personajes)}
       alComprar={comprar} alCerrar={() => setElegida(null)} />}

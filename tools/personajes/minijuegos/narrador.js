@@ -3,7 +3,6 @@
 // Se dibuja con el mismo renderer de la escena, en un pedacito del lienzo que se copia al suyo antes del cuadro del juego:
 // así no hace falta otro contexto 3D. Las frases viven en src/content/narrador.ts y el tono en src/app/narrador.ts.
 import { leerNarrador } from "/src/app/narrador.ts";
-import { enTemporadaNavidad } from "/src/app/temporada.ts";
 import { callarVoz, decirVoz, explicando, suenaVozNarrador, vozBloqueada } from "/src/app/vozNarrador.ts";
 import { sonar } from "/src/app/sonido.ts";
 import { CLAVE_MEMORIA_NARRADOR, deTu, FRASES, leerMemoriaNarrador, momentoDeRonda, momentosDelFin, momentoVivo, sacarFraseJuego, sacarFrasePersistente } from "/src/content/narrador.ts";
@@ -27,13 +26,13 @@ function dichoDe(momento, datos = {}, ms = Infinity, juegoId = "") {
   if (Math.random() < (habla ? 0.2 : 0.6)) {
     let memoria; try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
     for (const id of [`catalogo:${juegoId}`, `party:${juegoId}`, `fiesta:${juegoId}`]) {
-      const propia = sacarFraseJuego(id, propioMomento, tono, enTemporadaNavidad(), memoria); if (!propia) continue;
+      const propia = sacarFraseJuego(id, propioMomento, tono, memoria); if (!propia) continue;
       try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(propia.memoria)); } catch { /* sin almacenamiento */ }
       return { texto: propia.texto };
     }
   }
   let memoria; try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
-  const r = sacarFrasePersistente(momento, tono, datos, memoria, enTemporadaNavidad(), habla ? ms : undefined); if (!r) return null;
+  const r = sacarFrasePersistente(momento, tono, datos, memoria, habla ? ms : undefined); if (!r) return null;
   try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(r.memoria)); } catch { /* sin almacenamiento */ }
   return r;
 }

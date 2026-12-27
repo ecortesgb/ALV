@@ -7,6 +7,7 @@ import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
+import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas } from "/src/personajes/galeriaDatos.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
 import { ajustesMando, alCambiarMando, BOTONES_MANDO, srcLogo } from "/src/app/mandoAjustes.ts";
@@ -131,6 +132,7 @@ fuenteFotos.then(f => (f ? fetch(f + "indice.json").then(r => (r.ok ? r.json() :
     const foto = p.ficha.fotos && typeof p.ficha.fotos.tarjeta === "string" ? p.ficha.fotos.tarjeta : `${p.id}-tarjeta.webp`;
     try { FOTOS[p.id] = new URL(foto, new URL(p.ruta || `catalogo/${p.id}/`, x.f)).href; } catch { /* sin foto */ }
   });
+  try { FICHAS = new Map(lista.map(p => [p.id, { ficha: p.ficha, base: new URL(p.ruta || `catalogo/${p.id}/`, x.f).href }])); } catch { /* sin sagas: queda la lista corrida */ }
   if (!personajes.length) personajes = lista.map(p => p.id).sort((a, b) => NOMBRES[a].localeCompare(NOMBRES[b], "es"));
   irAElegido(); pintarGrid();
 }).catch(() => { /* sin índice: quedan los ids que mande la TV */ });
@@ -196,8 +198,33 @@ const dormido = () => document.hidden && !PESTANAS; // en segundo plano no juega
 
 // Cuadrícula por páginas (no hay scroll): caben las filas que entren en la pantalla; se pasa con ‹ › o deslizando.
 let pagina = 0, porPagina = 9;
+// Saga → personaje → traje (Elías, 27 dic 2026), como en la app. Sin fichas (o al buscar) queda la lista corrida.
+let saga = null, FICHAS = new Map(), gente = [], genteDe = "";
+function armarGente() {
+  const firma = FICHAS.size + ":" + personajes.join();
+  if (firma === genteDe) return; genteDe = firma;
+  try { gente = porPersonaje(tarjetas(FICHAS, { conBorradores: true }).filter(t => personajes.includes(t.id))); } catch { gente = []; }
+}
+const quienEs = id => gente.find(p => p.trajes.some(x => x.t.id === id));
+const LOGO = id => new URL(`../../../arte/tienda/sagas/${id}.webp`, location.href).href;
+function losaSaga(id, suyos) {
+  const c = document.createElement("button"), n = document.createElement("span"), l = document.createElement("img"), cara = document.createElement("img");
+  c.className = "saga"; c.style.setProperty("--sg", ASPECTO_SAGA[id]?.color || "#6a49b8"); c.setAttribute("aria-label", `${nombreSaga(id)}, ${suyos.length} personajes`);
+  cara.className = "saga-cara"; cara.alt = ""; const q = suyos.find(p => p.id === ASPECTO_SAGA[id]?.cara) || suyos[0]; if (q.cara.foto) cara.src = q.cara.foto; cara.onerror = () => cara.remove();
+  n.className = "saga-logo"; l.alt = nombreSaga(id); l.src = LOGO(id); l.onerror = () => { n.textContent = nombreSaga(id); };
+  if (id === "otros") n.textContent = "Otros"; else n.append(l);
+  c.append(cara, n); c.onclick = () => { saga = id; pagina = 0; pintarGrid(); }; return c;
+}
+function pintarTrajes() {
+  const caja = $("trajes"), q = saga || $("buscar").value.trim() ? quienEs(elegido) : null, varios = q && q.trajes.length > 1 && (!saga || q.cara.saga === saga);
+  caja.classList.toggle("oculto", !varios); caja.replaceChildren(...(varios ? q.trajes.map(({ t, texto }) => {
+    const b = document.createElement("button"), i = document.createElement("img"), s = document.createElement("span"); b.className = "traje" + (t.id === elegido ? " si" : ""); b.setAttribute("aria-pressed", String(t.id === elegido));
+    i.alt = ""; if (t.foto) i.src = t.foto; s.textContent = texto; b.append(i, s); b.onclick = () => { elegido = t.id; pintarGrid(); }; return b;
+  }) : []));
+}
 const filtrados = () => {
   const t = $("buscar").value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  if (!t && saga) return gente.filter(p => p.cara.saga === saga).map(p => (p.trajes.some(x => x.t.id === elegido) ? elegido : p.id));
   if (!t) return personajes;
   return personajes.filter(id => (NOMBRES[id] || id).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").includes(t));
 };
@@ -209,6 +236,10 @@ function medir() {
 }
 function irAElegido() { const i = filtrados().indexOf(elegido); if (i >= 0) pagina = Math.floor(i / porPagina); }
 function pintarGrid() {
+  armarGente(); const sagas = [...new Set(gente.map(p => p.cara.saga))], enSagas = !saga && !$("buscar").value.trim() && sagas.length > 1;
+  $("sagas").classList.toggle("oculto", !saga); $("que-elige").textContent = enSagas ? "Escoge una saga" : saga ? nombreSaga(saga) : "Elige tu personaje";
+  $("grid").classList.toggle("de-sagas", enSagas); pintarTrajes();
+  if (enSagas) { $("grid").replaceChildren(...sagas.map(s => losaSaga(s, gente.filter(p => p.cara.saga === s)))); $("pag").textContent = "1/1"; $("ant").disabled = $("sig").disabled = true; return; }
   medir();
   const g = $("grid"), lista = filtrados(), paginas = Math.max(1, Math.ceil(lista.length / porPagina));
   pagina = Math.min(Math.max(0, pagina), paginas - 1);
@@ -220,7 +251,7 @@ function pintarGrid() {
     img.alt = ""; const foto = FOTOS[id] || (EN_NUBE ? "" : `${FUENTE}catalogo/${id}/${id}-tarjeta.webp`); if (foto) img.src = foto;
     img.onerror = () => { img.style.visibility = "hidden"; }; // sin foto, queda el nombre
     const nombre = document.createElement("span");
-    nombre.textContent = NOMBRES[id] || legible(id);
+    nombre.textContent = (saga && quienEs(id)?.nombre) || NOMBRES[id] || legible(id);
     c.append(img, nombre);
     c.onclick = () => { if (deslizo) return; elegido = id; pintarGrid(); };
     g.appendChild(c);
@@ -229,6 +260,7 @@ function pintarGrid() {
   $("pag").textContent = `${pagina + 1}/${paginas}`;
   $("ant").disabled = pagina === 0; $("sig").disabled = pagina >= paginas - 1;
 }
+$("sagas").onclick = () => { saga = null; pagina = 0; pintarGrid(); };
 $("ant").onclick = () => { pagina--; pintarGrid(); };
 $("sig").onclick = () => { pagina++; pintarGrid(); };
 $("buscar").oninput = () => { pagina = 0; pintarGrid(); };

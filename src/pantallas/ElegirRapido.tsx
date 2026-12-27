@@ -1,7 +1,8 @@
 // #/elegir · Elegir personaje rápido (Elías, 23 dic: «al entrar directamente te deje elegir rápidamente un personaje para ya
 // comenzar a jugar, como en LEGO Party que se arma o desarma al entrar y cambiar rápido»). Una figura grande en la escena de
 // la sala (modo «sala»: al cambiar de personaje la vieja se desarma y la nueva se arma pieza por pieza), las fotos de los
-// personajes para tocar, «Al azar» y «¡A jugar!». Al entrar por un perfil rápido o con una cuenta nueva se pasa por aquí;
+// personajes para tocar, «Al azar» y «¡A jugar!». Primero los logos de las sagas; dentro, sus personajes, y al tocar uno,
+// sus trajes y transformaciones (Elías, 27 dic 2026). Mientras baja el 3D se ve su foto ya hecha. Al entrar por un perfil rápido o con una cuenta nueva se pasa por aquí;
 // de aquí se puede ir a personalizar a fondo. Guarda sin pisar figuras armadas a mano (elegirRapidoDatos.ts).
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Escena3D, enEscena, escribirCapsulas, figuraActiva, leerCapsulas, useCapsulas } from "../app/figura3d";
@@ -9,15 +10,16 @@ import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
-import { RaizDS } from "../ds";
+import { Icono, RaizDS } from "../ds";
 import { sitioMenu } from "../foro/ForoMenu";
-import { leerV3, nombreSaga, personajeTalCual, personajesElegibles, tarjetas, trajeDe, trajesDe, useEstadoCatalogoV3 } from "../personajes/integracion";
+import { leerV3, nombreSaga, personajeTalCual, personajesElegibles, porPersonaje, tarjetas, trajeDe, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { enlace } from "../servicios/enlace";
 import { dondeGuardar } from "./elegirRapidoDatos";
 import { BotonMando } from "./azotea/Mando";
 import { usePuedeUsar } from "./lobby/ElegirTraje";
 import { guardarFiguraNueva, irTrasElegir } from "./Personalizar";
-import { SubPestanas } from "./SeccionMenu";
+import { useComprarEnTaller } from "./comprarEnTaller";
+import { LogoSeccion, RejillaSagas } from "./Sagas";
 import "./elegirRapido.css";
 
 export function ElegirRapido() {
@@ -34,9 +36,21 @@ export function ElegirRapido() {
     const ok = new Set(personajesElegibles(cat, puedeUsar));
     return tarjetas(cat.catalogo).filter(t => ok.has(t.id));
   }, [cat, puedeUsar]);
-  const sagas = useMemo(() => [...new Set(lista.map(t => t.saga))], [lista]);
+  // Con los trajes que todavía no tiene: esos salen con candado y se compran ahí mismo.
+  const personajes = useMemo(() => {
+    if (!cat) return [];
+    const ok = new Set(personajesElegibles(cat, () => true));
+    return porPersonaje(tarjetas(cat.catalogo).filter(t => ok.has(t.id)));
+  }, [cat]);
+  const libre = useMemo(() => new Set(lista.map(t => t.id)), [lista]);
+  const comprar = useComprarEnTaller();
   const [saga, setSaga] = useState<string | null>(null);
-  const vista = saga ? lista.filter(t => t.saga === saga) : lista;
+  const [grupo, setGrupo] = useState<string | null>(null);
+  const deSaga = saga ? personajes.filter(p => p.cara.saga === saga) : personajes;
+  // Una saga grande (Marvel) se parte en sus equipos.
+  const equipo = (p: (typeof personajes)[number]) => (p.cara.grupo === saga || p.cara.grupo.startsWith("otros") ? "otros" : p.cara.grupo);
+  const grupos = saga && deSaga.length > 30 ? [...new Set(deSaga.map(equipo))].sort((a, b) => +(a === "otros") - +(b === "otros")) : [];
+  const vista = grupo ? deSaga.filter(p => equipo(p) === grupo) : deSaga;
 
   // Empieza con su personaje de ahora (si es uno del catálogo tal cual); si no tiene, uno al azar.
   const actual = figuraActiva(caps);
@@ -52,7 +66,8 @@ export function ElegirRapido() {
   const selRef = useRef<string | null>(null);
   selRef.current = sel;
   const elegida = lista.find(t => t.id === sel) ?? null;
-  const trajes = sel ? trajesDe(sel).filter(([id]) => lista.some(t => t.id === id)) : [];
+  const quien = personajes.find(p => p.trajes.some(x => x.t.id === sel)) ?? null;
+  const trajes = saga && quien?.cara.saga === saga ? quien.trajes : [];
 
   // La figura va parada en la columna de la pared.
   const raiz = useRef<HTMLDivElement>(null);
@@ -69,9 +84,9 @@ export function ElegirRapido() {
   const [guardando, setGuardando] = useState(false);
   const elegir = (id: string) => { if (id !== sel) { sonar("clic"); setSel(id); } };
   const azar = () => {
-    const otros = vista.filter(t => t.id !== sel);
-    const t = otros[Math.floor(Math.random() * otros.length)];
-    if (t) elegir(t.id);
+    const otros = vista.filter(p => p !== quien && libre.has(p.id));
+    const p = otros[Math.floor(Math.random() * otros.length)];
+    if (p) elegir(p.id);
   };
   const jugar = async () => {
     if (!uid || !cat || !sel || !figura || guardando) return;
@@ -92,8 +107,9 @@ export function ElegirRapido() {
     <RaizDS ancho={ancho} className="alv az sm er" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       <h1 className="er-tit">Elige tu personaje</h1>
       <div className="er-escena" ref={raiz}>
-        {figura && <Escena3D modo="sala" figuras={enLaEscena} columnas={1} className="er-3d" alAviso={d => { if (d.tipo !== "listo") setArmado(selRef.current); }} />}
-        {figura && elegida && armado !== sel && <p className="er-llega" role="status" key={`llega-${sel}`}><i aria-hidden="true" />Armando a {elegida.nombre}…</p>}
+        {figura && <Escena3D modo="sala" figuras={enLaEscena} columnas={1} className={"er-3d" + (armado === sel ? "" : " espera")} alAviso={d => { if (d.tipo !== "listo") setArmado(selRef.current); }} />}
+        {figura && elegida?.foto && armado !== sel && <img key={`foto-${sel}`} className="er-foto" src={elegida.foto} alt="" decoding="async" draggable={false} />}
+        {figura && elegida && !elegida.foto && armado !== sel && <p className="er-llega" role="status" key={`llega-${sel}`}><i aria-hidden="true" />Armando a {elegida.nombre}…</p>}
         {elegida && <p key={elegida.id} className="er-nombre">{elegida.nombre}</p>}
       </div>
 
@@ -107,19 +123,33 @@ export function ElegirRapido() {
         )}
         {cat && (
           <>
-            <div style={{ display: "grid", gap: 8, minWidth: 0 }}>
-            <SubPestanas etiqueta="Sagas" chico opciones={[{ id: "", texto: "Todos" }, ...sagas.map(s => ({ id: s as string, texto: nombreSaga(s) }))]} valor={saga ?? ""} alElegir={v => setSaga(v || null)} />
-            {trajes.length > 1 && <SubPestanas etiqueta="Trajes" chico opciones={trajes.map(([id, texto]) => ({ id, texto }))} valor={sel!} alElegir={elegir} />}
-            </div>
-            <div className="er-tira" ref={tira} role="listbox" aria-label="Personajes" data-mando>
-              {vista.map((t, i) => (
-                <button key={t.id} type="button" role="option" aria-selected={t.id === sel} className={"er-ficha" + (t.id === sel ? " on" : "")}
-                  style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => elegir(t.id)} title={t.nombre}>
-                  {t.foto ? <img src={t.foto} alt="" loading="lazy" decoding="async" /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
-                  <span className="er-ficha-n">{t.nombre}</span>
-                </button>
-              ))}
-            </div>
+            {!saga ? <><p className="er-sub">Escoge una saga</p><RejillaSagas personajes={personajes} alElegir={x => { sonar("clic"); setSaga(x); setGrupo(null); }} /></> : <>
+              <div className={"er-saga" + (grupos.length > 1 ? " con-grupos" : "")}>
+                <BotonMando b="o" onClick={() => { sonar("tic"); setSaga(null); setGrupo(null); }}>Sagas</BotonMando>
+                <span className="er-saga-logo"><LogoSeccion id={saga} nombre={nombreSaga(saga)} /></span>
+                {grupos.length > 1 && <div className="er-grupos" role="group" aria-label="Equipos">
+                  {[null, ...grupos].map(g => <button key={g ?? "todos"} type="button" aria-pressed={grupo === g} onClick={() => { sonar("tic"); setGrupo(g); }}>
+                    {g === null ? "Todos" : g === "otros" ? "Otros" : <LogoSeccion id={g} nombre={nombreSaga(g)} />}</button>)}
+                </div>}
+              </div>
+              <div className="er-tira" ref={tira} role="listbox" aria-label={`Personajes de ${nombreSaga(saga)}`} data-mando>
+                {vista.map((p, i) => {
+                  const on = p === quien, foto = (on ? elegida : p.cara)?.foto;
+                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "")}
+                    style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => { if (!on) elegir(libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id ?? sel!); }} title={p.nombre}>
+                    {foto ? <img src={foto} alt="" loading="lazy" decoding="async" /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
+                    <span className="er-ficha-n">{p.nombre}</span>
+                    {p.trajes.length > 1 && <span className="er-cuantos" aria-label={`${p.trajes.length} trajes`}>{p.trajes.length}</span>}
+                  </button>;
+                })}
+              </div>
+              {trajes.length > 1 && <div className="er-trajes" role="group" aria-label={`Trajes de ${quien!.nombre}`}>
+                {trajes.map(({ t, texto }) => <button key={t.id} type="button" className={"er-traje" + (t.id === sel ? " on" : "")} aria-pressed={t.id === sel}
+                  aria-label={texto + (libre.has(t.id) ? "" : ", por conseguir")} onClick={() => (libre.has(t.id) ? elegir(t.id) : comprar(t.id, t.nombre))}>
+                  {t.foto && <img src={t.foto} alt="" decoding="async" />}<span>{texto}</span>{!libre.has(t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}
+                </button>)}
+              </div>}
+            </>}
           </>
         )}
         <div className="er-pie">

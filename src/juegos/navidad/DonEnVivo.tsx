@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { leerNarrador } from "../../app/narrador";
-import { enTemporadaNavidad } from "../../app/temporada";
 import { callarVoz, decirVoz, suenaVozNarrador, useVozBloqueada } from "../../app/vozNarrador";
 import { JUEGOS_NAVIDAD } from "../../content/configurar";
 import { EXPLICACIONES, GRABADAS, type ClaveExplica } from "../../content/narradorVoz";
@@ -45,7 +44,7 @@ export function DonEnVivo({ v }: { v: Publico }) {
       if (nuevo) quien = cuantos = undefined;
       if (ahora.puntos !== antes.puntos) {
         const p = x.grupos ? null : puntosNuevos(marcador, x.puntos); marcador = x.puntos;
-        // En los navideños alterna lo suyo con decir a quién le tocó.
+        // En los de familia alterna lo suyo con decir a quién le tocó.
         if (p?.id && (!nav || Math.random() < 0.5)) { hecho = p.momento; quien = nombreDe(x, p.id); cuantos = p.cuantos; } else if (!nav && !p && !x.grupos) hecho = null;
       }
       if (x.fase === "terminada" && !acabo) {
@@ -71,7 +70,7 @@ export function DonEnVivo({ v }: { v: Publico }) {
         for (const id of idsPropios) {
           let memoria;
           try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
-          const propia = sacarFraseJuego(id, tipo, tono, nav || enTemporadaNavidad(), memoria);
+          const propia = sacarFraseJuego(id, tipo, tono, memoria);
           if (!propia) continue;
           texto = propia.texto;
           try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(propia.memoria)); } catch { /* sin almacenamiento */ }
@@ -80,7 +79,7 @@ export function DonEnVivo({ v }: { v: Publico }) {
       }
       let memoria;
       try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
-      const f = texto ? null : sacarFrasePersistente(m, tono, { nombre, otro: cuantos ? String(cuantos) : undefined }, memoria, nav || enTemporadaNavidad(), suenaVozNarrador() && !bloqueada ? 9000 : undefined);
+      const f = texto ? null : sacarFrasePersistente(m, tono, { nombre, otro: cuantos ? String(cuantos) : undefined }, memoria, suenaVozNarrador() && !bloqueada ? 9000 : undefined);
       if (!texto && !f) return;
       if (f) try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(f.memoria)); } catch { /* sin almacenamiento */ }
       // Un comentario de texto nunca corta una grabación que ya va a la mitad.
@@ -114,12 +113,12 @@ export function DonResultado({ v, suena }: { v: Publico; suena: boolean }) {
     if (!fin || fin.momento === "ultimo") return null;
     let memoria;
     try { memoria = leerMemoriaNarrador(localStorage.getItem(CLAVE_MEMORIA_NARRADOR)); } catch { memoria = leerMemoriaNarrador(null); }
-    const propia = sacarFraseJuego(`catalogo:${v.juegoId}`, "cierre", tono, enTemporadaNavidad(), memoria);
+    const propia = sacarFraseJuego(`catalogo:${v.juegoId}`, "cierre", tono, memoria);
     if (!suena || bloqueada) {
       if (propia) try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(propia.memoria)); } catch { /* sin almacenamiento */ }
       return propia ? { texto: propia.texto } : null;
     }
-    const r = sacarFrasePersistente(fin.momento, tono, { nombre: fin.id && nombreDe(v, fin.id) }, memoria, enTemporadaNavidad(), 9000);
+    const r = sacarFrasePersistente(fin.momento, tono, { nombre: fin.id && nombreDe(v, fin.id) }, memoria, 9000);
     if (r) try { localStorage.setItem(CLAVE_MEMORIA_NARRADOR, JSON.stringify(r.memoria)); } catch { /* sin almacenamiento */ }
     return r ?? (propia ? { texto: propia.texto } : null);
   });
