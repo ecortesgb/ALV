@@ -45,6 +45,15 @@ export function temaDe(t: Tarjeta) {
   return t.saga === "harry-potter" || t.saga === "star-wars" || LOGOS[t.saga] ? t.saga : "alv";
 }
 
+export const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv-v2.webp`;
+/** Lo que todavía no es tuyo (Elías, 27 dic 2026): la carta en sombra, con su nombre y candado, sin nada más.
+ *  `figura` es una foto sin fondo y sale como silueta; `arte`, una carta completa y sale borrosa y oscura. */
+export const CartaOculta = ({ nombre, nivel = "comun", figura, arte }: { nombre: string; nivel?: Rareza; figura?: string | null; arte?: string | null }) => <span className="t-oculta" data-rareza={nivel}>
+  {figura ? <img className="t-oculta-figura" decoding="async" src={figura} alt="" loading="lazy" draggable={false} />
+    : arte ? <img className="t-oculta-arte" decoding="async" src={arte} alt="" loading="lazy" draggable={false} /> : null}
+  <i aria-hidden="true"><Icono id="lock" /></i><b>{nombre}</b>
+</span>;
+
 export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false, nivel = rareza(tarjeta.id), conseguida = false, precio, accesorio }: {
   tarjeta: Tarjeta; foto?: string | null; revelada?: boolean; nivel?: Rareza; conseguida?: boolean; precio?: number;
   /** Carta de accesorio (tienda v2): la pieza suelta de ese traje. La foto se acerca a la pieza y el nombre dice cuál es. */

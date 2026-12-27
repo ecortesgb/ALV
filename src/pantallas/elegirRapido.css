@@ -83,8 +83,10 @@
 @media (min-aspect-ratio: 1/1) { .D .er-panel .er-tira:has(.con-arte) { grid-template-rows: repeat(auto-fill, minmax(168px, 1fr)); grid-auto-columns: calc((100% - 24px) / 4); } }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) { .D .er-panel .er-tira:has(.con-arte) { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: 72px; } }
 .D .con-arte .er-cuantos { top: 23%; }
-.D .er-candado { position: absolute; left: 5px; top: 23%; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 4px; background: #0d0e1a; } .D .er-candado svg { width: 16px; height: 16px; }
 /* Con los trajes abiertos queda menos alto: mismas dos filas, tarjetas más chicas. */
 @media (max-aspect-ratio: 1/1) { .D .con-trajes .er-tira:has(.con-arte) { --al: clamp(84px, 12vh, 104px); } }
 @media (min-aspect-ratio: 1/1) and (min-height: 481px) { .D .con-trajes .er-tira:has(.con-arte) { grid-template-rows: repeat(2, minmax(0, 1fr)); grid-auto-columns: calc((100% - 32px) / 5); } }
 @media (min-aspect-ratio: 1/1) and (max-height: 480px) { .D .con-trajes .er-tira:has(.con-arte) { grid-template-rows: minmax(0, 1fr); grid-auto-columns: 88px; } }
+
+/* Bloqueado: en sombra. */
+.D .er-traje .er-sombra { filter: brightness(0) drop-shadow(0 0 2px #b9c4e6); } .D .er-ficha .t-oculta-figura { width: 88%; height: 76%; object-fit: contain; object-position: center; }

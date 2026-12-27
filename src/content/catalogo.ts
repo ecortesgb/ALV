@@ -269,11 +269,11 @@ export const SIGLAS: { sigla: string; significado: string; uso: string }[] = [
 
 /** Cartas de poder. Ninguna da puntos directos; solo salvan de castigos o cambian el turno. */
 export const CARTAS_PODER = [
-  { id: "escudo", nombre: "Escudo", sigla: "SOS", efecto: "Sáltate un reto, pregunta o castigo." },
+  { id: "escudo", nombre: "Escudo de vibranium", sigla: "SOS", efecto: "Sáltate un reto, pregunta o castigo." },
   { id: "salvavidas", nombre: "Salvavidas", efecto: "Salva a alguien de su castigo o de ser mesero." },
-  { id: "relevo", nombre: "Relevo", efecto: "Elige a otra persona para que cumpla tu castigo." },
-  { id: "doble-castigo", nombre: "Doble castigo", efecto: "El siguiente castigo de alguien se cumple dos veces." },
-  { id: "cambio", nombre: "Cambio de pregunta", efecto: "Cambia la carta que te tocó por otra." },
-  { id: "turno", nombre: "Pasa turno", efecto: "Tu turno pasa al siguiente jugador." },
+  { id: "relevo", nombre: "Engaño de Loki", efecto: "Elige a otra persona para que cumpla tu castigo." },
+  { id: "doble-castigo", nombre: "Broma del Joker", efecto: "El siguiente castigo de alguien se cumple dos veces." },
+  { id: "cambio", nombre: "Portal mágico", efecto: "Cambia la carta que te tocó por otra." },
+  { id: "turno", nombre: "Invisible", efecto: "Tu turno pasa al siguiente jugador." },
   { id: "mesero", nombre: "Cambio de mesero", efecto: "Pásale el delantal de mesero a quien quieras." },
 ] as const;

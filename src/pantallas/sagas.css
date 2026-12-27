@@ -24,13 +24,21 @@
 @media (prefers-reduced-motion: no-preference) { .D .ap-vitrina .ce::after { animation: cePasa 2.6s .3s ease-out both; } }
 @keyframes cePasa { to { background-position: -60% 0; } }
 /* Vitrina de la carta especial: ficha de la obra en dos columnas, sin bajar en ningún tamaño. */
-.D .t-album-detalle.ce-vitrina { width: min(860px, calc(100% - 24px)); }
-.D .t-album-detalle.ce-vitrina[open] { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-.D .ce-vitrina .ap-vitrina-arte { width: min(100%, 350px, 56dvh); }
+.D .t-album-detalle.ap-vitrina.ce-vitrina { width: min(860px, calc(100% - 24px)); }
+.D .t-album-detalle.ap-vitrina.ce-vitrina[open] { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.D .ap-vitrina.ce-vitrina .ap-vitrina-arte { width: min(100%, 350px, 56dvh); }
 .D .ce-vitrina .ce-ficha div { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; padding: 7px 0; }
 .D .ce-vitrina .ce-ficha dd { font-weight: 700; line-height: 1.25; text-wrap: pretty; }
 .D .ce-vitrina .ce-dato dd { color: #ffe08a; }
-@media (max-width: 540px) and (orientation: portrait) { .D .t-album-detalle.ce-vitrina[open] { grid-template-columns: minmax(0, 1fr); gap: 10px; } .D .ce-vitrina .ap-vitrina-arte { width: min(100%, 25dvh); }
+@media (max-width: 540px) and (orientation: portrait) { .D .t-album-detalle.ap-vitrina.ce-vitrina[open] { grid-template-columns: minmax(0, 1fr); gap: 10px; } .D .ap-vitrina.ce-vitrina .ap-vitrina-arte { width: min(100%, 25dvh); }
   .D .ce-vitrina .ce-ficha div { grid-template-columns: 74px minmax(0, 1fr); padding: 5px 0; } .D .ce-vitrina .ce-ficha dd { font-size: 14px; line-height: 1.2; } }
-@media (max-height: 480px) and (orientation: landscape) { .D .t-album-detalle.ce-vitrina[open] { grid-template-columns: auto minmax(0, 1fr); gap: 14px; } .D .ce-vitrina .ap-vitrina-arte { width: min(30vw, 58dvh); } .D .ce-vitrina .ap-vitrina-saga { display: none; }
+@media (max-height: 480px) and (orientation: landscape) { .D .t-album-detalle.ap-vitrina.ce-vitrina[open] { grid-template-columns: auto minmax(0, 1fr); gap: 14px; } .D .ap-vitrina.ce-vitrina .ap-vitrina-arte { width: min(30vw, 58dvh); } .D .ce-vitrina .ap-vitrina-saga { display: none; }
   .D .ce-vitrina .ce-ficha div { grid-template-columns: 82px minmax(0, 1fr); padding: 3px 0; } .D .ce-vitrina .ce-ficha dt { font-size: 12px; } .D .ce-vitrina .ce-ficha dd { font-size: 13px; line-height: 1.15; } }
+/* En el celular los botones van juntos para que la ficha quepa entera. */
+@media (max-width: 540px) and (orientation: portrait) { .D .ap-vitrina.ce-vitrina .ap-vitrina-arte { width: min(100%, 18dvh); } .D .ce-vitrina .ap-vitrina-saga { display: none; }
+  .D .ce-vitrina .co-botones { display: flex; flex-wrap: wrap; } .D .ce-vitrina .co-botones > .mn-b { flex: 1 1 40%; min-width: 0; } .D .ce-vitrina .co-pasar { flex: 1 0 100%; order: -1; }
+  .D .ce-vitrina .co-botones .mn-b { min-height: 46px; padding-inline: 8px; font-size: 16px; } }
+@media (max-height: 480px) and (orientation: landscape) { .D .ce-vitrina .ap-vitrina-info { gap: 5px; } .D .ce-vitrina h2 { font-size: 21px; } .D .ce-vitrina .co-ficha > * { padding: 4px 8px; font-size: 14px; }
+  .D .ce-vitrina .co-botones { display: flex; gap: 6px; } .D .ce-vitrina .co-botones > * { flex: 1 1 auto; width: auto; min-width: 0; } .D .ce-vitrina .co-pasar { gap: 6px; order: -1; flex: 0 0 160px; } .D .ce-vitrina .co-pasar .sm-b { font-size: 15px; padding-inline: 4px; }
+  .D .ce-vitrina .co-botones .mn-b, .D .ce-vitrina .co-pasar .sm-b { min-height: 44px; } .D .ce-vitrina .co-botones .mn-b { padding-inline: 6px; gap: 6px; font-size: 15px; } }
+@media (max-width: 540px) and (orientation: portrait), (max-height: 480px) and (orientation: landscape) { .D .ce-vitrina .co-botones .mn-b { gap: 5px; padding-inline: 5px; } .D .ce-vitrina .co-botones .mn-b b { font-size: 15px; white-space: nowrap; } .D .ce-vitrina .co-botones .mn-b .mn-f { font-size: 22px; } }

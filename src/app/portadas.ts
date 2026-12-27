@@ -17,6 +17,8 @@ export const portadaPrivada = (nombre: string): string | null => (hay.has(nombre
 export const artePersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}.webp`);
 /** Portada de una saga para el selector: escenario y tres personajes, sin logo (lo pone la losa). */
 export const portadaSaga = (id: string): string | null => portadaPrivada(`personajes/saga-${id}.webp`);
+/** Carta completa de un comodín (con su nombre y lo que hace ya en la imagen), o null. */
+export const arteComodin = (id: string): string | null => portadaPrivada(`cartas/comodin-${id}.webp`);
 /** Máscara de su brillo por rareza: lo que no es figura, nombre ni logo. */
 export const brilloPersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}-brillo.webp`);
 /** onError de una tarjeta: la vuelve a pedir hasta dos veces (una lista larga con mala señal pierde algunas). */
