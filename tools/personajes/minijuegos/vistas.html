@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Vistas de los escenarios</title>
+<!-- Herramienta de desarrollo (no se publica): dibuja un escenario vacío, sin personajes, para sacarle la foto que usa la
+     configuración (public/arte/party/vistas/). ?ver=plaza|escenario|pista|handicap &escenario= &lugar= &ambiente= &clima= &guardar=nombre -->
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style></head>
+<body><canvas id="lienzo"></canvas>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../../../personajes/minijuegos/escena-mj.js"></script>
+<script type="module">
+import { armarEscenario } from "./escenarios-3d.js";
+import { trenEn } from "/src/personajes/minijuegos/escenarios.ts";
+const T = THREE, q = new URLSearchParams(location.search), ver = q.get("ver") || "plaza", id = q.get("escenario");
+const e = EscenaMJ.crear(document.getElementById("lienzo"), { fov: 34 }), c = e.camera, col = x => new T.Color(x).convertSRGBToLinear();
+const mira = (x, y, z, a = 0, b = 1, d = 0) => { c.position.set(x, y, z); c.lookAt(a, b, d); };
+if (ver === "pista") { EscenaMJ.pista(e.scene, 14); mira(0, 5.6, 19, 0, 4.2, -8); }
+else if (ver === "plaza") { EscenaMJ.lugar(e.scene); EscenaMJ.azotea(e.scene, 6); ["playa", "desierto", "bosque-nevado"].includes(q.get("lugar")) ? mira(0, 6.6, 17.5, 0, 3.9, -6) : mira(0, 5.2, 19, 0, 8.6, -8); }
+else if (ver === "handicap") {
+  EscenaMJ.lugar(e.scene); EscenaMJ.azotea(e.scene, 7.5);
+  [[-3.1, 1, "0", 0xe8343a], [0, 3, "+1", 0x2f7cf0], [3.1, 5, "+2", 0x35b45f]].forEach(([x, n, txt, color]) => {
+    for (let i = 0; i < n; i++) { const m = new T.MeshStandardMaterial({ color: col(i % 2 ? 0xffcf2e : color), roughness: 0.45 }), b = new T.Mesh(new T.BoxGeometry(2.3, 0.78, 2), m); b.position.set(x, 0.4 + i * 0.8, 0); b.castShadow = b.receiveShadow = true; e.scene.add(b);
+      if (i === n - 1) for (const a of [-0.6, 0.6]) for (const z of [-0.5, 0.5]) { const s = new T.Mesh(new T.CylinderGeometry(0.33, 0.33, 0.2, 20), m); s.position.set(x + a, 0.88 + i * 0.8, z); s.castShadow = true; e.scene.add(s); } }
+    const l = document.createElement("canvas"); l.width = l.height = 256; const k = l.getContext("2d"); k.fillStyle = "#0d0e1a"; k.beginPath(); k.arc(128, 128, 124, 0, 7); k.fill(); k.lineWidth = 14; k.strokeStyle = "#ffd21a"; k.stroke(); k.fillStyle = "#fff"; k.font = 'italic 900 140px "Arial Narrow",Impact,sans-serif'; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(txt, 122, 136);
+    const t = new T.CanvasTexture(l); t.encoding = T.sRGBEncoding; const p = new T.Mesh(new T.PlaneGeometry(1.9, 1.9), new T.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false })); p.position.set(x, n * 0.8 + 1.35, 0.2); e.scene.add(p);
+  });
+  mira(0, 4.6, 14.5, 0, 2.3, 0);
+} else {
+  EscenaMJ.lugar(e.scene); const s = id === "azotea" ? (EscenaMJ.azotea(e.scene, 7.5), null) : armarEscenario(e.scene, id, 1);
+  if (s) { s.avance(-1, 0.016); if (id === "tren") s.tren({ ...trenEn(8), x: 1.5 }, 0.016); }
+  id === "tren" ? mira(-3, 8.6, 13.5, -0.4, 0.2, -2.2) : id === "avion" ? mira(-5, 9, 21, 0, -0.6, 0) : mira(0, 9.5, 17.5, 0, -0.2, 0);
+}
+window.foto = async () => {
+  const r = e.renderer, w = 720, h = 405; r.setPixelRatio(1); r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); r.render(e.scene, c);
+  return r.domElement.toDataURL("image/png");
+};
+const guardar = q.get("guardar");
+if (guardar) setTimeout(async () => { await fetch("http://localhost:4199/" + guardar, { method: "POST", body: await foto() }); document.title = "LISTO"; parent.postMessage("listo", "*"); }, 700);
+</script></body></html>

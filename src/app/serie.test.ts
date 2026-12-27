@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acabo, campeones, limpiarSerie, nuevaSerie, siguienteJuego, sumar } from "./serie";
+import { acabo, campeones, limpiarSerie, nuevaSerie, otraSerie, siguienteJuego, sumar } from "./serie";
 
 const l = (...ids: string[]) => ids.map((id, i) => ({ id, nombre: id.toUpperCase(), lugar: i + 1 }));
 describe("el formato de la partida", () => {
@@ -30,6 +30,22 @@ describe("el formato de la partida", () => {
   it("lo guardado que no tiene forma se descarta", () => {
     expect(limpiarSerie(nuevaSerie("s", "torneo", ["trivia"]))).not.toBeNull();
     expect([null, {}, { sala: "s", formato: "otro", juegos: ["x"], hechas: [], marcador: [] }, { sala: "s", formato: "torneo", juegos: [], hechas: [], marcador: [] }].map(limpiarSerie)).toEqual([null, null, null, null]);
+  });
+});
+
+describe("hándicap y revancha", () => {
+  const ini = [{ id: "a", nombre: "A", puntos: 0 }, { id: "b", nombre: "B", puntos: 2 }];
+  it("se juega a 3 y la ventaja cuenta como partidas ganadas", () => {
+    let s = nuevaSerie("s", "handicap", ["mini:bala"], ini);
+    expect([acabo(s), siguienteJuego(s), s.marcador[0]!.id]).toEqual([false, "mini:bala", "b"]);
+    s = sumar(sumar(s, "p1", l("a", "b")), "p2", l("a", "b")); expect(acabo(s)).toBe(false);
+    expect(campeones(sumar(s, "p3", l("b", "a"))).map(x => x.id)).toEqual(["b"]);
+    expect(campeones(sumar(s, "p3", l("a", "b"))).map(x => x.id)).toEqual(["a"]);
+  });
+  it("la revancha empieza de cero con las mismas ventajas", () => {
+    const s = sumar(nuevaSerie("s", "handicap", ["mini:bala"], ini), "p1", l("b", "a")), r = otraSerie(limpiarSerie(JSON.parse(JSON.stringify(s)))!);
+    expect(acabo(s)).toBe(true); expect(r).toEqual(nuevaSerie("s", "handicap", ["mini:bala"], ini));
+    expect(limpiarSerie({ ...s, inicio: [{ id: 4 }] })).toBeNull();
   });
 });
 

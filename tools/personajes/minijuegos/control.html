@@ -117,7 +117,7 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
     <div class="estado" id="espera-txt">Ya estás en la fila. Mira la TV.</div>
     <div style="flex:1"></div>
     <button class="grande pl ya oculto" id="empezar">¡Empezar!</button>
-    <button class="grande pl ya oculto" id="otra">Otra vez</button>
+    <button class="grande pl ya oculto" id="otra">Revancha</button>
     <button class="grande pl ya oculto" id="volver-tablero">Volver al tablero</button>
   </section>
   <button id="salto" class="oculto"><span id="salto-letra" class="letra">✕</span><span id="salto-accion">SALTA</span><small id="salto-txt">Toca cuando llegue la bala</small></button>
@@ -188,6 +188,11 @@ input{font:800 18px Nunito,sans-serif;padding:10px 12px;border-radius:7px;border
   <b>Pausa</b><small id="pausa-txt">El anfitrión reanuda la partida</small>
   <button id="p-seguir" class="pl ya oculto">Reanudar</button>
   <button id="p-salir" class="pl">Salir a ALV</button>
+</div></div>
+<div class="hoja pared oculto" id="final"><div role="dialog" aria-modal="true" aria-labelledby="f-titulo">
+  <b id="f-titulo">Fin</b><small id="f-nota"></small>
+  <button id="f-otra" class="pl ya oculto" data-f="x">Revancha</button>
+  <button id="f-salir" class="pl" data-f="o">Salir</button>
 </div></div>
 <div class="diag" id="diag"></div>
 <script type="module" src="control.js"></script>

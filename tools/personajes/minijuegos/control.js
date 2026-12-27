@@ -376,7 +376,7 @@ function estado(d) {
   $("salto-txt").textContent = paracaidas ? textoParacaidas() : duelo ? textoDisparo() : vivo ? "Toca cuando llegue la bala" : "Te tumbaron. Mira la TV.";
   $("empezar").classList.toggle("oculto", !(anfitrion && d.fase === "lobby"));
   $("empezar").disabled = !d.puedeEmpezar;
-  $("otra").textContent = copaBoton(d) || "Otra vez";
+  $("otra").textContent = copaBoton(d) || "Revancha";
   $("empezar").textContent = d.puedeEmpezar ? "¡Empezar!" : "Cargando personajes…";
   pintarSalto();
   $("otra").classList.toggle("oculto", !(anfitrion && d.fase === "fin"));
@@ -736,15 +736,15 @@ const rueda = (function armarRueda() {
 // ---------- ALVacío (cuarto): barra del anfitrión y estado de la partida ----------
 let modoElegido = null, escenaElegida = null;
 const MODOS = { solos: "Solos", equipos: "Equipos", parejas: "Parejas" }, BANDOS = [["Rojo", "#ff4d4d"], ["Azul", "#3d8bff"], ["Verde", "#3cc95a"], ["Amarillo", "#ffc400"], ["Morado", "#a15cff"], ["Rosa", "#ff6fb5"], ["Turquesa", "#1fc7c1"]];
-const ESCENAS = { mezcla: "Mezcla", azotea: "Azotea", ring: "Ring", rascacielos: "Rascacielos", avion: "Avión" };
+const ESCENAS = { mezcla: "Mezcla", azotea: "Azotea", ring: "Ring", rascacielos: "Rascacielos", avion: "Avión", alberca: "Alberca", feria: "Feria", volcan: "Volcán", barco: "Barco", tren: "Tren" };
 const sigue = (o, v) => { const k = Object.keys(o); return k[(k.indexOf(v) + 1) % k.length]; };
-/** START dice y hace lo que toca en este momento: empezar, otra vez, volver al tablero, pausar o abrir el menú. */
+/** START dice y hace lo que toca en este momento: empezar, revancha, volver al tablero, pausar o abrir el menú. */
 function botonInicio(d, anfitrion, fin, cargando) {
   const enJuego = d.fase === "juego" || d.fase === "cuenta", vuelve = fin && !!TABLERO, inicia = vuelve || anfitrion && !enJuego;
   $("pini").classList.toggle("oculto", !inicia);
   $("pini").dataset.va = vuelve ? "tablero" : fin ? "otra" : "empezar";
   $("pini").disabled = inicia && cargando;
-  $("pini").textContent = vuelve ? $("volver-tablero").textContent : fin ? copaBoton(d) || "Otra vez" : "¡Empezar!";
+  $("pini").textContent = vuelve ? $("volver-tablero").textContent : fin ? copaBoton(d) || "Revancha" : "¡Empezar!";
   $("pausa-rot").textContent = !inicia ? (anfitrion && enJuego ? "Pausa" : "Menú") : cargando ? "Cargando…" : $("pini").textContent;
   $("pausa-mando").classList.toggle("ya", inicia && !cargando); $("pausa-mando").setAttribute("aria-label", $("pausa-rot").textContent);
 }
@@ -872,7 +872,23 @@ function menuPartida(d, anfitrion) {
   if (faltan.length) $("pausa-txt").textContent = `Se desconectó ${faltan.join(", ")}. El juego sigue solo cuando vuelva.`;
   $("p-seguir").textContent = faltan.length ? "Seguir sin esperar" : "Reanudar";
   if (enPausa) $("menu").classList.add("oculto");
+  finalPartida(d, anfitrion);
 }
+// ---------- Al terminar: Revancha o Salir, a la vista (Elías, 26 dic 2026: «no podía salirme») ----------
+// Sale un momento después del final, para que el último golpe no apriete nada.
+let finVisto = 0;
+function finalPartida(d, anfitrion) {
+  if (!d.revancha || !Array.isArray(d.ranking)) { finVisto = 0; $("final").classList.add("oculto"); return; }
+  if (!finVisto) { finVisto = Date.now(); $("f-otra").disabled = false; $("f-otra").textContent = "Revancha"; setTimeout(() => { if (finVisto && ultimo) finalPartida(ultimo, soyAnfitrion); }, 1650); }
+  if (Date.now() - finVisto < 1600) return;
+  const l = d.ranking.find(x => x.id === yo);
+  $("f-titulo").textContent = l ? (l.lugar === 1 ? "¡Ganaste!" : `Quedaste en ${l.lugar}° lugar`) : "Fin de la partida";
+  $("f-nota").textContent = anfitrion ? "La revancha es con los mismos y en las mismas condiciones." : "El anfitrión decide si hay revancha.";
+  $("f-otra").classList.toggle("oculto", !anfitrion);
+  if ($("final").classList.contains("oculto")) { $("final").classList.remove("oculto"); $("menu").classList.add("oculto"); }
+}
+$("f-otra").onclick = () => { canal.enviar("otra"); $("f-otra").disabled = true; $("f-otra").textContent = "Empezando…"; vibrar(15); setTimeout(() => { $("f-otra").disabled = false; $("f-otra").textContent = "Revancha"; }, 4000); };
+$("f-salir").onclick = () => salirDelJuego();
 function salirAAlv() {
   if (saliendo) return; saliendo = true; borrarVuelta();
   canal.enviar("adios", { va: true });

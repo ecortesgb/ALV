@@ -15,6 +15,7 @@ import { sonar, sonarPoder } from "/src/app/sonido.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { crearRival, elegirRivales, nivelValido, RIVALES_SOLO } from "/src/personajes/minijuegos/rivales.ts";
 import { crearSolo, YO } from "./solo.js";
+import { crearCarga } from "./carga-tv.js";
 import { COPA, crearCopa } from "./copa.js";
 import { leerAvance, puntosAlVolver } from "/src/personajes/minijuegos/avance.ts";
 import * as camara from "/src/personajes/minijuegos/camara.ts";
@@ -215,30 +216,31 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       ? `Serie final: ${paso.ganadores.map(id => jugadores.get(id)?.nombre || "Jugador").join(" y ")}`
       : textoMarcador(paso.estado);
     placaSerie.classList.remove("oculto");
-    if (paso.decision === "finalizar") {
-      serieFinalizada = true;
-      clearTimeout(serieTimer);
-      setTimeout(() => {
-        const b = document.getElementById("empezar");
-        if (b) { b.disabled = true; b.textContent = "Serie finalizada"; b.classList.add("oculto"); }
-      }, 0);
-      return;
-    }
+    if (paso.decision === "finalizar") { serieFinalizada = true; clearTimeout(serieTimer); return; }
     serieAutoPendiente = true;
     clearTimeout(serieTimer);
-    serieTimer = setTimeout(() => {
-      if (!serieAutoPendiente || fase !== "fin") return;
-      const b = document.getElementById("empezar");
-      if (!b || b.disabled || b.classList.contains("oculto")) return;
-      b.click(); // flujo existente «Otra vez»: regresa al lobby
-      setTimeout(() => {
-        if (!serieAutoPendiente || fase !== "lobby") return;
-        const empezar = document.getElementById("empezar");
-        if (empezar && !empezar.disabled && !empezar.classList.contains("oculto")) empezar.click();
-        serieAutoPendiente = false;
-      }, 350);
-    }, 5000);
+    serieTimer = setTimeout(() => { if (serieAutoPendiente && fase === "fin") revancha(); }, 5000);
   }
+  // ---------- Revancha (Elías, 26 dic 2026): los mismos, con las mismas condiciones, y empieza sin pasar por la sala ----------
+  let finDesde = 0, otraVez = 0; // hasta cuándo se intenta empezar
+  /** ¿El final ofrece Revancha y Salir? La Copa, el torneo y el tablero siguen su propio camino. */
+  const hayRevancha = () => fase === "fin" && !copa && !TABLERO && !serieAutoPendiente;
+  function revancha() {
+    const b = document.getElementById("empezar"); if (fase !== "fin" || !b || copa) return;
+    // Terminada la serie, la revancha es una serie nueva.
+    if (serieFinalizada) { serieFinalizada = false; try { sessionStorage.removeItem(`alv-minijuegos-serie:${juego}:${sala}`); } catch { /* sin almacenamiento */ } placaSerie?.classList.add("oculto"); }
+    serieAutoPendiente = false; clearTimeout(serieTimer); otraVez = Date.now() + 15000;
+    b.disabled = false; b.click(); // cada juego vuelve a acomodar a su gente
+    limpiarDesconectados();
+  }
+  // El botón de la pantalla, al final, también es la revancha (el primer toque llega aquí antes que al juego).
+  document.getElementById("empezar")?.addEventListener("click", e => { if (fase !== "fin" || copa || otraVez) return; e.stopImmediatePropagation(); if (SOLO || hayRevancha()) setTimeout(revancha); /* aparte: un botón no se puede tocar a sí mismo a medio toque */ }, true);
+  setInterval(() => {
+    if (!otraVez) return;
+    if (fase !== "lobby" && fase !== "fin" || Date.now() > otraVez) { otraVez = 0; return; }
+    const b = document.getElementById("empezar"), todos = [...jugadores.values()];
+    if (fase === "lobby" && todos.length > 1 && todos.every(j => j.estado === "listo") && b && !b.disabled) b.click();
+  }, 150);
 
   // ---------- Cámara y efectos (24 dic 2026): el juego pone el encuadre y aquí se mueve encima ----------
   const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -398,6 +400,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   function cambioDeFase(f) {
     document.body.dataset.fase = f;
+    if (f === "fin") finDesde = Date.now();
+    { const b = document.getElementById("empezar"); if (b) { if (f === "fin") b.dataset.f = "x"; else delete b.dataset.f; } }
     if (f === "cuenta") { camara.entrar(director); prepararGritos(); }
     if (f === "lobby" || f === "cuenta") { quitarTorres(); fx.limpiar(); camara.soltar(director); ladoFinal = null; }
   }
@@ -430,8 +434,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     if (m.tipo === "hola") return unir(m.de, d);
     if (m.tipo === "adios") return quitar(m.de, d.va === true);
     if (copa && m.tipo === "otra") { if (fase === "fin" && j && j.id === anfitrionId()) copa.seguir(); return; } // «Siguiente juego» desde el celular
-    if (META_SERIE && serieFinalizada && m.tipo === "otra") return;
-    if (META_SERIE && serieAutoPendiente && m.tipo === "otra") return;
+    if (m.tipo === "otra") { if (hayRevancha() && j && j.id === anfitrionId()) revancha(); return; }
     if (m.tipo === "pausa") { if (j && j.id === anfitrionId()) pausar(d.si); return; }
     if (m.tipo === "cerrar") { if (j && j.id === anfitrionId()) cerrarTodos(); return; } // el anfitrión sale desde su celular: la pantalla y los demás también
     if (pausaDesde !== null) return; // en pausa no cuenta ningún toque
@@ -647,8 +650,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   // Botones de la TV: «Salir» siempre (abajo a la izquierda) y «Pausa» durante la partida; el letrero de pausa encima.
   const barra = document.createElement("div");
-  barra.className = "barra-tv";
+  barra.className = "barra-tv"; if (TABLERO || copa) { barra.classList.add("sin-o"); if (TABLERO) document.body.classList.add("con-tablero"); }
   barra.innerHTML = `<button type="button" class="b-salir pl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg>Salir</button><button type="button" class="b-pausa pl oculto"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>Pausa</button>${completaPosible() ? `<button type="button" class="b-completa pl" aria-label="Pantalla completa" title="Pantalla completa"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M3 9V3h6M21 9V3h-6M3 15v6h6M21 15v6h-6"/></svg></button>` : ""}`;
+  barra.querySelector(".b-salir").dataset.f = "o";
   document.body.appendChild(barra);
   const velo = document.createElement("div");
   velo.className = "pausa-tv pared oculto";
@@ -689,7 +693,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       jugadores: [...jugadores.values()].map(j => ({ id: j.id, cuenta: j.cuenta || null, nombre: j.nombre, personaje: j.personaje, n: j.n, color: j.color.base, bot: j.bot, estado: j.estado, desconectado: j.desconectado,
         poderes: j.figura && j.figura.poderes ? j.figura.poderes.map(x => x.nombre).slice(0, 2) : [],
         ...(juego === "cuarto" ? { movs: deRueda(j) } : {}) })),
-      anfitrionId: anfitrionId(), pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
+      anfitrionId: anfitrionId(), revancha: hayRevancha(), pausa: pausaDesde !== null, faltan: nombresAusentes(), ...(copa ? { copa: copa.info() } : {}),
     }, extra());
     canal.enviar("estado", datos);
     volverAlTablero(datos);
@@ -708,9 +712,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // ALV PARTY: con ?jugadores=N la TV empieza sola cuando entraron N y todos cargaron (sin que nadie toque «¡Empezar!»).
   const esperados = SOLO ? 0 : Math.min(MAX_JUGADORES, Number(q.get("jugadores")) || 0);
   let autoHecho = false;
-  // Jugando solo empieza en cuanto cargan todos, también en cada «Otra vez».
+  // Jugando solo empieza en cuanto cargan todos, también en cada «Revancha».
   const solo = SOLO ? crearSolo({ juego, nivel: SOLO, jugadores, alSalir: SERIE ? () => location.assign(salaDeAlv("sala")) : salirAAlv }) : null;
-  // En el torneo cada juego se juega una vez: sin «Otra vez».
+  // En el torneo cada juego se juega una vez: sin «Revancha».
   if (solo && SERIE) document.head.appendChild(Object.assign(document.createElement("style"), { textContent: ".so-fila .so-b.si{display:none}" }));
   if (copa) {
     listo.then(() => copa.locales().forEach(p => locales && locales.entrar(p.id, p.nombre, p.personaje)), () => {});
@@ -731,10 +735,16 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }, 250);
   let sinPersonajes = false;
   listo.catch(() => { sinPersonajes = true; if (solo) solo.carga("No cargaron los personajes. Revisa tu conexión y vuelve a intentar."); });
+  // Viene de ALV: mientras llegan todos se ve la portada y quién falta, no el panel con el código.
+  const carga = esperados > 0 && !copa ? crearCarga({ juego, jugadores, esperados, qr: () => (urlControl() ? svgQr(urlControl(), 5) : ""), alSalir: () => cerrarTodos(), alSeguir: () => { sinEsperar = true; } }) : null;
+  let sinEsperar = false;
+  if (carga) setInterval(() => carga.pintar(fase === "lobby" && !otraVez, sinPersonajes ? "No cargaron los personajes. Revisa la conexión y recarga esta pantalla." : ""), 300);
   if (esperados > 0 && !copa) setInterval(() => {
     if (autoHecho || fase !== "lobby") return;
     const listos = [...jugadores.values()].filter(j => !j.desconectado && j.estado === "listo").length;
-    if (jugadores.size < esperados || listos < jugadores.size || narrador?.ocupado()) return; // primero termina de explicar
+    const personas = [...jugadores.values()].filter(j => !j.bot).length; // los rivales del CPU no cuentan como quien falta
+    if (sinEsperar ? jugadores.size < 2 : personas < esperados) return;
+    if (listos < jugadores.size || narrador?.ocupado()) return; // primero termina de explicar
     const b = document.getElementById("empezar");
     if (b && !b.disabled && !b.classList.contains("oculto")) { autoHecho = true; setTimeout(() => b.click(), 1500); }
   }, 500);
@@ -751,6 +761,8 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     juego, jugadores, ahora, solo, copa,
     entregar: (id, tipo, d) => alLlegar({ de: id, tipo, d }),
     estado: () => Object.assign({ fase }, extra()),
+    /** Al terminar: ✕ es la revancha y ○ sale (con un respiro, para no contar el último golpe). */
+    alFinal: b => { if (SOLO || !hayRevancha()) return false; if (Date.now() - finDesde > 2000) { if (b === "a" || b === "start") revancha(); else if (b === "b") cerrarTodos(); } return true; },
     alEmpezar: () => { const b = document.getElementById("empezar"); if (b && !b.disabled && !b.classList.contains("oculto")) b.click(); },
   });
   { const caja = document.getElementById("sala"); if (caja && locales) { const a = document.createElement("small"); a.className = "locales"; a.textContent = locales.ayuda; caja.appendChild(a); } }
@@ -793,7 +805,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   // Enlace del control y aviso de la red simulada.
   const control = new URL("control.html", location.href);
   control.search = new URLSearchParams({ sala, ...(q.get("lat") ? { lat: q.get("lat") } : {}), ...(q.get("jit") ? { jit: q.get("jit") } : {}) }).toString();
-  const a = document.getElementById("abrir"); if (a) a.href = control.href;
+  const a = document.getElementById("abrir"); if (a) { if (import.meta.env.DEV) a.href = control.href; else a.remove(); } // solo sirve al desarrollar
   const c = document.getElementById("codigo"); if (c) c.textContent = sala;
   const red = document.getElementById("red");
   if (red && (q.get("lat") || q.get("jit"))) red.textContent = `red simulada: ${q.get("lat") || 0} ms ± ${q.get("jit") || 0}`;

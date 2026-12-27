@@ -1,17 +1,35 @@
-// Las cuatro modalidades (Elías, 26 dic 2026): la Copa y el tablero no son juegos, son formas de jugar los juegos.
+// Las modalidades (Elías, 26 dic 2026): la Copa y el tablero no son juegos, son formas de jugar los juegos.
 // Primero se escoge cómo y luego qué. Aquí van las reglas de la elección; las comparten lobby, «Juego rápido» y el mando.
 import { JUEGOS_TORNEO, MAX_LISTA_TABLERO, leerItem, textoPedido, type Pedido } from "../../app/pedidoJuego";
+import { MODALIDADES as TIPOS } from "../../content/configurar";
 import { MINIS_TABLERO } from "../../engine/tablero/enPartida";
 import { itemConCpu } from "../formas/rapido";
-import type { Tarjeta } from "../mando/catalogoMando";
+import { TARJETAS, razonDe, type Tarjeta } from "../mando/catalogoMando";
 
-export type Modalidad = "normal" | "mejor3" | "torneo" | "tablero";
-export const MODALIDADES: { id: Modalidad; nombre: string; texto: string }[] = [
-  { id: "normal", nombre: "Una partida", texto: "Un juego y ya." },
-  { id: "mejor3", nombre: "Al mejor de 3", texto: "El mismo juego hasta que alguien gane 2." },
-  { id: "torneo", nombre: "Torneo", texto: "De 2 a 7 juegos con puntos; el último vale doble." },
-  { id: "tablero", nombre: "Tablero", texto: "Dado y casillas; los juegos salen en el camino." },
+export type Modalidad = "normal" | "mejor3" | "torneo" | "tablero" | "parejas" | "equipos" | "handicap";
+export const MODALIDADES: { id: Modalidad; nombre: string; texto: string; arte: string; color: string }[] = [
+  { id: "normal", nombre: "Partida rápida", texto: "Un juego y ya.", arte: "party/partida.webp", color: "#7b3fd0" },
+  { id: "mejor3", nombre: "Al mejor de 3", texto: "El mismo juego hasta que alguien gane 2.", arte: "party/mejor3.webp", color: "#c8471f" },
+  { id: "torneo", nombre: "Torneo", texto: "De 2 a 7 juegos con puntos; el último vale doble.", arte: "party/copa.webp", color: "#b57a10" },
+  { id: "tablero", nombre: "Tablero", texto: "Dado y casillas; los juegos salen en el camino.", arte: "party/tablero.webp", color: "#1f8f4e" },
+  { id: "parejas", nombre: "Parejas", texto: "De dos en dos; la pareja suma junta.", arte: "tipos/parejas.webp", color: "#c22a7c" },
+  { id: "equipos", nombre: "Equipos", texto: "Un equipo contra otro.", arte: "tipos/equipos.webp", color: "#1f66c9" },
+  { id: "handicap", nombre: "Hándicap", texto: "A ganar 3. Quien elijas empieza con ventaja.", arte: "party/vistas/handicap.webp", color: "#c4302b" },
 ];
+/** Hándicap: lo más que se puede empezar ganado (se juega a 3). */
+export const VENTAJAS = 2;
+
+/** ¿Este juego se puede jugar así? Los retos con cosas arman sus equipos en su propia pantalla. */
+export const admiteModo = (t: Tarjeta, m: Modalidad) => (m === "parejas" ? t.parejas : m === "equipos" ? t.equipos && t.p.tipo !== "reto" : true);
+/** Con cuántos se puede armar así un juego: los hechos para parejas valen con una sola; los minijuegos completan con el CPU. */
+export function razonModo(t: Tarjeta, m: Modalidad, n: number): string | null {
+  if ((m !== "parejas" && m !== "equipos") || t.p.tipo !== "juego" || (t.pares && n === 2)) return null;
+  const x = TIPOS.find(y => y.id === m)!;
+  return n < x.minimo ? (x.minimo - n === 1 ? "Falta 1" : `Faltan ${x.minimo - n}`) : x.par && n % 2 ? "Número par" : null;
+}
+/** Por qué nadie puede jugar así con `n` personas, o null. */
+export const falta = (m: Modalidad, n: number): string | null => (m === "handicap" || m === "tablero" || m === "torneo" || m === "mejor3") && n < 2 ? "Falta 1"
+  : (m === "parejas" || m === "equipos") && !TARJETAS.some(t => admiteModo(t, m) && !razonDe(t, n) && !razonModo(t, m, n)) ? "Falta gente" : null;
 
 /** Agrega o quita de la lista; devuelve por qué no se pudo, o la lista nueva. */
 export function alternar(modo: "torneo" | "tablero", lista: string[], p: Pedido): string[] | string {

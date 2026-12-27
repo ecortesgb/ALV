@@ -37,7 +37,6 @@ const tv = crearTV({
   alDesconectar: j => { if (partida) { eventos(salioDePiso(partida, j.id, reloj)); if (partida.fase !== "fin") salir(cuarto, j.id); if (j.figura) j.figura.obj.visible = false; } },
   alMensaje: (j, m) => {
     if (m.tipo === "empezar" && tv.esAnfitrion(j)) return iniciar();
-    if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) return aLobby();
     const c = cuarto.cuerpos.get(j.id); if (!c || tv.fase === "fin") return;
     if (m.tipo === "mando") mandar(cuarto, j.id, { x: m.d.x, z: m.d.z });
     else if (m.tipo === "boton") {
@@ -220,7 +219,7 @@ function eventos(evs) {
       tv.tabla(ranking);
       const g = ranking.filter(l => l.lugar === 1);
       letrero(g.length === 1 ? `¡Gana ${tv.jugadores.get(g[0].id)?.nombre || "Jugador"}!` : "¡Empate!", true);
-      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
+      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha";
     }
   }
   marcador(); tv.difundir();

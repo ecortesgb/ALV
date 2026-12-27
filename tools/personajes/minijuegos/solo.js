@@ -1,6 +1,6 @@
 // Jugar solo contra rivales del juego (Elías, 24 dic 2026). Lo que la TV hace distinto con ?solo=facil|normal|dificil:
 // no hay sala ni código, empieza sola cuando cargan los personajes, los botones van en la pantalla y al final sale la
-// tarjeta con tu lugar, la XP que dio el servidor y «Otra vez». Las reglas y el juicio son los mismos de siempre.
+// tarjeta con tu lugar, la XP que dio el servidor y «Revancha». Las reglas y el juicio son los mismos de siempre.
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
 import { callarVoz, explicando, renglon, renglonRegla } from "./narrador.js";
@@ -37,7 +37,7 @@ export function crearSolo(o) {
   const volver = () => {
     if (!fin) return;
     fin.remove(); fin = null; document.body.classList.remove("acabo");
-    const b = document.getElementById("empezar"); // el mismo «Otra vez» de la TV
+    const b = document.getElementById("empezar"); // el mismo de la TV
     if (b) { b.disabled = false; b.click(); }
   };
   function tarjeta(ranking) {
@@ -53,7 +53,7 @@ export function crearSolo(o) {
     const empate = !document.body.classList.contains("por-bandos") && ranking.filter(l => l.lugar === yo.lugar).length > 1;
     const xp = el("p", "so-xp", "Guardando tu XP…"); xp.setAttribute("role", "status");
     const fila = el("div", "so-fila"), otra = el("button", "so-b si"), sale = el("button", "so-b");
-    otra.type = sale.type = "button"; otra.innerHTML = EQUIS + "Otra vez"; sale.innerHTML = CIRCULO + "Salir";
+    otra.type = sale.type = "button"; otra.innerHTML = EQUIS + "Revancha"; sale.innerHTML = CIRCULO + "Salir";
     otra.onclick = volver; sale.onclick = o.alSalir;
     fila.append(otra, sale);
     fin.append(el("h2", "", empate && yo.lugar === 1 ? "¡Empate!" : TITULO[yo.lugar - 1] || `Lugar ${yo.lugar}`), lista, xp, fila);

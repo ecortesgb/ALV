@@ -21,7 +21,6 @@ tv = crearTV({
     // El contrato existente permite «salto»: aquí representa el toque de DISPARA.
     if (m.tipo === "salto") recibirToque(j, m.d);
     else if (m.tipo === "empezar" && tv.esAnfitrion(j)) iniciar();
-    else if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) aLobby();
   },
 });
 tv.extra = () => ({
@@ -156,7 +155,7 @@ function eventos(evs) {
       tv.tabla(ev.ranking, l => `${l.rondas} ${l.rondas === 1 ? "duelo" : "duelos"}`);
       const ganadores = ev.ranking.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!", true);
-      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
+      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha";
     }
     tv.canal.enviar("evento", { ...ev, pid });
   }

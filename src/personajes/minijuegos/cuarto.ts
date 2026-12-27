@@ -31,6 +31,10 @@ export interface ConfigCuarto {
   reaparecer: boolean; sinVuelo: boolean;
   /** Piso falso: dónde hay piso ahora mismo (en lugar del círculo de `radio`; solo en «plataforma»). */
   hayPiso?: (x: number, z: number) => boolean;
+  /** Estación de tren: de `borde` hacia el fondo el piso está más abajo (`hondo`). Ahí se cae de pie, y se sale saltando. */
+  foso?: { borde: number; hondo: number };
+  /** Paredes: nadie pasa de aquí. */
+  muros?: { x: number; atras: number; frente: number };
   /** Los gestos se cortan al moverse o al hacer otra cosa. */
   agil: boolean;
   /** Agarrar y arrastrar: cuánto dura, cuántos toques se necesitan para zafarse y qué tan rápido camina quien carga. */
@@ -98,6 +102,7 @@ export type EventoCuarto =
   | { tipo: "golpe"; de: string; a: string }
   | { tipo: "ko"; id: string }
   | { tipo: "cae"; id: string }
+  | { tipo: "foso"; id: string }
   | { tipo: "salto"; id: string; n?: number }
   | { tipo: "agarra"; de: string; a: string }
   | { tipo: "suelta"; de: string; a: string; modo: "lanza" | "zafa" | "tiempo" | "golpe" }
@@ -225,6 +230,21 @@ function poner(e: EstadoCuarto, c: Cuerpo, a: Anim, ms = 0) {
 function dentroDelPiso(cfg: ConfigCuarto, x: number, z: number) {
   if (cfg.forma !== "plataforma") return true;
   return cfg.hayPiso ? cfg.hayPiso(x, z) : Math.hypot(x, z) <= cfg.radio;
+}
+
+/** A qué altura está el piso ahí, o null si no hay. */
+function suelo(cfg: ConfigCuarto, x: number, z: number): number | null {
+  if (dentroDelPiso(cfg, x, z)) return 0;
+  return cfg.foso && z < cfg.foso.borde ? -cfg.foso.hondo : null;
+}
+/** Está abajo, en el foso. */
+export const enFoso = (e: EstadoCuarto, c: Cuerpo) => !!e.cfg.foso && !c.cayendo && c.z < e.cfg.foso.borde && c.y < -0.25;
+/** Se lo lleva el tren: deja de jugar como quien cayó. */
+export function arrollar(e: EstadoCuarto, id: string): EventoCuarto[] {
+  const c = e.cuerpos.get(id);
+  if (!c || c.cayendo) return [];
+  soltar(e, c); c.enPiso = false; c.cayendo = true; c.vy = 0; poner(e, c, "caer");
+  return [{ tipo: "cae", id }];
 }
 
 /** Avanza dt milisegundos. Devuelve lo que pasó (para sonidos y avisos en la TV). */
@@ -361,7 +381,9 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     vx += c.empujeX; vz += c.empujeZ;
     const freno = Math.exp(-6 * s); c.empujeX *= freno; c.empujeZ *= freno;
     vx += cfg.viento.x; vz += cfg.viento.z;
+    const abajo = enFoso(e, c);
     c.x += vx * s; c.z += vz * s;
+    if (abajo && c.y < -0.25) c.z = Math.min(c.z, cfg.foso!.borde - 0.03); // la pared del andén
     // Supervelocidad: a quien topa, lo empuja (una vez cada medio segundo).
     if (veloz) for (const o of e.cuerpos.values()) {
       if (o === c || o.cayendo || o.anim === "ko" || amigos(e, c, o) || Math.abs(o.y - c.y) > 1.4 || e.t < (c.topado[o.id] ?? 0)) continue;
@@ -380,16 +402,19 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     if (!c.enPiso) {
       c.vy = caer(cfg, c.vy, s); c.y += c.vy * s;
       if (c.vy < 0 && c.anim === "saltar" && c.y < 1.2) poner(e, c, "caer");
-      if (c.y <= 0) {
-        if (dentroDelPiso(cfg, c.x, c.z)) {
-          c.y = 0; c.vy = 0; c.enPiso = true;
+      const piso = suelo(cfg, c.x, c.z);
+      if (c.y <= (piso ?? 0)) {
+        if (piso !== null) {
+          c.y = piso; c.vy = 0; c.enPiso = true;
           if (!ocupado(c)) poner(e, c, "aterrizar", cfg.aterrizarMs);
           if (c.cae) { c.cae = false; pegarPoder(e, c, "onda", ev, 2.6, 0.8); } // el supersalto cae con fuerza
         } else { c.cayendo = true; poner(e, c, "caer"); ev.push({ tipo: "cae", id: c.id }); } // saltó hacia fuera (Codex O6)
       }
     }
     // Orilla de la plataforma (las paredes de la caja se resuelven al final, después de separar cuerpos).
-    if (cfg.forma === "plataforma" && c.enPiso && !dentroDelPiso(cfg, c.x, c.z)) {
+    if (cfg.foso && c.enPiso && c.y > -0.01 && suelo(cfg, c.x, c.z) === -cfg.foso.hondo) {
+      c.enPiso = false; c.vy = 0; if (c.anim !== "herido") poner(e, c, "caer"); ev.push({ tipo: "foso", id: c.id });
+    } else if (cfg.forma === "plataforma" && c.enPiso && suelo(cfg, c.x, c.z) === null) {
       c.enPiso = false; c.cayendo = true; c.vy = 0; poner(e, c, "caer"); ev.push({ tipo: "cae", id: c.id });
     }
   }
@@ -400,7 +425,9 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     if (c.cayendo) { soltar(e, c); continue; }
     const d = c.radio + o.radio + 0.12;
     o.x = c.x + Math.sin(c.rot) * d; o.z = c.z + Math.cos(c.rot) * d; o.y = c.y; o.vy = 0; o.rot = angulo(c.rot + Math.PI); o.enPiso = c.enPiso;
-    if (cfg.forma === "plataforma" && !dentroDelPiso(cfg, o.x, o.z)) {
+    if (cfg.foso && c.y > -0.25 && suelo(cfg, o.x, o.z) === -cfg.foso.hondo) {
+      soltar(e, c); o.enPiso = false; poner(e, o, "caer"); ev.push({ tipo: "foso", id: o.id });
+    } else if (cfg.forma === "plataforma" && suelo(cfg, o.x, o.z) === null) {
       soltar(e, c); o.enPiso = false; o.cayendo = true; poner(e, o, "caer"); ev.push({ tipo: "cae", id: o.id });
     }
   }
@@ -431,6 +458,11 @@ export function pasoCuarto(e: EstadoCuarto, dt: number): EventoCuarto[] {
     if (d >= min || Math.abs(a.y - b.y) > 1.5 || a.agarra === b.id || b.agarra === a.id) continue;
     const ux = d > 1e-4 ? dx / d : 1, uz = d > 1e-4 ? dz / d : 0, k = min - d, ka = (k * b.radio) / min, kb = (k * a.radio) / min;
     a.x -= ux * ka; a.z -= uz * ka; b.x += ux * kb; b.z += uz * kb;
+  }
+  if (cfg.muros) for (const c of e.cuerpos.values()) if (!c.cayendo) {
+    const m = cfg.muros, lado = m.x - c.radio;
+    c.x = Math.max(-lado, Math.min(lado, c.x)); c.z = Math.max(m.atras + c.radio, Math.min(m.frente - c.radio, c.z));
+    if (enFoso(e, c)) c.z = Math.min(c.z, cfg.foso!.borde - 0.03);
   }
   // Paredes de la caja al final: separar cuerpos ya no puede sacar a nadie del cuarto (Codex O6).
   if (cfg.forma === "caja") for (const c of e.cuerpos.values()) {

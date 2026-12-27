@@ -13,6 +13,7 @@ import { hayNube } from "../../servicios/cliente";
 import { enlace, modoLocal } from "../../servicios/enlace";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { ElegirJuego } from "../catalogo/ElegirJuego";
+import { ElegirModalidad } from "../catalogo/ElegirModalidad";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
 import { abrirDeSerie, armarSerie } from "../catalogo/serieAbrir";
 import { Marco, aviso } from "../comun";
@@ -27,7 +28,9 @@ export const CODIGO_SOLO = "solo";
 export function JuegoRapido() {
   const [p, setP] = useState<Pedido | null>(null), m = useModalidad();
   useEffect(() => { if (leerForma() !== "rapido") ponerForma("rapido"); }, []);
-  if (!p) return <ElegirJuego gente={null} titulo="Juego rápido" volver="Cambiar modo" alVolver={() => { ponerForma(null); ir("inicio"); }} alElegir={t => { const x = m.tocar(t); if (x) setP(x); }}
+  // Aquí todavía no se sabe quién juega: parejas, equipos y hándicap se arman desde el lobby.
+  if (!p && !m.modo) return <ElegirModalidad gente={null} volver="Cambiar modo" sin={["parejas", "equipos", "handicap"]} alVolver={() => { ponerForma(null); ir("inicio"); }} alElegir={m.poner} />;
+  if (!p) return <ElegirJuego gente={null} titulo="Juego rápido" volver="Modalidad" alVolver={() => m.poner(null)} alElegir={t => { const x = m.tocar(t); if (x) setP(x); }}
     elegidos={m.eligiendo ? m.lista : undefined} pie={<Modalidades m={m} gente={null} alAbrir={x => { const f = fichaDe(x); if (f.min > f.max) { aviso("Esos juegos no coinciden en cuántos juegan."); return; } setP(x); }} />} />;
   return <Armar key={p.id} t={fichaDe(p)} alVolver={() => setP(null)} />;
 }

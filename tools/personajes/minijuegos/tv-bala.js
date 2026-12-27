@@ -26,7 +26,6 @@ const tv = crearTV({
   alMensaje: (j, m) => {
     if (m.tipo === "salto") recibirSalto(j, m.d);
     else if (m.tipo === "empezar" && tv.esAnfitrion(j)) iniciar();
-    else if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) aLobby();
   },
 });
 tv.extra = () => ({
@@ -175,7 +174,7 @@ function eventos(evs) {
       tv.tabla(r);
       const ganadores = r.filter(l => l.lugar === 1).map(l => tv.jugadores.get(l.id)?.nombre).filter(Boolean);
       const c = $("centro"); c.classList.add("chico"); c.textContent = ganadores.length === 1 ? `¡Gana ${ganadores[0]}!` : ev.porTiempo ? "¡Tiempo! Empate" : "¡Empate!"; c.classList.remove("oculto");
-      setTimeout(() => { if (tv.fase === "fin") { const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez"; } }, 2500);
+      setTimeout(() => { if (tv.fase === "fin") { const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha"; } }, 2500);
     }
   }
 }

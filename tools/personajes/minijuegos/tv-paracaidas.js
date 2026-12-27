@@ -25,7 +25,6 @@ tv = crearTV({
   alMensaje: (j, m) => {
     if (m.tipo === "salto") recibirToque(j, m.d);
     else if (m.tipo === "empezar" && tv.esAnfitrion(j)) iniciar();
-    else if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) aLobby();
   },
 });
 tv.extra = () => ({
@@ -252,7 +251,7 @@ function eventos(evs) {
       // Primero llegan al piso, luego celebran: no pisa el clip de aterrizaje.
       const token = pid;
       setTimeout(() => { if (pid === token && tv.fase === "fin") ev.ranking.forEach(l => animar(tv.jugadores.get(l.id), l.lugar === 1 ? "festejo" : "derrota")); }, 1400);
-      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
+      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha";
     }
     tv.canal.enviar("evento", { ...ev, pid });
   }

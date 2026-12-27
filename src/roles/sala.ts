@@ -48,9 +48,11 @@ export function useSala(codigo: string | undefined, yo: string): EstadoSala {
   invitadosRef.current = invitados;
   useEffect(() => {
     if (!sala) return;
-    const reales = miembros.filter(m => !m.invitado);
-    const todos: Miembro[] = [...reales, ...invitados.map(p => ({ id: p.id, nombre: p.nombre, figura: p.figura, anfitrion: false, listo: true, bot: esCpu(p.id), invitado: true }))];
-    setMiembros(prev => JSON.stringify(prev) === JSON.stringify(todos) ? prev : todos);
+    // Las personas salen de lo último guardado: con la copia de este dibujo, los rivales que llegan tarde borraban a la gente.
+    setMiembros(prev => {
+      const todos: Miembro[] = [...prev.filter(m => !m.invitado), ...invitados.map(p => ({ id: p.id, nombre: p.nombre, figura: p.figura, anfitrion: false, listo: true, bot: esCpu(p.id), invitado: true }))];
+      return JSON.stringify(prev) === JSON.stringify(todos) ? prev : todos;
+    });
   }, [sala?.id, invitados]);
   const ocupado = useRef(false), otra = useRef(false), ultima = useRef<{ id: string; version: number } | null>(inicial?.partida ? { id: inicial.partida.id, version: inicial.partida.version } : null);
 

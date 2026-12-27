@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { FotoFigura, semillaDe } from "../../app/figura3d";
 import type { AvisoPantalla } from "../../app/pantallaMando";
 import { textoPedido, type Pedido } from "../../app/pedidoJuego";
+import { TarjetasModalidad } from "../catalogo/ElegirModalidad";
+import { razonModo } from "../catalogo/modalidad";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
 import type { Ruta } from "../../app/rutas";
 import { claveArchivo, colorDe, type ColorJugador } from "../../app/colorJugador";
@@ -47,11 +49,14 @@ const gente = (t: Tarjeta) => `${t.min} a ${t.max}`;
 
 export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: number; /** Por qué este celular no puede abrir ninguno ahora. */ motivo: string | null; abriendo: boolean; alPedir: (p: Pedido, nombre: string) => void }) {
   const [filtro, setFiltro] = useState("todos"), [ver, setVer] = useState<Tarjeta | null>(null), m = useModalidad();
-  const lista = useMemo(() => tarjetasDe(filtro), [filtro]), pista = useRef<HTMLDivElement>(null);
+  const lista = useMemo(() => tarjetasDe(filtro).filter(m.sirve), [filtro, m.modo]), pista = useRef<HTMLDivElement>(null);
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); }, [filtro]);
-  const azar = () => { const l = lista.filter(t => !razonDe(t, n)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
+  const razon = (t: Tarjeta) => razonDe(t, n) ?? razonModo(t, m.modo ?? "normal", n);
+  const azar = () => { const l = lista.filter(t => !razon(t)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
+  // Primero cómo y luego qué. El hándicap se reparte en la pantalla: ahí se ve a todos.
+  if (!m.modo) return <><header className="mh-top"><h1 className="mh-oculto">Cómo juegan</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small></header><div className="mh-mods"><TarjetasModalidad gente={n} sin={["handicap"]} alElegir={m.poner} /></div></>;
   return <>
-    <header className="mh-top"><h1 className="mh-oculto">Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
+    <header className="mh-top"><h1 className="mh-oculto">Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={() => m.poner(null)}>Modalidad</button><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
     <div className="mh-cabeza">
       <Modalidades m={m} gente={n} motivo={motivo ?? (abriendo ? "Abriendo…" : null)} alAbrir={p => alPedir(p, p.modo === "torneo" ? "El torneo" : "El tablero")} />
       <div className="mh-filtros" role="group" aria-label="Tipo de juego">
@@ -59,11 +64,11 @@ export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: num
       </div>
     </div>
     <div ref={pista} className="mh-pista" role="list" aria-label={`${lista.length} juegos`}>
-      {lista.map(t => { const falta = razonDe(t, n), k = m.lista.indexOf(textoPedido(t.p)); return <div key={textoPedido(t.p)} role="listitem">
+      {lista.map(t => { const falta = razon(t), k = m.lista.indexOf(textoPedido(t.p)); return <div key={textoPedido(t.p)} role="listitem">
         <button type="button" className={"mh-carta" + (falta ? " falta" : "")} aria-label={falta ? `${t.nombre}. ${falta}` : k >= 0 ? `${t.nombre}. Escogido ${k + 1}` : t.nombre} onClick={() => { if (!m.eligiendo || falta) setVer(t); else m.tocar(t); }}><Arte t={t} />{conLetrero(t) ? <b>{t.nombre}</b> : null}{(falta || k >= 0) && <i>{falta ?? `Va ${k + 1}`}</i>}</button>
       </div>; })}
     </div>
-    {ver && <Ficha t={ver} n={n} motivo={m.eligiendo ? null : motivo} abriendo={abriendo} verbo={m.eligiendo ? (m.lista.includes(textoPedido(ver.p)) ? "Quitar" : "Agregar") : undefined}
+    {ver && <Ficha t={ver} n={n} motivo={(m.eligiendo ? null : motivo) ?? razon(ver)} abriendo={abriendo} verbo={m.eligiendo ? (m.lista.includes(textoPedido(ver.p)) ? "Quitar" : "Agregar") : undefined}
       alPedir={() => { const p = m.tocar(ver); if (p) alPedir(p, ver.nombre); else setVer(null); }} alCerrar={() => setVer(null)} />}
   </>;
 }

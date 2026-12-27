@@ -25,19 +25,20 @@ export function olvidarReto(codigo: string) {
 
 /** Por qué no se puede llevar ese marcador con la gente de la sala, o null. */
 export function motivoSerie(p: Pedido, gente: { id: string; bot?: boolean }[], yo: string, local: boolean): string | null {
-  if (!p.modo) return null;
+  if (!p.modo || p.modo === "parejas" || p.modo === "equipos") return null;
   const items = p.lista ?? [`${p.tipo}:${p.id}`];
   if (gente.some(m => m.bot) && !items.every(itemConCpu)) return "El CPU no puede con los retos ni con los juegos que se actúan o se dicen en voz alta.";
-  if (p.modo === "torneo" && local && items.some(x => x.startsWith("mini:")) && gente.some(m => !m.bot && m.id !== yo))
-    return "En un solo celular los minijuegos del torneo son contra el CPU. Quita a los demás o a los minijuegos.";
+  if (p.modo !== "mejor3" && local && items.some(x => x.startsWith("mini:")) && gente.some(m => !m.bot && m.id !== yo))
+    return "En un solo celular los minijuegos son contra el CPU. Quita a los demás o a los minijuegos.";
   return null;
 }
 
 /** Empieza el marcador que pide el pedido (o borra el que hubiera). El «mejor de 3» de un minijuego lo lleva el minijuego. */
-export function armarSerie(sala: { id: string; codigo: string }, p: Pedido) {
+export function armarSerie(sala: { id: string; codigo: string }, p: Pedido, ventajas: { id: string; nombre: string; puntos: number }[] = []) {
   olvidarReto(sala.codigo);
   try { borrarRegreso(localStorage, partidaDeSerie(sala.id)); } catch { /* sin almacenamiento */ }
   ponerSerie(p.modo === "torneo" && p.lista ? nuevaSerie(sala.id, "torneo", p.lista)
+    : p.modo === "handicap" ? nuevaSerie(sala.id, "handicap", [`${p.tipo}:${p.id}`], ventajas)
     : p.modo === "mejor3" && p.tipo !== "mini" ? nuevaSerie(sala.id, "mejor3", [`${p.tipo}:${p.id}`]) : null);
 }
 

@@ -24,7 +24,6 @@ const tv = crearTV({
   alMensaje: (j, m) => {
     if (m.tipo === "corre") entrada(j, m.d);
     else if (m.tipo === "empezar" && tv.esAnfitrion(j)) iniciar();
-    else if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) aLobby();
   },
 });
 // FigurasMJ resuelve reposo desde animaciones.mapa; conservar la prioridad de ficha.juego.clips también ahí.
@@ -212,7 +211,7 @@ function eventos(evs) {
       ev.ranking.forEach(l => { const j = tv.jugadores.get(l.id); if (j) animar(j.figura, l.lugar === 1 ? "festejo" : "derrota"); }); const ganadores = ev.ranking.filter(l => l.lugar === 1);
       letrero(ganadores.length === 1 ? `¡Gana ${tv.jugadores.get(ganadores[0].id)?.nombre || "Jugador"}!` : "¡Empate!");
       $("sub").textContent = ev.porTiempo ? "Tiempo agotado · clasificación por distancia" : "¡Meta confirmada!";
-      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
+      const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha";
     }
     tv.canal.enviar("evento", { ...ev, pid });
   }

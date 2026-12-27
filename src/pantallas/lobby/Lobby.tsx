@@ -2,7 +2,7 @@
 // administrador (anfitrión) siempre es J1 rojo; los demás por orden de entrada y género. Cada jugador elige con cuál de
 // sus 3 figuras juega y da «¡Listo!». El administrador además puede sacar a alguien, dar listo por alguien y «Continuar» a
 // la configuración de la partida. Los botones van abajo con su ficha: ✕ sigue, □ cambia, △ opciones, ○ sale.
-import { campeones, ponerSerie, serieDe, siguienteJuego, sumar, tituloSerie, useSerie, type Serie } from "../../app/serie";
+import { campeones, metaSerie, otraSerie, ponerSerie, serieDe, siguienteJuego, sumar, tituloSerie, useSerie, type Serie } from "../../app/serie";
 import { pedirJuego } from "../../app/pedidoJuego";
 import { borrarRegreso, leerRegreso, lugaresDeSerie } from "../../personajes/minijuegos/regresoTablero";
 import { abrirDeSerie, nombreItem, partidaDeSerie } from "../catalogo/serieAbrir";
@@ -14,6 +14,7 @@ import { TemporadaNavidad } from "../navidad/Navidad";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
+import { leerUltima } from "../../app/ultimaPartida";
 import { BotonAtras, BotonMando } from "../azotea/Mando";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
 import { PersonajeLocal, type DatosPersonaje } from "./PersonajeLocal";
@@ -131,7 +132,10 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
     if (l.length) ponerSerie(sumar(s, `mini-${r.ronda}`, l)); else aviso("No se reconoció a nadie en el minijuego: no sumó puntos.");
   }, [soyAnfitrion, miembros.length, sala.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const seguirSerie = (item: string) => { cerrarResultados(); if (serie) ponerSerie({ ...serie, visto: serie.hechas.length }); abrirDeSerie({ sala, local: esLocal(sala.id), item, miembros, yo, nombre: miembros.find(m => m.id === yo)?.nombre ?? "Jugador" }); };
-  const jugarOtro = (id: string) => { cerrarResultados(); pedirJuego(sala.codigo, { tipo: "juego", id }); ir("configurar", sala.codigo); };
+  /** El mismo juego con las mismas condiciones, sin volver a configurar (Elías, 26 dic 2026). Si ya no se recuerdan, abre sus ajustes. */
+  const revancha = (id: string) => { cerrarResultados(); pedirJuego(sala.codigo, { tipo: "juego", id }, leerUltima(sala.codigo)?.juego === id); ir("configurar", sala.codigo); };
+  const revanchaSerie = (x: Serie) => { const s = otraSerie(x); cerrarResultados(); ponerSerie(s); abrirDeSerie({ sala, local: esLocal(sala.id), item: s.juegos[0]!, miembros, yo, nombre: miembros.find(m => m.id === yo)?.nombre ?? "Jugador" }); };
+  const salirResultados = () => { if (serie && !sigue) ponerSerie(null); cerrarResultados(); if (aRapido) ir("rapido"); };
   // «Juego rápido» en un solo aparato: al terminar se vuelve a los juegos, no al lobby.
   const aRapido = local && leerForma() === "rapido" && !serie;
   const cerrarResultados = () => { setResVistos(finalId); try { sessionStorage.setItem(CLAVE_RESULTADOS, finalId); } catch { /* sin almacenamiento */ } };
@@ -311,8 +315,9 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             <PodioJuego v={final} miembros={miembros} modo="celular" />
             {serie && serie.hechas.includes(finalId) && <TablaSerie serie={serie} />}
             {soyAnfitrion && sigue && serie?.hechas.includes(finalId) ? <div className="lb-hoja-fila"><BotonMando b="t" onClick={() => { ponerSerie(null); cerrarResultados(); }}>Terminar aquí</BotonMando><BotonMando b="x" grande autoFocus onClick={() => seguirSerie(sigue)}>{serie.formato === "torneo" ? `Sigue ${nombreItem(sigue)}` : "Siguiente partida"}</BotonMando></div>
-              : <div className="lb-hoja-fila">{soyAnfitrion && !serie && <>{!aRapido && <BotonMando b="t" onClick={() => { cerrarResultados(); ir("modos", sala.codigo); }}>Otro juego</BotonMando>}<BotonMando b="c" onClick={() => jugarOtro(final.juegoId)}>Otra vez</BotonMando></>}
-                <BotonMando b="x" grande className="pt-momento" autoFocus onClick={() => { if (serie && !sigue) ponerSerie(null); cerrarResultados(); if (aRapido) ir("rapido"); }}>{aRapido ? "Otro juego" : "Seguir"}</BotonMando></div>}
+              : soyAnfitrion ? <div className="lb-hoja-fila"><BotonAtras onClick={salirResultados}>Salir</BotonAtras>{!aRapido && <BotonMando b="t" onClick={() => { if (serie && !sigue) ponerSerie(null); cerrarResultados(); ir("modos", sala.codigo); }}>Otro juego</BotonMando>}
+                <BotonMando b="x" grande className="pt-momento" autoFocus onClick={() => (serie && !sigue ? revanchaSerie(serie) : revancha(final.juegoId))}>Revancha</BotonMando></div>
+              : <div className="lb-hoja-fila"><BotonMando b="x" grande className="pt-momento" autoFocus onClick={salirResultados}>Seguir</BotonMando></div>}
           </section>
         </div>
       )}
@@ -321,7 +326,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           <section className="lb-resultados" role="dialog" aria-modal="true" aria-label="Marcador de la serie">
             <TablaSerie serie={serie} />
             <div className="lb-hoja-fila">{sigue ? <><BotonMando b="t" onClick={() => ponerSerie(null)}>Terminar aquí</BotonMando><BotonMando b="x" grande autoFocus onClick={() => seguirSerie(sigue)}>Sigue {nombreItem(sigue)}</BotonMando></>
-              : <BotonMando b="x" grande autoFocus onClick={() => ponerSerie(null)}>Seguir</BotonMando>}</div>
+              : <><BotonAtras onClick={() => ponerSerie(null)}>Salir</BotonAtras><BotonMando b="x" grande autoFocus onClick={() => revanchaSerie(serie)}>Revancha</BotonMando></>}</div>
           </section>
         </div>
       )}
@@ -364,7 +369,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
 function TablaSerie({ serie }: { serie: Serie }) {
   const c = campeones(serie), que = serie.formato === "torneo" ? "puntos" : "ganadas";
   return <section className="lb-serie" aria-label="Marcador de la serie"><h3>{c.length ? `${c.length > 1 ? "Empate" : "Campeón"}: ${c.map(x => x.nombre).join(" y ")}` : tituloSerie(serie)}</h3>
-    <ol>{serie.marcador.slice(0, 6).map(x => <li key={x.id}><span>{x.nombre}</span><b>{x.puntos}</b></li>)}</ol><small>{serie.formato === "torneo" ? "Primero 5 puntos, segundo 3, tercero 2 y los demás 1. El último vale doble." : `Partidas ${que}. Gana quien llegue a 2.`}</small></section>;
+    <ol>{serie.marcador.slice(0, 6).map(x => <li key={x.id}><span>{x.nombre}</span><b>{x.puntos}</b></li>)}</ol><small>{serie.formato === "torneo" ? "Primero 5 puntos, segundo 3, tercero 2 y los demás 1. El último vale doble." : `Partidas ${que}. Gana quien llegue a ${metaSerie(serie.formato)}.`}</small></section>;
 }
 
 /** Celular: los lugares en fila, uno por pantalla; arranca en el tuyo y avisa cuál se ve. En compu caben todos. */

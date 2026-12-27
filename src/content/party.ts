@@ -18,12 +18,14 @@ export const LUGARES_PARTY: { id: IdLugar; nombre: string; texto: string; color:
   { id: "feria", nombre: "Feria", texto: "La plataforma gira y sus sectores pueden caer.", color: "#e54ca4" },
   { id: "volcan", nombre: "Volcán", texto: "Rocas que caen sobre la lava.", color: "#e95222" },
   { id: "barco", nombre: "Barco", texto: "La cubierta se ladea con el viento.", color: "#168c94" },
-  { id: "tren", nombre: "Tren", texto: "Vagones separados y viento hacia atrás.", color: "#88714d" },
+  { id: "tren", nombre: "Tren", texto: "Tira a los demás a las vías: el tren se los lleva.", color: "#88714d" },
   { id: "ciudad", nombre: "Ciudad", texto: "Edificios alrededor de la pista.", color: "#527da2" },
   { id: "playa", nombre: "Playa", texto: "Arena y mar alrededor de la pista.", color: "#e8ba54" },
   { id: "desierto", nombre: "Desierto", texto: "Dunas alrededor de la pista.", color: "#cf8847" },
   { id: "bosque-nevado" as const, nombre: "Bosque nevado", texto: "Pinos y nieve alrededor de la pista.", color: "#7baac1" },
 ];
+/** Alrededor de la pista de los demás minijuegos: los escenarios de ALVacío no les cambian nada. */
+export const LUGARES_CIUDAD = LUGARES_PARTY.filter(l => ["mezcla", "ciudad", "playa", "desierto", "bosque-nevado"].includes(l.id));
 export const ESCENARIOS_PISTA = LUGARES_PARTY.filter(l => ["mezcla", "azotea", "ring", "rascacielos", "avion", "alberca", "feria", "volcan", "barco", "tren"].includes(l.id));
 const lugarDe = (id: unknown): IdLugar | null => LUGARES_PARTY.find(l => l.id === id)?.id ?? null;
 const paramsLugar = (c: { juego: IdMini; lugar?: IdLugar }): Record<string, string> => {

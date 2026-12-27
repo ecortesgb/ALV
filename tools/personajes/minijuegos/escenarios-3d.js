@@ -1,6 +1,6 @@
 // Los escenarios de ALVacío dibujados con piezas: ring, rascacielos y avión. Qué losas tiene cada uno, cuándo se caen y qué
 // viento hace lo dice src/personajes/minijuegos/escenarios.ts; aquí solo se pinta. La azotea redonda es EscenaMJ.azotea.
-import { avisa, losasDe, MEDIO_RING, puesta } from "/src/personajes/minijuegos/escenarios.ts";
+import { avisa, losasDe, MEDIO_RING, puesta, VIAS } from "/src/personajes/minijuegos/escenarios.ts";
 
 const T = window.THREE;
 const col = c => new T.Color(c).convertSRGBToLinear();
@@ -16,15 +16,15 @@ const cara = (texto, fondo, tinta) => {
 
 /** @returns {{ avance(k: number, dt: number): void, viento(v: {x:number,z:number}, dt: number): void, quitar(): void }} */
 export function armarEscenario(scene, id, talla = 1) {
-  const g = new T.Group(), giran = [], nubes = [], sueltas = [], cuerdas = [], losas = losasDe(id);
+  const g = new T.Group(), giran = [], nubes = [], sueltas = [], cuerdas = [], losas = losasDe(id); let tren = null;
   const fondo = scene.children.filter(o => o.userData.ciudad); // en el avión no hay edificios: se va volando
   if (id === "avion") fondo.forEach(o => { o.visible = false; });
   // ---------- Losas ----------
-  const colores = { lona: [0xf1f4fb, 0xdfe6f5], techo: [0x5c6272, 0x4d5363], tubo: [0xf4f6fb, 0xe6eaf4], ala: [0xd3dae8, 0xc3ccdd], balsa: [0x30c9ce, 0x49d9d1], gajo: [0xe83e55, 0xffc43d], roca: [0x5b5260, 0x8b5141], cubierta: [0x825238, 0x9a6746], vagon: [0x315c88, 0x3c78a8] }[losas[0].parte];
+  const colores = { lona: [0xf1f4fb, 0xdfe6f5], techo: [0x5c6272, 0x4d5363], tubo: [0xf4f6fb, 0xe6eaf4], ala: [0xd3dae8, 0xc3ccdd], balsa: [0x30c9ce, 0x49d9d1], gajo: [0xe83e55, 0xffc43d], roca: [0x5b5260, 0x8b5141], cubierta: [0x825238, 0x9a6746], anden: [0xb4bac8, 0xa4abbb] }[losas[0].parte];
   const piezas = losas.map((l, i) => {
     const p = new T.Group(); p.position.set(l.x, 0, l.z);
     const par = Math.round(l.x / l.w) + Math.round(l.z / l.d) & 1, m = mat(l.parte === "ala" ? [0xd3dae8, 0xc3ccdd][par] : colores[par]);
-    const alto = l.parte === "ala" ? 0.42 : l.parte === "tubo" ? 0.16 : l.parte === "balsa" ? 0.48 : l.parte === "gajo" ? 0.56 : l.parte === "roca" ? 0.8 : l.parte === "cubierta" ? 0.45 : l.parte === "vagon" ? 0.7 : 0.7;
+    const alto = l.parte === "ala" ? 0.42 : l.parte === "tubo" ? 0.16 : l.parte === "balsa" ? 0.48 : l.parte === "gajo" ? 0.56 : l.parte === "roca" ? 0.8 : l.parte === "cubierta" ? 0.45 : 0.7;
     p.add(caja(l.w - 0.05, alto, l.d - 0.05, m, 0, -alto / 2, 0));
     if (l.parte === "tubo") {
       const c = tubo(2.35, 2.35, l.w - 0.02, mat(0xf4f6fb), 28); c.rotation.z = Math.PI / 2; c.position.y = -2.35; p.add(c);
@@ -87,8 +87,7 @@ export function armarEscenario(scene, id, talla = 1) {
     const proa = new T.Mesh(new T.ConeGeometry(2.2, 5, 4), mat(0x6d3f2a)); proa.rotation.z = Math.PI / 2; proa.position.x = 4.2; g.add(proa);
     [-1, 1].forEach(z => { const baranda = caja(7.2, 0.18, 0.2, mat(0xffd29b), 0, 1, z * 3.2); g.add(baranda); });
   } else if (id === "tren") {
-    piezas.forEach((q, i) => { q.m.color.set(col(i % 2 ? 0x315c88 : 0x3c78a8)); q.p.add(caja(q.l.w * 0.72, 0.08, 0.12, mat(0xffd342), 0, 0.02, 0)); });
-    piezas.forEach(q => { const techo = caja(q.l.w * 0.82, 0.32, q.l.d * 0.86, mat(0xe6e9ef), 0, 0.62, 0); q.p.add(techo); for (const z of [-1, 1]) q.p.add(caja(q.l.w * 0.24, 0.34, 0.08, mat(0x66c5e8), 0, 0.5, z * q.l.d * 0.42)); });
+    tren = estacion(g);
   }
   const centro = id === "ring" ? letrero(null, "ALV", "#f1f4fb", "#e8242f", 3.4) : id === "rascacielos" ? letrero(null, "H", "#4d5363", "#ffd21a", 2.1) : null;
   if (centro && id === "ring") centro.o.material.transparent = true;
@@ -123,7 +122,60 @@ export function armarEscenario(scene, id, talla = 1) {
       const a = Math.atan2(v.x, v.z) - Math.PI / 2;
       rayas.forEach(r => { r.rotation.y = a; r.position.x += (v.x / (f || 1)) * 22 * dt; r.position.z += (v.z / (f || 1)) * 22 * dt; if (Math.abs(r.position.x) > 9) r.position.x = -Math.sign(r.position.x) * 9; if (Math.abs(r.position.z) > 8) r.position.z = -Math.sign(r.position.z) * 8; });
     },
+    /** Estación: mueve el tren a donde diga trenEn(). */
+    tren(t, dt) { tren?.(t, dt); },
     quitar() { scene.remove(g); fondo.forEach(o => { o.visible = true; }); g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { o.material.map?.dispose(); o.material.dispose(); } }); },
+  };
+}
+
+/**
+ * La estación (Elías, 26 dic 2026): el andén al frente, las vías al fondo y más abajo, un túnel a cada lado y el tren que cruza.
+ * Las medidas son las de VIAS, para que el dibujo y el golpe coincidan. Devuelve la función que mueve el tren.
+ */
+function estacion(g) {
+  const V = VIAS, S = -V.hondo, muro = V.fondo - 0.25, concreto = mat(0x8b93a6), oscuro = mat(0x2a2f42), rojo = mat(0xe8242f), blanco = mat(0xf4f6fb), amarillo = mat(0xffcf2e), acero = mat(0xc9d2e2, { metalness: 0.6, roughness: 0.3 });
+  const medio = (V.borde + V.fondo) / 2, hondoVia = V.borde - V.fondo;
+  // Andén: cuerpo de concreto y su orilla amarilla de advertencia.
+  g.add(caja(V.lado * 2, 7, V.frente - V.borde - 0.06, concreto, 0, -4.2, (V.frente + V.borde) / 2));
+  g.add(caja(V.lado * 2, 0.03, 0.34, amarillo, 0, 0.012, V.borde + 0.42), caja(V.lado * 2, 0.16, 0.12, blanco, 0, -0.08, V.borde + 0.05));
+  // Vías: balasto, durmientes y rieles sobre un viaducto.
+  g.add(caja(84, 0.9, hondoVia + 0.5, mat(0x4a4038), 0, S - 0.45, medio), caja(84, 1.6, hondoVia + 0.9, oscuro, 0, S - 1.7, medio));
+  for (let x = -33; x <= 33; x += 11) g.add(caja(2.4, 40, 2.6, concreto, x, S - 22, medio));
+  const n = 76, dur = new T.InstancedMesh(new T.BoxGeometry(0.42, 0.1, V.ancho), mat(0x7a4f33), n), m4 = new T.Matrix4(); for (let i = 0; i < n; i++) dur.setMatrixAt(i, m4.setPosition((i - n / 2) * 1.05, S + 0.04, V.eje)); dur.receiveShadow = true; g.add(dur);
+  for (const s of [-1, 1]) g.add(caja(84, 0.14, 0.12, acero, 0, S + 0.15, V.eje + s * 0.95));
+  // Muro del fondo con su franja, sus carteles y sus lámparas.
+  g.add(caja(V.lado * 2 + 5, 2.9, 0.4, mat(0x2f6fb5), 0, S + 1.45, muro), caja(V.lado * 2 + 5, 0.34, 0.46, blanco, 0, S + 2.95, muro));
+  const cartel = (texto, x, w, fondo, tinta) => {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 160; const k = c.getContext("2d"); k.fillStyle = fondo; k.fillRect(0, 0, 512, 160); k.strokeStyle = tinta; k.lineWidth = 10; k.strokeRect(9, 9, 494, 142);
+    k.fillStyle = tinta; k.font = 'italic 900 104px "Barlow Condensed",Impact,sans-serif'; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(texto, 256, 86, 460);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; const o = new T.Mesh(new T.PlaneGeometry(w, w * 0.31), new T.MeshBasicMaterial({ map: t })); o.position.set(x, S + 1.95, muro + 0.22); g.add(o);
+  };
+  cartel("ESTACIÓN ALV", 0, 5.4, "#f4f6fb", "#c4141f"); cartel("SALIDA", -6.4, 2.7, "#12305c", "#ffd21a"); cartel("SALIDA", 6.4, 2.7, "#12305c", "#ffd21a");
+  // Túneles: el tren sale de uno y se mete en el otro.
+  for (const s of [-1, 1]) {
+    const x = s * (V.lado + 2.6 + 15), z = V.eje;
+    g.add(caja(30, 0.7, V.ancho + 2, oscuro, x, S + 4.35, z), caja(30, 4.2, 0.5, oscuro, x, S + 2, z - V.ancho / 2 - 0.75), caja(30, 4.2, 0.5, oscuro, x, S + 2, z + V.ancho / 2 + 0.75));
+    g.add(caja(0.5, 0.9, V.ancho + 2.4, amarillo, s * (V.lado + 2.7), S + 4.5, z));
+    const fondo = new T.Mesh(new T.PlaneGeometry(V.ancho + 1, 4.2), new T.MeshBasicMaterial({ color: 0x05060d, side: T.DoubleSide })); fondo.rotation.y = Math.PI / 2; fondo.position.set(s * (V.lado + 9), S + 2, z); fondo.userData.telon = true; g.add(fondo);
+  }
+  // Semáforos: parpadean cuando ya viene.
+  const luces = [-1, 1].map(s => { const p = tubo(0.09, 0.11, 3.4, oscuro, 8); p.position.set(s * (V.lado - 0.35), 1.7, V.borde + 0.28); const f = new T.Mesh(new T.SphereGeometry(0.27, 14, 10), new T.MeshBasicMaterial({ color: 0x38101a })); f.position.set(s * (V.lado - 0.35), 3.35, V.borde + 0.46); g.add(p, caja(0.72, 0.8, 0.3, oscuro, s * (V.lado - 0.35), 3.35, V.borde + 0.28), f); return f.material; });
+  // El tren: el frente en x = 0 y los vagones hacia atrás.
+  const tr = new T.Group(), vidrio = mat(0x9fe3ff, { emissive: col(0x3a7fa0), roughness: 0.2 }), w = V.ancho - 0.5, piso = S + 0.45, largoV = V.largo / 3;
+  for (let i = 0; i < 3; i++) {
+    const cx = -largoV * (i + 0.5), l = largoV - 0.35;
+    tr.add(caja(l, 1.15, w, rojo, cx, piso + 0.6, 0), caja(l, 1.25, w - 0.04, blanco, cx, piso + 1.8, 0), caja(l, 0.32, w + 0.04, amarillo, cx, piso + 1.12, 0), caja(l - 0.3, 0.3, w - 0.5, oscuro, cx, piso + 2.55, 0));
+    for (let k = 0; k < 4; k++) for (const s of [-1, 1]) tr.add(caja(1.15, 0.75, 0.06, vidrio, cx + (k - 1.5) * 1.65, piso + 1.85, s * (w / 2)));
+    for (const a of [-1, 1]) for (const s of [-1, 1]) { const r = tubo(0.36, 0.36, 0.18, oscuro, 14); r.rotation.x = Math.PI / 2; r.position.set(cx + a * 2.4, S + 0.5, s * 0.95); tr.add(r); }
+  }
+  tr.add(caja(0.08, 0.95, w - 0.7, vidrio, -0.16, piso + 1.9, 0), caja(0.5, 0.45, w + 0.1, amarillo, 0.02, piso + 0.18, 0));
+  const faro = new T.MeshBasicMaterial({ color: 0xfff6cf }); for (const s of [-1, 1]) { const f = new T.Mesh(new T.SphereGeometry(0.22, 12, 8), faro); f.position.set(-0.12, piso + 0.85, s * 0.8); tr.add(f); }
+  tr.position.set(0, 0, V.eje); tr.visible = false; g.add(tr);
+  let reloj = 0; const on = new T.Color(0xff2a1a), off = new T.Color(0x38101a);
+  return (t, dt) => {
+    reloj += dt; tr.visible = t.fase === "pasa";
+    if (tr.visible) { tr.position.x = t.x; tr.position.y = Math.sin(reloj * 60) * 0.02; tr.rotation.y = t.va === 1 ? 0 : Math.PI; }
+    luces.forEach((l, i) => l.color.copy(t.fase !== "nada" && Math.floor(reloj * 5 + i) % 2 ? on : off));
   };
 }
 

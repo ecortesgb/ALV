@@ -21,7 +21,7 @@ import type { DefinicionJuego, EscenarioId, Modalidad, OpcionesPartida } from ".
 import { colorJugador, varsColor } from "../app/colorJugador";
 import { bandosIniciales, parejasIniciales } from "../app/bandos";
 import { generosSala, type Genero } from "../servicios/cuenta";
-import { listaPedida, olvidarPedido, pedidoDe, pedidoYa } from "../app/pedidoJuego";
+import { listaPedida, modoPedido, olvidarPedido, pedidoDe, pedidoYa } from "../app/pedidoJuego";
 import { ir } from "../app/rutas";
 import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
@@ -169,12 +169,16 @@ export function ordenPasos(juego: string, conGrupos: boolean, social = true): Se
 }
 
 /** Con qué modo arranca un juego: el primero que admite y sirve con quienes están. */
-const modalidadDe = (juego: string, n: number): Modalidad => { const m = MODALIDADES_JUEGO[juego] ?? ["individual"]; return m.find(x => !candadoTipo(x, n, juego)) ?? m[0]!; };
+/** `pide`: la modalidad que se escogió antes del juego (parejas o equipos). */
+const modalidadDe = (juego: string, n: number, pide?: string | null): Modalidad => { const m = MODALIDADES_JUEGO[juego] ?? ["individual"]; return m.find(x => x === pide && !candadoTipo(x, n, juego)) ?? m.find(x => !candadoTipo(x, n, juego)) ?? m[0]!; };
+/** La modalidad se escoge antes que el juego (Elías, 26 dic 2026): ese paso ya no sale, salvo donde lleva las opciones propias del juego.
+ *  Cambiarla (o poner ALVersus) se puede desde el resumen. */
+const yaConModalidad = (juego: string) => !conOpcionesPropias(defJuego(juego));
 /** Un juego elegido desde el celular abre en lo que sigue; si no se puede con esta gente, en su vitrina. */
-export function pasoDePedido(juego: string, n: number): Seccion {
+export function pasoDePedido(juego: string, n: number, pide?: string | null): Seccion {
   const j = defJuego(juego); if (!j || candadoJuego(j, n)) return "juego";
-  const m = modalidadDe(juego, n);
-  return ordenPasos(juego, m === "equipos" || m === "sexos" || m === "parejas" && !parejaSola(m, n, juego))[1] ?? "resumen";
+  const m = modalidadDe(juego, n, pide);
+  return ordenPasos(juego, m === "equipos" || m === "sexos" || m === "parejas" && !parejaSola(m, n, juego)).find(s => s !== "juego" && !(s === "tipo" && yaConModalidad(juego))) ?? "resumen";
 }
 
 /** Revisa la configuración completa. Devuelve la razón por la que no se puede iniciar, o null. */
@@ -237,7 +241,7 @@ function ArteJuego({ id, className = "" }: { id: string; className?: string }) {
     : <SinArte className={className} emoji={EMOJI_JUEGO[id]} />;
 }
 
-export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido, juegosTablero, conducir }: {
+export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, inicial, abrirEnResumen = true, alCatalogo, directo, solaCon, local, alFondo, generos, alEstadoVivo, nombreAnfitrion, cabExtra, salaId, pedido, modo, juegosTablero, conducir }: { /** Parejas o equipos: se escogió antes del juego. */ modo?: string | null;
   /** El anfitrión decide si juega o solo conduce este juego. */ conducir?: { solo: boolean; alCambiar: () => void };
   /** ALV Tablero: la selección pedida desde fuera («juego:<id>», «mini:<id>»); se valida. */ juegosTablero?: string[];
   /** El juego que se eligió en el celular: abre en su siguiente paso. */ pedido?: string | null;
@@ -274,12 +278,12 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
   usePublicarNiveles(nivelDeCfg); // fichas de «Armar equipos» y demás medallones del configurador
   // Orden (Elías, 24 nov): juego → modo → equipos → herramientas → intensidad → escenario → resumen (ver `ordenPasos`).
   // Por ALV Tablero solo hay un juego: se abre directo en sus opciones.
-  const [sec, setSec] = useState<Seccion>(() => pedido ? directo && pasoDePedido(pedido, miembros.length) !== "juego" ? "resumen" : pasoDePedido(pedido, miembros.length) : inicial && abrirEnResumen ? "resumen" : "juego");
+  const [sec, setSec] = useState<Seccion>(() => pedido ? directo && pasoDePedido(pedido, miembros.length, modo) !== "juego" ? "resumen" : pasoDePedido(pedido, miembros.length, modo) : inicial && abrirEnResumen ? "resumen" : "juego");
   // Si se entró a una sección desde el resumen, «Listo» regresa al resumen.
   const [desdeResumen, setDesdeResumen] = useState(false);
   const cuerpo = useRef<HTMLDivElement>(null);
   useEffect(() => { cuerpo.current?.scrollTo({ top: 0 }); }, [sec]);
-  const [tipo, setTipo] = useState<Modalidad>(inicial?.opciones.modalidad ?? (pedido ? modalidadDe(pedido, miembros.length) : "individual"));
+  const [tipo, setTipo] = useState<Modalidad>(inicial?.opciones.modalidad ?? (pedido ? modalidadDe(pedido, miembros.length, modo) : "individual"));
   const [cuantosEquipos, setCuantosEquipos] = useState(2);
   const [grupos, setGrupos] = useState<Record<string, string>>(inicial?.opciones.grupos ?? {});
   // Nombre que el anfitrión le pone a cada equipo, pareja o bando (vacío = el de siempre).
@@ -411,7 +415,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
 
   // Pasos sin nada que elegir se saltan (modo con uno solo, herramientas sin nada, intensidad sin ejes); El impostor
   // no pide modo ni escenario.
-  const orden = ordenPasos(juego, conGrupos, !esTablero(j) || socialTab);
+  const orden = ordenPasos(juego, conGrupos, !esTablero(j) || socialTab).filter(s => s !== "tipo" || sec === "tipo" || !alCatalogo || !yaConModalidad(juego));
   const salenTab = tabDe(juegosTab).filter(x => sirveEnTablero(x, n, local)).length;
   const k = Math.max(0, orden.indexOf(sec));
   const jv = (sec === "juego" && viendo ? defJuego(viendo) : undefined) ?? j;
@@ -735,7 +739,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
   // «Repetir la última partida»: lo recordado de esta sala (se lee una vez; debe ir antes de los return de abajo).
   const [ultima] = useState(() => leerUltima(codigo));
   // Dónde se juega (Elías, 24 nov): presencia de la Pantalla para el botón «cast», y la configuración en vivo para los demás.
-  const [pedido] = useState(() => pedidoDe(codigo, "juego")), [solaCon] = useState(() => pedidoYa(codigo, "juego"));
+  const [pedido] = useState(() => pedidoDe(codigo, "juego")), [solaCon] = useState(() => pedidoYa(codigo, "juego")), [modo] = useState(() => modoPedido(codigo, "juego"));
   const [juegosTablero] = useState(() => listaPedida(codigo) ?? undefined); // ALV Tablero: los juegos que se eligieron al pedirlo
   useEffect(() => olvidarPedido("juego"), []);
   const [conduzco, setConduzco] = useState(conduzcoGuardado);
@@ -768,7 +772,9 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     const l = conduzco.includes(juegoVivo) ? conduzco.filter(x => x !== juegoVivo) : [...conduzco, juegoVivo];
     guardarConduzco(l); setConduzco(l);
   } } : undefined;
-  const ultimaSirve = !!ultima && !motivoConfig(ultima, juegan(ultima.juego)) && (!pedido || ultima.juego === pedido);
+  const ultimaSirve = !!ultima && !motivoConfig(ultima, juegan(ultima.juego)) && (!pedido || ultima.juego === pedido)
+    // La modalidad que se acaba de escoger manda sobre la de la última vez; la revancha y la serie siguen igual.
+    && (!pedido || solaCon !== null || !!serieDe(sala.id)?.hechas.length || (ultima.opciones.modalidad ?? "individual") === modalidadDe(pedido, juegan(pedido).length, modo));
   const iniciar = async (c: PartidaConfigurada) => {
     setIniciando(true);
     const ok = await iniciarPartida(sala, juegan(c.juego), c.juego, c.rondas, intensidadVieja(c.ejes), c.opciones);
@@ -780,7 +786,7 @@ export function PaginaConfigurar({ codigo }: { codigo: string }) {
     ir("sala", codigo);
   };
   if (!soyAnfitrion) return marco(<Vacio titulo="El anfitrión está configurando" texto="En cuanto toque «¡Comenzar!», empieza la partida.">{volver("Volver a la sala", () => ir("sala", codigo))}</Vacio>, true);
-  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} juegosTablero={juegosTablero} miembros={juegan(juegoVivo)} conducir={conducir} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
+  return marco(<ConfigurarPartida pedido={ultimaSirve ? null : pedido} modo={modo} juegosTablero={juegosTablero} miembros={juegan(juegoVivo)} conducir={conducir} generos={generos} alEstadoVivo={setVivo} nombreAnfitrion={ses.nombre} salaId={salaLocal ? null : s.sala?.id}
     cabExtra={<>
       <BotonMando b="t" className="cz-chico" onClick={() => ir("modos", codigo)} aria-label="Elegir otro juego sin salir del lobby">Otro juego</BotonMando>
       {!salaLocal && <BotonCast sala={sala} pantalla={pantalla} className="cfg-cast" />}

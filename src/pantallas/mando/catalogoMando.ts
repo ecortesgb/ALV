@@ -9,21 +9,21 @@ import { MAX_JUGADORES_PARTY, MINIJUEGOS } from "../../content/party";
 import type { Pedido } from "../../app/pedidoJuego";
 import { duracion } from "../Catalogo";
 
-export interface Tarjeta { p: Pedido; nombre: string; texto: string; /** Ilustración (null: se dibuja su mesa). */ arte: string | null; color: string; minutos: number; min: number; max: number; pares: boolean; equipos: boolean; grupos: string[] }
+export interface Tarjeta { p: Pedido; nombre: string; texto: string; /** Ilustración (null: se dibuja su mesa). */ arte: string | null; color: string; minutos: number; min: number; max: number; pares: boolean; equipos: boolean; /** Se puede jugar de dos en dos. */ parejas: boolean; grupos: string[] }
 
 const CUPO = MAX_JUGADORES_PARTY;
 const partida = (id: string): Tarjeta[] => {
   const j = JUEGOS.find(x => x.id === id); if (!j?.motor || !(id in MODALIDADES_JUEGO)) return [];
   return [{ p: { tipo: "juego", id }, nombre: j.nombre, texto: j.descripcion, arte: ARTE_JUEGOS[id] ?? null, color: categoriaDe(id)?.color ?? "#e2338f", minutos: id === "tablero" ? 30 : parseInt(duracion(j)), min: j.minJugadores, max: j.maxJugadores, pares: !!j.soloParejas,
-    equipos: MODALIDADES_JUEGO[id]!.includes("equipos"), grupos: CATEGORIAS.filter(c => c.juegos.includes(id)).map(c => c.id) }];
+    equipos: MODALIDADES_JUEGO[id]!.includes("equipos"), parejas: MODALIDADES_JUEGO[id]!.includes("parejas"), grupos: CATEGORIAS.filter(c => c.juegos.includes(id)).map(c => c.id) }];
 };
-const mini = (id: string, nombre: string, texto: string, arte: string, color: string, minutos: number, equipos: boolean): Tarjeta =>
-  ({ p: { tipo: "mini", id }, nombre, texto, arte, color, minutos, min: 2, max: CUPO, pares: false, equipos, grupos: ["minijuegos"] });
+const mini = (id: string, nombre: string, texto: string, arte: string, color: string, minutos: number, equipos: boolean, parejas: boolean): Tarjeta =>
+  ({ p: { tipo: "mini", id }, nombre, texto, arte, color, minutos, min: 2, max: CUPO, pares: false, equipos, parejas, grupos: ["minijuegos"] });
 
 export const TARJETAS: Tarjeta[] = [
-  ...MINIJUEGOS.map(m => mini(m.id, m.nombre, m.descripcion, m.portada, m.color, parseInt(m.duracion) || 3, !!m.modalidades?.includes("equipos"))),
+  ...MINIJUEGOS.map(m => mini(m.id, m.nombre, m.descripcion, m.portada, m.color, parseInt(m.duracion) || 3, !!m.modalidades?.includes("equipos"), !!m.modalidades?.includes("parejas"))),
   ...[...new Set(CATEGORIAS.flatMap(c => c.juegos))].flatMap(partida),
-  ...RETOS_FIESTA.map((r): Tarjeta => ({ p: { tipo: "reto", id: r.id }, nombre: r.nombre, texto: r.pasos.join(" "), arte: ARTE_RETOS[r.id] ?? null, color: "#1fa35c", minutos: 3, min: 2, max: CUPO, pares: false, equipos: r.formas.includes("equipos"), grupos: ["fisicos"] })),
+  ...RETOS_FIESTA.map((r): Tarjeta => ({ p: { tipo: "reto", id: r.id }, nombre: r.nombre, texto: r.pasos.join(" "), arte: ARTE_RETOS[r.id] ?? null, color: "#1fa35c", minutos: 3, min: 2, max: CUPO, pares: false, equipos: r.formas.includes("equipos"), parejas: false, grupos: ["fisicos"] })),
 ];
 
 const TEMAS = CATEGORIAS.map(c => ({ id: c.id as string, nombre: c.nombre }));

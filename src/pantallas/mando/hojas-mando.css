@@ -75,3 +75,5 @@
   .D .mh-tu { grid-template: minmax(0, 1fr) / minmax(0, .42fr) minmax(0, 1fr); } .D .mh-lista { align-content: center; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; } .D .mh .mh-lista button { padding: 0 14px; font-size: 19px; }
 }
 @media (prefers-reduced-motion: reduce) { .D .mh::before, .D .mh-pista, .D .mh-sala, .D .mh-lista, .D .mh-ficha { animation: none; } }
+/* Dos botones y cuánta gente hay, en un celular parado. */
+@media (max-width: 460px) { .D .mh-top { gap: 7px; } .D .mh-top .mh-azar { padding: 0 9px; gap: 5px; font-size: 16px; white-space: nowrap; } .D .mh-top small { font-size: 16px; white-space: nowrap; } }

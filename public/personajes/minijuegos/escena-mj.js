@@ -31,6 +31,20 @@
   const QUIETO = !!(raiz.matchMedia && raiz.matchMedia("(prefers-reduced-motion: reduce)").matches);
   let amb = AMBIENTES.noche; // el que quedó puesto en crear(): la ciudad se pinta con él
 
+  /**
+   * Cuánto apaga cada clima (Elías, 26 dic 2026: nublado, lluvia y tormenta se veían igual que despejado).
+   * gris: el cielo y la bruma se van a ese color · sol y luz: lo que queda de cada una · bruma: desde dónde y hasta dónde.
+   */
+  const CIELOS = { nubes: { gris: 0.62, tono: 0x8d98a6, sol: 0.55, luz: 0.95, bruma: [30, 105] }, lluvia: { gris: 0.78, tono: 0x5f7080, sol: 0.3, luz: 0.82, bruma: [20, 84] },
+    tormenta: { gris: 0.88, tono: 0x343c52, sol: 0.16, luz: 0.62, bruma: [16, 72] }, niebla: { gris: 0.7, tono: 0xc3ccd3, sol: 0.45, luz: 1, bruma: [12, 50] } };
+  function conClima(a) {
+    const k = CIELOS[CLIMA]; if (!k) return a;
+    // De noche el gris también es oscuro.
+    const tono = new T.Color(k.tono).multiplyScalar(a.estrellas ? 0.4 : a.oscuro ? 0.72 : 1), mezcla = (c, f) => new T.Color(c).lerp(tono, f), hex = c => "#" + c.getHexString();
+    return Object.assign({}, a, { cielo: mezcla(a.cielo, k.gris).getHex(), degradado: a.degradado.map((c, i) => hex(mezcla(c, k.gris).multiplyScalar(0.82 + i * 0.07))), nube: hex(mezcla(a.nube, k.gris * 0.7).multiplyScalar(CLIMA === "nubes" ? 1.12 : 0.9)),
+      cieloLuz: mezcla(a.cieloLuz, 0.4).getHex(), hemi: a.hemi * k.luz, fuerza: a.fuerza * k.sol, muro: a.muro * (0.45 + k.sol * 0.6), prendidas: Math.max(a.prendidas, CLIMA === "tormenta" ? 0.8 : CLIMA === "lluvia" ? 0.5 : CLIMA === "niebla" ? 0.3 : 0), estrellas: false, tapado: true });
+  }
+
   /** Cielo: degradado, estrellas de noche y nubes largas y difusas cerca del horizonte. */
   function pintarCielo(a, nuboso = true) {
     const c = raiz.document.createElement("canvas"); c.width = 1024; c.height = 512;
@@ -56,10 +70,11 @@
     const qs = new URLSearchParams(raiz.location.search);
     const hora = qs.get("ambiente");
     amb = hora === "azar" ? azarDe(Object.values(AMBIENTES)) : AMBIENTES[hora] || AMBIENTES.noche;
+    if (!o.transparente) amb = conClima(amb);
     if (!o.transparente) {
       scene.background = pintarCielo(amb, CLIMA !== "despejado" && CLIMA !== "seco");
-      scene.fog = CLIMA === "niebla" ? new T.Fog(col(amb.cielo), 13, 62) : new T.Fog(col(amb.cielo), 40, 120);
-      if (CLIMA !== "despejado" && CLIMA !== "seco" && !o.sinClima) clima(scene, CLIMA);
+      scene.fog = new T.Fog(col(amb.cielo), ...(CIELOS[CLIMA]?.bruma || [40, 120]));
+      if (["nieve", "lluvia", "tormenta"].includes(CLIMA) && !o.sinClima) clima(scene, CLIMA);
     }
     const camera = new T.PerspectiveCamera(o.fov || 32, 1, 0.1, 300);
     scene.add(new T.HemisphereLight(amb.cieloLuz, amb.suelo, amb.hemi));
@@ -70,7 +85,7 @@
     const contra = new T.DirectionalLight(0x8fb0ff, 0.55); contra.position.set(-10, 8, -12); scene.add(contra);
     if (CLIMA === "tormenta" && !QUIETO && !o.transparente) {
       const relampago = new T.PointLight(0xa9c8ff, 0, 95); relampago.position.set(-18, 24, -30); scene.add(relampago);
-      ticksClima.push(t => { relampago.intensity = Math.max(0, Math.sin(t * 0.31) - 0.97) * 1.1; });
+      ticksClima.push(t => { relampago.intensity = Math.max(0, Math.sin(t * 0.9) - 0.96) * (Math.sin(t * 47) > -0.2 ? 90 : 12); });
     }
 
     function medir() {
@@ -174,6 +189,7 @@
     if (amb.astro === "luna") { k.globalCompositeOperation = "source-atop"; [[92, 84, 34], [140, 70, 22], [120, 128, 30], [168, 120, 20], [84, 158, 18], [150, 178, 26], [190, 160, 12]].forEach(([x, y, r0]) => { const d = k.createRadialGradient(x, y, 0, x, y, r0); d.addColorStop(0, "rgba(120,124,136,.42)"); d.addColorStop(1, "rgba(120,124,136,0)"); k.fillStyle = d; k.fillRect(0, 0, 256, 256); }); }
     const astro = new T.Mesh(new T.PlaneGeometry(6.4, 6.4), new T.MeshBasicMaterial({ map: textura(lz), transparent: true, fog: false, depthWrite: false })); astro.position.z = 0.1;
     cielo.add(halo(amb.astro === "luna" ? "#b9c8f0" : "#ffd9a0", amb.astro === "luna" ? 26 : 44, amb.astro === "luna" ? 0.4 : 0.6), astro); cielo.position.set(Math.cos(aa) * 95, 27, Math.sin(aa) * 95); cielo.lookAt(0, 4, 0);
+    if (amb.tapado) cielo.visible = false;
     return cielo;
   }
   const NAVIDAD = [0xff3b30, 0xffc22e, 0x35d06a, 0x3f8cff, 0xff8a1f];
@@ -298,13 +314,13 @@
 
   /** Nieve o lluvia que cae en la escena. Todo lo mueve la tarjeta de video: cuesta un dibujo por cuadro. */
   function clima(scene, tipo) {
-    const lluvia = tipo === "lluvia" || tipo === "tormenta", n = lluvia ? 700 : 900, P = [], F = [];
+    const lluvia = tipo === "lluvia" || tipo === "tormenta", n = tipo === "tormenta" ? 1900 : lluvia ? 1200 : 900, P = [], F = [];
     for (let i = 0; i < n; i++) { const x = (Math.random() - 0.5) * 60, y = Math.random() * 30, z = Math.random() * 46 - 34, f = Math.random(); P.push(x, y, z); F.push(f, 0); if (lluvia) { P.push(x, y, z); F.push(f, 1); } }
     const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(P, 3)); geo.setAttribute("f", new T.Float32BufferAttribute(F, 2));
     const mat = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, alto: { value: 700 } },
       vertexShader: `attribute vec2 f; uniform float t, alto; varying float a; void main(){ vec3 p = position;
-        ${lluvia ? "p.y = mod(p.y - t * (17. + f.x * 6.), 30.) - 8. + f.y * .75; p.x += f.y * .06;" : "p.y = mod(p.y - t * (1.1 + f.x * 1.3), 30.) - 8.; p.x += sin(t * (.4 + f.x) + f.x * 40.) * .7; p.z += cos(t * .5 + f.x * 60.) * .4;"}
-        vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; a = smoothstep(2., 7., -v.z) * ${lluvia ? ".3" : "(.45 + f.x * .5)"}; gl_PointSize = clamp((.07 + f.x * .09) * alto / -v.z, 1.5, 11.); }`,
+        ${lluvia ? "p.y = mod(p.y - t * (17. + f.x * 6.), 30.) - 8. + f.y * 1.05; p.x += f.y * " + (tipo === "tormenta" ? ".34" : ".08") + ";" : "p.y = mod(p.y - t * (1.1 + f.x * 1.3), 30.) - 8.; p.x += sin(t * (.4 + f.x) + f.x * 40.) * .7; p.z += cos(t * .5 + f.x * 60.) * .4;"}
+        vec4 v = modelViewMatrix * vec4(p, 1.); gl_Position = projectionMatrix * v; a = smoothstep(2., 7., -v.z) * ${lluvia ? (tipo === "tormenta" ? ".6" : ".5") : "(.45 + f.x * .5)"}; gl_PointSize = clamp((.07 + f.x * .09) * alto / -v.z, 1.5, 11.); }`,
       fragmentShader: lluvia ? "varying float a; void main(){ gl_FragColor = vec4(.75,.84,1.,a); }" : "varying float a; void main(){ float d = length(gl_PointCoord - .5); gl_FragColor = vec4(1.,1.,1., a * smoothstep(.5, .18, d)); }" });
     const o = lluvia ? new T.LineSegments(geo, mat) : new T.Points(geo, mat); o.frustumCulled = false; o.renderOrder = 5; const t0 = performance.now(), tam = new T.Vector2();
     o.onBeforeRender = r0 => { mat.uniforms.t.value = QUIETO ? 9 : (performance.now() - t0) / 1000 + 30; r0.getDrawingBufferSize(tam); mat.uniforms.alto.value = tam.y * 1.7; };

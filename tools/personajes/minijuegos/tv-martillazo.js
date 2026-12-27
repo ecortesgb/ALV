@@ -24,7 +24,6 @@ tv = crearTV({
   alMensaje: (j, m) => {
     if (m.tipo === "salto") recibirToque(j, m.d);
     else if (m.tipo === "empezar" && tv.esAnfitrion(j)) iniciar();
-    else if (m.tipo === "otra" && tv.fase === "fin" && tv.esAnfitrion(j)) aLobby();
   },
 });
 tv.extra = () => ({
@@ -212,7 +211,7 @@ function finDePartida(ev) {
   tv.celebrar(ev.ranking, { conTorres: false, frente: 5.25, bajo: -0.1, tras: ev.dignos.length ? 1.25 : 0.7, aire: ev.dignos.length ? 1.2 : 1.5 });
   tv.tabla(ev.ranking, l => l.puntos);
   letrero(!ev.dignos.length ? "Nadie fue digno" : ganadores.length > 1 ? "¡Trueno compartido!" : `¡El trueno es de ${nombre}!`, true);
-  const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Otra vez";
+  const b = $("empezar"); b.classList.remove("oculto"); b.disabled = false; b.textContent = "Revancha";
 }
 let cayo = null; // quién cayó en la trampa esta ronda (lo cuenta Don ALVur)
 function juicio(ev) {

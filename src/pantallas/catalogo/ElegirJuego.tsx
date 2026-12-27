@@ -16,21 +16,24 @@ import "./elegir-juego.css";
 
 const PARED: Record<IdCategoria, SeccionPartida> = { familiares: "navidad", minijuegos: "accion", logica: "pregunta", engano: "nave", fisicos: "bosque", creativos: "dia", fiesta: "fiesta", pareja: "duelo" };
 
-export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás", alVolver, alElegir, elegidos, extra, pie }: {
+export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás", alVolver, alElegir, elegidos, extra, pie, encima, sirve, razon }: {
+  /** Un cuadro sobre el catálogo; va dentro del marco para que tome su estilo. */ encima?: ReactNode;
+  /** Los que no sirven para la modalidad no salen. */ sirve?: (t: Tarjeta) => boolean; /** Por qué uno que sí sale no se puede con esta gente. */ razon?: (t: Tarjeta, n: number) => string | null;
   /** Cuántos hay; null: se decide después (los candados no aplican). */ gente: number | null;
   titulo?: string; volver?: string; alVolver: () => void; alElegir: (t: Tarjeta) => void;
   /** Torneo y tablero: los que ya van en la lista, en orden. */ elegidos?: string[];
   /** A la derecha del título. */ extra?: ReactNode; pie?: ReactNode;
 }) {
+  const de = (c: string) => tarjetasDe(c).filter(t => !sirve || sirve(t)), temas = CATEGORIAS.filter(c => de(c.id).length);
   const ancho = useAncho(), [cat, setCat] = useState<IdCategoria | "todos" | null>(null), [mira, setMira] = useState<IdCategoria>("familiares");
-  const lista = useMemo(() => (cat ? tarjetasDe(cat) : []), [cat]), [viendo, setViendo] = useState<Tarjeta | null>(null), [ficha, setFicha] = useState(false);
-  const pista = useRef<HTMLDivElement>(null), no = (t: Tarjeta) => (gente === null ? null : razonDe(t, gente));
+  const lista = useMemo(() => (cat ? de(cat) : []), [cat]), [viendo, setViendo] = useState<Tarjeta | null>(null), [ficha, setFicha] = useState(false);
+  const pista = useRef<HTMLDivElement>(null), no = (t: Tarjeta) => (gente === null ? null : razonDe(t, gente) ?? razon?.(t, gente) ?? null);
   useEffect(() => { pista.current?.scrollTo({ left: 0 }); setViendo(lista[0] ?? null); setFicha(false); }, [lista]);
   // El control empieza en la primera carta, sin tener que buscarla.
   useEffect(() => { const t = setTimeout(() => { if (ancho) document.querySelector<HTMLElement>(".ej-cats button, .ej-pista button")?.focus({ preventScroll: true }); }, 60); return () => clearTimeout(t); }, [cat, ancho]);
-  const cambiar = (d: number) => { const i = CATEGORIAS.findIndex(c => c.id === cat); setCat(CATEGORIAS[(Math.max(0, i) + d + CATEGORIAS.length) % CATEGORIAS.length]!.id); };
+  const cambiar = (d: number) => { const i = temas.findIndex(c => c.id === cat); setCat(temas[(Math.max(0, i) + d + temas.length) % temas.length]!.id); };
   const abrir = (t: Tarjeta) => { const c = no(t); if (c) { aviso(`${t.nombre}: ${c.toLowerCase()}.`); return; } alElegir(t); };
-  const azar = () => { const l = (cat ? lista : tarjetasDe("todos")).filter(t => !no(t)); if (!l.length) { aviso("Aquí no hay ninguno para la gente que son."); return; }
+  const azar = () => { const l = (cat ? lista : de("todos")).filter(t => !no(t)); if (!l.length) { aviso("Aquí no hay ninguno para la gente que son."); return; }
     const t = l[Math.floor(Math.random() * l.length)]!; if (!cat) setCat("todos"); setTimeout(() => { setViendo(t); setFicha(true); document.querySelector<HTMLElement>(`[data-juego="${textoPedido(t.p)}"]`)?.focus(); }, 90); };
   const actual = CATEGORIAS.find(c => c.id === cat), pared = PARED[actual?.id ?? mira];
   const detalle = (t: Tarjeta) => <>
@@ -48,15 +51,15 @@ export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás
           <h1 className="ej-titulo">{actual?.nombre ?? (cat ? "Todos los juegos" : titulo)}</h1>
           <div className="ej-extra">{extra}<BotonMando b="c" className="ej-azar" onClick={azar}>Elige por mí</BotonMando></div>
         </header>
-        {!cat ? <div className="ej-cats" data-mando role="list">
-          {CATEGORIAS.map((c, i) => <div key={c.id} role="listitem"><button type="button" className="ej-cat" style={{ "--vc": c.color, "--i": i } as CSSProperties} onClick={() => setCat(c.id)}
-            onPointerEnter={e => { if (e.pointerType === "mouse") setMira(c.id); }} onFocus={() => setMira(c.id)} aria-label={`${c.nombre}. ${c.lema}. ${tarjetasDe(c.id).length} juegos`}>
+        {!cat ? <div className={`ej-cats n${temas.length}`} data-mando role="list">
+          {temas.map((c, i) => <div key={c.id} role="listitem"><button type="button" className="ej-cat" style={{ "--vc": c.color, "--i": i } as CSSProperties} onClick={() => setCat(c.id)}
+            onPointerEnter={e => { if (e.pointerType === "mouse") setMira(c.id); }} onFocus={() => setMira(c.id)} aria-label={`${c.nombre}. ${c.lema}. ${de(c.id).length} juegos`}>
             <img src={srcArte(ARTE_CATEGORIAS[c.id] ?? "")} alt="" draggable={false} decoding="async" />
             <span><b>{c.nombre}</b><small>{c.lema}</small></span></button></div>)}
         </div> : <>
           <div className="ej-temas">
             <button type="button" className="mn-lr" data-b="l1" onClick={() => cambiar(-1)} aria-label="Tema anterior">L1</button>
-            <nav aria-label="Temas">{CATEGORIAS.map(c => <button key={c.id} type="button" tabIndex={-1} aria-pressed={c.id === cat} style={{ "--vc": c.color } as CSSProperties} onClick={() => setCat(c.id)}
+            <nav aria-label="Temas">{temas.map(c => <button key={c.id} type="button" tabIndex={-1} aria-pressed={c.id === cat} style={{ "--vc": c.color } as CSSProperties} onClick={() => setCat(c.id)}
               ref={e => { if (e && c.id === cat) e.scrollIntoView({ inline: "center", block: "nearest" }); }}>{c.nombre}</button>)}</nav>
             <button type="button" className="mn-lr" data-b="r1" onClick={() => cambiar(1)} aria-label="Tema siguiente">R1</button>
           </div>
@@ -74,6 +77,7 @@ export function ElegirJuego({ gente, titulo = "Elige el juego", volver = "Atrás
       </div>
       {!ancho && ficha && viendo && <div className="ej-velo" onClick={() => setFicha(false)}><section className="ej-ficha hoja" role="dialog" aria-modal="true" aria-label={viendo.nombre} onClick={e => e.stopPropagation()}>
         {detalle(viendo)}<div className="ej-ficha-pie"><BotonAtras onClick={() => setFicha(false)} /><BotonMando b="x" autoFocus disabled={!!no(viendo)} onClick={() => { setFicha(false); abrir(viendo); }}>{no(viendo) ?? accion(viendo)}</BotonMando></div></section></div>}
+      {encima}
     </Marco>
   );
 }

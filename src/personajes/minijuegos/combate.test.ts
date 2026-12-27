@@ -138,6 +138,7 @@ describe("escenarios", () => {
       const l = losasDe(id);
       for (let n = 2; n <= 8; n++) for (const p of salidas(id, n)) expect(hayPisoEn(l, p.x, p.z, -1), `${id} ${n}`).toBe(true);
       expect(l.every(x => puesta(x, -1)), id).toBe(true);
+      if (id === "tren") continue; // el andén no se cae: ahí se pierde en las vías (escenarios.test.ts)
       const quedan = l.filter(x => puesta(x, 1)).length; expect(quedan).toBeGreaterThan(0); expect(quedan).toBeLessThan(l.length / 2);
       expect(l.some(x => x.cae <= 1 && avisa(x, x.cae - 0.05))).toBe(true);
     }

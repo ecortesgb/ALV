@@ -1,7 +1,7 @@
 // Orden del configurador (Elías, 24 nov): el escenario se elige al final, justo antes del resumen, en todos los juegos;
 // El impostor no pide escenario (juega en la nave) y en «Modo de juego» pone sus opciones y la categoría (Elías, 24 nov).
 import { describe, expect, it } from "vitest";
-import { candadoEscenario, ordenPasos } from "./ConfigurarPartida";
+import { candadoEscenario, ordenPasos, pasoDePedido } from "./ConfigurarPartida";
 import { resumenPapeles } from "../juegos/aldeanos/OpcionesAldeanos";
 import { ejesDeJuego } from "./Intensidad";
 import { ESCENARIOS, JUEGOS } from "../content/catalogo";
@@ -54,5 +54,14 @@ describe("juegos físicos de Navidad en familia", () => {
   it("no piden escenario (el castigo es igual adentro y afuera)", () => {
     for (const id of ["mimica-navidad", "dibujalo", "globos-vasos", "tararea", "congelados", "momia-navidena", "galleta-frente"])
       expect(ordenPasos(id, false), id).not.toContain("escenario");
+  });
+});
+
+describe("la modalidad ya viene escogida", () => {
+  it("el configurador no la vuelve a preguntar, pero sí las opciones propias del juego", () => {
+    expect(pasoDePedido("trivia", 4)).not.toBe("tipo");
+    expect(pasoDePedido("trivia", 4, "equipos")).toBe("grupos");
+    expect(pasoDePedido("jeopardy", 4)).toBe("resumen");
+    expect(pasoDePedido("impostor", 5)).toBe("tipo");
   });
 });

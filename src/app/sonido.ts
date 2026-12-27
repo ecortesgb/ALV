@@ -148,6 +148,10 @@ const SONIDOS = {
   "mov-recibir": [{ f: 160, a: 60, t: 0, d: 0.15, tipo: "sine", v: 0.18 }, { f: 320, a: 180, t: 0.03, d: 0.18, tipo: "triangle", v: 0.05 }],
   /** Pajaritos de mareado. */
   "mov-mareo": [0, 0.15, 0.3, 0.45, 0.6].map((t, i) => ({ f: 2400 + (i % 2) * 600, a: 1800 + (i % 2) * 400, t, d: 0.09, tipo: "sine" as OscillatorType, v: 0.06 })),
+  /** Estación de ALVacío: la bocina que avisa y el tren que cruza. */
+  "bocina": [0, 0.42].flatMap(t => [{ f: 311, t, d: 0.34, tipo: "sawtooth" as OscillatorType, v: 0.05 }, { f: 392, t, d: 0.34, tipo: "sawtooth" as OscillatorType, v: 0.045 }, { f: 466, t, d: 0.34, tipo: "square" as OscillatorType, v: 0.018 }]),
+  "tren": [{ f: 260, a: 900, t: 0, d: 0.7, ruido: "lowpass", q: 0.7, v: 0.26 }, { f: 900, a: 180, t: 0.7, d: 1.7, ruido: "lowpass", q: 0.7, v: 0.24 }, { f: 70, a: 48, t: 0, d: 2.3, tipo: "sawtooth", v: 0.05 },
+    ...[0.2, 0.32, 0.75, 0.87, 1.3, 1.42, 1.85, 1.97].map(t => ({ f: 190, a: 80, t, d: 0.07, tipo: "square" as OscillatorType, v: 0.05 }))],
   "mov-caer": [{ f: 100, a: 40, t: 0, d: 0.3, tipo: "sine", v: 0.22 }, { f: 500, a: 120, t: 0, d: 0.25, ruido: "lowpass", v: 0.16 }],
   "mov-aplastar": [{ f: 900, a: 200, t: 0, d: 0.2, ruido: "lowpass", q: 2, v: 0.18 }, { f: 90, a: 40, t: 0, d: 0.2, tipo: "sine", v: 0.18 }, { f: 300, a: 600, t: 0.25, d: 0.3, tipo: "triangle", v: 0.04 }],
   "mov-esfuerzo": [{ f: 70, a: 90, t: 0, d: 1, tipo: "sawtooth", v: 0.04 }, { f: 150, a: 250, t: 0, d: 1, ruido: "lowpass", v: 0.22 }],

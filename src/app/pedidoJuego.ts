@@ -2,14 +2,14 @@
 // revisa que exista y abre su configurador en ese juego, con lo demás por elegir.
 import { useSyncExternalStore } from "react";
 import { JUEGOS } from "../content/catalogo";
-import { MODALIDADES_JUEGO } from "../content/configurar";
+import { MODALIDADES_JUEGO, admite } from "../content/configurar";
 import { retoFiesta } from "../content/fiestaVivo";
 import { miniDe } from "../content/party";
 import type { Ruta } from "./rutas";
 
 /** juego: del configurador de partida · mini: ALV Party · reto: vasos, globos y pelotas. «copa» vale en los dos últimos. */
 export interface Pedido { tipo: "juego" | "mini" | "reto"; id: string; /** «Juego rápido»: con cuántos más y quién los lleva. */ gente?: Relleno;
-  /** Cómo se juega; sin nada, una partida. */ modo?: "mejor3" | "torneo";
+  /** Cómo se juega; sin nada, una partida. */ modo?: "mejor3" | "torneo" | "parejas" | "equipos" | /** No viaja: la ventaja se reparte en la pantalla. */ "handicap";
   /** Torneo: sus juegos en orden. Tablero: los que pueden salir (sin lista, todos). Textos «tipo:id». */ lista?: string[] }
 export interface Relleno { como: "cpu" | "yo"; n: number }
 export const textoPedido = (p: Pedido) => `${p.tipo}:${p.id}${p.gente ? `+${p.gente.como}${p.gente.n}` : ""}${p.modo ? `~${p.modo}` : ""}${p.lista?.length ? `=${p.lista.join(",")}` : ""}`;
@@ -28,11 +28,12 @@ export function leerItem(x: unknown): Pedido | null {
 
 /** Lo que llega de un celular no es confiable: solo pasan juegos que existen y se pueden configurar. */
 export function leerPedido(x: unknown): Pedido | null {
-  const m = typeof x === "string" && x.length <= 800 ? /^(juego|mini|reto):([a-z0-9-]{1,40})(?:\+(cpu|yo)([1-9]|1[0-3]))?(?:~(mejor3|torneo))?(?:=([a-z0-9:,-]+))?$/.exec(x) : null;
+  const m = typeof x === "string" && x.length <= 800 ? /^(juego|mini|reto):([a-z0-9-]{1,40})(?:\+(cpu|yo)([1-9]|1[0-3]))?(?:~(mejor3|torneo|parejas|equipos))?(?:=([a-z0-9:,-]+))?$/.exec(x) : null;
   if (!m) return null;
   const tipo = m[1] as Pedido["tipo"], id = m[2]!;
   if (!existe(tipo, id)) return null;
   const modo = m[5] as Pedido["modo"], lista = m[6]?.split(",");
+  if ((modo === "parejas" || modo === "equipos") && !(tipo === "juego" ? admite(id, modo) : tipo === "mini" && miniDe(id)?.modalidades?.includes(modo))) return null;
   const limpia = (max: number) => !!lista && lista.length <= max && new Set(lista).size === lista.length && lista.every(i => !!leerItem(i));
   // El torneo trae su lista y abre el primero; el tablero puede traer los juegos que salen (sin retos).
   if (modo === "torneo" ? !(limpia(JUEGOS_TORNEO.max) && lista!.length >= JUEGOS_TORNEO.min && lista![0] === `${tipo}:${id}`)

@@ -1,5 +1,5 @@
-// Elegir a qué se juega (Elías, 25 dic 2026). «¡Jugar!» entra al lobby; al «Continuar», el anfitrión escoge aquí el juego por
-// tema y la modalidad (una partida, al mejor de 3, torneo o tablero). Antes había modos (Físico, Party, Desmadre, Tablero y NALVideños):
+// Elegir a qué se juega (Elías, 25 dic 2026). «¡Jugar!» entra al lobby; al «Continuar», el anfitrión escoge aquí la modalidad
+// (partida rápida, al mejor de 3, torneo, tablero, parejas, equipos o hándicap) y luego el juego por tema. Antes había modos (Físico, Party, Desmadre, Tablero y NALVideños):
 // ya no existen, todos los juegos están juntos. Sin código de sala (#/modos): abre o encuentra el lobby.
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ir } from "../../app/rutas";
@@ -15,6 +15,8 @@ import { enlace, esLocal, type SalaV } from "../../servicios/enlace";
 import { useSala } from "../../roles/sala";
 import { claveFiesta, recuperarFiesta } from "../fiesta-vivo/persistencia";
 import { ElegirJuego } from "../catalogo/ElegirJuego";
+import { ElegirModalidad, Ventajas } from "../catalogo/ElegirModalidad";
+import { razonModo } from "../catalogo/modalidad";
 import { Modalidades, useModalidad } from "../catalogo/Modalidades";
 import { abrirDeSerie, armarSerie, lugaresDeReto, motivoSerie, nombreItem, olvidarReto } from "../catalogo/serieAbrir";
 import { FondoPartida } from "../../foro/FondoPartida";
@@ -77,11 +79,14 @@ function ElegirModo({ codigo }: { codigo: string }) {
   useLatido(sala && !esLocal(sala.id) ? sala.id : undefined, ses.uid);
   const m = useModalidad(), local = esLocal(sala?.id);
   const abrirReto = (id: string) => { olvidarReto(codigo); setReto(id); setFiestaVivo(true); };
-  const abrir = (p: Pedido) => {
+  const [conVentaja, setConVentaja] = useState<Pedido | null>(null); // hándicap: falta decir a quién se le da
+  const abrir = (p: Pedido, ventajas?: Record<string, number>) => {
     if (!sala) return;
     const no = motivoSerie(p, s.miembros, ses.uid, local);
     if (no) { aviso(no); return; }
-    armarSerie(sala, p);
+    if (p.modo === "handicap" && !ventajas) { setConVentaja(p); return; }
+    armarSerie(sala, p, s.miembros.map(x => ({ id: x.id, nombre: x.nombre, puntos: ventajas?.[x.id] ?? 0 })));
+    if (p.modo === "handicap") { setConVentaja(null); seguir(`${p.tipo}:${p.id}`); return; }
     if (p.modo === "torneo") { seguir(p.lista![0]!); return; }
     if (p.tipo === "reto") { abrirReto(p.id); return; }
     pedirJuego(codigo, p); ir(destinoPedido(p), codigo);
@@ -113,7 +118,9 @@ function ElegirModo({ codigo }: { codigo: string }) {
     <FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => { setReto(null); setFiestaVivo(false); if (contado) ir("sala", codigo); }} />
     {contado && <button type="button" className="ej-flota" onClick={() => ir("sala", codigo)}>Ver el marcador</button>}</Suspense>;
   const sigue = serie && siguienteJuego(serie);
-  return <ElegirJuego gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
+  if (!m.modo && !sigue) return <ElegirModalidad gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={m.poner} />;
+  return <ElegirJuego gente={s.miembros.length || null} volver={sigue ? "Lobby" : "Modalidad"} alVolver={() => (sigue ? ir("sala", codigo) : m.poner(null))} sirve={m.sirve} razon={(t, n) => razonModo(t, m.modo ?? "normal", n)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
     pie={serie && sigue ? <div className="ej-pie"><p>{tituloSerie(serie)}. Sigue {nombreItem(sigue)}.</p><BotonMando b="t" onClick={() => seguir(sigue)}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></div>
-      : <Modalidades m={m} gente={s.miembros.length || null} sirve={t => !(local && t.p.tipo === "mini" && s.miembros.some(x => !x.bot && x.id !== ses.uid))} alAbrir={abrir} />} />;
+      : <Modalidades m={m} gente={s.miembros.length || null} sirve={t => !(local && t.p.tipo === "mini" && s.miembros.some(x => !x.bot && x.id !== ses.uid))} alAbrir={p => abrir(p)} />}
+    encima={conVentaja && <Ventajas gente={s.miembros} juego={nombreItem(`${conVentaja.tipo}:${conVentaja.id}`)} alVolver={() => setConVentaja(null)} alEmpezar={v => abrir(conVentaja, v)} />} />;
 }
