@@ -7,7 +7,7 @@ import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
-import { artePersonaje, brilloPersonaje, ponerPortadas, portadasValidas } from "/src/app/portadas.ts";
+import { artePersonaje, brilloPersonaje, portadaSaga, ponerPortadas, portadasValidas } from "/src/app/portadas.ts";
 import { capasBrillo, destellosBrillo } from "/src/app/brilloRareza.ts";
 import { rarezaPersonaje } from "/src/content/personajesTienda.ts";
 import "/src/pantallas/brillo-rareza.css";
@@ -219,6 +219,7 @@ function losaSaga(id, suyos) {
   const c = document.createElement("button"), n = document.createElement("span"), l = document.createElement("img"), cara = document.createElement("img");
   c.className = "saga"; c.style.setProperty("--sg", ASPECTO_SAGA[id]?.color || "#6a49b8"); c.setAttribute("aria-label", `${nombreSaga(id)}, ${suyos.length} personajes`);
   cara.className = "saga-cara"; cara.alt = ""; const q = suyos.find(p => p.id === ASPECTO_SAGA[id]?.cara) || suyos[0]; if (q.cara.foto) cara.src = q.cara.foto; cara.onerror = () => cara.remove();
+  const portada = portadaSaga(id); if (portada) { c.classList.add("con-portada"); cara.className = "saga-portada"; cara.src = portada; }
   n.className = "saga-logo"; l.alt = nombreSaga(id); l.src = LOGO(id); l.onerror = () => { n.textContent = nombreSaga(id); };
   if (id === "otros") n.textContent = "Otros"; else n.append(l);
   c.append(cara, n); c.onclick = () => { saga = id; pagina = 0; pintarGrid(); }; return c;

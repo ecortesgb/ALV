@@ -15,6 +15,8 @@ export function ponerPortadas(p: { base: string; nombres: readonly string[] } | 
 export const portadaPrivada = (nombre: string): string | null => (hay.has(nombre) ? base + nombre : null);
 /** Tarjeta ilustrada de un personaje (con su nombre ya en la imagen), o null. La foto de su ficha no trae fondo y es otra cosa. */
 export const artePersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}.webp`);
+/** Portada de una saga para el selector: escenario y tres personajes, sin logo (lo pone la losa). */
+export const portadaSaga = (id: string): string | null => portadaPrivada(`personajes/saga-${id}.webp`);
 /** Máscara de su brillo por rareza: lo que no es figura, nombre ni logo. */
 export const brilloPersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}-brillo.webp`);
 /** onError de una tarjeta: la vuelve a pedir hasta dos veces (una lista larga con mala señal pierde algunas). */
