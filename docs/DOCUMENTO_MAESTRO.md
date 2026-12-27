@@ -1,7 +1,7 @@
 # ALV — Amigos Legendarios Verdaderos
 ## Documento Maestro del Producto
-**Versión:** 1.78  
-**Última actualización:** 24 de diciembre de 2026  
+**Versión:** 1.79  
+**Última actualización:** 27 de diciembre de 2026  
 **Estado:** Documento vivo de producto; decisiones y propuestas identificadas por separado.
 
 ---
@@ -1153,7 +1153,7 @@ XP acumulada y victorias deben ser rankings separados. No confundir clasificaci�
 - **D1. MVP:** individual, el de más puntos de la partida; parejas o equipos, el de más puntos dentro del grupo ganador (con grupos empatados en 1.º, entre los integrantes de todos ellos). Empates: MVP compartido. Sin votación.
 - **D2. Temporada:** mes calendario en hora de México. Solo se reinicia el ranking de temporada; XP, niveles y logros se conservan. Campeones al Salón de la Fama.
 - **D4.** Parejas y equipos se reconocen por sus integrantes (etapa 1); nombre, color e insignia en la etapa 2. Sin equipos permanentes.
-- **D5.** El filtro «Mi grupo» se llama **«Amigos Legendarios Verdaderos»**: gente con la que compartiste sala. No hay sistema de amigos. Es el filtro por omisión.
+- **D5.** El filtro «Mi grupo» se llama **«Amigos Legendarios Verdaderos»**: gente con la que compartiste sala. Es el filtro por omisión. ~~No hay sistema de amigos.~~ **Cambia en v1.79 (Elías, 27 de diciembre):** en el chat hay amigos, que se piden y se aceptan, y se puede bloquear. No afectan este filtro ni el ranking.
 - **D6.** Reconocimientos por votación (más divertido, bromista, alma de la fiesta, «El impredecible de la noche») en la etapa 2.
 - **D7.** Bebidas: solo con Drunk, en tono de broma, sin XP, monedas, ventajas ni rankings competitivos; cada quien puede ocultarlas.
 - **D8.** Ranking Global y Amigos Legendarios Verdaderos, con filtro de temporada. Muestra posición, avatar, apodo, nivel y Puntos ALV. Solo cuentas registradas. Opción «Aparecer en el ranking Global», encendida por omisión.
@@ -1875,6 +1875,9 @@ Decisiones del usuario del 12 de noviembre de 2026:
 
 ## v1.6
 - Primeros logros (14.2), con ámbito de sesión o histórico (ver DECISIÓN v1.6 en 14.2).
+
+## v1.79
+- Amigos (se piden y se aceptan) y bloqueos en el chat. Cambia D5 de v1.54; el ranking y el filtro «Amigos Legendarios Verdaderos» siguen igual.
 
 ## v1.78
 - 24 dic 2026. Elías aprobó el guion y la voz ranchera de Don ALVur, y pidió que explique con voz cada juego (1.3.1).

@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { FiguraV2 } from "../content/personaje";
 import { aviso } from "../pantallas/comun";
-import { abrirServicio, limpiarTexto, type Canal, type Mensaje, type PerfilChat, type ServicioChat } from "../servicios/chat";
+import { AMISTAD, abrirServicio, limpiarTexto, type Canal, type Mensaje, type PerfilChat, type Relacion, type ServicioChat } from "../servicios/chat";
 import { cliente, hayNube } from "../servicios/cliente";
 import { conectarHub, type EnLinea } from "../servicios/hubVivo";
 import { figuraActiva, leerCapsulas } from "./figura3d";
@@ -17,11 +17,14 @@ const GUARDAR = 100;      // mensajes de cada chat que se quedan en memoria
 const VISITA_MS = 300_000, REPASO_MS = 60_000;
 
 /** `viendo`: el chat que está abierto. `persona`: alguien a quien todavía no se le escribe (su canal nace con el primer mensaje). */
-interface Estado { enLinea: EnLinea[]; canales: Canal[]; perfiles: PerfilChat[]; mensajes: Record<string, Mensaje[]>; nombres: Record<string, string>; sinLeer: number; abierto: boolean; viendo: string | null; persona: string | null; falla: boolean }
-const VACIO: Estado = { enLinea: [], canales: [], perfiles: [], mensajes: {}, nombres: {}, sinLeer: 0, abierto: false, viendo: null, persona: null, falla: false };
+interface Estado { enLinea: EnLinea[]; canales: Canal[]; perfiles: PerfilChat[]; relaciones: Record<string, Relacion>; mensajes: Record<string, Mensaje[]>; nombres: Record<string, string>; sinLeer: number; abierto: boolean; viendo: string | null; persona: string | null; falla: boolean }
+const VACIO: Estado = { enLinea: [], canales: [], perfiles: [], relaciones: {}, mensajes: {}, nombres: {}, sinLeer: 0, abierto: false, viendo: null, persona: null, falla: false };
 let estado = VACIO;
 const oyentes = new Set<() => void>();
 const fijar = (e: Partial<Estado>) => { estado = { ...estado, ...e }; estado.sinLeer = sinLeerDe(estado.canales); oyentes.forEach(f => f()); };
+/** Todos los conectados, aun quien no debe verse; `estado.enLinea` ya viene sin ellos. */
+let presentes: EnLinea[] = [];
+const buscados = new Set<string>(); // conectados que no estaban en los perfiles: se repasa una vez por cada uno
 let con: { s: ServicioChat; cerrar: () => void } | null = null, conDe = "", yoId = "";
 
 /** Una pantalla que ven todos (la tele, o la computadora con el celular de mando) no enseña chats privados ni de grupo. */
@@ -34,12 +37,24 @@ export const nombreDe = (id: string, e: Pick<Estado, "nombres"> = estado) => e.n
 export const tituloDe = (c: Canal, e: Pick<Estado, "nombres"> = estado) => c.tipo === "general" ? "General" : c.tipo === "sala" ? "Sala" : c.tipo === "grupo" ? c.nombre ?? "Grupo" : nombreDe(otroDe(c) ?? "", e);
 
 const conNombres = (l: { id: string; nombre?: string }[]) => ({ ...estado.nombres, ...Object.fromEntries(l.filter(x => x.nombre).map(x => [x.id, x.nombre!])) });
+/** En línea solo salen los perfiles que puedo ver: ni a quien bloqueé ni a quien me bloqueó. Sin lista (invitado) salen todos. */
+export const enLineaVisible = (l: EnLinea[], e: Pick<Estado, "perfiles" | "relaciones">, yo = yoId) => l.filter(x => x.id === yo || e.relaciones[x.id] !== "bloqueado" && (!e.perfiles.length || e.perfiles.some(p => p.id === x.id)));
+function ponerPresentes(l: EnLinea[]) {
+  presentes = l; fijar({ enLinea: enLineaVisible(l, estado), nombres: conNombres(l) });
+  const nuevos = l.filter(x => x.id !== yoId && !buscados.has(x.id) && !estado.perfiles.some(p => p.id === x.id));
+  if (nuevos.length && estado.perfiles.length) { nuevos.forEach(x => buscados.add(x.id)); void repasar(); }
+}
 async function repasar() {
   const c = con; if (!c) return;
-  const [canales, perfiles] = await Promise.all([c.s.lista(), c.s.perfiles()]);
+  const [canales, perfiles, relaciones] = await Promise.all([c.s.lista(), c.s.perfiles(), c.s.relaciones()]);
   if (con !== c) return;
-  fijar({ falla: !canales, ...(canales ? { canales: canales.map(x => estado.abierto && x.id === estado.viendo ? { ...x, sinLeer: 0 } : x) } : {}), ...(perfiles ? { perfiles, nombres: conNombres(perfiles) } : {}) });
+  // El chat que veía ya no es mío (me bloquearon o me salí en otro aparato): de vuelta a General.
+  const perdido = !!canales && !!estado.viendo && estado.canales.some(x => x.id === estado.viendo) && !canales.some(x => x.id === estado.viendo);
+  fijar({ falla: !canales, ...(canales ? { canales: canales.map(x => estado.abierto && x.id === estado.viendo ? { ...x, sinLeer: 0 } : x) } : {}), ...(perfiles ? { perfiles, nombres: conNombres(perfiles) } : {}), ...(relaciones ? { relaciones } : {}) });
+  fijar({ enLinea: enLineaVisible(presentes, estado) });
+  if (perdido) aGeneral();
 }
+function aGeneral() { const g = estado.canales.find(c => c.tipo === "general"); if (g) verCanal(g.id); else fijar({ viendo: null }); }
 async function traer(canal: string) {
   const c = con, l = await c?.s.mensajes(canal);
   if (!l || con !== c) return;
@@ -57,7 +72,7 @@ function agregar(m: Mensaje) {
   if (mio) return;
   const avisar = () => { const c = estado.canales.find(x => x.id === m.canal); if (c && !visto && c.tipo !== "general" && seEnsena(c)) aviso(`${nombreDe(m.de)}${c.tipo === "directo" ? "" : ` en ${tituloDe(c)}`}: ${m.texto.length > 60 ? m.texto.slice(0, 57) + "…" : m.texto}`); };
   // Un chat o una persona que aún no conozco: primero la lista.
-  if (!canal || !estado.nombres[m.de]) void Promise.all([repasar(), estado.nombres[m.de] ? null : traer(m.canal)]).then(avisar); else avisar();
+  if (!canal || !estado.nombres[m.de] || canal.tipo === "directo" && (m.texto === AMISTAD.pide || m.texto === AMISTAD.acepta)) void Promise.all([repasar(), estado.nombres[m.de] ? null : traer(m.canal)]).then(avisar); else avisar();
 }
 
 /** Conecta (una vez por cuenta) y devuelve el estado. */
@@ -70,7 +85,7 @@ export function useHubVivo() {
     conDe = s.uid + s.nombre; yoId = s.uid;
     const yo = { id: s.uid, nombre: s.nombre }, serv = abrirServicio(yo);
     fijar({ nombres: { [yo.id]: yo.nombre } });
-    const fin = [conectarHub(yo, l => { fijar({ enLinea: l, nombres: conNombres(l) }); }), serv.oir(agregar, () => { void repasar(); if (estado.viendo) void traer(estado.viendo); })];
+    const fin = [conectarHub(yo, ponerPresentes), serv.oir(agregar, () => { void repasar(); if (estado.viendo) void traer(estado.viendo); })];
     const visitar = () => { void serv.visita(); }, volver = () => { if (document.hidden) visitar(); else { void repasar(); if (estado.abierto && estado.viendo) void traer(estado.viendo); } };
     const r1 = setInterval(() => { if (!document.hidden) visitar(); }, VISITA_MS), r2 = setInterval(() => { if (!document.hidden && estado.abierto) void repasar(); }, REPASO_MS);
     document.addEventListener("visibilitychange", volver);
@@ -80,7 +95,7 @@ export function useHubVivo() {
   return useSyncExternalStore(f => { oyentes.add(f); return () => oyentes.delete(f); }, () => estado);
 }
 /** Otra cuenta en el mismo aparato no hereda nada: ni mensajes ni la voz abierta. */
-function desconectar() { con?.cerrar(); con = null; conDe = ""; salirDeVoz(); fijar(VACIO); }
+function desconectar() { con?.cerrar(); con = null; conDe = ""; presentes = []; buscados.clear(); salirDeVoz(); fijar(VACIO); }
 
 export function verCanal(canal: string) {
   fijar({ viendo: canal, persona: null, canales: estado.canales.map(c => c.id === canal ? { ...c, sinLeer: 0 } : c) });
@@ -126,7 +141,19 @@ export async function hacerGrupo(nombre: string, gente: string[], canal?: string
 }
 export async function dejarGrupo(canal: string): Promise<boolean> {
   if (!await con?.s.salir(canal)) return false;
-  await repasar(); const g = estado.canales.find(c => c.tipo === "general"); if (g) verCanal(g.id); return true;
+  await repasar(); aGeneral(); return true;
+}
+/** Pide amistad o acepta la suya. Devuelve un aviso si no se pudo. */
+export async function hacerAmigo(id: string): Promise<string | null> {
+  const r = con ? await con.s.amigo(id) : "No se pudo."; if (r) return r;
+  await repasar(); verPersona(id); return null;
+}
+/** Quita, rechaza o cancela. */
+export async function dejarAmigo(id: string): Promise<boolean> { if (!await con?.s.dejarAmigo(id)) return false; await repasar(); return true; }
+export async function bloquear(id: string, si: boolean): Promise<boolean> {
+  if (!await con?.s.bloquear(id, si)) return false;
+  fijar({ viendo: null, persona: id, mensajes: {} }); // los suyos en grupos y General también se van
+  await repasar(); if (!si) verPersona(id); return true;
 }
 
 // ---------- Figuras de quienes están en línea ----------

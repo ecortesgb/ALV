@@ -28,8 +28,9 @@
 .D .ch-gente { margin: 0; padding: 0; list-style: none; overflow: auto; text-align: left; } .D .ch-gente li { display: flex; align-items: center; gap: 12px; padding: 5px; }
 .D .ch-pie { display: flex; gap: 12px; justify-content: flex-end; align-items: center; flex-wrap: wrap; } .D .ch-pie .mn-b.ch-ya { min-height: 56px; padding: 0 30px 0 14px; gap: 11px; } .D .ch-pie .mn-b.ch-ya > b { font-size: 30px; } .D .ch-pie .mn-b.ch-ya > .mn-f { font-size: 40px; }
 .D .ch-pie .ch-rojo::before { background: #b3262a; } .D .ch-pie .ch-verde::before { background: #17693f; }
-.D .ch-dialogo { position: absolute; z-index: 2; inset: 0; margin: auto; width: min(560px, calc(100% - 24px)); height: min(640px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px; background: #0d0e1a; box-shadow: 0 0 0 100vmax #05060dc0; outline: 0; }
+.D .ch-dialogo, .D .ch-persona .mn-b { box-sizing: border-box; } .D .ch-dialogo { position: absolute; z-index: 2; inset: 0; margin: auto; width: min(560px, calc(100% - 24px)); height: min(640px, calc(100% - 24px)); display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 12px; background: #0d0e1a; box-shadow: 0 0 0 100vmax #05060dc0; outline: 0; }
 .D .ch-dialogo h2 { margin: 0; font: italic 800 34px/1 var(--mn-letra); text-transform: uppercase; } .D .ch-elegir { flex: 1; min-height: 0; padding: 4px; }
+.D .ch-persona { height: fit-content; max-height: calc(100% - 24px); overflow: auto; } .D .ch-persona p { margin: 0; } .D .ch-persona .mn-b > b { font-size: 24px; } .D .ch-persona .mn-b > .mn-f { font-size: 32px; } .D .ch-persona .mn-b { width: 100%; min-height: 52px; justify-content: flex-start; } .D .ch-persona .ch-rojo::before { background: #b3262a; }
 @media (max-width: 1100px) { .D .ch-cuerpo { grid-template-columns: 290px minmax(0, 1fr); } .D .ch-figura, .D .ch-top h1 { display: none; } }
 @media (max-width: 760px) {
   .D .ch { gap: 10px; padding-inline: 12px; } .D .ch-top { gap: 8px; } .D .ch-cuerpo { grid-template: 32% minmax(0, 1fr) / minmax(0, 1fr); gap: 10px; }

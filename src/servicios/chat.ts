@@ -1,4 +1,4 @@
-// Chat guardado (migración 084): general, entre dos, de grupo y de sala. Todo pasa por funciones del servidor, que toman al
+// Chat guardado (migración 084): general, entre dos, de grupo y de sala; amigos y bloqueos (085). Todo pasa por funciones del servidor, que toman al
 // remitente de la sesión; aquí no se decide quién puede. Sin nube (demostración) se guarda en este navegador (chatDemo.ts).
 import type { FiguraV2 } from "../content/personaje";
 import { desdeBase } from "../personajes/integracion";
@@ -8,9 +8,13 @@ import { chatDemo } from "./chatDemo";
 export type TipoCanal = "general" | "directo" | "grupo" | "sala";
 export interface Canal { id: string; tipo: TipoCanal; nombre: string | null; evento: string | null; miembros: string[]; texto: string | null; t: number | null; sinLeer: number }
 export interface PerfilChat { id: string; nombre: string; figura: FiguraV2 | null; nivel: number; visto: number | null; rapida: boolean }
+/** Qué es cada quien para mí. `pedida`: le pedí amistad. Quien me bloqueó solo deja de salir en los perfiles. */
+export type Relacion = "amigo" | "pedida" | "te_pide" | "bloqueado";
 export interface Mensaje { id: string; canal: string; de: string; texto: string; t: number; nombre?: string }
 
 export const MAX_TEXTO = 200, MAX_GRUPO = 14;
+/** Los mensajes que deja el servidor en el chat de los dos (085). */
+export const AMISTAD = { pide: "Te mandé una solicitud de amistad.", acepta: "Acepté tu solicitud. ¡Ya somos amigos!" };
 export const limpiarTexto = (x: string) => x.replace(/\s+/g, " ").trim().slice(0, MAX_TEXTO);
 
 /** Null = no se pudo leer. En `enviar`, un texto es el aviso para la persona. */
@@ -19,6 +23,9 @@ export interface ServicioChat {
   enviar(canal: string, texto: string): Promise<Mensaje | string>; leido(canal: string): Promise<void>; visita(): Promise<void>;
   directo(con: string): Promise<string | null>; deSala(evento: string): Promise<string | null>;
   crearGrupo(nombre: string, gente: string[]): Promise<string | null>; agregar(canal: string, gente: string[]): Promise<boolean>; salir(canal: string): Promise<boolean>;
+  relaciones(): Promise<Record<string, Relacion> | null>; bloquear(con: string, si: boolean): Promise<boolean>;
+  /** Pide amistad o acepta la que me pidieron; un texto es el aviso de por qué no. */ amigo(con: string): Promise<string | null>;
+  /** Quita, rechaza o cancela. */ dejarAmigo(con: string): Promise<boolean>;
   /** Mensajes nuevos al momento. `alVivo` avisa cada vez que se conecta: puede haberse perdido algo. */
   oir(al: (m: Mensaje) => void, alVivo: () => void): () => void;
 }
@@ -58,6 +65,16 @@ const nube = (yo: string): ServicioChat => ({
   crearGrupo: (nombre, gente) => valor<string>("chat_grupo_crear", { p_nombre: nombre, p_gente: gente }),
   async agregar(canal, gente) { return (await rpc("chat_grupo_agregar", { p_canal: canal, p_gente: gente })).ok; },
   async salir(canal) { return (await rpc("chat_grupo_salir", { p_canal: canal })).ok; },
+  async relaciones() {
+    const l = await valor<{ jugador: string; relacion: Relacion }[]>("chat_relaciones");
+    return l && Object.fromEntries(l.map(r => [r.jugador, r.relacion]));
+  },
+  async amigo(con) {
+    const r = await rpc("chat_amigo", { p_con: con });
+    return r.ok ? null : r.e.includes("muy seguido") ? "Vas muy rápido. Espera un poco." : r.e.includes("demasiadas") ? "Tienes muchas solicitudes sin contestar." : "No se pudo. Inténtalo otra vez.";
+  },
+  async dejarAmigo(con) { return (await rpc("chat_amigo_quitar", { p_con: con })).ok; },
+  async bloquear(con, si) { return (await rpc("chat_bloquear", { p_con: con, p_si: si })).ok; },
   oir(al, alVivo) {
     const c = cliente!.channel(`chat-${yo}`).on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_mensajes" }, e => al(deFila(e.new as FilaMensaje)));
     c.subscribe(s => { if (s === "SUBSCRIBED") alVivo(); });
