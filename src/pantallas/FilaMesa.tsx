@@ -62,9 +62,6 @@ export function FilaMesa({ v, miembros, alElegir, paso, turno }: { v: Publico; m
   if (hayDon && don.gesto) momentos.push({ id: ID_DON, ...don.gesto });
   useVidaVarios({ activo: true, contexto: "mesa", jugadores: ids.map(id => ({ id, figura: figuraDe(id) })), emitir: emitirVidaEscena });
   const [cab, setCab] = useState<Record<string, [number, number]>>({});
-  // Su globo (DonEnVivo) sale junto a su cabeza.
-  const pd = cab[ID_DON];
-  useEffect(() => { if (!pd) return; const s = document.documentElement.style; s.setProperty("--don-x", `${pd[0] * 100}vw`); s.setProperty("--don-y", `${pd[1] * 100}vh`); }, [pd?.[0], pd?.[1]]); // eslint-disable-line react-hooks/exhaustive-deps
   const lugar = useLugar3D(foroDePartida(v), v.ronda), traje = useTrajeDon(foroDePartida(v), v.motor);
   const h = turno?.herramienta, tiro = paso === "gira" ? turno?.tiro : undefined;
   const alFrente = (id: string) => (paso === "foco" || paso === "pregunta") && !!turno && (id === turno.a || id === turno.de);
