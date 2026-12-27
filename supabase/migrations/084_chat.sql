@@ -1,5 +1,5 @@
 -- 084 — Chat guardado: general, entre dos, de grupo y de sala, y permisos de la voz (Elías, 27 dic 2026).
--- ESCRITA, SIN APLICAR: pide su «aplícala». Va antes de publicar la app que la usa.
+-- APLICADA el 27 dic 2026, con el sí de Elías.
 --
 -- Nadie escribe directo en las tablas: todo pasa por funciones que toman al remitente de la sesión. Un mensaje solo lo lee
 -- quien está en ese canal. Lista de perfiles: id, nombre, personaje, nivel y última visita, nunca el nombre con el que se entra.
