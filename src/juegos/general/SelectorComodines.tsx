@@ -6,7 +6,7 @@ import { ConIco, Ico } from "../../ds/Ico";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { comodinPorId, rarezaComodin } from "../../content/tienda";
-import { CON_OBJETIVO, EFECTO_EN_PARTIDA, TEXTO_SUERTE, esComodinPartida } from "../../content/comodinesPartida";
+import { CON_OBJETIVO, EFECTO_EN_PARTIDA, REGLAS, TEXTO_SUERTE, esComodinPartida } from "../../content/comodinesPartida";
 import { cargarTienda, inventarioDe, usarComodin, useTienda, type Inventario } from "../../servicios/tienda";
 import type { MiVista } from "./celular";
 import { nombreDe, type Publico } from "./texto";
@@ -25,6 +25,10 @@ export function SelectorComodinesMano({ cantidad, children }: { cantidad: number
 }
 
 let cargada = false;
+/** Partidas a las que ya se les dijo qué comodines trae cada quien (Campo magnético y Cambio de humor los prestan). */
+const dichas = new Set<string>();
+/** A quién va un comodín: una persona o, en Cuarta pared, una regla. */
+export const destino = (v: Publico, id: string) => REGLAS.find(r => r.id === id)?.texto ?? nombreDe(v, id);
 
 /** Colección de quien tiene el turno: la de esta sesión (tienda) o la de otra cuenta que juega en este aparato. */
 function useInventario(mi: MiVista): { inv: Inventario | null; fijar: (id: string, monedas: number, cantidad: number) => void } {
@@ -62,7 +66,17 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
   useEffect(() => { setAviso(null); setEligiendo(null); if (!usables.length) setAbierto(false); }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   // Sin forma de decir a quién va, los dirigidos no se ofrecen.
   const lista = !v.comodines || !mi.cuenta || !mi.partida || !inv ? [] : usables.filter(id => !CON_OBJETIVO.includes(id) || (!!mandar && (mi.misObjetivos?.[id]?.length ?? 0) > 0));
-  const cuantos = lista.length, alPoder = enMando?.alPoder;
+  const gratis = mi.misGratis ?? [];
+  const puedeDecir = !!v.cartasNuevas && !!mandar && !!mi.cuenta && !!inv && Object.keys(inv.precios).length > 0 && v.fase !== "terminada", dicha = `${mi.partida}|${mi.yo}`;
+  useEffect(() => {
+    if (!puedeDecir || dichas.has(dicha)) return;
+    dichas.add(dicha);
+    void mandar!("carta", { que: "tengo", lista: Object.fromEntries(Object.entries(inv!.comodines).filter(([, n]) => n > 0)) }).then(ok => { if (!ok) dichas.delete(dicha); });
+  }, [puedeDecir, dicha]); // eslint-disable-line react-hooks/exhaustive-deps
+  lista.sort((a, b) => Number(gratis.includes(b)) - Number(gratis.includes(a)));
+  // En el mando, lo que falta contestar (un reto extra o El Anillo Único) va en el mismo panel.
+  const falta = enMando && mandar ? porContestar(v, mi) : false;
+  const cuantos = lista.length + (falta ? 1 : 0), alPoder = enMando?.alPoder;
   useEffect(() => { alPoder?.(cuantos); }, [cuantos, alPoder]);
   useEffect(() => () => alPoder?.(0), [alPoder]);
   if (!cuantos || !inv) return null;
@@ -71,6 +85,12 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
     if (CON_OBJETIVO.includes(id as never) && !a) { setEligiendo({ id, comprar }); return; }
     setEnviando(id); setAviso(null);
     if (a && !(await mandar!("carta", { que: "apunta", a }))) { setEnviando(null); setAviso("No se pudo usar. Intenta otra vez."); return; }
+    if (gratis.includes(id)) {
+      const ok = await mandar!("carta", { que: "gratis", carta: id });
+      setEnviando(null); setEligiendo(null);
+      if (ok) { setAbierto(false); setExplicando(null); } else setAviso("No se pudo usar. Intenta otra vez.");
+      return;
+    }
     const r = await usarComodin({ partida: mi.partida!, cliente: mi.cliente, espejo: mi.espejo }, id, comprar);
     setEnviando(null); setEligiendo(null);
     if (typeof r === "string") setAviso(r); else { fijar(id, r.monedas, r.cantidad); setAbierto(false); setExplicando(null); }
@@ -82,11 +102,11 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
       {eligiendo ? (() => {
         const c = comodinPorId(eligiendo.id);
         return <div className="cm-elige" role="group" aria-label={`${c?.nombre ?? "Comodín"}: elige a quién`}>
-          <b className="cm-panel-titulo">{c?.nombre} · ¿a quién?</b>
+          <b className="cm-panel-titulo">{c?.nombre} · {eligiendo.id === "cuarta-pared" ? "¿qué regla?" : "¿a quién?"}</b>
           <small className="cm-efecto">{EFECTO_EN_PARTIDA[eligiendo.id as keyof typeof EFECTO_EN_PARTIDA]}</small>
           <div className="cm-gente">
             {(mi.misObjetivos?.[eligiendo.id] ?? []).map(j => (
-              <button key={j} type="button" className="cm-persona" disabled={!!enviando} onClick={() => void usar(eligiendo.id, eligiendo.comprar, j)}>{enviando ? "…" : nombreDe(v, j)}</button>
+              <button key={j} type="button" className="cm-persona" disabled={!!enviando} onClick={() => void usar(eligiendo.id, eligiendo.comprar, j)}>{enviando ? "…" : destino(v, j)}</button>
             ))}
           </div>
           {aviso && <p className="cm-aviso" role="alert">{aviso}</p>}
@@ -94,25 +114,26 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
         </div>;
       })() : <>
         <b className="cm-panel-titulo">Tus comodines <small>Uno por ronda · {inv.monedas} monedas</small></b>
+        {falta && <Pendientes v={v} mi={mi} mandar={mandar!} />}
         <ul className="cm-rejilla" aria-label="Comodines de tu colección que sirven ahora">
           {lista.map(id => {
             const c = comodinPorId(id), quedan = inv.comodines[id] ?? 0, precio = inv.precios[id] ?? c?.reposicion ?? 0;
-            const falta = Math.max(0, precio - inv.monedas);
-            const info = explicando === id, suya = quedan > 0 && c ? arteComodin(id) : null;
+            const faltan = Math.max(0, precio - inv.monedas), libre = gratis.includes(id);
+            const info = explicando === id, suya = (quedan > 0 || libre) && c ? arteComodin(id) : null;
             return (
               <li key={id} className="cm-carta">
                 <span className={"cm-carta-img" + (suya ? " cm-con-marco br-carta" : "")} data-rareza={suya && c ? rarezaComodin(c) : undefined}>
-                  {quedan < 1 ? <img decoding="async" src={arte("carta-reverso-alv-v2.webp")} alt="" loading="lazy" /> : c?.arte ? <img decoding="async" src={suya ?? arte(c.arte)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
+                  {quedan < 1 && !libre ? <img decoding="async" src={arte("carta-reverso-alv-v2.webp")} alt="" loading="lazy" /> : suya || c?.arte ? <img decoding="async" src={suya ?? arte(c!.arte!)} alt="" loading="lazy" /> : <span className="cm-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
                   {suya && c && <BrilloRareza id={id} nivel={rarezaComodin(c)} mascara={brilloComodin(id)} />}
                   <button type="button" className="cm-info" aria-expanded={info} aria-label={`Qué hace ${c?.nombre ?? id}`}
                     onClick={() => setExplicando(info ? null : id)}>?</button>
-                  <span className="cm-copias">{quedan > 0 ? `×${quedan}` : "0"}</span>
+                  <span className="cm-copias">{libre ? "Gratis" : quedan > 0 ? `×${quedan}` : "0"}</span>
                 </span>
                 <b className="cm-nombre">{c?.nombre ?? id}</b>
                 {info && <small className="cm-efecto">{EFECTO_EN_PARTIDA[id]}</small>}
-                {quedan > 0 ? <button type="button" className="cm-usar" disabled={!!enviando} onClick={() => void usar(id, false)}>{enviando === id ? "…" : "Usar"}</button>
-                  : <button type="button" className="cm-usar cm-comprar" disabled={!!enviando || falta > 0} onClick={() => void usar(id, true)}>
-                      {enviando === id ? "…" : <>Comprar y usar<small>{falta > 0 ? `Te faltan ${falta}` : `${precio} monedas`}</small></>}
+                {quedan > 0 || libre ? <button type="button" className="cm-usar" disabled={!!enviando} onClick={() => void usar(id, false)}>{enviando === id ? "…" : "Usar"}</button>
+                  : <button type="button" className="cm-usar cm-comprar" disabled={!!enviando || faltan > 0} onClick={() => void usar(id, true)}>
+                      {enviando === id ? "…" : <>Comprar y usar<small>{faltan > 0 ? `Te faltan ${faltan}` : `${precio} monedas`}</small></>}
                     </button>}
               </li>
             );
@@ -147,10 +168,11 @@ function PanelFlotante({ abierto, setAbierto, cuantos, children }: { abierto: bo
 }
 
 /** Lo que dejaron los comodines en esta ronda: chips para todos y, a quien usó Dos caminos, las dos cartas para elegir. */
-export function EfectosComodines({ v, yo, alElegir }: { v: Publico; yo: string; alElegir: (i: 0 | 1) => void }) {
+export function EfectosComodines({ v, yo, mi, mandar, alElegir }: { v: Publico; yo: string; mi?: MiVista; mandar?: MandarCarta; alElegir: (i: 0 | 1) => void }) {
   const ef = v.efectos;
   const duran = avisosDuraderos(v, yo);
-  if (!ef || v.fase !== "contestando") return duran.length ? <ul className="cm-efectos" aria-label="Comodines en juego">{duran.map(c => <li key={c}><ConIco>{c}</ConIco></li>)}</ul> : null;
+  const falta = mi && mandar && porContestar(v, mi) ? <Pendientes v={v} mi={mi} mandar={mandar} /> : null;
+  if (!ef || v.fase !== "contestando") return <>{falta}{duran.length > 0 && <ul className="cm-efectos" aria-label="Comodines en juego">{duran.map(c => <li key={c}><ConIco>{c}</ConIco></li>)}</ul>}</>;
   const objetivo = v.verdadReto ? v.verdadReto.responde : v.turnoDe;
   const chips: string[] = [...duran];
   if (ef.suerte) chips.push("✦ " + TEXTO_SUERTE[ef.suerte] + (ef.suerte === "pasa" && ef.pasoA ? ` Ahora le toca a ${nombreDe(v, ef.pasoA)}.` : ""));
@@ -161,8 +183,15 @@ export function EfectosComodines({ v, yo, alElegir }: { v: Publico; yo: string; 
   if (ef.contrarreloj) chips.push("◷ Bomba de tiempo: este turno tiene la mitad del tiempo.");
   if (ef.ayuda) chips.push(`✦ Mano amiga: ${nombreDe(v, ef.ayuda)} lo hace con ${nombreDe(v, objetivo)}.`);
   if (ef.duelo) chips.push(`⚄ Duelo: ${nombreDe(v, ef.duelo.reta)} sacó ${ef.duelo.dados[0]} y ${nombreDe(v, ef.duelo.rival)} sacó ${ef.duelo.dados[1]}. Lo cumple ${nombreDe(v, ef.duelo.pierde)}.`);
+  if (ef.congelado) chips.push(`✦ ${nombreDe(v, ef.congelado)} pierde este turno.`);
+  if (ef.velocidad) chips.push(`✦ Velocidad extrema: ${nombreDe(v, ef.velocidad)} hace otra carta después de esta.`);
+  if (ef.turnoExtra) chips.push("✦ Velocidad extrema: segunda carta.");
+  if (ef.mandado) chips.push(`✦ El Anillo Único: la hace ${nombreDe(v, ef.mandado)}.`);
+  for (const j of ef.telarana ?? []) chips.push(`✦ Telaraña: ${nombreDe(v, j)} contesta sin levantarse y sin comodines.`);
+  for (const [j, a] of Object.entries(ef.ladoOscuro ?? {})) chips.push(`✦ Lado oscuro: lo que gane ${nombreDe(v, j)} es de ${nombreDe(v, a)}.`);
   return (
     <>
+      {falta}
       {chips.length > 0 && <ul className="cm-efectos" aria-label="Comodines de esta ronda">{chips.map(c => <li key={c}><ConIco>{c}</ConIco></li>)}</ul>}
       {ef.caminos && (objetivo === yo ? (
         <section className="cm-caminos" aria-label="Dos caminos: elige una carta">
@@ -180,9 +209,10 @@ export function avisosDuraderos(v: Publico, yo: string): string[] {
   if (d?.mesero) l.push(d.mesero.jugador === yo
     ? "🍹 Eres el mesero: sirves de beber a todos hasta que acabe este juego (lo que cada quien pida, agua vale)."
     : `🍹 ${nombreDe(v, d.mesero.jugador)} es el mesero hasta que acabe este juego.`);
-  for (const t of d?.trampas ?? []) if (t.a === yo) l.push(t.carta === "doble-castigo"
-    ? `×2 ${nombreDe(v, t.de)} te lanzó Broma del Joker: tu siguiente castigo va doble.`
-    : `◷ ${nombreDe(v, t.de)} te lanzó Bomba de tiempo: tu siguiente turno tiene la mitad del tiempo.`);
+  for (const t of d?.trampas ?? []) if (t.a === yo) l.push(`${t.carta === "doble-castigo" ? "×2" : t.carta === "contrarreloj" ? "◷" : "✦"} ${nombreDe(v, t.de)} te lanzó ${comodinPorId(t.carta)?.nombre}: ${{
+    "doble-castigo": "tu siguiente castigo va doble.", contrarreloj: "tu siguiente turno tiene la mitad del tiempo.", congelado: "pierdes tu siguiente turno.",
+    telarana: "tu siguiente turno va sin levantarte y sin comodines.", "lado-oscuro": "lo que ganes en tu siguiente turno es suyo." }[t.carta]}`);
+  l.push(...avisosNuevos(v, yo));
   if (d?.candados?.some(c => c.jugador === yo && c.ronda === v.ronda)) l.push("🔒 Tu Campo de fuerza te cuida esta ronda.");
   if (ef?.bloqueo) l.push(`🔒 El Campo de fuerza de ${nombreDe(v, ef.bloqueo.a)} paró el ${comodinPorId(ef.bloqueo.carta)?.nombre ?? "comodín"} de ${nombreDe(v, ef.bloqueo.de)}.`);
   const r = v.ruleta;
@@ -190,16 +220,57 @@ export function avisosDuraderos(v: Publico, yo: string): string[] {
     if (r.anulado) l.push(`◉ Castigo de ${nombreDe(v, r.jugador)} cancelado.`);
     else {
       if (r.de) l.push(`⇢ ${nombreDe(v, r.de)} pasó su castigo a ${nombreDe(v, r.jugador)}: ${r.texto}`);
+      if (r.mitad) l.push(`½ El castigo de ${nombreDe(v, r.jugador)} va a la mitad.`);
       if (r.doble) l.push(`×2 El castigo de ${nombreDe(v, r.jugador)} va doble.`);
     }
   }
   return l;
 }
 
+/** Cartas nuevas que siguen vivas: las de todos y las mías. */
+function avisosNuevos(v: Publico, yo: string): string[] {
+  const d = v.duraderos, l: string[] = [], hasta = (r: number) => (r <= v.ronda ? "esta ronda" : `hasta la ronda ${r}`);
+  if (d?.regla) l.push(`✦ Cuarta pared, ${hasta(d.regla.hasta)}: ${destino(v, d.regla.id).toLowerCase()}.`);
+  if (d?.anillo) l.push(`✦ ${nombreDe(v, d.anillo.de)} tiene El Anillo Único ${hasta(d.anillo.hasta)}: decide quién hace cada carta.`);
+  if (d?.reto && !debeReto(v, yo)) l.push(`✦ ${comodinPorId(d.reto.tipo)?.nombre} (${d.reto.tipo === "penitencia" ? nombreDe(v, d.reto.para[0]) : "todos"}): ${d.reto.texto}`);
+  const k = d?.sinComodines?.find(x => x.jugador === yo);
+  if (k) l.push(`✦ Kriptonita: no puedes usar comodines ${hasta(k.hasta)}.`);
+  const r = d?.reliquias?.find(x => x.jugador === yo);
+  if (r) l.push(`✦ Las Reliquias te cuidan de los castigos ${hasta(r.hasta)}.`);
+  if (d?.furia?.includes(yo)) l.push("✦ Furia verde: tu próxima carta vale el doble.");
+  if (d?.piedra?.includes(yo)) l.push("✦ Piel de piedra: tu próximo castigo va a la mitad.");
+  const g = d?.guantelete?.find(x => x.jugador === yo);
+  if (g) l.push(`✦ Infinity Gauntlet: te ${g.quedan === 1 ? "queda 1 comodín" : `quedan ${g.quedan} comodines`} gratis.`);
+  return l;
+}
+
+/** ¿Tengo algo que decidir? Un reto extra sin contestar o El Anillo Único. */
+const debeReto = (v: Publico, yo: string) => { const r = v.duraderos?.reto; return !!r && r.tipo !== "kraken" && v.fase !== "terminada" && !v.pausada && r.para.includes(yo) && !(yo in r.hechos); };
+const porContestar = (v: Publico, mi: MiVista) => debeReto(v, mi.yo) || (mi.puedoMandar?.length ?? 0) > 0;
+
+function Pendientes({ v, mi, mandar }: { v: Publico; mi: MiVista; mandar: MandarCarta }) {
+  const [espera, setEspera] = useState(false), r = v.duraderos?.reto;
+  const enviar = async (datos: Record<string, unknown>) => { setEspera(true); await mandar("carta", datos); setEspera(false); };
+  return <>
+    {debeReto(v, mi.yo) && <section className="cm-pendiente" aria-label={comodinPorId(r!.tipo)?.nombre}>
+      <b className="cm-panel-titulo">{comodinPorId(r!.tipo)?.nombre}</b><p>{r!.texto}</p>
+      <div className="cm-gente">
+        <button type="button" className="cm-persona" disabled={espera} onClick={() => void enviar({ que: "reto", cumplio: true })}>Lo cumplí</button>
+        <button type="button" className="cm-persona" disabled={espera} onClick={() => void enviar({ que: "reto", cumplio: false })}>No lo hice (−1)</button>
+      </div>
+      <small className="cm-efecto">Si no contestas antes de la siguiente ronda, pierdes 1 punto.</small>
+    </section>}
+    {(mi.puedoMandar?.length ?? 0) > 0 && <section className="cm-pendiente" aria-label="El Anillo Único">
+      <b className="cm-panel-titulo">El Anillo Único</b><p>¿Quién hace esta carta? Si no eliges, se queda {nombreDe(v, v.verdadReto?.responde ?? v.turnoDe)}.</p>
+      <div className="cm-gente">{mi.puedoMandar!.map(j => <button key={j} type="button" className="cm-persona" disabled={espera} onClick={() => void enviar({ que: "manda", a: j })}>{nombreDe(v, j)}</button>)}</div>
+    </section>}
+  </>;
+}
+
 /** El botón y los avisos juntos, para las pantallas que no los traían (El impostor, ALV FÍSICO). */
 export function BloqueComodines({ v, mi, mandar }: { v: Publico; mi: MiVista; mandar: MandarCarta }) {
   return <div className="cm-bloque">
-    <EfectosComodines v={v} yo={mi.yo} alElegir={i => void mandar("carta", { que: "camino", i })} />
+    <EfectosComodines v={v} yo={mi.yo} mi={mi} mandar={mandar} alElegir={i => void mandar("carta", { que: "camino", i })} />
     <SelectorComodines v={v} mi={mi} mandar={mandar} />
   </div>;
 }

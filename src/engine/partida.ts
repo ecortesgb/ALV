@@ -6,7 +6,7 @@ import { yaSalio } from "./yaSalieron";
 import { xpDePartida } from "./economia";
 import { CARTAS_PODER, DADOS, JUEGOS, TEMAS_TRIVIA } from "../content/catalogo";
 import { RISA, castigoRisa, contactoRisa, type JuegoRisa } from "../content/risa";
-import { CON_OBJETIVO, esComodinPartida, type Suerte } from "../content/comodinesPartida";
+import { CON_OBJETIVO, REGLAS, esComodinPartida, type IdComodinPartida, type Suerte } from "../content/comodinesPartida";
 import { aldeanos } from "./aldeanos";
 import { GENERICAS_TABLERO, aplicarTablero, crearTableroPartida, lugaresTablero, mecanicaTablero } from "./tablero/enPartida";
 import type { ControlTablero, EstadoTablero } from "./tablero/tablero";
@@ -15,6 +15,7 @@ import { aplicarNavidad, crearNavidad, esNavidad, lugaresNavidad, mecanicaNavida
 import type { PreguntaJeopardy } from "./navidad/jeopardy";
 import { aplicarAjuste, rearmar, type ControlAdmin } from "./ajustes";
 import { comodinesUsables, conContrarreloj, dobleEnNave, efectoComodin, objetivoComodin, objetivosComodin, segundosTurno as segundosDeTurno, sinTrampa, trampaContra } from "./comodines";
+import { ablandar, alEmpezar, anotarColeccion, cobrarReto, contestarReto, gastarGratis, gastarMia, gratisUsables, mandar, repartir, type PrivadoCartas, type RetoExtra } from "./comodinesNuevos";
 export { objetivoComodin, admitePareja, castigoDe, comodinesUsables, objetivosComodin } from "./comodines";
 /** En el tablero, con un juego en curso, manda el reloj de ese juego. */
 export const segundosTurno = (e: EstadoPartida): number => segundosDeTurno(e.partida ?? e);
@@ -57,7 +58,7 @@ export interface EstadoPartida {
   /** Cuántas veces se cambió la carta en esta ronda (para sacar otra con la misma semilla). */
   cambios: number;
   /** Última carta de poder usada, pública: «Ana usó Escudo». `n` cambia con cada uso (la TV lo anima una vez); `suerte`, lo que salió en ¿Voy a tener suerte?. */
-  cartaUsada?: { jugador: string; carta: string; ronda: number; n?: number; suerte?: Suerte; /** A quién iba (comodines dirigidos). */ a?: string };
+  cartaUsada?: { jugador: string; carta: string; ronda: number; n?: number; suerte?: Suerte; /** A quién iba (comodines dirigidos). */ a?: string; /** Lo que pasó, ya escrito (cartas nuevas). */ nota?: string };
   /** Comodines de la colección usados en esta ronda (Maestro v1.72). Público: la TV y los celulares lo muestran. Se limpia en cada ronda. */
   efectos?: EfectosRonda;
   /** El anfitrión detuvo la partida: nadie puede contestar hasta reanudar. */
@@ -76,7 +77,9 @@ export interface EstadoPartida {
   /** Ruleta de castigos del anfitrión: a quién le tocó y qué. `n` sube con cada giro. Comodines (v1.74): `ronda` en que salió
    * (solo ese castigo se puede cancelar o pasar), `anulado` (Salvavidas o Escudo), `doble` (Doble castigo), `de` (Relevo:
    * a quién le tocaba) y `contacto` (no se pasa a otra persona). */
-  ruletaExtra?: { jugador: string; texto: string; n: number; ronda?: number; anulado?: boolean; doble?: boolean; de?: string; contacto?: boolean };
+  ruletaExtra?: { jugador: string; texto: string; n: number; ronda?: number; anulado?: boolean; doble?: boolean; mitad?: boolean; de?: string; contacto?: boolean };
+  /** Cartas nuevas: qué comodines trae cada quien y los que puede usar gratis. Privado: nunca sale en las vistas de otros. */
+  cartas40?: PrivadoCartas;
   /** Comodines que duran más de una ronda (Maestro v1.74): mesero, trampas que esperan y candados. Público. */
   duraderos?: Duraderos;
   /** A quién apuntó cada quien antes de pagar un comodín dirigido (fila `carta` gratis). El comodín lo usa al llegar. */
@@ -145,6 +148,20 @@ export interface EfectosRonda {
   contrarreloj?: boolean;
   /** Candado: el comodín que paró (quién lo lanzó, contra quién y cuál). */
   bloqueo?: { de: string; a: string; carta: string };
+  /** Congelado o El chasquido: esta persona perdió el turno. */
+  congelado?: string;
+  /** Telaraña: quienes contestan esta ronda sin levantarse y sin comodines. */
+  telarana?: string[];
+  /** Lado oscuro: lo que gane cada quien en esta ronda es de esta otra persona. */
+  ladoOscuro?: Record<string, string>;
+  /** Furia verde: a quiénes se les duplicaron los puntos al revelar. */
+  furia?: string[];
+  /** Velocidad extrema: quién hace otra carta al acabar esta. */
+  velocidad?: string;
+  /** Es la segunda carta de Velocidad extrema. */
+  turnoExtra?: boolean;
+  /** El Anillo Único: a quién mandó a hacer la carta. */
+  mandado?: string;
 }
 
 /** Comodines que siguen vivos entre rondas (Maestro v1.74). `n` es el número de la bitácora al usarse (para saber el último). */
@@ -152,13 +169,26 @@ export interface Duraderos {
   /** Cambio de mesero: quién sirve de beber a todos hasta que acabe este juego, y quién le dio el delantal. */
   mesero?: { jugador: string; de: string; n: number };
   /** Doble castigo y Contrarreloj que esperan el siguiente castigo o turno de la persona `a`. */
-  trampas?: { carta: "doble-castigo" | "contrarreloj"; a: string; de: string; n: number }[];
+  trampas?: { carta: "doble-castigo" | "contrarreloj" | "congelado" | "telarana" | "lado-oscuro"; a: string; de: string; n: number }[];
   /** Candados puestos: valen en su ronda contra el siguiente comodín que les lancen. */
   candados?: { jugador: string; ronda: number }[];
+  // Cartas nuevas (27 dic 2026). `hasta` es la última ronda en que valen.
+  /** Furia verde: su próxima carta vale doble. */ furia?: string[];
+  /** Piel de piedra: su próximo castigo va a la mitad. */ piedra?: string[];
+  /** Kriptonita: sin comodines. */ sinComodines?: { jugador: string; hasta: number }[];
+  /** Las Reliquias de la Muerte: ningún castigo le toca. */ reliquias?: { jugador: string; hasta: number }[];
+  /** Cuarta pared: la regla de `REGLAS` que todos cumplen. */ regla?: { id: string; de: string; hasta: number };
+  /** El Anillo Único: quién decide quién hace cada carta. */ anillo?: { de: string; hasta: number };
+  /** Infinity Gauntlet: cuántos comodines gratis le quedan. */ guantelete?: { jugador: string; quedan: number; ronda: number }[];
+  /** Penitencia, El Kraken o Jumanji en curso. */ reto?: RetoExtra;
+  /** Desaparición: en esa ronda le toca a esta persona. */ turnos?: { ronda: number; jugador: string }[];
+  /** Quién atacó por última vez a cada quien (Repulsor). */ ataque?: Record<string, string>;
+  /** El último comodín que se jugó (Simbiosis). */ ultimo?: { jugador: string; carta: IdComodinPartida };
+  /** Lo que ganó cada quien en su última carta (Ira de Thor). */ ganado?: Record<string, number>;
 }
 
 /** Castigo final de la nave, por perdedor. Los comodines lo cancelan, lo pasan o lo duplican. */
-export interface CastigoNave { texto: string; trago: boolean; contacto?: boolean; anulado?: boolean; doble?: boolean; de?: string }
+export interface CastigoNave { texto: string; trago: boolean; contacto?: boolean; anulado?: boolean; doble?: boolean; mitad?: boolean; de?: string }
 
 export const enCarga = (e: EstadoPartida) =>
   !!e.cfg.explicar && !e.comenzada && e.ronda === 1 && e.fase === "contestando" && Object.keys(e.respuestas).length === 0 && Object.keys(e.pistas ?? {}).length === 0 && !e.vr;
@@ -171,7 +201,13 @@ export type Accion =
   /** El anfitrión entrega una carta ya pagada (la compra la valida el servidor). */
   | { id: string; tipo: "dar-carta"; jugador: string; carta: string }
   /** `cuenta`: comodín de la colección, ya descontado o cobrado por el servidor (fila `comodin`). Sin él, la mano vieja de la partida. */
-  | { id: string; tipo: "usar-carta"; jugador: string; carta: string; cuenta?: boolean }
+  | { id: string; tipo: "usar-carta"; jugador: string; carta: string; cuenta?: boolean; /** Carta gratis (Dragon Ball, Infinity Gauntlet, prestadas): no se pagó, la valida el motor. */ gratis?: boolean }
+  /** Cartas nuevas: qué comodines trae este jugador (una vez por partida). */
+  | { id: string; tipo: "tengo"; jugador: string; lista: Record<string, unknown> }
+  /** Penitencia o Jumanji: ¿lo cumplió? */
+  | { id: string; tipo: "reto-extra"; jugador: string; cumplio: boolean }
+  /** El Anillo Único: quién hace la carta de esta ronda. */
+  | { id: string; tipo: "manda"; jugador: string; a: string }
   /** Dos caminos: quien lo usó elige la carta 0 o la 1. */
   | { id: string; tipo: "camino"; jugador: string; i: 0 | 1 }
   /** Comodín dirigido: a quién va, justo antes de pagarlo (no cuesta nada ni se ve). */
@@ -823,7 +859,7 @@ const dados: Mecanica = {
   puntuar(e) {
     const j = e.turnoDe!, r = e.respuestas[j], cumplio = r === "cumplio";
     // «paso» por un comodín (Pasa turno, Escudo o la suerte lo anuló) no resta: el comodín ya se pagó.
-    const conComodin = !!e.efectos?.usados.includes(j) && (e.cartaUsada?.carta === "turno" || e.cartaUsada?.carta === "escudo" || e.efectos?.suerte === "anula");
+    const conComodin = !!e.efectos?.usados.includes(j) && (e.cartaUsada?.carta === "turno" || e.cartaUsada?.carta === "escudo" || e.efectos?.suerte === "anula") || e.efectos?.congelado === j;
     const p = cumplio ? 1 : r === "paso" && !conComodin ? -1 : 0;
     return { puntos: { [j]: p }, revelado: { jugador: j, cumplio, resultado: cumplio ? "cumplio" : r === "tomo" ? "tomo" : conComodin ? "comodin" : "no" } };
   },
@@ -1298,17 +1334,20 @@ export const quienesContestan = (e: EstadoPartida): string[] => (e.partida ? qui
 
 // ---------- Máquina de estados ----------
 
-function prepararRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
+function prepararRonda(e: EstadoPartida, c: Contenido, para?: string): EstadoPartida {
+  // Velocidad extrema (`para`) o Desaparición: ya se sabe a quién le toca esta ronda.
+  const debe = e.duraderos?.turnos?.find(t => t.ronda === e.ronda), quien = para ?? debe?.jugador;
+  if (quien) return rearmar(debe ? { ...e, duraderos: { ...e.duraderos, turnos: e.duraderos!.turnos!.filter(t => t !== debe) } } : e, x => armarRonda(x, c), quien);
   const n = armarRonda(e, c), h = e.cfg.sorteo;
   if (!h || h === "orden" || conVerdadReto(n) || !puedeSortear(n)) return n;
   const s = sortear(h, ids(e), crearAzar(e.semilla * 1000 + e.ronda + e.cambios * 7919 + 31), e.ronda), m = rearmar(e, x => armarRonda(x, c), s.responde);
   return m.turnoDe === s.responde ? { ...m, sorteo: s } : n;
 }
-function armarRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
+export function armarRonda(e: EstadoPartida, c: Contenido): EstadoPartida {
   const p = mecanica(e).preparar(e, c);
   // Aldeanos: el día empieza con su discusión y las demás rondas sin etapa. Los demás juegos no tocan `naveEtapa`.
   const etapa = e.motor === "aldeanos" ? { naveEtapa: p.naveEtapa } : {};
-  return conContrarreloj({ ...e, ...etapa, ...(p.usadas ? { usadas: p.usadas } : {}), fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined, ...(e.sorteo ? { sorteo: undefined } : {}) });
+  return alEmpezar(conContrarreloj({ ...e, ...etapa, ...(p.usadas ? { usadas: p.usadas } : {}), fase: "contestando", carta: p.carta, privado: p.privado, turnoDe: p.turnoDe, seleccion: p.seleccion, respuestas: {}, revelado: undefined, pistas: {}, ausentes: undefined, esperas: 0, vr: undefined, efectos: undefined, desempate: undefined, falsas: undefined, ...(e.sorteo ? { sorteo: undefined } : {}) }), c);
 }
 
 /** Otra herramienta a media partida: vuelve a sortear la ronda si nadie ha contestado; si no, vale desde la siguiente. */
@@ -1362,9 +1401,12 @@ function revelarRonda(e: EstadoPartida, ausentes: string[], contenido?: Contenid
   const puntos = { ...e.puntos }, retos = { ...e.retos };
   // ¿Voy a tener suerte? lo duplicó: si se cumplió, quien tiene el turno se lleva el doble.
   const doble = e.efectos?.duplica && (p.revelado as { cumplio?: unknown } | undefined)?.cumplio === true ? objetivoComodin(e) : undefined;
-  for (const [j, v] of Object.entries(p.puntos)) if (!ausentes.includes(j)) puntos[j] = (puntos[j] ?? 0) + (j === doble ? v * 2 : v);
+  const ganan = Object.fromEntries(Object.entries(p.puntos).filter(([j]) => !ausentes.includes(j)).map(([j, v]) => [j, j === doble ? v * 2 : v]));
+  const reparto = repartir(e, ganan);
+  e = reparto.duraderos === e.duraderos ? e : { ...e, duraderos: reparto.duraderos, ...(reparto.furia.length ? { efectos: { ...(e.efectos ?? { usados: [] }), furia: reparto.furia } } : {}) };
+  for (const [j, v] of Object.entries(reparto.puntos)) puntos[j] = (puntos[j] ?? 0) + v;
   // Los comodines ya no se ganan jugando (Elías, 27 nov, Maestro v1.72): solo salen de sobres o de la colección.
-  for (const [j, v] of Object.entries(p.retos ?? {})) if (!ausentes.includes(j)) retos[j] = (retos[j] ?? 0) + v;
+  for (const [j, v] of Object.entries(p.retos ?? {})) if (!ausentes.includes(j) && !e.efectos?.turnoExtra) retos[j] = (retos[j] ?? 0) + v;
   const { revelado, duraderos } = dobleEnNave(e, p.revelado);
   return { ...e, fase: "revelada", puntos, retos, revelado, ...(duraderos !== e.duraderos ? { duraderos } : {}), ...(p.eliminados ? { eliminados: p.eliminados } : {}), ...(p.privado ? { privado: p.privado } : {}), ...(ausentes.length ? { ausentes } : {}), bitacora: registrar(e, "revelada", undefined, ausentes.length ? { ...(revelado as object), ausentes } : revelado) };
 }
@@ -1560,6 +1602,13 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
     }
     case "siguiente": {
       if (e.fase !== "revelada" || adivinaPendiente(e)) return e;
+      // Velocidad extrema: la misma persona hace otra carta en la misma ronda (`cambios` distinto: es otra revelación).
+      const veloz = e.efectos?.velocidad;
+      if (veloz) {
+        const n = prepararRonda({ ...e, cambios: e.cambios + 1 }, contenido, veloz);
+        if (n.turnoDe === veloz) return sube({ ...n, efectos: { ...(n.efectos ?? {}), usados: e.efectos!.usados, turnoExtra: true }, bitacora: registrar(e, "otra-carta", veloz) });
+      }
+      e = cobrarReto(e);
       const acaba = conEliminacion(e) || e.motor === "aldeanos" ? !!(e.revelado as { fin?: unknown } | undefined)?.fin || e.ronda >= e.totalRondas : e.ronda >= e.totalRondas;
       if (acaba) return sube({ ...e, fase: "terminada", bitacora: registrar(e, "terminada") });
       // Papeles: las palabras de la vuelta que se cierra quedan en el tablero.
@@ -1569,7 +1618,7 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
     }
     case "terminar": {
       // Terminar con la última oportunidad abierta la cuenta como fallada: el final no se queda a medias.
-      const n = adivinaPendiente(e) ? resolverAdivina(e, contenido, null) : e;
+      const n = cobrarReto(adivinaPendiente(e) ? resolverAdivina(e, contenido, null) : e);
       return sube({ ...n, fase: "terminada", bitacora: registrar(n, "terminada") });
     }
     case "dar-carta": {
@@ -1622,8 +1671,9 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       const texto = personalizar(carta.texto, e, j, otros.length ? azar.elegir(otros) : undefined);
       // Doble castigo que esperaba a esta persona: este castigo se cumple dos veces (y la trampa se gasta).
       const trampa = e.cfg.comodines ? trampaContra(e, "doble-castigo", j.id) : undefined;
-      const ruletaExtra = { jugador: j.id, texto, n, ...(e.cfg.comodines ? { ronda: e.ronda } : {}), ...(carta.contacto ? { contacto: true } : {}), ...(trampa ? { doble: true } : {}) };
-      return sube({ ...e, ruletaExtra, ...(trampa ? { duraderos: sinTrampa(e.duraderos, trampa) } : {}), bitacora: registrar(e, "ruleta", j.id) });
+      const { castigo: ruletaExtra, duraderos } = ablandar(e, trampa ? sinTrampa(e.duraderos, trampa) : e.duraderos, j.id,
+        { jugador: j.id, texto, n, ...(e.cfg.comodines ? { ronda: e.ronda } : {}), ...(carta.contacto ? { contacto: true } : {}), ...(trampa ? { doble: true } : {}) } as NonNullable<EstadoPartida["ruletaExtra"]>);
+      return sube({ ...e, ruletaExtra, ...(duraderos !== e.duraderos ? { duraderos } : {}), bitacora: registrar(e, "ruleta", j.id) });
     }
     case "tiempo": {
       // Temporizador: se acabó el tiempo del turno. El impostor salta a quien no dijo su palabra; en Verdad o reto,
@@ -1672,17 +1722,21 @@ export function aplicar(e: EstadoPartida, a: Accion, contenido: Contenido): Esta
       return sube({ ...e, carta, efectos: { ...ef, caminos: undefined }, bitacora: registrar(e, "camino", a.jugador, { carta: carta.id }) });
     }
     case "apuntar": {
-      if (!e.cfg.comodines || !ids(e).includes(a.jugador) || !ids(e).includes(a.a) || a.a === a.jugador) return e;
+      if (!e.cfg.comodines || !ids(e).includes(a.jugador) || !(ids(e).includes(a.a) || (e.cfg.cartasNuevas && REGLAS.some(r => r.id === a.a))) || a.a === a.jugador) return e;
       return sube({ ...e, apuntado: { ...(e.apuntado ?? {}), [a.jugador]: a.a } });
     }
+    case "tengo": { const n = anotarColeccion(e, a.jugador, a.lista); return n === e ? e : sube(n); }
+    case "reto-extra": { const n = contestarReto(e, a.jugador, a.cumplio); return n === e ? e : sube(n); }
+    case "manda": { const n = mandar(e, a.jugador, a.a, contenido); return n === e ? e : sube(n); }
     case "usar-carta": {
       if (e.pausada) return e;
-      if (a.cuenta) {
-        if (!esComodinPartida(a.carta) || !comodinesUsables(e, a.jugador, contenido).includes(a.carta)) return e;
+      if (a.cuenta || a.gratis) {
+        const sirven = comodinesUsables(e, a.jugador, contenido);
+        if (!esComodinPartida(a.carta) || !(a.gratis ? gratisUsables(e, a.jugador, sirven) : sirven as string[]).includes(a.carta)) return e;
         // Dirigido: necesita a quién va (y que esa persona todavía se pueda elegir). Si no, el anfitrión lo devuelve.
         const a2 = e.apuntado?.[a.jugador];
         if (CON_OBJETIVO.includes(a.carta) && (!a2 || !objetivosComodin(e, a.jugador, a.carta, contenido).includes(a2))) return e;
-        return sube(efectoComodin(e, a.id, a.jugador, a.carta, contenido));
+        return sube(efectoComodin(!e.cfg.cartasNuevas ? e : a.gratis ? gastarGratis(e, a.jugador, a.carta) : gastarMia(e, a.jugador, a.carta), a.id, a.jugador, a.carta, contenido));
       }
       const mano = e.manos[a.jugador] ?? [];
       const i = mano.indexOf(a.carta);
@@ -1730,7 +1784,7 @@ export function puntosPorEquipo(e: EstadoPartida): { equipo: string; puntos: num
 export const porGrupos = (e: Pick<EstadoPartida, "cfg">) => !!e.cfg.modalidad && e.cfg.modalidad !== "individual" && e.cfg.jugadores.some(j => j.equipo);
 
 export function resultados(e: EstadoPartida) {
-  const rondasJugadas = e.bitacora.filter(b => b.tipo === "revelada").length;
+  const rondasJugadas = Math.min(e.ronda, e.bitacora.filter(b => b.tipo === "revelada").length);
   // En parejas, equipos o guerra de sexos el lugar sale de los puntos del grupo: gana el grupo entero.
   const delGrupo = porGrupos(e) ? new Map(puntosPorEquipo(e).flatMap(g => g.jugadores.map(j => [j, g.puntos] as const))) : null;
   const valor = (id: string) => delGrupo?.get(id) ?? e.puntos[id] ?? 0;
@@ -1756,13 +1810,15 @@ export function resultados(e: EstadoPartida) {
       return { jugador: j.id, nombre: j.nombre, puntos: e.puntos[j.id] ?? 0, lugar: l, xp: xpDePartida({ rondas, retosCumplidos: retos, lugar: l }, e.cfg.jugadores.length), rondas, retos };
     });
   }
+  // Con comodines un turno puede pasar a otra persona: el servidor no da XP a quien reporta más retos de los que le caben.
+  const topeRetos = e.cfg.comodines ? Math.ceil(rondasJugadas / e.cfg.jugadores.length) : Infinity;
   return orden.map((j, i) => {
-    const p = e.puntos[j.id] ?? 0;
+    const p = e.puntos[j.id] ?? 0, retos = Math.min(e.retos[j.id] ?? 0, topeRetos);
     const v = valor(j.id);
     if (sinPodio) lugar = e.cfg.jugadores.length;
     else if (v !== previo) { lugar = i + 1; previo = v; }
-    const xp = xpDePartida({ rondas: rondasJugadas, retosCumplidos: e.retos[j.id] ?? 0, lugar }, e.cfg.jugadores.length);
+    const xp = xpDePartida({ rondas: rondasJugadas, retosCumplidos: retos, lugar }, e.cfg.jugadores.length);
     // rondas y retos van al servidor, que vuelve a calcular la XP con la misma fórmula.
-    return { jugador: j.id, nombre: j.nombre, puntos: p, lugar, xp, rondas: rondasJugadas, retos: e.retos[j.id] ?? 0 };
+    return { jugador: j.id, nombre: j.nombre, puntos: p, lugar, xp, rondas: rondasJugadas, retos };
   });
 }

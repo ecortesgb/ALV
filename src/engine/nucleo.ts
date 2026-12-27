@@ -139,7 +139,7 @@ export function armarArranque(miembros: { id: string; nombre: string }[], juego:
     ...(op.votoSecreto === true && def.motor === "senalar" ? { votoSecreto: true } : {}),
     ...(op.minoriaBebe === true && def.motor === "votacion" ? { minoriaBebe: true } : {}),
     // Comodines de la colección (Maestro v1.72): solo en los juegos donde ya sirven y si el anfitrión no los apagó.
-    ...(op.comodines !== false && MOTORES_CON_COMODINES.includes(def.motor) ? { comodines: true } : {}),
+    ...(op.comodines !== false && MOTORES_CON_COMODINES.includes(def.motor) ? { comodines: true, ...(op.cartasNuevas ? { cartasNuevas: true } : {}) } : {}),
   };
   if (juego === "verdad-reto") {
     // Verdad o reto siempre arranca con elección y herramienta (Maestro 6A.6 B); el modo anterior queda para partidas guardadas.
@@ -226,6 +226,11 @@ export function aAccion(f: FilaAccion, controlan: string[]): Accion | null {
   if (f.tipo === "carta" && d.que === "apunta" && typeof d.a === "string") return { id, tipo: "apuntar", jugador: f.jugador, a: d.a };
   // Dos caminos: quien lo usó elige una de las dos cartas (fila `carta`, no cuesta nada).
   if (f.tipo === "carta" && d.que === "camino" && (d.i === 0 || d.i === 1)) return { id, tipo: "camino", jugador: f.jugador, i: d.i };
+  // Cartas nuevas: lo que trae, el reto extra, El Anillo Único y las gratis (filas `carta`: no se pagan, las valida el motor).
+  if (f.tipo === "carta" && d.que === "tengo" && d.lista && typeof d.lista === "object" && !Array.isArray(d.lista)) return { id, tipo: "tengo", jugador: f.jugador, lista: d.lista as Record<string, unknown> };
+  if (f.tipo === "carta" && d.que === "reto" && typeof d.cumplio === "boolean") return { id, tipo: "reto-extra", jugador: f.jugador, cumplio: d.cumplio };
+  if (f.tipo === "carta" && d.que === "manda" && typeof d.a === "string") return { id, tipo: "manda", jugador: f.jugador, a: d.a };
+  if (f.tipo === "carta" && d.que === "gratis" && typeof d.carta === "string") return { id, tipo: "usar-carta", jugador: f.jugador, carta: d.carta, gratis: true };
   if (f.tipo === "carta" && typeof d.carta === "string") return { id, tipo: "usar-carta", jugador: f.jugador, carta: d.carta };
   // Comodín de la colección: esta fila solo la escribe el servidor después de descontar la copia o cobrarla (migración 056).
   if (f.tipo === "comodin" && typeof d.carta === "string") return { id, tipo: "usar-carta", jugador: f.jugador, carta: d.carta, cuenta: true };
@@ -319,9 +324,15 @@ export function paraPublicar(e0: EstadoPartida, relojFin: number | null, esperaF
   const privados: Record<string, unknown> = {};
   // El anfitrión que solo conduce también recibe lo suyo (la respuesta del Jeopardy o del juego en persona).
   if (e.control && e.privado[e.control] && !e.cfg.jugadores.some(j => j.id === e.control)) privados[e.control] = { mio: e.privado[e.control], miRespuesta: e.respuestas[e.control] ?? null, miMano: [] };
-  for (const j of e.cfg.jugadores) { const v = vistaJugador(e, j.id); privados[j.id] = { mio: v.mio ?? null, miRespuesta: v.miRespuesta ?? null, miMano: v.miMano, ...(v.misComodines.length ? { misComodines: v.misComodines } : {}), ...(Object.keys(v.misObjetivos).length ? { misObjetivos: v.misObjetivos } : {}) }; }
+  for (const j of e.cfg.jugadores) { const v = vistaJugador(e, j.id); privados[j.id] = { mio: v.mio ?? null, miRespuesta: v.miRespuesta ?? null, miMano: v.miMano, ...(v.misComodines.length ? { misComodines: v.misComodines } : {}), ...(Object.keys(v.misObjetivos).length ? { misObjetivos: e.cfg.cartasNuevas ? enCorto(e, v.misObjetivos) : v.misObjetivos } : {}), ...(v.misGratis?.length ? { misGratis: v.misGratis } : {}), ...(v.puedoMandar?.length ? { puedoMandar: v.puedoMandar } : {}) }; }
   return { publico, privados };
 }
+
+/** Con 14 jugadores y todas las cartas, los ids no cabían en lo que acepta la base: a quién va cada una viaja como número de la mesa. */
+const enCorto = (e: EstadoPartida, o: Record<string, string[]>) => Object.fromEntries(Object.entries(o).map(([c, l]) => [c, l.map(j => { const i = e.cfg.jugadores.findIndex(x => x.id === j); return i < 0 ? j : i; })]));
+/** Lo contrario, en el celular. Acepta también los ids completos. */
+export const objetivosLargos = (o: unknown, jugadores: readonly { id: string }[]): Record<string, string[]> => (!o || typeof o !== "object" ? {}
+  : Object.fromEntries(Object.entries(o as Record<string, unknown>).map(([c, l]) => [c, (Array.isArray(l) ? l : []).flatMap(x => (typeof x === "number" ? jugadores[x]?.id ?? [] : typeof x === "string" ? x : []))])));
 
 /** Tras un ajuste del anfitrión, los avisos automáticos de esa ronda son otros (los de antes ya se gastaron). */
 const marcaAjuste = (e: EstadoPartida) => (e.ajustes ? `-a${e.ajustes}` : "");

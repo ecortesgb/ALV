@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escribirCapsulas, leerCapsulas } from "../app/figura3d";
 import { ponerPieza } from "../app/equiparPieza";
 import { sesionAhora } from "../app/sesion";
-import { COMODINES, MONEDAS_DEMO, PAGO_REPETIDA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
+import { COMODINES, COMODINES_NUEVOS, MONEDAS_DEMO, PAGO_REPETIDA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
 import type { Rareza } from "../content/rarezas";
 import { ACCESORIOS, type AccesorioTienda } from "../content/accesoriosTienda";
 import { CARTAS_POR_SOBRE_PERSONAJES, esLibre, PESO_PERSONAJE, precioSobrePersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
@@ -79,7 +79,7 @@ async function cargarCartas() {
 export async function cargarTienda(): Promise<void> {
   await Promise.all([cargarPiezas(), cargarPersonajesTienda(), cargarCartas()]);
   if (!hayNube) {
-    fijar({ activa: true, demo: true, preciosReposicion: Object.fromEntries(COMODINES.map(c => [c.id, c.reposicion])), ...desdeDemo(leerDemo(sesionAhora().uid)) });
+    fijar({ activa: true, demo: true, preciosReposicion: Object.fromEntries([...COMODINES, ...COMODINES_NUEVOS].map(c => [c.id, c.reposicion])), ...desdeDemo(leerDemo(sesionAhora().uid)) });
     return;
   }
   try {
@@ -166,6 +166,9 @@ export async function reponerComodin(id: string): Promise<string | null> {
   return null;
 }
 
+/** ¿Ya se pueden jugar las 26 cartas nuevas? En la nube, cuando el servidor las tenga activas; en la demostración, siempre. */
+export const conCartasNuevas = () => estado.demo || "magnetico" in estado.preciosReposicion;
+
 /** Dónde y con qué cuenta se usa el comodín. Sin `cliente`, la sesión de este aparato. `espejo`: lobby de un solo aparato. */
 export interface DondeComodin { partida: string; cliente?: SupabaseClient | null; espejo?: string | null }
 export interface Inventario { monedas: number; comodines: Record<string, number>; precios: Record<string, number> }
@@ -198,6 +201,7 @@ export async function usarComodin(d: DondeComodin, comodin: string, comprar: boo
     else if (x.monedas < precio) return `Te faltan ${precio - x.monedas} monedas.`;
     else nuevo = { ...x, monedas: x.monedas - precio, comodines: { ...x.comodines, [comodin]: 0 } };
     if (!(await enlace.enviar(d.partida, accion, "comodin", { carta: comodin }))) return "No se pudo usar. Intenta otra vez.";
+    if (comodin === "anillos") nuevo = { ...nuevo, monedas: nuevo.monedas + 3 }; // en la nube las paga el servidor
     escribirDemo(uid, nuevo);
     fijar(desdeDemo(nuevo));
     return { monedas: nuevo.monedas, cantidad: nuevo.comodines[comodin] ?? 0 };

@@ -126,7 +126,7 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
         <div><span className="a-kick">Responde</span>{persona(vr.responde)}</div>
       </div>
       {cuerpo}
-      <EfectosComodines v={v} yo={yo} alElegir={i => void mandar("carta", { que: "camino", i })} />
+      <EfectosComodines v={v} yo={yo} mi={mi} mandar={mandar} alElegir={i => void mandar("carta", { que: "camino", i })} />
       {barraComodines}
       <SelectorComodines v={v} mi={mi} mandar={mandar} />
     </section>

@@ -23,7 +23,13 @@
 .cm-persona:disabled, .cm-volver:disabled { opacity: .5; cursor: not-allowed; }
 .cm-volver { justify-self: start; min-height: 40px; padding: 6px 12px; border: 0; border-radius: 6px; background: #262943; color: #fff; cursor: pointer; }
 .cm-bloque { margin: 8px 12px 0; }
-.cm-tv-mesero { position: fixed; right: 1em; bottom: 1em; z-index: 30; max-width: 22em; padding: .4em .8em; border-radius: .35em; background: #0d0e1a; color: #ffd21a; font-size: 1.1em; pointer-events: none; }
+.cm-tv-tiras { position: fixed; right: 1em; top: 6em; z-index: 30; display: grid; justify-items: end; gap: .4em; pointer-events: none; }
+.cm-tv-reto small { display: block; font-size: .8em; color: #fff; }
+.cm-tv-reto span { display: block; color: #fff; }
+.cm-tv-tiras .cm-tv-mesero { max-width: 13em; }
+.cm-pendiente { display: grid; gap: 8px; margin-top: 8px; padding: 10px 12px; border-radius: 8px; background: #0d0e1a; color: #fff; text-align: left; }
+.cm-pendiente p { margin: 0; }
+.cm-tv-mesero { margin: 0; max-width: 22em; padding: .4em .8em; border-radius: .35em; background: #0d0e1a; color: #ffd21a; font-size: 1.1em; pointer-events: none; }
 .cm-caminos { display: grid; gap: 8px; margin-top: 10px; }
 .cm-camino { min-height: 56px; padding: 10px 12px; border: 0; border-radius: 8px; background: #262943; color: #fff; text-align: left; font-size: 1rem; cursor: pointer; }
 

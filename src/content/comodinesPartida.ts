@@ -6,7 +6,13 @@ import type { Motor } from "../engine/types";
 
 export type IdComodinPartida =
   | "turno" | "escudo" | "cambio" | "dos-caminos" | "rebaja" | "segundo-intento" | "prorroga" | "suerte"
-  | "salvavidas" | "relevo" | "doble-castigo" | "mesero" | "mano-amiga" | "rebote" | "contrarreloj" | "candado" | "pista-extra" | "duelo-dados";
+  | "salvavidas" | "relevo" | "doble-castigo" | "mesero" | "mano-amiga" | "rebote" | "contrarreloj" | "candado" | "pista-extra" | "duelo-dados" | IdCartaNueva;
+
+/** Las 26 cartas aprobadas el 27 dic 2026 (22 y 4 legendarias). Sus reglas viven en `engine/comodinesNuevos.ts`. */
+export type IdCartaNueva =
+  | "congelado" | "regenera" | "velocidad" | "thor" | "furia" | "telarana" | "chasquido" | "magnetico" | "penitencia" | "simbiosis" | "lado-oscuro"
+  | "kriptonita" | "desaparicion" | "repulsor" | "pirata" | "piedra" | "cuarta-pared" | "marejada" | "anillos" | "humor" | "kraken" | "jumanji"
+  | "guantelete" | "dragon" | "anillo" | "reliquias";
 
 /** Qué hace cada uno en la partida (texto corto para el botón del celular). */
 export const EFECTO_EN_PARTIDA: Record<IdComodinPartida, string> = {
@@ -28,14 +34,59 @@ export const EFECTO_EN_PARTIDA: Record<IdComodinPartida, string> = {
   candado: "En esta ronda, el siguiente comodín que te lancen no hace nada.",
   "pista-extra": "Si eres el impostor, ves una pista de la palabra. En la TV sale como comodín secreto.",
   "duelo-dados": "Retas a alguien a tirar un dado: quien saque menos cumple la carta.",
+  congelado: "Quien elijas pierde su próximo turno.",
+  regenera: "Te quitas un castigo, el delantal de mesero o la última trampa que te lanzaron.",
+  velocidad: "Haces dos cartas seguidas y sumas las dos.",
+  thor: "Quien elijas pierde los puntos de su última carta.",
+  furia: "Tu próxima carta vale el doble de puntos.",
+  telarana: "Quien elijas contesta su próximo turno sin levantarse y sin comodines.",
+  chasquido: "Todos pasan una vez, menos tú.",
+  magnetico: "Te llevas un comodín al azar de quien elijas y lo usas gratis. Al acabar la partida regresa a su dueño.",
+  penitencia: "Quien elijas cumple un reto extra o pierde 1 punto.",
+  simbiosis: "Usas gratis el último comodín que jugó otra persona.",
+  "lado-oscuro": "Los puntos que gane quien elijas en su próximo turno son tuyos.",
+  kriptonita: "Quien elijas no puede usar comodines en una ronda.",
+  desaparicion: "Cancelas el último comodín que te lanzaron. Si es tu turno, pasa al final.",
+  repulsor: "El último que te atacó pierde 1 punto.",
+  pirata: "Te quitas tu castigo y ganas de 1 a 3 puntos.",
+  piedra: "Tu próximo castigo se hace a la mitad.",
+  "cuarta-pared": "Escoges una regla y todos la cumplen en la ronda.",
+  marejada: "Todos pierden 1 punto, menos tú.",
+  anillos: "Ganas 3 monedas.",
+  humor: "Cada quien pasa un comodín a la persona de su derecha. Al acabar la partida regresan a su dueño.",
+  kraken: "Todos cumplen un reto juntos.",
+  jumanji: "Un reto para todos: quien falle pierde 1 punto.",
+  guantelete: "Un comodín al azar gratis en cada uno de tus próximos 3 turnos.",
+  dragon: "Usas gratis la carta que quieras, menos otra legendaria.",
+  anillo: "Tú decides quién hace cada carta en la ronda. Un Escudo de vibranium salva.",
+  reliquias: "Ningún castigo te toca en 3 rondas.",
 };
+
+export const LEGENDARIAS: IdComodinPartida[] = ["chasquido", "cuarta-pared", "guantelete", "dragon", "anillo", "reliquias"];
+export const CARTAS_NUEVAS: IdCartaNueva[] = ["congelado", "regenera", "velocidad", "thor", "furia", "telarana", "chasquido", "magnetico", "penitencia", "simbiosis", "lado-oscuro",
+  "kriptonita", "desaparicion", "repulsor", "pirata", "piedra", "cuarta-pared", "marejada", "anillos", "humor", "kraken", "jumanji", "guantelete", "dragon", "anillo", "reliquias"];
+export const esCartaNueva = (id: string): id is IdCartaNueva => (CARTAS_NUEVAS as string[]).includes(id);
+/** Las que dan otra carta: usarlas no gasta el comodín de la ronda, para poder jugar la que dan. */
+export const DAN_CARTA: IdComodinPartida[] = ["magnetico", "simbiosis", "dragon"];
+
+/** Cuarta pared: las reglas para escoger. Nadie pierde puntos si se equivoca: la mesa decide qué hacer. */
+export const REGLAS: { id: string; texto: string }[] = [
+  { id: "regla-susurro", texto: "Todos hablan en susurros" },
+  { id: "regla-si-no", texto: "Nadie puede decir «sí» ni «no»" },
+  { id: "regla-nombres", texto: "Nadie puede decir nombres" },
+  { id: "regla-novela", texto: "Todos hablan como en telenovela" },
+  { id: "regla-cantar", texto: "Todos contestan cantando" },
+  { id: "regla-aplauso", texto: "Antes de hablar, un aplauso" },
+];
 
 export const COMODINES_PARTIDA = Object.keys(EFECTO_EN_PARTIDA) as IdComodinPartida[];
 
 /** Comodines en los que quien lo usa elige a otra persona antes de pagarlo. */
-export const CON_OBJETIVO: IdComodinPartida[] = ["salvavidas", "relevo", "doble-castigo", "mesero", "mano-amiga", "contrarreloj", "duelo-dados"];
+export const CON_OBJETIVO: IdComodinPartida[] = ["salvavidas", "relevo", "doble-castigo", "mesero", "mano-amiga", "contrarreloj", "duelo-dados",
+  "congelado", "thor", "telarana", "magnetico", "penitencia", "lado-oscuro", "kriptonita", "cuarta-pared"];
 /** Los que van contra la persona elegida: el Candado los para (Salvavidas y Mano amiga no, porque ayudan). */
-export const CONTRA_OTRO: IdComodinPartida[] = ["relevo", "doble-castigo", "mesero", "contrarreloj", "duelo-dados", "rebote"];
+export const CONTRA_OTRO: IdComodinPartida[] = ["relevo", "doble-castigo", "mesero", "contrarreloj", "duelo-dados", "rebote",
+  "congelado", "thor", "telarana", "magnetico", "penitencia", "lado-oscuro", "kriptonita"];
 
 /** Juegos por turno con carta: ahí sirven los 8 comodines de turno, Mano amiga y Duelo de dados. En Dados HOT todo es de
  * contacto entre la pareja: la suerte nunca lo pasa a otra persona ni a toda la mesa, y no hay ayuda ni duelo. */

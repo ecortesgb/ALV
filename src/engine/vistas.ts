@@ -8,6 +8,7 @@ import type { EstadoTablero } from "./tablero/tablero";
 import type { EstadoNavidad } from "./navidad/enPartida";
 import { publicoJeopardy } from "./navidad/jeopardy";
 import { CON_OBJETIVO } from "../content/comodinesPartida";
+import { gratisUsables, puedeMandar } from "./comodinesNuevos";
 
 export interface VistaPublica {
   version: number;
@@ -35,6 +36,8 @@ export interface VistaPublica {
   cartaUsada?: EstadoPartida["cartaUsada"];
   /** Comodines de la colección (Maestro v1.72): si la partida los acepta y lo que dejaron en la ronda. */
   comodines?: boolean;
+  /** Las 26 cartas nuevas también valen en esta partida. */
+  cartasNuevas?: boolean;
   efectos?: EstadoPartida["efectos"];
   /** Comodines que duran (v1.74): mesero, trampas que esperan y candados. */
   duraderos?: EstadoPartida["duraderos"];
@@ -118,7 +121,7 @@ export function vistaPublica(e: EstadoPartida): VistaPublica {
     puntos: { ...e.puntos },
     cartasEnMano: Object.fromEntries(Object.entries(e.manos).map(([j, m]) => [j, m.length])),
     cartaUsada: e.cartaUsada,
-    ...(e.cfg.comodines ? { comodines: true } : {}),
+    ...(e.cfg.comodines ? { comodines: true, ...(e.cfg.cartasNuevas ? { cartasNuevas: true } : {}) } : {}),
     ...(e.efectos ? { efectos: e.efectos } : {}),
     ...(e.duraderos ? { duraderos: e.duraderos } : {}),
     ...(e.motor === "dados" && e.cfg.drunk ? { drunk: true } : {}),
@@ -187,10 +190,14 @@ export interface VistaJugador extends VistaPublica {
   misComodines: string[];
   /** Comodines dirigidos que puede usar ahora: a quién puede ir cada uno. */
   misObjetivos: Record<string, string[]>;
+  /** Cartas nuevas: comodines que puede usar gratis ahora y, con El Anillo Único, a quién puede mandar. */
+  misGratis?: string[];
+  puedoMandar?: string[];
 }
 
 export function vistaJugador(e: EstadoPartida, jugadorId: string): VistaJugador {
   const misComodines = comodinesUsables(e, jugadorId);
   const misObjetivos = Object.fromEntries(misComodines.filter(c => CON_OBJETIVO.includes(c)).map(c => [c, objetivosComodin(e, jugadorId, c)]));
-  return { ...vistaPublica(e), yo: jugadorId, mio: e.privado[jugadorId], miRespuesta: e.respuestas[jugadorId], miMano: [...(e.manos[jugadorId] ?? [])], misComodines, misObjetivos };
+  return { ...vistaPublica(e), yo: jugadorId, mio: e.privado[jugadorId], miRespuesta: e.respuestas[jugadorId], miMano: [...(e.manos[jugadorId] ?? [])], misComodines, misObjetivos,
+    ...(e.cfg.cartasNuevas ? { misGratis: gratisUsables(e, jugadorId, misComodines), puedoMandar: puedeMandar(e, jugadorId) } : {}) };
 }

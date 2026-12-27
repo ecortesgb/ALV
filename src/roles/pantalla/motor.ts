@@ -8,6 +8,7 @@ import { useEffect, useRef } from "react";
 import { conVerdadReto, etapaVR, herramientaDe, juegoParaGuardar, puedeSortear, resultados, segundosTurno, type EstadoPartida } from "../../engine/partida";
 import { datosDeRepeticion, datosPorJugador } from "../../engine/estadisticas";
 import { armarArranque, ESPERA_MS, idAutoRevelar, idTiempo, paraPublicar, reconstruir, relojLogico, SUSPENSO_MS } from "../../engine/nucleo";
+import { conCartasNuevas } from "../../servicios/tienda";
 import { enlace, esLocal, modoLocal, type Miembro, type PartidaPub, type SalaV } from "../../servicios/enlace";
 import { filasBot } from "../../engine/bot";
 import { crearAzar } from "../../engine/azar";
@@ -42,6 +43,7 @@ export async function iniciarPartida(sala: SalaV, miembros: Miembro[], juego: st
   if (op.trivia && (esLocal(sala.id) || sostenidos.de(sala.id).some(id => miembros.some(m => m.id === id)))) op = { ...op, trivia: { ...op.trivia, sinRapidez: true } };
   // El impostor siempre se juega sentados a la mesa; antes, sin pasar por su configurador, salía la versión sencilla.
   if (juego === "impostor" && !op.impostor) op = { ...op, impostor: { cantidad: 1, tema: null, nave: true, papeles: true, votos: "visibles" } };
+  if (conCartasNuevas()) op = { ...op, cartasNuevas: true };
   const arranque = armarArranque(miembros, juego, rondas, intensidad, 1 + Math.floor(Math.random() * 2000000000), op);
   if (!arranque) return false;
   const id = await enlace.crearPartida(sala, juego);

@@ -33,6 +33,7 @@ const lista2 = (ns: string[]) => (ns.length <= 1 ? ns.join("") : ns.slice(0, -1)
 export interface MiVista { yo: string; mio: unknown; miRespuesta: unknown; miMano: string[];
   /** Comodines que sirven ahora mismo (los decide el motor). */ misComodines?: string[];
   /** Comodines dirigidos: a quién puede ir cada uno (lo decide el motor). */ misObjetivos?: Record<string, string[]>;
+  /** Cartas nuevas: comodines gratis que sirven ahora y, con El Anillo Único, a quién puede mandar. */ misGratis?: string[]; puedoMandar?: string[];
   /** La partida en curso y si quien tiene el teléfono puede usar la colección de su cuenta. */ partida?: string; cuenta?: boolean;
   /** Otra cuenta que juega en este aparato: su sesión. Sin esto, la sesión del aparato. */ cliente?: SupabaseClient | null;
   /** Lobby de un solo aparato: la sala espejo de la nube. */ espejo?: string | null }
@@ -103,7 +104,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
 
   // Comodines (v1.74): en todos los juegos; mesero, castigos y trampas también al ver el resultado.
   const comodines = <>
-    <EfectosComodines v={v} yo={yo} alElegir={i => void mandar("carta", { que: "camino", i })} />
+    <EfectosComodines v={v} yo={yo} mi={mi} mandar={mandar} alElegir={i => void mandar("carta", { que: "camino", i })} />
     <SelectorComodines v={v} mi={mi} mandar={mandar} />
   </>;
   if (v.fase === "revelada") {

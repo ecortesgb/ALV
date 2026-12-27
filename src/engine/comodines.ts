@@ -3,7 +3,9 @@
 // (hay un ciclo de importación, como con aldeanos.ts): nada se evalúa al cargar el módulo.
 import { crearAzar } from "./azar";
 import { CON_OBJETIVO, CONTRA_OTRO, MOTORES_CON_COMODINES, MOTORES_DE_TURNO, PRORROGA_S, SUERTES, type IdComodinPartida } from "../content/comodinesPartida";
+import { DAN_CARTA, LEGENDARIAS, esCartaNueva } from "../content/comodinesPartida";
 import { CONTENIDO } from "../content";
+import { ablandar, efectoNuevo, nuevasUsables, objetivosNuevos, prestada, protegido, sinComodines } from "./comodinesNuevos";
 import type { Carta } from "./types";
 import { type CastigoNave, type Contenido, type Duraderos, type EfectosRonda, type EstadoPartida, cartaVR, conEliminacion, conVerdadReto, enCarga, esImpostor, etapaImpostor, etapaVR, ids, mecanica, registrar, seleccionVR, vivos } from "./partida";
 
@@ -69,14 +71,17 @@ export const segundosTurno = (e: EstadoPartida) => (e.efectos?.contrarreloj ? Ma
 /** Doble castigo en la nave: los castigos finales de quien tenía la trampa se cumplen dos veces. */
 export function dobleEnNave(e: EstadoPartida, revelado: unknown): { revelado: unknown; duraderos?: Duraderos } {
   const cs = (revelado as { castigos?: Record<string, CastigoNave> } | undefined)?.castigos;
-  if (!e.cfg.comodines || !cs || !e.duraderos?.trampas?.length) return { revelado, duraderos: e.duraderos };
-  let d = e.duraderos;
+  if (!e.cfg.comodines || !cs || (!e.duraderos?.trampas?.length && !e.cfg.cartasNuevas)) return { revelado, duraderos: e.duraderos };
+  let d = e.duraderos, cambia = false;
   const nuevos = { ...cs };
   for (const j of Object.keys(cs)) {
-    const t = d.trampas?.find(x => x.carta === "doble-castigo" && x.a === j);
+    const t = d?.trampas?.find(x => x.carta === "doble-castigo" && x.a === j);
     if (t) { nuevos[j] = { ...cs[j]!, doble: true }; d = sinTrampa(d, t); }
+    const x = ablandar(e, d, j, nuevos[j]!);
+    if (x.castigo !== cs[j]) cambia = true;
+    nuevos[j] = x.castigo; d = x.duraderos;
   }
-  return d === e.duraderos ? { revelado, duraderos: d } : { revelado: { ...(revelado as object), castigos: nuevos }, duraderos: d };
+  return !cambia ? { revelado, duraderos: d } : { revelado: { ...(revelado as object), castigos: nuevos }, duraderos: d };
 }
 
 /** Qué comodines puede usar este jugador en este momento. Uno por persona y por ronda. Los de turno solo quien hace el reto;
@@ -84,10 +89,12 @@ export function dobleEnNave(e: EstadoPartida, revelado: unknown): { revelado: un
 export function comodinesUsables(e: EstadoPartida, jugador: string, c: Contenido = CONTENIDO): IdComodinPartida[] {
   if (!e.cfg.comodines || !MOTORES_CON_COMODINES.includes(e.motor) || e.fase === "terminada" || e.pausada || enCarga(e) || e.naveEtapa) return [];
   const ef = e.efectos;
-  if (!enJuego(e, jugador) || ef?.usados.includes(jugador) || ef?.caminos) return [];
+  if (!enJuego(e, jugador) || ef?.usados.includes(jugador) || ef?.caminos || sinComodines(e, jugador)) return [];
   const lista = deTurno(e, jugador, c);
   for (const x of sociales(e, jugador, c)) if (!lista.includes(x)) lista.push(x);
-  return lista;
+  if (!e.cfg.cartasNuevas) return lista;
+  lista.push(...nuevasUsables(e, jugador, c, lista));
+  return lista.filter(x => !prestada(e, jugador, x));
 }
 
 /** Los 8 de la primera tanda, más Mano amiga y Duelo de dados: solo quien hace el reto, en los juegos por turno. */
@@ -147,13 +154,13 @@ export function objetivosComodin(e: EstadoPartida, jugador: string, carta: IdCom
   switch (carta) {
     case "mesero": return otros.filter(x => x !== d?.mesero?.jugador);
     case "salvavidas": return otros.filter(x => !!castigoDe(e, x) || d?.mesero?.jugador === x);
-    case "relevo": return castigoDe(e, jugador) && !castigoContacto(e, jugador) ? otros.filter(x => !castigoDe(e, x)) : [];
-    case "doble-castigo": case "contrarreloj": return otros.filter(x => !d?.trampas?.some(t => t.carta === carta && t.a === x));
+    case "relevo": return castigoDe(e, jugador) && !castigoContacto(e, jugador) ? otros.filter(x => !castigoDe(e, x) && !protegido(e, x)) : [];
+    case "doble-castigo": case "contrarreloj": return otros.filter(x => !(carta === "doble-castigo" && protegido(e, x)) && !d?.trampas?.some(t => t.carta === carta && t.a === x));
     case "mano-amiga": case "duelo-dados": {
       const pregunta = conVerdadReto(e) ? seleccionVR(e).pregunta : undefined;
       return otros.filter(x => x !== pregunta);
     }
-    default: return [];
+    default: return e.cfg.cartasNuevas ? objetivosNuevos(e, jugador, carta) : [];
   }
 }
 
@@ -197,7 +204,7 @@ export function pasarCastigo(n: EstadoPartida, de: string, a: string): EstadoPar
 }
 
 export function efectoComodin(e: EstadoPartida, idAccion: string, jugador: string, carta: IdComodinPartida, c: Contenido): EstadoPartida {
-  let ef: EfectosRonda = { ...(e.efectos ?? { usados: [] }), usados: [...(e.efectos?.usados ?? []), jugador] };
+  let ef: EfectosRonda = { ...(e.efectos ?? { usados: [] }), usados: [...(e.efectos?.usados ?? []), ...(DAN_CARTA.includes(carta) ? [] : [jugador])] };
   const num = e.bitacora.length + 1;
   const obj = CON_OBJETIVO.includes(carta) ? e.apuntado?.[jugador] : undefined;
   const { [jugador]: _apunto, ...apuntado } = e.apuntado ?? {};
@@ -212,6 +219,15 @@ export function efectoComodin(e: EstadoPartida, idAccion: string, jugador: strin
     dur = { ...dur, candados: (dur.candados ?? []).filter(x => x !== candado) };
     ef = { ...ef, bloqueo: { de: jugador, a: contra, carta } };
     return { ...n, efectos: ef, duraderos: dur, bitacora: registrar(e, "carta-usada", jugador, { carta, cuenta: true, bloqueada: contra }) };
+  }
+  if (e.cfg.cartasNuevas) {
+    // Para Repulsor (quién te atacó) y Simbiosis (lo último que se jugó; la pista del impostor no se delata).
+    if (contra) dur = { ...dur, ataque: { ...(dur.ataque ?? {}), [contra]: jugador } };
+    if (carta !== "pista-extra" && carta !== "anillos" && !DAN_CARTA.includes(carta) && !LEGENDARIAS.includes(carta)) dur = { ...dur, ultimo: { jugador, carta } };
+  }
+  if (esCartaNueva(carta)) {
+    const x = efectoNuevo({ ...n, duraderos: dur, efectos: ef }, idAccion, jugador, carta, obj, c, num);
+    return { ...x, bitacora: registrar(e, "carta-usada", jugador, { carta, cuenta: true, ...(obj ? { a: obj } : {}) }) };
   }
   switch (carta) {
     case "turno": pasar(); break;

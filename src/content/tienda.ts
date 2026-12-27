@@ -1,7 +1,7 @@
 // Tienda de ALV (Maestro v1.48, enfoque A; valores aprobados por Elías en v1.49). Precios y probabilidades
 // se pueden ajustar después de probar con jugadores. Plan completo en ALV_PLAN_TIENDA.md (fuera del repo).
 // Cuando exista la migración de la tienda, sus datos se generan de aquí y una prueba compara las dos.
-import { EFECTO_EN_PARTIDA, type IdComodinPartida } from "./comodinesPartida";
+import { EFECTO_EN_PARTIDA, type IdCartaNueva, type IdComodinPartida } from "./comodinesPartida";
 import { RAREZA, type Rareza } from "./rarezas";
 
 export type IdSobre = "basico" | "accesorios" | "comodines" | "mixto" | "epico";
@@ -83,7 +83,7 @@ export const PAGO_REPETIDA: Record<Rareza, number> = { comun: 5, rara: 10, epica
 export const GARANTIA = { epica: 8, legendaria: 25 } as const;
 
 // ---------- Comodines ----------
-export interface ComodinTienda { id: string; nombre: string; efecto: string; especial: boolean; icono: string; arte?: string; trampa?: boolean; reposicion: number }
+export interface ComodinTienda { id: string; nombre: string; efecto: string; especial: boolean; icono: string; arte?: string; trampa?: boolean; reposicion: number; /** Solo las cartas nuevas: las 18 de siempre usan `especial`. */ rareza?: Rareza }
 /** Lo que hace cada uno se escribe una sola vez, en comodinesPartida.ts. */
 type SinEfecto = Omit<ComodinTienda, "efecto">;
 const BASICOS: SinEfecto[] = [
@@ -116,8 +116,25 @@ const NUEVOS = [
  *  En el sobre todos salen con la misma probabilidad, como en el servidor. */
 export const COMODINES: ComodinTienda[] = [...BASICOS, ...NUEVOS].map(c => ({ ...c, efecto: EFECTO_EN_PARTIDA[c.id as IdComodinPartida] }));
 /** Los especiales y las trampas cuentan como raros. */
-export const rarezaComodin = (c: Pick<ComodinTienda, "especial">): Rareza => c.especial ? "rara" : "comun";
-export const comodinPorId = (id: string) => COMODINES.find(c => c.id === id) ?? null;
+export const rarezaComodin = (c: Pick<ComodinTienda, "especial" | "rareza">): Rareza => c.rareza ?? (c.especial ? "rara" : "comun");
+
+/** Las 26 cartas nuevas (27 dic 2026). Todavía no están en sobres, Tienda ni Colección: falta el servidor y el sí de Elías.
+ *  Los precios de reposición son propuesta; en la nube manda el servidor. */
+const PRECIO_NUEVA: Record<Rareza, number> = { comun: 80, rara: 120, epica: 180, legendaria: 300 };
+const nueva = (id: IdCartaNueva, nombre: string, icono: string, rareza: Rareza): ComodinTienda =>
+  ({ id, nombre, icono, rareza, especial: rareza !== "comun", reposicion: PRECIO_NUEVA[rareza], efecto: EFECTO_EN_PARTIDA[id] });
+export const COMODINES_NUEVOS: ComodinTienda[] = [
+  nueva("congelado", "Congelado", "❄", "epica"), nueva("regenera", "Factor regenerativo", "✚", "epica"), nueva("velocidad", "Velocidad extrema", "»", "rara"),
+  nueva("thor", "Ira de Thor", "ϟ", "epica"), nueva("furia", "Furia verde", "×2", "rara"), nueva("telarana", "Telaraña", "⌘", "comun"),
+  nueva("chasquido", "El chasquido", "✦", "legendaria"), nueva("magnetico", "Campo magnético", "⊃", "rara"), nueva("penitencia", "Penitencia", "◉", "epica"),
+  nueva("simbiosis", "Simbiosis", "◐", "epica"), nueva("lado-oscuro", "Lado oscuro", "●", "epica"), nueva("kriptonita", "Kriptonita", "◆", "rara"),
+  nueva("desaparicion", "Desaparición", "↷", "rara"), nueva("repulsor", "Repulsor", "◎", "rara"), nueva("pirata", "Suerte pirata", "☠", "rara"),
+  nueva("piedra", "Piel de piedra", "▣", "comun"), nueva("cuarta-pared", "Cuarta pared", "❚", "legendaria"), nueva("marejada", "Marejada", "≈", "epica"),
+  nueva("anillos", "Anillos de Sonic", "○", "comun"), nueva("humor", "Cambio de humor", "⇄", "rara"), nueva("kraken", "El Kraken", "§", "epica"),
+  nueva("jumanji", "Jumanji", "⚄", "epica"), nueva("guantelete", "Infinity Gauntlet", "✦", "legendaria"), nueva("dragon", "Dragon Ball", "★", "legendaria"),
+  nueva("anillo", "El Anillo Único", "○", "legendaria"), nueva("reliquias", "Las Reliquias de la Muerte", "△", "legendaria"),
+];
+export const comodinPorId = (id: string) => COMODINES.find(c => c.id === id) ?? COMODINES_NUEVOS.find(c => c.id === id) ?? null;
 /** Máximo por tipo; si ya lo tienes, esa carta se cambia por monedas. */
 export const TOPE_COMODIN = 9;
 export const MONEDAS_SI_TOPE = 10;

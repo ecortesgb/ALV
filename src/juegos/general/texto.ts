@@ -67,12 +67,23 @@ export function resumenDeltas(v: Publico, deltas: Record<string, number> | undef
 
 /** Lo que pasó en la ronda, ya revelada. Titular y detalle. */
 export function desenlace(v: Publico): { titular: string; detalle?: string } {
+  const d = desenlaceBase(v), extra = notasPuntos(v);
+  return extra ? { ...d, detalle: [d.detalle, extra].filter(Boolean).join(" ") } : d;
+}
+/** Furia verde y Lado oscuro cambian lo que se lleva cada quien: se dice junto al resultado. */
+function notasPuntos(v: Publico): string {
+  const ef = v.efectos, r = (v.revelado ?? {}) as { jugador?: string; cumplio?: unknown };
+  const roba = Object.entries(ef?.ladoOscuro ?? {}).filter(([j]) => !r.jugador || (j === r.jugador && r.cumplio === true));
+  return [...(ef?.furia ?? []).map(j => `Furia verde: ${nombreDe(v, j)} gana el doble.`), ...roba.map(([j, a]) => `Lado oscuro: los puntos de ${nombreDe(v, j)} son de ${nombreDe(v, a)}.`)].join(" ");
+}
+function desenlaceBase(v: Publico): { titular: string; detalle?: string } {
   const r = (v.revelado ?? {}) as Record<string, unknown>;
   if (r.saltada) return { titular: "Ronda saltada", detalle: "Nadie suma puntos." };
   switch (v.motor) {
     case "turnos-cartas": case "botella": case "ruleta": case "dados":
       if (v.verdadReto && typeof r.resultado === "string") {
         const quien = nombreDe(v, r.jugador as string), reto = r.eleccion === "reto";
+        if (v.efectos?.congelado) return { titular: `${quien} perdió su turno`, detalle: "Sin puntos esta vez." };
         if (r.resultado === "cumplio") return { titular: reto ? `¡${quien} cumplió el reto!` : `¡${quien} respondió!`, detalle: `+${reto ? VR_PUNTOS.reto : VR_PUNTOS.verdad} ${reto ? "puntos" : "punto"}` };
         if (r.resultado === "tomo") return { titular: `${quien} tomó`, detalle: `+${VR_PUNTOS.tomar} ${VR_PUNTOS.tomar === 1 ? "punto" : "puntos"}` };
         if (r.resultado === "no") return { titular: reto ? `${quien} no cumplió el reto` : `${quien} respondió mal`, detalle: "Sin puntos esta vez." };
@@ -84,9 +95,11 @@ export function desenlace(v: Publico): { titular: string; detalle?: string } {
         const quien = nombreDe(v, r.jugador as string);
         if (r.resultado === "cumplio") return { titular: `¡${quien} cumplió!`, detalle: v.efectos?.duplica ? "+2 puntos (doble)" : "+1 punto" };
         if (r.resultado === "tomo") return { titular: `${quien} tomó algo`, detalle: "Sin puntos esta vez." };
+        if (v.efectos?.congelado) return { titular: `${quien} perdió su turno`, detalle: "Sin puntos esta vez." };
         if (r.resultado === "comodin") return { titular: `${quien} pasó con un comodín`, detalle: "Sin puntos esta vez." };
         return { titular: `${quien} no lo hizo`, detalle: "−1 punto" };
       }
+      if (v.efectos?.congelado) return { titular: `${nombreDe(v, r.jugador as string)} perdió su turno`, detalle: "Sin puntos esta vez." };
       return r.cumplio ? { titular: `¡${nombreDe(v, r.jugador as string)} cumplió!` } : { titular: `${nombreDe(v, r.jugador as string)} no cumplió`, detalle: "Sin puntos esta vez." };
     case "votacion": {
       const c = r.cuenta as { a: number; b: number } | undefined;

@@ -1,6 +1,7 @@
 // La sala en el celular (#/sala/código): espera, partida y resultados, en un solo lugar.
 // El papel es del aparato: aquí siempre se juega. A quien tiene el control le sale además la barra del anfitrión.
 // Sin pantalla (modo mesa), el celular del anfitrión también corre el motor y se queda encendido.
+import { objetivosLargos } from "../engine/nucleo";
 import { Ico } from "../ds/Ico";
 import { useAvisoDeTurno, useCuentaAtras } from "../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../juegos/general/espera";
@@ -81,6 +82,8 @@ import { hayPantalla, olvidarMando, recordarMando, useSalaRecordada, useVerAqui,
 import { esperaPantalla } from "../app/pantallaMia";
 import { usePublicarNiveles } from "./medallon/nivelesPantalla";
 import { esCpu, esInvitado } from "../servicios/invitados";
+
+const listaDe = (x: unknown): string[] => (Array.isArray(x) ? x as string[] : []);
 
 /** Mantiene la pantalla encendida mientras `activo` (la Pantalla y el celular que hace de Pantalla). */
 export function useDespierta(activo: boolean) {
@@ -372,9 +375,9 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const pide = aviso1.ve === "tv" && !!v && (necesitaCelular(vj!, ses.uid, opciones) || invitadoNecesita);
     const alcance = alcanceEn(ses.uid, aviso1.alcance);
     // Mientras el celular es mando también sirven tus comodines (Mesero, Candado, Doble castigo…): SELECT sostenido.
-    const sm = (s.secreto ?? {}) as { misComodines?: unknown; misObjetivos?: unknown };
+    const sm = (s.secreto ?? {}) as { misComodines?: unknown; misObjetivos?: unknown; misGratis?: unknown; puedoMandar?: unknown };
     const miMando: MiVista = { yo: ses.uid, mio: null, miRespuesta: null, miMano: [], misComodines: Array.isArray(sm.misComodines) ? sm.misComodines as string[] : [],
-      misObjetivos: sm.misObjetivos && typeof sm.misObjetivos === "object" ? sm.misObjetivos as Record<string, string[]> : {}, partida: s.partida?.id, cuenta: !local };
+      misObjetivos: objetivosLargos(sm.misObjetivos, v?.jugadores ?? []), misGratis: listaDe(sm.misGratis), puedoMandar: listaDe(sm.puedoMandar), partida: s.partida?.id, cuenta: !local };
     // Contestar con los botones: por su dueño y por los invitados que juegan desde este celular.
     const pid = s.partida?.id ?? "", juegoMando = vj && aviso1.ve === "tv" && conBotones(vj) ? { v: vj, gente: [ses.uid, ...(soyAnfitrion ? s.miembros.filter(m => m.invitado && !esCpu(m.id) && enAparato(m.id)).map(m => m.id) : [])],
       mandar: (j: string, r: Respuesta) => (j === ses.uid ? jugada(pid, r.tipo, r.datos) : control(pid, "por", { jugador: j, tipo: r.tipo, datos: r.datos })) } : undefined;
@@ -480,7 +483,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const yoNombre = s.miembros.find(x => x.id === yo)?.nombre ?? ses.nombre;
     const estoy = v.jugadores.some(j => j.id === yo);
     const faltan = v.esperados.filter(j => !v.contestaron.includes(j));
-    const sec = (s.secreto ?? {}) as { mio?: unknown; miRespuesta?: unknown; miMano?: string[]; misComodines?: string[]; misObjetivos?: Record<string, string[]> };
+    const sec = (s.secreto ?? {}) as { mio?: unknown; miRespuesta?: unknown; miMano?: string[]; misComodines?: string[]; misObjetivos?: unknown; misGratis?: unknown; puedoMandar?: unknown };
     // Comodines de la colección (Maestro v1.72): los usa la cuenta que tiene el teléfono en su turno, con SU sesión.
     // En un solo aparato se pagan en la sala espejo de la nube; quien juega sin cuenta no tiene colección.
     const clienteTurno = yo === ses.uid ? null : sostenidos.cliente(yo);
@@ -488,7 +491,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const conCuenta = yo === ses.uid || !!clienteTurno;
     const mi: MiVista = { yo, mio: sec.mio ?? null, miRespuesta: sec.miRespuesta ?? null, miMano: sec.miMano ?? [],
       misComodines: Array.isArray(sec.misComodines) ? sec.misComodines : [],
-      misObjetivos: sec.misObjetivos && typeof sec.misObjetivos === "object" ? sec.misObjetivos : {}, partida: pid, cliente: clienteTurno, espejo: espejoLocal,
+      misObjetivos: objetivosLargos(sec.misObjetivos, v.jugadores), misGratis: listaDe(sec.misGratis), puedoMandar: listaDe(sec.puedoMandar), partida: pid, cliente: clienteTurno, espejo: espejoLocal,
       cuenta: conCuenta && (!local || !!espejoLocal) };
     const ultima = esFinalDeJuego(v);
     // Ceremonia de copas de la noche: sin ronda, sin barra del anfitrión ni marcador; al final se cierra la sala.

@@ -141,6 +141,8 @@ export interface OpcionesPartida {
   minoriaBebe?: boolean;
   /** Comodines de la colección (Elías, 27 nov, Maestro v1.72): el anfitrión decide si en esta partida se usan. Encendidos de inicio. */
   comodines?: boolean;
+  /** Las 26 cartas nuevas (27 dic 2026): solo si la tienda ya las tiene activas. Sin esto la partida no las acepta. */
+  cartasNuevas?: boolean;
 }
 
 /** Nivel general de la partida en cada eje (Maestro v1.52). */
@@ -265,4 +267,6 @@ export interface Configuracion {
   minoriaBebe?: boolean;
   /** Comodines de la colección (Maestro v1.72): true si el anfitrión los dejó usar. Sin esto, la partida no acepta comodines de la cuenta. */
   comodines?: boolean;
+  /** Las 26 cartas nuevas (27 dic 2026): solo si la tienda ya las tiene activas. Sin esto la partida no las acepta. */
+  cartasNuevas?: boolean;
 }
