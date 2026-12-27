@@ -5,7 +5,7 @@ let base = "", hay: ReadonlySet<string> = new Set(), version = 0;
 const oyentes = new Set<() => void>();
 
 /** Lo que trae el índice no es confiable: solo nombres con la forma esperada. */
-export const portadasValidas = (x: unknown): string[] => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string" && VALIDA.test(n)).slice(0, 600) : []);
+export const portadasValidas = (x: unknown): string[] => (Array.isArray(x) ? x.filter((n): n is string => typeof n === "string" && VALIDA.test(n)).slice(0, 1000) : []);
 
 export function ponerPortadas(p: { base: string; nombres: readonly string[] } | null) {
   base = p?.base ?? ""; hay = new Set(p?.nombres ?? []); version++;
@@ -15,6 +15,13 @@ export function ponerPortadas(p: { base: string; nombres: readonly string[] } | 
 export const portadaPrivada = (nombre: string): string | null => (hay.has(nombre) ? base + nombre : null);
 /** Tarjeta ilustrada de un personaje (con su nombre ya en la imagen), o null. La foto de su ficha no trae fondo y es otra cosa. */
 export const artePersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}.webp`);
+/** Máscara de su brillo por rareza: lo que no es figura, nombre ni logo. */
+export const brilloPersonaje = (id: string): string | null => portadaPrivada(`personajes/${id}-brillo.webp`);
+/** onError de una tarjeta: la vuelve a pedir hasta dos veces (una lista larga con mala señal pierde algunas). */
+export function reintentarFoto(e: { currentTarget: HTMLImageElement }) {
+  const i = e.currentTarget, n = Number(i.dataset.intento ?? 0) + 1;
+  if (n < 3) { i.dataset.intento = String(n); setTimeout(() => { i.src = i.src; }, n * 700); }
+}
 /** Una que no bajó se deja de ofrecer. Devuelve el nombre, para poner la pública. */
 export function fallaPortada(src: string): string | null {
   if (!base || !src.startsWith(base)) return null;

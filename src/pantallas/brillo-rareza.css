@@ -1,0 +1,32 @@
+/* Brillo por rareza de las tarjetas ilustradas (Elías, 27 dic 2026). Va aparte del marco de la saga y nunca encima del personaje:
+   --m es la máscara de esa tarjeta (todo menos figura, nombre y logo). Cada capa lleva su máscara, porque una máscara en el
+   contenedor apaga la mezcla con la imagen. Quieto en las listas; se mueve en la elegida, la señalada y la revelada. */
+/* Fuera de la vista no pide su máscara (son 197). Va en la tarjeta; en .br aislaría la mezcla. */
+.br-carta { content-visibility: auto; }
+@property --br-g { syntax: "<angle>"; inherits: false; initial-value: 40deg; }
+.br-carta[data-rareza="rara"] { --br: #3fb6ff; } .br-carta[data-rareza="epica"] { --br: #c08bff; } .br-carta[data-rareza="legendaria"] { --br: #ffc53a; }
+.br-carta:not([data-rareza="comun"])::before { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; box-shadow: inset 0 0 0 2px var(--br), inset 0 0 9px var(--br); }
+.br { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; overflow: hidden; } /* sin z-index: con él la mezcla no alcanza la imagen y el oro tapa el marco */
+.br i { position: absolute; inset: 0; animation-play-state: paused; }
+.br .todo { mask: var(--m) center / 100% 100%; }
+.br .centro { mask: var(--m) center / 100% 100%, linear-gradient(#000 0 0) center / 80% 83% no-repeat; mask-composite: intersect; }
+.br .orilla { mask: var(--m) center / 100% 100%, linear-gradient(#000 0 0) center / 80% 83% no-repeat, linear-gradient(#000 0 0); mask-composite: intersect, exclude; }
+/* rara: reflejo azul que cruza; quieto queda en la esquina */
+.br .pasa { background: linear-gradient(112deg, #0000 40%, #7fd4ff66 45%, #ffffffc4 50%, #7fd4ff66 55%, #0000 60%) 78% 0 / 300% 100%; mix-blend-mode: screen; animation: br-pasa 4s linear infinite paused; animation-delay: -1.1s; }
+@keyframes br-pasa { from { background-position: 100% 0; } to { background-position: 0 0; } }
+/* épica: holograma */
+.br .holo { background: repeating-linear-gradient(118deg, #ff4fd8 0 7%, #8a5bff 14%, #35c8ff 21%, #7dffcf 26%, #ff4fd8 34%) 0 0 / 300% 300%; mix-blend-mode: soft-light; opacity: .95; animation: br-holo 6s linear infinite alternate paused; }
+.br .holo.centro { opacity: .42; }
+.br .holo.orilla { mix-blend-mode: color-dodge; opacity: .34; }
+@keyframes br-holo { to { background-position: 100% 0; } }
+/* legendaria: rayos atrás, marco de oro y una luz que da la vuelta */
+.br .rayos { background: repeating-conic-gradient(from var(--br-g), #ffd54a00 0 6deg, #ffe27aa8 10deg, #ffd54a00 15deg 20deg); mix-blend-mode: screen; animation: br-rayos 4s linear infinite paused; }
+@keyframes br-rayos { from { --br-g: 0deg; } to { --br-g: 20deg; } }
+.br .oro { background: linear-gradient(135deg, #fff3b0, #e0a020 22%, #7c4a08 38%, #ffe88a 52%, #c98612 70%, #fff6c8); mix-blend-mode: overlay; opacity: .85; }
+.br .vuelta { background: conic-gradient(from var(--br-g), #0000 0 52%, #ffd34a99 62%, #fffbe0 68%, #ffd34a99 72%, #0000 80%); mix-blend-mode: screen; animation: br-vuelta 4s linear infinite paused; }
+@keyframes br-vuelta { from { --br-g: 40deg; } to { --br-g: 400deg; } }
+.br b { display: none; position: absolute; width: 11%; aspect-ratio: 1; translate: -50% -50%; background: radial-gradient(circle, #fff, var(--br) 40%, #0000 72%); clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); animation: br-destello 2s ease-in-out infinite; }
+@keyframes br-destello { 0%, 100% { scale: 0; } 50% { scale: 1; rotate: 45deg; } }
+:is(.on, [aria-selected="true"], [data-revelado], [data-vivo], .si, :hover, :focus-visible) > .br i, .br-carta:is([data-revelado], :hover) .br i, :is(.on, :focus-visible) > .br-carta .br i { animation-play-state: running; }
+:is(.on, [aria-selected="true"], [data-revelado], [data-vivo], .si) > .br b, .on > .br-carta .br b { display: block; }
+@media (prefers-reduced-motion: reduce) { .br i, .br b { animation: none !important; } .br b { display: none !important; } }

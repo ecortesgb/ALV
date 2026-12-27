@@ -1,11 +1,12 @@
 // Carta de personaje (álbum, apertura de sobres y trajes del personalizador). Estilo en carta-personaje.css.
-import { artePersonaje } from "../app/portadas";
+import { artePersonaje, reintentarFoto } from "../app/portadas";
 import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
 import { rarezaPersonaje as rareza } from "../content/personajesTienda";
 import { Icono } from "../ds";
 import { nombreSaga, type Tarjeta } from "../personajes/integracion";
 import { NOMBRE_PARTE, type ParteAccesorio } from "../content/accesoriosTienda";
+import { BrilloRareza } from "./BrilloRareza";
 import "./carta-personaje.css";
 
 export const etiquetaRareza = (t: Tarjeta, nivel: Rareza) => t.tamano === "grande" && (nivel === "comun" || nivel === "rara")
@@ -55,9 +56,10 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
   const numero = NUMEROS_PERSONAJES[tarjeta.id];
   const bigfig = tarjeta.tamano === "grande";
   const efecto = nivel === "legendaria" ? nivel : nivel === "epica" || bigfig ? "epica" : undefined;
-  // La tarjeta ilustrada ya trae nombre y logo: solo se le pone el marco de su rareza.
-  if (arte) return <span className="t-carta t-carta-personaje t-con-arte" data-rareza={nivel} data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
-    <img decoding="async" className="t-personaje-arte" src={arte} alt={tarjeta.nombre} loading={revelada ? "eager" : "lazy"} draggable={false} />
+  // La tarjeta ilustrada ya trae el marco de su saga, el nombre y el logo: solo se le pone el brillo de su rareza.
+  if (arte) return <span className="t-carta t-carta-personaje t-con-arte br-carta" data-rareza={nivel} data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
+    <img decoding="async" className="t-personaje-arte" src={arte} onError={reintentarFoto} alt={tarjeta.nombre} loading={revelada ? "eager" : "lazy"} draggable={false} />
+    <BrilloRareza id={tarjeta.id} nivel={nivel} />
     {precio ? <span className="t-arte-precio">{precio} monedas</span> : null}
   </span>;
   return <span className="t-carta t-carta-personaje" data-tema={tema} data-rareza={nivel} data-accesorio={accesorio}

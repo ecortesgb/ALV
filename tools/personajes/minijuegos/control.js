@@ -7,7 +7,10 @@ import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
 import { miCuenta, reportarXp, resultadosXp, salaDondeMando } from "/src/personajes/minijuegos/xpSala.ts";
 import { estimar, muestra, relojListo, MAX_INCERTIDUMBRE } from "/src/personajes/minijuegos/reloj.ts";
-import { artePersonaje, ponerPortadas, portadasValidas } from "/src/app/portadas.ts";
+import { artePersonaje, brilloPersonaje, ponerPortadas, portadasValidas } from "/src/app/portadas.ts";
+import { capasBrillo, destellosBrillo } from "/src/app/brilloRareza.ts";
+import { rarezaPersonaje } from "/src/content/personajesTienda.ts";
+import "/src/pantallas/brillo-rareza.css";
 import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas } from "/src/personajes/galeriaDatos.ts";
 import { guardarRegreso } from "/src/personajes/minijuegos/regresoTablero.ts";
 import { puedePulsar } from "/src/pantallas/mando/palanca.ts";
@@ -258,7 +261,12 @@ function pintarGrid() {
     img.onerror = () => { c.classList.remove("con-arte"); if (arte && img.src === arte && FOTOS[id]) img.src = FOTOS[id]; else img.style.visibility = "hidden"; }; // sin foto, queda el nombre
     const nombre = document.createElement("span");
     nombre.textContent = (saga && quienEs(id)?.nombre) || NOMBRES[id] || legible(id);
-    c.append(img, nombre);
+    c.append(img, nombre); const m = arte && brilloPersonaje(id);
+    if (m) { // brillo de su rareza, como en la app
+      const r = c.dataset.rareza = rarezaPersonaje(id), b = document.createElement("i"); c.classList.add("br-carta"); b.className = "br"; b.style.setProperty("--m", `url("${m}")`);
+      for (const k of capasBrillo(r)) b.appendChild(document.createElement("i")).className = k;
+      destellosBrillo(r).forEach(([x, y], k) => { b.appendChild(document.createElement("b")).style.cssText = `left:${x}%;top:${y}%;animation-delay:${-k * .37}s`; }); c.append(b);
+    }
     c.onclick = () => { if (deslizo) return; elegido = id; pintarGrid(); };
     g.appendChild(c);
   });
