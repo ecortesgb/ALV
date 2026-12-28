@@ -7,8 +7,8 @@ import type { EscenarioId, LugarId, Modalidad } from "./types";
 import type { EstadoTablero } from "./tablero/tablero";
 import type { EstadoNavidad } from "./navidad/enPartida";
 import { publicoJeopardy } from "./navidad/jeopardy";
-import { CON_OBJETIVO } from "../content/comodinesPartida";
-import { gratisUsables, puedeMandar } from "./comodinesNuevos";
+import { CON_OBJETIVO, DEL_TURNO, PARA_DEFENDERSE, type IdComodinPartida } from "../content/comodinesPartida";
+import { gratisUsables, puedeMandar, trae } from "./comodinesNuevos";
 
 export interface VistaPublica {
   version: number;
@@ -38,6 +38,8 @@ export interface VistaPublica {
   comodines?: boolean;
   /** Las 26 cartas nuevas también valen en esta partida. */
   cartasNuevas?: boolean;
+  /** Comodines que quien tiene el turno trae y le sirven con esta carta (hasta 3): la pantalla los enseña mientras decide. */
+  sugeridos?: string[];
   efectos?: EstadoPartida["efectos"];
   /** Comodines que duran (v1.74): mesero, trampas que esperan y candados. */
   duraderos?: EstadoPartida["duraderos"];
@@ -101,7 +103,21 @@ export interface VistaPublica {
   };
 }
 
+/** De los que puede usar, los que vale la pena ofrecerle ahora: los de su carta, o los que responden a algo que le pasó. */
+export function sugeridosDe(v: VistaPublica, yo: string, usables: readonly string[]): IdComodinPartida[] {
+  const hace = v.verdadReto?.responde ?? v.turnoDe, miCarta = v.fase === "contestando" && hace === yo && !v.contestaron.includes(yo) && (!v.verdadReto || v.verdadReto.etapa === "calificar");
+  const l = [...PARA_DEFENDERSE, ...(miCarta ? DEL_TURNO : hace !== yo || v.fase !== "contestando" ? ["escudo" as const] : [])];
+  return l.filter(x => usables.includes(x));
+}
+
 export function vistaPublica(e: EstadoPartida): VistaPublica {
+  const v = vistaBase(e), hace = v.verdadReto?.responde ?? v.turnoDe;
+  if (!e.cfg.cartasNuevas || !hace) return v;
+  const sugeridos = sugeridosDe(v, hace, comodinesUsables(e, hace)).filter(x => DEL_TURNO.includes(x) && trae(e, hace, x)).slice(0, 3);
+  return sugeridos.length ? { ...v, sugeridos } : v;
+}
+
+function vistaBase(e: EstadoPartida): VistaPublica {
   return {
     version: e.version,
     juegoId: e.juegoId,

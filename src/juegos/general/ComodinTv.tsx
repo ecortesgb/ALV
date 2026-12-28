@@ -10,6 +10,7 @@ import { TEXTO_SUERTE } from "../../content/comodinesPartida";
 import type { Miembro } from "../../servicios/enlace";
 import { nombreDe, type Publico } from "./texto";
 import { destino } from "./SelectorComodines";
+import { comodinEnTv } from "../../pantallas/mesaEstado";
 import "./comodines.css";
 
 const DURA_MS = 3600;
@@ -28,8 +29,9 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
     // Solo en este aparato: la figura hace su especial (no se manda a la sala como gesto del jugador).
     aplicarGestoRemoto(u.jugador, "especial", Math.floor(Date.now() / 100), personajeDe(figura));
     setActivo(u);
-    const t = setTimeout(() => setActivo(null), DURA_MS);
-    return () => clearTimeout(t);
+    comodinEnTv.poner({ de: u.jugador, a: u.carta === "cuarta-pared" ? undefined : u.a });
+    const t = setTimeout(() => { setActivo(null); comodinEnTv.poner(null); }, DURA_MS);
+    return () => { clearTimeout(t); setActivo(null); comodinEnTv.poner(null); };
   }, [clave]); // eslint-disable-line react-hooks/exhaustive-deps
   // Mesero (Maestro v1.74): queda a la vista en la TV hasta que acaba el juego.
   const d = v.fase === "terminada" ? undefined : v.duraderos, reto = d?.reto;

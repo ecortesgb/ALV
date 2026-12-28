@@ -1,18 +1,15 @@
-/* Verdad o reto: celular (vr-cel), TV (vr-tv) y herramientas (vr-herr). Tokens de .D; color del jugador en --pj. */
+/* Verdad o reto: celular (vr-cel), y herramientas (vr-herr). Tokens de .D; color del jugador en --pj. */
 
 .D .vr-pn { flex: none; padding: .14em .4em; font-size: .85em; line-height: 1; border-radius: 7px; border: 2px solid var(--tinta); background: var(--pj, #4a5687); color: var(--pj-texto, #fff); }
 .D .vr-persona { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 3px 12px 3px 3px; border-radius: var(--radio-pildora);
   background: color-mix(in srgb, var(--pj, var(--panel)) 30%, var(--panel-oscuro)); box-shadow: inset 0 0 0 2px var(--pj, var(--tinta)); }
 .D .vr-persona > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 15px/1.1 var(--letra-cuerpo); }
 .D .vr-sello { justify-self: start; display: inline-block; padding: .15em .7em; font-size: 1.4em; color: #fff; text-transform: uppercase; transform: skewX(var(--mn-inc)); background: #6230e0; }
-.D .vr-sello.verdad, .D .vr-tv-carta.verdad .vr-sello { background: #1f63f2; }
-.D .vr-sello.reto, .D .vr-tv-carta.reto .vr-sello { background: #e8242f; }
+.D .vr-sello.verdad { background: #1f63f2; }
+.D .vr-sello.reto { background: #e8242f; }
 
 /* ---------- Celular ---------- */
 .D .vr-cel { gap: 12px; }
-.D .vr-duelo { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 6px; }
-.D .vr-duelo > div { display: grid; gap: 4px; min-width: 0; }
-.D .vr-flecha { font-size: 1.6em; color: var(--amarillo); padding-bottom: 6px; }
 .D .vr-dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .D .vr-dos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } .D .vr-dos.tres .vr-opcion b { font-size: 1.05em; }
 .D .vr-opcion { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 14px 8px 12px; min-height: 124px; text-align: center; cursor: pointer; color: var(--btn-x-t);
@@ -68,35 +65,9 @@
 .D .vr-herr.chica .vr-circulo { width: min(9em, 45vw); }
 .D .vr-herr.chica .vr-dado { font-size: 2em; }
 
-/* ---------- TV ---------- */
-.D .vr-tv { position: relative; width: 100%; max-width: 76em; display: grid; gap: .8em; justify-items: center; }
-.D .vr-tv-centro { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; gap: 1.2em; }
-.D .vr-tv-lado { display: grid; justify-items: center; gap: .4em; padding: .8em; border-radius: 9px;
-  background: linear-gradient(rgba(255, 255, 255, .28) 0 4px, transparent 4px), var(--pj); box-shadow: 0 8px 0 var(--pj-oscuro); }
-.D .vr-tv-lado.responde { box-shadow: 0 0 0 5px var(--mn-amar), 0 12px 0 var(--pj-oscuro); }
-.D .vr-tv-rol { padding: .05em .5em; font-size: 1.4em; text-transform: uppercase; color: var(--mn-amar); background: var(--mn-tinta); transform: skewX(var(--mn-inc)); }
-.D .vr-tv-nom { display: flex; align-items: center; gap: .4em; font-size: 1.2em; }
-.D .vr-tv-medio { display: grid; gap: .8em; min-width: 0; }
-/* Con la carta en juego, los lados se encogen y la carta toma el centro. */
-.D .vr-tv-centro.con-carta { grid-template-columns: minmax(0, .55fr) minmax(0, 2.6fr) minmax(0, .55fr); gap: .9em; }
-.D .vr-tv-centro.con-carta .vr-tv-lado { padding: .6em .4em; }
-.D .vr-tv-centro.con-carta .vr-tv-rol { font-size: 1.1em; }
-.D .vr-tv-centro.con-carta .vr-tv-nom { font-size: 1em; }
-.D .vr-tv-centro.con-carta .vr-tv-medio { justify-items: center; }
-.D .vr-tv-lado { min-width: 0; }
-.D .vr-tv-nom { max-width: 100%; min-width: 0; }
-.D .vr-tv-nom > * { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.D .vr-tv-centro.con-carta .vr-arriba { font-size: .8em; }
-.D .vr-tv-carta { display: grid; gap: .5em; padding: .9em 1.1em; border-radius: 9px; background: #fffaf0; color: #14183a; box-shadow: 0 9px 0 #6230e0; animation: vrCarta .4s cubic-bezier(.2, 1.4, .4, 1) backwards; }
 @keyframes vrCarta { from { scale: .8; opacity: 0; rotate: -3deg; } }
-.D .vr-tv-carta p { margin: 0; font: 700 1.4em/1.3 var(--letra-cuerpo); text-wrap: balance; }
-.D .vr-tv-espera { opacity: .7; }
-.D .vr-tv-res { margin: 0; font-size: 1.6em; color: var(--amarillo); }
-.D .vr-tv .vr-herr { font-size: 1.1em; }
 
-@media (prefers-reduced-motion: reduce) { .D .vr-tiros li, .D .vr-mano, .D .vr-tv-carta { animation: none !important; } }
-.D .vr-tv .vr-circulo { width: min(10em, 30vh); }
-.D .vr-tv .vr-dado { font-size: 2.2em; }
+@media (prefers-reduced-motion: reduce) { .D .vr-tiros li, .D .vr-mano { animation: none !important; } }
 /* Herramienta y reloj del turno, lado a lado */
 .D .vr-arriba { display: flex; align-items: center; justify-content: center; gap: 12px; }
 .D .vr-arriba > .vr-herr { flex: 1; min-width: 0; }
@@ -104,15 +75,6 @@
 
 /* En TV baja la herramienta comparte el alto con la carta y la fila de jugadores. */
 @media (max-height: 600px) {
-  .D .vr-tv { gap: .45em; }
-  .D .vr-tv-centro { gap: .6em; }
-  .D .vr-tv-medio { gap: .4em; }
-  .D .vr-tv .vr-herr { gap: 4px; padding: 6px; }
-  .D .vr-tv .vr-circulo { width: min(7em, 16vh); }
-  .D .vr-tv .vr-tiros { gap: 4px; }
-  .D .vr-tv .vr-tiros li { min-width: 0; padding: 4px; }
-  .D .vr-tv .vr-dado { font-size: 1.6em; }
-  .D .vr-tv .vr-tv-res { margin: 0; font-size: 1.2em; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .D .vr-cel { gap: 8px; }

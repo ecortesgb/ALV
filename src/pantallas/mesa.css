@@ -135,7 +135,7 @@
 /* Con los protagonistas de pie, cada uno conserva su orilla completa: la pregunta va en medio. */
 @media (min-width: 900px) and (min-height: 500px) {
   .D .ms-fila:has(> .mf.pregunta) > .ms-centro { width: 65vw; margin-inline: auto; align-self: center; }
-  .D .ms-fila:has(> .mf.pregunta) :is(.ms-ajuste, .vr-tv, .vr-tv-centro, .vr-tv-medio, .cr-tv) { width: 100%; max-width: 100%; }
+  .D .ms-fila:has(> .mf.pregunta) :is(.ms-ajuste, .cr-tv) { width: 100%; max-width: 100%; }
   .D .ms-fila:has(> .mf.pregunta) .cr-tv .cr-texto { min-height: 24vh; }
 }
 .D .mf-j.turno .mf-nom { box-shadow: 0 0 0 3px #ffe14a; }
@@ -144,14 +144,8 @@
 .D .mf-j.lamenta .mf-pts { color: #ff8a80; }
 .D .mf-j.fuera { opacity: .45; filter: grayscale(1); }
 /* Con la fila, «quién ya contestó» lo dicen sus ✓ y 💭: no se repite la hilera de caritas del juego. */
-.D .ms-fila :is(.a-tv-esp, .a-tv-turno, .vr-tv-lado) { display: none; }
+.D .ms-fila :is(.a-tv-esp, .a-tv-turno) { display: none; }
 /* Verdad o reto: la botella (o los dados) gira enorme; al salir la carta, solo queda la carta. */
-.D .ms-fila .vr-tv { max-width: none; } .D .ms-fila .vr-tv .vr-tv-centro { grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.D .ms-fila .vr-tv-medio { display: flex; align-items: center; justify-content: center; gap: 2.4vw; width: min(94vw, 1700px); } .D .ms-fila .vr-tv-medio > .cr-tv { flex: 1 1 0; }
-.D .ms-fila .vr-tv .vr-arriba { flex: none; font-size: 1em; } .D .ms-fila .vr-tv .vr-herr { background: none; box-shadow: none; border: 0; }
-.D .ms-fila .vr-tv .vr-herr3d .vr-rueda { --rueda: clamp(200px, 42vh, 520px); } .D .ms-fila .vr-tv .vr-circulo { width: 42vh; } .D .ms-fila .vr-tv .vr-herr3d { --dado: clamp(48px, 9vh, 110px); --carta: clamp(60px, 11vh, 130px); }
-.D .ms-fila .vr-tv .vr-herr-t { display: none; } .D .ms-fila .vr-tv .vr-dado3d { height: calc(var(--dado) * 1.5); } .D .ms-fila .vr-tv .vr-rueda { border-radius: 50%; background: #0d0e1ab8; }
-.D .ms-fila .vr-tv-carta { padding: 3vh 3vw; } .D .ms-fila .vr-tv-carta p { font-size: clamp(24px, 5vh, 58px); }
 /* Con la fila abajo: los controles de respaldo van en columna en la orilla derecha (abajo tapaban los últimos nombres)
    y «Esperando a…» arriba al centro, como en Aldeanos. */
 .D.a-tv.az:has(.ms-fila) .a-tv-respaldo { top: 28vh !important; bottom: auto; flex-direction: column; }

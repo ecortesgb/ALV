@@ -1,6 +1,6 @@
 // Don ALVur durante los juegos: explica al empezar y comenta la ronda (arranque, últimos segundos, puntos, quién gana) con
 // frases propias de cada juego, datos, coplas y plática. Solo en la pantalla que todos ven (la TV, o el teléfono que se pasan).
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { leerNarrador } from "../../app/narrador";
 import { callarVoz, decirVoz, suenaVozNarrador, useVozBloqueada } from "../../app/vozNarrador";
@@ -9,7 +9,7 @@ import { EXPLICACIONES, GRABADAS, type ClaveExplica } from "../../content/narrad
 import { CLAVE_MEMORIA_NARRADOR, hechoMesa, hechoNavidad, leerMemoriaNarrador, momentoDeRonda, momentosDelFin, puntosNuevos, rellenoMesa, rellenoNavidad, sacarFraseJuego, sacarFrasePersistente, type Momento, type PulsoMesa } from "../../content/narrador";
 import { quedaCrono, selFisico } from "../fisico/herramientas";
 import { nombreDe, type Publico } from "../general/texto";
-import { donMesa } from "../../pantallas/mesaEstado";
+import { conTurnoTv, entradaDon, planoDe } from "../../pantallas/mesaEstado";
 import { foroDePartida } from "../../foro/partida";
 import { useTrajeDon } from "../../foro/ambiente";
 import { DonFigura } from "./DonFigura";
@@ -26,9 +26,9 @@ export function useExplicaNavidad(juego: string, suena: boolean) {
 }
 
 const GRANDE = "(min-width: 900px) and (min-height: 500px)";
-/** Don ALVur en la partida: está a la vista y comenta la ronda, también con el cronómetro corriendo. En pausa se calla. */
+/** Don ALVur presenta la partida sin estar en ella (Elías, 27 dic 2026): se asoma al cuadro, dice lo suyo y se va. En pausa se calla. */
 export function DonEnVivo({ v }: { v: Publico }) {
-  const [dice, setDice] = useState<{ t: string; n: number } | null>(null), ultimo = useRef(Date.now()), vista = useRef(v), n = useRef(0);
+  const [dice, setDice] = useState<{ t: string; n: number; m: Momento; dura: number } | null>(null), ultimo = useRef(Date.now()), vista = useRef(v), n = useRef(0);
   const bloqueada = useVozBloqueada();
   vista.current = v;
   const nav = JUEGOS_NAVIDAD.includes(v.juegoId), toca = v.juegoId !== "jeopardy" /* ahí es el anfitrión */;
@@ -85,7 +85,7 @@ export function DonEnVivo({ v }: { v: Publico }) {
       // Un comentario de texto nunca corta una grabación que ya va a la mitad.
       const dura = Math.max(4500, (GRABADAS.find(g => g.v === f?.v)?.d ?? 0) * 1000 + 800);
       ultimo.current = Date.now() + dura; if (f?.v) decirVoz(f.v);
-      setDice({ t: texto ?? f!.texto, n: ++n.current });
+      setDice({ t: texto ?? f!.texto, n: ++n.current, m, dura });
     }, 1000);
     return () => clearInterval(r);
   }, [toca, nav, v.juegoId, bloqueada]);
@@ -93,14 +93,16 @@ export function DonEnVivo({ v }: { v: Publico }) {
   useEffect(() => { if (!dice) return; const t = setTimeout(() => setDice(null), Math.max(4500, ultimo.current - Date.now())); return () => clearTimeout(t); }, [dice]);
   const [grande] = useState(() => matchMedia(GRANDE).matches);
   const traje = useTrajeDon(foroDePartida(v), v.motor);
-  const enMesa = useSyncExternalStore(donMesa.oir, donMesa.leer).esta;
-  useEffect(() => { if (dice) donMesa.poner({ gesto: { cual: dice.n % 3 ? "saludar" : "victoria", n: dice.n } }); }, [dice]);
+  // Por dónde entra: nunca encima del reto, la palabra ni el reloj. Si la carta sale mientras habla, se pasa a la franja.
+  const caja = useRef<HTMLDivElement>(null), entra = entradaDon(dice?.m ?? "mesa-ronda", conTurnoTv(v) ? planoDe(v, "pregunta") : null, v.fase === "contestando");
+  // Una frase que corta a otra vuelve a empezar su entrada.
+  useEffect(() => { caja.current?.getAnimations({ subtree: true }).forEach(a => { if ("animationName" in a && String(a.animationName).startsWith("don")) { a.cancel(); a.play(); } }); }, [dice]);
   if (!toca) return null;
   // En la raíz del documento: algunas mesas se escalan con transform y ahí «fixed» deja de ser la ventana.
-  return createPortal(<div className="alv D az gd-raiz"><div className={"don-caja" + (grande ? " con-figura" : "") + (enMesa ? " en-mesa" : "") + (dice ? "" : " callado")}>
+  return createPortal(<div className="alv D az gd-raiz"><div ref={caja} style={{ "--dura": `${dice?.dura ?? 5000}ms` } as CSSProperties} className={"don-caja" + (grande ? " con-figura" : "") + (grande && conTurnoTv(v) ? " don-asoma " + entra : "") + (dice ? "" : " callado")}>
     {dice && <p className="don-vivo" role="status" key={dice.n}><b>Don ALVur</b>{dice.t}</p>}
     {bloqueada && <button type="button" aria-label="Activar sonido" style={{ position: "fixed", right: 16, bottom: 16, zIndex: 1001, minHeight: 44, fontSize: 14, padding: "8px 16px" }}>Activar sonido</button>}
-    {grande && !enMesa && <DonFigura traje={traje} className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? n.current + 1000} />}
+    {grande && <DonFigura traje={traje} className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? n.current + 1000} />}
   </div></div>, document.body);
 }
 

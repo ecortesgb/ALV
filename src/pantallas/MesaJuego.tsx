@@ -11,9 +11,9 @@ import { BotonesTv } from "../juegos/general/BotonesTv";
 import { quienContesta } from "../juegos/general/contestaMando";
 import { FichaJugador } from "./lobby/Ficha";
 import { RuedaFigura, type MandoRueda } from "./gestos/RuedaFigura";
-import { estadoDe, reaccionesRonda, turnoDe } from "./mesaEstado";
+import { conTurnoTv, estadoDe, reaccionesRonda, turnoDe } from "./mesaEstado";
 import { GestoFicha } from "./GestoFicha";
-import { CentroAjustado, FilaMesa, usePaso } from "./FilaMesa";
+import { CentroAjustado, FilaMesa, INSIGNIA, usePaso } from "./FilaMesa";
 import "./mesa.css";
 
 export { turnoDe };
@@ -32,6 +32,13 @@ export function lados(v: Publico): { izq: { titulo?: string; puntos?: number; id
 /** Mientras gira la herramienta o la cámara enfoca a alguien no hay nada encima de los personajes. */
 function MesaTv({ v, miembros, children }: { v: Publico; miembros: MiembroMesa[]; children: ReactNode }) {
   const p = usePaso(v);
+  // La pantalla de turno (TurnoTv.tsx) se acomoda sola alrededor de los personajes.
+  if (conTurnoTv(v)) return (
+    <div className={`ms ms-tv ms-fila ${p.paso}`}>
+      <FilaMesa v={v} miembros={miembros} {...p} />
+      {p.paso === "gira" ? <p className="tn-titulo tn-arriba">¿A quién le toca?</p> : p.paso !== "foco" && children}
+    </div>
+  );
   return (
     <div className={`ms ms-tv ms-fila ${p.paso}`}>
       <FilaMesa v={v} miembros={miembros} {...p} />
@@ -53,7 +60,7 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
     const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "";
     const r = reac[id];
     const estado = estadoDe(v, id, reac);
-    const insignia = ({ festeja: "confeti", lamenta: "triste", turno: "estrella", listo: "si", pensando: "pensar", fuera: "no", "": "" } as const)[estado];
+    const insignia = INSIGNIA[estado];
     return (
       <li key={id} className={"ms-ficha" + (estado ? " " + estado : "") + (id === yo ? " yo" : "")} style={{ "--ms-t": `${t}px` } as CSSProperties} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
         <span className="ms-cuerpo" key={`${id}-${estado}-${v.ronda}`}>
@@ -82,6 +89,20 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
   // Físico trae su propia fila.
   if (modo === "tv" && v.motor === "fisico") return <>{children}</>;
   if (modo === "tv") return <MesaTv v={v} miembros={miembros}>{children}</MesaTv>;
+  // Pantalla de turno en el celular: todos en una fila arriba, con quien juega marcado, y la carta a todo lo ancho.
+  if (conTurnoTv(v)) return (
+    <div className="ms-turno">
+      <ul className={"ms-tira" + (ids.length > 7 ? " muchos" : "")} aria-label="Jugadores">{ids.map(id => {
+        const nombre = v.jugadores.find(j => j.id === id)?.nombre ?? "", est = estadoDe(v, id, reac);
+        return <li key={id} className={(turnoDe(v).includes(id) ? "turno" : "") + (id === yo ? " yo" : "")} aria-label={`${nombre}: ${v.puntos[id] ?? 0} puntos`}>
+          <FichaJugador id={id} figura={miembros.find(m => m.id === id)?.figura} nombre={nombre} color={colorDe(id, ids)} tamano={ids.length > 7 ? 34 : 46} soloCara />
+          {est === "listo" && <span className="ms-insignia" aria-hidden="true"><Ico id="si" color /></span>}
+          <span className="ms-nom">{nombre}</span><b className="ms-pts">{v.puntos[id] ?? 0}</b>
+        </li>;
+      })}</ul>
+      {children}
+    </div>
+  );
   const l = lados(v);
   return (
     <div className={`ms ms-${modo}`}>

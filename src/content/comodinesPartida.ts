@@ -81,6 +81,11 @@ export const REGLAS: { id: string; texto: string }[] = [
 
 export const COMODINES_PARTIDA = Object.keys(EFECTO_EN_PARTIDA) as IdComodinPartida[];
 
+/** Los que cambian la carta que tienes enfrente: se sugieren en tu turno, en este orden (Elías, 27 dic 2026). */
+export const DEL_TURNO: IdComodinPartida[] = ["rebaja", "cambio", "dos-caminos", "segundo-intento", "mano-amiga", "velocidad", "furia", "prorroga", "duelo-dados", "suerte", "escudo", "turno"];
+/** Responden a algo que te acaba de pasar: se sugieren en ese momento, aunque no sea tu turno. */
+export const PARA_DEFENDERSE: IdComodinPartida[] = ["rebote", "relevo", "pirata", "regenera", "desaparicion", "repulsor"];
+
 /** Comodines en los que quien lo usa elige a otra persona antes de pagarlo. */
 export const CON_OBJETIVO: IdComodinPartida[] = ["salvavidas", "relevo", "doble-castigo", "mesero", "mano-amiga", "contrarreloj", "duelo-dados",
   "congelado", "thor", "telarana", "magnetico", "penitencia", "lado-oscuro", "kriptonita", "cuarta-pared"];

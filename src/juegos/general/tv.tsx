@@ -2,7 +2,7 @@
 // nunca palabras, papeles ni votos antes de la revelación (la prueba de la frontera lo revisa).
 // La carta del turno va enorme al centro (CartaTurno), legible a 4 m.
 import type { CSSProperties } from "react";
-import { Cartel, Onomatopeya, RuedaSospechosos } from "../../ds";
+import { Cartel, RuedaSospechosos } from "../../ds";
 import { Burbuja, FilaBurbujas } from "../../pantallas/Identidad";
 import { colorDe } from "../../app/colorJugador";
 import type { Miembro } from "../../servicios/enlace";
@@ -15,7 +15,8 @@ import type { MiVista } from "./celular";
 import { CelularFisico } from "../fisico/celular";
 import { EscenarioFisico } from "../fisico/escenario";
 import { conEstudioRisa } from "../navidad/EstudioRisa";
-import { TvVerdadReto } from "../verdadReto/tv";
+import { TurnoTv } from "./TurnoTv";
+import { conTurnoTv } from "../../pantallas/mesaEstado";
 import { TvFisico } from "../fisico/tv";
 import { TvTrivia } from "../trivia/tv";
 import { TvVerdadera } from "../verdadera/tv";
@@ -62,7 +63,7 @@ function Escena({ v, miembros, manejo }: { v: Publico; miembros: Miembro[]; mane
   if (manejo && v.motor === "fisico") return conEstudioRisa(v) ? <CelularFisico v={v} mi={manejo.mi} miembros={miembros} mandar={manejo.mandar} escenario />
     : <EscenarioFisico v={v} miembros={miembros} yo={manejo.mi.yo} mio={{ secreto: (manejo.mi.mio as { secreto?: string } | null)?.secreto }} enviar={valor => manejo.mandar("contestar", { valor })} siguiente={() => manejo.controlar("siguiente")} cambiar={herramienta => manejo.controlar("admin-herramienta", { herramienta })} />;
   if (v.navidad) return <TvNavidad v={v} miembros={miembros} />;
-  if (v.motor === "turnos-cartas" && v.verdadReto) return <TvVerdadReto v={v} miembros={miembros} />;
+  if (conTurnoTv(v)) return <TurnoTv v={v} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;
   if (v.motor === "trivia") return <TvTrivia v={v} espera={<Esperando v={v} miembros={miembros} />} />;
   if (v.motor === "verdadera") return <TvVerdadera v={v} espera={<Esperando v={v} miembros={miembros} />} />;
@@ -101,7 +102,6 @@ function Escena({ v, miembros, manejo }: { v: Publico; miembros: Miembro[]; mane
         {turno && <div className="a-tv-turno"><Burbuja p={{ id: turno, nombre: nombreDe(v, turno), figura: figuraDe(miembros, turno), color: colorDe(turno, v.jugadores.map(x => x.id)) }} tamano="5.5em" seleccionada conNombre /></div>}
         {d ? (
           <div className="d-pnl a-tv-carta es-res" key="r">
-            <Onomatopeya texto={d.titular.startsWith("¡") ? "¡BOOM!" : "¡ZAS!"} color="#ffd21a" tamano="2.4em" giro={-10} style={{ position: "absolute", top: "-.5em", left: "-.3em" }} />
             <span className="dsp ol a-tv-t1">{d.titular}</span>{d.detalle && <span className="a-tv-sub">{d.detalle}</span>}
           </div>
         ) : v.pareja ? (

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda } from "./mesaEstado";
+import { escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, entradaDon, planoDe } from "./mesaEstado";
+import { sugeridosDe } from "../engine/vistas";
 import type { Publico } from "../juegos/general/texto";
 
 let juego = 0;
@@ -72,4 +73,28 @@ describe("escalaAjuste", () => {
   it("encoge justo lo que sobra", () => { expect(escalaAjuste(300, 400)).toBeCloseTo(0.75); });
   it("nunca baja de 0.6 (que se siga leyendo)", () => { expect(escalaAjuste(100, 1000)).toBe(0.6); });
   it("sin medidas no toca nada", () => { expect(escalaAjuste(0, 0)).toBe(1); expect(escalaAjuste(300, 0)).toBe(1); });
+});
+
+describe("pantalla de turno", () => {
+  const vr = (etapa: string, fase = "contestando") => base({ fase, verdadReto: { herramienta: "orden", pregunta: "a", responde: "b", etapa, verdadUsada: [] } } as unknown as Partial<Publico>);
+  it("los dos al elegir, uno con su reto y al centro con el resultado", () => {
+    expect(["elegir", "fuente", "calificar"].map(e => planoDe(vr(e), "pregunta"))).toEqual(["duelo", "duelo", "reto"]);
+    expect(planoDe(vr("calificar", "revelada"), "pregunta")).toBe("centro");
+    expect(planoDe(vr("elegir"), "gira")).toBe("gira");
+    expect(planoDe(base({ juegoId: "mimica" } as Partial<Publico>), "pregunta")).toBe("centro");
+    expect(planoDe(base({ juegoId: "otro" } as Partial<Publico>), "pregunta")).toBe("pregunta");
+  });
+  it("Don ALVur nunca entra sobre el reto", () => {
+    for (const m of ["mesa-ronda", "mesa-ultimos", "mesa-relleno"]) expect(entradaDon(m, "reto", true)).toBe("franja");
+    expect(entradaDon("mesa-ultimos", "centro", true)).toBe("cabeza");
+    expect(entradaDon("mesa-relleno", "centro", true)).toBe("abajo");
+    expect(entradaDon("mesa-punto", "centro", false)).toBe("lado");
+    expect(entradaDon("mesa-ultimos", null, true)).toBe("lado");
+  });
+  it("sugiere los de la carta solo a quien la hace, y los de defensa a cualquiera", () => {
+    const v = vr("calificar") as Parameters<typeof sugeridosDe>[0], usables = ["mesero", "turno", "rebaja", "rebote"];
+    expect(sugeridosDe(v, "b", usables)).toEqual(["rebote", "rebaja", "turno"]);
+    expect(sugeridosDe(v, "a", usables)).toEqual(["rebote"]);
+    expect(sugeridosDe(vr("elegir") as typeof v, "b", usables)).toEqual(["rebote"]);
+  });
 });

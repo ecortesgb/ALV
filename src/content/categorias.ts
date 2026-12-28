@@ -15,7 +15,7 @@ export const CATEGORIAS: readonly CategoriaJuego[] = [
   { id: "fisicos", nombre: "Físicos", lema: "Moverse, soplar y tirar", color: "#1fa35c",
     juegos: ["reto-lugar", "sopla-y-tira", "pasala", "el-mantel", "para-el-reloj", "al-contrario", "globos-vasos", "congelados", "momia-navidena", "galleta-frente", "fisico"] },
   { id: "creativos", nombre: "Actuar y dibujar", lema: "Mímica, dibujo y teatro", color: "#e8a417",
-    juegos: ["mimica-navidad", "dibujalo", "tararea", "retrato-hablado", "el-taxi", "sombras", "chisme"] },
+    juegos: ["mimica", "dibujalo", "tararea", "retrato-hablado", "el-taxi", "sombras", "chisme"] },
   { id: "fiesta", nombre: "Fiesta", lema: "Preguntas, confesiones y risa", color: "#e2338f",
     juegos: ["verdad-reto", "yo-nunca", "mas-probable", "que-prefieres", "no-te-rias", "palabra-prohibida", "ni-si-ni-no"] },
   { id: "pareja", nombre: "En pareja", lema: "De dos en dos", color: "#c2255c", juegos: ["conoces", "dados-hot"] },

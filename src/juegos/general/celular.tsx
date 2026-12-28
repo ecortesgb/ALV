@@ -26,7 +26,6 @@ import { ComoJugar, tocaExplicar } from "./ComoJugar";
 import { CeremoniaCopas, PodioJuego, esFinalDeJuego } from "./Copas";
 import { BloqueComodines, EfectosComodines, SelectorComodines, SelectorComodinesMano } from "./SelectorComodines";
 import { comodinPorId } from "../../content/tienda";
-import { BarraEmotes } from "./Emotes";
 
 const lista2 = (ns: string[]) => (ns.length <= 1 ? ns.join("") : ns.slice(0, -1).join(", ") + " y " + ns.at(-1));
 
@@ -58,25 +57,23 @@ export function HerramientaCelular(p: { v: Publico; mi: MiVista; miembros: Miemb
   if (p.v.juegoId === "copas") return <CeremoniaCopas v={p.v} miembros={p.miembros} modo="celular" />;
   // Al final del juego, su podio abajo del resultado.
   const podio = esFinalDeJuego(p.v) && <PodioJuego v={p.v} miembros={p.miembros} modo="celular" />;
-  // Emotes al revelar (Elías, 27 nov): mientras se ve el resultado, reacciones que vuelan en la TV.
-  const emotes = p.v.fase === "revelada" && !esFinalDeJuego(p.v) && <BarraEmotes yo={p.mi.yo} />;
   // El impostor con eliminación (Maestro v1.44) tiene su propia pantalla.
   // Con papeles en la mesa, las posiciones van en una página de su final (Elías, 24 nov).
   // Comodines (Maestro v1.74): en El impostor y ALV FÍSICO van abajo de su pantalla.
   const cm = <BloqueComodines v={p.v} mi={p.mi} mandar={p.mandar} />;
-  if (p.v.motor === "rol-secreto" && p.v.impostor) return <>{reglas}<CelularImpostor {...p} />{cm}{emotes}{!p.v.impostor.palabras && podio}</>;
+  if (p.v.motor === "rol-secreto" && p.v.impostor) return <>{reglas}<CelularImpostor {...p} />{cm}{!p.v.impostor.palabras && podio}</>;
   // Aldeanos: su pantalla lleva el final en páginas; sin podio ni comodines aparte.
-  if (p.v.motor === "aldeanos" && p.v.aldeanos) return <>{reglas}<CelularAldeanos {...p} />{emotes}</>;
+  if (p.v.motor === "aldeanos" && p.v.aldeanos) return <>{reglas}<CelularAldeanos {...p} /></>;
   // ALV Tablero: su pantalla lleva el final con los premios sorpresa; sin podio ni comodines aparte.
   if (p.v.motor === "tablero" && p.v.tablero) return <>{reglas}<CelularTablero {...p} /></>;
   // Navidad en familia: lo lleva el anfitrión; los demás miran. Sin comodines.
   if (p.v.navidad) return <>{reglas}<CelularNavidad v={p.v} mi={p.mi} miembros={p.miembros} controlar={p.controlar} mandar={valor => void p.mandar("contestar", { valor })} escenario={p.escenario} />{p.v.navidad.juego === "jeopardy" && podio}</>;
-  if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{emotes}{podio}</>;
-  if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{emotes}{podio}</>;
-  if (p.v.motor === "trivia") return <>{reglas}<CelularTrivia {...p} />{emotes}{podio}</>;
-  if (p.v.motor === "verdadera") return <>{reglas}<CelularVerdadera {...p} />{emotes}{podio}</>;
-  if (p.v.motor === "mejor") return <>{reglas}<CelularMejor {...p} />{emotes}{podio}</>;
-  return <>{reglas}<HerramientaGeneral {...p} />{emotes}{podio}</>;
+  if (p.v.motor === "turnos-cartas" && p.v.verdadReto) return <>{reglas}<CelularVerdadReto {...p} />{podio}</>;
+  if (p.v.motor === "fisico") return <>{reglas}<CelularFisico {...p} />{cm}{podio}</>;
+  if (p.v.motor === "trivia") return <>{reglas}<CelularTrivia {...p} />{podio}</>;
+  if (p.v.motor === "verdadera") return <>{reglas}<CelularVerdadera {...p} />{podio}</>;
+  if (p.v.motor === "mejor") return <>{reglas}<CelularMejor {...p} />{podio}</>;
+  return <>{reglas}<HerramientaGeneral {...p} />{podio}</>;
 }
 
 function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVista; miembros: Miembro[]; mandar: Mandar }) {

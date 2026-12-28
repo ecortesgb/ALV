@@ -12,9 +12,7 @@
 .gd-raiz { display: contents !important; }
 /* Narrador discreto (Elías, 27 dic 2026): sin escena propia, sale chico en la esquina solo mientras habla. */
 .D .don-caja.con-figura:not(.don-final) { width: clamp(110px, 10vw, 180px); height: clamp(150px, 24vh, 260px); }
-.D .don-caja .don-figura { transition: opacity .35s; } .D .don-caja.callado .don-figura { opacity: 0; }
-/* Mesa de personajes: está dentro de la escena, al fondo; aquí solo va lo que dice, abajo al centro como subtítulo. */
-@media (min-width: 900px) and (min-height: 500px) { .D .don-caja.con-figura.en-mesa .don-vivo { position: fixed; top: auto; right: auto; left: 50%; bottom: 2.5vh; translate: -50% 0; width: max-content; max-width: 44vw; } }
+.D .don-caja .don-figura { transition: transform .5s cubic-bezier(.2, 1.2, .4, 1), visibility .5s; } .D .don-caja.callado .don-figura { transform: translateX(calc(100% + 60px)) rotate(8deg); visibility: hidden; }
 .D .don-caja.con-figura.don-final { z-index: 96; right: 6vw; width: clamp(150px, 17vw, 300px); height: clamp(200px, 40vh, 430px); bottom: 60px; }
 /* Escenario navideño a dos columnas: los pasos van arriba y Don ALVur abajo, sin tapar el texto. */
 @media (min-width: 900px) and (min-height: 500px) { .D .er2.con-mesa .er2-pasos { justify-content: flex-start; padding-bottom: 26vh; } body:has(.er2.con-mesa) .D .don-caja.con-figura .don-vivo { right: 100%; bottom: 30%; width: max-content; max-width: 20vw; } }
@@ -28,3 +26,26 @@
 @media (min-width: 900px) and (min-height: 500px) { body:has(.mf-j:nth-child(11)) .D .don-caja.con-figura:not(.don-final), body:has(.mf-col:nth-child(11)) .D .don-caja.con-figura:not(.don-final) { bottom: 34vh; width: 84px; height: 16vh; } }
 /* Resultados: la tabla y sus botones le dejan su lugar a la derecha, sin que tape nombres ni «Otro juego». */
 @media (min-width: 900px) and (min-height: 500px) { body:has(.don-final) .D .lb-res-velo { padding-right: 23vw; } }
+/* Pantalla de turno (TurnoTv.tsx): se asoma por una orilla, habla y se va. Todo dura lo que dura su frase (--dura). */
+@media (min-width: 900px) and (min-height: 500px) {
+  .D .don-caja.con-figura.don-asoma:not(.don-final) { inset: 0; width: auto; height: auto; overflow: hidden; }
+  .D .don-asoma .don-figura { inset: auto; height: 68vh; width: 54vh; filter: drop-shadow(0 0 3vh #000); transition: none; } .D .don-asoma.callado .don-figura { transform: translateX(200vw); }
+  .D .don-caja.con-figura.don-asoma .don-vivo { right: auto; bottom: auto; width: max-content; max-width: 34vw; padding: 2.6vh 2vw 2.8vh; border-radius: 2.4vh; background: #fff; box-shadow: 0 1.3vh 0 #ffd21a, 0 3vh 5vh #000a; font: italic 800 clamp(20px, 5vh, 66px)/1.04 var(--mn-letra); text-wrap: balance; animation: donDice var(--dura) both; }
+  .D .don-asoma .don-vivo b { margin-bottom: .6vh; font-size: 2.9vh; color: #c02a2f; }
+  .D .don-asoma.lado .don-figura { right: -6vw; bottom: -20vh; transform-origin: 100% 100%; } .D .don-asoma.lado:not(.callado) .don-figura { animation: donLado var(--dura) both; }
+  .D .don-caja.don-asoma.lado .don-vivo { right: 3vw; bottom: 51vh; transform-origin: 70% 100%; }
+  .D .don-asoma.abajo .don-figura { left: calc(13vw - 27vh); bottom: -24vh; } .D .don-asoma.abajo:not(.callado) .don-figura { animation: donAbajo var(--dura) both; }
+  .D .don-caja.don-asoma.abajo .don-vivo { left: 4vw; bottom: 47vh; max-width: 32vw; transform-origin: 60% 100%; }
+  .D .don-asoma.cabeza .don-figura { left: calc(50vw - 27vh); top: -30vh; } .D .don-asoma.cabeza:not(.callado) .don-figura { animation: donCabeza var(--dura) both; }
+  .D .don-caja.don-asoma.cabeza .don-vivo { left: 50%; translate: -50% 0; top: 40vh; transform-origin: 50% 0; }
+  .D .don-caja.con-figura.don-asoma.franja { inset: auto 3vw 2.4vh 35vw; height: 20vh; overflow: visible; clip-path: inset(-6vh 0 0 0); } body:has(.tn-franja .btv) .D .don-caja.con-figura.don-asoma.franja { bottom: 13vh; height: 17vh; }
+  .D .don-asoma.franja .don-figura { left: 0; top: -2vh; height: 40vh; width: 32vh; } .D .don-asoma.franja:not(.callado) .don-figura { animation: donAbajo var(--dura) both; }
+  .D .don-caja.don-asoma.franja .don-vivo { left: 30vh; right: 0; bottom: 1.6vh; width: auto; max-width: none; padding: 1.4vh 1.4vw; font-size: clamp(18px, 3.8vh, 50px); transform-origin: 0 60%; }
+  /* Mientras habla en la franja, la sugerencia de comodín le deja su lugar; los botones no se tapan. */
+  body:has(.don-asoma.franja:not(.callado)) .D .tn-sug { visibility: hidden; }
+}
+@keyframes donDice { 0%, 11% { opacity: 0; transform: scale(.3); } 16% { opacity: 1; transform: scale(1.07); } 19%, 88% { opacity: 1; transform: scale(1); } 92%, 100% { opacity: 0; transform: scale(.3); } }
+@keyframes donLado { 0% { transform: translateX(110%) rotate(0); } 5%, 9% { transform: translateX(70%) rotate(-8deg); } 14% { transform: translateX(-6%) rotate(-22deg); } 18%, 88% { transform: translateX(0) rotate(-16deg); } 50% { transform: translateX(-2%) rotate(-19deg); } 96%, 100% { transform: translateX(110%) rotate(6deg); } }
+@keyframes donAbajo { 0% { transform: translateY(100%); } 5%, 9% { transform: translateY(60%); } 14% { transform: translateY(-6%) rotate(-3deg); } 18%, 88% { transform: translateY(0); } 50% { transform: translateY(-2%) rotate(2deg); } 91% { transform: translateY(-5%); } 96%, 100% { transform: translateY(100%); } }
+@keyframes donCabeza { 0% { transform: translateY(-100%) rotate(180deg); } 10% { transform: translateY(7%) rotate(188deg); } 15% { transform: translateY(-3%) rotate(174deg); } 20%, 88% { transform: translateY(0) rotate(180deg); } 40% { transform: translateY(0) rotate(184deg); } 60% { transform: translateY(0) rotate(176deg); } 96%, 100% { transform: translateY(-100%) rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .D .don-caja .don-figura { transition: none; } .D .don-asoma.don-asoma.don-asoma:not(.callado) :is(.don-figura, .don-vivo) { animation: none; } .D .don-asoma.cabeza .don-figura { transform: rotate(180deg); } }

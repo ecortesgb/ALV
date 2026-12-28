@@ -95,3 +95,15 @@ body:has(.pt-herr.abierto) .cm-flotante:not(.abierto) { visibility: hidden; }
 .mc .cm-mando .cm-gente { gap: 12px; margin: 10px 0; } .mc .cm-mando .cm-persona { min-width: 130px; min-height: 60px; padding: 10px 22px; background: #ffd21a; color: #0d0e1a; font: italic 800 26px/1 "Barlow Condensed", system-ui, sans-serif; text-transform: uppercase; box-shadow: 0 5px 0 #a8820a; }
 .mc .cm-mando-cerrar { position: absolute; top: 8px; right: max(12px, env(safe-area-inset-right)); width: 48px; height: 48px; padding: 0; display: grid; place-items: center; border: 0; background: none; font-size: 40px; cursor: pointer; } .mc .cm-mando-cerrar .mn-f { width: 46px; height: 46px; }
 @media (prefers-reduced-motion: reduce) { .mc .cm-mando { animation: none; } }
+
+/* Sugerencia del turno: hoja fija al pie, con lo que hace cada una a la vista; la carta del turno sigue leyéndose arriba. */
+.cm-hoja { position: fixed; z-index: 36; left: 0; right: 0; bottom: 0; box-sizing: border-box; display: grid; gap: 8px; max-width: 560px; max-height: 70vh; overflow-y: auto; margin-inline: auto; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: #23274a; color: #fff; text-align: left; box-shadow: 0 -10px 30px #000a; font-family: "Nunito", system-ui, sans-serif; animation: cm-mando .25s cubic-bezier(.2, .9, .3, 1) both; }
+.cm-hoja .cm-rejilla { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .cm-hoja.pocas .cm-rejilla { grid-template-columns: repeat(auto-fit, minmax(0, 170px)); justify-content: center; }
+.cm-hoja .cm-carta { grid-template-rows: auto auto 1fr auto; padding: 5px; text-align: center; } .cm-hoja .cm-info { display: none; } .cm-hoja .cm-carta .cm-usar { min-height: 44px; font-size: 1rem; }
+.cm-hoja .cm-carta-img { height: 112px; width: auto; margin-inline: auto; } .cm-hoja .cm-carta .cm-efecto { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+body:has(.cm-hoja) .D .vr-arriba .vr-herr { display: none; }
+@media (max-height: 740px) { .cm-hoja .cm-carta-img { height: 84px; } .cm-hoja .cm-carta .cm-efecto { display: none; } body:has(.cm-hoja) .D.pt .pt-mia { display: none; } }
+@media (max-height: 480px) { .cm-hoja { left: auto; width: 46vw; max-height: 100vh; border-radius: 18px 0 0 18px; } body:has(.cm-hoja) .D.pt .ms-turno, body:has(.cm-hoja) .D.pt .vr-cel, body:has(.cm-hoja) .D.pt .a-herr { width: calc(54vw - 24px); } }
+.cm-omitir { min-height: 48px; border: 0; border-radius: 9px; background: #474c7a; color: #fff; font: italic 800 22px/1 "Barlow Condensed", system-ui, sans-serif; text-transform: uppercase; cursor: pointer; } .cm-omitir:disabled { opacity: .5; }
+.mc .cm-mando .cm-omitir { justify-self: center; min-width: 220px; }
+@media (prefers-reduced-motion: reduce) { .cm-hoja { animation: none; } }

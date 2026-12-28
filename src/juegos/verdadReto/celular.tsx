@@ -120,11 +120,6 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
   return (
     <section className="vr-cel a-pila" aria-label="Verdad o reto">
       <div className="vr-arriba"><Herramienta v={v} chica interactiva /><RelojTurno v={v} /></div>
-      <div className="vr-duelo">
-        <div><span className="a-kick">Pregunta</span>{persona(vr.pregunta)}</div>
-        <span className="vr-flecha" aria-hidden="true">➜</span>
-        <div><span className="a-kick">Responde</span>{persona(vr.responde)}</div>
-      </div>
       {cuerpo}
       <EfectosComodines v={v} yo={yo} mi={mi} mandar={mandar} alElegir={i => void mandar("carta", { que: "camino", i })} />
       {barraComodines}

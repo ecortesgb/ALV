@@ -73,6 +73,29 @@ export function momentosMesa(v: Publico, reac: Reacciones): MomentoMesa[] {
   return Object.entries(reac).map(([id, r]) => ({ id, cual: r.tipo === "festeja" ? "victoria" as const : "derrota" as const, n: v.ronda * 1000 + 999 }));
 }
 
+/** Juegos con la pantalla de turno nueva (Elías, 27 dic 2026): quien juega pasa al frente y la carta va a su lado (TurnoTv.tsx). */
+export const conTurnoTv = (v: Publico): boolean => !!v.verdadReto || v.juegoId === "mimica";
+/** Dónde se paran: los dos frente a frente, uno junto a su carta o uno en medio. */
+export type Plano = PasoRonda | "duelo" | "reto" | "centro";
+export function planoDe(v: Publico, paso: PasoRonda): Plano {
+  if (!conTurnoTv(v) || paso !== "pregunta") return paso;
+  const et = v.fase === "contestando" ? v.verdadReto?.etapa : undefined;
+  return et === "elegir" || et === "fuente" ? "duelo" : et === "calificar" ? "reto" : "centro";
+}
+
+/** Por dónde se asoma Don ALVur (Elías, 27 dic 2026): de lado comenta y felicita, de abajo platica, de cabeza avisa lo urgente y,
+ *  con el reto a la vista, solo usa la franja de abajo. `plano` null: juegos que siguen con su pantalla de antes. */
+export function entradaDon(momento: string, plano: Plano | null, contestando: boolean): "lado" | "abajo" | "cabeza" | "franja" {
+  if (plano === "reto") return "franja";
+  if (!plano || /ronda|arranca/.test(momento)) return "lado";
+  if (plano === "duelo" || /ultimos|tiempo/.test(momento)) return "cabeza";
+  return contestando ? "abajo" : "lado";
+}
+
+/** El comodín que la TV está anunciando: en la pantalla de turno, quien lo lanza y a quien le cae pasan al frente. */
+let anunciado: { de: string; a?: string } | null = null; const oyenAnuncio = new Set<() => void>();
+export const comodinEnTv = { leer: () => anunciado, poner: (c: typeof anunciado) => { anunciado = c; oyenAnuncio.forEach(f => f()); }, oir: (f: () => void) => { oyenAnuncio.add(f); return () => { oyenAnuncio.delete(f); }; } };
+
 /** Orden de la fila de la TV: los de cada grupo juntos (grupos por id, como en la mesa) con el rango de sus columnas. */
 export function ordenFila(v: Publico): { ids: string[]; grupos: { titulo: string; puntos: number; desde: number; hasta: number }[] } {
   if (!v.grupos?.length) return { ids: v.jugadores.map(j => j.id), grupos: [] };
@@ -84,11 +107,6 @@ export function ordenFila(v: Publico): { ids: string[]; grupos: { titulo: string
   });
   return { ids, grupos };
 }
-
-export const ID_DON = "don-alvur";
-/** Don ALVur ya está dentro de la escena: DonEnVivo le pasa sus gestos y no dibuja otro. */
-let enEscenaDon = { esta: false, gesto: null as { cual: "saludar" | "victoria"; n: number } | null }; const oyenDon = new Set<() => void>();
-export const donMesa = { leer: () => enEscenaDon, poner: (d: Partial<typeof enEscenaDon>) => { enEscenaDon = { ...enEscenaDon, ...d }; oyenDon.forEach(f => f()); }, oir: (f: () => void) => { oyenDon.add(f); return () => { oyenDon.delete(f); }; } };
 
 /** Cambiar de asientos en la pantalla (L1). 0: el orden de siempre. Solo es visual. */
 let vuelta = 0; const oyen = new Set<() => void>();

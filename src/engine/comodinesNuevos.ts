@@ -119,6 +119,9 @@ const regalar = (k: PrivadoCartas, j: string, carta: string, hasta?: number): Pr
 const prestar = (k: PrivadoCartas, de: string, a: string, carta: string): PrivadoCartas =>
   regalar({ ...k, tienen: { ...k.tienen, [de]: { ...k.tienen[de], [carta]: (k.tienen[de]?.[carta] ?? 1) - 1 } } }, a, carta);
 
+/** ¿Trae al menos una copia, o se la dieron gratis? Solo se sabe si su celular ya dijo qué trae. */
+export const trae = (e: EstadoPartida, j: string, carta: string) => (cartasDe(e).tienen[j]?.[carta] ?? 0) > 0 || gratisUsables(e, j, [carta]).length > 0;
+
 /** El celular dice una sola vez qué comodines trae. */
 export function anotarColeccion(e: EstadoPartida, j: string, lista: Record<string, unknown>): EstadoPartida {
   const k = cartasDe(e);

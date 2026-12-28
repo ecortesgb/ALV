@@ -14,7 +14,6 @@ import { href, ir } from "../../app/rutas";
 import { refrescarSesion, useSesion } from "../../app/sesion";
 import { enlace, esLocal } from "../../servicios/enlace";
 import { EscenaTv, type ManejoTv } from "../../juegos/general/tv";
-import { EmotesVolando } from "../../juegos/general/Emotes";
 import { ComodinTv } from "../../juegos/general/ComodinTv";
 import { esPublico, marcador, nombreDe, nombreJuego, ultimaOportunidad } from "../../juegos/general/texto";
 import { Conexion, useDespierta, usePantalla, useQuedan, useVencida } from "../../pantallas/Sala";
@@ -185,7 +184,6 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
         {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ position: "fixed", zIndex: 3, right: "3vw", top: "10vh", width: "clamp(80px, 15vh, 180px)", height: "clamp(80px, 15vh, 180px)" }} />}
       </header>
       <main className="a-tv-main">{conMesa ? <MesaJuego v={v} miembros={s.miembros} modo="tv"><EscenaTv v={v} miembros={s.miembros} sala={s.sala?.id} manejo={manejo} /></MesaJuego> : <EscenaTv v={v} miembros={s.miembros} sala={s.sala?.id} manejo={manejo} />}{v.fase === "revelada" && v.motor !== "trivia" && v.ausentes?.length > 0 && <p className="a-tv-sub">Sin respuesta en esta ronda: {v.ausentes.map(j => nombreDe(v, j)).join(", ")}</p>}</main>
-      <EmotesVolando v={v} />
       {!copas && sinAnfitrion && <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} relevo={relevo} tv />}
       {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}

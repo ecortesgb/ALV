@@ -525,11 +525,14 @@
   const anguloN = (i, n) => Math.PI + (i - (n - 1) / 2) * (RONDA ? arcoRonda(n) / Math.max(1, n - 1) * (1 - RD.cierra) + Math.PI * 2 / n * RD.cierra : Math.PI * 2 / n);
   // ---------- Ronda (juegos de fiesta, Elías 26 dic 2026): media luna de personajes sentados, abierta hacia la cámara, con la
   // botella (o la flecha del reloj) sobre una mesa baja. A quien le toca se levanta, brinca al frente y la cámara se acerca.
-  //   {tipo:"ronda", etapa:"todos"|"gira"|"foco"|"pregunta", centro:"botella"|"flecha"|"nada", de, a}
+  //   {tipo:"ronda", etapa:"todos"|"gira"|"foco"|"pregunta"|"duelo"|"reto"|"centro", centro:"botella"|"flecha"|"nada", de, a}
   //   todos: la mesa abajo (arriba va la pregunta) · gira: con botella o reloj el círculo se cierra y se ve desde arriba, para
   //   que apunte a cualquiera; la manecilla larga dice quién responde (`a`) y la corta quién pregunta (`de`)
   //   foco: `de` y `a` (o solo `a`) de cerca · pregunta: ellos en las orillas de abajo, la pregunta va en medio
   const RD = { etapa: "todos", centro: "nada", de: null, a: null, giro: null, ang: 0, piezas: {}, tapete: null, luces: [], cam: null, cierra: 0, ang2: 0, t: 0, tCab: -9, cab: "" };
+  //   duelo: `a` a la izquierda y `de` a la derecha, de cuerpo entero · reto: solo `a`, a la izquierda (la carta va a su lado)
+  //   centro: solo `a`, en medio. En las tres, los demás siguen sentados al fondo.
+  const CERCA = { duelo: [3.9, 0.62], reto: [3.9, 0.62], centro: [4.5, 0] };
   const MESA_RONDA = 0.44, RONDA_GIRA = 3.2, DON = "don-alvur";
   const arcoRonda = n => (n < 2 ? 0 : Math.min(4.3, 0.9 + n * 0.55));
   function armarMesaRonda() {
@@ -629,7 +632,8 @@
   const conGiro = (x, z) => { const c = Math.cos(EC.giro), s = Math.sin(EC.giro); return [x * c + z * s, z * c - x * s]; };
   function planoRonda() {
     const S = NV.S + (NV.lejos || 0), n = NV.n, pts = [], alto = 2.75, e = RD.etapa, asp = camera.aspect;
-    const frente = [RD.de, RD.a].map(id => figuras.get(String(id))).filter(Boolean);
+    const cerca = CERCA[e], frente = (!cerca ? [RD.de, RD.a] : e === "duelo" ? [RD.a, RD.de] : [RD.a]).map(id => figuras.get(String(id))).filter(Boolean);
+    if (cerca && frente.length) return { frente, z: S * 0.42 + 0.7, x: cerca[1] * cerca[0] * asp / 2, y: 1.5, d: cerca[0] / 2 / Math.tan(camera.fov * Math.PI / 360), ang: 0.1, sube: 0 };
     if ((e === "foco" || e === "pregunta") && frente.length) {
       // La cámara se aleja lo mismo que se separan: en la pregunta van a las orillas.
       const h = e === "foco" ? 4.1 : 5.7, tv = Math.tan(camera.fov * Math.PI / 360), d = h / 2 / tv, z = S * 0.42 + 0.7, x = e === "foco" ? Math.min(1.25, h * asp * 0.3) : h * asp * 0.5 - Math.min(1.05, h * asp * 0.2);
@@ -669,9 +673,9 @@
   function lugarRonda(e, p) {
     const i = p.frente.indexOf(e), n = NV.n, a = anguloN(e.columna, n), S = NV.S + (e.alejar || 0);
     if (i < 0) return { k: "silla", x: Math.sin(a) * S, y: SILLA_Y, z: Math.cos(a) * S, giro: Math.atan2(-Math.sin(a), -Math.cos(a)) };
-    const lado = p.frente.length < 2 ? (RD.etapa === "foco" ? 0 : -1) : i ? 1 : -1;
+    const lado = p.frente.length < 2 ? (RD.etapa === "foco" || RD.etapa === "centro" ? 0 : -1) : i ? 1 : -1;
     const [x, z] = conGiro(lado * p.x, p.z);
-    return { k: RD.etapa + lado, x, y: 0, z, giro: EC.giro - lado * (RD.etapa === "foco" ? 0.45 : 0.32) };
+    return { k: (CERCA[RD.etapa] ? "cerca" : RD.etapa) + lado, x, y: 0, z, giro: EC.giro - lado * (RD.etapa === "foco" ? 0.45 : 0.32) };
   }
   function animarRonda(t, dt) {
     if (!NV.mesa) return;
@@ -717,7 +721,7 @@
   }
   function ponerRonda(d) {
     const id = x => (x == null ? null : String(x).slice(0, 80)), antes = RD.etapa;
-    RD.etapa = ["gira", "foco", "pregunta"].includes(d.etapa) ? d.etapa : "todos";
+    RD.etapa = ["gira", "foco", "pregunta"].includes(d.etapa) || CERCA[d.etapa] ? d.etapa : "todos";
     RD.centro = d.centro === "botella" || d.centro === "flecha" ? d.centro : "nada";
     RD.de = id(d.de); RD.a = id(d.a);
     const e = figuras.get(RD.a);

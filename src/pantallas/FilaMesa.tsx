@@ -7,7 +7,6 @@ import { colorDe, varsColor } from "../app/colorJugador";
 import { Escena3D, enEscena, type EnEscena } from "../app/figura3d";
 import { emitirVidaEscena } from "../app/vidaPerfil";
 import { useVidaVarios } from "../app/vidaVarios";
-import { useCatalogoV3 } from "../personajes/integracion";
 import type { FiguraV2 } from "../content/personaje";
 import { tocaExplicar } from "../juegos/general/ComoJugar";
 import type { Publico } from "../juegos/general/texto";
@@ -17,11 +16,12 @@ import { useLugar3D, useTrajeDon } from "../foro/ambiente";
 import { foroDePartida } from "../foro/partida";
 import { NombreJugador } from "./comun";
 import { GestoFicha } from "./GestoFicha";
-import { FOCO_MS, GIRA_MS, ID_DON, asientos, donMesa, enTurno, revolver, escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, type PasoRonda, type Turno } from "./mesaEstado";
+import { FOCO_MS, GIRA_MS, asientos, comodinEnTv, conTurnoTv, enTurno, planoDe, revolver, escalaAjuste, estadoDe, momentosMesa, ordenFila, reaccionesRonda, type EstadoFicha, type PasoRonda, type Turno } from "./mesaEstado";
 
 export interface MiembroFila { id: string; figura?: FiguraV2 | null }
 
-const INSIGNIA = { festeja: "confeti", lamenta: "triste", turno: "estrella", listo: "si", pensando: "pensar", fuera: "no", "": "" } as const;
+/** Solo lo que sirve para jugar: quién ya contestó y quién está fuera. Sin caritas (Elías, 27 dic 2026). */
+export const INSIGNIA: Partial<Record<EstadoFicha, "si" | "no">> = { listo: "si", fuera: "no" };
 
 /** En qué va la ronda para la cámara. La TV que se abre a media ronda no repite el giro. */
 export function usePaso(v: Publico): { paso: PasoRonda; turno: Turno | null } {
@@ -51,25 +51,24 @@ export function FilaMesa({ v, miembros, alElegir, paso, turno }: { v: Publico; m
   const fisico = v.motor === "fisico", reac = reaccionesRonda(v);
   if (fisico && v.fase === "contestando") for (const [id, delta] of Object.entries(selFisico(v).deltas)) if (delta) reac[id] = { tipo: delta > 0 ? "festeja" : "lamenta", delta };
   const figuras: EnEscena[] = ids.map((id, i) => ({ ...enEscena(id, figuraDe(id)), color: colorDe(id, todos)?.base, columna: i }));
-  const hayDon = !!useCatalogoV3()?.narrador, don = useSyncExternalStore(donMesa.oir, donMesa.leer);
-  if (hayDon) figuras.push({ id: ID_DON, narrador: true });
-  useEffect(() => { donMesa.poner({ esta: hayDon }); return () => donMesa.poner({ esta: false, gesto: null }); }, [hayDon]);
   // Lo que ya había pasado cuando se abrió la TV (recargar a media ronda) no se vuelve a festejar ni a saludar.
   const mom = fisico ? momentosFisico(v) : momentosMesa(v, reac);
   const viejos = useRef<Set<string> | null>(null);
   if (viejos.current === null) viejos.current = new Set(mom.map(m => `${m.id}:${m.cual}:${m.n}`));
   const momentos = mom.filter(m => !viejos.current!.has(`${m.id}:${m.cual}:${m.n}`));
-  if (hayDon && don.gesto) momentos.push({ id: ID_DON, ...don.gesto });
   useVidaVarios({ activo: true, contexto: "mesa", jugadores: ids.map(id => ({ id, figura: figuraDe(id) })), emitir: emitirVidaEscena });
   const [cab, setCab] = useState<Record<string, [number, number]>>({});
   const lugar = useLugar3D(foroDePartida(v), v.ronda), traje = useTrajeDon(foroDePartida(v), v.motor);
   const h = turno?.herramienta, tiro = paso === "gira" ? turno?.tiro : undefined;
-  const alFrente = (id: string) => (paso === "foco" || paso === "pregunta") && !!turno && (id === turno.a || id === turno.de);
-  const rol = (id: string) => (paso !== "foco" && paso !== "pregunta" || v.fase === "revelada" ? "" : id === turno?.de ? "Pregunta" : id === turno?.a ? (turno.de ? "Responde" : "Le toca") : "");
+  // Pantalla de turno: con un comodín en la tele, pasan al frente quien lo lanza y a quien le cae.
+  const nueva = conTurnoTv(v), usado = useSyncExternalStore(comodinEnTv.oir, comodinEnTv.leer), lanza = nueva && paso === "pregunta" ? usado : null;
+  const plano = lanza ? (lanza.a ? "duelo" : "reto") : planoDe(v, paso), a = lanza ? lanza.de : turno?.a, de = lanza ? lanza.a : turno?.de;
+  const alFrente = (id: string) => (plano === "reto" || plano === "centro" ? id === a : plano !== "todos" && plano !== "gira" && !!turno && (id === a || id === de));
+  const rol = (id: string) => (lanza ? (id === a ? "Lanza" : id === de ? "Le cae" : "") : plano === "reto" || plano === "centro" ? "" : paso !== "foco" && paso !== "pregunta" || v.fase === "revelada" ? "" : id === turno?.de ? "Pregunta" : id === turno?.a ? (turno.de ? "Responde" : "Le toca") : "");
   return (
-    <section className={`mf ${paso}` + (ids.length > 7 ? " muchos" : "")} aria-label="Jugadores">
+    <section className={`mf ${plano}` + (nueva ? " mf-turno" : "") + (ids.length > 7 ? " muchos" : "")} aria-label="Jugadores">
       <Escena3D modo="ronda" figuras={figuras} columnas={ids.length} momentos={momentos} alCabezas={setCab} vida="mesa" className="mf-3d" lugar={lugar} traje={traje} fiesta={Object.values(v.puntos).reduce((s, n) => s + n, 0)}
-        ronda={{ etapa: paso, centro: h === "ruleta" ? "botella" : h === "reloj" ? "flecha" : "nada", de: turno?.de, a: turno?.a }} />
+        ronda={{ etapa: plano, centro: h === "ruleta" ? "botella" : h === "reloj" ? "flecha" : "nada", de, a }} />
       {grupos.length > 0 && <div className="mf-grupos">{grupos.map(g => <span key={g.titulo + g.desde} className="mf-grupo"><b>{g.titulo}</b><i>{g.puntos}</i></span>)}</div>}
       <ul className="mf-rot">
         {ids.map((id, i) => {
@@ -81,8 +80,8 @@ export function FilaMesa({ v, miembros, alElegir, paso, turno }: { v: Publico; m
               <span className="mf-arriba">
                 {tiro?.dados && <Dado3D valor={tiro.dados[id] ?? 1} anima semilla={v.ronda * 8 + i} retraso={i * 80} />}
                 {tiro?.cartas?.[id] && <Naipe3D carta={tiro.cartas[id]!} mini anima retraso={i * 80} />}
-                {!tiro && INSIGNIA[estado] !== "" && estado !== "turno" && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true"><Ico id={INSIGNIA[estado]} color /></span>}
-                {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
+                {!tiro && INSIGNIA[estado as EstadoFicha] && <span key={estado + v.ronda} className="ms-insignia" aria-hidden="true"><Ico id={INSIGNIA[estado as EstadoFicha]!} color /></span>}
+                {r && r.delta !== 0 && !(nueva && frente) && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
                 <GestoFicha id={id} />
               </span>
               {rol(id) && <span className="mf-rol">{rol(id)}</span>}

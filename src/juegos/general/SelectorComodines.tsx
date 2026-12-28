@@ -9,6 +9,8 @@ import { comodinPorId, rarezaComodin } from "../../content/tienda";
 import { CON_OBJETIVO, EFECTO_EN_PARTIDA, REGLAS, TEXTO_SUERTE, esComodinPartida } from "../../content/comodinesPartida";
 import { cargarTienda, inventarioDe, usarComodin, useTienda, type Inventario } from "../../servicios/tienda";
 import type { MiVista } from "./celular";
+import { sugeridosDe } from "../../engine/vistas";
+import { conTurnoTv } from "../../pantallas/mesaEstado";
 import { nombreDe, type Publico } from "./texto";
 import { BrilloRareza } from "../../pantallas/BrilloRareza";
 import { Ficha } from "../../pantallas/azotea/Mando";
@@ -53,7 +55,7 @@ export interface EnMando { abierto: boolean; alCerrar: () => void; /** Cuántos 
 
 export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: MiVista; /** Para decir a quién va un comodín dirigido. */ mandar?: MandarCarta; enMando?: EnMando }) {
   const { inv, fijar } = useInventario(mi);
-  const [flota, setFlota] = useState(false), abierto = enMando ? enMando.abierto : flota;
+  const [flota, setFlota] = useState(false), [omitida, setOmitida] = useState("");
   const setAbierto = (a: boolean) => { if (!enMando) setFlota(a); else if (!a) enMando.alCerrar(); };
   const [enviando, setEnviando] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -74,6 +76,11 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
     void mandar!("carta", { que: "tengo", lista: Object.fromEntries(Object.entries(inv!.comodines).filter(([, n]) => n > 0)) }).then(ok => { if (!ok) dichas.delete(dicha); });
   }, [puedeDecir, dicha]); // eslint-disable-line react-hooks/exhaustive-deps
   lista.sort((a, b) => Number(gratis.includes(b)) - Number(gratis.includes(a)));
+  // Sugerencia del turno (Elías, 27 dic 2026): los que trae y le sirven con esta carta, con «Usar» y «Omitir». Se pregunta una vez por carta.
+  const momento = `${v.ronda}-${mi.yo}-${v.fase}-${v.carta?.id ?? ""}`;
+  const sugeridas = conTurnoTv(v) && !v.pausada && omitida !== momento ? sugeridosDe(v, mi.yo, lista).filter(id => gratis.includes(id) || (inv?.comodines[id] ?? 0) > 0).slice(0, 3) : [];
+  const sugiere = sugeridas.length > 0, abierto = enMando ? enMando.abierto || sugiere : flota;
+  const omitir = () => { setOmitida(momento); setEligiendo(null); setAviso(null); };
   // En el mando, lo que falta contestar (un reto extra o El Anillo Único) va en el mismo panel.
   const falta = enMando && mandar ? porContestar(v, mi) : false;
   const cuantos = lista.length + (falta ? 1 : 0), alPoder = enMando?.alPoder;
@@ -113,10 +120,11 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
           <button type="button" className="cm-volver" disabled={!!enviando} onClick={() => setEligiendo(null)}>Volver</button>
         </div>;
       })() : <>
-        <b className="cm-panel-titulo">Tus comodines <small>Uno por ronda · {inv.monedas} monedas</small></b>
-        {falta && <Pendientes v={v} mi={mi} mandar={mandar!} />}
+        {sugiere ? <b className="cm-panel-titulo">¿Usas un comodín? <small>{v.fase === "contestando" && (v.verdadReto?.responde ?? v.turnoDe) === mi.yo ? "Estos te sirven con esta carta" : "Estos te sirven ahora"}</small></b>
+          : <b className="cm-panel-titulo">En cualquier momento <small>Uno por ronda · {inv.monedas} monedas</small></b>}
+        {falta && !sugiere && <Pendientes v={v} mi={mi} mandar={mandar!} />}
         <ul className="cm-rejilla" aria-label="Comodines de tu colección que sirven ahora">
-          {lista.map(id => {
+          {(sugiere ? sugeridas : lista).map(id => {
             const c = comodinPorId(id), quedan = inv.comodines[id] ?? 0, precio = inv.precios[id] ?? c?.reposicion ?? 0;
             const faltan = Math.max(0, precio - inv.monedas), libre = gratis.includes(id);
             const info = explicando === id, suya = (quedan > 0 || libre) && c ? arteComodin(id) : null;
@@ -130,7 +138,7 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
                   <span className="cm-copias">{libre ? "Gratis" : quedan > 0 ? `×${quedan}` : "0"}</span>
                 </span>
                 <b className="cm-nombre">{c?.nombre ?? id}</b>
-                {info && <small className="cm-efecto">{EFECTO_EN_PARTIDA[id]}</small>}
+                {(info || sugiere && !enMando) && <small className="cm-efecto">{EFECTO_EN_PARTIDA[id]}</small>}
                 {quedan > 0 || libre ? <button type="button" className="cm-usar" disabled={!!enviando} onClick={() => void usar(id, false)}>{enviando === id ? "…" : "Usar"}</button>
                   : <button type="button" className="cm-usar cm-comprar" disabled={!!enviando || faltan > 0} onClick={() => void usar(id, true)}>
                       {enviando === id ? "…" : <>Comprar y usar<small>{faltan > 0 ? `Te faltan ${faltan}` : `${precio} monedas`}</small></>}
@@ -140,11 +148,13 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
           })}
         </ul>
         {aviso && <p className="cm-aviso" role="alert">{aviso}</p>}
+        {sugiere && <button type="button" className="cm-omitir" disabled={!!enviando} onClick={omitir}>Omitir</button>}
       </>}
   </>;
+  if (sugiere && !enMando) return <section className={"cm-hoja" + (sugeridas.length < 3 ? " pocas" : "")} aria-label="Comodines sugeridos">{contenido}</section>;
   if (enMando) return abierto ? <section className="cm-mando" role="dialog" aria-modal="true" aria-label="Tus comodines">
     {contenido}
-    <button type="button" className="cm-mando-cerrar" data-b="o" aria-label="Cerrar comodines" onClick={enMando.alCerrar}><Ficha b="o" /></button>
+    <button type="button" className="cm-mando-cerrar" data-b="o" aria-label="Cerrar comodines" onClick={() => { if (sugiere) omitir(); enMando.alCerrar(); }}><Ficha b="o" /></button>
   </section> : null;
   return createPortal(<PanelFlotante abierto={abierto} setAbierto={setAbierto} cuantos={cuantos}>{contenido}</PanelFlotante>, document.body);
 }

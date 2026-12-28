@@ -288,7 +288,7 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
 }
 
 /** Etapas de «ronda» (escena.js): todos sentados, gira la botella, los elegidos de cerca o los elegidos a los lados de la pregunta. */
-export interface RondaEscena { etapa: "todos" | "gira" | "foco" | "pregunta"; centro: "botella" | "flecha" | "nada"; de?: string; a?: string; }
+export interface RondaEscena { etapa: "todos" | "gira" | "foco" | "pregunta" | "duelo" | "reto" | "centro"; centro: "botella" | "flecha" | "nada"; de?: string; a?: string; }
 
 interface Marco { l: number; t: number; w: number; h: number; W: number; H: number }
 /** De fracciones de la pantalla a fracciones de la caja. */

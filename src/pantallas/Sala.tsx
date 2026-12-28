@@ -37,7 +37,6 @@ import { HerramientaCelular, type MiVista } from "../juegos/general/celular";
 import { SelectorComodines } from "../juegos/general/SelectorComodines";
 import { vistaDeJuego } from "../juegos/tablero/logica";
 import { DonEnVivo } from "../juegos/navidad/DonEnVivo";
-import { EmotesVolando } from "../juegos/general/Emotes";
 import { esPublico, marcador, nombreJuego, quedan, ultimaOportunidad, type Publico } from "../juegos/general/texto";
 import { control, entregarCopas, jugada, useMotor } from "../roles/pantalla/motor";
 import { AnuncioDiscusion, PapelNave, useAnuncioDiscusion } from "../juegos/impostor/papelNave";
@@ -576,8 +575,6 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           {/* Calificar la carta (18 dic): en línea, cada jugador desde su celular. */}
           {!local && !copas && estoy && esCalificable(v.carta?.id) && <VotoCarta key={v.carta!.id} carta={v.carta!.id} />}
           {risaEn === yo && conCartaTapada(vj!) && <BotonMando b="x" grande className="pt-momento pt-turno-listo" onClick={() => setTurnoRisaListo(claveRisa)}>Terminé mi turno</BotonMando>}
-          {/* Sin TV, las reacciones de los demás vuelan en cada celular. */}
-          {!conPantalla && !copas && <EmotesVolando v={v} />}
           {/* Con pantalla externa, el marcador y la tarjeta grande se ven en la TV: aquí solo lo tuyo. */}
           {conPantalla && !copas && <p className="pt-mira" role="status"><Ico id="tv" color /> Mira la pantalla: aquí solo va lo tuyo.</p>}
           {/* En la partida, terminar y salir van en la barra del anfitrión; solo la ceremonia de copas cierra aquí. */}
