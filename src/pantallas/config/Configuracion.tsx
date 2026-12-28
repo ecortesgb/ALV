@@ -11,6 +11,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
 import { cambiarPreferencias, hayVibracion, usePreferencias, type Calidad, type Letra } from "../../app/preferencias";
 import { usePantallaMando } from "../../app/pantallaMando";
+import { avisosPosibles, useAvisosChat } from "../../app/avisosChat";
 import { atras, href, ir, useRuta } from "../../app/rutas";
 import { refrescarSesion, salirDemo, useSesion } from "../../app/sesion";
 import { fijarEfectos, fijarVolumenEfectos } from "../../app/sonido";
@@ -286,11 +287,11 @@ function PanelExperiencia() {
   useEffect(() => setVol(p.volumenEfectos), [p.volumenEfectos]);
   const [volM, setVolM] = useState(p.volumenMusica);
   useEffect(() => setVolM(p.volumenMusica), [p.volumenMusica]);
-  const s = useSesion();
+  const s = useSesion(), conMando = usePantallaMando().activa;
   const enCuenta = hayNube && s.fase === "dentro";
   const sistemaQuieto = useSistemaQuieto();
   const completa = usePantallaCompleta();
-  const temporada = usePreferenciaTemporada(), narrador = useNarrador(), conVoz = useVozNarrador();
+  const temporada = usePreferenciaTemporada(), narrador = useNarrador(), conVoz = useVozNarrador(), avisos = useAvisosChat();
 
   return (
     <>
@@ -302,6 +303,10 @@ function PanelExperiencia() {
         <Fila titulo="Explicaciones de Don ALVur" ayuda="Vuelve a explicar cada sección la próxima vez que la abras."
           control={<button type="button" className="cf-chip" onClick={() => { repetirGuia(); aviso("Listo. Don ALVur vuelve a explicar todo."); }}>Repetir</button>} />
       </Bloque>
+      {!s.invitado && !conMando && <Bloque titulo="Chat">
+        <Fila titulo="Avisos con ALV cerrado" ayuda={avisosPosibles() ? "Te llega un aviso a este aparato cuando te escriben. Solo dice quién, no el mensaje." : "Este navegador no puede. En iPhone, agrega ALV a la pantalla de inicio (Compartir → Agregar a inicio) y ábrelo desde ahí."}
+          control={<Interruptor valor={avisos.si} desactivado={!avisosPosibles() || avisos.ocupado} alCambiar={v => void avisos.cambiar(v)} etiqueta="Avisos con ALV cerrado" />} />
+      </Bloque>}
       <Bloque titulo="Clima">
         <Fila titulo="Nieve" ayuda="Cae nieve en los menús. Se enciende sola del 1 de diciembre al 6 de enero."
           control={<Interruptor valor={enTemporadaNieve(new Date(), temporada)} alCambiar={v => guardarTemporada(preferenciaModo(v))} etiqueta="Nieve" />} />

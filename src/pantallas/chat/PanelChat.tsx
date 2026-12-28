@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { FotoFigura, figuraActiva, useCapsulas } from "../../app/figura3d";
 import { abrirChat, bloquear, canalAbierto, dejarAmigo, dejarGrupo, enviarChat, hacerAmigo, hacerGrupo, nombreDe, otroDe, pantallaDeTodos, seEnsena, tituloDe, useHubVivo, verCanal, verPersona } from "../../app/hubVivo";
+import { ofrecerAvisos } from "../../app/avisosChat";
 import { leerForma } from "../../app/forma";
 import { botonDeTecla, pulsar } from "../../app/mando";
 import { ir, leerRuta } from "../../app/rutas";
@@ -66,7 +67,7 @@ export function PanelChat() {
   const enviar = async (t: string, e?: FormEvent) => {
     e?.preventDefault(); if (manda || cortado || !t.trim()) return;
     setManda(true); const r = await enviarChat(t); setManda(false);
-    if (r) aviso(r); else if (escribe) setTexto("");
+    if (r) aviso(r); else { if (escribe) setTexto(""); if (persona || canal?.tipo === "grupo") void ofrecerAvisos(); }
     if (escribe) campo.current?.focus({ preventScroll: true });
   };
   const mandarRapido = async (k: number) => {

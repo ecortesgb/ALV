@@ -85,4 +85,7 @@ const nube = (yo: string): ServicioChat => ({
   },
 });
 
+/** Avisa a los demás de ese chat aunque tengan ALV cerrado. Si falla, el mensaje de todos modos ya está guardado. */
+export const avisarFuera = (canal: string) => { void cliente?.functions.invoke("avisar-chat", { body: { canal } }); };
+
 export const abrirServicio = (yo: { id: string; nombre: string }): ServicioChat => cliente ? nube(yo.id) : chatDemo(yo);

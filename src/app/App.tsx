@@ -1,6 +1,7 @@
 // ALV 2.0: una sola app. La entrada decide por la sesión; después manda la ruta.
 // El papel del aparato lo da la ruta: #/tv/código es la Pantalla, #/sala/código un celular.
 import { useHubVivo } from "./hubVivo";
+import { sincronizarAvisos } from "./avisosChat";
 import { VozAbierta } from "../pantallas/chat/BotonesChat";
 import { lazy, Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { figuraActiva, useCapsulas } from "./figura3d";
@@ -115,6 +116,7 @@ export function App() {
   const sinFigura = useDebeCrearFigura() && !["personalizar", "editor", "elegir", "sala", "tv", "configurar", "party", "ajustes", "control", "rapido", "modo"].includes(ruta);
 
   const deMando = useSalaRecordada(), cambio = useCambio(), chat = useHubVivo().abierto;
+  useEffect(() => { if (fase !== "cargando") void sincronizarAvisos(fase === "fuera" ? null : uid); }, [fase, uid]);
 
   if (ruta === "ds") return <Suspense fallback={null}><PaginaDS /></Suspense>;
   // Sin sesión se entra o se crea cuenta aquí mismo: la dirección (por ejemplo la del QR) no cambia y al entrar se sigue a la sala.
