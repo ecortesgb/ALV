@@ -11,6 +11,7 @@
 // El JWT lo manda la página (src/servicios/personajesPrivados.ts) y vive solo en memoria. Una sola sesión por
 // navegador: supabase-js guarda la sesión por origen (localStorage), así que todas las pestañas e iframes de la app
 // son la misma cuenta. Si el service worker despierta sin sesión, se la pide a las ventanas abiertas.
+// Aparte: enseña los avisos del chat con la app cerrada (src/app/avisosChat.ts); solo puede haber un service worker por página.
 /* global self, caches */
 const CACHE = "alv-privados-v1";
 const BUCKET = "personajes-privados";
@@ -66,6 +67,25 @@ self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (u.origin !== self.location.origin || !u.pathname.startsWith(prefijo())) return;
   e.respondWith(atender(u.pathname.slice(prefijo().length)));
+});
+
+// Avisos del chat. Con ALV a la vista ya sale su propio aviso dentro de la app; Safari exige enseñarlo siempre.
+const deLaApp = async () => (await self.clients.matchAll({ type: "window", includeUncontrolled: true })).filter(v => v.frameType !== "nested" && new URL(v.url).pathname.replace(/index\.html$/, "") === new URL(self.registration.scope).pathname);
+self.addEventListener("push", e => e.waitUntil((async () => {
+  let d = null; try { d = e.data.json(); } catch { /* sin datos: aviso general */ }
+  const sub = await self.registration.pushManager.getSubscription();
+  if ((await deLaApp()).some(v => v.visibilityState === "visible") && !/^https:\/\/web\.push\.apple\.com\//.test(sub?.endpoint ?? "")) return;
+  const canal = typeof d?.canal === "string" ? d.canal : "";
+  await self.registration.showNotification("ALV", { body: typeof d?.texto === "string" ? d.texto : "Tienes un mensaje nuevo", tag: `chat-${canal}`, renotify: true, icon: "icons/icon-192.png", data: { canal } });
+})()));
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const canal = String(e.notification.data?.canal ?? "");
+  e.waitUntil((async () => {
+    const v = (await deLaApp())[0];
+    if (v) { v.postMessage({ tipo: "abre-chat", canal }); await v.focus(); return; }
+    await self.clients.openWindow(new URL(`./?chat=${encodeURIComponent(canal)}`, self.registration.scope).href);
+  })());
 });
 
 function valida(s) {

@@ -255,6 +255,7 @@ export async function cambiarUsuario(nuevo: string, clave: string): Promise<stri
 export async function salirDeTodos(): Promise<boolean> {
   if (!cliente) return false;
   try {
+    await cliente.rpc("chat_avisos_quitar"); // los otros aparatos tampoco reciben ya sus avisos del chat
     const { error } = await cliente.auth.signOut({ scope: "global" });
     if (error) { console.error("salirDeTodos", error.message); return false; }
     fijarUsuario(null);

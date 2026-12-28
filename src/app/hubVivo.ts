@@ -2,7 +2,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { FiguraV2 } from "../content/personaje";
 import { aviso } from "../pantallas/comun";
-import { AMISTAD, abrirServicio, limpiarTexto, type Canal, type Mensaje, type PerfilChat, type Relacion, type ServicioChat } from "../servicios/chat";
+import { AMISTAD, abrirServicio, avisarFuera, limpiarTexto, type Canal, type Mensaje, type PerfilChat, type Relacion, type ServicioChat } from "../servicios/chat";
 import { cliente, hayNube } from "../servicios/cliente";
 import { conectarHub, type EnLinea } from "../servicios/hubVivo";
 import { figuraActiva, leerCapsulas } from "./figura3d";
@@ -90,7 +90,7 @@ export function useHubVivo() {
     const r1 = setInterval(() => { if (!document.hidden) visitar(); }, VISITA_MS), r2 = setInterval(() => { if (!document.hidden && estado.abierto) void repasar(); }, REPASO_MS);
     document.addEventListener("visibilitychange", volver);
     con = { s: serv, cerrar: () => { fin.forEach(f => f()); clearInterval(r1); clearInterval(r2); document.removeEventListener("visibilitychange", volver); } };
-    void serv.visita().then(repasar);
+    void serv.visita().then(repasar).then(abrirPendiente);
   }, [s.fase, s.uid, s.nombre]);
   return useSyncExternalStore(f => { oyentes.add(f); return () => oyentes.delete(f); }, () => estado);
 }
@@ -119,6 +119,7 @@ export async function enviarChat(texto: string): Promise<string | null> {
   const r = await c.s.enviar(canal, limpio);
   if (typeof r === "string") return r;
   agregar(r); if (!estado.canales.some(x => x.id === canal)) void repasar();
+  if (!["general", "sala"].includes(estado.canales.find(x => x.id === canal)?.tipo ?? "")) avisarFuera(canal);
   return null;
 }
 export async function abrirChat(abierto: boolean, /** Sala en línea: abre su chat. */ sala?: string) {
@@ -131,6 +132,20 @@ export async function abrirChat(abierto: boolean, /** Sala en línea: abre su ch
   const visibles = estado.canales.filter(x => seEnsena(x)), v = visibles.find(x => x.id === estado.viendo) ?? visibles.find(x => x.sinLeer) ?? visibles[0];
   if (v && !(estado.persona && !pantallaDeTodos())) verCanal(v.id);
 }
+// Al tocar un aviso: si ALV estaba cerrado, el chat viene en la dirección (?chat=); si estaba abierto, lo dice el service worker.
+let pendiente = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("chat");
+if (pendiente) { const u = new URL(location.href); u.searchParams.delete("chat"); history.replaceState(history.state, "", u); }
+async function abrirPendiente() {
+  if (!pendiente || !con) return;
+  const id = pendiente; pendiente = null;
+  await repasar(); await abrirChat(true);
+  // Si el aviso era para otra cuenta de este aparato, ese chat no está en la lista y se queda en el de siempre.
+  if (estado.canales.some(c => c.id === id && seEnsena(c))) verCanal(id);
+}
+if (typeof navigator !== "undefined") navigator.serviceWorker?.addEventListener("message", e => {
+  const d = e.data as { tipo?: string; canal?: string } | null;
+  if (d?.tipo === "abre-chat" && typeof d.canal === "string") { pendiente = d.canal; void abrirPendiente(); }
+});
 /** Crea el grupo o agrega gente al que se ve. */
 export async function hacerGrupo(nombre: string, gente: string[], canal?: string): Promise<boolean> {
   const c = con; if (!c || !gente.length) return false;
@@ -146,7 +161,7 @@ export async function dejarGrupo(canal: string): Promise<boolean> {
 /** Pide amistad o acepta la suya. Devuelve un aviso si no se pudo. */
 export async function hacerAmigo(id: string): Promise<string | null> {
   const r = con ? await con.s.amigo(id) : "No se pudo."; if (r) return r;
-  await repasar(); verPersona(id); return null;
+  await repasar(); verPersona(id); if (estado.viendo) avisarFuera(estado.viendo); return null;
 }
 /** Quita, rechaza o cancela. */
 export async function dejarAmigo(id: string): Promise<boolean> { if (!await con?.s.dejarAmigo(id)) return false; await repasar(); return true; }
