@@ -58,10 +58,15 @@ export function errorSalto(r: Rival, ronda: number, azar: () => number = Math.ra
   const m = MEDIDAS[r.nivel];
   return campana(azar) * (m.salto + m.saltoRonda * (ronda - 1)) * r.mano;
 }
-/** ¡Desenfunda!: ms desde el ¡YA! hasta que dispara. */
+/** ¡Desenfunda!: ms desde el ¡YA! hasta que empieza a apuntar. */
 export function reaccionDisparo(r: Rival, azar: () => number = Math.random): number {
   const m = MEDIDAS[r.nivel];
   return Math.max(180, m.disparo * r.mano + campana(azar) * m.disparoVar);
+}
+/** ¡Desenfunda!: ms desde el ¡YA! hasta que dispara: apunta al primer cruce que alcanza a ver y le falla según su nivel. */
+export function tiroRival(r: Rival, cruces: readonly number[], azar: () => number = Math.random): number {
+  const listo = reaccionDisparo(r, azar), va = cruces.find(c => c >= listo) ?? cruces.at(-1) ?? listo;
+  return Math.max(180, va + campana(azar) * MEDIDAS[r.nivel].disparoVar * 1.25 * r.mano);
 }
 /** ¡Desenfunda!: ¿dispara con este amago? Los atrevidos caen más. */
 export const muerdeAmago = (r: Rival, azar: () => number = Math.random): boolean => azar() < MEDIDAS[r.nivel].amago * (0.6 + 0.8 * r.arrojo);

@@ -102,7 +102,6 @@ export const GRABADAS: Grabada[] = [
 /** Explicación de cada juego (y de la Copa): el archivo es explica-<clave>.mp3. d: segundos. t: lo que dice; en pantalla sale la descripción corta. */
 export const EXPLICACIONES = {
   bala: { d: 12.3, t: "¡Miren! Esto es Esquiva la bala. La bala cruza la pista, y usted salta justo cuando pase. Si le pega, ¡pa' fuera! Cada vez viene más recio. Gana el último en pie." },
-  desenfunda: { d: 13.6, t: "Esto es Desenfunda. Quietecitos hasta que salga el ¡ya!, y ahí disparan. El más rápido gana el duelo. Si se adelanta, se queda fuera de esa ronda. Son cinco duelos, y yo les voy a echar mentiras." },
   martillazo: { d: 14.2, t: "Esto es Digno. Sale un botón, y un aro que se va cerrando. Apriete ese mismito botón cuando el aro llegue, y el martillo sube. Son tres rondas. En la última salen unos tachados: ¡esos ni los toque!" },
   paracaidas: { d: 11.5, t: "Esto es Paracaídas. Van cayendo del cielo, y hay que abrir lo más cerquita del piso. Entre más abajo, mejor. Pero si no abre a tiempo, ¡azota! Son tres caídas." },
   cuarto: { d: 11.3, t: "Esto es Al vacío. Salten, peguen, y agarren al descuidado pa' aventarlo. Cada quien trae su poder: ¡úselo! El último que quede arriba gana la ronda." },
@@ -114,6 +113,7 @@ export const EXPLICACIONES = {
 } as const;
 /** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
 export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
+  desenfunda: "Quietos hasta el ¡YA!, que les voy a echar mentiras. Luego dispara cuando la mira pase por el blanco. Una bala por duelo; el último vale doble.",
   alto: "Corre mientras los Centinelas te dan la espalda y quédate quieto cuando alguno voltee. A la tercera que te cachen, quedas fuera del nivel. Ganan los tres primeros en llegar.",
   bienvenida: "En treinta segundos, cada quien nombra cosas de la lista sin repetir. Sigan el turno y cuenten cuántas respuestas alcanzaron antes del silbatazo.",
   "verdad-reto": "Toma una carta y elige verdad o reto. Cumple lo que salga o usa un comodín; el grupo suma puntos según la opción elegida.",

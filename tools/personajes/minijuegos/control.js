@@ -485,7 +485,7 @@ function evento(d) {
     decir(...DICE[d.calidad]); vibrar(d.calidad === "perfecto" ? [20, 30, 20] : d.gana ? 20 : [80, 40, 80]);
   } else if (juego === "desenfunda") {
     if (d.tipo === "adelantado" && mio) { vibrar(duele); decir("¡Adelantado!", "#c8102e", 1600); }
-    if (d.tipo === "gana" && Array.isArray(d.ids) && d.ids.includes(yo)) { vibrar(60); decir("¡Ganaste la ronda!", "#0a7d33", 1600); }
+    if (d.tipo === "gana" && Array.isArray(d.ids) && d.ids.includes(yo)) { vibrar(60); decir("¡Ganaste el duelo!", "#0a7d33", 1600); }
   } else if (juego === "bala") {
     if (d.tipo === "golpe" && mio) { vibrar(duele); decir("¡PUM!", "#c8102e", 1600); }
     if (d.tipo === "salvado" && mio) { vibrar(20); decir("¡Salvado!", "#0a7d33", 700); }
@@ -528,7 +528,7 @@ function textoDisparo() {
   if ((ultimo?.adelantados || []).includes(yo)) return "¡Adelantado!";
   if ((ultimo?.tocados || []).includes(yo) || disparoEnviado === pid && pid) return "Ya disparaste";
   if (!ultimo?.activa) return "Espera la ronda";
-  return "Espera el ¡YA!";
+  return ultimo?.ya ? "¡Ya! Dale al blanco" : "Espera el ¡YA!";
 }
 /** Sin reloj confiable no se juega (Codex O4): el botón dice «Sincronizando…» y no manda nada. */
 const sincronizado = () => relojListo(reloj) && reloj.incertidumbre <= MAX_INCERTIDUMBRE;

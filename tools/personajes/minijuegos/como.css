@@ -1,0 +1,20 @@
+/* Cómo se juega (como.js): botones y reglas de la carga, y la pista del 3, 2, 1. Prefijo cj-. */
+.cj-botones{display:flex;flex-wrap:wrap;gap:8px 10px}
+.cj-b{display:inline-flex;align-items:center;gap:9px;padding:6px 14px 6px 7px;border-radius:8px;background:#05060dd9;color:#fff}
+.cj-b i{flex:none;width:46px;height:46px;background:center/contain no-repeat;animation:cj-toca 1.5s cubic-bezier(.3,0,.2,1) infinite}
+.cj-b b{font:italic 800 25px/1 "Barlow Condensed",sans-serif!important;text-transform:uppercase;text-shadow:none!important}
+@keyframes cj-toca{0%,55%,100%{transform:none}68%{transform:translateY(4px) scale(.86);filter:brightness(1.35)}80%{transform:none}}
+.cj-reglas{display:grid;gap:9px;max-width:62ch;margin:0;padding:0;list-style:none;counter-reset:cj;text-align:left}
+.cj-reglas li{counter-increment:cj;display:grid;grid-template-columns:34px minmax(0,1fr);align-items:start;gap:12px;font:700 18px/1.32 "Barlow",system-ui,sans-serif;color:#fff}
+.cj-reglas li::before{content:counter(cj);display:grid;place-items:center;height:30px;border-radius:5px;background:var(--mn-amar,#ffd21a);color:#0d0e1a;font:italic 800 22px/1 "Barlow Condensed",sans-serif}
+.cj-reglas span{padding-top:3px}.cj-reglas svg{width:1.45em;height:1.45em;vertical-align:-.35em}
+.cj-pista{position:fixed;left:50%;bottom:max(5vh,env(safe-area-inset-bottom));z-index:14;justify-content:center;width:max-content;max-width:94vw;translate:-50% 0;visibility:hidden;opacity:0;pointer-events:none}
+body[data-fase="cuenta"] .cj-pista{visibility:visible;opacity:1;transition:opacity .25s}
+.cj-pista .cj-b i{width:58px;height:58px}.cj-pista .cj-b b{font-size:32px!important}
+@media (max-width:700px),(max-height:480px){.cj-reglas{gap:6px}.cj-reglas li{grid-template-columns:26px minmax(0,1fr);gap:9px;font-size:15px;line-height:1.25}.cj-reglas li::before{height:24px;font-size:18px}.cj-b{padding:4px 10px 4px 5px}.cj-b i{width:32px;height:32px}.cj-b b{font-size:19px!important}.cj-pista{bottom:150px}.cj-pista .cj-b i{width:40px;height:40px}.cj-pista .cj-b b{font-size:22px!important}}
+@media (max-height:480px){.cj-pista{bottom:12px}body.solo[data-fase="cuenta"] .so-ayuda{display:none}}
+@media (prefers-reduced-motion:reduce){.cj-b i{animation:none}}
+.cj-b b:empty{display:none}
+@media (min-aspect-ratio:1/1){.so-velo:has(.so-portada){justify-items:start;text-align:left}.so-velo:has(.so-portada) .so-portada{width:min(42vw,calc(76dvh*4/3))}.so-velo .so-caras{justify-content:flex-start}}
+@media (max-aspect-ratio:1/1){.so-velo .cj-botones{justify-content:center}.so-velo:has(.so-portada){gap:11px}.so-velo .so-portada{width:min(100%,calc(22dvh*4/3))}}
+@media (max-height:480px) and (orientation:landscape){.so-velo:has(.so-portada){row-gap:6px}.so-velo:has(.so-portada) .so-portada{width:min(32vw,calc(80dvh*4/3))}.so-velo .so-caras{display:none}.so-velo .cj-reglas{gap:4px}.so-velo .cj-reglas li{font-size:14px;line-height:1.2}.so-velo .so-b{min-height:42px;font-size:20px}}

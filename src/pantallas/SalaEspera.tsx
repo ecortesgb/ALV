@@ -22,7 +22,7 @@ export interface Preparados { listos: number; total: number; todos: boolean }
 /** Cuántos marcaron «¡Listo!». `todos` pide al menos dos personas en la sala. */
 export function preparados(miembros: readonly Miembro[]): Preparados {
   const listos = miembros.filter(m => m.listo).length, total = miembros.length;
-  return { listos, total, todos: total >= 2 && listos === total };
+  return { listos, total, todos: total > 0 && listos === total };
 }
 
 export interface Lugar { m: Miembro | undefined; c: ColorJugador }
@@ -61,7 +61,7 @@ const Corona = () => <svg className="lb-corona" viewBox="0 0 24 18" role="img" a
 
 /** Figuras en sus podios y, debajo, la placa de cada quien. El podio y la pared los dibuja el foro (FondoLobby). */
 export function Pedestales({ miembros, lugares, yo, sobre, libre, tocar, vida, sala }: { miembros: readonly Miembro[]; lugares: readonly Lugar[]; yo?: string;
-  /** Botones del administrador sobre cada jugador. */ sobre?: (m: Miembro) => ReactNode;
+  /** Botón del administrador bajo la placa de cada jugador. */ sobre?: (m: Miembro) => ReactNode;
   /** Algo para tocar en un lugar libre («Agregar jugador»). */ libre?: (i: number) => ReactNode;
   /** Toque sobre TU figura (coordenadas de la ventana): abre la rueda de gestos. */ tocar?: (m: Miembro, x: number, y: number) => void;
   /** Id de la sala: quien llega mientras el lobby está abierto se arma pieza por pieza (al recargar o cambiar de página, no). */ sala?: string;
@@ -81,10 +81,9 @@ export function Pedestales({ miembros, lugares, yo, sobre, libre, tocar, vida, s
         {lugares.map(({ m, c }, i) => (
           <li key={i} className={"lb-l " + (m ? (m.listo ? "listo" : "espera") : "libre") + (m && m.id === yo ? " yo" : "")} style={varsColor(c)}>
             {m && tocar && m.id === yo && <button type="button" className="lb-toca" data-gestos aria-label="Gestos de tu figura" onClick={e => tocar(m, e.clientX, e.clientY)} />}
-            {m && sobre?.(m)}
             {m ? <>
               <span className="lb-placa"><b className="lb-jn">{c.etiqueta.replace("P", "J")}</b><span className="lb-nom">{m.anfitrion && <Corona />}<NombreJugador nombre={m.nombre} figura={m.figura} /></span></span>
-              <span className="lb-que" key={String(m.listo)}>{m.listo ? "¡Listo!" : "Aún no"}</span>
+              <span className="lb-bajo"><span className="lb-que" key={String(m.listo)}>{m.listo ? "¡Listo!" : "Aún no"}</span>{sobre?.(m)}</span>
             </> : libre?.(i) ?? <span className="lb-que">Libre</span>}
           </li>
         ))}
