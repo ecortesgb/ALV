@@ -4,9 +4,9 @@
 import { fichaBoton } from "./simbolos.js";
 import { cliente } from "/src/servicios/cliente.ts";
 import { reportarSolo, textoXpSolo } from "/src/personajes/minijuegos/xpSolo.ts";
-import { callarVoz, explicando, renglon, renglonRegla } from "./narrador.js";
+import { renglon, renglonRegla } from "./narrador.js";
+import { botonesDe, fichaDe, reglasDe, tiempoDeLeer } from "./como.js";
 import { deTu, momentosDelFin } from "/src/content/narrador.ts";
-import { MINIJUEGOS } from "/src/content/party.ts";
 import "./solo.css";
 
 export const YO = "pc-tactil";
@@ -24,14 +24,14 @@ export function crearSolo(o) {
   const velo = el("div", "so-velo"), caras = el("div", "so-caras"), nota = el("p", "", "");
   velo.setAttribute("role", "status");
   const salirVelo = el("button", "so-b", "Salir"); salirVelo.type = "button"; salirVelo.onclick = o.alSalir;
-  velo.append(el("b", "", "Llegan tus rivales"), caras, nota, el("p", "so-gira", "Gira el celular para ver el juego más grande."), salirVelo);
+  const ficha = fichaDe(o.juego), lectura = tiempoDeLeer(o.juego);
+  velo.append(el("b", "", ficha?.nombre || "Llegan tus rivales"), botonesDe(o.juego), reglasDe(o.juego), caras, nota, el("p", "so-gira", "Gira el celular para ver el juego más grande."), salirVelo);
   // La portada del juego, como en la carga de los demás.
-  const ID = { "alto-total": "alto", cuarto: "plataforma" }, ficha = MINIJUEGOS.find(m => m.id === (ID[o.juego] || o.juego));
   if (ficha) { const f = el("img", "so-portada"); f.alt = ficha.nombre; f.src = new URL("../../../arte/" + ficha.portada, location.href).href; f.onerror = () => f.remove(); velo.prepend(f); }
   document.body.append(velo);
-  const regla = renglonRegla(o.juego); if (regla) nota.after(regla);
-  // Mientras explica se puede empezar sin esperarlo.
-  const yaSe = el("button", "so-b si"); yaSe.type = "button"; yaSe.innerHTML = EQUIS + "Ya me la sé"; yaSe.hidden = !explicando(); yaSe.onclick = callarVoz; salirVelo.before(yaSe);
+  renglonRegla(o.juego); // solo su voz: las reglas ya están escritas
+  // Mientras explica o se lee se puede empezar sin esperar.
+  const yaSe = el("button", "so-b si"); yaSe.type = "button"; yaSe.innerHTML = EQUIS + "Empezar"; yaSe.hidden = true; yaSe.onclick = lectura.saltar; const acciones = el("div", "so-acciones"); acciones.append(yaSe, salirVelo); velo.append(acciones);
 
   let fin = null, desde = 0, plazo = null;
   const volver = () => {
@@ -44,7 +44,8 @@ export function crearSolo(o) {
     const yo = ranking.find(l => l.id === YO); if (!yo) return;
     fin = el("section", "so-fin"); fin.setAttribute("aria-label", "Resultado"); desde = performance.now();
     document.body.classList.add("acabo");
-    const lista = el("ol");
+    // El podio ya dice quién quedó dónde (Elías, 27 dic: la tabla tapaba a los personajes); la lista solo sale si a alguien no le cargó su figura.
+    const lista = el("ol"); lista.hidden = ranking.every(l => o.jugadores.get(l.id)?.figura);
     [...ranking].sort((a, b) => a.lugar - b.lugar).forEach(l => {
       const j = o.jugadores.get(l.id); if (!j) return;
       const li = el("li", l.id === YO ? "yo" : ""); li.style.setProperty("--c", j.color.base);
@@ -68,9 +69,11 @@ export function crearSolo(o) {
     /** Quién va llegando, mientras cargan. */
     carga(problema) {
       caras.replaceChildren(...[...o.jugadores.values()].filter(j => j.id !== YO).map(j => el("span", j.estado === "listo" ? "listo" : "", j.nombre)));
-      yaSe.hidden = !explicando() || !!problema;
-      nota.textContent = problema || (o.jugadores.size ? "Preparando la partida…" : "Buscando personajes…");
+      const todos = [...o.jugadores.values()], cargados = todos.length > 1 && todos.every(j => j.estado === "listo");
+      yaSe.hidden = !cargados || !lectura.leyendo() || !!problema;
+      nota.textContent = problema || (cargados ? "¡Todos listos!" : o.jugadores.size ? "Preparando la partida…" : "Buscando personajes…");
     },
+    leyendo: lectura.leyendo,
     fase(f, ranking) {
       if (f !== "lobby") velo.classList.add("ido");
       clearTimeout(plazo);
@@ -79,7 +82,7 @@ export function crearSolo(o) {
     },
     /** Botón del control o del teclado: con la tarjeta puesta, ✕ repite y ○ sale. Devuelve si lo usó. */
     boton(b) {
-      if (!fin && !velo.classList.contains("ido") && explicando() && (b === "a" || b === "start")) { callarVoz(); return true; }
+      if (!fin && !velo.classList.contains("ido") && lectura.leyendo() && (b === "a" || b === "start")) { if (!yaSe.hidden) lectura.saltar(); return true; }
       if (!fin) return false;
       if (performance.now() - desde > 500) { if (b === "a" || b === "start") volver(); else if (b === "b") o.alSalir(); }
       return true;

@@ -106,12 +106,14 @@ body[data-fase="fin"]:not(.solo) .boton-tv{position:fixed;top:auto;left:auto;rig
 /* Partida: sin código de sala que respetar, los avisos suben y la escena gana alto. */
 body:not([data-fase="lobby"])>.sub{display:none}
 @media (min-aspect-ratio:1/1){body:not([data-fase="lobby"]) .franja-tv{top:14px;height:calc(var(--franja-tv) - 24px)}}
+/* Al revelar el podio: un destello corto que tapa el cambio de lugares. */
+.destello-fin{position:fixed;inset:0;z-index:15;pointer-events:none;background:#fff6d0;animation:destello-fin .65s ease-out both}@keyframes destello-fin{0%{opacity:0}12%{opacity:.95}100%{opacity:0}}
 /* Cámara cerca de un jugador: solo se queda su placa. */
 .capa .etiqueta,.capa .medidor{transition:opacity .18s}
 .capa.toma .etiqueta:not(.foco),.capa.toma .medidor{opacity:0}
 body:not([data-fase="lobby"])>.centro.chico,.franja-tv>.centro.chico{max-width:94vw;white-space:normal;text-align:center;text-wrap:balance}
-/* En la toma del ganador el letrero ya dice su nombre: la placa encima solo le tapaba la cara. */
-body[data-fase="fin"] .capa.toma .etiqueta{visibility:hidden}
+/* Al final el podio ya dice los nombres: la punta de color tapaba la cara y la corona. */
+body[data-fase="fin"] .capa .etiqueta{visibility:hidden} body[data-fase="fin"] #luz{display:none}
 /* Se cayó un celular: el juego espera y enseña el código para volver. */
 .pausa-tv.espera b{font-size:clamp(32px,5vw,72px)}
 .pausa-tv.espera>div:has(.qr:not(.oculto)){grid-template-columns:minmax(0,620px) auto}

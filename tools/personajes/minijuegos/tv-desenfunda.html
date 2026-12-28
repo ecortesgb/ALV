@@ -14,6 +14,23 @@
 .franja-tv .centro.chico{font-size:clamp(34px,7vh,80px)}
 .franja-tv .centro.ya{font-size:clamp(64px,14vh,140px);color:#8cf09a}
 .franja-tv .boton-tv{position:relative;inset:auto;transform:none;flex:none;min-height:52px;font-size:25px}
+/* La mira (Elías, 27 dic 2026): el blanco con sus tres zonas y la mira que lo cruza. Abajo, qué hacer con el botón. */
+.mira{position:relative;flex:none;width:min(900px,86vw);height:clamp(48px,8.4vh,84px);border-radius:10px;background:#0d0e1ad9;box-shadow:inset 0 0 0 4px #05060d,0 6px 0 #05060d;overflow:hidden;opacity:0;visibility:hidden}
+body:not([data-fase="lobby"]) .franja-tv{top:72px!important;height:calc(var(--franja-tv) - 78px)!important}body:not([data-fase="lobby"]) .franja-tv .marcador{position:fixed!important;top:16px;left:50%!important;right:auto!important;translate:-50% 0;transform:none!important}
+.franja-tv .centro{font-size:clamp(34px,8.6vh,92px)!important}.franja-tv .centro.ya{font-size:clamp(44px,11vh,120px)!important}
+.solo-desenfunda .so-ayuda{left:auto;right:16px;translate:none}
+.mira.ve{opacity:1;visibility:visible}.mira.espera{opacity:.5}
+.mi-blanco{position:absolute;top:0;bottom:0;left:50%;width:0}.mi-blanco i{position:absolute;top:0;bottom:0;translate:-50% 0;background:#f6f7fb}.mi-blanco i:nth-child(2){background:#e8343a}.mi-blanco i:nth-child(3){background:var(--mn-amar)}
+.mi-blanco u{position:absolute;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px #05060d,0 0 0 6px #fff;text-decoration:none}
+.mi-punto{position:absolute;top:0;bottom:0;left:50%;width:8px;margin-left:-4px;background:#0d0e1a;box-shadow:0 0 0 3px #fff}.mira.espera .mi-punto{display:none}
+.mi-manda{position:fixed;left:50%;bottom:max(2.4vh,env(safe-area-inset-bottom));z-index:13;translate:-50% 0;display:none;align-items:center;gap:12px;padding:8px 20px 8px 10px;border-radius:10px;background:#05060de0;color:#fff;font:italic 800 32px/1 var(--mn-letra);text-transform:uppercase}
+.mi-manda i{position:relative;width:62px;height:62px;background:var(--btn-o-img) center/contain no-repeat}
+.mi-manda.no,.mi-manda.si{display:flex}.mi-manda.no i{filter:grayscale(1) brightness(.6)}.mi-manda.no i::after{content:"";position:absolute;left:50%;top:-4px;bottom:-4px;width:9px;margin-left:-4px;border-radius:5px;background:#e8343a;rotate:45deg}
+.mi-manda.si{color:#0d0e1a;background:var(--mn-amar)}.mi-manda.si i{animation:mi-late .42s ease-in-out infinite alternate}@keyframes mi-late{to{scale:1.22}}
+
+@media (max-height:480px){.mira{height:34px;width:min(900px,54vw)}.franja-tv .centro,.franja-tv .centro.ya{font-size:30px!important}.franja-tv{gap:4px}.mi-manda{font-size:21px;padding:4px 12px 4px 6px}.mi-manda i{width:38px;height:38px}}
+@media (max-width:700px) and (orientation:portrait){.mi-manda{bottom:auto;top:calc(var(--franja-tv) + 6px);font-size:22px}.mi-manda i{width:42px;height:42px}}
+@media (prefers-reduced-motion:reduce){.mi-manda.si i{animation:none}}
 </style>
 </head>
 <body>
@@ -25,11 +42,13 @@
 <div class="sala" id="sala"><small>Sala</small><b id="codigo">----</b><small id="como">Abre el control en otra pestaña</small>
   <a id="abrir" hidden target="_blank" rel="noopener">+ Celular de prueba</a></div>
 <div class="franja-tv">
-  <div class="marcador oculto" id="marcador">Ronda <span id="ronda">1</span> / 5</div>
+  <div class="marcador oculto" id="marcador">Duelo <span id="ronda">1</span> / 7</div>
   <div class="centro oculto" id="centro" role="status"></div>
+  <div class="mira" id="mira" aria-hidden="true"><div class="mi-blanco"><i></i><i></i><i></i></div><b class="mi-punto"></b></div>
   <div class="podio oculto" id="podio"></div>
   <button class="boton-tv pl ya" id="empezar" disabled>¡Empezar!</button>
 </div>
+<div class="mi-manda" id="manda" role="status"><i></i><b></b></div>
 <div class="aviso-red" id="red"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>

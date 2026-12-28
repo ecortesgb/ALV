@@ -28,7 +28,8 @@
 .D .lb-lugares { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-columns: repeat(var(--lugares), minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; pointer-events: none; }
 .D .lb-l { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: calc(var(--pie) + var(--alto) * .3) 4px 0; font-size: clamp(17px, calc(100vw / var(--lugares) * .1), 32px); scroll-snap-align: center; }
 .D:not(.wide) .lb-l { font-size: 28px; }
-.D .lb-l > :is(button, .lb-admin) { pointer-events: auto; }
+.D .lb-l > button, .D .lb-bajo .lb-sacar { pointer-events: auto; }
+.D .lb-bajo { display: flex; align-items: center; gap: 7px; } .D .lb-bajo .lb-sacar { min-height: 40px; padding: 0 10px; }
 .D .lb-placa { display: flex; align-items: stretch; max-width: 100%; filter: drop-shadow(0 5px 0 rgba(5, 6, 13, .55)); animation: lbPlaca .4s var(--mn-sal) backwards; }
 @keyframes lbPlaca { from { opacity: 0; translate: 0 18px; } }
 .D .lb-jn, .D .lb-nom { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 1.55em; padding: 0 .5em; font: italic 800 1em/1 var(--mn-letra); text-transform: uppercase; }
@@ -42,19 +43,17 @@
 @keyframes lbSello { from { scale: 1.9; opacity: 0; } }
 .D .lb-toca { position: absolute; left: 12%; right: 12%; top: calc(var(--pie) - var(--alto)); bottom: auto; height: var(--alto); border: 0; padding: 0; background: none; cursor: pointer; border-radius: 12px; }
 
-/* Botones del administrador, arriba de la cabeza de cada quien. */
-.D .lb-admin { position: absolute; left: 50%; top: max(76px, calc(var(--pie) - var(--alto) * 1.16 - 50px)); translate: -50% 0; display: flex; gap: 6px; }
-.D:not(.wide) .lb-admin { top: max(118px, calc(var(--pie) - var(--alto) * 1.16 - 50px)); }
-.D .lb-admin button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: var(--mn-tinta); box-shadow: 0 4px 0 #05060d; touch-action: manipulation; transition: background .15s; }
-.D .lb-admin svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-.D .lb-admin .si { background: #12813b; box-shadow: 0 4px 0 #0a5226; } .D .lb-admin .no { color: #ff8b84; }
-.D .lb-admin button:active { transform: translateY(4px); box-shadow: none; }
-@media (hover: hover) and (pointer: fine) { .D .lb-admin button:hover { background: #262943; } .D .lb-admin .si:hover { background: #17a34a; } .D .lb-admin .no:hover { color: #fff; background: #e8242f; } }
+/* Sacar a alguien: bajo su placa, nunca encima de la figura. En la hoja «Jugadores», todo lo que se puede hacer con cada quien. */
+.D .lb-sacar, .D .lb-admin button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: #3a3f66; font: 700 16px/1 var(--f-texto); touch-action: manipulation; }
+.D .lb-sacar b { font: inherit; } .D .lb-sacar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; }
+.D .lb-sacar, .D .lb-admin .lb-sacar { background: #b3161f; } .D .lb-admin { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.D :is(.lb-sacar, .lb-admin button):active { transform: translateY(3px); }
+@media (hover: hover) and (pointer: fine) { .D .lb-admin button:hover { background: #4b5180; } .D .lb-sacar:hover, .D .lb-admin .lb-sacar:hover { background: #dc2530; } }
 .D .lb-agregar { position: relative; isolation: isolate; min-height: 48px; padding: 0 16px; border: 0; background: none; color: var(--mn-tinta); cursor: pointer; font: italic 800 clamp(17px, .84em, 25px)/1 var(--mn-letra); text-transform: uppercase; touch-action: manipulation; }
 .D .lb-agregar b { font: inherit; }
 .D .lb-agregar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-papel); transform: skewX(var(--mn-inc)); box-shadow: 0 5px 0 rgba(5, 6, 13, .55); }
 .D .lb-agregar:active { translate: 0 3px; }
-.D .lb-admin button:focus-visible, .D .lb-agregar:focus-visible, .D .lb-toca:focus-visible, .D .lb-op:focus-visible, .D .lb-ver-res:focus-visible, .D .lb-flecha:focus-visible, .D .lb-mini-fig:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.D .lb-sacar:focus-visible, .D .lb-admin button:focus-visible, .D .lb-agregar:focus-visible, .D .lb-toca:focus-visible, .D .lb-op:focus-visible, .D .lb-ver-res:focus-visible, .D .lb-flecha:focus-visible, .D .lb-mini-fig:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 
 /* ---------- Mis botones, abajo ---------- */
 .D .lb-pie { position: relative; z-index: 3; margin-top: auto; display: grid; justify-items: center; gap: 10px; padding: 0 18px max(18px, env(safe-area-inset-bottom)); pointer-events: none; }
@@ -80,7 +79,7 @@
 @media (max-height: 480px) {
   .D.az.lb.wide { --pie: 57vh; }
   .D .lb-top { padding-top: 8px; } .D .lb-banner > :is(.lb-banner-n, .lb-banner-t) { min-height: 40px; padding: 0 14px; font-size: 24px; }
-  .D.wide .lb-l { font-size: 19px; } .D.wide .lb-que { display: none; } .D.wide .lb-admin { top: 54px; }
+  .D.wide .lb-l { font-size: 19px; } .D.wide .lb-que { display: none; }
   .D .lb-pie { padding-bottom: max(8px, env(safe-area-inset-bottom)); } .D .lb-botones > .mn-b, .D .lb-botones .lb-ya { min-height: 46px; padding: 0 18px 0 10px; gap: 9px; } .D .lb-botones > .mn-b > b, .D .lb-botones .lb-ya > b { font-size: 21px; } .D .lb-botones .lb-ya > b { font-size: 27px; } .D .lb-botones > .mn-b > .mn-f, .D .lb-botones .lb-ya > .mn-f { font-size: 30px; }
   .D .lb-espera { min-height: 46px; font-size: 20px; }
 }
@@ -227,20 +226,20 @@
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-jn { display: none; }
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-placa { font-size: .82em; border-bottom: 4px solid var(--pj, #888); }
 .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-nom { padding-inline: 6px; }
-.D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { flex-direction: column; top: max(76px, calc(var(--pie) - var(--alto) * 1.16 - 136px)); }
-@media (max-height: 480px) { .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-admin { top: 54px; gap: 4px; } .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-placa { font-size: .66em; } }
+.D.wide .lb-lugares:has(> li:nth-child(7)) .lb-l .lb-sacar { width: 44px; padding: 0; } .D.wide .lb-lugares:has(> li:nth-child(7)) .lb-l .lb-sacar b { display: none; }
+@media (max-height: 480px) { .D.wide .lb-lugares:has(> li:nth-child(11)) .lb-placa { font-size: .66em; } }
 
 /* Quién lleva a cada jugador sin celular, y el marcador del torneo o mejor de 3 */
-.D .lb-admin .lb-quien { width: auto; min-width: 48px; padding: 0 10px; font: 800 16px/1 var(--mn-letra); text-transform: uppercase; } .D .lb-admin .lb-quien.cpu { background: var(--mn-amar); color: var(--mn-tinta); }
 .D .pl-sin { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .D .pl-perfiles { max-height: 44dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 6px; }
 .D .lb-serie { width: min(100%, 460px); margin: 0 auto; padding: 10px 14px; border-radius: 10px; background: #0d0e1ae6; color: #fff; } .D .lb-serie h3 { margin: 0 0 6px; font: italic 800 21px/1.1 var(--mn-letra); text-transform: uppercase; color: var(--mn-amar); }
 .D .lb-serie ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 3px 18px; } .D .lb-serie li { display: flex; justify-content: space-between; gap: 8px; font: 700 16px/1.35 var(--f-texto); min-width: 0; } .D .lb-serie li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .lb-serie small { display: block; margin-top: 6px; font: 600 13px/1.3 var(--f-texto); color: #d6dbef; }
 
-/* Con el control: cada jugador se administra desde Opciones, y los botones de arriba traen su ficha. */
+/* Con el control: cada jugador se administra desde «Jugadores» (L2), y los botones de arriba traen su ficha. */
 .D .lb-op-gente { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; max-height: 38dvh; overflow-y: auto; }
 .D .lb-op-gente li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 7px; background: #262943; color: #fff; font-size: 19px; }
-.D .lb-admin.en-hoja { position: static; translate: none; flex-direction: row; }
+.D .lb-hoja.lb-hoja-gente { width: min(720px, 100% - 24px); max-width: none; } .D .lb-hoja-gente .lb-op-gente { max-height: 56dvh; } .D .lb-hoja-gente li { flex-wrap: wrap; border-left: 7px solid var(--pj, #888); } .D .lb-hoja-gente li > b { flex: 1; min-width: 6em; }
+.D .lb-b-gente .mn-g { --g: 50px; }
 .D .lb-agregar { display: inline-flex; align-items: center; gap: 8px; } .D .lb-agregar .mn-g { --g: 58px; }
 .D .lb-ver-res .mn-f { font-size: 26px; vertical-align: middle; } .D .cs-ficha .mn-f { font-size: 26px; display: block; }
 @media (max-width: 899px) { .D .cs-ficha, .D .lb-agregar .mn-g { display: none; } }

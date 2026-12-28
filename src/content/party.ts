@@ -51,6 +51,8 @@ export interface Minijuego {
   portada: string;
   /** Mini tutorial de la pantalla de carga: 3 pasos cortos. */
   tutorial: string[];
+  /** Qué hace cada botón, por su lugar en el mando. Sale en la carga y en el 3, 2, 1. */
+  acciones: [LugarAccion, string][];
   /** Botones del mando que usa (public/arte/ui/mando/x-<b>.webp). */
   botones: BotonMando[];
   /** Si se juega solos o por equipos (la TV lo lee de ?modalidad=). Sin esto, cada quien para sí. */
@@ -59,6 +61,7 @@ export interface Minijuego {
   lugares?: boolean;
 }
 
+export type LugarAccion = "x" | "o" | "c" | "t" | "r1" | "palanca" | "libre";
 export type BotonMando = "a" | "b" | "x" | "y" | "rt" | "stick" | "stick2" | "equis" | "circulo" | "cuadro" | "triangulo";
 export type ModalidadParty = "solos" | "equipos" | "parejas";
 export const MODALIDADES_PARTY: { id: ModalidadParty; nombre: string; texto: string }[] = [
@@ -78,33 +81,33 @@ export const CATEGORIAS_PARTY: CategoriaParty[] = [
 ];
 
 export const MINIJUEGOS: Minijuego[] = [
-  { id: "desenfunda", idBase: "mj-desenfunda", nombre: "¡Desenfunda!", descripcion: "Dispara en cuanto salga el ¡YA! Sin adelantarte. 5 rondas.",
+  { id: "desenfunda", idBase: "mj-desenfunda", nombre: "¡Desenfunda!", descripcion: "Espera el ¡YA! y dispara cuando la mira pase por el blanco. 7 duelos.",
     mando: "Dispara", tv: "tv-desenfunda.html", categoria: "reflejos", duracion: "2 min", color: "#e8412c", emoji: "🤠",
-    portada: "party/desenfunda.webp", botones: ["circulo"],
-    tutorial: ["Quietos: espera a que salga ¡YA! en la pantalla.", "Toca {o} para disparar. Si te adelantas, quedas fuera de esa ronda.", "Son 5 rondas. Gana quien gane más duelos."] },
+    portada: "party/desenfunda.webp", acciones: [["libre", "Espera el ¡YA!"], ["o", "Dispara al blanco"]], botones: ["circulo"],
+    tutorial: ["Quietos hasta el ¡YA! Hay avisos falsos: si disparas antes, pierdes ese duelo.", "Con el ¡YA! la mira corre de lado a lado. Toca {o} cuando pase por el blanco: solo tienes una bala.", "Centro 3 puntos, cerca 2, orilla 1, y uno más para el más rápido que atine. Son 7 duelos y el último vale doble."] },
   { id: "bala", idBase: "mj-bala", nombre: "Esquiva la bala", descripcion: "Salta cuando pase la bala. Gana el último en pie.",
     mando: "Salta", tv: "tv-bala.html", categoria: "reflejos", duracion: "1 a 3 min", color: "#f2a900", emoji: "💥",
-    portada: "party/bala.webp", botones: ["equis"],
+    portada: "party/bala.webp", acciones: [["x", "Salta"]], botones: ["equis"],
     tutorial: ["La bala cruza la pista hacia ti.", "Toca {x} para saltar justo cuando pase.", "Si te pega, quedas fuera. Gana el último en pie."] },
   { id: "martillazo", idBase: "mj-martillazo", nombre: "Digno", descripcion: "Solo el digno lo levanta. Presiona el botón correcto justo a tiempo.",
     mando: "Levanta", tv: "tv-martillazo.html", categoria: "punteria", duracion: "2 min", color: "#1d8fe0", emoji: "🔨",
-    portada: "party/digno.webp", botones: ["equis", "circulo", "cuadro", "triangulo"],
+    portada: "party/digno.webp", acciones: [["x", ""], ["o", ""], ["c", ""], ["t", "Levanta el que salga"]], botones: ["equis", "circulo", "cuadro", "triangulo"],
     tutorial: ["Sale un botón: {x}, {o}, {c} o {t}.", "Presiona ese mismo cuando el aro llegue al borde. Si te equivocas, el martillo no sube.", "Son 3 rondas, cada vez más rápido. En la última, si sale tachado no lo toques."] },
   { id: "paracaidas", idBase: "mj-paracaidas", nombre: "Paracaídas", descripcion: "Abre el paracaídas lo más cerca del piso sin estrellarte.",
     mando: "Abre", tv: "tv-paracaidas.html", categoria: "punteria", duracion: "2 min", color: "#7b4fd6", emoji: "🪂",
-    portada: "party/paracaidas.webp", botones: ["equis"],
+    portada: "party/paracaidas.webp", acciones: [["x", "Abre el paracaídas"]], botones: ["equis"],
     tutorial: ["Vas cayendo sobre la ciudad.", "Toca {x} para abrir el paracaídas lo más cerca del piso.", "Si no abres a tiempo, te estrellas. Gana quien abra más abajo."] },
   { id: "alto", idBase: "mj-alto-total", nombre: "Centinelas", descripcion: "Corre mientras el Centinela te da la espalda y quédate quieto cuando voltee. Son tres niveles y en cada uno llega otro Centinela.",
     mando: "Corre", tv: "tv-alto-total.html", categoria: "nervios", duracion: "3 min", color: "#7b3fd1", emoji: "🤖",
-    portada: "party/alto-total.webp", botones: ["equis"],
+    portada: "party/alto-total.webp", acciones: [["x", "Mantén para correr"]], botones: ["equis"],
     tutorial: ["Mantén {x} apretado para correr con la luz verde.", "Suelta en cuanto el Centinela voltee: si te mueves en rojo, te dispara y vuelves al inicio. Tienes 3 vidas por nivel; sin ellas quedas fuera hasta el siguiente.", "Son 3 niveles con uno, dos y tres Centinelas que se relevan. Cada nivel acaba con los tres primeros en la meta. Gana quien junte más puntos."] },
   { id: "plataforma", idBase: "mj-plataforma", nombre: "ALVacío", descripcion: "Empuja y golpea a los demás para tirarlos de la plataforma. Gana el último en pie.",
     mando: "Golpea", tv: "tv-plataforma.html", categoria: "pelea", duracion: "2 a 4 min", color: "#c2185b", emoji: "🥊",
-    portada: "party/plataforma.webp", botones: ["stick", "stick2", "equis", "circulo", "cuadro", "triangulo"],
+    portada: "party/plataforma.webp", acciones: [["palanca", "Muévete"], ["x", "Salta"], ["o", "Golpea"], ["c", "Patea"], ["t", "Poder"]], botones: ["stick", "stick2", "equis", "circulo", "cuadro", "triangulo"],
     tutorial: ["Muévete con la palanca izquierda. Salta con {x}, y otra vez en el aire.", "Golpea con {o}. Agarra con la palanca derecha, arrástralo y lánzalo con {o}. Si te agarran, aprieta rápido para zafarte.", "{c} da una patada y {t} saca tu poder. Gana el último en pie, o el último equipo."], modalidades: ["solos", "equipos", "parejas"], lugares: true },
   { id: "piso", idBase: "mj-piso", nombre: "Piso falso", descripcion: "Sale un color: corre a una losa igual antes de que las demás se caigan. Gana el último en pie.",
     mando: "Corre", tv: "tv-piso.html", categoria: "reflejos", duracion: "1 min", color: "#2f7bff", emoji: "🟦",
-    portada: "party/piso.webp", botones: ["stick", "equis", "circulo"],
+    portada: "party/piso.webp", acciones: [["palanca", "Muévete"], ["x", "Salta"], ["o", "Empuja"]], botones: ["stick", "equis", "circulo"],
     tutorial: ["Muévete con la palanca izquierda sobre las losas de colores.", "Cuando salga un color, corre a una losa de ese color: las demás se caen.", "Salta con {x} y empuja con {o}. Cada ronda hay menos tiempo; gana el último en pie."] },
 ];
 

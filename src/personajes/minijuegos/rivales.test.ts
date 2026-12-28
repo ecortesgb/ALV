@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { avanzar, azarCon, CONFIG_BALA, crearPartida, empezar, llegada, saltar } from "./bala";
 import { colocar, crearCuarto, entrar, mandar, pasoCuarto } from "./cuarto";
 import { alCaer, anotarGolpe, avanzarPlataforma, crearPlataforma, radioEn } from "./plataforma";
-import { crearRival, elegirRivales, errorSalto, respuestaMartillo, NIVELES_RIVAL, nivelValido, margenParacaidas, muerdeAmago, pensarVacio, reaccionDisparo, reaccionLuz, SOLO_VACIO, type NivelRival } from "./rivales";
+import { crearRival, elegirRivales, errorSalto, respuestaMartillo, NIVELES_RIVAL, nivelValido, margenParacaidas, muerdeAmago, pensarVacio, reaccionDisparo, tiroRival, reaccionLuz, SOLO_VACIO, type NivelRival } from "./rivales";
 
 const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
 const muestra = <V = number>(nivel: NivelRival, f: (r: ReturnType<typeof crearRival>, azar: () => number) => V, n = 2000) => {
@@ -11,6 +11,11 @@ const muestra = <V = number>(nivel: NivelRival, f: (r: ReturnType<typeof crearRi
 };
 
 describe("rivales del juego", () => {
+  it("¡Desenfunda!: mientras mejor el rival, más cerca del centro dispara", () => {
+    const falla = (n: NivelRival) => { let x = 0; for (let i = 0; i < 4000; i++) { const r = crearRival(n), t = tiroRival(r, [675, 2025, 3375]); x += Math.min(...[675, 2025, 3375].map(c => Math.abs(c - t))); } return x / 4000; };
+    const [f, n, d] = (["facil", "normal", "dificil"] as const).map(falla);
+    expect(f).toBeGreaterThan(n!); expect(n).toBeGreaterThan(d!);
+  });
   it("solo hay tres niveles y lo demás se rechaza", () => {
     expect(NIVELES_RIVAL.map(n => n.id)).toEqual(["facil", "normal", "dificil"]);
     expect(nivelValido("dificil")).toBe(true);

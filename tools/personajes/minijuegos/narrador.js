@@ -138,7 +138,8 @@ export function crearNarrador({ juego, escena, catalogo, nombreDe, explicado = f
   function acomodar() {
     const cosas = [...document.querySelectorAll(".titulo,.sub,.centro,.marcador,.podio,.podio div,.boton-tv,.sala,.barra-tv,.so-fin,.etiqueta,.ficha")].filter(x => !caja.contains(x) && (x.textContent.trim() || x.className.includes("etiqueta")) && getComputedStyle(x).visibility !== "hidden").map(x => x.getBoundingClientRect()).filter(r => r.width && r.height);
     let mejor = "", menos = Infinity;
-    for (const e of ESQUINAS) {
+    // Al final, abajo va el resultado y al centro el podio: él felicita desde arriba a la derecha.
+    for (const e of fase === "fin" ? ["derecha", "", "columna derecha"] : ESQUINAS) {
       caja.classList.remove("abajo", "derecha", "columna"); if (e) caja.classList.add(...e.split(" "));
       // Se mide sin el desplazamiento de entrada: offset* no lo cuenta.
       const x = caja.offsetLeft, y = caja.offsetTop, w = caja.offsetWidth, h = caja.offsetHeight;

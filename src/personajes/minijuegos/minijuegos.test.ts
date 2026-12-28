@@ -498,78 +498,66 @@ describe("¡Desenfunda!", () => {
     desenfunda.empezar(e, 1000);
     return e;
   }
+  /** Primer momento (hora de la TV) en que la mira está en esa zona. */
+  const hora = (e: desenfunda.EstadoDesenfunda, zona: number, desde = 0) => {
+    for (let ms = desde; ms < e.cfg.sinToqueMs; ms++) if (desenfunda.zona(e, e.ya + ms) === zona) return e.ya + ms;
+    throw new Error("sin zona");
+  };
+  const cierra = (e: desenfunda.EstadoDesenfunda) => desenfunda.avanzar(e, e.ya + 4750);
   it("el adelantado queda fuera solo esa ronda y vuelve a participar en la siguiente", () => {
     const e = preparar();
     expect(desenfunda.tocar(e, "a", e.ya - 100)).toContainEqual({ tipo: "adelantado", ronda: 1, id: "a" });
     desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "a", e.ya + 80);
-    desenfunda.tocar(e, "b", e.ya + 100);
-    expect(desenfunda.avanzar(e, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 1, ids: ["b"], reaccionMs: 100 });
+    desenfunda.tocar(e, "a", hora(e, 3)); desenfunda.tocar(e, "b", hora(e, 1));
+    expect(cierra(e)).toContainEqual(expect.objectContaining({ tipo: "gana", ids: ["b"], tiros: [expect.objectContaining({ id: "b", zona: 1, puntos: 1 })] }));
     desenfunda.avanzar(e, e.finFase);
     expect(e.adelantados.size).toBe(0);
-    desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "a", e.ya + 90);
-    expect(desenfunda.avanzar(e, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 2, ids: ["a"], reaccionMs: 90 });
   });
-  it("gana el menor tiempo válido, aunque llegue después por la red dentro del juicio", () => {
+  it("vale más la puntería que la rapidez; entre los que atinan, el más rápido suma uno", () => {
     const e = preparar(); desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "a", e.ya + 220, e.ya + 230);
-    expect(desenfunda.avanzar(e, e.ya + 479).some(x => x.tipo === "gana")).toBe(false);
-    desenfunda.tocar(e, "b", e.ya + 120, e.ya + 470);
-    expect(e.juicio).toBe(e.ya + 480);
-    expect(desenfunda.avanzar(e, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 1, ids: ["b"], reaccionMs: 120 });
+    const orilla = hora(e, 1), centro = hora(e, 3);
+    expect(orilla).toBeLessThan(centro);
+    desenfunda.tocar(e, "a", orilla); desenfunda.tocar(e, "b", centro, centro + 200); desenfunda.tocar(e, "c", e.ya);
+    const [gana] = cierra(e);
+    expect(gana).toMatchObject({ tipo: "gana", ids: ["b"], tiros: [{ id: "a", puntos: 2 }, { id: "b", puntos: 3 }, { id: "c", zona: 0, puntos: 0 }] });
+    expect(Object.fromEntries(e.puntos)).toEqual({ a: 2, b: 3, c: 0 });
   });
-  it("un toque que llega al cerrar el juicio ya no cambia el resultado", () => {
-    const e = preparar(); desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "a", e.ya + 200);
-    expect(desenfunda.tocar(e, "b", e.ya + 100, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 1, ids: ["a"], reaccionMs: 200 });
-    expect(e.toques.has("b")).toBe(false);
+  it("cierra en cuanto dispararon todos, sin esperar el límite, y los adelantados cuentan", () => {
+    const e = preparar(); desenfunda.tocar(e, "c", e.ya - 500); desenfunda.avanzar(e, e.ya);
+    desenfunda.tocar(e, "a", e.ya + 600); expect(e.juicio).toBeNull();
+    desenfunda.tocar(e, "b", e.ya + 700); expect(e.juicio).toBe(e.ya + 950);
+    expect(desenfunda.avanzar(e, e.ya + 949)).toEqual([]);
+    expect(desenfunda.avanzar(e, e.ya + 950)).toHaveLength(1);
   });
-  it("empate exacto: ambos suman la ronda", () => {
-    const e = preparar(); desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "a", e.ya + 123);
-    desenfunda.tocar(e, "b", e.ya + 123, e.ya + 200);
-    expect(desenfunda.avanzar(e, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 1, ids: ["a", "b"], reaccionMs: 123 });
-    expect(desenfunda.ranking(e).filter(x => x.lugar === 1).map(x => x.id)).toEqual(["a", "b"]);
-  });
-  it("el margen favorece al jugador hasta 70 ms; las reacciones toleradas son cero", () => {
+  it("el margen antes del ¡YA! perdona 70 ms, pero ahí la mira todavía está en la orilla", () => {
     const e = preparar();
     expect(desenfunda.tocar(e, "a", e.ya - 71)).toContainEqual({ tipo: "adelantado", ronda: 1, id: "a" });
-    expect(desenfunda.tocar(e, "b", e.ya - 70)).not.toContainEqual({ tipo: "adelantado", ronda: 1, id: "b" });
+    expect(desenfunda.tocar(e, "b", e.ya - 70)).toEqual([]);
     desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "c", e.ya);
-    expect(desenfunda.avanzar(e, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 1, ids: ["b", "c"], reaccionMs: 0 });
+    expect(cierra(e)).toEqual([{ tipo: "sinGanador", ronda: 1, tiros: [{ id: "b", zona: 0, ms: 0, puntos: 0 }] }]);
   });
-  it("sin toque válido en 3 s se cierra sin ganador, incluso si todos se adelantaron", () => {
-    for (const todos of [false, true]) {
-      const e = preparar();
-      if (todos) e.jugadores.forEach(j => desenfunda.tocar(e, j.id, e.ya - 500));
-      desenfunda.avanzar(e, e.ya);
-      expect(desenfunda.avanzar(e, e.ya + 2999)).toEqual([]);
-      expect(desenfunda.avanzar(e, e.ya + 3000)).toEqual([{ tipo: "sinGanador", ronda: 1 }]);
-      expect(desenfunda.ranking(e).every(x => x.rondas === 0)).toBe(true);
-    }
-  });
-  it("un toque al final de los 3 s conserva sus 250 ms completos de juicio", () => {
+  it("sin tiros se cierra al límite, y si todos se adelantaron, de una vez", () => {
     const e = preparar(); desenfunda.avanzar(e, e.ya);
-    desenfunda.tocar(e, "a", e.ya + 2990);
-    expect(desenfunda.avanzar(e, e.ya + 3000)).toEqual([]);
-    expect(desenfunda.avanzar(e, e.juicio!)).toContainEqual({ tipo: "gana", ronda: 1, ids: ["a"], reaccionMs: 2990 });
+    expect(desenfunda.avanzar(e, e.ya + 4749)).toEqual([]);
+    expect(cierra(e)).toEqual([{ tipo: "sinGanador", ronda: 1, tiros: [] }]);
+    const f = preparar(); f.jugadores.forEach(j => desenfunda.tocar(f, j.id, f.ya - 500));
+    desenfunda.avanzar(f, f.ya); expect(desenfunda.avanzar(f, f.ya + 250)).toEqual([{ tipo: "sinGanador", ronda: 1, tiros: [] }]);
   });
-  it("son exactamente 5 rondas y el ranking permite empates por rondas ganadas", () => {
-    const e = preparar(); const ev: desenfunda.Evento[] = [];
-    for (const ids of [["a"], ["b"], ["a"], ["b"], ["c"]]) {
-      desenfunda.avanzar(e, e.ya);
-      ids.forEach(id => desenfunda.tocar(e, id, e.ya + 100));
-      ev.push(...desenfunda.avanzar(e, e.juicio!));
-      if (e.fase === "pausa") ev.push(...desenfunda.avanzar(e, e.finFase));
+  it("son 7 duelos cada vez más difíciles, el último vale doble y siempre se puede dar en el centro", () => {
+    for (let semilla = 0; semilla < 40; semilla++) {
+      const e = desenfunda.crearPartida([{ id: "a" }, { id: "b" }], {}, semilla); desenfunda.empezar(e, 1000);
+      const periodos: number[] = []; let fin: desenfunda.Evento[] = [];
+      while (e.fase !== "fin") {
+        desenfunda.avanzar(e, e.ya); periodos.push(e.tiro.periodo);
+        const pasa = desenfunda.cruces(e); expect(pasa.length).toBeGreaterThanOrEqual(2); expect(pasa.at(-1)!).toBeGreaterThan(1500);
+        for (const ms of pasa) expect(desenfunda.zona(e, e.ya + ms)).toBe(3);
+        desenfunda.tocar(e, "a", e.ya + pasa[0]!); fin = cierra(e);
+        if (e.fase === "pausa") desenfunda.avanzar(e, e.finFase);
+      }
+      expect(e.ronda).toBe(7); expect(periodos).toEqual([...periodos].sort((x, y) => y - x));
+      expect(fin.at(-1)).toEqual({ tipo: "fin", ranking: [{ id: "a", puntos: 6 * 3 + 6, lugar: 1 }, { id: "b", puntos: 0, lugar: 2 }] });
+      expect(desenfunda.empezar(e, 0)).toEqual([]);
     }
-    expect(e.fase).toBe("fin"); expect(e.ronda).toBe(5);
-    expect(ev.filter(x => x.tipo === "fin")).toEqual([{ tipo: "fin", ranking: [
-      { id: "a", rondas: 2, lugar: 1 }, { id: "b", rondas: 2, lugar: 1 }, { id: "c", rondas: 1, lugar: 3 },
-    ] }]);
-    expect(desenfunda.avanzar(e, e.ya + 100000)).toEqual([]);
-    expect(desenfunda.empezar(e, 0)).toEqual([]);
   });
   it("ignora un segundo toque, jugadores ajenos y horas inválidas o de otra ronda", () => {
     const e = preparar(); desenfunda.avanzar(e, e.ya);

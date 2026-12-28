@@ -303,7 +303,7 @@ function eventos(evs) {
       const j = tv.jugadores.get(ev.id), l = partida.jugadores.filter(x => x.cruce !== null).length; bots.delete(ev.id);
       if (j) { tv.pop(j, `¡${l}.º lugar!`, ["#ffd21a", "#dfe6f5", "#e0955a"][l - 1] || "#8cf09a"); golpear(j.z); }
     } else if (ev.tipo === "fin") {
-      document.body.classList.remove("alto-rojo"); $("luz").className = "luz";
+      document.body.classList.remove("alto-rojo"); $("luz").className = "luz"; $("centro").style.color = "#ffd21a";
       ev.ranking.forEach(l => { const t = total[l.id], p = puntosDeNivel(l); if (!t) return; t.puntos += p; t.distancia += l.distancia; if (p) tv.pop(tv.jugadores.get(l.id), `+${p}`, "#8cf09a"); });
       if (!ev.porTiempo) tv.fx.despues(0.35, () => { if (tv.fase !== "lobby") danarNivel(Math.min(2, nivel + 1)); });
       if (nivel < NIVELES.length - 1) { // el que cruza lo daña: sigue el siguiente nivel

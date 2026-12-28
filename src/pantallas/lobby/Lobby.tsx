@@ -141,12 +141,14 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   const aRapido = local && leerForma() === "rapido" && !serie;
   const cerrarResultados = () => { setResVistos(finalId); try { sessionStorage.setItem(CLAVE_RESULTADOS, finalId); } catch { /* sin almacenamiento */ } };
   // En línea: «Cambiar figura» abre tus figuras guardadas en un aviso de caja de bloques (igual que en Local, Elías 26 nov).
-  const [verFiguras, setVerFiguras] = useState(false), [opciones, setOpciones] = useState(false);
+  const [verFiguras, setVerFiguras] = useState(false), [opciones, setOpciones] = useState(false), [gente, setGente] = useState(false);
+  const otros = soyAnfitrion ? miembros.filter(m => m.id !== yo) : [];
+  useEffect(() => { if (!otros.length) setGente(false); }, [otros.length]);
   useEffect(() => {
-    if (!verFiguras && !opciones) return;
-    const f = (e: KeyboardEvent) => { if (e.key === "Escape") { setVerFiguras(false); setOpciones(false); } };
+    if (!verFiguras && !opciones && !gente) return;
+    const f = (e: KeyboardEvent) => { if (e.key === "Escape") { setVerFiguras(false); setOpciones(false); setGente(false); } };
     addEventListener("keydown", f); return () => removeEventListener("keydown", f);
-  }, [verFiguras, opciones]);
+  }, [verFiguras, opciones, gente]);
   // En celulares (sin pantalla), los demás ven en vivo lo que el anfitrión va armando.
   const vivo = useConfigEnVivo(!soyAnfitrion && !local ? sala.id : undefined, pantalla !== "presente");
   const [vivoMin, setVivoMin] = useState(false);
@@ -157,7 +159,8 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
     else void enlace.listoDe(sala, m.id, !m.listo).then(ok => { if (!ok) aviso("Falta activar esto en el servidor (038)."); refrescar(); });
   };
   const expulsar = async (m: Miembro) => {
-    if (!(await confirmar({ titulo: `¿Sacar a ${m.nombre} del lobby?`, si: "Sacar", peligro: true, lobby: colorDe(m.id, miembros.map(x => x.id)) }))) return;
+    // Al CPU o a quien se agregó por su nombre se le saca de una vez: se vuelve a agregar con un toque.
+    if (!seLleva(m) && !(await confirmar({ titulo: `¿Sacar a ${m.nombre} del lobby?`, si: "Sacar", peligro: true, lobby: colorDe(m.id, miembros.map(x => x.id)) }))) return;
     const ok = await enlace.expulsar(sala, m.id);
     if (!ok) aviso("Falta activar esto en el servidor (038).");
     refrescar();
@@ -169,15 +172,14 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   // Sin cuenta ni celular propio: lo lleva el CPU o quien tiene este aparato, y se cambia con un toque.
   const seLleva = (m: Miembro) => esInvitado(m.id) || (local && esLocal(m.id));
   const cambiarQuien = (m: Miembro) => { if (local) modoLocal.llevaCpu(sala, m.id, !m.bot); else cambiarControl(sala.id, m.id, !m.bot); aviso(m.bot ? `A ${m.nombre} lo llevas tú.` : `A ${m.nombre} lo lleva el CPU.`); refrescar(); };
-  const botonesAdmin = (m: Miembro, enHoja = false) => soyAnfitrion && m.id !== yo ? (
-    <span className={enHoja ? "lb-admin en-hoja" : "lb-admin"} data-tira={enHoja ? undefined : ""}>{/* con el control se llega por Opciones; aquí las flechas animan */}
-      {seLleva(m) && <button type="button" className={"lb-quien" + (m.bot ? " cpu" : "")} onClick={() => cambiarQuien(m)} aria-label={`${m.nombre}: ${m.bot ? "lo lleva el CPU" : "lo llevas tú"}. Cambiar`} title="Quién lo lleva">{m.bot ? "CPU" : "Yo"}</button>}
-      {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
-      {puedeFigura(m) && <button type="button" onClick={() => setEditar({ tipo: "figura", m })} aria-label={`Cambiar la figura de ${m.nombre}`} title="Cambiar figura"><Trazo d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" /></button>}
-      {!local && !esInvitado(m.id) && <button type="button" className={m.listo ? "si" : ""} onClick={() => listo(m)} aria-label={m.listo ? `Quitar el listo a ${m.nombre}` : `Dar listo por ${m.nombre}`} title={m.listo ? "Quitar listo" : "Dar listo"}><Trazo d="M4 13l5 5L20 6" /></button>}
-      <button type="button" className="no" onClick={() => void expulsar(m)} aria-label={`Sacar a ${m.nombre} del lobby`} title="Sacar del lobby"><Trazo d="M13 4H5v16h8M10 12h11M17 8l4 4-4 4" /></button>
-    </span>
-  ) : null;
+  /** Lo que el administrador puede hacer con cada quien, con su nombre escrito (hoja «Jugadores»). */
+  const botonesAdmin = (m: Miembro) => <span className="lb-admin">
+    {seLleva(m) && <button type="button" onClick={() => cambiarQuien(m)}>{m.bot ? "Lo llevo yo" : "Que lo lleve el CPU"}</button>}
+    {/* Personaje que juega en este aparato (su sesión vive aquí): el anfitrión también le cambia la figura (Elías, 28 nov). */}
+    {puedeFigura(m) && <button type="button" onClick={() => { setGente(false); setEditar({ tipo: "figura", m }); }}>Figura</button>}
+    {!local && !esInvitado(m.id) && <button type="button" onClick={() => listo(m)}>{m.listo ? "Quitar listo" : "Dar listo"}</button>}
+    <BotonSacar m={m} sacar={m => void expulsar(m)} />
+  </span>;
   // Mis botones, abajo y siempre en el mismo lugar.
   const mio = miembros.find(m => m.id === yo), sinListo = miembros.filter(m => !m.listo);
   const esperando = sinListo.length === 1 ? `Falta que ${sinListo[0]!.nombre} toque ¡Listo!` : `Faltan ${sinListo.length} por tocar ¡Listo!`;
@@ -266,7 +268,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
       <NieveTemporada />
       <div className="lb-caja">
         <Carrusel ancho={ancho} mio={miembros.findIndex(m => m.id === yo)} alVer={setViendo}>
-          <Pedestales miembros={miembros} lugares={lugares} yo={yo} sobre={m => botonesAdmin(m)} libre={libreLocal} tocar={tocarFigura} vida="lobby" sala={sala.id} />
+          <Pedestales miembros={miembros} lugares={lugares} yo={yo} sobre={m => soyAnfitrion && m.id !== yo ? <BotonSacar m={m} sacar={m => void expulsar(m)} enPlaca /> : null} libre={libreLocal} tocar={tocarFigura} vida="lobby" sala={sala.id} />
         </Carrusel>
         <header className="lb-top">
           <BotonAtras className="lb-salir" onClick={alSalir}>{local ? "Terminar" : soyAnfitrion ? "Cerrar" : "Salir"}</BotonAtras>
@@ -291,9 +293,10 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             {mio.listo ? <BotonMando b="c" className="lb-b2" onClick={() => listo(mio)}>Ya no estoy listo</BotonMando>
               : <BotonMando b="c" className="lb-b2" onClick={cambiarFigura}>Cambiar figura</BotonMando>}
             {conOpciones && <BotonMando b="t" className="lb-b3" onClick={() => setOpciones(true)}>Opciones</BotonMando>}
+            {otros.length > 0 && <button type="button" className="mn-b lb-b3 lb-b-gente" data-b="l2" onClick={() => setGente(true)}><Gatillo b="l2" /><b>Jugadores</b></button>}
             {!mio.listo ? <BotonMando b="x" grande className="lb-ya" onClick={() => listo(mio)}>¡Listo!</BotonMando>
               : soyAnfitrion && p.todos ? <BotonMando b="x" grande className="lb-ya lb-continuar" onClick={() => ir("modos", sala.codigo)}>Continuar</BotonMando>
-              : <p className="lb-espera">{p.todos ? "El administrador arma la partida" : !hayAdmin ? "Esperando al administrador" : miembros.length < 2 ? "Falta alguien más" : esperando}</p>}
+              : <p className="lb-espera">{p.todos ? "El administrador arma la partida" : !hayAdmin ? "Esperando al administrador" : esperando}</p>}
           </div>}
         </footer>
       </div>
@@ -338,8 +341,18 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             {!local && !sinAnfitrion && <button type="button" className="lb-op" onClick={enAparato}><b>Jugar en este aparato</b><small>Todos juegan en este aparato y cada cuenta gana sus puntos.</small></button>}
             {soyAnfitrion && <button type="button" className="lb-op" disabled={copando} onClick={() => { setOpciones(false); alCopas(); }}><b>{copando ? "Entregando…" : "Entregar copas"}</b><small>Termina la sesión y anuncia a los ganadores de la noche.</small></button>}
             {soyAnfitrion && <button type="button" className="lb-op no" onClick={() => { setOpciones(false); alSalir(); }}><b>{local ? "Terminar sesión" : "Cerrar lobby"}</b><small>Todos salen.</small></button>}
-            {soyAnfitrion && miembros.length > 1 && <ul className="lb-op-gente" aria-label="Jugadores">{miembros.filter(m => m.id !== yo).map(m => <li key={m.id}><b>{m.nombre}</b>{botonesAdmin(m, true)}</li>)}</ul>}
+            {/* El celular de mando no tiene gatillos: por aquí también se llega. */}
+            {otros.length > 0 && <button type="button" className="lb-op" onClick={() => { setOpciones(false); setGente(true); }}><b>Jugadores</b><small>Sacar a alguien, cambiar su figura o quién lo lleva.</small></button>}
             <BotonAtras autoFocus onClick={() => setOpciones(false)} />
+          </section>
+        </div>
+      )}
+      {gente && (
+        <div className="a-velo" onClick={() => setGente(false)}>
+          <section className="lb-hoja lb-hoja-gente" role="dialog" aria-modal="true" aria-label="Jugadores" onClick={e => e.stopPropagation()}>
+            <h2 className="lb-res-tit">Jugadores</h2>
+            <ul className="lb-op-gente" data-mando>{otros.map(m => <li key={m.id} style={varsColor(colorDe(m.id, miembros.map(x => x.id)))}><b>{m.nombre}</b>{botonesAdmin(m)}</li>)}</ul>
+            <BotonAtras onClick={() => setGente(false)} />
           </section>
         </div>
       )}
@@ -383,6 +396,10 @@ function Carrusel({ ancho, mio, alVer, children }: { ancho: boolean; mio: number
       onScroll={ancho ? undefined : e => alVer(Math.round(e.currentTarget.scrollLeft / Math.max(1, e.currentTarget.clientWidth)))}>{children}</section>
   );
 }
+
+/** «Sacar», con su nombre escrito. En la placa del jugador se toca; con el control se llega por «Jugadores». */
+const BotonSacar = ({ m, sacar, enPlaca }: { m: Miembro; sacar: (m: Miembro) => void; enPlaca?: boolean }) =>
+  <button type="button" className="lb-sacar" data-tira={enPlaca ? "" : undefined} onClick={() => sacar(m)} aria-label={`Sacar a ${m.nombre} del lobby`}><Trazo d="M6 6l12 12M18 6L6 18" /><b>Sacar</b></button>;
 
 const Trazo = ({ d }: { d: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
