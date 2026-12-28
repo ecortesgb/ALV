@@ -112,14 +112,10 @@ const NUEVOS = [
   cartaEnPreparacion("pista-extra", "Leer la mente", "⌕", 65),
   cartaEnPreparacion("duelo-dados", "Duelo de dados", "⚄", 110, "especial"),
 ];
-/** Comodines a la venta y en sobres: los 18 (Elías, 27 nov, Maestro v1.67). Igual que las migraciones 036 y 052.
- *  En el sobre todos salen con la misma probabilidad, como en el servidor. */
-export const COMODINES: ComodinTienda[] = [...BASICOS, ...NUEVOS].map(c => ({ ...c, efecto: EFECTO_EN_PARTIDA[c.id as IdComodinPartida] }));
 /** Los especiales y las trampas cuentan como raros. */
 export const rarezaComodin = (c: Pick<ComodinTienda, "especial" | "rareza">): Rareza => c.rareza ?? (c.especial ? "rara" : "comun");
 
-/** Las 26 cartas nuevas (27 dic 2026). Todavía no están en sobres, Tienda ni Colección: falta el servidor y el sí de Elías.
- *  Los precios de reposición son propuesta; en la nube manda el servidor. */
+/** Las 26 cartas nuevas (27 dic 2026), iguales a la migración 087. En la nube el precio lo manda el servidor. */
 const PRECIO_NUEVA: Record<Rareza, number> = { comun: 80, rara: 120, epica: 180, legendaria: 300 };
 const nueva = (id: IdCartaNueva, nombre: string, icono: string, rareza: Rareza): ComodinTienda =>
   ({ id, nombre, icono, rareza, especial: rareza !== "comun", reposicion: PRECIO_NUEVA[rareza], efecto: EFECTO_EN_PARTIDA[id] });
@@ -134,7 +130,9 @@ export const COMODINES_NUEVOS: ComodinTienda[] = [
   nueva("jumanji", "Jumanji", "⚄", "epica"), nueva("guantelete", "Infinity Gauntlet", "✦", "legendaria"), nueva("dragon", "Dragon Ball", "★", "legendaria"),
   nueva("anillo", "El Anillo Único", "○", "legendaria"), nueva("reliquias", "Las Reliquias de la Muerte", "△", "legendaria"),
 ];
-export const comodinPorId = (id: string) => COMODINES.find(c => c.id === id) ?? COMODINES_NUEVOS.find(c => c.id === id) ?? null;
+/** Los 44 comodines, en sobres y en Colección: 18 de siempre (036 y 052) y 26 nuevas (087). En el sobre salen según su rareza. */
+export const COMODINES: ComodinTienda[] = [...[...BASICOS, ...NUEVOS].map(c => ({ ...c, efecto: EFECTO_EN_PARTIDA[c.id as IdComodinPartida] })), ...COMODINES_NUEVOS];
+export const comodinPorId = (id: string) => COMODINES.find(c => c.id === id) ?? null;
 /** Máximo por tipo; si ya lo tienes, esa carta se cambia por monedas. */
 export const TOPE_COMODIN = 9;
 export const MONEDAS_SI_TOPE = 10;

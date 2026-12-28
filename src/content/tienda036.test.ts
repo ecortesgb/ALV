@@ -1,7 +1,7 @@
 // La migración 036 lleva los sobres y comodines a mano: esta prueba revisa que sean iguales a content/tienda.ts.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { COMODINES, SOBRES } from "./tienda";
+import { COMODINES, PAGO_REPETIDA, SOBRES, rarezaComodin } from "./tienda";
 
 const sql = readFileSync(new URL("../../supabase/migrations/036_tienda_monedas_y_sobres.sql", import.meta.url), "utf8");
 const lineas = sql.split(/\r?\n/);
@@ -30,11 +30,18 @@ describe("036 igual a content/tienda.ts", () => {
     const sql052 = readFileSync(new URL("../../supabase/migrations/052_comodines_y_premios_personajes.sql", import.meta.url), "utf8");
     const bloque = sql052.slice(sql052.indexOf("insert into public.comodines_tienda"), sql052.indexOf("on conflict (id)"));
     const nuevos = [...bloque.matchAll(/\('([a-z-]+)', (true|false), (\d+)\)/g)];
-    expect([...basicos, ...nuevos.map(m => [m[1], m[2] === "true"])]).toEqual(COMODINES.map(c => [c.id, c.especial]));
+    expect([...basicos, ...nuevos.map(m => [m[1], m[2] === "true"])]).toEqual(COMODINES.slice(0, 18).map(c => [c.id, c.especial]));
     const sql050 = readFileSync(new URL("../../supabase/migrations/050_reposicion_comodines.sql", import.meta.url), "utf8");
     const precios = Object.fromEntries([...[...sql050.matchAll(/when '([a-z-]+)' then (\d+)/g)].map(m => [m[1], Number(m[2])]),
       ...nuevos.map(m => [m[1], Number(m[3])])]);
-    expect(precios).toEqual(Object.fromEntries(COMODINES.map(c => [c.id, c.reposicion])));
+    expect(precios).toEqual(Object.fromEntries(COMODINES.slice(0, 18).map(c => [c.id, c.reposicion])));
+  });
+  it("las 26 nuevas: 087, con su precio y su rareza; el descarte paga lo mismo que la app", () => {
+    const s = readFileSync(new URL("../../supabase/migrations/087_comodines_nuevos.sql", import.meta.url), "utf8");
+    const filas = [...s.matchAll(/\('([a-z-]+)', (true|false), (\d+), '(\w+)'\)/g)].map(m => [m[1], m[2] === "true", Number(m[3]), m[4]]);
+    expect(filas).toEqual(COMODINES.slice(18).map(c => [c.id, c.especial, c.reposicion, c.rareza])); expect(filas).toHaveLength(26);
+    for (const c of COMODINES.slice(0, 18)) expect(rarezaComodin(c), c.id).toBe(c.especial ? "rara" : "comun");
+    expect(s.split(`when 'comun' then ${PAGO_REPETIDA.comun} when 'rara' then ${PAGO_REPETIDA.rara} when 'epica' then ${PAGO_REPETIDA.epica} else ${PAGO_REPETIDA.legendaria} end`)).toHaveLength(3);
   });
   it("garantía y tope de comodines", () => {
     expect(sql).toContain("v_sin_e + 1 >= 8");

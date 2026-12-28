@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { nivelRareza, tirarSobre, type CartaSobre, type Pozo } from "./sobresTienda";
 import { CARTAS_ESPECIALES } from "../content/cartasEspeciales";
-import { PAGO_REPETIDA, SOBRES_ALV, TOPE_COMODIN, COMODINES } from "../content/tienda";
+import { PAGO_REPETIDA, SOBRES_ALV, TOPE_COMODIN, COMODINES, comodinPorId, rarezaComodin } from "../content/tienda";
 
 const azar = (semilla: number) => () => { semilla = (semilla + 0x6d2b79f5) | 0; let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pozo: Pozo = { personaje: (["comun", "rara", "epica", "legendaria"] as const).flatMap(r => Array.from({ length: 20 }, (_, i) => ({ id: `${r}-${i}`, rareza: r }))), coleccionable: CARTAS_ESPECIALES };
@@ -14,7 +14,7 @@ describe("los tres sobres", () => {
     expect((["comun", "rara", "epica", "legendaria"] as const).map(r => CARTAS_ESPECIALES.filter(c => c.rareza === r).length)).toEqual([6, 6, 5, 3]);
   });
   it.each(SOBRES_ALV.map((s, i) => [s.id, s, i] as const))("%s: siempre un comodín, un personaje y un coleccionable, sin repetir dentro del sobre", (_, s, i) => {
-    const az = azar(7); let vuelve = 0, n = 4000;
+    const az = azar(7); let vuelve = 0, n = 4000, leg = 0;
     for (let k = 0; k < n; k++) {
       const { cartas } = tirarSobre(s, pozo, nada, az);
       expect(cartas).toHaveLength(3 + i);
@@ -22,9 +22,12 @@ describe("los tres sobres", () => {
       expect(new Set(cartas.map(c => c.tipo + ("id" in c ? c.id : ""))).size).toBe(cartas.length);
       const r = cartas.flatMap(conRareza);
       if (s.asegura) expect(Math.max(...r.map(nivelRareza))).toBeGreaterThanOrEqual(nivelRareza(s.asegura));
-      vuelve += r.reduce((t, x) => t + PAGO_REPETIDA[x], 0) + 10;
+      const com = cartas.flatMap(c => c.tipo === "comodin" ? [rarezaComodin(comodinPorId(c.id)!)] : []);
+      if (com[0] === "legendaria") leg++;
+      vuelve += [...r, ...com].reduce((t, x) => t + PAGO_REPETIDA[x], 0);
     }
     expect(vuelve / n).toBeLessThan(s.precio / 2);
+    expect(Math.abs(100 * leg / n - s.pesos.legendaria)).toBeLessThan(1.5); // el comodín sale con los pesos del sobre
   });
   it("las repetidas salen y se cuentan; un comodín lleno se cambia por monedas", () => {
     const uno: Pozo = { personaje: [{ id: "hulk", rareza: "comun" }], coleccionable: [{ id: "hulk", rareza: "rara" }] };

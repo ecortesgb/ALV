@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escribirCapsulas, leerCapsulas } from "../app/figura3d";
 import { ponerPieza } from "../app/equiparPieza";
 import { sesionAhora } from "../app/sesion";
-import { COMODINES, COMODINES_NUEVOS, MONEDAS_DEMO, PAGO_REPETIDA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
+import { COMODINES, MONEDAS_DEMO, PAGO_REPETIDA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
 import type { Rareza } from "../content/rarezas";
 import { ACCESORIOS, type AccesorioTienda } from "../content/accesoriosTienda";
 import { CARTAS_POR_SOBRE_PERSONAJES, esLibre, PESO_PERSONAJE, precioSobrePersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
@@ -79,7 +79,7 @@ async function cargarCartas() {
 export async function cargarTienda(): Promise<void> {
   await Promise.all([cargarPiezas(), cargarPersonajesTienda(), cargarCartas()]);
   if (!hayNube) {
-    fijar({ activa: true, demo: true, preciosReposicion: Object.fromEntries([...COMODINES, ...COMODINES_NUEVOS].map(c => [c.id, c.reposicion])), ...desdeDemo(leerDemo(sesionAhora().uid)) });
+    fijar({ activa: true, demo: true, preciosReposicion: Object.fromEntries(COMODINES.map(c => [c.id, c.reposicion])), ...desdeDemo(leerDemo(sesionAhora().uid)) });
     return;
   }
   try {

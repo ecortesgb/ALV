@@ -8,10 +8,10 @@ const S = (id: string) => sobrePorId(id)!;
 const nada = new Set<string>();
 
 describe("sobres de la tienda", () => {
-  it("los 18 comodines salen con la misma probabilidad (como el servidor) y respeta el tope", () => {
+  it("sobre viejo de comodines: todos con la misma probabilidad y respeta el tope", () => {
     const tasas = probabilidadComodines(S("comodines"), { turno: TOPE_COMODIN });
-    expect(tasas).toHaveLength(18);
-    expect(tasas.every(c => c.porCarta === 1 / 18 && Math.abs(c.enSobre - (1 - (17 / 18) ** 3)) < 1e-12)).toBe(true);
+    expect(tasas).toHaveLength(COMODINES.length);
+    expect(tasas.every(c => c.porCarta === 1 / COMODINES.length && Math.abs(c.enSobre - (1 - (1 - 1 / COMODINES.length) ** 3)) < 1e-12)).toBe(true);
     expect(tasas.find(c => c.id === "turno")?.alTope).toBe(true);
     expect(tasas.find(c => c.id === "cambio")?.alTope).toBe(false);
   });

@@ -2,7 +2,7 @@
 // En la nube la tirada la hace el servidor; esta función es la referencia que el SQL debe imitar
 // y es la que usa la demostración sin nube.
 import type { Azar } from "./azar";
-import { COMODINES, GARANTIA, MONEDAS_SI_TOPE, TOPE_COMODIN, piezasDeSobre, type RarezaSobre, type Sobre, type SobreAlv } from "../content/tienda";
+import { COMODINES, GARANTIA, MONEDAS_SI_TOPE, TOPE_COMODIN, piezasDeSobre, rarezaComodin, type RarezaSobre, type Sobre, type SobreAlv } from "../content/tienda";
 import type { Rareza } from "../content/rarezas";
 
 export const ORDEN: RarezaSobre[] = ["rara", "epica", "legendaria"];
@@ -165,7 +165,12 @@ export const nivelRareza = (r: Rareza) => RAREZAS.indexOf(r);
 /** Un personaje y un coleccionable pueden llamarse igual: la carta se identifica con su tipo. */
 export const claveCarta = (tipo: TipoCarta, id: string) => `${tipo}:${id}`;
 
-/** Tirada local (solo demostración). Mismas reglas que abrir_sobre_cartas en el servidor (083). */
+/** Las de esa rareza o, si no quedan, las de la más cercana. */
+const masCercana = <T,>(l: readonly T[], r: Rareza, de: (x: T) => Rareza) => {
+  const lejos = (x: T) => Math.abs(nivelRareza(de(x)) - nivelRareza(r)), min = Math.min(...l.map(lejos));
+  return l.filter(x => lejos(x) === min);
+};
+/** Tirada local (solo demostración). Mismas reglas que abrir_sobre_cartas en el servidor (083 y 087). */
 export function tirarSobre(s: SobreAlv, pozo: Pozo, tengo: { cartas: Readonly<Record<string, number>>; comodines: Readonly<Record<string, number>> }, azar = Math.random) {
   const al = <T,>(l: readonly T[]) => l[Math.floor(azar() * l.length)]!;
   const cartas: CartaSobre[] = [], mias = { ...tengo.cartas }, comodines = { ...tengo.comodines }, tomadas = new Set<string>();
@@ -180,7 +185,7 @@ export function tirarSobre(s: SobreAlv, pozo: Pozo, tengo: { cartas: Readonly<Re
   if (pide && !sin.some(p => nivelRareza(p.rareza) >= nivelRareza(pide))) al(sin).rareza = pide;
   for (const { tipo, rareza } of plan) {
     if (tipo === "comodin") {
-      const c = al(COMODINES.filter(x => !tomadas.has("comodin:" + x.id)));
+      const c = al(masCercana(COMODINES.filter(x => !tomadas.has("comodin:" + x.id)), rareza, rarezaComodin));
       tomadas.add("comodin:" + c.id);
       if ((comodines[c.id] ?? 0) >= TOPE_COMODIN) { cartas.push({ tipo: "monedas", cantidad: MONEDAS_SI_TOPE, comodin: c.id }); extra += MONEDAS_SI_TOPE; }
       else { comodines[c.id] = (comodines[c.id] ?? 0) + 1; cartas.push({ tipo: "comodin", id: c.id, especial: c.especial }); }
@@ -189,8 +194,7 @@ export function tirarSobre(s: SobreAlv, pozo: Pozo, tengo: { cartas: Readonly<Re
     // Si a esa rareza no le quedan cartas, la más cercana.
     const libres = pozo[tipo].filter(c => !tomadas.has(claveCarta(tipo, c.id)));
     if (!libres.length) continue;
-    const lejos = (c: CartaPozo) => Math.abs(nivelRareza(c.rareza) - nivelRareza(rareza)), min = Math.min(...libres.map(lejos));
-    const c = al(libres.filter(x => lejos(x) === min)), k = claveCarta(tipo, c.id);
+    const c = al(masCercana(libres, rareza, x => x.rareza)), k = claveCarta(tipo, c.id);
     tomadas.add(k); mias[k] = (mias[k] ?? 0) + 1;
     cartas.push({ tipo, id: c.id, rareza: c.rareza, cantidad: mias[k] });
   }

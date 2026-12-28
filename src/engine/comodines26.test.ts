@@ -60,10 +60,10 @@ describe("solo donde están activas", () => {
     expect(vistaJugador(e, "j2").misGratis).toBeUndefined();
     expect(juega(e, { tipo: "tengo", jugador: "j2", lista: { escudo: 1 } })).toBe(e);
   });
-  it("las 26 tienen nombre, texto y precio, y ninguna está en sobres ni en la Tienda", () => {
+  it("las 26 tienen nombre, texto y precio, y salen en sobres y en Colección", () => {
     expect(CARTAS_NUEVAS).toHaveLength(26);
     expect(COMODINES_NUEVOS.map(c => c.id).sort()).toEqual([...CARTAS_NUEVAS].sort());
-    expect(COMODINES.map(c => c.id).filter(id => (CARTAS_NUEVAS as string[]).includes(id))).toEqual([]);
+    expect(new Set(COMODINES.map(c => c.id)).size).toBe(44);
     for (const id of COMODINES_PARTIDA) expect(comodinPorId(id)?.efecto, id).toBeTruthy();
   });
 });
