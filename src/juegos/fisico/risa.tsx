@@ -49,7 +49,7 @@ export function CartaRisa({ v, r, mio, grande }: { v: Publico; r: JuegoRisa; mio
       : <b className="fi-reto-t ri-oculta"><Ico id="oculto" /> Solo {nombreDe(v, v.turnoDe ?? "")} la ve en su celular</b>;
   } else if (r.muestra === "pantalla") {
     // En los celulares la palabra solo la ve quien actúa: quien adivina también trae el suyo en la mano.
-    cuerpo = v.fase === "revelada" && abierto ? <b className="fi-reto-t">{abierto}</b>
+    cuerpo = (grande || v.fase === "revelada") && abierto ? <b className="fi-reto-t">{abierto}</b>
       : mio?.secreto ? <Secreto key={c.id} texto={mio.secreto} etiqueta={r.etiqueta} />
       : <b className="fi-reto-t ri-oculta"><Ico id="oculto" /> {abierto ? "Ya está en la pantalla: que no la vea quien adivina" : "Quien adivina, de espaldas a la pantalla"}</b>;
   } else if (r.muestra === "reves") {

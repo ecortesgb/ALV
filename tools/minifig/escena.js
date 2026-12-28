@@ -529,7 +529,7 @@
   //   todos: la mesa abajo (arriba va la pregunta) · gira: con botella o reloj el círculo se cierra y se ve desde arriba, para
   //   que apunte a cualquiera; la manecilla larga dice quién responde (`a`) y la corta quién pregunta (`de`)
   //   foco: `de` y `a` (o solo `a`) de cerca · pregunta: ellos en las orillas de abajo, la pregunta va en medio
-  const RD = { etapa: "todos", centro: "nada", de: null, a: null, giro: null, ang: 0, piezas: {}, tapete: null, luces: [], cam: null, cierra: 0, ang2: 0, t: 0, tCab: -9, cab: "" };
+  const RD = { etapa: "todos", centro: "nada", de: null, a: null, giro: null, ang: 0, piezas: {}, tapete: null, luces: [], cam: null, cierra: 0, ang2: 0, t: 0, tCab: -9, cab: "", lam: null };
   //   duelo: `a` a la izquierda y `de` a la derecha, de cuerpo entero · reto: solo `a`, a la izquierda (la carta va a su lado)
   //   centro: solo `a`, en medio. En las tres, los demás siguen sentados al fondo.
   const CERCA = { duelo: [3.9, 0.62], reto: [3.9, 0.62], centro: [4.5, 0] };
@@ -677,9 +677,50 @@
     const [x, z] = conGiro(lado * p.x, p.z);
     return { k: (CERCA[RD.etapa] ? "cerca" : RD.etapa) + lado, x, y: 0, z, giro: EC.giro - lado * (RD.etapa === "foco" ? 0.45 : 0.32) };
   }
+  // ---------- Lámina (juegos de mesa, Elías 27 dic 2026): sobre la foto del foro, cada figura de pie con los pies y el alto que
+  // manda la pantalla (src/pantallas/acomodo.ts). Sin mesa, sillas ni escenario; quien no trae lugar no se ve.
+  //   {tipo:"ronda", …, lugares: {id: [x, pies, alto, atrás]}} en fracciones de la pantalla, desde abajo a la izquierda
+  const LAM = { z: 9.6, y: 1.4, velo: null, mancha: null, pies: new Map() };
+  function sombraPie(e) {
+    if (LAM.pies.has(e.id)) return LAM.pies.get(e.id);
+    if (!LAM.mancha) { const cv = document.createElement("canvas"); cv.width = cv.height = 128; const g = cv.getContext("2d"), d = g.createRadialGradient(64, 64, 4, 64, 64, 64); d.addColorStop(0, "rgba(0,0,0,.85)"); d.addColorStop(0.5, "rgba(0,0,0,.45)"); d.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = d; g.fillRect(0, 0, 128, 128); LAM.mancha = new THREE.CanvasTexture(cv); }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.5), new THREE.MeshBasicMaterial({ map: LAM.mancha, transparent: true, depthWrite: false, toneMapped: false })); m.renderOrder = -2; m.userData.sinSombra = true; scene.add(m);
+    LAM.pies.set(e.id, m); return m;
+  }
+  function animarLamina(t) {
+    NV.mesa.g.visible = false; NV.sillas.forEach(s => { s.g.visible = false; }); RD.tapete.visible = false; RD.luces.forEach(h => { h.visible = false; });
+    camera.near = 1; camera.far = 40; camera.position.set(0, LAM.y, LAM.z); camera.lookAt(0, LAM.y, 0); camera.updateProjectionMatrix();
+    const tv = Math.tan(camera.fov * Math.PI / 360);
+    if (!LAM.velo) { // oscurece solo a los de atrás: multiplica lo ya dibujado y no toca la transparencia
+      LAM.velo = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: 0, opacity: 0.55, transparent: true, depthWrite: false, toneMapped: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }));
+      LAM.velo.position.set(0, LAM.y, -1.7); LAM.velo.renderOrder = 50; LAM.velo.userData.sinSombra = true; scene.add(LAM.velo);
+    }
+    LAM.pies.forEach((m, id) => { if (!figuras.has(id)) m.visible = false; });
+    LAM.velo.visible = Object.values(RD.lam).some(l => l[3]);
+    figuras.forEach(e => {
+      if (e.vuela != null || e.id === DON) return;
+      const l = RD.lam[e.id], o = e.obj, pie = sombraPie(e), k = l ? "lam" + l.join() : "fuera";
+      pie.visible = !!l; if (!l) { o.position.set(0, -60, 0); e.lugarR = k; e.saltoR = null; return; }
+      // Los más chicos quedan más atrás, para que nunca tapen a los de adelante.
+      const z = l[3] ? -3.2 : (l[2] - 0.45) * 2.4, d = (LAM.z - z) * tv * 2, x = (l[0] - 0.5) * d * camera.aspect, y = LAM.y + (l[1] - 0.5) * d, esc = l[2] * d / (e.altoMeta || 2.6), giro = Math.atan2(-x, LAM.z - z) * 1.25;
+      if (e.lugarR !== k) {
+        e.saltoR = e.lugarR == null || e.lugarR === "fuera" || QUIETO ? null : { t0: t, x: o.position.x, y: o.position.y, z: o.position.z, g: o.rotation.y, esc: o.scale.x };
+        e.lugarR = k; e.deP = null;
+      }
+      // De pie: también cuando su figura termina de cargar después de tomar su lugar (nace sentada).
+      if (e.v3 && e.deP !== e.v3) { e.deP = e.v3; e.v3.reposoEn(e.v3.obj.userData.plano.clips.reposo); }
+      let u = 1, alza = 0; const s = e.saltoR;
+      if (s) { const q = Math.min(1, (t - s.t0) / 0.75); u = q * q * (3 - 2 * q); alza = Math.sin(Math.PI * q) * 0.7; if (q >= 1) e.saltoR = null; }
+      const de = s || { x, y, z, g: giro, esc }, va = (a, b) => a + (b - a) * u;
+      o.position.set(va(de.x, x), va(de.y, y) + alza, va(de.z, z)); o.rotation.set(0, va(de.g, giro), 0); o.scale.setScalar(va(de.esc, esc));
+      pie.position.set(o.position.x, o.position.y - alza + 0.04, o.position.z - 0.5); pie.scale.setScalar(o.scale.x);
+    });
+    animarVuelos(t);
+  }
   function animarRonda(t, dt) {
     if (!NV.mesa) return;
     RD.t = t;
+    if (RD.lam) return animarLamina(t);
     const pz = RD.piezas; pz.botella.visible = RD.centro === "botella"; pz.flecha.visible = RD.centro === "flecha";
     pz.corta.visible = pz.flecha.visible && figuras.has(String(RD.de));
     // El círculo se cierra para girar y se abre después; las sillas se recorren con su dueño.
@@ -724,6 +765,7 @@
     RD.etapa = ["gira", "foco", "pregunta"].includes(d.etapa) || CERCA[d.etapa] ? d.etapa : "todos";
     RD.centro = d.centro === "botella" || d.centro === "flecha" ? d.centro : "nada";
     RD.de = id(d.de); RD.a = id(d.a);
+    RD.lam = d.lugares && typeof d.lugares === "object" ? Object.fromEntries(Object.entries(d.lugares).filter(([, l]) => Array.isArray(l) && l.length === 4 && l.every(Number.isFinite))) : null;
     const e = figuras.get(RD.a);
     if (e && RD.etapa !== "todos") {
       // Se apunta a donde cada quien queda con el círculo cerrado.

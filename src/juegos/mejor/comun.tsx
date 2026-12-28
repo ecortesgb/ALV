@@ -1,7 +1,7 @@
 // La mejor respuesta: lo que comparten el celular y la TV. Quién escribió cada opción solo llega en `revelado`.
 import { TEMAS_MEJOR } from "../../content/catalogo";
 import { nombreDe, type Publico } from "../general/texto";
-import "../verdadera/verdadera.css";
+import { tamanoLista } from "../verdadera/comun";
 
 export interface ReveladoMejor {
   ganadoras: number[];
@@ -27,7 +27,7 @@ export function RevelacionMejor({ v, r }: { v: Publico; r: ReveladoMejor }) {
     <>
       {/* Todos escribieron lo mismo: no hubo por quién votar y la ronda se cerró sola. */}
       {filas.length === 1 && filas[0]!.autores.length === v.jugadores.length && <p className="dsp ol vd-aviso">¡Todos pensaron igual! Sin puntos</p>}
-      <div className={"vd-opciones" + (filas.length > 5 ? " compacta" : "")}>{filas.map(o => {
+      <div className={"vd-opciones" + tamanoLista(filas.length)}>{filas.map(o => {
         const gana = r.ganadoras.includes(o.i);
         return (
           <div key={o.i} className={"vd-op " + (gana ? "bien" : "falsa")}>

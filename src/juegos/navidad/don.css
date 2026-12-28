@@ -23,7 +23,7 @@
 @media (min-width: 900px) and (min-height: 500px) and (max-height: 620px) { .D .don-caja.con-figura:not(.don-final) { width: 112px; height: 150px; bottom: 70px; } }
 @media (min-width: 900px) and (min-height: 500px) { .D.a-tv .nv-juego.nv-cel { box-sizing: border-box; padding-right: 13vw; } }
 /* Con 11 a 14 jugadores la fila llega hasta la orilla: Don ALVur se para más arriba y más chico, sin tapar al último. */
-@media (min-width: 900px) and (min-height: 500px) { body:has(.mf-j:nth-child(11)) .D .don-caja.con-figura:not(.don-final), body:has(.mf-col:nth-child(11)) .D .don-caja.con-figura:not(.don-final) { bottom: 34vh; width: 84px; height: 16vh; } }
+@media (min-width: 900px) and (min-height: 500px) { body:has(.mf-j:nth-child(11)) .D .don-caja.con-figura:not(.don-final, .don-asoma), body:has(.mf-col:nth-child(11)) .D .don-caja.con-figura:not(.don-final, .don-asoma) { bottom: 34vh; width: 84px; height: 16vh; } }
 /* Resultados: la tabla y sus botones le dejan su lugar a la derecha, sin que tape nombres ni «Otro juego». */
 @media (min-width: 900px) and (min-height: 500px) { body:has(.don-final) .D .lb-res-velo { padding-right: 23vw; } }
 /* Pantalla de turno (TurnoTv.tsx): se asoma por una orilla, habla y se va. Todo dura lo que dura su frase (--dura). */
@@ -41,6 +41,8 @@
   .D .don-caja.con-figura.don-asoma.franja { inset: auto 3vw 2.4vh 35vw; height: 20vh; overflow: visible; clip-path: inset(-6vh 0 0 0); } body:has(.tn-franja .btv) .D .don-caja.con-figura.don-asoma.franja { bottom: 13vh; height: 17vh; }
   .D .don-asoma.franja .don-figura { left: 0; top: -2vh; height: 40vh; width: 32vh; } .D .don-asoma.franja:not(.callado) .don-figura { animation: donAbajo var(--dura) both; }
   .D .don-caja.don-asoma.franja .don-vivo { left: 30vh; right: 0; bottom: 1.6vh; width: auto; max-width: none; padding: 1.4vh 1.4vw; font-size: clamp(18px, 3.8vh, 50px); transform-origin: 0 60%; }
+  /* Con 9 respuestas o más no hay hueco libre: solo se oye. */
+  body:has(.td .muchas) .D .don-caja.don-asoma { visibility: hidden; } body:has(.td .muchas) .D .don-caja.don-asoma > * { visibility: hidden; }
   /* Mientras habla en la franja, la sugerencia de comodín le deja su lugar; los botones no se tapan. */
   body:has(.don-asoma.franja:not(.callado)) .D .tn-sug { visibility: hidden; }
 }

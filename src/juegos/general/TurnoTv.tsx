@@ -5,9 +5,9 @@ import { type CSSProperties } from "react";
 import { arteComodin } from "../../app/portadas";
 import { Ico } from "../../ds/Ico";
 import { NIVELES_EJE } from "../../content/catalogo";
-import { planoDe, reaccionesRonda } from "../../pantallas/mesaEstado";
+import { palabraSecreta, planoDe, reaccionesRonda } from "../../pantallas/mesaEstado";
 import { BotonesTv } from "./BotonesTv";
-import { etiquetasDe } from "./CartaTurno";
+import { etiquetasDe, selloDe } from "./CartaTurno";
 import { quienContesta } from "./contestaMando";
 import { RelojTurno } from "./RelojTurno";
 import { desenlace, instruccion, nombreDe, type Publico } from "./texto";
@@ -18,7 +18,7 @@ export const tamanoTexto = (t: string) => Math.min(13, Math.sqrt(4900 / Math.max
 
 export function TurnoTv({ v }: { v: Publico }) {
   const vr = v.verdadReto, plano = planoDe(v, "pregunta"), hace = vr?.responde ?? v.turnoDe ?? "";
-  const reloj = !v.reloj && <div className="tn-reloj"><RelojTurno v={v} size="17vh" /></div>;
+  const reloj = !v.reloj && <div className="tn-reloj"><RelojTurno v={v} size="14.4vh" /></div>;
   if (v.fase === "revelada") {
     const d = desenlace(v), gana = reaccionesRonda(v)[hace]?.delta ?? 0;
     return <div className="tn">
@@ -34,13 +34,14 @@ export function TurnoTv({ v }: { v: Publico }) {
     </div></div>;
   }
   if (plano === "reto") {
-    const reto = vr!.eleccion === "reto", voz = vr!.fuente === "voz", et = voz ? null : etiquetasDe(v.carta?.id);
-    const texto = voz ? `${nombreDe(v, vr!.pregunta)} lo dice en voz alta` : v.carta?.texto ?? "";
+    const reto = vr?.eleccion === "reto", voz = vr?.fuente === "voz", et = voz ? null : etiquetasDe(v.carta?.id);
+    const texto = voz ? `${nombreDe(v, vr?.pregunta)} lo dice en voz alta` : v.carta?.texto ?? "";
     const nivel = et?.eje ? NIVELES_EJE[et.eje][Math.min(3, Math.max(1, et.nivel)) as 1 | 2 | 3] : "";
+    const s = selloDe(v), otro = vr ? undefined : (v.motor === "botella" ? v.seleccion?.pregunta : v.motor === "dados" ? v.seleccion?.a : undefined) as string | undefined;
     const caminos = v.efectos?.caminos, cartas = (v.sugeridos ?? []).map(id => arteComodin(id)).filter((x): x is string => !!x);
     return <div className="tn">{reloj}
-      <article className={"tn-carta " + (reto ? "reto" : "verdad")} key={`${v.ronda}-${v.carta?.id ?? "voz"}`}>
-        <header><b>{reto ? "Reto" : "Verdad"}</b>{nivel && <span>{nivel}</span>}{et?.trago && <span><Ico id="vaso" /> Cada quien elige qué tomar</span>}{et?.contacto && <span>Solo con consentimiento</span>}</header>
+      <article className={"tn-carta " + (vr ? (reto ? "reto" : "verdad") : s.tono)} key={`${v.ronda}-${v.carta?.id ?? "voz"}`}>
+        <header><b>{vr ? (reto ? "Reto" : "Verdad") + (v.efectos ? "" : reto ? " · +2" : " · +1") : s.sello}</b>{otro && otro !== hace && <span>{v.motor === "botella" ? "Pregunta" : "Con"} {nombreDe(v, otro)}</span>}{nivel && <span>{nivel}</span>}{et?.trago && <span><Ico id="vaso" /> Cada quien elige qué tomar</span>}{et?.contacto && <span>Solo con consentimiento</span>}</header>
         <p style={{ "--f": tamanoTexto(texto).toFixed(2) } as CSSProperties}>{texto}</p>
       </article>
       <div className="tn-franja">
@@ -50,5 +51,5 @@ export function TurnoTv({ v }: { v: Publico }) {
       </div>
     </div>;
   }
-  return <div className="tn">{reloj}<p className="tn-titulo tn-abajo">{v.juegoId === "mimica" ? "¿Qué está actuando?" : instruccion(v)}</p></div>;
+  return <div className="tn">{reloj}<p className="tn-titulo tn-abajo">{palabraSecreta(v) ? (v.juegoId === "prohibida" ? "¿Qué está describiendo?" : "¿Qué está actuando?") : instruccion(v)}</p></div>;
 }

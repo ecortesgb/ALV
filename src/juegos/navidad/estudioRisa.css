@@ -10,8 +10,6 @@
 .D .er2-centro { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; } .D .er2-centro > .fi-reto { width: min(100%, 900px); max-height: 100%; }
 .D .er2-palabra { max-width: 96%; padding: .3em .6em .36em; border-radius: 12px; background: #fff; color: #0d0e1a; text-align: center; text-wrap: balance; font: italic 800 clamp(40px, min(14vh, 9vw), 150px)/.98 var(--mn-letra); text-transform: uppercase; box-shadow: 0 0 0 6px #d7263d, 0 10px 0 #0007; animation: er2Sale .35s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes er2Sale { from { opacity: 0; transform: scale(.8); } }
-.D .er2-voltea { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 20px 28px; border-radius: 12px; background: #0d0e1ae6; } .D .er2-voltea .ico { font-size: clamp(40px, 9vh, 80px); color: #ffcc33; }
-.D .er2-voltea b { font-size: clamp(24px, 5vh, 52px); line-height: 1.05; text-wrap: balance; } .D .er2-voltea p { margin: 0; font: 600 clamp(16px, 2.4vh, 24px)/1.3 var(--f-texto); }
 /* Quien actúa y quien adivina, parados a los lados de la palabra. */
 .D .er2.con-piso .er2-gente { flex: none; height: clamp(120px, 27vh, 330px); width: min(100%, 560px); align-self: center; }
 /* El reto en la mesa y sus pasos. */
@@ -58,7 +56,6 @@
   .D .er2.con-dibujo .er2-puntos button:not(.mas) { display: none; }
 }
 /* Juegan todos (congelados, momia, galleta): los personajes lo hacen al lado de la carta. */
-.D .er2.con-todos .er2-gente { flex: 1.5; min-height: 150px; width: min(100%, 1000px); align-self: center; }
 .D .er2 .dn { min-height: 0; }
 .D .er2.con-dibujo .er2-gente { display: none; }
 @media (min-width: 900px) and (min-height: 600px) and (orientation: landscape) {
@@ -67,3 +64,5 @@
 }
 @media (min-width: 900px) and (min-height: 600px) { .D .er2.mando .er2-quien .fi-crono { width: 78px; height: 78px; } .D .er2.mando .er2-quien .fi-crono b { font-size: 31px; } .D .er2.mando .er2-quien .fi-crono.fin b { font-size: 21px; } }
 .D .er2.mando.con-piso .er2-palabra { font-size: clamp(34px, min(10.5vh, 7vw), 120px); }
+/* En la tele, los letreros como en los demás juegos (lámina, 27 dic 2026). */
+.D .er2.tv :is(.er2-ficha, .er2-puntos li) { border-left: 0; border-bottom: .7vh solid var(--pj, #ffd21a); border-radius: 0; } .D .er2.tv .er2-pasos { background: linear-gradient(140deg, #6b45e8, #3a1f9c); border-radius: 2.5vh; }

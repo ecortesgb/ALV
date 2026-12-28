@@ -15,8 +15,9 @@ import type { MiVista } from "./celular";
 import { CelularFisico } from "../fisico/celular";
 import { EscenarioFisico } from "../fisico/escenario";
 import { conEstudioRisa } from "../navidad/EstudioRisa";
+import { TodosTv } from "./TodosTv";
 import { TurnoTv } from "./TurnoTv";
-import { conTurnoTv } from "../../pantallas/mesaEstado";
+import { conTurnoTv, juegaTodos } from "../../pantallas/mesaEstado";
 import { TvFisico } from "../fisico/tv";
 import { TvTrivia } from "../trivia/tv";
 import { TvVerdadera } from "../verdadera/tv";
@@ -63,7 +64,7 @@ function Escena({ v, miembros, manejo }: { v: Publico; miembros: Miembro[]; mane
   if (manejo && v.motor === "fisico") return conEstudioRisa(v) ? <CelularFisico v={v} mi={manejo.mi} miembros={miembros} mandar={manejo.mandar} escenario />
     : <EscenarioFisico v={v} miembros={miembros} yo={manejo.mi.yo} mio={{ secreto: (manejo.mi.mio as { secreto?: string } | null)?.secreto }} enviar={valor => manejo.mandar("contestar", { valor })} siguiente={() => manejo.controlar("siguiente")} cambiar={herramienta => manejo.controlar("admin-herramienta", { herramienta })} />;
   if (v.navidad) return <TvNavidad v={v} miembros={miembros} />;
-  if (conTurnoTv(v)) return <TurnoTv v={v} />;
+  if (conTurnoTv(v)) return juegaTodos(v) ? <TodosTv v={v} /> : <TurnoTv v={v} />;
   if (v.motor === "fisico") return <TvFisico v={v} miembros={miembros} />;
   if (v.motor === "trivia") return <TvTrivia v={v} espera={<Esperando v={v} miembros={miembros} />} />;
   if (v.motor === "verdadera") return <TvVerdadera v={v} espera={<Esperando v={v} miembros={miembros} />} />;

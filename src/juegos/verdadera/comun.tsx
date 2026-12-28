@@ -8,7 +8,8 @@ export interface ReveladoVerdadera {
   opciones: { texto: string; autores: string[]; votos: string[] }[];
 }
 
-const LETRAS = "ABCDEFGHI";
+const LETRAS = "ABCDEFGHIJKLMNO"; // 14 personas más la verdadera
+export const tamanoLista = (n: number) => (n > 5 ? " compacta" : "") + (n > 8 ? " muchas" : "");
 
 export const reveladoVerdadera = (v: Publico) => (v.fase === "revelada" ? (v.revelado as ReveladoVerdadera | undefined) : undefined);
 /** Las opciones a votar; sin ellas todavía se está escribiendo. */
@@ -33,7 +34,7 @@ export function Dato({ v, tema }: { v: Publico; tema?: string }) {
 /** Las opciones a votar. Con `alElegir` son botones (la propia va apagada); sin él, solo se ven. */
 export function OpcionesVotar({ opciones, propia, mia, alElegir }: { opciones: string[]; propia?: number; mia?: number | null; alElegir?: (i: number) => void }) {
   return (
-    <div className={"vd-opciones" + (opciones.length > 5 ? " compacta" : "")}>{opciones.map((t, i) => {
+    <div className={"vd-opciones" + tamanoLista(opciones.length)}>{opciones.map((t, i) => {
       const esPropia = propia === i;
       const clase = "vd-op" + (mia === i ? " mia" : mia != null || esPropia ? " apagada" : "");
       const dentro = <><i aria-hidden="true">{LETRAS[i]}</i><span>{t}</span>{esPropia && <em>la tuya</em>}</>;
@@ -50,7 +51,7 @@ export function Revelacion({ v, r }: { v: Publico; r: ReveladoVerdadera }) {
   const nombres = (ids: string[]) => ids.map(j => nombreDe(v, j)).join(", ");
   return (
     <>
-      <div className={"vd-opciones" + (filas.length > 5 ? " compacta" : "")}>{filas.map(o => {
+      <div className={"vd-opciones" + tamanoLista(filas.length)}>{filas.map(o => {
         const bien = o.i === r.correcta;
         return (
           <div key={o.i} className={"vd-op " + (bien ? "bien" : "falsa")}>

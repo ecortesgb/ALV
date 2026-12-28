@@ -76,13 +76,15 @@ describe("escalaAjuste", () => {
 });
 
 describe("pantalla de turno", () => {
-  const vr = (etapa: string, fase = "contestando") => base({ fase, verdadReto: { herramienta: "orden", pregunta: "a", responde: "b", etapa, verdadUsada: [] } } as unknown as Partial<Publico>);
+  const vr = (etapa: string, fase = "contestando") => base({ fase, motor: "turnos-cartas", verdadReto: { herramienta: "orden", pregunta: "a", responde: "b", etapa, verdadUsada: [] } } as unknown as Partial<Publico>);
   it("los dos al elegir, uno con su reto y al centro con el resultado", () => {
     expect(["elegir", "fuente", "calificar"].map(e => planoDe(vr(e), "pregunta"))).toEqual(["duelo", "duelo", "reto"]);
     expect(planoDe(vr("calificar", "revelada"), "pregunta")).toBe("centro");
     expect(planoDe(vr("elegir"), "gira")).toBe("gira");
-    expect(planoDe(base({ juegoId: "mimica" } as Partial<Publico>), "pregunta")).toBe("centro");
-    expect(planoDe(base({ juegoId: "otro" } as Partial<Publico>), "pregunta")).toBe("pregunta");
+    expect(planoDe(base({ juegoId: "mimica", motor: "conteo", mazo: "palabra", carta: { id: "x", texto: "x" } } as unknown as Partial<Publico>), "pregunta")).toBe("centro");
+    expect(planoDe(base({ juegoId: "impostor", motor: "rol-secreto" } as Partial<Publico>), "pregunta")).toBe("pregunta");
+    // Juegan todos: la fila completa, y al frente quien ganó solo.
+    expect(planoDe(base({ juegoId: "trivia", motor: "trivia" } as Partial<Publico>), "pregunta")).toBe("todos");
   });
   it("Don ALVur nunca entra sobre el reto", () => {
     for (const m of ["mesa-ronda", "mesa-ultimos", "mesa-relleno"]) expect(entradaDon(m, "reto", true)).toBe("franja");

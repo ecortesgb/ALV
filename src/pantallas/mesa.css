@@ -102,33 +102,38 @@
 .D .ms-fila > .ms-centro { flex: 1 1 0; width: 100%; min-height: 0; justify-content: center; align-items: center; }
 .D .ms-fila > .ms-centro > .ms-ajuste { flex: none; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; transform-origin: 50% 50%; }
 .D .ms-fila .ms-ajuste > * { max-width: 100%; }
-/* La escena 3D ocupa toda la pantalla; encima van lo del juego y, en la cabeza de cada quien, su nombre y sus puntos. */
+/* La escena ocupa toda la pantalla; encima, cada quien con su letrero bajo los pies (medidas: acomodo.ts; --h alto, --n letra). */
 .D .mf { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .D .mf-3d { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; }
-.D .mf-grupos { position: absolute; left: 0; right: 0; bottom: 1vh; display: flex; justify-content: center; gap: 1em; }
+.D .mf-grupos { position: absolute; left: 0; right: 0; top: 3.4vh; display: flex; justify-content: center; gap: 1em; }
 .D .mf-grupo { display: flex; align-items: center; gap: .5em; padding: .15em .6em; border-radius: 6px; background: var(--mn-tinta); font: italic 800 clamp(16px, 1.48vw, 27px)/1.2 var(--ms-titulo); text-transform: uppercase; }
 .D .mf-grupo i { padding: 0 .6em; border-radius: 999px; color: #3a2200; background: var(--mn-amar); }
-.D .mf-toca { position: absolute; inset: -.2em -.4em -9vh; z-index: 3; min-width: 44px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; } .D .mf-toca:focus-visible { outline: 5px solid var(--mn-amar); outline-offset: -5px; background: rgba(255, 225, 74, .14); }
+.D .mf-toca { position: absolute; inset: 0 -.4em; z-index: 3; min-width: 44px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; pointer-events: auto; } .D .mf-toca:focus-visible { outline: 5px solid var(--mn-amar); outline-offset: -5px; background: rgba(255, 225, 74, .14); }
 .D .mf-rot { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; }
-.D .mf-j { position: absolute; display: flex; flex-direction: column; align-items: center; gap: .15em; translate: -50% -100%; transition: opacity .3s; } .D .mf-j[hidden] { display: none; }
-.D .mf-arriba { position: relative; display: flex; justify-content: center; --dado: clamp(38px, 7.5vh, 90px); --carta: clamp(44px, 8.5vh, 104px); }
-.D .mf-arriba .ms-insignia { position: static; width: 1.7em; height: 1.7em; font-size: clamp(15px, 1.35vw, 27px); }
-.D .mf-arriba .ms-delta { top: auto; bottom: 0; font-size: clamp(22px, 5vh, 52px); }
-.D .mf-arriba .ms-gesto { --ms-t: 72px; bottom: 0; }
-.D .mf-nom { display: flex; align-items: baseline; gap: .4em; max-width: 15vw; padding: .08em .5em; border-radius: 6px; background: var(--mn-tinta); border-bottom: 4px solid var(--pj, #5b6cff); font: italic 800 clamp(14px, 1.4vw, 26px)/1.15 var(--ms-titulo); }
-.D .mf-nom .dsp, .D .mf-nom .a-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1em; }
-.D .mf.muchos .mf-nom { max-width: 9.5vw; padding: .08em .3em; font-size: clamp(12px, 1.1vw, 21px); }
-.D .mf-pts { font: inherit; font-size: 1.15em; color: var(--mn-amar); }
-.D .mf-rol { padding: .05em .6em; border-radius: 6px; color: #2a1a00; background: var(--mn-amar); font: italic 800 clamp(20px, 4.4vh, 50px)/1.15 var(--ms-titulo); text-transform: uppercase; }
-/* Con alguien al frente los demás se ven atrás, sin letrero. */
-.D .mf:is(.foco, .pregunta) .mf-j:not(.frente) { opacity: 0; }
-.D .mf-j.frente .mf-nom { max-width: 24vw; font-size: clamp(18px, 3.4vh, 40px); }
-.D .mf.pregunta .mf-j.frente { top: auto !important; bottom: 1vh; translate: -50% 0; } .D .mf.pregunta .mf-rol { font-size: clamp(14px, 2.6vh, 28px); }
+.D .mf-j { position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; translate: -50% 0; animation: mfEntra .35s ease-out .15s both; } .D .mf-j.frente { z-index: 4; } .D .mf-j.atras { z-index: 1; }
+@keyframes mfEntra { from { opacity: 0; } }
+.D .mf-cuerpo { position: relative; display: flex; justify-content: center; align-items: flex-start; min-width: calc(var(--h) * .5); height: var(--h); --dado: clamp(38px, 7.5vh, 90px); --carta: clamp(44px, 8.5vh, 104px); }
+.D .mf-j.cir .mf-cuerpo { width: var(--h); min-width: 0; } .D .mf-j.cir :is(.fj, .fj-cab) { display: block; } .D .mf-j.cir .fj-cab { filter: drop-shadow(0 1.2vh 1vh #000a); }
+.D .mf-cuerpo > :is(.fi-dado, .fi-naipe3d) { position: absolute; z-index: 2; bottom: calc(100% - 3vh); }
+.D .mf-cuerpo .ms-insignia { top: -1vh; right: 4%; width: 4.7vh; height: 4.7vh; font-size: 2.7vh; background: #0d0e1a; } .D .mf-j.cir .ms-insignia { right: -1vh; }
+.D .mf-cuerpo .ms-delta { top: 0; z-index: 3; font-size: clamp(22px, 5vh, 52px); } .D .mf-cuerpo .ms-gesto { --ms-t: 72px; }
+.D .mf-nom { position: relative; display: flex; align-items: baseline; gap: .35em; max-width: calc(var(--n) * 9); margin-top: calc(var(--n) * -.45); padding: .12em .5em .1em; background: var(--mn-tinta); border-bottom: .7vh solid var(--pj, #5b6cff); font: italic 800 var(--n)/1.05 var(--ms-titulo); text-transform: uppercase; }
+.D .mf-j.cir .mf-nom { max-width: calc(var(--h) * 1.5); border-bottom-width: .5vh; padding-inline: .38em; }
+.D .mf-nom .dsp, .D .mf-nom .a-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; } .D .mf-nom .a-apodo { display: none; }
+.D .mf-pts { font: inherit; color: var(--mn-amar); }
+.D .mf-rol { position: absolute; bottom: 100%; z-index: 3; margin-bottom: .8vh; padding: .22em .55em; color: #0d0e1a; background: var(--pj, #ffd21a); font: italic 800 3.1vh/1 var(--ms-titulo); text-transform: uppercase; white-space: nowrap; }
+.D .mf-j.turno .mf-nom { background: #0d0e1a; }
+.D .mf.e-fila .mf-rol { display: none; }
+.D .mf-j.elegido .mf-cuerpo { animation: mfElegido .6s cubic-bezier(.2, 1.6, .4, 1) 3.2s both; } @keyframes mfElegido { 50% { transform: scale(1.18); } to { filter: drop-shadow(0 0 2vh #ffd21a); } }
+.D .mf-gira { position: absolute; left: 50%; bottom: 25.6vh; height: 40.4vh; translate: -50% 0; animation: mfGira 3.2s cubic-bezier(.12, .7, .16, 1) both; }
+.D .mf:not(.en-circulos) .mf-gira { bottom: 8.3vh; } .D .mf-gira.botella { --nat: 62deg; mix-blend-mode: lighten; filter: brightness(1.7) contrast(1.15); -webkit-mask: radial-gradient(closest-side, #000 62%, transparent); mask: radial-gradient(closest-side, #000 62%, transparent); }
+@keyframes mfGira { from { rotate: 0deg; } to { rotate: calc(1800deg + var(--fin) - var(--nat, 0deg)); } }
+@media (prefers-reduced-motion: reduce) { .D .mf-gira, .D .mf-j { animation-duration: .01s; animation-delay: 0s; } }
 /* Lo del juego va arriba de las cabezas. */
 .D .ms-fila { position: relative; } .D .ms-fila > :not(.mf, .ff-velo) { position: relative; z-index: 1; }
 .D .ms-fila > .ms-centro { margin-bottom: 43vh; }
 /* El reloj del turno, a la derecha y grande: arriba tapaba el título. */
-@media (min-width: 900px) and (min-height: 500px) { .D .ms-fila .rt { position: fixed; z-index: 3; right: 3vw; top: 11vh; left: auto; translate: none; } .D .ms-fila .rt > * { width: 17vh !important; height: 17vh !important; } }
+@media (min-width: 900px) and (min-height: 500px) { .D .ms-fila .rt { position: fixed; z-index: 3; right: 2.3vw; top: 3vh; left: auto; translate: none; } .D .ms-fila .rt > * { width: 14.4vh !important; height: 14.4vh !important; } }
 .D .ms-fila .ms-ajuste { width: 100%; } .D .ms-fila .a-tv-escena, .D .ms-fila .a-tv-centro { width: 100%; }
 /* La pregunta, lo más grande que quepa. El título ya va en la cabecera. */
 .D .ms-fila .cr-tv { width: 92vw; } .D .ms-fila .cr-tv .cr-texto { min-height: 30vh; }
@@ -138,8 +143,6 @@
   .D .ms-fila:has(> .mf.pregunta) :is(.ms-ajuste, .cr-tv) { width: 100%; max-width: 100%; }
   .D .ms-fila:has(> .mf.pregunta) .cr-tv .cr-texto { min-height: 24vh; }
 }
-.D .mf-j.turno .mf-nom { box-shadow: 0 0 0 3px #ffe14a; }
-.D .mf-j.listo .mf-nom { box-shadow: 0 0 0 3px #6dffa0; }
 .D .mf-j.festeja .mf-pts { color: #6ff3a0; }
 .D .mf-j.lamenta .mf-pts { color: #ff8a80; }
 .D .mf-j.fuera { opacity: .45; filter: grayscale(1); }

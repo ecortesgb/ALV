@@ -13,9 +13,10 @@ import { Burbuja } from "../../pantallas/Identidad";
 import type { Miembro } from "../../servicios/enlace";
 import type { MiVista } from "../general/celular";
 import { EfectosComodines, SelectorComodines, SelectorComodinesMano } from "../general/SelectorComodines";
-import { desenlace, nombreDe, type Publico } from "../general/texto";
+import { nombreDe, type Publico } from "../general/texto";
 import { CartaTurno, claveCarta } from "../general/CartaTurno";
 import { Herramienta } from "./herramienta";
+import { ResultadoMano } from "../general/Mano";
 import { RelojTurno } from "../general/RelojTurno";
 import { Ficha } from "../../pantallas/azotea/Mando";
 import "./verdadReto.css";
@@ -62,14 +63,13 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
 
   let cuerpo: JSX.Element;
   if (v.fase === "revelada") {
-    const d = desenlace(v);
-    cuerpo = <Panel className="vr-res a-entra" como="section"><span className="a-kick">Resultado</span><span className="dsp ol a-t1">{d.titular}</span>{d.detalle && <p className="a-suave">{d.detalle}</p>}<p className="a-nota">Llevas {v.puntos[yo] ?? 0} {(v.puntos[yo] ?? 0) === 1 ? "punto" : "puntos"}</p></Panel>;
+    cuerpo = <ResultadoMano v={v} yo={yo} />;
   } else if (v.pausada) {
     cuerpo = <Panel className="vr-res"><span className="dsp ol a-t1">En pausa</span><p className="a-suave">El anfitrión detuvo la partida un momento.</p></Panel>;
   } else if (vr.etapa === "elegir") {
     cuerpo = soyResponde ? (
       <section className="vr-elegir a-entra" aria-label="Elige verdad o reto">
-        <span className="dsp ol a-t2">¿Verdad o reto?</span>
+        <span className="dsp ol a-t2">¡Te toca!</span>
         <div className="vr-dos">
           <button type="button" className="vr-opcion verdad" data-b="x" disabled={yaUseVerdad || bloqueado} onClick={() => contestar({ elige: "verdad" })}>
             <Ficha b="x" /><b className="dsp ol">Verdad</b><small>{yaUseVerdad ? "Ya usaste tu verdad" : `Contesta una pregunta · +${VR_PUNTOS.verdad}`}</small>
@@ -95,12 +95,13 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
     ) : <Panel className="vr-espera"><span className={"vr-sello dsp ol " + (esReto ? "reto" : "verdad")}>{esReto ? "Reto" : "Verdad"}</span><p className="a-suave"><b>{nombreDe(v, vr.pregunta)}</b> está preparando {esReto ? "el reto" : "la pregunta"}…</p></Panel>;
   } else if (vr.etapa === "calificar") {
     // La carta grande con el color de su tipo. Si la dice quien pregunta, la carta lo anuncia.
+    const mira = soyResponde || soyPregunta ? "" : "quieta";
     const carta = vr.fuente === "app"
-      ? <CartaTurno modo="celular" clave={claveCarta(v)} tono={esReto ? "reto" : "verdad"} sello={esReto ? "Reto" : "Verdad"} texto={v.carta?.texto ?? "Sin carta para este nivel"} cartaId={v.carta?.id} />
+      ? <CartaTurno modo="celular" className={mira} clave={claveCarta(v)} tono={esReto ? "reto" : "verdad"} sello={mira ? `Le toca a ${nombreDe(v, vr.responde)}` : esReto ? `Reto · +${VR_PUNTOS.reto}` : `Verdad · +${VR_PUNTOS.verdad}`} texto={v.carta?.texto ?? "Sin carta para este nivel"} cartaId={v.carta?.id} />
       : <CartaTurno modo="celular" clave={claveCarta(v, "voz")} tono="voz" sello={esReto ? "Reto · en voz alta" : "Verdad · en voz alta"} texto={`${nombreDe(v, vr.pregunta)} lo dice en voz alta`} />;
     cuerpo = (
       <section className="vr-calificar" aria-label="Calificar">
-        <span className="a-kick">{soyResponde ? (esReto ? "¡Tu reto!" : "¡Tu verdad!") : `Para ${nombreDe(v, vr.responde)}`}</span>
+        {!mira && <span className="a-kick">{soyResponde ? (esReto ? "¡Tu reto!" : "¡Tu verdad!") : `Para ${nombreDe(v, vr.responde)}`}</span>}
         {carta}
         {v.efectos?.caminos ? null : soyPregunta ? <>
           <span className="a-kick">¿Qué hizo {nombreDe(v, vr.responde)}?</span>

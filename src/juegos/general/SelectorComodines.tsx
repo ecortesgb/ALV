@@ -148,7 +148,7 @@ export function SelectorComodines({ v, mi, mandar, enMando }: { v: Publico; mi: 
           })}
         </ul>
         {aviso && <p className="cm-aviso" role="alert">{aviso}</p>}
-        {sugiere && <button type="button" className="cm-omitir" disabled={!!enviando} onClick={omitir}>Omitir</button>}
+        {sugiere && <button type="button" className="cm-omitir" disabled={!!enviando} onClick={omitir}>{v.fase === "contestando" && v.verdadReto?.responde === mi.yo ? `Omitir y ${v.verdadReto.eleccion === "reto" ? "hacer el reto" : "contestar"}` : "Omitir"}</button>}
       </>}
   </>;
   if (sugiere && !enMando) return <section className={"cm-hoja" + (sugeridas.length < 3 ? " pocas" : "")} aria-label="Comodines sugeridos">{contenido}</section>;

@@ -38,6 +38,10 @@ export function reaccionesRonda(v: Publico): Reacciones {
   return reac;
 }
 
+/** Quiénes son la noticia de la ronda: los señalados, los que confesaron o, en los demás, quienes sumaron. */
+export const ganadoresRonda = (v: Publico): string[] => { const r = v.fase === "revelada" ? v.revelado as { elegidos?: string[]; confesaron?: string[] } | undefined : undefined;
+  return v.motor === "senalar" ? r?.elegidos ?? [] : v.motor === "confesion" ? r?.confesaron ?? [] : Object.entries(reaccionesRonda(v)).filter(([, r]) => r.tipo === "festeja").map(([id]) => id); };
+
 /** Estado de un jugador: fuera > reacción > turno > ya contestó > pensando. */
 export function estadoDe(v: Publico, id: string, reac: Reacciones): EstadoFicha {
   const r = reac[id];
@@ -73,20 +77,28 @@ export function momentosMesa(v: Publico, reac: Reacciones): MomentoMesa[] {
   return Object.entries(reac).map(([id, r]) => ({ id, cual: r.tipo === "festeja" ? "victoria" as const : "derrota" as const, n: v.ronda * 1000 + 999 }));
 }
 
-/** Juegos con la pantalla de turno nueva (Elías, 27 dic 2026): quien juega pasa al frente y la carta va a su lado (TurnoTv.tsx). */
-export const conTurnoTv = (v: Publico): boolean => !!v.verdadReto || v.juegoId === "mimica";
+const DE_UNO = ["turnos-cartas", "botella", "ruleta", "dados", "conteo"], DE_TODOS = ["confesion", "senalar", "votacion", "trivia", "verdadera", "mejor", "pareja", "competencia"];
+/** Juegos con la pantalla nueva (Elías, 27 dic 2026): si le toca a uno, pasa al frente con su carta al lado (TurnoTv.tsx); si
+ *  contestan todos, la carta va arriba y la gente completa abajo (TodosTv.tsx). */
+export const conTurnoTv = (v: Publico): boolean => DE_UNO.includes(v.motor) || DE_TODOS.includes(v.motor);
+export const juegaTodos = (v: Publico): boolean => DE_TODOS.includes(v.motor);
+/** Mímica y Descríbelo: la palabra es secreta, en la tele solo va quien la actúa. */
+export const palabraSecreta = (v: Publico): boolean => v.motor === "conteo" && v.mazo === "palabra";
 /** Dónde se paran: los dos frente a frente, uno junto a su carta o uno en medio. */
 export type Plano = PasoRonda | "duelo" | "reto" | "centro";
 export function planoDe(v: Publico, paso: PasoRonda): Plano {
   if (!conTurnoTv(v) || paso !== "pregunta") return paso;
-  const et = v.fase === "contestando" ? v.verdadReto?.etapa : undefined;
+  // Contestan todos: si ganó una sola persona pasa al frente junto al resultado; si no, se quedan todos a la vista.
+  if (juegaTodos(v)) return v.fase === "revelada" && ganadoresRonda(v).length === 1 ? "reto" : "todos";
+  if (!v.verdadReto) return v.fase === "contestando" && v.carta && !palabraSecreta(v) ? "reto" : "centro";
+  const et = v.fase === "contestando" ? v.verdadReto.etapa : undefined;
   return et === "elegir" || et === "fuente" ? "duelo" : et === "calificar" ? "reto" : "centro";
 }
 
 /** Por dónde se asoma Don ALVur (Elías, 27 dic 2026): de lado comenta y felicita, de abajo platica, de cabeza avisa lo urgente y,
  *  con el reto a la vista, solo usa la franja de abajo. `plano` null: juegos que siguen con su pantalla de antes. */
 export function entradaDon(momento: string, plano: Plano | null, contestando: boolean): "lado" | "abajo" | "cabeza" | "franja" {
-  if (plano === "reto") return "franja";
+  if (plano === "reto" || plano === "todos") return "franja";
   if (!plano || /ronda|arranca/.test(momento)) return "lado";
   if (plano === "duelo" || /ultimos|tiempo/.test(momento)) return "cabeza";
   return contestando ? "abajo" : "lado";

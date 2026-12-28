@@ -1,0 +1,90 @@
+/* El celular de los juegos de mesa, como la lámina que eligió Elías (27 dic 2026): fondo liso, tu nombre y tus puntos arriba,
+   y bloques grandes de color que llenan la pantalla. Todo vive dentro de .mz (Sala.tsx); con tele además lleva .tv. */
+.D.az.pt.mz { --tl: "Barlow Condensed", system-ui, sans-serif; background: linear-gradient(#1a1d38, #0d0e1a); }
+.D.az.pt.mz .pt-caja { flex: 1 0 auto; max-width: 560px; }
+.D.az.pt.mz .pt-juego { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.D.mz .pt-juego > section, .D.mz .ms-turno { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.D.mz .ms-turno > section { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+/* Arriba: tu cara, tu nombre y tus puntos */
+.D.az.pt.mz .pt-top { align-items: center; gap: 8px; min-height: 54px; } .D.az.pt.mz.tv .pt-banner, .D.az.pt.mz .pt-mira { display: none; }
+.D .mz-yo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; margin-left: 56px; font: italic 800 26px/1 var(--tl); text-transform: uppercase; color: #fff; }
+.D .mz-yo b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: .1em; } .D .mz-yo em { margin-left: auto; padding-right: 4px; color: #ffd21a; white-space: nowrap; } .D .mz-yo .fj { flex: none; }
+
+/* Títulos y avisos */
+.D.az.pt.mz .pt-juego .a-kick { padding: 0; color: #fff; font: italic 800 26px/1.02 var(--tl); text-transform: uppercase; } .D.az.pt.mz .pt-juego .a-kick::before { content: none; }
+.D.mz .mz-tit, .D.mz .vr-elegir > .a-t2, .D.mz .vr-fuente > .a-t2 { font: italic 800 46px/.95 var(--tl); text-transform: uppercase; text-wrap: balance; }
+.D.az.pt.mz .pt-juego :is(.a-suave, .a-nota) { margin: 0; font: 700 17px/1.3 var(--f-texto); color: #cfd4f5; text-shadow: none; }
+.D.mz .cr-estado { background: #23274a; border-radius: 12px; font-size: 18px; }
+
+.D.mz .vr-sello { align-self: flex-start; }
+
+/* Bloques de color: Verdad y Reto, y las demás decisiones */
+.D.mz :is(.vr-elegir, .vr-fuente, .vr-calificar) { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.D.mz :is(.vr-elegir, .vr-fuente) .vr-dos { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.D.mz :is(.vr-opcion, .cr-btn, .cr-op, .cr-quien > button:not(.mn-b)) { color: #fff; border-radius: 12px; box-shadow: inset 0 -5px #0004; margin-bottom: 0; text-shadow: none; }
+.D.mz .vr-opcion { --f: linear-gradient(140deg, #6b45e8, #3a1f9c); flex: 1; background: var(--f); }
+.D.mz .vr-opcion b { font: italic 800 52px/.95 var(--tl); -webkit-text-stroke: 0; text-shadow: none; text-wrap: balance; } .D.mz .vr-opcion:is(.app, .voz) b { font-size: 40px; } .D.mz .vr-opcion small { font: 700 17px/1.25 var(--f-texto); opacity: 1; }
+.D.mz :is(.vr-opcion.verdad, .vr-opcion.cumplio, .cr-btn.si) { background: linear-gradient(140deg, #2f9e57, #17663a); } .D.mz :is(.vr-opcion.reto, .cr-btn.no) { background: linear-gradient(140deg, #e2402f, #9c1a1f); }
+.D.mz :is(.vr-opcion.voz, .vr-opcion.tomo, .cr-btn.trago) { background: linear-gradient(140deg, #f2b21b, #c06c08); } .D.mz .cr-btn:is(.a, .neutro) { background: linear-gradient(140deg, #6b45e8, #3a1f9c); }
+.D.mz :is(.vr-opcion, .cr-btn, .cr-op):active:not(:disabled) { transform: scale(.97); box-shadow: inset 0 -5px #0004; }
+.D.mz .cr-btn:disabled { background: #2b2f4d; color: #a9aec8; }
+.D.mz .vr-dos.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); } .D.mz .vr-dos.tres .vr-opcion { min-height: 104px; padding: 8px 6px; } .D.mz .vr-dos.tres .vr-opcion b { font-size: 27px; } .D.mz .vr-dos.tres .vr-opcion small { font-size: 14px; }
+.D.mz .cr-btn-txt b { font: italic 800 30px/1 var(--tl); } .D.mz .cr-btn-txt small { font-size: 15px; } .D.mz .cr-acciones:not(.uno) .cr-btn { min-height: 104px; }
+
+/* La carta: un bloque del color del turno, con la letra grande */
+.D.mz .cr-escena { --cr-f: linear-gradient(140deg, #6b45e8, #3a1f9c); flex: 1; display: flex; margin: 0; } .D.mz .cr-escena::after, .D.mz .cr-giro::before { content: none; }
+.D.mz .cr-t-verdad { --cr-f: linear-gradient(140deg, #2f9e57, #17663a); } .D.mz :is(.cr-t-reto, .cr-t-castigo) { --cr-f: linear-gradient(140deg, #e2402f, #9c1a1f); } .D.mz .cr-t-palabra { --cr-f: linear-gradient(140deg, #f2b21b, #c06c08); }
+.D.mz .cr-t-votacion, .D.mz .cr-t-neutro { --cr-f: linear-gradient(140deg, #3b4bd0, #202a86); } .D.mz .cr-t-senalar { --cr-f: linear-gradient(140deg, #d8620f, #8a3303); } .D.mz :is(.cr-t-pareja, .cr-t-dados) { --cr-f: linear-gradient(140deg, #d12a72, #7d0f3e); } .D.mz .cr-t-competencia { --cr-f: linear-gradient(140deg, #13828c, #094a57); }
+.D.mz .cr-escena.quieta { --cr-f: #23274a; } .D.mz .cr-escena.quieta .cr-sello { color: #ffd21a; }
+.D.mz :is(.cr, .cr-giro) { flex: 1; display: flex; flex-direction: column; padding: 0; min-width: 0; } .D.mz .cr-cara { flex: 1; display: flex; flex-direction: column; border: 0; border-radius: 14px; background: var(--cr-f); color: #fff; box-shadow: none; }
+.D.mz .cr-banda { background: none; box-shadow: none; padding: 14px 16px 0; min-height: 0; } .D.mz .cr-banda::before, .D.mz .cr-banda::after { content: none; } .D.mz .cr-sello { font: italic 800 23px/1 var(--tl); color: #fff; background: none; text-shadow: none; }
+.D.mz .cr-texto { place-items: center start; min-height: 110px; padding: 10px 16px 18px; text-align: left; font: italic 800 clamp(26px, calc(17cqi * var(--cr-k, 1)), 66px)/1 var(--tl); text-transform: uppercase; }
+.D.mz .cr-t-palabra .cr-texto { place-items: center; text-align: center; font-size: clamp(34px, calc(21cqi * var(--cr-k, 1)), 84px); }
+.D.mz .cr-detalle { margin-top: -8px; text-align: left; padding-inline: 16px; color: #fff; } .D.mz .cr-pie { justify-content: flex-start; padding-inline: 16px; } .D.mz .cr-pie-txt { color: #fff; }
+.D.mz .cr-ab { flex: 1; grid-template-rows: 1fr auto 1fr; padding: 12px; } .D.mz .cr-op { justify-content: center; text-align: center; font: italic 800 clamp(24px, calc(11cqi * var(--cr-k, 1)), 40px)/1 var(--tl); text-transform: uppercase; } .D.mz .cr-op.a { background: linear-gradient(140deg, #2f9e57, #17663a); } .D.mz .cr-op.b { background: linear-gradient(140deg, #e2402f, #9c1a1f); } .D.mz .cr-op.elegida { box-shadow: inset 0 0 0 5px #ffd21a; }
+.D.mz .cr-quien > button:not(.mn-b) { min-height: 58px; font: italic 800 26px/1 var(--tl); background: var(--pj, #2a7fd0); color: var(--pj-texto, #fff); }
+
+/* Resultado y herramienta girando: solo el mensaje, en medio */
+.D.az.pt.mz .pt-juego .mz-res { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px; text-align: center; } .D.mz .mz-res p { margin: 0; font: 700 19px/1.3 var(--f-texto); color: #cfd4f5; text-wrap: balance; }
+.D.mz .mz-mas { font: italic 800 150px/.9 var(--tl); color: #7dff9a; } .D.mz .mz-mas.menos { color: #ff8a7d; }
+.D.mz .pt-juego > .mz-gira { flex: none; margin-block: auto; padding: 34px 18px; border-radius: 14px; background: linear-gradient(140deg, #6b45e8, #3a1f9c); text-align: center; } .D.mz .mz-gira .mz-tit { font-size: 54px; } .D.mz .mz-gira p { margin: 0; font: 700 19px/1.2 var(--f-texto); }
+.D.mz .vr-espera { flex: 1; align-content: center; justify-items: center; text-align: center; background: #23274a; border: 0; border-radius: 14px; box-shadow: none; }
+
+/* Con tele la herramienta gira allá. El reloj también, así que aquí va chico junto al título. */
+.D.mz.tv .vr-arriba .vr-herr { display: none; } .D.mz.tv .vr-arriba { position: absolute; right: 12px; top: 70px; z-index: 2; }
+
+/* Juegos en persona */
+.D.mz .fi-cel .fi-reto { flex: 1; display: flex; flex-direction: column; justify-content: center; border: 0; border-radius: 14px; background: linear-gradient(140deg, #6b45e8, #3a1f9c); color: #fff; box-shadow: none; } .D.mz .fi-cel .fi-reto-t { font: italic 800 clamp(28px, 9.4vw, 46px)/1 var(--tl); text-transform: uppercase; color: #fff; text-wrap: balance; } .D.mz .fi-cel .ri-reves { text-transform: none; }
+
+@media (max-width: 700px) { .D.mz :is(.vr-opcion, .cr-btn, .cr-op) > .mn-f { display: none; } }
+@media (max-height: 700px) { .D.mz .vr-opcion b { font-size: 42px; } .D.mz .cr-texto { min-height: 70px; } .D.mz .mz-mas { font-size: 104px; } .D.mz .mz-tit { font-size: 36px; } }
+
+/* Sin tele: todos en una fila arriba, con quien juega marcado. */
+.D .ms-turno { display: grid; gap: 10px; width: 100%; color: #fff; }
+.D .ms-tira { display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; } .D .ms-tira.muchos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.D .ms-tira li { position: relative; flex: 0 1 74px; display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 5px 3px 4px; border-radius: 9px; background: #0d0e1acc; }
+.D .ms-tira li.turno { background: #ffd21a; color: #0d0e1a; } .D .ms-tira li.turno .ms-nom { text-shadow: none; } .D .ms-tira li.turno .ms-pts { background: none; color: inherit; }
+.D .ms-tira .ms-insignia { width: 20px; height: 20px; }
+.D.az.pt.mz:not(.tv) .pt-banner { margin-left: 52px; }
+
+/* Pregunta o dato de Trivia, La verdadera y La mejor respuesta */
+.D.mz :is(.tr-celular .tr-pregunta, .vd-dato) { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 8px; margin: 0; padding: 16px; border-radius: 14px; background: linear-gradient(140deg, #6b45e8, #3a1f9c); color: #fff; box-shadow: none; text-align: left; font: italic 800 34px/1.02 var(--tl); text-transform: uppercase; }
+.D.mz .tr-celular .bt4 { flex: 2; grid-auto-rows: 1fr; } .D.mz .a-input { min-height: 60px; border: 0; border-radius: 12px; background: #fff; color: #0d0e1a; font: 700 20px/1.2 var(--f-texto); } .D.mz .a-input::placeholder { color: #5b607d; }
+.D.mz .cr-acciones.uno .cr-btn-txt { align-items: center; text-align: center; }
+/* Con reloj en la cabecera no caben los botones de chat y pantalla completa junto a tu nombre. */
+@media (max-width: 700px) { .D.mz.tv .pt-top:has(> .d-ring) > .cs-solo { display: none; } }
+.D.az.pt.mz .fi-cel { padding: 0; background: none; } .D.mz .fi-cel > .fi-kick { font: italic 800 26px/1.02 var(--tl); letter-spacing: 0; color: #fff; } .D.mz .fi-cel .fi-reto .fi-kick { font: italic 800 23px/1 var(--tl); letter-spacing: 0; color: #fff; }
+.D.mz .fi-cel .fi-titular { font: italic 800 40px/.98 var(--tl); text-transform: uppercase; } .D.mz .fi-cel .fi-reto :is(p, li) { color: #fff !important; font-size: 19px; } .D.mz .fi-cel .fi-reto .ri-prohibidas { color: #ffd21a !important; font-weight: 800; } .D.mz.tv .fi-mio { display: none; }
+.D.mz .fi-cel > div:has(> .fi-reto) { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+/* 9 respuestas o más: dos columnas para que quepan sin bajar. */
+.D.mz .vd-opciones.muchas { grid-template-columns: 1fr 1fr; } .D.mz .vd-opciones.muchas .vd-op { flex-wrap: wrap; min-height: 44px; } .D.mz .vd-opciones.muchas .vd-op em { flex: 1 0 100%; padding-left: 32px; text-align: left; }
+.D.mz .vd-celular:has(.muchas) .vd-dato { flex: none; padding: 10px 12px; font-size: 22px; } .D.mz.tv .vd-celular:has(.muchas) .vd-puntos { display: none; }
+/* Celular bajito (iPhone SE): todo un punto más chico y un renglón abajo para los botones que flotan. */
+@media (max-width: 700px) and (min-height: 481px) and (max-height: 740px) {
+  body:has(.cm-flotante, .vc) .D.az.pt.mz .pt-caja { padding-bottom: 66px; } .cm-flotante .cm-flotante-btn { height: 50px; }
+  .D.mz :is(.pt-juego > section, .ms-turno, .ms-turno > section) { gap: 8px; } .D.az.pt.mz .pt-juego .a-kick { font-size: 21px; }
+  .D.mz .cr-quien { gap: 6px; } .D.mz .cr-quien > button:not(.mn-b) { min-height: 44px; font-size: 21px; }
+  .D.mz .cr-acciones.uno .cr-btn { min-height: 52px; padding-block: 6px; } .D.mz .cr-acciones.uno .cr-btn-txt b { font-size: 25px; } .D.mz .cr-acciones.uno .cr-btn-txt small { font-size: 13px; }
+  .D.mz .cr-texto { min-height: 56px; padding: 4px 16px 10px; font-size: clamp(22px, calc(13cqi * var(--cr-k, 1)), 50px); } .D.mz .cr-banda { padding-top: 10px; }
+}

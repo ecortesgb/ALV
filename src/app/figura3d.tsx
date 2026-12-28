@@ -288,7 +288,8 @@ export function avisoDelMotor(d: { tipo?: unknown; id?: unknown; cual?: unknown;
 }
 
 /** Etapas de «ronda» (escena.js): todos sentados, gira la botella, los elegidos de cerca o los elegidos a los lados de la pregunta. */
-export interface RondaEscena { etapa: "todos" | "gira" | "foco" | "pregunta" | "duelo" | "reto" | "centro"; centro: "botella" | "flecha" | "nada"; de?: string; a?: string; }
+export interface RondaEscena { etapa: "todos" | "gira" | "foco" | "pregunta" | "duelo" | "reto" | "centro"; centro: "botella" | "flecha" | "nada"; de?: string; a?: string;
+  /** De pie sobre la foto, donde diga la pantalla (pantallas/acomodo.ts): [x, pies, alto, atrás] en fracciones, desde abajo a la izquierda. */ lugares?: Record<string, [number, number, number, number]> }
 
 interface Marco { l: number; t: number; w: number; h: number; W: number; H: number }
 /** De fracciones de la pantalla a fracciones de la caja. */
@@ -396,7 +397,7 @@ export function Escena3D({ figuras, momentos, className, alto, modo, columnas, s
   useEffect(() => { if (listo && modo === "aldea" && matar) enviar({ tipo: "matar", id: matar }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, matar]);
   useEffect(() => { if (listo && modo === "ciudad" && casillas?.length) enviar({ tipo: "ciudad", casillas, corona: corona ?? -1 }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, corona, casillas?.length]);
   useEffect(() => { if (listo && modo === "ciudad") enviar({ tipo: "sigue", id: sigue ?? null }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, sigue]);
-  useEffect(() => { if (listo && modo === "ronda" && ronda) enviar({ tipo: "ronda", ...ronda }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, firma, ronda?.etapa, ronda?.centro, ronda?.de, ronda?.a]);
+  useEffect(() => { if (listo && modo === "ronda" && ronda) enviar({ tipo: "ronda", ...ronda }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, firma, ronda?.etapa, ronda?.centro, ronda?.de, ronda?.a, JSON.stringify(ronda?.lugares)]);
   useEffect(() => { if (listo && traje !== undefined) enviar({ tipo: "traje", lugar: traje }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, traje]);
   useEffect(() => { if (listo && lugar !== undefined) enviar({ tipo: "lugar", lugar: null, ...lugar, margen: marco && [marco.l / marco.W, marco.t / marco.H, marco.w / marco.W, marco.h / marco.H] }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, lugar?.lugar, lugar?.hora, lugar?.clima, lugar?.camara, lugar?.vez, marco]);
   const llevaba = useRef(fiesta ?? 0);

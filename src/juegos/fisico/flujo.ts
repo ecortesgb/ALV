@@ -38,6 +38,8 @@ export function flujoFisico(v: Publico, queda: number | null): PasoFisico[] {
     return pararon ? [{ b: "x", texto: pararon < v.jugadores.length ? "Cerrar y dar puntos" : "Dar puntos", manda: [...premiosReloj(s.reloj!, Number(v.carta?.tipo) * 1000), "listo"] }] : [otra];
   }
   if (turno) {
+    // La palabra sale en la pantalla cuando quien adivina ya está de espaldas.
+    if (r?.muestra === "pantalla" && !s.mostrar) return [{ b: "x", texto: "Mostrar en la pantalla", manda: [mostrar] }, otra];
     if (!crono) return [empezar, otra];
     if (v.juegoId === "chisme") return s.mostrar
       ? [{ b: "x", texto: "¡Llegó bien! +2 a todos", manda: [...v.jugadores.map(j => da(j.id, 2)), "listo"] }, { b: "o", texto: "Lo cambiaron", manda: ["listo"] }]

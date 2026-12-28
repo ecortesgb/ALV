@@ -11,7 +11,7 @@ import { Chip, Escaner, Panel } from "../../ds";
 import { ElegirEnAnillo } from "../../pantallas/Identidad";
 import { colorDe } from "../../app/colorJugador";
 import type { Miembro } from "../../servicios/enlace";
-import { desenlace, instruccion, nombreDe, type Publico } from "./texto";
+import { instruccion, nombreDe, type Publico } from "./texto";
 import { BotonAccion, CartaTurno, claveCarta, escalaTexto, selloDe, tonoDeMazo } from "./CartaTurno";
 import { CelularImpostor } from "../impostor/celular";
 import { CelularAldeanos } from "../aldeanos/celular";
@@ -24,6 +24,7 @@ import { CelularVerdadera } from "../verdadera/celular";
 import { CelularMejor } from "../mejor/celular";
 import { ComoJugar, tocaExplicar } from "./ComoJugar";
 import { CeremoniaCopas, PodioJuego, esFinalDeJuego } from "./Copas";
+import { ResultadoMano } from "./Mano";
 import { BloqueComodines, EfectosComodines, SelectorComodines, SelectorComodinesMano } from "./SelectorComodines";
 import { comodinPorId } from "../../content/tienda";
 
@@ -105,8 +106,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
     <SelectorComodines v={v} mi={mi} mandar={mandar} />
   </>;
   if (v.fase === "revelada") {
-    const d = desenlace(v);
-    return <Panel className="a-herr a-entra pt-res"><span className="a-kick">Resultado</span><span className="dsp ol a-t1">{d.titular}</span>{d.detalle && <p className="a-suave">{d.detalle}</p>}<p className="a-nota">Llevas {v.puntos[yo] ?? 0} {(v.puntos[yo] ?? 0) === 1 ? "punto" : "puntos"}</p>{comodines}</Panel>;
+    return <ResultadoMano v={v} yo={yo}>{comodines}</ResultadoMano>;
   }
   if (v.pausada) return <Panel className="a-herr"><span className="dsp ol a-t1">En pausa</span><p className="a-suave">El anfitrión detuvo la partida un momento.</p></Panel>;
 
@@ -140,7 +140,7 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
               : <BotonAccion tono="no" texto="No lo hago" sub="−1 punto" onClick={() => void contestar("paso")} />}
           </div>}
         </>
-      ) : <><span className="a-kick">{instruccion(v)}</span>{laCarta(selloDe(v).sello)}<p className="cr-estado">¡Échale porras!</p></>;
+      ) : <CartaTurno modo="celular" className="quieta" clave={claveCarta(v)} tono={tonoDeMazo(carta?.tipo)} sello={`Le toca a ${nombreDe(v, v.turnoDe)}`} texto={carta?.texto ?? "Sin carta para este nivel"} cartaId={carta?.id} />;
       break;
     case "votacion": {
       const dos = v.jugadores.length === 2;

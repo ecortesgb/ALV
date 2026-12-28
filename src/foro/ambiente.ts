@@ -60,10 +60,9 @@ export function useLugar3D(seccion: SeccionPartida, vez: number, propio?: { luga
   const f = useElegido(), grande = useSyncExternalStore(oirAncho, () => !!ancho?.matches, () => false);
   return grande ? lugar3D(f.elegido, f.suerte, seccion, vez, propio) : null;
 }
-/** De qué lugar se viste Don ALVur: el que se ve en la partida, o el mundo propio del juego. */
+/** De qué lugar se vestiría Don ALVur. Sin usar por ahora: siempre sale con su traje normal (Elías, 27 dic 2026). */
 export function trajeDon(e: Elegido, n: number, seccion: SeccionPartida, motor: string): string {
   if (e.lugar === "azar" && (motor === "aldeanos" || motor === "tablero")) return motor === "aldeanos" ? "aldea" : "ciudad";
   return resolver(e, n, seccion)?.lugar ?? (seccion === "nave" ? "nave" : seccion === "navidad" ? "cabana" : "");
 }
-export const useTrajeDon = (seccion: SeccionPartida, motor: string) => { const f = useElegido(); return trajeDon(f.elegido, f.suerte, seccion, motor); };
 export const useAmbiente = (seccion: SeccionPartida | null) => { const f = useElegido(); return resolver(f.elegido, f.suerte, seccion); };

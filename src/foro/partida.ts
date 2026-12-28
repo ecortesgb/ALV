@@ -13,8 +13,8 @@ export type SeccionPartida = ParedPartida | keyof typeof FOTO_PARTIDA;
 
 const DE_LUGAR: Record<string, SeccionPartida> = { alverca: "agua", fogata: "bosque", parque: "accion" };
 const DE_MOTOR: Record<string, SeccionPartida> = {
-  votacion: "duelo", "turnos-cartas": "fiesta", pareja: "duelo", trivia: "pregunta", verdadera: "pregunta", jeopardy: "navidad", regalos: "navidad",
-  confesion: "fiesta", senalar: "fiesta", mejor: "fiesta", dados: "fiesta", botella: "fiesta", ruleta: "fiesta", fisico: "accion", conteo: "accion", competencia: "accion", "rol-secreto": "nave", tablero: "noche",
+  votacion: "duelo", "turnos-cartas": "pregunta", pareja: "duelo", trivia: "pregunta", verdadera: "pregunta", jeopardy: "navidad", regalos: "navidad",
+  confesion: "fiesta", senalar: "fiesta", mejor: "fiesta", dados: "fiesta", botella: "pregunta", ruleta: "pregunta", fisico: "accion", conteo: "accion", competencia: "accion", "rol-secreto": "nave", tablero: "noche",
 };
 
 /** Juegos de actuar, hablar o dibujar delante de todos: van al teatro. */

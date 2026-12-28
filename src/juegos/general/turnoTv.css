@@ -1,39 +1,42 @@
 /* Pantalla de turno en la TV (TurnoTv.tsx). Todo en vh y vw: igual en una laptop que en una tele. */
 .D .ms.ms-fila > .tn { position: fixed; inset: 0; z-index: 2; pointer-events: none; color: #fff; --tl: var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); }
-.D .tn-titulo { margin: 0; text-align: center; text-wrap: balance; font: italic 800 clamp(30px, min(11vh, 9.5vw), 150px)/.95 var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); text-transform: uppercase; color: #fff; text-shadow: 0 .07em 0 #0d0e1a, 0 0 .5em #0d0e1acc; }
+.D .tn-titulo { margin: 0; text-align: center; text-wrap: balance; font: italic 800 clamp(30px, min(11.6vh, 9.5vw), 160px)/.95 var(--mn-letra, "Barlow Condensed", system-ui, sans-serif); text-transform: uppercase; color: #fff; text-shadow: 0 .07em 0 #0d0e1a, 0 0 .5em #0d0e1acc; }
 .D .tn-titulo small { display: block; margin-top: .15em; font-size: .42em; text-shadow: 0 .1em 0 #0d0e1a, 0 0 .4em #0d0e1a; }
-.D .ms.ms-fila > .tn-arriba { position: fixed; z-index: 2; left: 0; right: 0; top: 13vh; }
-.D .tn-abajo { position: absolute; left: 4vw; right: 4vw; bottom: 11vh; }
-.D .tn-reloj .rt { position: fixed; z-index: 3; right: 2.6vw; top: 3vh; }
+.D .ms.ms-fila > .tn-arriba { position: fixed; z-index: 2; left: 0; right: 0; top: 16.6vh; font-size: 10.3vh; }
+.D .ms-fila:has(.en-circulos) > .tn-arriba { top: 63vh; font-size: 7vh; }
+.D .tn-abajo { position: absolute; left: 4vw; right: 4vw; bottom: 2.6vh; font-size: min(9.6vh, 7vw); }
+.D .tn-reloj .rt { position: fixed; z-index: 3; right: 2.3vw; top: 3vh; }
 .D .tn-medio { position: absolute; left: 32vw; right: 32vw; bottom: 5vh; display: grid; gap: 2.4vh; }
 .D .tn .btv.chicas { width: 100%; margin: 0; }
-.D .tn-medio .btv.chicas .btv-b { flex-direction: column; gap: 1vh; padding: 2vh .6vw; }
+.D .tn-medio .btv.chicas .btv-b { flex-direction: column; }
 .D .tn-medio .btv.chicas .btv-b > span { text-align: center; }
-.D .tn-carta { position: absolute; left: 35vw; right: 3vw; top: 21vh; height: 47vh; display: flex; flex-direction: column; gap: 2vh; padding: 4vh 2.8vw; border-radius: 2.4vh; box-shadow: 0 2.4vh 5vh #000a; animation: tnEntra .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+/* Con los botones del mando en la tele, el título se encoge para no tapar a los de atrás. */
+.D .tn-medio:has(.btv) { bottom: 2.6vh; gap: 1.6vh; } .D .tn-medio:has(.btv) .tn-titulo { font-size: 8.4vh; }
+.D .tn-medio .btv.chicas .btv-b { gap: .4vh; padding: 1vh .6vw; }
+/* Foto limpia: sin nieve encima de quien juega. */
+body:has(.D.a-tv :is(.mf, .er2.tv)) .nv-nieve { display: none; }
+.D .tn-carta { position: absolute; left: 34.4vw; right: 3.1vw; top: 19.7vh; height: 48.9vh; display: flex; flex-direction: column; gap: 2vh; padding: 4.7vh 3.1vw; border-radius: 2.5vh; box-shadow: 0 2.4vh 5vh #000a; animation: tnEntra .45s cubic-bezier(.2, 1.3, .4, 1) both; }
 .D .tn-carta.reto { background: linear-gradient(140deg, #e2402f, #9c1a1f); } .D .tn-carta.verdad { background: linear-gradient(140deg, #2f9e57, #17663a); }
 .D .tn-carta header { display: flex; align-items: center; flex-wrap: wrap; gap: 1vw; font: italic 800 3.4vh/1 var(--tl); text-transform: uppercase; }
 .D .tn-carta header b { padding: 1vh 1.4vw; font-size: 5.6vh; background: #0d0e1a; transform: skewX(-10deg); } .D .tn-carta header span { padding: .9vh 1vw; border-radius: .8vh; background: #0004; }
 .D .tn-carta > p { flex: 1; display: grid; align-items: center; margin: 0; text-wrap: balance; overflow-wrap: anywhere; font: italic 800 calc(min(1vh, .5625vw) * var(--f, 6))/1 var(--tl); text-transform: uppercase; }
-.D .tn-franja { position: absolute; left: 35vw; right: 3vw; bottom: 2.4vh; display: grid; gap: 1.4vh; transition: opacity .3s; }
-.D .tn-sug { display: flex; align-items: center; gap: 1vw; padding: 1.1vh 1vw; border-radius: 1.6vh; background: #0d0e1aee; } .D .tn-sug img { height: 13vh; border-radius: .7vh; }
+.D .tn-franja { position: absolute; left: 34.4vw; right: 3.1vw; bottom: 4.2vh; display: grid; gap: 1.4vh; transition: opacity .3s; }
+.D .tn-sug { display: flex; align-items: center; gap: 1vw; padding: 1.1vh 1vw; border-radius: 1.6vh; background: #0d0e1aee; } .D .tn-sug img { height: 17.8vh; border-radius: .7vh; }
 .D .tn-sug p { flex: 1; margin: 0; font: italic 800 4.4vh/1 var(--tl); text-transform: uppercase; } .D .tn-sug small { display: block; margin-top: .8vh; font: 700 2.4vh/1.1 var(--f-texto); text-transform: none; color: #cfd4f5; }
-.D .tn-gana { position: absolute; left: 9vw; bottom: 21vh; font: italic 800 24vh/1 var(--tl); color: #7dff9a; text-shadow: 0 .06em 0 #0d0e1a; animation: tnEntra .5s cubic-bezier(.2, 1.6, .4, 1) .25s both; } .D .tn-gana.menos { color: #ff8a80; }
+.D .tn:has(.tn-sug):has(.btv) .tn-carta { top: 14vh; }
+.D .tn-gana { position: absolute; left: 25.8vw; top: 18vh; font: italic 800 20.8vh/1 var(--tl); color: #7dff9a; text-shadow: 0 .053em 0 #0d0e1a; animation: tnEntra .5s cubic-bezier(.2, 1.6, .4, 1) .25s both; } .D .tn-gana.menos { color: #ff8a80; }
 @keyframes tnEntra { from { opacity: 0; transform: translateY(8vh) scale(.9); } }
-/* Los nombres de quienes están al frente, abajo y grandes; los demás conservan el suyo, chico, sobre su cabeza. */
-.D .mf.mf-turno:is(.duelo, .reto, .centro) .mf-j.frente { top: auto !important; bottom: 1.4vh; translate: -50% 0; }
-.D .mf.mf-turno:is(.duelo, .reto, .centro) .mf-j.frente .mf-nom { font-size: clamp(20px, 5vh, 64px); max-width: 30vw; } .D .mf.mf-turno .mf-rol { font-size: clamp(16px, 3.6vh, 46px); }
-.D .mf.mf-turno:is(.duelo, .reto, .centro) .mf-j:not(.frente) { opacity: 0; }
 /* Reglas y meseros vigentes: arriba al centro, donde no hay caras, reto ni reloj. El nombre del juego va sobre la escena. */
 .D.a-tv:has(.mf-turno) .cm-tv-tiras { inset: 13.5vh 3vw auto 35vw; display: flex; flex-wrap: wrap; }
 .D.a-tv:has(.cm-tv-tiras) .tn-carta { top: 24vh; height: 44vh; } .D.a-tv:has(.cm-tv-reto) .tn-carta { top: 34vh; height: 35vh; padding-block: 2.4vh; gap: 1vh; } .D.a-tv:has(.cm-tv-reto) .tn-carta > p { font-size: calc(min(1vh, .5625vw) * var(--f, 6) * .8); } .D.a-tv:has(.mf-turno) .cm-tv-mesero { max-width: 26em; }
-.D.a-tv:has(.mf-turno) .a-tv-top { z-index: 2; }
+.D.a-tv.az:has(.mf, .er2.tv) .a-tv-top { z-index: 2; justify-content: flex-start; padding: 3.3vh 2.2vw 0; }
+.D.a-tv.az:has(.mf, .er2.tv) .tv-banner > :is(.lb-banner-n, .lb-banner-t) { min-height: 0; padding: 1.4vh 1.4vw; font-size: 4.7vh; }
+.D.a-tv.az.pt:has(.mf, .er2.tv) .tv-dejar { left: 50%; top: 8px; translate: -50% 0; opacity: .3; }
+/* El reloj de la lámina: anillo amarillo grueso sobre tinta. */
+.D.a-tv:has(.mf) .a-tv-top > .d-ring { position: fixed !important; inset: 3vh 2.3vw auto auto !important; margin: 0; } .D.a-tv:has(.mf) .d-ring { background: none; } .D.a-tv:has(.mf) .d-ring circle { stroke-width: 9; } .D.a-tv:has(.mf) .d-ring circle:first-child { stroke: #2b2f4d; fill: #0d0e1a; } .D.a-tv:has(.mf) .d-ring b { position: relative; font-size: 7.2vh; -webkit-text-stroke: 0; }
+/* Con muchos, la gente va en dos hileras bajo la carta; si ahí hay comodines o botones, les dejan el lugar. */
+.D .ms-fila:has(.en-circulos.e-reto) .tn-carta { height: 41.6vh; } .D .ms-fila:has(.en-circulos.e-reto):has(.tn-franja > *) .mf-j.cir { visibility: hidden; }
 /* Con el comodín en la tele no compite nada más. */
 .D.a-tv:has(.cm-tv) .tn, .D.a-tv:has(.mf-turno):has(.cm-tv) .cm-tv-tiras { visibility: hidden; }
 .D.a-tv:has(.mf-turno) .cm-tv { background: none; } .D.a-tv:has(.mf-turno) .cm-tv-carta { width: 42vh; } .D.a-tv:has(.mf-turno) .cm-tv-texto { max-width: 46vw; padding: 1.4vh 1.6vw; border-radius: 1.4vh; background: #0d0e1a; font: italic 800 5vh/1 var(--mn-letra); text-align: center; text-transform: uppercase; text-wrap: balance; text-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .D .tn-carta, .D .tn-gana { animation: none; } }
-/* Celular: la gente en una fila arriba. */
-.D .ms-turno { display: grid; gap: 10px; width: 100%; color: #fff; }
-.D .ms-tira { display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; } .D .ms-tira.muchos { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.D .ms-tira li { position: relative; flex: 0 1 74px; display: grid; justify-items: center; gap: 1px; min-width: 0; padding: 5px 3px 4px; border-radius: 9px; background: #0d0e1acc; }
-.D .ms-tira li.turno { background: #ffd21a; color: #0d0e1a; } .D .ms-tira li.turno .ms-nom { text-shadow: none; } .D .ms-tira li.turno .ms-pts { background: none; color: inherit; }
-.D .ms-tira .ms-insignia { width: 20px; height: 20px; }

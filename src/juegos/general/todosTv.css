@@ -1,0 +1,29 @@
+/* Pantalla de todos en la TV (TodosTv.tsx): la carta arriba a lo ancho; con un solo ganador, a la derecha. */
+.D .tn-carta.td { left: 5vw; right: 5vw; top: 13.5vh; height: 41vh; box-sizing: border-box; padding: 2.6vh 2.4vw; gap: 1.4vh; }
+.D .tn-carta.td.lado { left: 36vw; right: 3vw; top: 14vh; height: 60vh; }
+.D .tn:has(.rt) .tn-carta.td:not(.lado) { right: 13vw; }
+.D .tn-carta { background: linear-gradient(140deg, #3b4bd0, #202a86); }
+.D .tn-carta:is(.confesion, .castigo) { background: linear-gradient(140deg, #7b35c9, #451681); } .D .tn-carta.senalar { background: linear-gradient(140deg, #d8620f, #8a3303); }
+.D .tn-carta.pareja, .D .tn-carta.dados { background: linear-gradient(140deg, #d12a72, #7d0f3e); } .D .tn-carta.competencia { background: linear-gradient(140deg, #13828c, #094a57); }
+.D .td header b { font-size: 4.4vh; padding: .8vh 1.2vw; } .D .td header span { font-size: 3vh; }
+.D .td .ms-centro { flex: 1; min-height: 0; width: 100%; height: auto; margin: 0; padding: 0; } .D .td .ms-centro { justify-content: safe center; } .D .td .ms-ajuste { width: 100%; transform-origin: 50% 50%; }
+.D .td-cuerpo { display: grid; gap: 1.8vh; width: 100%; text-align: center; }
+.D .td-texto { margin: 0; text-wrap: balance; overflow-wrap: anywhere; font: italic 800 calc(min(1vh, .5625vw) * var(--f, 6))/1.02 var(--tl); text-transform: uppercase; } .D .td.lado .td-texto { font-size: calc(min(1vh, .5625vw) * var(--f, 6) * .85); }
+.D .td-fin { margin: 0; text-wrap: balance; font: italic 800 11vh/.95 var(--tl); text-transform: uppercase; color: #ffd21a; text-shadow: 0 .05em 0 #0d0e1a; } .D .td-detalle { margin: 0; font: 700 3.6vh/1.2 var(--f-texto); text-wrap: balance; }
+.D .td-si-no { display: flex; justify-content: center; gap: 2vw; } .D .td-si-no > span { display: flex; align-items: center; gap: .8vw; padding: .8vh 1.4vw; border-radius: 1vh; background: #0d0e1a; font: italic 800 4vh/1 var(--tl); text-transform: uppercase; } .D .td .mn-f { font-size: 5vh; }
+.D .td-ab { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6vw; } .D .td-ab > div { display: grid; align-content: center; justify-items: center; gap: 1.2vh; min-height: 25vh; box-sizing: border-box; padding: 1.6vh 1.4vw; border-radius: 1.8vh; background: #1d57c9; } .D .td-ab > .b { background: #a86a00; }
+.D .td-ab > div { position: relative; } .D .td-ab b { position: absolute; top: .8vh; right: 1vw; font: italic 800 9vh/1 var(--tl); color: #ffd21a; } .D .td-ab .gana { box-shadow: 0 0 0 .7vh #ffd21a; } .D .td-ab .pierde { opacity: .55; }
+.D .td .tr-opciones, .D .td .vd-opciones { grid-template-columns: 1fr 1fr; gap: 1.4vh 1.2vw; text-align: left; } .D .td.lado .vd-opciones { grid-template-columns: 1fr; }
+.D .td .tr-op { min-height: 8vh; margin: 0; padding: .3em .7em; font-size: 3.4vh; } .D .td .tr-op i { width: 1.6em; height: 1.6em; font-size: .9em; } .D .td .tr-aciertos, .D .td .vd-puntos { font-size: 2.8vh; } .D .td .tr-castigos p { font-size: 2.8vh; }
+.D .td .vd-op { min-height: 7vh; font-size: 3.2vh; } .D .td .vd-op i { width: 1.7em; height: 1.7em; font-size: 1em; } .D .td .vd-op em { font-size: 2.3vh; padding-left: 2.4em; } .D .td .vd-opciones.compacta .vd-op { font-size: 2.8vh; } .D .td .vd-opciones.compacta .vd-op em { font-size: 2vh; }
+.D .td-votos { display: grid; gap: 1vh; margin: 0; padding: 0; list-style: none; text-align: left; } .D .td-votos li { display: flex; align-items: center; gap: 1vw; padding: .8vh 1.2vw; border-radius: 1vh; background: linear-gradient(90deg, #0d0e1a calc(var(--va) * 100%), #0d0e1a66 0); font: italic 800 4.4vh/1 var(--tl); text-transform: uppercase; }
+.D .td-votos small { flex: 1; font: 700 2.3vh/1.1 var(--f-texto); text-transform: none; } .D .td-votos i { margin-left: auto; font-size: 5.4vh; } .D .td-votos .gana { color: #ffd21a; }
+.D .td-parejas { display: grid; grid-template-columns: repeat(auto-fit, minmax(38vw, 1fr)); gap: 1.2vh 1.2vw; margin: 0; padding: 0; list-style: none; } .D .td-parejas li { display: grid; grid-template-columns: 1fr 1fr; gap: 1vw; padding: 1.2vh 1vw; border-radius: 1.2vh; background: #0d0e1a; font: italic 800 4vh/1.05 var(--tl); } .D .td-parejas small { display: block; font: 700 2.4vh/1.2 var(--f-texto); color: #ffd21a; }
+/* Con reglas o meseros vigentes la carta les deja su renglón. */
+.D.a-tv:has(.mf-turno.todos) .cm-tv-tiras { inset: 13.5vh 5vw auto 5vw; justify-content: center; }
+.D.a-tv:has(.cm-tv-tiras) .tn-carta.td { top: 20vh; height: 35vh; } .D.a-tv:has(.cm-tv-tiras) .tn-carta.td.lado { top: 20vh; height: 54vh; }
+.D .mf.mf-turno.todos:not(.muchos) .mf-nom { font-size: 3.4vh; max-width: 14vw; } .D .mf.mf-turno.todos.muchos .mf-nom { font-size: 2.5vh; max-width: 12vw; }
+/* La verdadera y La mejor respuesta con 9 o más: las respuestas ocupan toda la tele, en tres columnas, y la gente espera. */
+.D .tn-carta.td:has(.muchas) { left: 3vw; right: 3vw; top: 13.5vh; height: 83vh; } .D .ms-fila:has(.muchas) .mf-j { visibility: hidden; } .D .td .vd-opciones.muchas { grid-template-columns: repeat(3, 1fr); gap: 1.2vh 1vw; }
+.D .td .vd-opciones.muchas .vd-op { flex-wrap: wrap; min-height: 9vh; } .D .td .vd-opciones.muchas .vd-op em { flex: 1 0 100%; padding-left: 2.8em; text-align: left; }
+.D .tn:has(.rt) .tn-carta.td:has(.muchas) { right: 13vw; }

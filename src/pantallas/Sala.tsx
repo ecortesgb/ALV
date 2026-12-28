@@ -54,6 +54,8 @@ import { useColoresSala } from "./lobby/colores";
 import { BotonCast } from "./lobby/Cast";
 import { BotonCompleta, BotonTele } from "./lobby/BotonesPantalla";
 import { BotonChatSala } from "./chat/BotonesChat";
+import { EsperaGiro } from "../juegos/general/Mano";
+import { conTurnoTv } from "./mesaEstado";
 import { conEstudioRisa, soloEnPantalla } from "../juegos/navidad/EstudioRisa";
 import { risaDeVista } from "../juegos/fisico/risa";
 import { MesaJuego } from "./MesaJuego";
@@ -495,12 +497,15 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const ultima = esFinalDeJuego(v);
     // Ceremonia de copas de la noche: sin ronda, sin barra del anfitrión ni marcador; al final se cierra la sala.
     const copas = v.juegoId === "copas";
+    // Juegos de mesa: el celular va como la lámina (juegos/general/mano.css). La carga y la hoja de dibujo conservan lo suyo.
+    const mz = !copas && !tocaExplicar(v) && (conTurnoTv(v) || v.motor === "fisico" && (conPantalla || !mando) && !conEstudioRisa(v));
+    const conGiro = (x: JSX.Element) => (mz && conPantalla ? <EsperaGiro v={v}>{x}</EsperaGiro> : x);
     const ids = v.jugadores.map(j => j.id);
     const figDe = (id: string) => s.miembros.find(x => x.id === id)?.figura ?? null;
     const ico = (n: string) => `${import.meta.env.BASE_URL}arte/ui/${n}.webp`;
     const icoP = (n: string) => <img decoding="async" src={ico(`partida/${n}`)} alt="" />;
     return (
-      <Marco clase="az pt" fondo={<FondoPartida partida={s.partida?.id} v={v} />} fijo={mando && !copas ? (
+      <Marco clase={mz ? "az pt mz" + (conPantalla ? " tv" : "") : "az pt"} fondo={mz ? <></> : <FondoPartida partida={s.partida?.id} v={v} />} fijo={mando && !copas ? (
         // Herramientas del anfitrión (Elías, 28 nov): ya no son una barra fija que tapa el juego; un botón abajo a la
         // izquierda que solo ve el anfitrión las abre. «Siguiente ronda» sigue a la vista cuando toca.
         <nav className={"pt-host" + (sinPantalla ? " a-sin-pantalla" : "")} aria-label="Controles del anfitrión" {...inerte(sinPantalla)}>
@@ -534,13 +539,14 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
               {!copas && <span className="lb-banner-n">{v.aldeanos ? letreroAldea(v.aldeanos) : v.impostor ? `Vuelta ${v.ronda}` : `${vj!.ronda}/${vj!.totalRondas}`}</span>}
               <span className={"lb-banner-t" + (nombreJuego(vj!.juegoId).length > 15 ? " largo" : "")}>{nombreJuego(vj!.juegoId)}</span>
             </div>
+            {mz && conPantalla && estoy && <div className="mz-yo"><FichaJugador id={yo} figura={figDe(yo)} nombre={yoNombre} color={colorDe(yo, ids)} tamano={54} yo nuevo={nivelDe(yo)} soloCara /><b>{yoNombre}</b><em>{v.puntos[yo] ?? 0} {Math.abs(v.puntos[yo] ?? 0) === 1 ? "pt" : "pts"}</em></div>}
             {v.reloj && v.fase === "contestando" && <Reloj segundos={quedanS} total={v.reloj.total} pausado={v.pausada} style={{ width: 56, height: 56 }} />}
             <Conexion red={s.red} />
             {soyAnfitrion && !local && !copas && <BotonCast sala={sala} pantalla={pantalla} className="pt-cast" />}
             {local ? <BotonTele className="pt-cast" /> : <BotonChatSala sala={sala.id} />}<BotonCompleta />
           </header>
           {/* Tu ficha: tu cabina, tus puntos, tu lugar y tus comodines. */}
-          {estoy && !copas && (conPantalla || v.motor === "trivia") && (() => {
+          {estoy && !copas && !(mz && conPantalla) && (conPantalla || v.motor === "trivia") && (() => {
             const m = marcador(v).find(j => j.id === yo), cartas = v.cartasEnMano[yo] ?? 0;
             return <FichaJugador className="pt-mia" id={yo} figura={figDe(yo)} nombre={yoNombre} color={colorDe(yo, ids)} tamano={72} yo nuevo={nivelDe(yo)}>
               <span className="fj-datos"><span><Ico id="trofeo" color /> <b>{v.puntos[yo] ?? 0}</b></span>{m && <span><Ico id="medalla" color /> <b>{m.lugar}.º</b></span>}{cartas > 0 && <span><Ico id="rayo" color /> <b>{cartas}</b></span>}</span>
@@ -565,7 +571,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
           {v.fase === "revelada" && v.ausentes?.includes(yo) && <div className="pt-aviso" role="status"><b>La ronda se cerró sin tu respuesta</b><p>No sumaste puntos en esta ronda. Sigues en la partida y juegas la siguiente.</p></div>}
           {/* Mesa (Elías, 24 nov): en celulares, todos a los lados con sus puntos y reacciones; tu herramienta al centro. */}
           {(() => {
-            const juego = estoy || mando && (!soloMira(vj!.motor) || tocaExplicar(v)) ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}>{mando && !conPantalla && !tocaExplicar(v) && <DonEnVivo v={v} />}<HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} presentar={mando && conPantalla ? { sala: sala.id, miembros: s.miembros } : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} controlar={mando && !sinPantalla ? (q, d) => void control(pid, q, d) : undefined} escenario={mando && !conPantalla} /></div>
+            const juego = estoy || mando && (!soloMira(vj!.motor) || tocaExplicar(v)) ? <div className={"pt-juego" + (sinPantalla ? " a-espera-tv" : "")} {...inerte(sinPantalla)}>{mando && !conPantalla && !tocaExplicar(v) && <DonEnVivo v={v} />}{conGiro(<HerramientaCelular v={v} mi={mi} miembros={s.miembros} sinCarga={compartido || (conPantalla && !mando)} alComenzar={mando ? () => void control(pid, "comenzar") : undefined} presentar={mando && conPantalla ? { sala: sala.id, miembros: s.miembros } : undefined} mandar={async (t, d) => !sinPantalla && jugada(pid, t, d)} controlar={mando && !sinPantalla ? (q, d) => void control(pid, q, d) : undefined} escenario={mando && !conPantalla} />)}</div>
               : mando ? <div className="pt-aviso" role="status"><b>Tú conduces</b>{v.carta?.texto && <p>{v.carta.texto}</p>}<p>{v.fase === "contestando" ? `Contestaron ${v.contestaron.length} de ${v.esperados.length}.` : "Ya salió el resultado."} Pausar, saltar y terminar están en Herramientas.</p></div>
               : <div className="pt-aviso"><b>Juegas en la siguiente</b><p>Llegaste con la partida empezada. Mira la pantalla.</p></div>;
             // Trivia: con las caras de todos a los lados, los botones de respuesta se salían de la pantalla (25 dic).

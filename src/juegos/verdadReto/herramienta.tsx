@@ -126,5 +126,6 @@ function Resultado({ v, s, chica, quiere }: { v: Publico; s: Sel; chica?: boolea
       </div>
     );
   }
+  if (chica) return null; // en orden no hay nada que girar: la carta ya dice a quién le toca
   return <div className={clase}>{titulo}<p className="vr-leyenda"><span>Le toca a <b>{nombreDe(v, s.responde)}</b>; pregunta <b>{nombreDe(v, s.pregunta)}</b></span></p></div>;
 }
