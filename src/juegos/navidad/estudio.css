@@ -2,7 +2,7 @@
 .D .je-estudio { --nv-rojo: #d7263d; --nv-verde: #1f8a4c; --nv-oro: #ffcc33; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 1500px); height: 100%; min-height: 0; margin-inline: auto; color: #fff; }
 /* Ocupa la pantalla completa de quien lleva el juego; las familias dejan libre la esquina del botón Herramientas. */
 .D.az.pt .pt-caja:has(.je-estudio), body:has(.cm-flotante) .D.az.pt .pt-caja:has(.je-estudio) { width: min(1500px, 100%); height: 100%; box-sizing: border-box; padding-bottom: 8px; }
-.D.az.pt .pt-juego:has(> .je-estudio) { flex: 1; min-height: 0; } .D.az.pt .pt-caja .je-piso { padding-inline: 84px; box-sizing: border-box; }
+.D.az.pt .pt-juego:has(> .je-estudio) { flex: 1; min-height: 0; }
 .D .je-centro { position: relative; flex: 1; min-height: 0; width: min(100%, 1060px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .D .je-centro .nv-tablero { flex: 1; min-height: 0; width: 100%; gap: 6px; grid-template-rows: auto; grid-auto-rows: minmax(0, 1fr); }
 .D .je-centro .nv-cas, .D.a-tv .je-centro .nv-cas { height: auto; min-height: 0; border-radius: 6px; font: italic 800 clamp(20px, 4.4vh, 46px)/1 var(--mn-letra); }
@@ -18,11 +18,6 @@
 /* Lo que dice Don ALVur. */
 .D .je-dice { position: relative; margin: 0; max-width: min(100%, 1000px); min-height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 7px 18px; border-radius: 9px; background: #f6f7fb; color: #0d0e1a; font: 700 clamp(15px, 2.6vh, 26px)/1.2 var(--f-texto); }
 .D .je-dice b { flex: none; font: italic 800 clamp(15px, 2.4vh, 24px)/1 var(--mn-letra); text-transform: uppercase; color: #9c1a3c; }
-.D .je-estudio:not(.corto) .je-dice::after { content: ""; position: absolute; left: 50%; bottom: -11px; border: 12px solid transparent; border-top-color: #f6f7fb; border-bottom: 0; transform: translateX(-50%); }
-/* Las dos familias y el anfitrión. */
-.D .je-piso { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) clamp(130px, 14vw, 230px) minmax(0, 1fr); gap: 10px; width: 100%; height: clamp(190px, 35vh, 420px); }
-.D .je-familia { display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 9px; background: linear-gradient(#0d0e1a00 20%, #0d0e1a99); }
-.D .je-gente, .D .je-don { position: relative; flex: 1; min-height: 0; } .D .je-don { grid-column: 2; } .D .je-familia.der { grid-column: 3; }
 /* Quien lleva el juego. */
 .D .je-jueces { width: 100%; display: flex; flex-direction: column; gap: 8px; }
 .D .je-jueces button { min-height: 44px; border: 0; border-radius: 6px; cursor: pointer; color: #fff; }
@@ -42,7 +37,6 @@
 .D .je-quien { margin: 0; text-align: center; font: 700 clamp(15px, 2.4vh, 22px)/1.1 var(--f-texto); } .D .je-quien b { color: var(--nv-oro); }
 .D .je-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .D .je-chips button { display: flex; align-items: center; gap: 8px; max-width: 220px; padding: 0 12px; background: var(--mn-tinta); border: 3px solid #fff3; font: italic 800 16px/1 var(--mn-letra); text-transform: uppercase; }
 .D .je-chips button[aria-pressed="true"] { border-color: var(--nv-oro); } .D .je-chips button:disabled { opacity: .45; } .D .je-chips span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .je-chips b { color: var(--nv-oro); }
-.D .je-estudio.con-opciones .je-piso { height: clamp(150px, 25vh, 320px); } .D .je-estudio.con-opciones .nv-pregunta .nv-texto { font-size: clamp(18px, 3.8vh, 42px); }
 /* El ganador. */
 .D .je-fin { display: flex; flex-direction: column; align-items: center; gap: 6px; line-height: 1; } .D .je-fin small { font-size: .45em; color: #fff; } .D .je-fin span { font-size: .5em; } .D .je-fin strong { font-weight: inherit; }
 .D .je-fin ol { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; font-size: max(15px, .34em); color: #fff; } .D .je-fin ol b { color: var(--nv-oro); }
@@ -67,10 +61,6 @@
 .D .je-marcador li.fallo { background: #7d1020; } .D .je-marcador li.espera { opacity: .55; } .D .je-marcador li.listo { background: #12572e; box-shadow: inset 0 0 0 2px #8cf09a; } .D .je-marcador li.listo small { color: #b8ffc5; } .D .je-marcador li.eligiendo small { color: #afb5c8; }
 .D .je-marcador.varios .je-m-nom { font-size: clamp(14px, 2.5vh, 26px); } .D .je-marcador.varios b { font-size: clamp(16px, 2.9vh, 30px); }
 .D .je-marcador.muchos li { padding: 3px 8px; border-left-width: 8px; column-gap: 6px; } .D .je-marcador.muchos .je-m-nom { font-size: clamp(13px, 2.2vh, 22px); } .D .je-marcador.muchos b { font-size: clamp(14px, 2.4vh, 24px); }
-/* Con la pregunta abierta manda la pregunta: los personajes regresan al contestarla. */
-.D .je-estudio.abierta .je-piso, .D .je-estudio.con-opciones .je-piso { display: none; } .D .je-estudio .je-piso { height: clamp(130px, 25vh, 340px); }
-.D .je-estudio:not(.corto) .je-dice::after { display: none; } .D .je-estudio .je-dice { min-height: 36px; padding-block: 5px; font-size: clamp(14px, 2.2vh, 22px); }
-.D .je-estudio.con-opciones:not(.corto) .je-opciones li > * { min-height: clamp(56px, 12vh, 130px); font-size: clamp(20px, 4.4vh, 48px); }
 /* Los botones de quien lleva el juego y el de pedir la palabra. */
 .D .je-fallo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .D .je-fallo button { min-height: 56px; display: flex; align-items: center; justify-content: center; gap: 10px; font: italic 800 clamp(20px, 3.4vh, 32px)/1 var(--mn-letra); text-transform: uppercase; }
 .D .je-extra button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
@@ -85,7 +75,6 @@
 .D .je-centro .nv-pregunta .nv-texto { font-size: clamp(22px, 6.4vh, 72px); } .D .je-estudio.con-opciones .nv-pregunta .nv-texto { font-size: clamp(20px, 5vh, 56px); }
 /* El botón de Herramientas vive abajo a la izquierda: el marcador se recorre para que no lo tape. */
 .D.az.pt .con-barra .je-estudio.corto .je-marcador { width: calc(100% - 84px); margin-left: 84px; }
-.D.az.pt .con-barra .je-estudio.abierta:not(.corto) .je-marcador, .D.az.pt .con-barra .je-estudio.con-opciones:not(.corto) .je-marcador { width: calc(100% - 92px); margin-left: 92px; }
 /* Celular acostado: la pregunta y los puntos a la izquierda, lo que se toca a la derecha. */
 @media (max-height: 480px) and (orientation: landscape) {
   .D .je-cel:has(> .nv-pregunta) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-content: start; align-items: start; gap: 6px 10px; }
@@ -138,3 +127,11 @@
   .D .je-estudio.con-opciones .nv-pregunta { padding-block: 6px; gap: 3px; }
 }
 .D .je-resp { flex: 1 0 100%; margin: 0; text-align: center; color: #fff; font: 700 17px/1.25 var(--f-texto); } .D .je-resp b { color: #ffcc33; }
+/* Pantalla grande, como la lámina (27 dic 2026): quien juega de pie y el tablero o la pregunta en la carta. */
+.D .je-carta { --nv-rojo: #d7263d; --nv-verde: #1f8a4c; --nv-oro: #ffcc33; } .D .je-carta > .je-toca { width: 100%; padding: .7vh 1vw; font-size: 2.8vh; } .D .je-carta > .je-toca strong { font-size: 4.6vh; } .D .je-carta > .je-toca small { font-size: 2.5vh; }
+.D .tn .je-centro { width: 100%; } .D .tn .td-cuerpo.je-centro { display: flex; flex: none; } .D .tn .je-carta :is(button, .je-jueces) { pointer-events: auto; }
+.D .je-carta .je-centro .nv-pregunta { padding: 1vh 1vw; box-shadow: none; background: none; } .D .je-carta .je-opciones li > div { font-size: 3.8vh; min-height: 8vh; }
+.D .ms-fila .tn-carta.td.je-carta.lado { height: 82vh; padding: 2vh 1.4vw; } .D .ms-fila .tn-carta.td.je-carta.lado.con-marcador { height: 66vh; } .D .ms-fila:has(.en-circulos) .tn-carta.td.je-carta.lado:not(.con-marcador) { height: 46vh; }
+.D .je-tira { position: absolute; left: 36vw; right: 3vw; bottom: 2.4vh; } .D .je-tira .je-marcador li { padding: .5vh .7vw; } .D .je-tira .je-m-nom { font-size: 2.9vh; } .D .je-tira .je-marcador b { font-size: 3.4vh; } .D .je-tira .je-marcador small { font-size: 2vh; } .D .je-tira .je-marcador.muchos small { display: none; }
+.D .tn .je-carta .je-centro .nv-pregunta .nv-texto { font-size: 5.4vh; } .D .tn .je-carta .je-centro:not(:has(.je-opciones)) .nv-pregunta .nv-texto { font-size: 9vh; } .D .tn .je-carta .je-centro .nv-pregunta .nv-cab { font-size: 3.4vh; }
+.D .tn .je-carta .je-centro .nv-pregunta .nv-respuesta { font-size: 5vh; }

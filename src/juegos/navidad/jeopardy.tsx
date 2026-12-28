@@ -1,21 +1,23 @@
-// Jeopardy navideño en la TV y en el celular. Desde el 24 dic 2026 es un programa de concursos: Don ALVur de anfitrión, una
-// familia de cada lado y el tablero al centro. Él comenta con sus frases grabadas;
+// Jeopardy navideño en la TV y en el celular. Desde el 24 dic 2026 es un programa de concursos: quien juega de pie junto
+// al tablero (como la lámina, 27 dic) y Don ALVur que se asoma a comentar con sus frases grabadas;
 // un letrero grande dice siempre a quién le toca. Desde el 25 dic cada quien juega con su celular: escoge casilla en su turno,
 // pide la palabra para robarla y elige su opción. Quien lleva el juego marca si acertaron. La respuesta va tapada.
 import { useEffect, useRef, useState } from "react";
 import { Ico } from "../../ds/Ico";
 import { BotonMando, Ficha } from "../../pantallas/azotea/Mando";
 import { colorDe, varsColor } from "../../app/colorJugador";
-import type { Momento } from "../../app/figura3d";
+
 import { usePantallaMando } from "../../app/pantallaMando";
 import { useNarrador } from "../../app/narrador";
 import { callarVoz, decirVoz } from "../../app/vozNarrador";
 import { comoVan, fraseJeopardy, type HechoJeopardy } from "../../content/jeopardyDon";
 import { lugaresJeopardy, valeJeopardy, type EstadoJeopardy } from "../../engine/navidad/jeopardy";
-import { Elenco } from "../../pantallas/comun";
+import { CentroAjustado } from "../../pantallas/FilaMesa";
+import { PantallaLamina } from "../../pantallas/Lamina";
+import { MAX_CUERPO } from "../../pantallas/acomodo";
 import { Botonera, FICHAS } from "../general/Botonera";
 import { tocaExplicar } from "../general/ComoJugar";
-import { DonFigura } from "./DonFigura";
+import { DonAsoma } from "./DonEnVivo";
 import type { Miembro } from "../../servicios/enlace";
 import type { MiVista } from "../general/celular";
 import type { Publico } from "../general/texto";
@@ -25,7 +27,6 @@ import "./estudio.css";
 
 const nombreP = (t: EstadoJeopardy, id: string | null | undefined) => t.participantes.find(p => p.id === id)?.nombre ?? "Nadie";
 
-type P = EstadoJeopardy["participantes"][number];
 const colorP = (t: EstadoJeopardy, id: string) => varsColor(colorDe(id, t.participantes.map(p => p.id)));
 /** De qué participante (equipo o persona) es ese jugador. */
 const deQuien = (v: Publico, yo: string) => { const t = v.navidad as EstadoJeopardy; return t.participantes.find(p => p.id === yo) ?? t.participantes.find(p => v.grupos?.find(g => g.id === p.id)?.jugadores.includes(yo)); };
@@ -145,12 +146,14 @@ function Ganador({ t }: { t: EstadoJeopardy }) {
 
 /** Lo que dice Don ALVur al acertar, al fallar y al final. Solo su voz grabada, nunca la del navegador (Elías, 24 dic). `suena`: solo en la pantalla que todos ven. */
 function useDon(t: EstadoJeopardy, suena: boolean) {
-  const tono = useNarrador(), [dice, setDice] = useState<string | null>(null), ultima = useRef("");
+  const tono = useNarrador(), [dice, setDice] = useState<{ t: string; n: number; dura: number } | null>(null), ultima = useRef(""), cuenta = useRef(0);
   const et = t.etapa, cas = et.e === "pregunta" || et.e === "visto" ? t.casillas[et.casilla] : undefined;
   const fallos = et.e === "pregunta" ? et.fallaron?.length ?? 0 : 0;
   const clave = `${et.e}|${cas?.id ?? ""}|${fallos}|${et.e === "visto" ? et.acerto ?? "-" : ""}`;
   const antes = useRef(t.puntos), hablo = useRef(Date.now());
-  const di = (hecho: HechoJeopardy, tn: "familiar" | "picaro") => { const g = fraseJeopardy(hecho, tn, ultima.current); ultima.current = g.v; hablo.current = Date.now() + g.d * 1000; setDice(g.t); return g; };
+  const di = (hecho: HechoJeopardy, tn: "familiar" | "picaro") => { const g = fraseJeopardy(hecho, tn, ultima.current); ultima.current = g.v; hablo.current = Date.now() + g.d * 1000; setDice({ t: g.t, n: ++cuenta.current, dura: Math.max(4500, g.d * 1000 + 800) }); return g; };
+  // Se asoma, lo dice y se va.
+  useEffect(() => { if (!dice) return; const r = setTimeout(() => setDice(null), dice.dura); return () => clearTimeout(r); }, [dice]);
   useEffect(() => {
     let hecho: HechoJeopardy | null = et.e === "visto" ? (et.acerto ? "acierto" : "nadie") : fallos ? "fallo" : et.e === "final" ? (lugaresJeopardy(t).filter(x => x.lugar === 1).length > 1 ? "empate" : "final") : null;
     // Con puntos nuevos, a veces comenta cómo van; si cambió el líder, siempre.
@@ -174,15 +177,6 @@ function useDon(t: EstadoJeopardy, suena: boolean) {
   }, [et.e, tono, suena]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => callarVoz(), []);
   return tono === "apagado" ? null : dice;
-}
-
-/** La familia de un lado del estudio: sus personajes parados; el de turno va iluminado. */
-function Familia({ t, v, miembros, quienes, lado }: { t: EstadoJeopardy; v: Publico; miembros: Miembro[]; quienes: P[]; lado: "izq" | "der" }) {
-  const et = t.etapa, usadas = t.casillas.filter(c => c.usada).length;
-  const gente = quienes.flatMap(p => (v.grupos?.find(g => g.id === p.id)?.jugadores ?? [p.id]).map(id => ({ id, de: p.id })));
-  const fallaron = et.e === "pregunta" ? et.fallaron ?? [] : [];
-  const momentos: { id: string; cual: Momento; n: number }[] = gente.flatMap(g => { const cual: Momento | null = et.e === "visto" && ganaron(et).includes(g.de) ? "victoria" : fallaron.includes(g.de) ? "derrota" : null; return cual ? [{ id: g.id, cual, n: usadas + 1 }] : []; });
-  return gente.length ? <div className={"je-familia " + lado}><div className="je-gente" aria-hidden="true"><Elenco gente={gente.map(g => ({ id: g.id, figura: miembros.find(m => m.id === g.id)?.figura }))} momentos={momentos} alto="100%" /></div></div> : <span />;
 }
 
 /**
@@ -235,39 +229,55 @@ function Jueces({ t, respuesta, controlar, asomarse, yo, marcarMio, mia }: { t: 
 }
 
 /** ¿Cabe el estudio con las dos familias? En celular va la versión corta, sin figuras. */
-function useAmplio(): boolean {
+export function useAmplio(): boolean {
   const q = "(min-width: 900px) and (min-height: 560px)";
-  const [si, setSi] = useState(() => matchMedia(q).matches);
+  const [si, setSi] = useState(() => typeof matchMedia === "function" && matchMedia(q).matches);
   useEffect(() => { const m = matchMedia(q), f = () => setSi(m.matches); f(); m.addEventListener("change", f); return () => m.removeEventListener("change", f); }, []);
   return si;
 }
 
-/** El estudio: letrero de quién sigue, tablero o pregunta al centro, el marcador y, abajo, Don ALVur con una familia de cada lado. */
+/** El estudio. En la pantalla grande, quien escoge o contesta de pie junto al tablero o la pregunta; si contestan todos, la pregunta
+ *  arriba y todos abajo. En un celular parado va la versión corta, sin figuras. */
 function Estudio({ v, miembros, suena, respuesta, controlar }: { v: Publico; miembros: Miembro[]; suena: boolean; respuesta?: string; controlar?: Controlar }) {
   const t = v.navidad as EstadoJeopardy, et = t.etapa, dice = useDon(t, suena), amplio = useAmplio(), pm = usePantallaMando();
-  const mitad = Math.ceil(t.participantes.length / 2), abierta = et.e === "pregunta" || et.e === "visto", fallos = et.e === "pregunta" ? et.fallaron?.length ?? 0 : 0;
-  const usadas = t.casillas.filter(c => c.usada).length;
+  const abierta = et.e === "pregunta" || et.e === "visto", fallaron = et.e === "pregunta" ? et.fallaron ?? [] : [], fallos = fallaron.length;
   // Con su celular conectado, quien lleva el juego trae los botones en la mano y la pantalla queda limpia y grande.
   const aqui = controlar && !(pm.activa && pm.sala && pm.celulares.includes(pm.sala.anfitrion)) ? controlar : undefined;
-  return (
-    <section className={"je-estudio" + (amplio ? "" : " corto") + (et.e === "pregunta" ? " abierta" : "") + (abierta && et.opciones ? " con-opciones" : "")} aria-label="Jeopardy">
+  const taches = fallos > 0 && <div key={fallos} className="je-taches" aria-hidden="true">{Array.from({ length: fallos }, (_, i) => <Ico key={i} id="no" />)}</div>;
+  const centro = <>
+    {abierta ? <Pregunta t={t} grande lleva={!!aqui} /> : et.e === "elegir" ? <Tablero t={t} alElegir={aqui ? i => aqui("navidad-elegir", { casilla: i }) : undefined} /> : <Ganador t={t} />}
+    {aqui && et.e === "pregunta" && <Jueces key={et.casilla} t={t} respuesta={respuesta} controlar={aqui} />}
+    {aqui && et.e === "visto" && <BotonMando b="x" grande className="pt-momento" onClick={() => aqui("navidad-seguir")}>Seguir</BotonMando>}
+  </>;
+  if (!amplio) return (
+    <section className={"je-estudio corto" + (et.e === "pregunta" ? " abierta" : "") + (abierta && et.opciones ? " con-opciones" : "")} aria-label="Jeopardy">
       <Letrero t={t} />
-      <div className="je-centro">
-        {abierta ? <Pregunta t={t} grande lleva={!!aqui} /> : et.e === "elegir" ? <Tablero t={t} alElegir={aqui ? i => aqui("navidad-elegir", { casilla: i }) : undefined} />
-          : <Ganador t={t} />}
-        {fallos > 0 && <div key={fallos} className="je-taches" aria-hidden="true">{Array.from({ length: fallos }, (_, i) => <Ico key={i} id="no" />)}</div>}
-        {aqui && et.e === "pregunta" && <Jueces key={et.casilla} t={t} respuesta={respuesta} controlar={aqui} />}
-        {aqui && et.e === "visto" && <BotonMando b="x" grande className="pt-momento" onClick={() => aqui("navidad-seguir")}>Seguir</BotonMando>}
-      </div>
+      <div className="je-centro">{centro}{taches}</div>
       {et.e !== "final" && <Marcador t={t} v={v} />}
-      {dice && <p className="je-dice" role="status"><b>Don ALVur</b><span>{dice}</span></p>}
-      {amplio && <div className="je-piso">
-        <Familia t={t} v={v} miembros={miembros} quienes={t.participantes.slice(0, mitad)} lado="izq" />
-        <DonFigura className="je-don" cual={et.e === "visto" ? (et.acerto ? "victoria" : "derrota") : fallos ? "derrota" : "saludar"} n={usadas * 10 + fallos + 1} />
-        <Familia t={t} v={v} miembros={miembros} quienes={t.participantes.slice(mitad)} lado="der" />
-      </div>}
+      {dice && <p className="je-dice" role="status"><b>Don ALVur</b><span>{dice.t}</span></p>}
     </section>
   );
+  const deEquipo = (id: string) => v.grupos?.find(g => g.id === id)?.jugadores ?? [id], suyo = (id: string) => (deQuien(v, id)?.id ?? id);
+  const ids = t.participantes.flatMap(p => deEquipo(p.id)), bien = et.e === "visto" ? ganaron(et) : et.e === "final" ? lugaresJeopardy(t).filter(x => x.lugar === 1).map(x => x.id) : [];
+  // Pasa al frente quien escoge, quien contesta o quien acertó; de un equipo, dos.
+  const quien = et.e === "elegir" ? t.participantes[t.turno]?.id : et.e === "pregunta" ? (et.opciones || et.revelada ? undefined : et.responde) : bien.length === 1 ? bien[0] : undefined;
+  const [a, de] = quien && et.e !== "final" ? deEquipo(quien) : [], n = t.casillas.filter(c => c.usada).length * 10 + fallos;
+  // Con muchos, los círculos ya traen los puntos: el marcador sobra.
+  const marcador = !!a && (!!v.grupos || ids.length <= MAX_CUERPO);
+  return <>
+    <PantallaLamina v={v} miembros={miembros} ids={ids} escena={a ? "reto" : "fila"} a={a} de={de} clase={" jeopardy"} mover={l => (v.grupos && a ? Object.fromEntries(Object.entries(l).filter(([, x]) => !x.cir)) : l)}
+      momentos={ids.filter(id => bien.includes(suyo(id))).map(id => ({ id, cual: "victoria" as const, n }))}
+      cada={id => { const p = suyo(id), listo = et.e === "pregunta" && et.marcas?.[p] !== undefined;
+        return { clase: fallaron.includes(p) ? "fuera" : bien.includes(p) ? "festeja" : "", color: colorDe(p, t.participantes.map(x => x.id)), dato: <b className="mf-pts">{t.puntos[p] ?? 0}</b>, dentro: listo && <span className="ms-insignia" aria-hidden="true"><Ico id="si" color /></span> }; }}>
+      <article className={"tn-carta td je-carta" + (a ? " lado" : "") + (marcador ? " con-marcador" : "") + (et.e === "elegir" ? " tablero" : "")}>
+        <Letrero t={t} />
+        {et.e === "elegir" ? <div className="je-centro">{centro}</div> : <CentroAjustado key={`${et.e}-${abierta ? et.casilla : ""}-${abierta && et.opciones ? 1 : 0}`}><div className="td-cuerpo je-centro">{centro}</div></CentroAjustado>}
+        {taches}
+      </article>
+      {marcador && <div className="je-tira"><Marcador t={t} v={v} /></div>}
+    </PantallaLamina>
+    <DonAsoma dice={dice} entra={a ? "abajo" : "franja"} />
+  </>;
 }
 
 /** Calla mientras se explica el juego; desde la primera pregunta ya comenta. */

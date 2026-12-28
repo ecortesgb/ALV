@@ -96,8 +96,11 @@ export function planoDe(v: Publico, paso: PasoRonda): Plano {
 }
 
 /** Por dónde se asoma Don ALVur (Elías, 27 dic 2026): de lado comenta y felicita, de abajo platica, de cabeza avisa lo urgente y,
- *  con el reto a la vista, solo usa la franja de abajo. `plano` null: juegos que siguen con su pantalla de antes. */
-export function entradaDon(momento: string, plano: Plano | null, contestando: boolean): "lado" | "abajo" | "cabeza" | "franja" {
+ *  con el reto a la vista, solo usa la franja de abajo. `plano` null: los que se acomodan solos (El impostor, Aldeanos, regalos, tablero);
+ *  `carta`: con una carta a la derecha, se asoma a la izquierda. */
+export type EntradaDon = "lado" | "abajo" | "cabeza" | "franja";
+export function entradaDon(momento: string, plano: Plano | null, contestando: boolean, carta = false): EntradaDon {
+  if (carta) return "abajo";
   if (plano === "reto" || plano === "todos") return "franja";
   if (!plano || /ronda|arranca/.test(momento)) return "lado";
   if (plano === "duelo" || /ultimos|tiempo/.test(momento)) return "cabeza";

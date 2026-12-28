@@ -88,7 +88,7 @@ export function CelularAldeanos({ v, mi, miembros, mandar }: { v: Publico; mi: M
 
   return (
     <section className={"im-cel nv-cel nm-cel al-cel " + luz} aria-label="Aldeanos" data-luz={luz}>
-      <EscenaAldea v={v} miembros={miembros} yo={yo} />
+      {!mi.tele && <EscenaAldea v={v} miembros={miembros} yo={yo} />}
       <div className="nv-cel-cab">
         <span className="nv-cel-k">{kickAldea(a)}</span>
         <RelojTurno v={v} size="2.4em" />

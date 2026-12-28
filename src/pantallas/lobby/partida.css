@@ -158,7 +158,6 @@
 /* TV con los controles de respaldo abajo a la derecha: el aviso se corre para no encimarse. */
 .D .es-espera.tv:has(~ .a-tv-respaldo) { left: 34%; max-width: 60vw; }
 /* TV de Aldeanos: arriba al centro, sobre el letrero (abajo tapaba la fila de votos y la barra de puntos). En la nave no: arriba están los globos de pista. */
-.D.a-tv:has(.al-tv) .es-espera.tv { top: 2vh; bottom: auto; left: 50%; max-width: 60vw; }
 /* Un solo teléfono, juegos de risa: quien tenía la carta tapada regresa el teléfono. */
 .D .pt-turno-listo { display: block; width: min(100%, 360px); margin: 0 auto; }
 

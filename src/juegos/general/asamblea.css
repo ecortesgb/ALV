@@ -1,0 +1,23 @@
+/* La gente con globos, votos y título en la TV: El impostor, Aldeanos, Robo de regalos y tablero (Lamina.tsx). Todo en vh y vw. */
+.D .lm-cab { position: absolute; left: 4vw; right: 4vw; top: 13.6vh; display: grid; justify-items: center; gap: .8vh; } .D .lm-cab .tn-titulo { font-size: min(10vh, 7vw); }
+.D .ms-fila:has(.e-asamblea) .lm-cab { left: 27vw; right: 13vw; top: 14.5vh; } .D .ms-fila:has(.e-asamblea) .lm-cab .tn-titulo { font-size: min(7vh, 5vw); }
+.D .ms-fila:has(.e-duelo) .lm-cab { left: 30vw; right: 30vw; top: auto; bottom: 17vh /* debajo cabe Don ALVur */; } .D .ms-fila:has(.e-duelo) .lm-cab .tn-titulo { font-size: 7vh; }
+.D .lm-sub { margin: 0; padding: .7vh 1.2vw; border-radius: 1vh; background: #0d0e1ae6; text-align: center; text-wrap: balance; font: 700 3.2vh/1.15 var(--f-texto); }
+/* El globo sobre la cabeza: la palabra que dijo o los regalos que trae. */
+.D .mf-globo { position: absolute; left: 50%; bottom: calc(100% + .6vh); z-index: 3; translate: -50% 0; width: max-content; max-width: calc(var(--h) * .54); padding: .7vh .7vw .8vh; border-radius: 1.2vh; background: #fff; color: #0d0e1a; text-align: center; overflow-wrap: anywhere; font: italic 800 3.2vh/1 var(--mn-letra); text-transform: uppercase; box-shadow: 0 .5vh 0 var(--pj, #ffd21a), 0 1vh 2vh #000a; }
+.D .mf-globo::after { content: ""; position: absolute; left: 50%; top: calc(100% + .4vh); translate: -50% 0; border: 1vh solid transparent; border-top-color: var(--pj, #ffd21a); border-bottom: 0; }
+.D .mf-j.frente .mf-globo { max-width: 34vw; font-size: 6vh; } .D .mf-j.cir .mf-globo { max-width: 12vw; bottom: calc(100% - 1vh); font-size: 2.5vh; padding: .5vh .5vw; } .D .mf-j.cir .mf-globo::after { display: none; }
+.D .lm .mf-rol { font-size: 4.4vh; color: #0d0e1a; background: #ffd21a; }
+/* Votos: cuántos y de quién. */
+.D .lm-votos { position: absolute; z-index: 3; left: 50%; bottom: 3vh; translate: -50% 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; width: max-content; max-width: 11vw; gap: .2vw; padding: .3vh .4vw; border-radius: 1vh; background: #0d0e1ae6; } .D .lm-votos b { font: italic 800 6.4vh/.9 var(--mn-letra); color: #ff5a4a; padding: 0 .3vw; animation: tnEntra .35s cubic-bezier(.2, 1.6, .4, 1) both; } .D .lm-votos .fj { width: auto; }
+.D .mf-j.cir .lm-votos { bottom: 1.8vh; max-width: 13vw; flex-wrap: nowrap; } .D .mf-j.cir .lm-votos b { font-size: 4.8vh; } .D .mf-j.cir .lm-votos .fj:nth-of-type(n+4) { display: none; }
+/* Última oportunidad y el final. */
+.D .tn-carta:has(.lm-opciones) { height: 66vh; } .D .tn-carta.lm-carta > .lm-pregunta { flex: none; font-size: 9vh; }
+.D .lm-opciones { flex: 1; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 1.6vh 1.2vw; margin: 0; padding: 0; list-style: none; } .D .lm-opciones li { padding: 2vh 1vw; border-radius: 1.2vh; background: #0d0e1a; text-align: center; font: italic 800 5vh/1 var(--tl); text-transform: uppercase; overflow-wrap: anywhere; }
+.D .td:is(.lm-fin, .je-carta) .ms-centro { justify-content: center; } .D .tn-carta.lm-fin { background: linear-gradient(140deg, #3b4bd0, #202a86); height: 49vh; }
+.D .lm-castigos { display: grid; grid-template-columns: repeat(auto-fit, minmax(26vw, 1fr)); gap: 1vh 1vw; margin: 0; padding: 0; list-style: none; text-align: left; } .D .lm-castigos li { padding: 1vh 1vw; border-radius: 1vh; background: #0d0e1a; font: 700 2.9vh/1.15 var(--f-texto); } .D .lm-castigos b { font: italic 800 3.6vh/1 var(--tl); text-transform: uppercase; color: #ffd21a; } .D .lm-castigos small { display: block; font-size: .8em; color: #cfd4f5; } .D .lm-castigos .anulado span { text-decoration: line-through; opacity: .6; }
+.D .lm-nota { margin: 0; font: 700 2.3vh/1.2 var(--f-texto); color: #dfe3ff; }
+/* Las capas de siempre (expulsión, victoria, avisos) cubren toda la tele. */
+.D .ms.ms-fila > .lm-capa { position: fixed; inset: 0; z-index: 20; pointer-events: none; font-size: clamp(16px, 2.6vh, 34px); } .D .lm-capa > * { pointer-events: auto; }
+@media (prefers-reduced-motion: reduce) { .D .lm-votos b { animation: none; } }
+.D .lm-castigos:has(> li:nth-child(7)) { grid-template-columns: repeat(4, 1fr); } .D .lm-castigos:has(> li:nth-child(7)) li { font-size: 2.6vh; padding: .7vh .7vw; }

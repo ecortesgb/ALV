@@ -1,6 +1,5 @@
 // La Pantalla (#/tv/código): la laptop o TV que todos ven. No juega: corre el motor y dibuja lo público.
 // Sin QR (Elías, 18 nov): quien abre ALV entra al lobby único con «¡Jugar!». Tiene controles de respaldo para quien tiene el control.
-import { Ico } from "../../ds/Ico";
 import { NieveTemporada } from "../../pantallas/clima/Nieve";
 import { useCuentaAtras } from "../../app/sonidosPartida";
 import { AnfitrionCaido, EsperandoA } from "../../juegos/general/espera";
@@ -19,7 +18,6 @@ import { esPublico, marcador, nombreDe, nombreJuego, ultimaOportunidad } from ".
 import { Conexion, useDespierta, usePantalla, useQuedan, useVencida } from "../../pantallas/Sala";
 import { Posiciones, esFinalDeJuego } from "../../juegos/general/Copas";
 import { confirmar } from "../../pantallas/comun";
-import { FichaJugador } from "../../pantallas/lobby/Ficha";
 import { QrUnirse } from "../../pantallas/lobby/QrUnirse";
 import { BotonMando, PistaMando, Ficha } from "../../pantallas/azotea/Mando";
 import { FondoPared } from "../../pantallas/lobby/Cuarto";
@@ -31,7 +29,6 @@ import { ConfigEnVivo, useConfigEnVivo } from "../../pantallas/ConfigEnVivo";
 import { conEstudioRisa } from "../../juegos/navidad/EstudioRisa";
 import { MesaJuego } from "../../pantallas/MesaJuego";
 import "../../pantallas/lobby/cast.css";
-import { colorDe, varsColor } from "../../app/colorJugador";
 import { CUPO_LOBBY, Pedestales, foroDeLugares, lugaresLobby, preparados } from "../../pantallas/SalaEspera";
 import { NumeroLetrero, useCelebracion } from "../../pantallas/LetreroVivo";
 import "../../pantallas/azotea/azotea.css";
@@ -187,17 +184,6 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
       {!copas && sinAnfitrion && <AnfitrionCaido nombre={s.miembros.find(m => m.id === s.sala?.anfitrionId)?.nombre ?? "el anfitrión"} relevo={relevo} tv />}
       {!copas && (!sinAnfitrion || relevo) && <EsperandoA v={v} vencida={esperaVencida} tv />}
       {!copas && <ComodinTv v={v} miembros={s.miembros} />}
-      {/* Sin la barra de puntos al repartir papeles: tapaba la lista de quién ya vio el suyo. */}
-      {!copas && !conMesa && !conEstudioRisa(v) && !v.tablero && !v.navidad && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && <footer className="a-tv-pie">
-        <ul className="a-tv-marcador" aria-label="Marcador">
-          {/* Fichas con la cabina de cada jugador (pantallas/lobby/Ficha.tsx) y sus puntos. */}
-          {marcador(v).map(j => <li key={j.id} className="tv-ficha" style={varsColor(colorDe(j.id, v.jugadores.map(x => x.id)))}>
-            <FichaJugador id={j.id} figura={s.miembros.find(m => m.id === j.id)?.figura} nombre={j.nombre} color={colorDe(j.id, v.jugadores.map(x => x.id))} tamano={v.jugadores.length > 5 ? 54 : 64}>
-              <span className="fj-datos"><span><Ico id="trofeo" color /> <b>{j.puntos}</b></span>{(v.cartasEnMano[j.id] ?? 0) > 0 && <span><Ico id="rayo" color /> <b>{v.cartasEnMano[j.id]}</b></span>}</span>
-            </FichaJugador>
-          </li>)}
-        </ul>
-      </footer>}
       {herr && tengoControl && <Caja titulo="Herramientas" alCerrar={() => setHerr(false)}>{v.herramienta && v.fase === "contestando" && <><h3 className="ff-sub">A quién le toca</h3><ElegirHerramienta v={v} alMover={() => setHerr(false)} alElegir={herramienta => { setHerr(false); void control(pid, "admin-herramienta", { herramienta }); }} /></>}<h3 className="ff-sub">El fondo</h3><ElegirAmbiente /></Caja>}
       {menu && manejo && tengoControl && <div className="sm-tapa tv-menu" role="dialog" aria-modal="true" aria-label="Juego en pausa"><div>
         <h2>Pausa</h2>

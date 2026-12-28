@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MAX_CUERPO, acomodo, type Escena } from "./acomodo";
 
-const ids = (n: number) => Array.from({ length: n }, (_, i) => `j${i}`), ESCENAS: Escena[] = ["rueda", "fila", "duelo", "reto", "centro"];
+const ids = (n: number) => Array.from({ length: n }, (_, i) => `j${i}`), ESCENAS: Escena[] = ["rueda", "fila", "duelo", "reto", "centro", "asamblea", "votos"];
 describe("acomodo de la tele", () => {
   it("de 2 a 14 nadie se sale de la pantalla y los círculos no se enciman", () => {
     for (let n = 2; n <= 14; n++) for (const e of ESCENAS) {
@@ -16,5 +16,7 @@ describe("acomodo de la tele", () => {
     expect(Object.values(acomodo(ids(8), "fila")).some(p => p.cir)).toBe(false);
     expect(Object.values(acomodo(ids(9), "fila")).every(p => p.cir)).toBe(true);
     const d = acomodo(ids(9), "duelo", "j0", "j1"); expect([d.j0!.cir, d.j1!.cir, d.j2!.cir]).toEqual([undefined, undefined, true]);
+    // Quien pregunta y quien responde, los dos, también junto a la carta y con el resultado.
+    for (const e of ["reto", "centro"] as const) { const r = acomodo(ids(14), e, "j0", "j1"); expect([r.j0!.cir, r.j1!.cir, r.j2!.cir]).toEqual([undefined, undefined, true]); }
   });
 });

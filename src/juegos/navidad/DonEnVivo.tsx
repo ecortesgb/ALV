@@ -9,7 +9,7 @@ import { EXPLICACIONES, GRABADAS, type ClaveExplica } from "../../content/narrad
 import { CLAVE_MEMORIA_NARRADOR, hechoMesa, hechoNavidad, leerMemoriaNarrador, momentoDeRonda, momentosDelFin, puntosNuevos, rellenoMesa, rellenoNavidad, sacarFraseJuego, sacarFrasePersistente, type Momento, type PulsoMesa } from "../../content/narrador";
 import { quedaCrono, selFisico } from "../fisico/herramientas";
 import { nombreDe, type Publico } from "../general/texto";
-import { conTurnoTv, entradaDon, planoDe } from "../../pantallas/mesaEstado";
+import { conTurnoTv, entradaDon, planoDe, type EntradaDon } from "../../pantallas/mesaEstado";
 import { DonFigura } from "./DonFigura";
 import "./don.css";
 
@@ -89,17 +89,21 @@ export function DonEnVivo({ v }: { v: Publico }) {
   }, [toca, nav, v.juegoId, bloqueada]);
   useEffect(() => { if (v.pausada) callarVoz(); }, [v.pausada]);
   useEffect(() => { if (!dice) return; const t = setTimeout(() => setDice(null), Math.max(4500, ultimo.current - Date.now())); return () => clearTimeout(t); }, [dice]);
-  const [grande] = useState(() => matchMedia(GRANDE).matches);
+  if (!toca) return null;
   // Por dónde entra: nunca encima del reto, la palabra ni el reloj. Si la carta sale mientras habla, se pasa a la franja.
-  const caja = useRef<HTMLDivElement>(null), entra = entradaDon(dice?.m ?? "mesa-ronda", conTurnoTv(v) ? planoDe(v, "pregunta") : null, v.fase === "contestando");
+  return <DonAsoma dice={dice} bloqueada={bloqueada} entra={v.impostor || v.aldeanos ? "franja" /* las palabras, los votos y el título van arriba */ : entradaDon(dice?.m ?? "mesa-ronda", conTurnoTv(v) ? planoDe(v, "pregunta") : null, v.fase === "contestando", !!v.tablero && (v.tablero.etapa.e === "casilla" || v.tablero.etapa.e === "moviendo" && !!v.tablero.etapa.pregunta))} />;
+}
+
+/** Don ALVur asomado al cuadro con lo que dice escrito. Sin nada que decir, no está. */
+export function DonAsoma({ dice, entra, bloqueada }: { dice: { t: string; n: number; dura: number } | null; entra: EntradaDon; bloqueada?: boolean }) {
+  const [grande] = useState(() => matchMedia(GRANDE).matches), caja = useRef<HTMLDivElement>(null);
   // Una frase que corta a otra vuelve a empezar su entrada.
   useEffect(() => { caja.current?.getAnimations({ subtree: true }).forEach(a => { if ("animationName" in a && String(a.animationName).startsWith("don")) { a.cancel(); a.play(); } }); }, [dice]);
-  if (!toca) return null;
   // En la raíz del documento: algunas mesas se escalan con transform y ahí «fixed» deja de ser la ventana.
-  return createPortal(<div className="alv D az gd-raiz"><div ref={caja} style={{ "--dura": `${dice?.dura ?? 5000}ms` } as CSSProperties} className={"don-caja" + (grande ? " con-figura" : "") + (grande && conTurnoTv(v) ? " don-asoma " + entra : "") + (dice ? "" : " callado")}>
+  return createPortal(<div className="alv D az gd-raiz"><div ref={caja} style={{ "--dura": `${dice?.dura ?? 5000}ms` } as CSSProperties} className={"don-caja" + (grande ? " con-figura" : "") + (grande ? " don-asoma " + entra : "") + (dice ? "" : " callado")}>
     {dice && <p className="don-vivo" role="status" key={dice.n}><b>Don ALVur</b>{dice.t}</p>}
     {bloqueada && <button type="button" aria-label="Activar sonido" style={{ position: "fixed", right: 16, bottom: 16, zIndex: 1001, minHeight: 44, fontSize: 14, padding: "8px 16px" }}>Activar sonido</button>}
-    {grande && <DonFigura className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? n.current + 1000} />}
+    {grande && <DonFigura className="don-figura" cual={dice ? (dice.n % 3 ? "saludar" : "bailar") : "espera"} n={dice?.n ?? 1000} />}
   </div></div>, document.body);
 }
 

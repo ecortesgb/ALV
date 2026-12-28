@@ -150,7 +150,7 @@ export function CelularImpostor({ v, mi, miembros, mandar }: { v: Publico; mi: M
     return (
       <section className={"im-cel nv-cel nm-cel" + (votando ? " votando" : "")} aria-label="El impostor"
         style={{ "--espacio": arteNave("espacio"), "--cuarto": arteNave("nave-cuarto") } as React.CSSProperties}>
-        <MesaPalabras v={v} miembros={miembros} yo={yo} />
+        {!mi.tele && <MesaPalabras v={v} miembros={miembros} yo={yo} />}
         <div className="nv-cel-cab">
           <span className="nv-cel-k">{votando ? (candidatos ? "¡Desempate!" : "¡A votar!") : `Vuelta ${v.ronda}`} · {im.total} {im.total === 1 ? "impostor" : "impostores"}</span>
           <RelojTurno v={v} size="2.4em" />

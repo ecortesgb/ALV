@@ -53,6 +53,7 @@
   .D .er2.con-dibujo .er2-centro { grid-area: hoja; } .D .er2.con-dibujo .er2-quien { grid-area: quien; flex-direction: column; flex-wrap: nowrap; align-items: stretch; } .D .er2.con-dibujo .er2-quien .fi-crono { align-self: center; }
   .D .er2.con-dibujo .er2-puntos, .D .er2.con-dibujo .er2-puntos.muchos { grid-area: puntos; display: flex; flex-direction: column; justify-content: center; padding: 0; gap: 6px; } .D .er2.con-dibujo .er2-puntos li { flex: 0 1 auto; max-width: none; }
   .D .er2.con-dibujo .er2-ctrl { grid-area: ctrl; flex-direction: column; } .D .er2.con-dibujo .er2-ctrl button { min-height: 44px; padding: 0 8px; }
+  .D .er2.con-dibujo .er2-puntos.muchos { justify-content: flex-start; gap: 3px; min-height: 0; } .D .er2.con-dibujo .er2-puntos.muchos li { flex: 1 1 0; min-height: 0; max-height: 48px; padding-block: 0; }
   .D .er2.con-dibujo .er2-puntos button:not(.mas) { display: none; }
 }
 /* Juegan todos (congelados, momia, galleta): los personajes lo hacen al lado de la carta. */

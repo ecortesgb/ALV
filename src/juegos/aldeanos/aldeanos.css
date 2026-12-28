@@ -47,22 +47,11 @@
   box-shadow: 0 0 60px rgba(255, 248, 200, .6); animation: nsHunde .6s ease .2s both; }
 
 /* TV: la aldea ocupa toda la pantalla; de noche oscura, de día clara. */
-.D .nv-tv.nm-tv.al-tv { --oro: #ffb347; background: radial-gradient(75% 65% at 50% 55%, rgba(255, 140, 40, .15), transparent 55%); }
-.D .nv-tv.nm-tv.al-tv.dia { background: radial-gradient(75% 65% at 50% 55%, rgba(255, 220, 120, .2), transparent 55%); }
-.D .al-tv .nm-tv-vistos { z-index: 3; }
 /* La fogata solo entre el letrero de arriba y la barra de puntos (a pantalla completa el letrero tapaba a los del fondo); sin barra (al repartir papeles) baja hasta 3vh. */
-.D .al-tv .nm-mesa.al-escena.tv { inset: 35vh 0 3vh; }
-.D.a-tv:has(.a-tv-pie) .al-tv .nm-mesa.al-escena.tv { bottom: 14vh; }
 /* Con la fila de votos (o la de «ya vio su papel») abajo, la fogata se sube y termina arriba de ella: antes la fila tapaba a los de enfrente. */
-.D .al-tv:has(> .nm-tv-vistos) .nm-mesa.al-escena.tv { bottom: 9.8em; }
-.D.a-tv:has(.a-tv-pie) .al-tv:has(> .nm-tv-vistos) .nm-mesa.al-escena.tv { bottom: calc(15vh + 7.3em); }
 /* Votos del día arriba de la barra de puntos de la TV (abajo la tapaba). */
-.D.a-tv:has(.a-tv-pie) .al-tv .al-tablero { bottom: calc(15vh + .4em); }
 /* Cada voto con su ancho para que los nombres no se peguen. */
-.D .al-tv .al-tablero > li { display: grid; justify-items: center; min-width: 6.4em; }
 .D .al-tablero li.sale { scale: 1.12; filter: drop-shadow(0 0 14px rgba(255, 80, 90, .8)); }
-.D .al-nadie-tv { position: relative; display: grid; place-items: center; width: 3.6em; height: 3.6em; border-radius: 50%; background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .4); }
-.D .al-nadie-tv .ide-b-ins { position: absolute; top: -.3em; right: -.3em; }
 
 /* Final: los papeles de todos */
 .D .al-papeles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr)); gap: .4em; width: min(100%, 52em); margin: 0; padding: 0; list-style: none; }

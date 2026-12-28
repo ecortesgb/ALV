@@ -109,7 +109,7 @@ export function CelularTablero({ v, mi, miembros, mandar, controlar, escenario }
 
   return (
     <div className="tb-cel">
-      <EscenaCiudad v={v} miembros={miembros} className="tb-3d tb-3d-cel" />
+      {!mi.tele && <EscenaCiudad v={v} miembros={miembros} className="tb-3d tb-3d-cel" />}
       <div className="tb-panel d-pnl">
         <span className="nv-kick">Ronda {Math.min(t.ronda, t.totalRondas)} de {t.totalRondas}{t.dado && <> · <IcoTb n="dado-doble" /> {t.dado.join(" + ")}</>}</span>
         <b className="tb-tit dsp">{titulo}</b>

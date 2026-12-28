@@ -20,6 +20,7 @@
 .D .fp-set.fija .fp-foto { inset: 0; width: 100%; height: 100%; object-position: 50% 50%; animation: fpEntra .5s ease-out; } .D .fp-set.fija > .fp-luz { display: none; }
 .D.a-tv .fp-set.fija::after { background: radial-gradient(ellipse at 50% 70%, transparent 22%, #070818cc 70%); }
 .D.a-tv:has(.mf:is(.e-reto, .e-duelo)) .fp-set.fija::after { background: radial-gradient(ellipse at 24% 75%, transparent 18%, #070818cc 62%); }
+.D .fp-set.de-noche .fp-foto { filter: brightness(.8); } .D .fp-set.de-noche::before { content: ""; position: absolute; inset: 0; z-index: 1; background: #4a5fc4; mix-blend-mode: multiply; }
 /* La hora y el clima (también en la vista del configurador de minijuegos): la luz multiplica y el cielo cae encima. */
 .D .fp-lugar, .D .fp-lugar > :is(.pp-luz, .pp-cielo) { position: absolute; inset: 0; } .D .fp-lugar { overflow: hidden; }
 .D .pp-luz { mix-blend-mode: multiply; transition: background-color .5s; }

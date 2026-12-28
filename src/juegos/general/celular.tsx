@@ -30,7 +30,7 @@ import { comodinPorId } from "../../content/tienda";
 
 const lista2 = (ns: string[]) => (ns.length <= 1 ? ns.join("") : ns.slice(0, -1).join(", ") + " y " + ns.at(-1));
 
-export interface MiVista { yo: string; mio: unknown; miRespuesta: unknown; miMano: string[];
+export interface MiVista { /** Hay tele: allá sale la escena, aquí solo tu papel y lo que te toca. */ tele?: boolean; yo: string; mio: unknown; miRespuesta: unknown; miMano: string[];
   /** Comodines que sirven ahora mismo (los decide el motor). */ misComodines?: string[];
   /** Comodines dirigidos: a quién puede ir cada uno (lo decide el motor). */ misObjetivos?: Record<string, string[]>;
   /** Cartas nuevas: comodines gratis que sirven ahora y, con El Anillo Único, a quién puede mandar. */ misGratis?: string[]; puedoMandar?: string[];

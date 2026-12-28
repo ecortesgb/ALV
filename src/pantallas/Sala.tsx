@@ -490,7 +490,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     const clienteTurno = yo === ses.uid ? null : sostenidos.cliente(yo);
     const espejoLocal = local && s.sala && hayNube ? modoLocal.espejo(s.sala)?.id ?? null : null;
     const conCuenta = yo === ses.uid || !!clienteTurno;
-    const mi: MiVista = { yo, mio: sec.mio ?? null, miRespuesta: sec.miRespuesta ?? null, miMano: sec.miMano ?? [],
+    const mi: MiVista = { tele: conPantalla, yo, mio: sec.mio ?? null, miRespuesta: sec.miRespuesta ?? null, miMano: sec.miMano ?? [],
       misComodines: Array.isArray(sec.misComodines) ? sec.misComodines : [],
       misObjetivos: objetivosLargos(sec.misObjetivos, v.jugadores), misGratis: listaDe(sec.misGratis), puedoMandar: listaDe(sec.puedoMandar), partida: pid, cliente: clienteTurno, espejo: espejoLocal,
       cuenta: conCuenta && (!local || !!espejoLocal) };
@@ -498,7 +498,7 @@ export function Sala({ codigo, alPantalla }: { codigo: string; /** Este aparato 
     // Ceremonia de copas de la noche: sin ronda, sin barra del anfitrión ni marcador; al final se cierra la sala.
     const copas = v.juegoId === "copas";
     // Juegos de mesa: el celular va como la lámina (juegos/general/mano.css). La carga y la hoja de dibujo conservan lo suyo.
-    const mz = !copas && !tocaExplicar(v) && (conTurnoTv(v) || v.motor === "fisico" && (conPantalla || !mando) && !conEstudioRisa(v));
+    const mz = !copas && !tocaExplicar(v) && (conTurnoTv(v) || conPantalla && !!(v.impostor || v.aldeanos || v.tablero || v.navidad) || v.motor === "fisico" && (conPantalla || !mando) && !conEstudioRisa(v));
     const conGiro = (x: JSX.Element) => (mz && conPantalla ? <EsperaGiro v={v}>{x}</EsperaGiro> : x);
     const ids = v.jugadores.map(j => j.id);
     const figDe = (id: string) => s.miembros.find(x => x.id === id)?.figura ?? null;

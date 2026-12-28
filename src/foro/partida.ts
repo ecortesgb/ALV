@@ -13,7 +13,7 @@ export type SeccionPartida = ParedPartida | keyof typeof FOTO_PARTIDA;
 
 const DE_LUGAR: Record<string, SeccionPartida> = { alverca: "agua", fogata: "bosque", parque: "accion" };
 const DE_MOTOR: Record<string, SeccionPartida> = {
-  votacion: "duelo", "turnos-cartas": "pregunta", pareja: "duelo", trivia: "pregunta", verdadera: "pregunta", jeopardy: "navidad", regalos: "navidad",
+  votacion: "duelo", "turnos-cartas": "pregunta", pareja: "duelo", trivia: "pregunta", verdadera: "pregunta", jeopardy: "pregunta", regalos: "navidad",
   confesion: "fiesta", senalar: "fiesta", mejor: "fiesta", dados: "fiesta", botella: "pregunta", ruleta: "pregunta", fisico: "accion", conteo: "accion", competencia: "accion", "rol-secreto": "nave", tablero: "noche",
 };
 
@@ -23,7 +23,7 @@ const DE_TEATRO = ["mimica", "prohibida", "al-contrario", "chisme", "rima-o-paga
 /** La pared de esta partida: los juegos con su propio mundo llevan el suyo; los demás, el lugar elegido o la de su mecánica. */
 export function foroDePartida(v: { juegoId: string; motor: string; escenario?: Publico["escenario"]; aldeanos?: Publico["aldeanos"] }): SeccionPartida {
   if (v.juegoId === "copas") return "podio";
-  if (JUEGOS_NAVIDAD.includes(v.juegoId)) return "navidad";
+  if (JUEGOS_NAVIDAD.includes(v.juegoId)) return v.juegoId === "jeopardy" ? "pregunta" : "navidad";
   if (v.motor === "aldeanos") return v.aldeanos && ["discusion", "votar", "disparo"].includes(v.aldeanos.etapa) ? "dia" : "noche";
   const suya = DE_TEATRO.includes(v.juegoId) ? "teatro" : DE_MOTOR[v.motor] ?? "fiesta";
   if (suya === "nave" || suya === "navidad" || v.motor === "tablero") return suya;
