@@ -412,7 +412,9 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
       const j = jugadores.get(l.id), h = conTorres ? altoTorre(l.lugar) : 0;
       if (!j || !j.figura) return;
       if (!h) {
-        const g = new THREE.Group(), p = letreroDe(j, l.lugar, Math.min(2.1, hueco(j.figura.obj.position[eje])), 0.8), o = j.figura.obj.position, cam = escena.camera.position; p.position.set((cam.x - o.x) * (frente / Math.max(frente + 1, cam.z - o.z)), bajo, frente); g.add(p);
+        // Al adelantarse hacia la cámara los letreros también se juntan entre sí: el hueco se encoge en la misma medida.
+        const g = new THREE.Group(), o = j.figura.obj.position, cam = escena.camera.position, junta = frente / Math.max(frente + 1, cam.z - o.z);
+        const p = letreroDe(j, l.lugar, Math.min(2.1, hueco(o[eje]) * (1 - junta)), 0.8); p.position.set((cam.x - o.x) * junta, bajo, frente); g.add(p);
         if (l.lugar <= 3) g.add(luzDe(l.lugar, 2)); g.position.set(o.x, 0, o.z); scene3().add(g); podio.push({ j, g, h, t: 0, corona: conCorona(j, l) }); return;
       }
       const g = new THREE.Group(), w = Math.max(1.75, j.figura.ancho() * 0.98), n = Math.ceil(h / 0.38);
