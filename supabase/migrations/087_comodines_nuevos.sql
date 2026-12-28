@@ -1,5 +1,5 @@
 -- 087 — Las 26 cartas de comodín nuevas: salen en sobres y se usan en los juegos de mesa.
--- ESCRITA Y PROBADA EN TRANSACCIÓN DESHECHA, SIN APLICAR: espera el «aplícala» de Elías. Se aplica junto con la publicación.
+-- APLICADA el 28 dic 2026 con el sí de Elías («Enciéndelas»).
 --   · Los comodines tienen rareza. Las 18 de siempre quedan igual: comunes y raras, con su precio.
 --   · En el sobre, el comodín sale según los pesos de rareza de ese sobre (antes, todos por igual).
 --   · Descartar una repetida paga por rareza: 5, 10, 25 o 75, como las demás cartas.
