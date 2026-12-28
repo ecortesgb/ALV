@@ -1,5 +1,5 @@
 -- 086 — Avisos del chat con la app cerrada (Elías, 27 dic 2026).
--- ESCRITA, SIN APLICAR: pide su «aplícala». Va antes de publicar la función avisar-chat y la app que la usan.
+-- APLICADA el 27 dic 2026, con el sí de Elías. La función avisar-chat y su secreto AVISOS_LLAVES ya están en el servidor.
 --
 -- Cada aparato que acepta avisos guarda aquí la dirección que le dio su navegador. Es de UNA cuenta a la vez: si en ese
 -- aparato entra otra, pasa a ser de ella. Las direcciones solo las lee el servidor (avisar-chat). El aviso dice quién
