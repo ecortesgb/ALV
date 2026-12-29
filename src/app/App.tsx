@@ -102,7 +102,7 @@ export function App() {
   const vedada = fase === "dentro" && !puede && soloAnfitrion(ruta, !!arg && modoLocal.abierto()?.codigo === arg);
   const pregunta = !sinPermiso && preguntaForma({ ruta, forma, grande, pase, tele: esTele() });
   const cerrada = ruta === "tele" || !sinPermiso && puertaCerrada({ pantalla: grande, exige: grande, pase, ruta, forma });
-  const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && ruta !== "modo" && !esTele());
+  const [inicio, setInicio] = useState(() => !grande && ruta !== "sala" && ruta !== "tv" && ruta !== "configurar" && ruta !== "party" && ruta !== "arena" && ruta !== "solo" && ruta !== "tele" && ruta !== "control" && ruta !== "modo" && !esTele());
   // Enlace directo a una forma de jugar. «Mando» en un celular se queda aquí: busca la pantalla o dice cómo ponerla.
   const directa = ruta === "modo" ? limpiarForma(arg) : null, aqui = directa === "mando" && !grande;
   useEffect(() => {
