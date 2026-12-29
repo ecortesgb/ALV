@@ -7,6 +7,7 @@ import { fotoEspecial } from "../content/cartasEspeciales";
 import { ir } from "../app/rutas";
 import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
+import { FichaPelea } from "../personajes/Sello";
 import { esLibre, ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
 import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
@@ -203,7 +204,7 @@ function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDescartar
   const giro = useRef<HTMLSpanElement>(null), [medias, setMedias] = useState(0);
   useEffect(() => setMedias(0), [c.clave]);
   useGiroLibre(giro, n => { sonar("voltear"); setMedias(x => x + n); });
-  const conBio = c.tipo === "personaje" && !!BIOS[c.id] && !!catalogo, [vista, setVista] = useState<"datos" | "bio">("datos"), bio = conBio && vista === "bio";
+  const conBio = c.tipo === "personaje" && !!BIOS[c.id] && !!catalogo, [vista, setVista] = useState<"datos" | "pelea" | "bio">("datos"), bio = conBio && vista === "bio", pelea = c.tipo === "personaje" && vista === "pelea";
   // La pregunta va encima: primero se cierra la vitrina.
   const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
   const sostener = useSostener(() => { if (precio) cerrarY(() => alComprar(c, precio, false)); }, () => { if (precio) cerrarY(() => alComprar(c, precio, true)); });
@@ -215,7 +216,8 @@ function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDescartar
       {c.tipo !== "comodin" && <div className="ap-vitrina-saga"><LogoSeccion id={c.saga} nombre={nombreSaga(c.saga)} /></div>}
       <h2>{c.nombre}</h2>
       <p className="co-ficha" data-rareza={c.rareza}><b>{NOMBRE_RAREZA[c.rareza]}</b><span>{c.cuantas ? c.cuantas === 1 ? "Tienes 1" : `Tienes ${c.cuantas}` : "Te falta"}</span>{numero && <span>#{numero}</span>}</p>
-      {conBio && <SubPestanas chico boton="t" etiqueta="Qué ver" valor={vista} opciones={[{ id: "datos", texto: "Datos" }, { id: "bio", texto: "Bio" }]} alElegir={v => { sonar("tic"); setVista(v); }} />}
+      {c.tipo === "personaje" && <SubPestanas chico boton="t" etiqueta="Qué ver" valor={bio || pelea ? vista : "datos"} opciones={[{ id: "datos", texto: "Datos" }, { id: "pelea", texto: "Pelea" }, ...(conBio ? [{ id: "bio" as const, texto: "Bio" }] : [])]} alElegir={v => { sonar("tic"); setVista(v); }} />}
+      {pelea && <FichaPelea id={c.id} />}
       {bio && <BioPersonaje id={c.id} catalogo={catalogo!} />}
       {e && <dl className="ce-ficha">
         <div><dt>{e.tipo}</dt><dd>{e.numero ?? e.titulo}</dd></div>
@@ -225,7 +227,7 @@ function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDescartar
         {e.primera && <div><dt>Primera aparición</dt><dd>{e.primera}</dd></div>}
         <div className="ce-dato"><dt>Dato curioso</dt><dd>{e.dato}</dd></div>
       </dl>}
-      {h && !bio && <dl className="ce-ficha">
+      {h && !bio && !pelea && <dl className="ce-ficha">
         <div><dt>Quién es</dt><dd>{h.descripcion}</dd></div>
         <div><dt>Primera aparición</dt><dd>{h.primera}</dd></div>
         {h.autores && <div><dt>Creado por</dt><dd>{h.autores}</dd></div>}

@@ -260,7 +260,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   const hayCerro = a => { const g = ((a * 57.3) % 360 + 360) % 360; return !(g > 72 && g < 98 || g > 338 || g < 22); };
   const torres = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ map: ventanas[0], emissiveMap: ventanas[1], emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.5 }), 90), m4 = new T.Matrix4(); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283 + azar(i, 1) * 0.05, r = (MX ? 205 : 270) + azar(i, 2) * 70, h = 20 + azar(i, 3) ** 2 * 105 * (0.4 + 0.6 * Math.abs(Math.sin(a * 1.5))), w = MX && hayCerro(a) ? 0.001 : 13 + azar(i, 4) * 15; m4.makeRotationY(-a).setPosition(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r).scale(V(w, h, w)); torres.setMatrixAt(i, m4); torres.setColorAt(i, lin(["#e6d3b8", "#b9c9d8", "#d8a583", "#9fb4c4", "#efe7d8"][i % 5])); } torres.frustumCulled = false; scene.add(torres);
 
-  for (const [m, l] of porMat) for (const o of l.values()) { const g = new T.BufferGeometry(); for (const k in o) g.setAttribute(k, new T.Float32BufferAttribute(o[k], { uv: 2, oc: 1 }[k] || 3)); const x = new T.Mesh(g, m); x.castShadow = !m.isMeshBasicMaterial; x.receiveShadow = true; scene.add(x); } porMat.clear();
+  for (const [m, l] of porMat) for (const o of l.values()) { const g = new T.BufferGeometry(); for (const k in o) g.setAttribute(k, new T.Float32BufferAttribute(o[k], { uv: 2, oc: 1 }[k] || 3)); const x = new T.Mesh(g, m); x.castShadow = !m.isMeshBasicMaterial; x.receiveShadow = true; x.userData.mapa = true; scene.add(x); } porMat.clear();
   const calco = (t, brilla) => new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, ...(brilla ? { emissiveMap: t, emissive: 0xffffff, emissiveIntensity: brilla } : {}) });
   for (const [t, w, h, x, y, z, giro, brilla] of letras) { const p = new T.Mesh(new T.PlaneGeometry(w, h), calco(t, brilla)); p.position.set(x, y, z); p.rotation.y = giro; p.receiveShadow = true; scene.add(p); }
 
@@ -331,5 +331,18 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   /** Cambia los ajustes; los materiales solo se rehacen si cambió algo que les toca. */
   function pon(o) { const rehace = !op.listo || op.brillo !== o.brillo || !op.sombras !== !o.sombras; op = { ...o, listo: 1 }; renderer.shadowMap.enabled = op.sombras > 0; sol.castShadow = op.sombras > 0; scene.fog.near = (op.niebla ? 1 : 3) * (MX ? 80 : 90); scene.fog.far = op.niebla ? (MX ? 520 : 430) : 1600; gente?.ver(op.ciudadanos); movio = true; renderer.toneMapping = !op.brillo ? T.ACESFilmicToneMapping : T.NoToneMapping; sombra(); if (rehace) scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   const ponCalidad = n => { nivel = n; pon(PRESETS[n]); }; ponCalidad(nivel);
-  return { SOL, dibujar, luzEn, mat, MAT, U, juntar, mapa: MAPA, PRESETS, pon, get op() { const { listo, ...o } = op; return o; }, get calidad() { return nivel; }, ponCalidad, /** Baja un escalón; regresa falso si ya no hay más. */ baja() { const i = ORDEN.indexOf(nivel); if (!i || calidad) return false; ponCalidad(ORDEN[i - 1]); return true; } };
+  /** Quita del dibujo esas cajas: aplasta sus triángulos dentro de la malla de su zona. */
+  function quitar(cuales) {
+    const l = cuales.map(i => CAJAS[i]).map(c => ({ x0: c.x - c.w / 2 - 0.35, x1: c.x + c.w / 2 + 0.35, y0: c.y - 0.05, y1: c.y + c.h + 0.35, z0: c.z - c.d / 2 - 0.35, z1: c.z + c.d / 2 + 0.35 })), bola = new T.Sphere(), centro = new T.Vector3();
+    scene.traverse(m => {
+      if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.userData.mapa) return; const g = m.geometry, p = g.attributes.position; if (!g.boundingSphere) g.computeBoundingSphere(); bola.copy(g.boundingSphere);
+      const suyas = l.filter(b => bola.distanceToPoint(centro.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2)) < 6); if (!suyas.length) return; const a = p.array; let toca = false;
+      for (let i = 0; i < a.length; i += 9) for (const b of suyas) {
+        let si = Math.max(a[i + 1], a[i + 4], a[i + 7]) > 0.05; for (let k = i; si && k < i + 9; k += 3) si = a[k] > b.x0 && a[k] < b.x1 && a[k + 1] > b.y0 && a[k + 1] < b.y1 && a[k + 2] > b.z0 && a[k + 2] < b.z1;
+        if (si) { for (let k = 3; k < 9; k++) a[i + k] = a[i + k % 3]; toca = true; break; }
+      }
+      if (toca) p.needsUpdate = true;
+    });
+  }
+  return { SOL, dibujar, quitar, luzEn, mat, MAT, U, juntar, mapa: MAPA, PRESETS, pon, get op() { const { listo, ...o } = op; return o; }, get calidad() { return nivel; }, ponCalidad, /** Baja un escalón; regresa falso si ya no hay más. */ baja() { const i = ORDEN.indexOf(nivel); if (!i || calidad) return false; ponCalidad(ORDEN[i - 1]); return true; } };
 }

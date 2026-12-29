@@ -1,6 +1,7 @@
 // Protagonistas de la Arena (29 dic 2026, 31 en cuatro tandas): personajes con rasgo, poder, definitiva y punto débil propios. Con
 // `?protagonistas=0` nadie es protagonista y la Arena queda como antes. Solo datos: las reglas están en arena.ts, el poder es una
 // clase de arena-poderes.ts, la definitiva una forma de arena-formas.ts, y lo que se ve en tools/personajes/minijuegos/arena-protagonistas.js.
+import { principalDe } from "../estilos";
 import type { Clase } from "./arena-poderes";
 import type { Forma } from "./arena-formas";
 import type { Bajada, ModoVuelo } from "./arena-caidas";
@@ -9,11 +10,11 @@ export type Prota = "arana" | "strange" | "flash" | "joker" | "garras"
   | "murcielago" | "engano" | "iman" | "sith" | "pantera" | "simbionte" | "mercenario"
   | "acero" | "amazona" | "arlequin" | "maestro" | "cazador" | "erizo" | "mago" | "forajido" | "viltrumita" | "patriota"
   | "hierro" | "capitan" | "arbol" | "cartas" | "hormiga" | "optico" | "coloso" | "trueno" | "antorcha";
-export interface DatosProta { clase: Clase; poder: string; forma: Forma; color: string; /** Con cuánta vida empieza y hasta dónde se cura. */ vida: number; rasgo: string; debil: string; /** Cómo vuela (nulo: aunque su ficha diga que vuela, aquí no) y cómo baja de la nave; sin esto, lo de su ficha. */ vuelo?: ModoVuelo | null; baja?: Bajada }
+export interface DatosProta { clase: Clase; poder: string; forma: Forma; color: string; /** Con cuánta vida empieza y hasta dónde se cura. */ vida: number; rasgo: string; debil: string; /** Cómo vuela (nulo: aunque su ficha diga que vuela, aquí no) y cómo baja de la nave; sin esto, lo de su ficha. */ vuelo?: ModoVuelo | null; baja?: Bajada; /** Su transformación, si dura o hace algo distinto a lo de siempre (arena-formas.ts). */ dura?: number; que?: string }
 export const PROTA: Readonly<Record<Prota, DatosProta>> = {
   arana: { clase: "pegajosa", poder: "Telaraña al piso", forma: "redada", color: "#e8edf5", vida: 85, rasgo: "Te avisa si te apuntan por la espalda", debil: "Poca vida" },
   strange: { clase: "portal", poder: "Portales", forma: "abismo", color: "#ff9a2e", vida: 100, rasgo: "Caes flotando", debil: "Recarga lenta" },
-  flash: { clase: "regreso", poder: "Regreso en el tiempo", forma: "lento", color: "#ffd21f", vida: 78, rasgo: "Entre más corres, más rápido vas", debil: "Muy poca vida" },
+  flash: { clase: "regreso", poder: "Regreso en el tiempo", forma: "lento", color: "#ffd21f", vida: 44, rasgo: "A toda velocidad las balas no te dan y pegas al pasar", debil: "Quieto o cansado cae con dos tiros" },
   joker: { clase: "caja", poder: "Caja sorpresa", forma: "gas", color: "#7be04a", vida: 100, rasgo: "Recargas en cuanto alguien cae en tu trampa", debil: "Débil de frente" },
   garras: { clase: "zarpazo", poder: "Salto con garras", forma: "inmortal", color: "#ffc52e", vida: 100, rasgo: "Te curas si pasas un rato sin daño", debil: "No pega de lejos" },
   murcielago: { clase: "humo", poder: "Bomba de humo", forma: "noche", color: "#5b6cff", vida: 100, rasgo: "Por la espalda pegas más", debil: "De frente aguanta como cualquiera" },
@@ -39,7 +40,7 @@ export const PROTA: Readonly<Record<Prota, DatosProta>> = {
   cartas: { clase: "cargado", poder: "Objeto cargado", forma: "abanico", color: "#ff4fd8", vida: 95, rasgo: "Cada tercera carta explota", debil: "Todo lo suyo llega cerca", vuelo: null },
   hormiga: { clase: "encoge", poder: "Encogerse", forma: "gigantesco", color: "#ff6a5a", vida: 105, rasgo: "Chiquito cabes por huecos y casi no te atinan", debil: "Chiquito aguanta menos y de gigante es blanco fácil", vuelo: null },
   optico: { clase: "laser", poder: "Rayo óptico", forma: "sinvisor", color: "#ff1f1f", vida: 108, rasgo: "Tu puntería es más firme", debil: "El rayo se queda sin carga", vuelo: null },
-  coloso: { clase: "aplauso", poder: "Aplauso", forma: "hulk", color: "#5fd13a", vida: 110, rasgo: "Empiezas como Banner y cada golpe te enoja", debil: "De Hulk es blanco grande y tarda en cambiar de rumbo" },
+  coloso: { clase: "aplauso", poder: "Aplauso", forma: "hulk", color: "#5fd13a", vida: 70, rasgo: "Empiezas como Banner y cada golpe te enoja", debil: "Dura poco: al calmarse vuelve a ser Banner, con poca vida", que: "Nada te daña y rompes autos y cajas. Sin armas", dura: 18 },
   trueno: { clase: "relampago", poder: "Rayo", forma: "odin", color: "#8fd0ff", vida: 100, rasgo: "Los rayos de tu martillo saltan a otro rival", debil: "Con el poder de Odín no se cubre ni se cura", vuelo: "martillo", baja: "vuelo" },
   antorcha: { clase: "llamarada", poder: "Llamas", forma: "fuego", color: "#ff7a1a", vida: 115, rasgo: "Después del segundo salto planeas con fuego", debil: "El hielo y el soplo lo apagan" },
 };
@@ -47,10 +48,10 @@ const DE: Readonly<Record<string, Prota>> = { "spider-man": "arana", "doctor-str
   batman: "murcielago", loki: "engano", magneto: "iman", "darth-vader": "sith", "black-panther": "pantera", venom: "simbionte", deadpool: "mercenario",
   superman: "acero", "mujer-maravilla": "amazona", "harley-quinn": "arlequin", yoda: "maestro", mandaloriano: "cazador", sonic: "erizo", "harry-potter": "mago", "star-lord-pelicula": "forajido", "omni-man": "viltrumita", homelander: "patriota",
   "iron-man": "hierro", "capitan-america": "capitan", groot: "arbol", gambito: "cartas", "ant-man": "hormiga", ciclope: "optico", hulk: "coloso", thor: "trueno", "antorcha-humana": "antorcha" };
-export const protaDe = (id: string): Prota | null => (Object.hasOwn(DE, id) ? DE[id]! : null);
+export const protaDe = (id: string): Prota | null => { const p = principalDe(id); return Object.hasOwn(DE, p) ? DE[p]! : null; };
 
 /** Flash: segundos corriendo para llegar al tope, cuánto más rápido va ahí, y a dónde regresa. */
-export const RACHA = { sube: 4, baja: 0.5, tope: 0.8 } as const, REGRESO_MS = 3000;
+export const RACHA = { sube: 1.2, baja: 0.5, tope: 0.8 } as const, REGRESO_MS = 3000;
 /** Qué tan lento corre el tiempo para quien queda dentro de la burbuja de Flash. */
 export const CAMARA_LENTA = 0.35;
 /** Joker: cuántas cajas puede tener puestas, a qué distancia se activan, segundos que tarda en reventar ya activada, hasta dónde pega y cuánto dura puesta. */
@@ -123,8 +124,14 @@ export const CARTA = { cada: 3, radio: 3.2, dano: 14 } as const, CORTO = 0.55, C
 export const HORMIGA = { vel: 1.35, recibe: 1.25 } as const, GIGANTE = { recibe: 0.5, vel: 1.25 } as const;
 /** Cíclope: qué tan cerrados le salen los tiros, cuánto más rápido gasta y repone el rayo, y sin visor: cada cuánto pega, cuánto, qué tan ancho y hasta dónde. */
 export const VISOR = { firme: 0.5, gasta: 4, repone: 3.5 } as const, SIN_VISOR = { cadaMs: 200, dano: 8, ancho: 1.3, alcance: 48 } as const;
-/** Hulk: cuánto más lo enoja el daño, qué tan rápido cambia de rumbo (los demás, 13), cuánta vida gana al transformarse y cuánto más pega y corre. Thor: a qué distancia salta su tiro y con cuánto; radio de su rayo. */
-export const BANNER = { enoja: 3.5, gira: 4, cura: 60, pega: 1.4, vel: 1.2 } as const, SALTA = { alcance: 9, parte: 0.4 } as const, RELAMPAGO = 3;
+/** Hulk: cuánto más lo enoja el daño, qué tan rápido cambia de rumbo (los demás, 13) y cuánto más pega y corre. Thor: a qué distancia salta su tiro y con cuánto; radio de su rayo. */
+/** Hulk: segundos que dura; con cuánta vida queda Banner; de qué tan cerca rompe al correr, al golpear y al caer (y desde qué velocidad). */
+export const CALMA = 60, ROMPE = { corre: 0.6, golpe: 3.4, cae: 3, desde: 12 } as const;
+/** Flash: lo que hace al pasar corriendo junto a un rival. */
+export const PASADA = { alcance: 2.1, dano: 45, cadaMs: 350 } as const;
+/** Flash: desde qué racha esquiva balas y cuánto aguante le cuesta cada una. */
+export const ESQUIVA = { desde: 0.4, gasta: 0.03 } as const;
+export const BANNER = { enoja: 0.8, gira: 4, pega: 1, vel: 1.1 } as const, SALTA = { alcance: 9, parte: 0.4 } as const, RELAMPAGO = 3;
 /** Antorcha: qué tan rápido cae planeando y cuánto más avanza; lo que recibe en llamas. */
 export const PLANEA = { cae: 3, vel: 1.45 } as const, EN_LLAMAS = 0.75;
 

@@ -139,15 +139,23 @@ export let SALIDAS: readonly [number, number][] = [];
 
 // ---------- Cuadrícula: cada quien revisa solo las cajas que tiene cerca ----------
 const CELDA = 10, N = Math.ceil((2 * MEDIO) / CELDA), MARGEN = 2, fila = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + MEDIO) / CELDA)));
-let celdas: Caja[][] = [];
+let celdas: Caja[][] = [], todas: Caja[][] = [], /** Las que ya rompieron. */ rotas: readonly number[] = [];
 /** Cambia de mapa. Se llama antes de armar la partida y el dibujo. Lo que no se conoce es el puerto. */
 export function elegirMapa(id: unknown) {
   MAPA = mapaValido(id) ? id : "puerto"; cajas = []; escaleras = []; cofres = []; EDIFICIOS = []; TECHOS = []; ADORNOS = [];
   if (MAPA === "mexico") { ADORNOS = mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, barrera, cofres }); LUGARES = LUGARES_MEXICO; SALIDAS = SALIDAS_MEXICO; } else { mapaPuerto(); LUGARES = LUGARES_PUERTO; SALIDAS = [[40, 40], [-40, -40], [40, -38], [-40, 39]]; }
   CAJAS = cajas; ESCALERAS = escaleras; LUGARES_COFRE = cofres; celdas = Array.from({ length: N * N }, () => []);
   for (const c of CAJAS) for (let i = fila(c.x - c.w / 2 - MARGEN); i <= fila(c.x + c.w / 2 + MARGEN); i++) for (let k = fila(c.z - c.d / 2 - MARGEN); k <= fila(c.z + c.d / 2 + MARGEN); k++) celdas[i * N + k]!.push(c);
+  todas = celdas; rotas = [];
 }
 elegirMapa("puerto");
+/** Autos y cajas de madera se rompen. Un auto son varias piezas en el mismo punto: se van juntas. */
+export const seRompe = (c: Caja) => c.tipo === "auto" || c.tipo === "caja";
+/** Deja el mapa sin esas cajas (por su lugar en CAJAS). Es del módulo, como el mapa: se juega una partida a la vez. */
+export function romper(l: readonly number[]) {
+  if (l === rotas || (l.length === rotas.length && l.every((n, i) => n === rotas[i]))) return;
+  rotas = l; const fuera = new Set(l.map(i => CAJAS[i])); celdas = todas.map(c => (c.some(x => fuera.has(x)) ? c.filter(x => !fuera.has(x)) : c));
+}
 /** Las cajas a menos de 2 de ese punto (y algunas más). */
 export const cajasEn = (x: number, z: number): readonly Caja[] => celdas[fila(x) * N + fila(z)]!;
 /** Recorre las celdas por las que pasa un rayo. `f` regresa hasta dónde sigue valiendo la pena buscar. */

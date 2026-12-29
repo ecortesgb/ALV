@@ -7,6 +7,7 @@ import { Icono } from "../ds";
 import { nombreSaga, type Tarjeta } from "../personajes/integracion";
 import { NOMBRE_PARTE, type ParteAccesorio } from "../content/accesoriosTienda";
 import { BrilloRareza } from "./BrilloRareza";
+import { SelloCarta } from "../personajes/Sello";
 import "./carta-personaje.css";
 
 export const etiquetaRareza = (t: Tarjeta, nivel: Rareza) => t.tamano === "grande" && (nivel === "comun" || nivel === "rara")
@@ -69,6 +70,7 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
   if (arte) return <span className="t-carta t-carta-personaje t-con-arte br-carta" data-rareza={nivel} data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
     <img decoding="async" className="t-personaje-arte" src={arte} onError={reintentarFoto} alt={tarjeta.nombre} loading={revelada ? "eager" : "lazy"} draggable={false} />
     <BrilloRareza id={tarjeta.id} nivel={nivel} />
+    <SelloCarta id={tarjeta.id} />
     {precio ? <span className="t-arte-precio">{precio} monedas</span> : null}
   </span>;
   return <span className="t-carta t-carta-personaje" data-tema={tema} data-rareza={nivel} data-accesorio={accesorio}
@@ -81,6 +83,7 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
     <span className="t-personaje-escena">
       <span className="t-personaje-rareza">{accesorio ? "Accesorio · " + NOMBRE_RAREZA[nivel] : etiquetaRareza(tarjeta, nivel)}</span>
       {foto ? <img decoding="async" className="t-personaje-foto" src={foto} alt="" loading={revelada ? "eager" : "lazy"} draggable={false} /> : <Icono id="lock" />}
+      {!accesorio && <SelloCarta id={tarjeta.id} />}
     </span>
     <span className="t-personaje-pie">
       <span className="t-personaje-nombre" title={tarjeta.nombre}>{accesorio ? NOMBRE_PARTE[accesorio] : tarjeta.nombre}</span>
