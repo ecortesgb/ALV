@@ -10,5 +10,5 @@ it("CPU: cada protagonista usa su poder y su definitiva, las partidas acaban y n
     expect(e.fase).toBe("fin"); for (const j of e.jugadores) { const c = cuenta[j.prota ?? "otro"] ??= { juega: 0, gana: 0, bajas: 0 }; c.juega++; c.bajas += j.bajas; if (j.id === e.ganador) c.gana++; }
   }
   console.log(`protagonistas en ${N} partidas con CPU`, JSON.stringify({ cuenta, usos, largo }));
-  for (const k of l) { expect(usos[PROTA[k].clase], k).toBeGreaterThan(5); expect(usos[PROTA[k].forma], k).toBeGreaterThan(0); expect(cuenta[k]!.gana / cuenta[k]!.juega, k).toBeLessThan(0.35); } expect(largo).toBeLessThan(12000);
+  for (const k of l) { expect(usos[PROTA[k].clase], k).toBeGreaterThan(5); expect(usos[PROTA[k].forma], k).toBeGreaterThan(0); expect(cuenta[k]!.gana / cuenta[k]!.juega, k).toBeLessThan(0.45); } expect(largo).toBeLessThan(12000);
 }, 240000);

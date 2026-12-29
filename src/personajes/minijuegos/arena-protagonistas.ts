@@ -1,12 +1,14 @@
-// Protagonistas de la Arena (29 dic 2026, dos tandas de cinco y siete; van a ser 30): personajes con rasgo, poder, definitiva y punto débil propios. Van detrás de
+// Protagonistas de la Arena (29 dic 2026, tres tandas: cinco, siete y diez; van a ser 31): personajes con rasgo, poder, definitiva y punto débil propios. Van detrás de
 // `?protagonistas=1`; sin eso nadie es protagonista y la Arena queda igual. Solo datos: las reglas están en arena.ts, el poder es una
 // clase de arena-poderes.ts, la definitiva una forma de arena-formas.ts, y lo que se ve en tools/personajes/minijuegos/arena-protagonistas.js.
 import type { Clase } from "./arena-poderes";
 import type { Forma } from "./arena-formas";
+import type { Bajada, ModoVuelo } from "./arena-caidas";
 
 export type Prota = "arana" | "strange" | "flash" | "joker" | "garras"
-  | "murcielago" | "engano" | "iman" | "sith" | "pantera" | "simbionte" | "mercenario";
-export interface DatosProta { clase: Clase; poder: string; forma: Forma; color: string; /** Con cuánta vida empieza y hasta dónde se cura. */ vida: number; rasgo: string; debil: string }
+  | "murcielago" | "engano" | "iman" | "sith" | "pantera" | "simbionte" | "mercenario"
+  | "acero" | "amazona" | "arlequin" | "maestro" | "cazador" | "erizo" | "mago" | "forajido" | "viltrumita" | "patriota";
+export interface DatosProta { clase: Clase; poder: string; forma: Forma; color: string; /** Con cuánta vida empieza y hasta dónde se cura. */ vida: number; rasgo: string; debil: string; /** Cómo vuela (nulo: aunque su ficha diga que vuela, aquí no) y cómo baja de la nave; sin esto, lo de su ficha. */ vuelo?: ModoVuelo | null; baja?: Bajada }
 export const PROTA: Readonly<Record<Prota, DatosProta>> = {
   arana: { clase: "pegajosa", poder: "Telaraña al piso", forma: "redada", color: "#e8edf5", vida: 85, rasgo: "Te avisa si te apuntan por la espalda", debil: "Poca vida" },
   strange: { clase: "portal", poder: "Portales", forma: "abismo", color: "#ff9a2e", vida: 100, rasgo: "Caes flotando", debil: "Recarga lenta" },
@@ -20,9 +22,20 @@ export const PROTA: Readonly<Record<Prota, DatosProta>> = {
   pantera: { clase: "cinetica", poder: "Energía cinética", forma: "caceria", color: "#a06bff", vida: 100, rasgo: "No te oyen llegar", debil: "De lejos pega menos" },
   simbionte: { clase: "tentaculo", poder: "Tentáculo", forma: "devora", color: "#8fa3d8", vida: 110, rasgo: "Trepas cualquier pared: salta y empuja hacia ella", debil: "El fuego y las explosiones le duelen más" },
   mercenario: { clase: "puf", poder: "Teletransporte", forma: "balacera", color: "#ff4a4a", vida: 90, rasgo: "Una vez por partida te levantas solo", debil: "Sus tiros pegan menos" },
+  acero: { clase: "soplo", poder: "Supersoplo", forma: "meteoro", color: "#4a90ff", vida: 100, rasgo: "Vuelas: salta dos veces", debil: "Volar te cansa y algunas cajas traen kriptonita", vuelo: "poder", baja: "vuelo" },
+  amazona: { clase: "lazo", poder: "Lazo de la verdad", forma: "combo", color: "#ffcf4a", vida: 100, rasgo: "Al caer de lo alto sacudes el piso", debil: "De lejos depende de las armas que encuentre", vuelo: null, baja: "directo" },
+  arlequin: { clase: "mazo", poder: "Mazazo", forma: "ruleta", color: "#ff5fa8", vida: 95, rasgo: "Das una voltereta más en el aire", debil: "Ni ella sabe qué le va a salir", vuelo: null },
+  maestro: { clase: "giro", poder: "Salto con sable", forma: "torbellino", color: "#8dff6a", vida: 70, rasgo: "Por tu tamaño es difícil atinarte", debil: "Chiquito también de vida", vuelo: null },
+  cazador: { clase: "jet", poder: "Jetpack", forma: "silbadores", color: "#9fc4d8", vida: 100, rasgo: "Ves las huellas frescas de los demás", debil: "El jetpack se calienta: entre más vuela, más espera", vuelo: null, baja: "vuelo" },
+  erizo: { clase: "bolita", poder: "Bolita", forma: "super", color: "#2f7bff", vida: 80, rasgo: "Corriendo juntas anillos, y los pierdes antes que la vida", debil: "Le cuesta frenar", vuelo: null },
+  mago: { clase: "desarma", poder: "Expelliarmus", forma: "patronus", color: "#a9d8ff", vida: 85, rasgo: "La capa te cubre la espalda", debil: "Aguanta poco", vuelo: null },
+  forajido: { clase: "descarga", poder: "Descarga elemental", forma: "musica", color: "#ff8a4a", vida: 100, rasgo: "Después del segundo salto flotas con las botas cohete", debil: "Sin su música pega poco", vuelo: null },
+  viltrumita: { clase: "embestida", poder: "Embestida", forma: "sismo", color: "#ff3f52", vida: 100, rasgo: "Vuelas, y entre menos vida te queda más pegas", debil: "Las explosiones lo marean y lo bajan del vuelo", vuelo: "poder", baja: "vuelo" },
+  patriota: { clase: "barrido", poder: "Mirada láser", forma: "desatado", color: "#ff2f6a", vida: 115, rasgo: "Vuelas y ves a los que tengas cerca tras las paredes", debil: "Su ego: después de cada baja todos ven dónde está", vuelo: "poder", baja: "vuelo" },
 };
 const DE: Readonly<Record<string, Prota>> = { "spider-man": "arana", "doctor-strange-pelicula": "strange", flash: "flash", joker: "joker", wolverine: "garras",
-  batman: "murcielago", loki: "engano", magneto: "iman", "darth-vader": "sith", "black-panther": "pantera", venom: "simbionte", deadpool: "mercenario" };
+  batman: "murcielago", loki: "engano", magneto: "iman", "darth-vader": "sith", "black-panther": "pantera", venom: "simbionte", deadpool: "mercenario",
+  superman: "acero", "mujer-maravilla": "amazona", "harley-quinn": "arlequin", yoda: "maestro", mandaloriano: "cazador", sonic: "erizo", "harry-potter": "mago", "star-lord-pelicula": "forajido", "omni-man": "viltrumita", homelander: "patriota" };
 export const protaDe = (id: string): Prota | null => (Object.hasOwn(DE, id) ? DE[id]! : null);
 
 /** Flash: segundos corriendo para llegar al tope, cuánto más rápido va ahí, y a dónde regresa. */
@@ -59,8 +72,35 @@ export const VUELVE = { vida: 45, salvo: 1200 } as const, BALACERA = { cadaMs: 2
 /** Hasta dónde ve la CPU en la noche de Batman, y desde dónde oye a Pantera. */
 export const NOCHE_VE = 9, SIGILO = 2.5;
 
+/** Superman: cuánto más rápido gasta el vuelo y cuánto más rápido lo recupera; una de cada tantas cajas trae kriptonita, segundos sin poderes y cuánto más le duele. */
+export const CANSA_VUELO = 4.5, REPONE_VUELO = 2.5, KRIPTONITA = { cada: 4, dura: 6, duele: 1.25 } as const;
+/** Mujer Maravilla: qué tan rápido tiene que caer para sacudir, hasta dónde y cuánto; su lazo amarra y luego se ve a su equipo tras las paredes. */
+export const SACUDE = { desde: 15, radio: 5.5, dano: 20 } as const, LAZO = { amarra: 1.8, revela: 8 } as const, COMBO_VEL = 1.2;
+/** Harley: cómo sale volando el que recibe el mazo; lo que cura la suerte y segundos bailando. */
+export const MAZO = { lanza: 16, sube: 10 } as const, RULETA = { cura: 45, baila: 2, radio: 9 } as const;
+/** Yoda: su tamaño y su salto con giro. */
+export const CHAPARRO = 0.65, GIRO = { dura: 0.7, vel: 14, sube: 8, radio: 2.7, dano: 30, empuja: 6, alza: 4 } as const;
+/** Mandaloriano: misiles que persiguen. */
+export const SILBA = { cuantos: 5, alcance: 45, vel: 21, dura: 3, dano: 13, gira: 4.5 } as const;
+/** Los que se lanzan contra los demás (Sonic hecho bolita, Omni-Man volando): segundos, velocidad, cuánto voltean por segundo, hasta dónde pegan, cuánto y cómo avientan. */
+export const BOLA: Partial<Record<Clase, { dura: number; vel: number; gira: number; radio: number; dano: number; empuja: number; alza: number }>> = {
+  bolita: { dura: 1, vel: 17, gira: 2.2, radio: 1.8, dano: 22, empuja: 7, alza: 7 },
+  embestida: { dura: 0.75, vel: 21, gira: 0.8, radio: 2.2, dano: 32, empuja: 13, alza: 6 },
+};
+/** Sonic: cuánto más corre (y de súper), qué tan rápido frena (los demás, 13), metros por anillo, cuántos caben y cuánto recibe de súper. */
+export const ERIZO = { vel: 1.15, super: 1.4, frena: 3.5, metros: 5, tope: 20, recibe: 0.4 } as const;
+/** Harry: lo que recibe por la espalda, milisegundos sin disparar si solo traía su pistola, y su ciervo: velocidad, cuánto cura y hasta dónde. */
+export const CAPA_CUBRE = 0.65, DESARMA_MS = 2500, PATRONUS = { vel: 18, cura: 35, alcance: 40 } as const;
+/** Star-Lord: qué tan rápido cae con las botas prendidas, cuánto más avanza, lo que pega sin música y segundos que aturde. */
+export const BOTAS = { cae: 2.6, vel: 1.25 } as const, SIN_MUSICA = 0.85, ATURDE = 1.6;
+/** Omni-Man: cuánto más pega con la vida en ceros, y segundos que lo marea una explosión (también lo baja del vuelo). */
+export const IRA = 0.4, OIDO = 0.7;
+/** Homelander: hasta dónde ve tras las paredes, qué tan abierto barre su mirada (coseno) y segundos que todos lo ven después de una baja. */
+export const RAYOS_X = 24, BARRE = 0.9, EGO = 4;
+
 /** Definitivas que se marcan en el piso antes de pegar: radio, segundos de aviso y lo que les hace. */
-export type TipoArea = "redada" | "abismo" | "lento" | "gas" | "humo" | "chatarra" | "silencio" | "devora";
+export type TipoArea = "redada" | "abismo" | "lento" | "gas" | "humo" | "chatarra" | "silencio" | "devora"
+  | "meteoro" | "confeti" | "torbellino" | "patronus" | "musica" | "sismo";
 export const AREA: Readonly<Record<TipoArea, { r: number; aviso: number; efecto: number }>> = {
   redada: { r: 10, aviso: 0.9, efecto: 3 },
   abismo: { r: 2.4, aviso: 1.1, efecto: 0 },
@@ -70,4 +110,12 @@ export const AREA: Readonly<Record<TipoArea, { r: number; aviso: number; efecto:
   chatarra: { r: 3, aviso: 1.3, efecto: 45 /* daño */ },
   silencio: { r: 15, aviso: 0.9, efecto: 8 },
   devora: { r: 4.5, aviso: 0.7, efecto: 0 },
+  meteoro: { r: 6.5, aviso: 1.1, efecto: 48 /* daño */ },
+  confeti: { r: 8, aviso: 0.9, efecto: 40 /* daño */ },
+  torbellino: { r: 7.5, aviso: 0.7, efecto: 7 /* daño por jalón */ },
+  patronus: { r: 3, aviso: 0.5, efecto: 42 /* daño */ },
+  musica: { r: 7.5, aviso: 0.8, efecto: 9 /* daño por rebote, y lo mismo cura */ },
+  sismo: { r: 11, aviso: 1.7, efecto: 62 /* daño */ },
 };
+/** Segundos que se quedan pegando después del aviso (las demás, un instante), y cada cuánto pegan. */
+export const SIGUE: Partial<Record<TipoArea, number>> = { lento: AREA.lento.efecto, gas: 1.5, torbellino: 3, patronus: 2.4, musica: 7 }, TICS: Partial<Record<TipoArea, number>> = { torbellino: 0.4, musica: 0.9 };
