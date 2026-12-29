@@ -71,6 +71,7 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
     rayo: { nombre: "Rayo óptico", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.15, dura: 1.4 } },
     barrido: { nombre: "Rayo sostenido", clip: "apuntar", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.3, dura: 3 } },
   },
+  gambito: { cartas: { nombre: "Cartas cargadas", efecto: { tipo: "rayo", desde: "mano_izq", color: "#ff4fd8", modo: "fino", retraso: 0.2, dura: 0.7 } } },
   "ant-man": {
     // El clip SHRINK del juego ya encoge y regresa: el efecto solo pone las chispas al encoger y al crecer.
     encoger: { nombre: "Encogerse", efecto: { tipo: "encoger", color: "#ff5a5a", a: 1, dura: 1.6 } },
@@ -245,7 +246,6 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   mandarin: { anillos: p("iron-man", "repulsor", { nombre: "Anillos", efecto: { color: "#ff5a5a" } }) },
   "star-lord": { blaster: BLASTER },
   avispa: { encoger: p("ant-man", "encoger", { efecto: { color: AMARILLO } }), gigante: p("ant-man", "gigante", { efecto: { color: AMARILLO } }), aguijon: p("iron-man", "repulsor", { nombre: "Aguijón", efecto: { color: AMARILLO } }) },
-  gambito: { cartas: p("iron-man", "repulsor", { nombre: "Cartas cargadas", efecto: { color: "#ff4fd8" } }) },
   "ms-marvel": { estirar: p("mr-fantastico", "estirar") },
   "super-skrull": { fuego: p("antorcha-humana", "fuego"), invisible: p("mujer-invisible", "invisible"), estirar: p("mr-fantastico", "estirar") },
   "harry-potter": { hechizo: hechizo("Hechizo", ROJO) },

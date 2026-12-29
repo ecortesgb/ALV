@@ -10,7 +10,7 @@ import { sonar } from "../../app/sonido";
 import { ARENA, MAX_JUGADORES_PARTY, urlSolo, type ConfigParty, type ModalidadParty } from "../../content/party";
 import { NIVELES_RIVAL, nivelValido, type NivelRival } from "../../content/rivales";
 import { personajeDeFigura } from "../../personajes/integracion";
-import { MAPAS, mapaValido, type MapaId } from "../../personajes/minijuegos/arena-mapas";
+import { MAPAS, mapaValido, type MapaId } from "../../content/arenaMapas";
 import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
 import { Marco, useAncho } from "../comun";
 import { srcArte } from "../TarjetasConfig";

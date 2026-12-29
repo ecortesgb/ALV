@@ -4,7 +4,7 @@
 
 import { LUGARES, type IdEscena } from "./lugares";
 import type { NivelRival } from "./rivales";
-import { mapaValido, type MapaId } from "../personajes/minijuegos/arena-mapas";
+import { mapaValido, type MapaId } from "./arenaMapas";
 
 /** Lo que se elige en «Escenario»: cualquier lugar de la lista común. En ALVacío hay además tres plataformas de altura, y varios
  * lugares traen su propia plataforma (las losas, en personajes/minijuegos/escenarios.ts). «mezcla»: al azar; en ALVacío, uno por ronda. */

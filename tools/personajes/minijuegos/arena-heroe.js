@@ -26,7 +26,7 @@ export function crearHeroe({ scene, nube, saltan, col, truena, nota, haz, aro, h
     for (const [id, x, y, z, a, usos] of lista) {
       let s = sueltas.get(id); if (!s) {
         if (a < 0) { s = hazCofre(); s.g.scale.setScalar(1.2); s.cae = lista.primera ? 0 : CAE; if (s.cae) nueva?.(x, z); }
-        else { const g = new T.Group(), m = hacerArma(armas[a]), h = new T.Mesh(new T.CylinderGeometry(0.1, 0.75, 7, 18, 1, true).translate(0, 3.5, 0), new T.MeshBasicMaterial({ color: col(HEROE[armas[a]].color), transparent: true, opacity: 0.17, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.AdditiveBlending })); m.scale.setScalar(1.15); g.add(m, h); s = { g, m, cae: 0 }; }
+        else { const g = new T.Group(), m = hacerArma(armas[a]), h = new T.Mesh(new T.CylinderGeometry(0.1, 0.75, 7, 18, 1, true).translate(0, 3.5, 0), new T.MeshBasicMaterial({ color: col(HEROE[armas[a]]?.color ?? 0xffffff), transparent: true, opacity: 0.17, depthWrite: false, side: T.DoubleSide, toneMapped: false, blending: T.AdditiveBlending })); m.scale.setScalar(1.15); g.add(m, h); s = { g, m, cae: 0 }; }
         s.g.position.set(x, y, z); scene.add(s.g); sueltas.set(id, s);
       }
       if (s.m) { s.m.position.y = (armas[a] === "broquel" ? 1.35 : 0.8) + Math.sin(t / 420) * 0.12; s.m.rotation.y = t / 700; }

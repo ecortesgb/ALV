@@ -1,6 +1,6 @@
 // Mapa de la Arena (28 dic 2026): el puerto de siempre al centro y ocho lugares alrededor, 200 × 200. Puro, sin DOM ni 3D.
 // Se arma con piezas repetidas (edificio, casa, obra, loma…) que se pueden girar. Lo dibuja tools/personajes/minijuegos/arena-mundo.js.
-import { mapaValido, type MapaId } from "./arena-mapas";
+import { mapaValido, type MapaId } from "../../content/arenaMapas";
 import { LUGARES_MEXICO, mapaMexico, SALIDAS_MEXICO, type Adorno } from "./arena-mapa-mexico";
 export const MEDIO = 100, /** El puerto: su piso tiene dibujo propio. */ MEDIO_PUERTO = 45;
 /** Escalera de mano pegada a una pared: su pie, hacia dónde ve quien baja de espaldas (nx, nz) y su alto. */
