@@ -10,10 +10,12 @@ import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
 import { esLibre, ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
 import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
-import { banderaV3, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3 } from "../personajes/integracion";
+import { banderaV3, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3, type CatalogoV3 } from "../personajes/integracion";
 import { cargarTienda, comprarPersonajes, descartarRepetidas, marcarVistas, pagoDescarte, reponerComodin, useTienda, type Descarte } from "../servicios/tienda";
 import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
+import { BIOS } from "../content/bios";
 import { CartaFrente } from "./Apertura";
+import { BioPersonaje, FiguraBio } from "./BioPersonaje";
 import { CartaOculta, REVERSO } from "./CartaPersonaje";
 import { acomodo, armarAlbum, avance, filtrarAlbum, repetidas, SAGA_COMODINES, type CartaAlbum, type EstadoAlbum, type TipoAlbum } from "./coleccionDatos";
 import { aviso, confirmar } from "./comun";
@@ -105,7 +107,7 @@ export function Coleccion() {
     <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Colección"
       subs={<SubPestanas hombros etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
       extra={<p className="co-total" aria-label={`Tienes ${total.mias} de ${total.total} cartas`}><strong>{total.mias}<small> / {total.total}</small></strong><progress value={total.mias} max={total.total} /></p>}
-      fijo={carta && carta.cuantas > 0 && <Detalle c={carta} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
+      fijo={carta && carta.cuantas > 0 && <Detalle c={carta} catalogo={catalogo} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
       <div className="co-cuerpo" data-vista={vista}>
         {vista === "repetidas" ? <aside className="pf-bloque co-lado co-cambio" aria-label="Cambiar repetidas">
           <h2>{sobran.length ? `${sobran.reduce((s, x) => s + x.cuantas, 0)} repetidas` : "Sin repetidas"}</h2>
@@ -194,24 +196,27 @@ function precioDe(c: CartaAlbum, reposicion: Readonly<Record<string, number>>, o
 }
 
 const AUTORES = { "Cómic": "Autores", "Película": "Dirección", "Serie": "Creada por" } as const;
-function Detalle({ c, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar }: { c: CartaAlbum; precio?: number; ocupado: boolean;
+function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar }: { c: CartaAlbum; catalogo: CatalogoV3 | null; precio?: number; ocupado: boolean;
   /** Ver la anterior o la siguiente sin cerrar. */ alPasar?: (d: number) => void; alComprar: (c: CartaAlbum, precio: number, pregunta: boolean) => void; alDescartar: (l: Descarte[], pregunta: string) => void; alCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogo.current?.showModal(); }, []);
   const giro = useRef<HTMLSpanElement>(null), [medias, setMedias] = useState(0);
   useEffect(() => setMedias(0), [c.clave]);
   useGiroLibre(giro, n => { sonar("voltear"); setMedias(x => x + n); });
+  const conBio = c.tipo === "personaje" && !!BIOS[c.id] && !!catalogo, [vista, setVista] = useState<"datos" | "bio">("datos"), bio = conBio && vista === "bio";
   // La pregunta va encima: primero se cierra la vitrina.
   const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
   const sostener = useSostener(() => { if (precio) cerrarY(() => alComprar(c, precio, false)); }, () => { if (precio) cerrarY(() => alComprar(c, precio, true)); });
   const e = c.tipo === "coleccionable" ? c.especial : null, h = c.tipo === "personaje" ? FICHAS_PERSONAJES[c.id] : undefined, numero = c.tipo === "personaje" ? NUMEROS_PERSONAJES[c.id] : undefined;
   return <dialog ref={dialogo} className="t-album-detalle ap-vitrina ce-vitrina" role="dialog" aria-modal="true" aria-label={c.nombre}
     onClose={alCerrar} onClick={ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
-    <div className="ap-vitrina-arte"><div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div></div>
+    <div className="ap-vitrina-arte">{bio ? <FiguraBio key={c.id} id={c.id} catalogo={catalogo!} /> : <div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div>}</div>
     <div className="ap-vitrina-info">
       {c.tipo !== "comodin" && <div className="ap-vitrina-saga"><LogoSeccion id={c.saga} nombre={nombreSaga(c.saga)} /></div>}
       <h2>{c.nombre}</h2>
       <p className="co-ficha" data-rareza={c.rareza}><b>{NOMBRE_RAREZA[c.rareza]}</b><span>{c.cuantas ? c.cuantas === 1 ? "Tienes 1" : `Tienes ${c.cuantas}` : "Te falta"}</span>{numero && <span>#{numero}</span>}</p>
+      {conBio && <SubPestanas chico boton="t" etiqueta="Qué ver" valor={vista} opciones={[{ id: "datos", texto: "Datos" }, { id: "bio", texto: "Bio" }]} alElegir={v => { sonar("tic"); setVista(v); }} />}
+      {bio && <BioPersonaje id={c.id} catalogo={catalogo!} />}
       {e && <dl className="ce-ficha">
         <div><dt>{e.tipo}</dt><dd>{e.numero ?? e.titulo}</dd></div>
         <div><dt>{e.tipo === "Cómic" ? "Publicado" : "Estreno"}</dt><dd>{e.fecha}</dd></div>
@@ -220,7 +225,7 @@ function Detalle({ c, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar
         {e.primera && <div><dt>Primera aparición</dt><dd>{e.primera}</dd></div>}
         <div className="ce-dato"><dt>Dato curioso</dt><dd>{e.dato}</dd></div>
       </dl>}
-      {h && <dl className="ce-ficha">
+      {h && !bio && <dl className="ce-ficha">
         <div><dt>Quién es</dt><dd>{h.descripcion}</dd></div>
         <div><dt>Primera aparición</dt><dd>{h.primera}</dd></div>
         {h.autores && <div><dt>Creado por</dt><dd>{h.autores}</dd></div>}

@@ -80,3 +80,16 @@
 .D .co-cuerpo { position: relative; } .D .co-lado { grid-area: 1 / 1; } .D .co-cuerpo > .mn-eje { grid-area: 1 / 1; align-self: center; justify-self: end; z-index: 2; margin-right: calc(var(--sm-gap) / -2 - 15px); box-shadow: 0 2px 8px #000a; } .D .co-hoja { grid-area: 1 / 2; }
 @media (max-width: 899px), (max-aspect-ratio: 1/1) { .D .co-hoja { grid-area: 2 / 1; } .D .co-cuerpo > .mn-eje { display: none; } }
 @media (max-height: 480px) { .D .co-hoja { grid-area: 1 / 2; } }
+/* Bio: la figura en vivo en lugar de la carta y sus movimientos como botones. */
+.D .bio-3d { position: relative; width: 100%; aspect-ratio: 5 / 7; border-radius: 12px; overflow: hidden; background: radial-gradient(circle at 50% 35%, #46507e, #0e1324); }
+.D .bio-3d iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.D .ap-vitrina-info .sm-subs { max-width: 260px; } .D .ap-vitrina-info .sm-subs button { width: auto; flex: 1 1 0; }
+.D .ap-vitrina-info, .D .bio { grid-template-columns: minmax(0, 1fr); }
+.D .bio { display: grid; gap: 10px; } .D .bio p, .D .bio ul, .D .bio h3 { margin: 0; }
+.D .bio-quien { font: 600 15px/1.35 var(--f-texto); color: #e3e6f0; } .D .bio-quien b { color: #fff; }
+.D .bio-ventaja { font: 800 16px/1.25 var(--f-texto); color: #ffe08a; }
+.D .bio-frases { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 0; list-style: none; font: italic 700 14px/1.3 var(--f-texto); color: #b8bfd6; }
+.D .bio-movs h3 { font: 800 14px/1 var(--mn-letra); color: #b8bfd6; margin-bottom: 6px; } .D .bio-movs > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.D .ap-vitrina-info .bio-movs button { width: auto; min-height: 44px; padding-inline: 12px; font-size: 15px; }
+@media (max-width: 899px), (max-height: 480px) and (orientation: landscape) { .D .bio { gap: 6px; } .D .bio-quien, .D .bio-frases { font-size: 13px; } .D .bio-ventaja { font-size: 14px; } .D .bio-movs > div { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .D .ap-vitrina-info .bio-movs button { flex: none; } }
+@media (max-height: 480px) and (orientation: landscape) { .D .bio { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } .D .bio > :not(.bio-movs) { grid-column: 1 / -1; } .D .ap-vitrina-info:has(.bio) .co-ficha { display: none; } .D .bio-movs h3 { margin-bottom: 3px; } }

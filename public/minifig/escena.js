@@ -1593,12 +1593,14 @@
     camera.updateProjectionMatrix();
     if (AO.pase) { const v = new THREE.Vector2(); renderer.getDrawingBufferSize(v); AO.pase.setSize(Math.max(2, v.x >> 1), Math.max(2, v.y >> 1)); }
   }
+  /** Una sola figura (la bio): que quepan los brazos de las grandes. */
+  const anchoSola = () => Math.max(0, ...[...figuras.values()].map(e => e.v3 ? e.v3.ancho() * 1.3 * e.v3.obj.scale.x / ((e.v3.obj.userData.plano || {}).escala || e.v3.obj.scale.x) + 0.2 : 0));
   function encuadrar() {
     tamano();
     // Medidas reales de una figura armada: 2.6–2.75 de alto con pelo o casco, 1.6–1.9 de ancho con brazos y objeto.
     // HUB: cabe también el pedestal (de y = -0.34 a 0) y queda aire arriba para que la figura no se vea gigante.
     // Azotea: de la base de las patas (y ≈ -0.94 con aire) a lo más alto de un casco, con la figura a ~57 % del alto.
-    const n = SALA ? lugares() : Math.max(1, orden.length), alto = (SALA ? 5.3 : SIN_PLAT ? 3.3 : AZOTEA ? 4.9 : MODO === "hub" ? 4.5 : 3.3) * (SALA ? 1 : crecer()), minimo = SIN_PLAT ? 2.0 : AZOTEA ? 2.8 : n * 1.9 + 0.3;
+    const n = SALA ? lugares() : Math.max(1, orden.length), alto = (SALA ? 5.3 : SIN_PLAT ? 3.3 : AZOTEA ? 4.9 : MODO === "hub" ? 4.5 : 3.3) * (SALA ? 1 : crecer()), minimo = SIN_PLAT ? 2.0 : AZOTEA ? 2.8 : Math.max(n * 1.9 + 0.3, SALA && n === 1 ? anchoSola() : 0);
     // Sala: el lienzo es muy ancho (hasta 8 columnas); con 30° las figuras de las orillas se estiraban y se veían más
     // grandes que las del centro (Elías, 25 nov). Con 6° y la cámara más lejos casi no hay perspectiva: todas iguales.
     if (SALA && camera.fov !== 6) camera.fov = 6;
@@ -2431,7 +2433,7 @@
         .then(() => js("https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"))
         .then(() => js(base + "logicas.js")).then(() => js(base + "motor-personajes.js"))
         .then(() => js(base + "efectos.js").catch(() => {})) // poderes: sin efectos, el movimiento igual se ve
-        .then(() => { if (!window.MotorPersonajes) throw new Error("falta MotorPersonajes"); return window.MotorPersonajes; });
+        .then(() => { if (!window.MotorPersonajes) throw new Error("falta MotorPersonajes"); window.MotorPersonajes.cromar(renderer); return window.MotorPersonajes; });
       V3.cargando.catch(() => { V3.cargando = null; });
     }
     return V3.cargando;
@@ -2480,7 +2482,7 @@
       grupo.position.copy(e.obj.position); grupo.rotation.copy(e.obj.rotation); grupo.scale.copy(e.obj.scale); grupo.visible = e.obj.visible;
       if (e.cara) { e.cara.malla.material.map = e.cara.base; [e.cara.parpadeo, e.cara.sonrisa, e.cara.especial].forEach(x => x && x.dispose()); e.cara = null; }
       scene.remove(e.obj); dispose(e.obj);
-      e.obj = grupo; e.v3 = inst;
+      e.obj = grupo; e.v3 = inst; if (SALA) inst.companero(5); // Grogu saluda al llegar a la sala
       scene.add(grupo);
       inst.tocar("reposo", { mezcla: 0 });
       aplicarCareta(e); aplicarAura(e); if (e.id === DON) void vestirDon();

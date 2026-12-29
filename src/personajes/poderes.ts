@@ -5,7 +5,7 @@
 import type { Id } from "./tipos";
 
 export type TipoEfecto = "rayo" | "electrico" | "fuego" | "telarana" | "escudo" | "invisible" | "encoger" | "golpe" | "onda" | "campo"
-  | "hechizo" | "volar" | "estirar" | "hielo" | "hormigas" | "velocidad" | "disparo";
+  | "hechizo" | "volar" | "estirar" | "hielo" | "hormigas" | "velocidad" | "disparo" | "portal" | "graznido" | "petalos";
 export interface Efecto {
   tipo: TipoEfecto;
   /** Hueso lógico de donde sale (cabeza, mano_der, mano_izq, torso). */
@@ -20,13 +20,17 @@ export interface Efecto {
   cielo?: boolean;
   /** fuego: "cuerpo" (se enciende entero) o bola; telaraña: "arriba" (columpio); rayo: "fino";
    *  disparo: "doble" (alterna manos), "rafaga" (3 tiros) o "flecha". */
-  modo?: "cuerpo" | "cabeza" | "arriba" | "fino" | "doble" | "rafaga" | "flecha";
+  modo?: "cuerpo" | "cabeza" | "arriba" | "fino" | "doble" | "rafaga" | "flecha" | "mano" | "barre";
   /** disparo: segundo de cada tiro, contado desde `retraso`. */
   tiros?: number[];
   /** No pide su sonido (los movimientos de los sets ya suenan con SONIDOS_MOV). */
   mudo?: boolean;
+  /** Sale a su tiempo, sin esperar a que el brazo llegue al frente (brazos cortos de las figuras grandes). */
+  directo?: boolean;
   /** encoger: tamaño al que llega (más de 1, crece); volar: altura en altos de figura. */
   a?: number;
+  /** rayo: cuánto sube (o baja, negativo) por cada paso al frente. */
+  sube?: number;
 }
 export interface PoderDef { nombre: string; efecto: Efecto; efectos?: Efecto[];
   /** Clave del clip en la ficha, si no es la del poder. */
@@ -42,6 +46,7 @@ const AZUL = "#7fd8ff", ROJO = "#ff3b30", FUEGO = "#ff6a1a", AMARILLO = "#ffd23a
 export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> = {
   "capitan-america": {
     escudo: { nombre: "Lanzar escudo", efecto: { tipo: "escudo", desde: "mano_der", color: "#ffffff", retraso: 0.35, dura: 1.4 } },
+    correr: { nombre: "Carrera de supersoldado", bucle: 2.2, efecto: { tipo: "velocidad", color: "#4f8cff", color2: "#ffffff", retraso: 0, dura: 2.2 } },
   },
   "mr-fantastico": {
     // El final de ARMZIP_STRETCH despega la cabeza (espera mallas del juego): se corta antes.
@@ -64,6 +69,7 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
   },
   ciclope: {
     rayo: { nombre: "Rayo óptico", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.15, dura: 1.4 } },
+    barrido: { nombre: "Rayo sostenido", clip: "apuntar", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.3, dura: 3 } },
   },
   "ant-man": {
     // El clip SHRINK del juego ya encoge y regresa: el efecto solo pone las chispas al encoger y al crecer.
@@ -72,9 +78,12 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
     hormigas: { nombre: "Llamar hormigas", efecto: { tipo: "hormigas", retraso: 0.3, dura: 3 } },
   },
   thor: {
-    rayo: { nombre: "Rayo", efecto: { tipo: "electrico", desde: "mano_der", color: ELECTRICO, cielo: true, retraso: 0.3, dura: 1.6 } },
+    // El primero es el de △. La Fuerza de Odín la pidió Elías (28 dic 2026, figura de Doomsday).
+    odin: { nombre: "Fuerza de Odín", efecto: { tipo: "electrico", desde: "mano_der", color: ELECTRICO, cielo: true, retraso: 0.4, dura: 1.8 },
+      efectos: [{ tipo: "onda", desde: "torso", color: ELECTRICO, retraso: 1.5, dura: 0.7 }] },
     martillo: { nombre: "Martillazo", efecto: { tipo: "golpe", color: ELECTRICO, retraso: 0.55, dura: 0.8 },
       efectos: [{ tipo: "electrico", desde: "mano_der", color: ELECTRICO, cielo: true, retraso: 0.45, dura: 0.6 }] },
+    rayo: { nombre: "Rayo", efecto: { tipo: "electrico", desde: "mano_der", color: ELECTRICO, cielo: true, retraso: 0.3, dura: 1.6 } },
     volar: { nombre: "Volar", bucle: 3, efecto: { tipo: "volar", color: "#ffffff", color2: ELECTRICO, dura: 3 } },
   },
   tormenta: {
@@ -103,6 +112,50 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
     repulsor: { nombre: "Repulsor", efecto: { tipo: "rayo", desde: "mano_der", color: AZUL, modo: "fino", retraso: 0.2, dura: 0.7 } },
     pecho: { nombre: "Rayo del pecho", efecto: { tipo: "rayo", desde: "torso", color: "#dff6ff", retraso: 0.5, dura: 1.2 } },
     volar: { nombre: "Volar", bucle: 3, efecto: { tipo: "volar", color: "#9fe2ff", color2: "#ffffff", dura: 3 } },
+  },
+  // Primera tanda de figuras nuevas (28 dic 2026). Los minijuegos usan los dos primeros.
+  "iron-man-mk1": {
+    llamas: { nombre: "Lanzallamas", efecto: { tipo: "fuego", desde: "mano_der", color: FUEGO, color2: AMARILLO, retraso: 0.35, dura: 1 } },
+    golpe: { nombre: "Puño de hierro", efecto: { tipo: "golpe", color: "#d0d8e0", retraso: 0.2, dura: 0.6 } },
+    volar: { nombre: "Volar", bucle: 3, efecto: { tipo: "volar", color: FUEGO, color2: AMARILLO, dura: 3 } },
+  },
+  hulkbuster: {
+    repulsor: { nombre: "Repulsor gigante", efecto: { tipo: "rayo", desde: "mano_der", color: AZUL, retraso: 0.15, dura: 0.9, directo: true } },
+    golpe: { nombre: "Golpe al piso", efecto: { tipo: "golpe", color: AMARILLO, retraso: 0.7, dura: 0.9 } },
+    volar: { nombre: "Volar", bucle: 2.4, efecto: { tipo: "volar", color: "#9fe2ff", color2: "#ffffff", dura: 2.4 } },
+  },
+  centinela: {
+    pisoton: { nombre: "Pisotón", hasta: 2.2, efecto: { tipo: "golpe", color: "#ff5ad1", retraso: 1.2, dura: 0.9 } },
+    rayo: { nombre: "Rayo de los ojos", efecto: { tipo: "rayo", desde: "cabeza", color: "#ff5ad1", retraso: 0.1, dura: 0.9 } },
+    manos: { nombre: "Rayo de las manos", efecto: { tipo: "rayo", desde: "mano_der", color: "#ff9a3a", retraso: 0.3, dura: 1.2 } },
+  },
+  // Segunda tanda (28 dic 2026).
+  "doctor-doom": {
+    hechizo: { nombre: "Hechizo de Latveria", efecto: { tipo: "hechizo", desde: "mano_der", color: "#3cff7a", retraso: 0.5, dura: 1.4 } },
+    piso: { nombre: "Piso electrificado", efecto: { tipo: "golpe", color: "#3cff7a", retraso: 1, dura: 0.9 },
+      efectos: [{ tipo: "electrico", desde: "mano_izq", color: "#3cff7a", retraso: 1, dura: 1.2 }] },
+    rayo: { nombre: "Rayo del guante", efecto: { tipo: "rayo", desde: "mano_der", color: "#3cff7a", retraso: 0.15, dura: 0.9 } },
+  },
+  bestia: {
+    brinco: { nombre: "Salto salvaje", clip: "salto", efecto: { tipo: "golpe", color: "#4f8cff", retraso: 1.5, dura: 0.9 } },
+    golpe: { nombre: "Golpe al piso", efecto: { tipo: "golpe", color: "#4f8cff", retraso: 0.9, dura: 0.8 } },
+  },
+  // Tercera tanda (28 dic 2026).
+  magneto: {
+    iman: { nombre: "Atraer con magnetismo", efecto: { tipo: "hechizo", desde: "mano_der", color: "#b86bff", retraso: 0.6, dura: 2.6 } },
+    volar: { nombre: "Volar", bucle: 3, efecto: { tipo: "volar", a: 0.3, color: "#b86bff", color2: "#e0c8ff", dura: 3 } },
+    campo: { nombre: "Campo magnético", clip: "jalon", efecto: { tipo: "campo", color: "#b86bff", retraso: 0.2, dura: 1.6 } },
+  },
+  loki: {
+    hechizo: { nombre: "Hechizo verde", efecto: { tipo: "hechizo", desde: "mano_der", color: "#3cff7a", retraso: 0.1, dura: 1.6 } },
+    copia: { nombre: "Desaparecer", efecto: { tipo: "invisible", color: "#3cff7a", retraso: 1.2, dura: 1.6 } },
+    mente: { nombre: "Control mental", efecto: { tipo: "hechizo", desde: "cabeza", color: "#3cff7a", retraso: 1.6, dura: 1.6 } },
+  },
+  // Piloto de la bio (Elías, 28 dic 2026): graznido que avienta, el salto más alto, que cae aleteando, y sus flores.
+  daisy: {
+    graznido: { nombre: "Graznido", hasta: 1.6, efecto: { tipo: "graznido", desde: "cabeza", color: "#ff2f9e", retraso: 0.3, dura: 0.9 } },
+    falda: { nombre: "Salto con aleteo", efecto: { tipo: "petalos", color: "#b86bff", color2: "#ffb3e0", retraso: 0.1, dura: 0.8 } },
+    flores: { nombre: "Flores", efecto: { tipo: "petalos", desde: "mano_der", color: "#ff8fd0", color2: "#ffe27a", retraso: 0.2, dura: 1.4 } },
   },
   "doctor-strange": {
     hechizo: { nombre: "Hechizo", efecto: { tipo: "hechizo", desde: "mano_der", color: "#ffae3a", retraso: 0.1, dura: 1.8 } },
@@ -172,6 +225,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   venom: { telarana: TELA, columpio: COLUMPIO },
   carnage: { telarana: p("spider-man", "telarana", { efecto: { color: "#e0262d" } }) },
   "capitan-america-clasico": { escudo: p("capitan-america", "escudo") },
+  "steve-rogers": { escudo: p("capitan-america", "escudo"), correr: p("capitan-america", "correr") },
   "jane-foster": { rayo: p("thor", "rayo"), martillo: p("thor", "martillo") },
   "jean-grey": { telequinesis: hechizo("Telequinesis", "#ff5ad1"), levitar: LEVITAR },
   fenix: { telequinesis: hechizo("Fuerza Fénix", FUEGO), levitar: p("doctor-strange", "levitar", { efecto: { color: FUEGO, color2: AMARILLO } }) },
@@ -179,7 +233,6 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   "profesor-x": { telepatia: hechizo("Telepatía", "#c58bff") },
   psylocke: { cuchilla: hechizo("Cuchilla psíquica", "#ff5ad1") },
   "emma-frost": { telepatia: hechizo("Telepatía", "#ffffff") },
-  magneto: { magnetismo: hechizo("Magnetismo", "#b86bff"), levitar: p("doctor-strange", "levitar", { efecto: { color: "#b86bff", color2: "#e0c8ff" } }) },
   polaris: { magnetismo: hechizo("Magnetismo", VERDE), levitar: p("doctor-strange", "levitar", { efecto: { color: VERDE, color2: "#c8ffcc" } }) },
   havok: { plasma: p("iron-man", "pecho", { nombre: "Plasma", efecto: { color: "#ffb000" } }) },
   electro: { rayo: p("tormenta", "rayo", { nombre: "Descarga", efecto: { color: "#d8ff4a", cielo: false } }) },
@@ -188,9 +241,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   falcon: { volar: p("iron-man", "volar", { efecto: { color: "#ffffff", color2: "#d0d0d0" } }) },
   pyro: { fuego: p("antorcha-humana", "fuego", { nombre: "Lanzallamas" }) },
   "ghost-rider": { llamas: p("antorcha-humana", "encender", { nombre: "Cráneo en llamas", efecto: { modo: "cabeza" } }), fuego: p("antorcha-humana", "fuego") },
-  loki: { hechizo: hechizo("Hechizo", "#3cff7a") },
   mysterio: { hechizo: hechizo("Ilusión", VERDE) },
-  "doctor-doom": { hechizo: hechizo("Hechizo", "#3cff7a"), rayo: p("iron-man", "repulsor", { nombre: "Rayo", efecto: { color: "#3cff7a" } }) },
   mandarin: { anillos: p("iron-man", "repulsor", { nombre: "Anillos", efecto: { color: "#ff5a5a" } }) },
   "star-lord": { blaster: BLASTER },
   avispa: { encoger: p("ant-man", "encoger", { efecto: { color: AMARILLO } }), gigante: p("ant-man", "gigante", { efecto: { color: AMARILLO } }), aguijon: p("iron-man", "repulsor", { nombre: "Aguijón", efecto: { color: AMARILLO } }) },
@@ -215,6 +266,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   "tormenta-minifig": { rayo: p("tormenta", "rayo"), volar: p("tormenta", "volar") },
   "iron-man-mk42-minifig": { repulsor: REPULSOR, pecho: PECHO, volar: VOLAR_IM },
   "iron-man-mk6": { repulsor: REPULSOR, pecho: PECHO, volar: VOLAR_IM },
+  "iron-man-mk7": { repulsor: REPULSOR, pecho: PECHO, volar: VOLAR_IM },
   "spider-man-minifig": { telarana: TELA, columpio: COLUMPIO },
   "spider-man-simbionte": { telarana: TELA, columpio: COLUMPIO },
   "spider-gwen": { telarana: TELA, columpio: COLUMPIO },
@@ -246,7 +298,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   bellota: { volar: p("iron-man", "volar", { efecto: { color: VERDE, color2: "#ffffff" } }), rayo: p("ciclope", "rayo", { nombre: "Rayo", efecto: { color: VERDE } }) },
   "marvin-marciano": { blaster: p("iron-man", "repulsor", { nombre: "Pistola de rayos", efecto: { color: VERDE } }) },
   // Que nadie se quede sin poder (Elías, 27 dic 2026). Versiones de película: los mismos de su versión de cómic.
-  "doctor-strange-pelicula": { hechizo: p("doctor-strange", "hechizo"), levitar: LEVITAR },
+  "doctor-strange-pelicula": { portal: p("doctor-strange", "aparecer", { nombre: "Portal", efecto: { tipo: "portal", color: "#ff9a2e", retraso: 0, dura: 1.5 } }), levitar: LEVITAR, hechizo: p("doctor-strange", "hechizo", { nombre: "Escudo de mandala", efecto: { color: "#ffb347" } }) },
   "ant-man-pelicula": { encoger: p("ant-man", "encoger"), gigante: p("ant-man", "gigante"), hormigas: p("ant-man", "hormigas") },
   "avispa-pelicula": { encoger: p("ant-man", "encoger", { efecto: { color: AMARILLO } }), gigante: p("ant-man", "gigante", { efecto: { color: AMARILLO } }), aguijon: RAYO("Aguijón", AMARILLO) },
   "duende-verde": { bomba: p("antorcha-humana", "fuego", { nombre: "Bomba calabaza" }), volar: FLOTA("#7bff5a", "#b86bff") },
@@ -302,15 +354,12 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   gamora: { espada: PUNO("Godslayer", "#c8ff8a"), velocidad: CORRE("Asalto", VERDE) },
   drax: { furia: PUNO("Furia de Drax", ROJO) },
   rocket: { canon: p("iron-man", "pecho", { nombre: "Cañón enorme", efecto: { color: FUEGO, desde: "mano_der" } }) },
-  bestia: { salto: p("thor", "volar", { nombre: "Gran salto", efecto: { color: "#4f8cff" } }), golpe: PUNO("Zarpazo", "#4f8cff") },
   arcangel: { volar: p("iron-man", "volar", { efecto: { color: "#cfe0ff", color2: "#b86bff" } }), plumas: TIRO("Plumas de metal", "rafaga", "#cfe0ff") },
-  centinela: { rayo: RAYO("Rayo de las manos", "#ff5ad1"), volar: p("iron-man", "volar", { efecto: { color: "#ff5ad1" } }) },
   abominacion: { aplauso: TRUENO("Rugido"), golpe: PISO("Golpe al piso", "#a8c85a") },
   coloso: { golpe: PISO("Puño de acero", "#d0d8e0") },
   "duende-verde-ultimate": { fuego: TRUENO("Bola de fuego", { tipo: "fuego", color: FUEGO, color2: AMARILLO }), golpe: PISO("Golpe al piso", VERDE) },
   groot: { ramas: TRUENO("Ramas", { tipo: "telarana", color: "#8a5a2b" }), golpe: PISO("Raíces", "#8a5a2b") },
   "hulk-rojo": { aplauso: p("hulk", "aplauso", { nombre: "Aplauso de fuego", efecto: { color: FUEGO } }), golpe: PISO("Golpe al piso", ROJO) },
-  hulkbuster: { repulsor: TRUENO("Repulsor", { tipo: "rayo", color: AZUL }), golpe: PISO("Golpe al piso", AMARILLO) },
   juggernaut: { embestida: PISO("Imparable", ROJO), aplauso: TRUENO("Cabezazo") },
   kingpin: { golpe: PISO("Pisotón", "#ffffff") },
   lagarto: { cola: TRUENO("Coletazo", { color: VERDE }), golpe: PISO("Golpe al piso", VERDE) },
@@ -329,7 +378,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   finn: { espada: PUNO("Espada demoníaca", ROJO) }, jake: { estirar: p("mr-fantastico", "estirar"), gigante: p("ant-man", "gigante", { nombre: "Jake gigante", efecto: { color: AMARILLO } }) },
   et: { dedo: hechizo("Dedo luminoso", FUEGO), levitar: FLOTA(AMARILLO) }, gizmo: { canto: hechizo("Canto", AMARILLO) },
   "doc-brown": { rayo: p("tormenta", "rayo", { nombre: "1.21 gigawatts" }) }, "marty-mcfly": { patineta: CORRE("Patineta", "#ff5ad1", AZUL), guitarra: p("thor", "martillo", { nombre: "Guitarrazo", efecto: { tipo: "onda", color: AMARILLO }, efectos: [] }) },
-  "mickey-mouse": { magia: hechizo("Magia", AZUL) }, "minnie-mouse": { magia: hechizo("Moños", "#ff5a8a") }, daisy: { magia: hechizo("Flores", "#b86bff") }, "pato-donald": { rabieta: PUNO("Rabieta", ROJO) },
+  "mickey-mouse": { magia: hechizo("Magia", AZUL) }, "minnie-mouse": { magia: hechizo("Moños", "#ff5a8a") }, "pato-donald": { rabieta: PUNO("Rabieta", ROJO) },
   animal: { bateria: PUNO("Solo de batería", FUEGO) }, fozzie: { chiste: hechizo("Chiste malo", FUEGO) }, "miss-piggy": { karate: PUNO("¡Hi-yá!", "#ff7ac8") },
   "bart-simpson": { patineta: CORRE("Patineta", AMARILLO) }, "homero-simpson": { panza: PUNO("Panzazo", AMARILLO) }, "marge-simpson": { regano: hechizo("Regaño", AZUL) },
   krusty: { pastel: LANZA("Pastelazo", "#ffffff") }, "ned-flanders": { fe: hechizo("Hola, holita", VERDE) },

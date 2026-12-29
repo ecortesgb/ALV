@@ -72,6 +72,7 @@
     const o = op || {};
     // o.transparente: sin cielo ni niebla; la página pone su fondo (la sala de Físico usa la imagen del escenario).
     const renderer = new T.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: !!o.transparente });
+    if (raiz.MotorPersonajes) raiz.MotorPersonajes.cromar(renderer);
     renderer.outputEncoding = T.sRGBEncoding;
     renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;

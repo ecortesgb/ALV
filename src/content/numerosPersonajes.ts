@@ -233,4 +233,8 @@ export const NUMEROS_PERSONAJES: Readonly<Partial<Record<string, number>>> = {
   "vinicius-junior": 230,
   "voldemort-dimensions": 231,
   "wolverine-mascara": 232,
+  "iron-man-mk1": 233,
+  "iron-man-mk7": 234,
+  "ciclope-chamarra": 235,
+  "steve-rogers": 236,
 };

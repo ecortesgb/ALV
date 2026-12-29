@@ -11,8 +11,8 @@ const grupo = (perfil: PerfilPersonaje, ids: string): Record<Id, PerfilPersonaje
 
 export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   // Firmes y seguros: líderes y soldados.
-  ...grupo("heroico", `capitan-america capitan-america-clasico capitan-britania thor jane-foster superman mujer-maravilla
-    aquaman batman batman-returns ciclope falcon war-machine iron-patriot black-panther nick-fury maria-hill coulson
+  ...grupo("heroico", `capitan-america steve-rogers capitan-america-clasico capitan-britania thor jane-foster superman mujer-maravilla
+    aquaman batman batman-returns ciclope ciclope-chamarra falcon war-machine iron-patriot black-panther nick-fury maria-hill coulson
     hawkeye heimdall odin sif nova luke-skywalker anakin-skywalker mandaloriano jango-fett union-jack moon-knight
     daredevil iron-fist punisher blade silver-surfer profesor-x harry-potter`),
   // Inquietos y contentos.
@@ -28,7 +28,7 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
     super-skrull ronan malekith hulkbuster el-lider kingpin buitre whiplash electro hombre-de-arena
     soldado-del-invierno she-hulk elektra pyro havok`),
   // Pocos gestos, con estilo.
-  ...grupo("elegante", `iron-man iron-man-clasico iron-man-mk42 tony-stark doctor-strange black-widow emma-frost
+  ...grupo("elegante", `iron-man iron-man-clasico iron-man-mk42 iron-man-mk1 iron-man-mk7 tony-stark doctor-strange doctor-strange-pelicula black-widow emma-frost
     magneto loki darth-vader voldemort mistica psylocke gata-negra mujer-invisible mr-fantastico tormenta polaris
     fenix-oscura doctor-doom mandarin gamora viper pepper-potts bruce-wayne arcangel bestia doctor-octopus`),
   // Reservados.
@@ -37,7 +37,7 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   ...grupo("heroico", `batman-excalibur batman-logo-dorado batman-gris-oscuro batman-gris-claro batman-logo-amarillo
     thor-minifig superman-ojos-rojos mujer-maravilla-clasica cyborg harry-potter-quidditch harry-potter-chamarra-abierta
     harry-potter-chamarra-azul harry-potter-dimensions mace-windu han-solo mr-increible`),
-  ...grupo("alegre", `mickey-mouse minnie-mouse daisy spider-gwen miles-morales spider-man-minifig batgirl moana bombon
+  ...grupo("alegre", `mickey-mouse minnie-mouse spider-gwen miles-morales spider-man-minifig batgirl moana bombon
     burbuja bellota marty-mcfly chico-bestia starfire jake finn sonic robin-dimensions hermione-chamarra kylian-mbappe
     vinicius-junior`),
   ...grupo("comico", `pedro-picapiedra sheldon-cooper jack-sparrow homero-simpson bart-simpson krusty ned-flanders
@@ -46,6 +46,6 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   ...grupo("agresivo", `wolverine-mascara spider-man-simbionte soldado-del-invierno-minifig omni-man homelander
     bellatrix-lestrange vampiro`),
   ...grupo("elegante", `iron-man-mk42-minifig iron-man-mk6 loki-minifig tormenta-minifig darth-vader-minifig
-    emperador-palpatine elsa edna-moda miss-piggy marge-simpson lola-bunny bruja-malvada raven voldemort-dimensions
+    emperador-palpatine elsa edna-moda miss-piggy daisy marge-simpson lola-bunny bruja-malvada raven voldemort-dimensions
     marceline cristiano-ronaldo cristiano-ronaldo-united-2008 cristiano-ronaldo-madrid-2018`),
 };

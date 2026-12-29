@@ -74,6 +74,69 @@ export const SETS: Readonly<Record<string, SetDef>> = {
     barra: { nombre: "Giro en barra", rueda: true }, columpio: { nombre: "Columpio", rueda: true }, "salto-pared": { nombre: "Salto de pared", rueda: true },
     impulso: { nombre: "Impulso", rueda: true }, trepar: { nombre: "Trepar" },
   } },
+  // Piloto de la bio (28 dic 2026): movimientos de un solo personaje.
+  hechicero: { nombre: "Artes místicas", anfitrion: "doctor-strange-pelicula", movs: {
+    meditar: { nombre: "Meditar en el aire", rueda: true }, levitar: { nombre: "Levitar algo", rueda: true }, futuro: { nombre: "Ver el futuro", rueda: true },
+    latigo: { nombre: "Látigo de energía", rueda: true }, caminar: { nombre: "Flotar" }, correr: { nombre: "Volar" }, golpe: { nombre: "Latigazo" }, herido: { nombre: "Tambalearse en el aire" },
+  } },
+  pato: { nombre: "Andar de pata", anfitrion: "daisy", movs: {
+    baile: { nombre: "Baile de plumas", rueda: true }, presumir: { nombre: "Presumir el moño", rueda: true }, indignada: { nombre: "Indignarse", rueda: true },
+    puntitas: { nombre: "De puntitas", rueda: true }, caminar: { nombre: "Caminar de pata" }, correr: { nombre: "Correr de pata" }, saltar: { nombre: "Salto de pata" },
+  } },
+  coloso: { nombre: "Hulk aplasta", anfitrion: "hulk", movs: {
+    embestida: { nombre: "Embestida", rueda: true }, furia: { nombre: "Furia", rueda: true }, remate: { nombre: "Remate", rueda: true }, baile: { nombre: "Baile de Hulk", rueda: true },
+    festejo: { nombre: "Hulk gana", rueda: true }, lentes: { nombre: "Con estilo", rueda: true }, triste: { nombre: "Hulk triste", rueda: true }, mareado: { nombre: "Mareado", rueda: true },
+  } },
+  // Primera tanda de figuras nuevas (28 dic 2026).
+  armadura: { nombre: "Armadura", anfitrion: "iron-man", movs: {
+    aterrizar: { nombre: "Caída de héroe", rueda: true }, descarga: { nombre: "Descarga total", rueda: true }, pose: { nombre: "Revisar la armadura", rueda: true }, misil: { nombre: "Misil de muñeca", rueda: true },
+    falla: { nombre: "Sin energía", rueda: true }, cargar: { nombre: "Cargar energía", rueda: true }, picada: { nombre: "Caer en picada", rueda: true },
+  } },
+  chatarra: { nombre: "Armadura de la cueva", anfitrion: "iron-man-mk1", movs: {
+    salida: { nombre: "Primer vuelo", rueda: true }, revisar: { nombre: "Revisar tornillos", rueda: true }, pose: { nombre: "Estirarse", rueda: true }, rodar: { nombre: "Rodar", rueda: true },
+    caminar: { nombre: "Caminar pesado" }, correr: { nombre: "Correr pesado" },
+  } },
+  blindaje: { nombre: "Blindaje pesado", anfitrion: "hulkbuster", movs: {
+    festejo: { nombre: "Misión cumplida", rueda: true }, presumir: { nombre: "Tronarse los puños", rueda: true }, embestida: { nombre: "Embestida", rueda: true }, remate: { nombre: "Remate", rueda: true },
+    azote: { nombre: "Caída de meteoro", rueda: true }, muro: { nombre: "Romper muro", rueda: true }, misil: { nombre: "Misil", rueda: true }, flotar: { nombre: "Flotar", rueda: true },
+  } },
+  jefe: { nombre: "Protocolo Centinela", anfitrion: "centinela", movs: {
+    llegada: { nombre: "Caer del cielo", rueda: true }, pisoton: { nombre: "Pisotón", rueda: true }, lanzar: { nombre: "Lanzar escombro", rueda: true }, manotazo: { nombre: "Manotazo", rueda: true },
+    recarga: { nombre: "Recargar", rueda: true }, apagado: { nombre: "Corto circuito", rueda: true }, azote: { nombre: "Azotar el piso", rueda: true }, caminar: { nombre: "Paso de gigante" },
+  } },
+  // Segunda tanda (28 dic 2026).
+  fiera: { nombre: "Fiera con lentes", anfitrion: "bestia", movs: {
+    festejo: { nombre: "Bestia gana", rueda: true }, lentes: { nombre: "Ponerse los lentes", rueda: true }, barrida: { nombre: "Patada con giro", rueda: true }, remate: { nombre: "Remate", rueda: true },
+    lanzar: { nombre: "Lanzar algo pesado", rueda: true }, arrancar: { nombre: "Arrancar", rueda: true }, pensar: { nombre: "Pensarlo bien", rueda: true }, nervios: { nombre: "Nervioso", rueda: true },
+  } },
+  tirano: { nombre: "Rey de Latveria", anfitrion: "doctor-doom", movs: {
+    poder: { nombre: "Todo el poder", rueda: true }, levitar: { nombre: "Levitar algo", rueda: true }, azote: { nombre: "Caída del tirano", rueda: true }, furia: { nombre: "Furia de Doom", rueda: true },
+    golpeado: { nombre: "Nadie toca a Doom", rueda: true }, orden: { nombre: "Dar una orden", rueda: true }, discurso: { nombre: "Discurso", rueda: true },
+    caminar: { nombre: "Paso de rey" }, correr: { nombre: "Correr con capa" },
+  } },
+  trueno: { nombre: "Dios del trueno", anfitrion: "thor", movs: {
+    cargar: { nombre: "Llamar al trueno", rueda: true }, muro: { nombre: "Martillazo al muro", rueda: true }, lanzar: { nombre: "Lanzar el martillo", rueda: true }, atrapar: { nombre: "Esperar el martillo", rueda: true },
+    vuelo: { nombre: "Despegar", rueda: true }, pose: { nombre: "Pose de Asgard", rueda: true }, falla: { nombre: "Sin trueno", rueda: true }, burla: { nombre: "Retar", rueda: true },
+    caminar: { nombre: "Caminar con martillo" }, correr: { nombre: "Correr con martillo" },
+  } },
+  // Tercera tanda (28 dic 2026).
+  leyenda: { nombre: "Soldado leyenda", anfitrion: "capitan-america", movs: {
+    alerta: { nombre: "Saludo militar", rueda: true }, golpes: { nombre: "Golpes de escudo", rueda: true }, desviar: { nombre: "Cubrirse con el escudo", rueda: true }, guardia: { nombre: "Guardia", rueda: true },
+    salto: { nombre: "Patada voladora", rueda: true }, voltereta: { nombre: "Voltereta", rueda: true }, brinco: { nombre: "Salto con escudo", rueda: true },
+    caminar: { nombre: "Paso de soldado" }, correr: { nombre: "Correr con escudo" },
+  } },
+  engano: { nombre: "Dios del engaño", anfitrion: "loki", movs: {
+    doble: { nombre: "Desaparecer", rueda: true }, risa: { nombre: "Carcajada", rueda: true }, hielo: { nombre: "Rayo de hielo", rueda: true }, burla2: { nombre: "Reverencia burlona", rueda: true },
+    descubierto: { nombre: "¡Me descubrieron!", rueda: true }, amenaza: { nombre: "No he terminado", rueda: true }, rodar: { nombre: "Rodar", rueda: true }, correr: { nombre: "Correr con capa" },
+  } },
+  iman: { nombre: "Amo del magnetismo", anfitrion: "magneto", movs: {
+    despegue: { nombre: "Elevarse", rueda: true }, aterrizar: { nombre: "Aterrizar", rueda: true }, armar: { nombre: "Doblar metal", rueda: true }, alto: { nombre: "Nadie se va", rueda: true },
+    desafio: { nombre: "Reto en el aire", rueda: true }, desafio2: { nombre: "Brazos cruzados", rueda: true }, discurso: { nombre: "Discurso", rueda: true }, correr: { nombre: "Correr con capa" },
+  } },
+  visor: { nombre: "Líder de los X-Men", anfitrion: "ciclope", movs: {
+    barrido: { nombre: "Barrer con el rayo", rueda: true }, arriba: { nombre: "Rayo al cielo", rueda: true }, abajo: { nombre: "Rayo al piso", rueda: true }, golpes: { nombre: "Puñetazos", rueda: true },
+    ajustar: { nombre: "Estirarse", rueda: true }, pensar: { nombre: "Ajustarse el visor", rueda: true }, animo: { nombre: "¡Vamos, equipo!", rueda: true },
+  } },
   tecno: { nombre: "Tecnología", anfitrion: "tony-stark", movs: { gadget: { nombre: "Usar gadget", rueda: true } } },
 };
 
@@ -83,6 +146,9 @@ const usan = (set: string, ids: string): [string, string][] => ids.trim().split(
 export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
   const m: Record<Id, string[]> = {};
   for (const [id, s] of [
+    ...usan("chatarra", "iron-man-mk1"), ...usan("armadura", "iron-man iron-man-mk1 iron-man-mk6 iron-man-mk7 iron-man-mk42"),
+    ...usan("blindaje", "hulkbuster"), ...usan("jefe", "centinela"), ...usan("fiera", "bestia"), ...usan("tirano", "doctor-doom"), ...usan("trueno", "thor"),
+    ...usan("leyenda", "capitan-america steve-rogers"), ...usan("engano", "loki"), ...usan("iman", "magneto"), ...usan("visor", "ciclope ciclope-chamarra"),
     ...usan("espada", `darth-vader darth-maul luke-skywalker anakin-skywalker yoda blade deadpool elektra gamora mujer-maravilla sif
       heimdall psylocke malekith`),
     ...usan("magia", `harry-potter hermione-granger ron-weasley voldemort doctor-strange loki jean-grey fenix fenix-oscura mysterio
@@ -92,7 +158,7 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
     ...usan("rifle", `punisher soldado-del-invierno mandaloriano`),
     ...usan("arco", `hawkeye taskmaster`),
     ...usan("garras", `wolverine black-panther dientes-de-sable kraven gata-negra`),
-    ...usan("vuelo", `iron-man iron-man-clasico iron-man-mk42 iron-patriot war-machine rescue thor superman tormenta falcon nova
+    ...usan("vuelo", `iron-man iron-man-clasico iron-man-mk42 iron-man-mk7 iron-patriot war-machine rescue thor superman tormenta falcon nova
       silver-surfer capitan-britania antorcha-humana magneto polaris doctor-strange arcangel buitre duende-verde jean-grey fenix
       fenix-oscura mandaloriano jango-fett`),
     ...usan("fuerza", `superman mujer-maravilla thor jane-foster she-hulk super-skrull capitan-britania coloso juggernaut la-mole
@@ -100,12 +166,12 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
     ...usan("mente", `profesor-x jean-grey fenix fenix-oscura emma-frost psylocke magneto polaris doctor-strange loki mysterio
       yoda luke-skywalker anakin-skywalker darth-vader darth-maul harry-potter hermione-granger ron-weasley voldemort
       spider-man iron-spider superior-spider-man spider-woman spider-man-negro peter-parker stan-lee`),
-    ...usan("acrobacia", `ciclope spider-man iron-spider superior-spider-man spider-woman spider-man-negro peter-parker gwen-stacy
+    ...usan("acrobacia", `ciclope ciclope-chamarra spider-man iron-spider superior-spider-man spider-woman spider-man-negro peter-parker gwen-stacy
       black-widow black-panther daredevil batman batman-returns robin robin-lego-batman elektra gamora deadpool
-      capitan-america capitan-america-clasico gata-negra moon-knight iron-fist psylocke mistica taskmaster bullseye
+      capitan-america steve-rogers capitan-america-clasico gata-negra moon-knight iron-fist psylocke mistica taskmaster bullseye
       luke-skywalker anakin-skywalker darth-maul yoda ms-marvel chica-ardilla avispa ant-man gambito soldado-del-invierno
       kraven union-jack`),
-    ...usan("tecno", `tony-stark iron-man iron-man-clasico iron-man-mk42 iron-patriot war-machine rescue batman batman-returns
+    ...usan("tecno", `tony-stark iron-man iron-man-clasico iron-man-mk42 iron-man-mk7 iron-patriot war-machine rescue batman batman-returns
       bruce-wayne black-widow maria-hill pepper-potts coulson nick-fury rocket star-lord robin robin-lego-batman
       ant-man avispa mr-fantastico doctor-octopus arnim-zola mandaloriano`),
     // Tanda 2 y figuras LDraw que no tenían set (Elías, 27 nov 2026: «que todos tengan movimientos que puedan ir con ellos
@@ -129,6 +195,7 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
       chico-bestia sonic finn mujer-maravilla-clasica bugs-bunny`),
     ...usan("tecno", `iron-man-mk42-minifig iron-man-mk6 batman-excalibur batman-logo-dorado batman-gris-oscuro batman-gris-claro
       batman-logo-amarillo batgirl cyborg doc-brown marty-mcfly sheldon-cooper edna-moda baymax c-3po`),
+    ...usan("hechicero", "doctor-strange-pelicula"), ...usan("pato", "daisy"), ...usan("coloso", "hulk"),
   ] as [string, string][]) (m[id] ??= []).push(s);
   return m;
 })();
@@ -167,6 +234,24 @@ export const SONIDOS_MOV: Readonly<Record<string, readonly Toque[]>> = {
   "acrobacia-barra": [["zas", 0.2], ["zas", 0.5]], "acrobacia-columpio": [["zas", 0.2]], "acrobacia-salto-pared": [["salto", 0.1], ["aterrizar", 0.7]],
   "acrobacia-impulso": [["salto", 0.1]],
   "tecno-gadget": [["gadget", 0.15]],
+  "hechicero-latigo": [["conjuro", 0], ["zas", 0.2]], "hechicero-levitar": [["levitar", 0.1]], "hechicero-futuro": [["sentido", 0.2]], "hechicero-meditar": [["conjuro", 0.2]],
+  "pato-indignada": [["graznido", 0.2]], "pato-puntitas": [["puntitas", 0.1], ["puntitas", 0.6]],
+  "coloso-embestida": [["esfuerzo", 0], ["golpe-fuerte", 1]], "coloso-furia": [["esfuerzo", 0.2], ["derrumbe", 1.5]], "coloso-remate": [["golpe-fuerte", 0.9]], "coloso-mareado": [["mareo", 0.1]], "coloso-festejo": [["festejo", 0.2]],
+  "armadura-aterrizar": [["aterrizar", 0], ["golpe-fuerte", 0.05]], "armadura-descarga": [["conjuro", 0.1], ["golpe-fuerte", 0.35]], "armadura-cargar": [["campo", 0.1]], "armadura-falla": [["mareo", 0.6]],
+  "armadura-misil": [["disparo", 0.4]], "armadura-picada": [["derrumbe", 0.6]], "armadura-pose": [["gadget", 0.6]],
+  "chatarra-salida": [["despegue", 0.2]], "chatarra-revisar": [["gadget", 0.6]], "chatarra-rodar": [["zas", 0.1]], "chatarra-pose": [["gadget", 0.5]],
+  "blindaje-festejo": [["festejo", 0.2]], "blindaje-presumir": [["golpe-seco", 0.9]], "blindaje-embestida": [["esfuerzo", 0], ["golpe-fuerte", 0.4]], "blindaje-remate": [["golpe-fuerte", 2.6]],
+  "blindaje-azote": [["despegue", 0], ["derrumbe", 0.9]], "blindaje-muro": [["zas", 0.6], ["derrumbe", 0.85]], "blindaje-misil": [["disparo", 0.3]], "blindaje-flotar": [["despegue", 0]],
+  "jefe-llegada": [["despegue", 0], ["derrumbe", 1.5]], "jefe-pisoton": [["golpe-fuerte", 1.2]], "jefe-lanzar": [["esfuerzo", 0.6]], "jefe-manotazo": [["golpe-fuerte", 1.7]],
+  "fiera-festejo": [["festejo", 0.2]], "fiera-barrida": [["barrida", 0.4]], "fiera-remate": [["zas", 0.5], ["golpe-fuerte", 3.1]], "fiera-lanzar": [["esfuerzo", 0.4], ["zas", 2.6]], "fiera-arrancar": [["esfuerzo", 0.4], ["arrancar", 1.95]], "fiera-lentes": [["puntitas", 0.6]],
+  "tirano-poder": [["conjuro", 0.5], ["golpe-fuerte", 2.8]], "tirano-levitar": [["levitar", 0.5]], "tirano-azote": [["despegue", 0.5], ["derrumbe", 1.3]], "tirano-furia": [["golpe-seco", 2.25], ["golpe-seco", 3.9]], "tirano-golpeado": [["recibir", 0.3]], "tirano-orden": [["zas", 2.65]],
+  "trueno-cargar": [["campo", 0.8], ["golpe-fuerte", 2.6]], "trueno-muro": [["zas", 1.7], ["derrumbe", 1.9]], "trueno-lanzar": [["zas", 0.3]], "trueno-atrapar": [["golpe-seco", 3.6]], "trueno-vuelo": [["despegue", 0.4]], "trueno-falla": [["mareo", 4]],
+  "leyenda-alerta": [["golpe-seco", 0.45]], "leyenda-golpes": [["zas", 0.1], ["golpe-seco", 0.3]], "leyenda-desviar": [["escudo", 0], ["golpe-seco", 0.45]], "leyenda-guardia": [["zas", 0.3], ["zas", 2.6]],
+  "leyenda-salto": [["zas", 0.1], ["golpe-fuerte", 0.55]], "leyenda-voltereta": [["zas", 0.25]], "leyenda-brinco": [["salto", 0.1], ["aterrizar", 0.9]],
+  "engano-doble": [["conjuro", 1.5]], "engano-hielo": [["conjuro", 1.4]], "engano-descubierto": [["recibir", 0.1]], "engano-amenaza": [["golpe-seco", 2.7]], "engano-rodar": [["zas", 0.2]],
+  "iman-despegue": [["levitar", 0.2]], "iman-aterrizar": [["aterrizar", 0.4]], "iman-armar": [["arrancar", 0.4], ["golpe-seco", 1.6]], "iman-alto": [["campo", 2.6]], "iman-desafio": [["levitar", 0.2]], "iman-desafio2": [["levitar", 0.2]],
+  "visor-barrido": [["conjuro", 0.3]], "visor-arriba": [["conjuro", 0.1]], "visor-abajo": [["conjuro", 0.1]], "visor-golpes": [["zas", 0.1], ["golpe-seco", 0.3]], "visor-ajustar": [["zas", 2.2]], "visor-pensar": [["gadget", 2.9]], "visor-animo": [["festejo", 0.3]],
+  "jefe-recarga": [["campo", 0.6]], "jefe-apagado": [["mareo", 0.4]], "jefe-azote": [["derrumbe", 0.3]],
 };
 
 /** Personajes que suenan distinto con el mismo set: sable láser en Star Wars, bláster, varita en Harry Potter. */
@@ -190,6 +275,36 @@ export const EFECTOS_MOV: Readonly<Record<string, readonly Efecto[]>> = {
   "dospistolas-disparar": [{ tipo: "disparo", modo: "doble", color: BALA, retraso: 0.2, tiros: [0, 0.25], mudo: true }],
   "rifle-disparar": [{ tipo: "disparo", modo: "rafaga", desde: "mano_der", color: BALA, retraso: 0.15, mudo: true }],
   "arco-disparar": [{ tipo: "disparo", modo: "flecha", desde: "mano_izq", color: "#cfe8ff", retraso: 0.75, mudo: true }],
+  "hechicero-latigo": [{ tipo: "rayo", modo: "fino", desde: "mano_der", color: "#ff5a0a", dura: 0.5, mudo: true }],
+  "hechicero-meditar": [{ tipo: "volar", color: "#ff5a0a", color2: "#ff9a2e", a: 0.25, dura: 4, mudo: true }],
+  "hechicero-futuro": [{ tipo: "hechizo", desde: "torso", color: "#18e04a", retraso: 0.3, dura: 2.6, mudo: true }],
+  "pato-baile": [{ tipo: "petalos", color: "#ff8fd0", color2: "#ffffff", retraso: 0.3, dura: 3, mudo: true }],
+  "coloso-embestida": [{ tipo: "golpe", color: "#62ff6e", retraso: 1, dura: 0.7, mudo: true }],
+  "coloso-furia": [{ tipo: "golpe", color: "#62ff6e", retraso: 1.5, dura: 0.9, mudo: true }],
+  "armadura-descarga": [{ tipo: "onda", desde: "torso", color: "#bff0ff", retraso: 0.35, dura: 0.7, mudo: true }],
+  "armadura-aterrizar": [{ tipo: "golpe", color: "#9fe2ff", retraso: 0.05, dura: 0.6, mudo: true }],
+  "armadura-misil": [{ tipo: "disparo", desde: "mano_der", color: "#ffb13a", retraso: 0.4, mudo: true }],
+  "blindaje-misil": [{ tipo: "disparo", desde: "mano_der", color: "#ffb13a", retraso: 0.3, mudo: true }],
+  "blindaje-azote": [{ tipo: "golpe", color: "#ffd23a", retraso: 0.9, dura: 0.9, mudo: true }],
+  "blindaje-muro": [{ tipo: "golpe", color: "#d8c7a8", retraso: 0.85, dura: 0.6, mudo: true }],
+  "fiera-remate": [{ tipo: "golpe", color: "#4f8cff", retraso: 3.1, dura: 0.7, mudo: true }],
+  "tirano-poder": [{ tipo: "hechizo", desde: "torso", color: "#3cff7a", retraso: 0.4, dura: 2.2, mudo: true }, { tipo: "onda", desde: "torso", color: "#3cff7a", retraso: 2.8, dura: 0.7, mudo: true }],
+  "tirano-azote": [{ tipo: "golpe", color: "#3cff7a", retraso: 1.3, dura: 0.8, mudo: true }],
+  "trueno-cargar": [{ tipo: "electrico", desde: "mano_der", color: "#7fd4ff", cielo: true, retraso: 0.9, dura: 2.2, mudo: true }],
+  "trueno-muro": [{ tipo: "golpe", color: "#7fd4ff", retraso: 1.9, dura: 0.7, mudo: true }],
+  ...Object.fromEntries([["golpes", 0.6], ["desviar", 1.3], ["guardia", 4], ["brinco", 1.1]].map(([m, dura]) => [`leyenda-${m}`, [{ tipo: "escudo", modo: "mano", desde: "mano_izq", dura: dura as number, mudo: true }]])),
+  "leyenda-salto": [{ tipo: "golpe", color: "#ffffff", retraso: 0.6, dura: 0.6, mudo: true }],
+  "engano-doble": [{ tipo: "invisible", color: "#3cff7a", retraso: 1.2, dura: 1.6, mudo: true }],
+  "engano-hielo": [{ tipo: "hielo", desde: "mano_der", color: "#9fe8ff", retraso: 1.5, dura: 1.3, mudo: true, directo: true }],
+  "iman-despegue": [{ tipo: "campo", color: "#b86bff", retraso: 0.2, dura: 1, mudo: true }],
+  "iman-armar": [{ tipo: "hechizo", desde: "mano_der", color: "#b86bff", retraso: 0.4, dura: 1.6, mudo: true }],
+  "iman-alto": [{ tipo: "onda", desde: "torso", color: "#b86bff", retraso: 2.7, dura: 0.8, mudo: true }],
+  "visor-barrido": [{ tipo: "rayo", modo: "barre", desde: "cabeza", color: "#ff3b30", retraso: 0.3, dura: 3.2, mudo: true }],
+  "visor-arriba": [{ tipo: "rayo", sube: 0.9, desde: "cabeza", color: "#ff3b30", retraso: 0.1, dura: 1.4, mudo: true }],
+  "visor-abajo": [{ tipo: "rayo", sube: -0.45, desde: "cabeza", color: "#ff3b30", retraso: 0.1, dura: 1.4, mudo: true }],
+  "jefe-pisoton": [{ tipo: "golpe", color: "#ff5ad1", retraso: 1.2, dura: 0.8, mudo: true }],
+  "jefe-llegada": [{ tipo: "golpe", color: "#ff5ad1", retraso: 1.5, dura: 0.8, mudo: true }],
+  "jefe-azote": [{ tipo: "golpe", color: "#ff5ad1", retraso: 0.3, dura: 0.8, mudo: true }],
   "fuerza-golpe-muro": [{ tipo: "golpe", color: "#d8c7a8", retraso: 0.85, dura: 0.6, mudo: true }],
   "fuerza-azotar": [{ tipo: "golpe", color: "#d8c7a8", retraso: 0.9, dura: 0.6, mudo: true }],
 };

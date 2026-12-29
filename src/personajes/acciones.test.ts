@@ -6,7 +6,7 @@ const movsDe = (id: string) => setsDe(id).flatMap(s => Object.entries(SETS[s]!.m
 
 describe("movimientos en las cuatro flechas", () => {
   it("un personaje completo trae cuatro en cada flecha, sin repetir ninguno", () => {
-    for (const id of ["ciclope", "hulk", "darth-vader", "elsa", "bruce-banner", "homero-simpson"]) {
+    for (const id of ["havok", "venom", "darth-vader", "elsa", "bruce-banner", "homero-simpson"]) {
       const a = accionesDe(id, movsDe(id)), todos = Object.values(a).flat();
       expect(Object.values(a).map(l => l.length), id).toEqual([4, 4, 4, 4]);
       expect(new Set(todos.map(x => x.g ?? x.id)).size, id).toBe(16);

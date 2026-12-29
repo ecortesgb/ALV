@@ -174,6 +174,25 @@ describe("poderes", () => {
     const s = dos(); s.a.rasgos = ["salto"]; s.b.z = 7; s.corre(PASO, { poder: true }); let alto = 0; while (!s.a.enPiso) { s.corre(PASO); alto = Math.max(alto, s.a.y); } expect(alto).toBeGreaterThan(3.5);
     const v = dos(); v.a.rasgos = ["velocidad"]; v.b.z = -6; v.a.x = -5; v.corre(500, { poder: true, x: 1 }); expect(v.a.x + 5).toBeGreaterThan(4);
   });
+  it("portal: sale detrás del rival, y si ahí no hay piso, en otro lado con piso", () => {
+    const p = dos(); p.a.rasgos = ["portal"]; p.b.z = 4; p.b.rot = Math.PI; p.corre(600, { poder: true });
+    expect(p.a.z).toBeGreaterThan(p.b.z); expect(Math.abs(p.a.rot)).toBeCloseTo(Math.PI, 1);
+    const o = dos(); o.a.rasgos = ["portal"]; o.b.z = 7; o.b.rot = Math.PI; o.corre(600, { poder: true });
+    expect(o.a.cayendo).toBe(false); expect(o.a.z).not.toBe(0); expect(Math.hypot(o.a.x, o.a.z)).toBeLessThan(7.5);
+  });
+  it("portal: un golpe antes de cruzar lo cancela", () => {
+    const p = dos(); p.a.rasgos = ["portal"]; p.a.poderListo = 0; p.b.golpeHasta = 0; p.corre(700, { poder: true }, { golpe: true });
+    expect(p.a.z).toBeLessThan(0.1);
+  });
+  it("graznido: solo a los de enfrente", () => {
+    const g = (z: number) => { const { a, b, corre } = dos(); a.rasgos = ["grito"]; b.z = z; return corre(500, { poder: true }).some(v => v.tipo === "golpe"); };
+    expect(g(4)).toBe(true); expect(g(-2)).toBe(false);
+  });
+  it("Hulk enojado: su aplauso crece con lo que recibió y luego se calma", () => {
+    const t = (furia: number) => { const { a, b, corre } = dos(); a.rasgos = ["trueno"]; a.furia = furia; b.z = 2; corre(1500, { poder: true }); return { z: b.z, furia: a.furia }; };
+    expect(t(4).z).toBeGreaterThan(t(0).z); expect(t(4).furia).toBe(0);
+    const h = dos(); h.b.furioso = true; h.corre(400, { golpe: true }); expect(h.b.furia).toBe(1);
+  });
   it("cada personaje saca el suyo de su ficha", () => {
     expect(rasgosDe([{ id: "pecho", efectos: [{ tipo: "rayo" }] }, { id: "volar" }], false)).toEqual(["rayo", "salto"]);
     expect(rasgosDe([], true)).toEqual(["onda"]); expect(rasgosDe(undefined, false)).toEqual(["salto"]);

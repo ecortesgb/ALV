@@ -309,6 +309,43 @@
     };
   }
 
+  /**
+   * Acompañante (Grogu con Mandalorian; Elías, 28 dic): viene en el GLB de la figura, en el nodo «companero». Se saca antes de
+   * medirla y solo aparece, brincando a su lado, cuando alguien lo pide con companero(segundos): al festejar, al empezar y al
+   * terminar la partida y al llegar a la sala. Nunca a media batalla. companero(0) lo despide.
+   */
+  /** El cromo (casco de Mandalorian) refleja su propio estudio de luz: hay escenas sin reflejos y ahí salía negro. Lo pide una vez
+   *  quien tiene el renderer: cromar(renderer). */
+  let estudio = null;
+  function cromar(renderer) {
+    const pm = new T.PMREMGenerator(renderer), s = new T.Scene(), caja = new T.BoxGeometry(1, 1, 1);
+    const p = (c, k, pos, esc, lado) => { const m = new T.Mesh(caja, new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: lado || T.FrontSide })); m.position.set(...pos); m.scale.set(...esc); s.add(m); };
+    p(0x6d7684, 1, [0, 0, 0], [20, 12, 20], T.BackSide); p(0x15171c, 1, [0, -5.6, 0], [20, 0.4, 20]); p(0xffffff, 4, [0, 5.6, 1], [9, 0.2, 4]);
+    p(0xffffff, 3, [-9.6, 1.5, 3], [0.2, 6, 3]); p(0xcfe0ff, 2.4, [9.6, 1.5, -1], [0.2, 6, 4]); p(0xffffff, 2, [2.5, 1.5, 9.6], [3, 4, 0.2]); p(0x20242c, 1, [-3, 0, 9.6], [3, 8, 0.2]);
+    estudio = pm.fromScene(s, 0.02).texture; pm.dispose(); caja.dispose();
+  }
+  const conCromo = obj => { if (estudio) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.metalness > 0.98 && m.envMap !== estudio) { m.envMap = estudio; m.envMapIntensity = 1.15; m.needsUpdate = true; } }); }); };
+  function acompanante(obj) {
+    const c = obj.getObjectByName("companero");
+    if (!c) return null;
+    c.parent.remove(c);
+    c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    const caja = new T.Box3().setFromObject(c), g = new T.Group(), x = (caja.min.x + caja.max.x) / 2, z = (caja.min.z + caja.max.z) / 2, y = caja.min.y;
+    c.position.set(-x, -y, -z); g.add(c);
+    let hasta = 0, t = 0, k = 0, y0 = null;
+    const paso = dt => {
+      if (y0 === null) y0 = obj.children[0] ? obj.children[0].position.y : 0;
+      k = Math.max(0, Math.min(1, k + (performance.now() < hasta ? dt : -dt) * 4));
+      if (!k) { if (g.parent) obj.remove(g); t = 0; return; }
+      if (!g.parent) obj.add(g);
+      t += dt;
+      const s = 0.8 * k * (1 + 0.25 * Math.sin(k * Math.PI));
+      g.scale.setScalar(s); g.rotation.y = 0.25 * Math.sin(t * 4);
+      g.position.set(x, y + ((obj.children[0].position.y - y0) || 0) + Math.abs(Math.sin(t * 6)) * (caja.max.y - y) * 0.25, z);
+    };
+    return { paso, pedir: s => { hasta = performance.now() + s * 1000; } };
+  }
+
   async function crear(plano) {
     const g = await bajar(plano.glb, plano.carga);
     const obj = T.SkeletonUtils.clone(g.scene);
@@ -319,7 +356,10 @@
     const mixer = new T.AnimationMixer(obj);
     // Todos los que mueven a la figura (este motor, los minijuegos, la escena) pasan por mixer.update.
     const brazos = brazosFuera(obj, plano.familia), avanzar = mixer.update.bind(mixer);
+    conCromo(obj);
+    const compa = plano.conCompanero ? null : acompanante(obj); // conCompanero: en las cartas se queda parado a su lado
     if (brazos) mixer.update = dt => { brazos.soltar(); const r = avanzar(dt); brazos.apartar(dt); return r; };
+    if (compa) { const antes = mixer.update; mixer.update = dt => { const r = antes.call(mixer, dt); compa.paso(dt); return r; }; }
     const porNombre = new Map(g.animations.map(c => [c.name, c]));
     const acciones = new Map();
     const accion = nombre => {
@@ -417,6 +457,7 @@
       if (a === actual && l === logica && !L.EN_BUCLE[l] && a.isRunning() && !o.otra) return true; // `otra`: el jugador lo volvió a pedir, empieza de nuevo
       iniciar(a, !!L.EN_BUCLE[l], mezcla, o.vel);
       logica = l; clipActual = nombre;
+      if (compa && l === "victoria") compa.pedir(a.getClip().duration + 1.5);
       return true;
     }
     // Al terminar algo que no es bucle, vuelve solo a reposo.
@@ -434,7 +475,7 @@
     const ancho0 = isFinite(caja.max.x) ? caja.max.x - caja.min.x : 1;
 
     return {
-      obj, mixer, tocar,
+      obj, mixer, tocar, companero: s => { if (compa) compa.pedir(s); },
       /** Cambia el clip de reposo (al que se vuelve tras cada gesto) por otro del GLB, p. ej. «sentado» en la nave. false si
        *  el GLB no lo trae (se queda el de siempre). Si estaba en reposo, cambia ya. */
       reposoEn: nombre => {
@@ -506,5 +547,5 @@
     };
   }
 
-  raiz.MotorPersonajes = { crear, bajar, cache, MEZCLA };
+  raiz.MotorPersonajes = { crear, bajar, cache, cromar, MEZCLA };
 })(typeof self !== "undefined" ? self : this);

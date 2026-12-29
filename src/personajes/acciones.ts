@@ -17,8 +17,25 @@ export type Acciones = Record<Flecha, AccionFlecha[]>;
 
 /** El movimiento que presenta a cada set: el sable, el conjuro, el flechazo… */
 const FIRMA: Readonly<Record<string, string>> = { espada: "espada-desenvainar", magia: "magia-conjuro", pistola: "pistola-sacar", dospistolas: "dospistolas-sacar", rifle: "rifle-combo",
-  arco: "arco-disparar", garras: "garras-voltereta", vuelo: "vuelo-despegar", fuerza: "fuerza-levantar", mente: "mente-levitar", acrobacia: "acrobacia-barra", tecno: "tecno-gadget" };
+  arco: "arco-disparar", garras: "garras-voltereta", vuelo: "vuelo-despegar", fuerza: "fuerza-levantar", mente: "mente-levitar", hechicero: "hechicero-meditar", pato: "pato-baile", coloso: "coloso-festejo", armadura: "armadura-aterrizar", chatarra: "chatarra-salida", blindaje: "blindaje-festejo", fiera: "fiera-festejo", tirano: "tirano-poder", trueno: "trueno-cargar", leyenda: "leyenda-alerta", engano: "engano-doble", iman: "iman-despegue", visor: "visor-barrido", jefe: "jefe-llegada", acrobacia: "acrobacia-barra", tecno: "tecno-gadget" };
 type Gustos = Record<Flecha, string>;
+/** Los de quien ya tiene su bio: van antes que los de su carácter. */
+const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
+  "doctor-strange-pelicula": { arr: "hechicero-meditar", der: "hechicero-levitar hechicero-latigo", aba: "hechicero-futuro" },
+  daisy: { arr: "pato-baile", der: "pato-presumir pato-puntitas", aba: "pato-indignada" },
+  hulk: { arr: "coloso-festejo coloso-furia", der: "coloso-embestida coloso-remate", aba: "coloso-triste coloso-mareado", izq: "coloso-baile coloso-lentes" },
+  ...Object.fromEntries(["iron-man", "iron-man-mk6", "iron-man-mk7", "iron-man-mk42"].map(id => [id, { arr: "armadura-aterrizar armadura-descarga", der: "armadura-pose armadura-misil", aba: "armadura-falla" }])),
+  "iron-man-mk1": { arr: "chatarra-salida armadura-descarga", der: "chatarra-revisar chatarra-rodar", aba: "armadura-falla" },
+  hulkbuster: { arr: "blindaje-festejo blindaje-azote", der: "blindaje-presumir blindaje-embestida", aba: "blindaje-muro", izq: "blindaje-flotar blindaje-remate" },
+  bestia: { arr: "fiera-festejo fiera-remate", der: "fiera-lentes fiera-lanzar", aba: "fiera-nervios fiera-pensar", izq: "fiera-barrida fiera-arrancar" },
+  "doctor-doom": { arr: "tirano-poder tirano-azote", der: "tirano-orden tirano-discurso", aba: "tirano-golpeado tirano-furia" },
+  thor: { arr: "trueno-cargar trueno-muro", der: "trueno-pose trueno-lanzar", aba: "trueno-falla" },
+  ...Object.fromEntries(["capitan-america", "steve-rogers"].map(id => [id, { arr: "leyenda-guardia leyenda-salto", der: "leyenda-alerta leyenda-golpes", aba: "leyenda-desviar" }])),
+  loki: { arr: "engano-risa engano-doble", der: "engano-burla2 engano-hielo", aba: "engano-descubierto engano-amenaza" },
+  magneto: { arr: "iman-despegue iman-armar", der: "iman-desafio2 iman-desafio", aba: "iman-alto" },
+  ...Object.fromEntries(["ciclope", "ciclope-chamarra"].map(id => [id, { arr: "visor-animo visor-arriba", der: "visor-pensar visor-golpes", aba: "visor-ajustar visor-abajo" }])),
+  centinela: { arr: "jefe-llegada jefe-pisoton", der: "jefe-lanzar jefe-manotazo", aba: "jefe-apagado jefe-recarga" },
+};
 /** «firma» es la de su primer set. Lo que su figura no tenga se salta y se completa con lo de los demás. */
 const GUSTOS: Record<PerfilPersonaje, Gustos> = {
   heroico: { arr: "gestos-festejo firma gestos-festejo2", der: "especial base-burla2 gestos-sigilo", aba: "reacciones-aturdido reacciones-golpeado2 reacciones-al-suelo", izq: "base-bailar2 base-bailar3 base-voltereta base-bailar" },
@@ -48,7 +65,8 @@ export function accionesDe(personaje: Id, movs: readonly { id: string; nombre: s
     if (vistos.has(clave)) return;
     vistos.add(clave); sale[f].push(g ? { g, nombre: NOMBRE_GESTO[g] } : { id, nombre: m!.nombre });
   };
-  const flechas = Object.keys(sale) as Flecha[], bailes = GUSTOS[perfil].izq.split(" ");
+  const flechas = Object.keys(sale) as Flecha[], bailes = `${GUSTOS[perfil].izq} ${PROPIAS[personaje]?.izq ?? ""}`.trim().split(" ");
+  for (const f of flechas) for (const que of PROPIAS[personaje]?.[f]?.split(" ") ?? []) poner(f, que);
   for (const f of flechas) if (PRIMERO[f]) poner(f, PRIMERO[f]!);
   if (!bailes.some(b => tiene.has(b))) poner("izq", "especial");
   if (ARACNIDO.test(personaje)) poner("izq", "base-bailar3");

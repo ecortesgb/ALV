@@ -113,6 +113,9 @@ const SONIDOS = {
   "poder-hielo": [{ f: 7000, a: 3500, t: 0, d: 0.7, ruido: "highpass", v: 0.06 }, { f: 2093, t: 0.1, d: 0.2, tipo: "triangle", v: 0.04 }, { f: 2637, t: 0.25, d: 0.2, tipo: "triangle", v: 0.04 }, { f: 3136, t: 0.4, d: 0.3, tipo: "triangle", v: 0.04 }],
   "poder-velocidad": [{ f: 400, a: 3000, t: 0, d: 0.35, ruido: "bandpass", q: 1.2, v: 0.14 }, { f: 3000, t: 0.35, d: 1.2, ruido: "bandpass", q: 1.5, v: 0.07 },
     { f: 3000, a: 500, t: 1.55, d: 0.4, ruido: "bandpass", q: 1.2, v: 0.1 }, { f: 4200, a: 1500, t: 0.1, d: 0.08, ruido: "bandpass", q: 3, v: 0.06 }, { f: 3800, a: 1400, t: 0.8, d: 0.08, ruido: "bandpass", q: 3, v: 0.06 }],
+  "poder-portal": [{ f: 900, a: 4200, t: 0, d: 0.45, ruido: "bandpass", q: 3, v: 0.12 }, { f: 220, a: 440, t: 0, d: 0.5, tipo: "sine", v: 0.06 }, { f: 4200, a: 900, t: 0.45, d: 0.6, ruido: "bandpass", q: 3, v: 0.1 }, { f: 440, a: 165, t: 0.45, d: 0.6, tipo: "sine", v: 0.05 }],
+  "poder-graznido": [{ f: 520, a: 340, t: 0, d: 0.16, tipo: "sawtooth", v: 0.08 }, { f: 1500, a: 900, t: 0, d: 0.16, ruido: "bandpass", q: 4, v: 0.1 }, { f: 600, a: 300, t: 0.2, d: 0.35, tipo: "sawtooth", v: 0.09 }, { f: 1700, a: 800, t: 0.2, d: 0.35, ruido: "bandpass", q: 4, v: 0.12 }],
+  "poder-petalos": [{ f: 1047, t: 0, d: 0.15, tipo: "sine", v: 0.05 }, { f: 1319, t: 0.08, d: 0.15, tipo: "sine", v: 0.05 }, { f: 1760, t: 0.16, d: 0.3, tipo: "sine", v: 0.05 }],
   "poder-hormigas": [0, 0.07, 0.15, 0.2, 0.29, 0.36, 0.44, 0.5].map((t, i) => ({ f: 2500 + (i % 3) * 500, t, d: 0.025, tipo: "square" as OscillatorType, v: 0.02 })),
   // ---- Movimientos de los sets (Elías, 27 nov): personajes/sets.ts SONIDOS_MOV dice cuál y en qué segundo ----
   "mov-zas": [{ f: 600, a: 2500, t: 0, d: 0.16, ruido: "bandpass", q: 1.2, v: 0.3 }],

@@ -44,6 +44,8 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "peter-parker" }, { p: "spider-man" }],
   // Segunda tanda (27 nov 5:32 AM): salir del Hulkbuster, Venom, el traje negro, Mística disfrazada y Stan Lee como en el juego.
   [{ p: "hulkbuster" }, { p: "iron-man" }],
+  // Sus otras armaduras: Tony sale de cualquiera y se la vuelve a poner (28 dic 2026).
+  ...["iron-man-mk1", "iron-man-mk6", "iron-man-mk7", "iron-man-mk42"].map((p): Forma[] => [{ p }, { p: "tony-stark" }]),
   [{ p: "venom" }, { p: "venom-grande" }],
   [{ p: "spider-man-negro" }, { p: "peter-parker" }],
   [{ p: "mistica" }, { p: "gwen-stacy", disfraz: true }, { p: "pepper-potts", disfraz: true }],
@@ -51,6 +53,8 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   // Identidades secretas (26 dic 2026).
   [{ p: "bruce-wayne" }, { p: "batman" }],
   [{ p: "gwen-stacy" }, { p: "spider-gwen" }],
+  [{ p: "ciclope-chamarra" }, { p: "ciclope" }], // se quita la chamarra para pelear (28 dic 2026)
+  [{ p: "steve-rogers" }, { p: "capitan-america" }], // de civil a uniforme (29 dic 2026)
   // Los 4 Fantásticos (28 nov): Johnny en llamas, Sue invisible y Reed estirado, hasta volver a tocar «Transformar».
   [{ p: "antorcha-humana" }, { p: "antorcha-humana", aura: "llamas" }],
   [{ p: "mujer-invisible" }, { p: "mujer-invisible", aura: "invisible" }],
@@ -64,7 +68,7 @@ export const CICLOS: readonly (readonly Forma[])[] = [
 ];
 
 /** En los minijuegos se transforma quien entra sin su traje: ida y vuelta entre estas dos figuras. */
-const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "gwen-stacy", "loki-minifig", "mysterio-pelicula", "duende-verde-pelicula"]);
+const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "duende-verde-pelicula"]);
 export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** El mismo personaje con sus trajes: base, transformación, cómic y película (Elías, 27 dic 2026: «dejar elegir al personaje
@@ -72,10 +76,12 @@ export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.fi
  *  Cada versión de cine, cómic o serie es un personaje aparte, no un traje (Elías, 27 dic 2026): aquí solo van cambios del mismo universo. */
 const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["bruce-banner", "Banner"], ["hulk", "Hulk"]],
-  [["tony-stark", "Tony"], ["iron-man", "Iron Man"], ["iron-man-mk42", "Mk 42"], ["hulkbuster", "Hulkbuster"]],
+  [["tony-stark", "Tony"], ["iron-man-mk1", "Mark 1"], ["iron-man-mk6", "Mark 6"], ["iron-man-mk7", "Mark 7"], ["iron-man", "Heartbreaker"], ["iron-man-mk42", "Mark 42"], ["hulkbuster", "Hulkbuster"]],
   [["peter-parker", "Peter"], ["spider-man", "Spider-Man"], ["spider-man-negro", "Traje negro"]],
   [["gwen-stacy", "Gwen"], ["spider-gwen", "Spider-Gwen"]],
   [["bruce-wayne", "Bruce"], ["batman", "Batman"], ["batman-excalibur", "Blanco"]],
+  [["ciclope", "Cíclope"], ["ciclope-chamarra", "Con chamarra"]],
+  [["capitan-america", "Capitán América"], ["steve-rogers", "Steve (Doomsday)"]],
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
   [["loki-minifig", "TVA"], ["loki", "Dios del engaño"]],
   [["mysterio-pelicula", "Quentin Beck"], ["mysterio-pelicula-casco", "Mysterio"]],
@@ -160,11 +166,11 @@ export const luzEn = (v3: FiguraV3, paso: number): string => LUZ[formaEn(v3, pas
 /** Cómo se ve la transformación que llega a ese paso (Elías, 24 dic: como en el videojuego; ver logicas.js). undefined: la
  *  escena decide (por partes si alguna de las dos es figura grande; si no, giro con destello). */
 export type ModoTransformar = "armadura" | "quitar-armadura" | "capullo" | "simbionte";
-const TRAJES = new Set<Id>(["iron-man", "hulkbuster"]), ARANAS = new Set<Id>(["peter-parker", "spider-man", "spider-man-negro"]);
+const TRAJES = new Set<Id>(["iron-man", "iron-man-mk1", "iron-man-mk6", "iron-man-mk7", "iron-man-mk42", "hulkbuster"]), ARANAS = new Set<Id>(["peter-parker", "spider-man", "spider-man-negro"]);
 export function modoEn(v3: FiguraV3, paso: number): ModoTransformar | undefined {
   const a = formaEn(v3, paso)?.p, de = formaEn(v3, paso - 1)?.p;
   if (!a || !de || a === de) return undefined;
-  if (a === "hulkbuster" || (a === "iron-man" && !TRAJES.has(de))) return "armadura";
+  if (a === "hulkbuster" || (TRAJES.has(a) && !TRAJES.has(de))) return "armadura";
   if (TRAJES.has(de)) return "quitar-armadura";
   if (ARANAS.has(a) && ARANAS.has(de)) return a === "spider-man-negro" || de === "spider-man-negro" ? "simbionte" : "capullo";
   return undefined;
