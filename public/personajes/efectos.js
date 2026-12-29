@@ -16,7 +16,7 @@
   if (!T) return;
   const V = () => new T.Vector3();
   const TIPOS = ["rayo", "electrico", "fuego", "telarana", "escudo", "invisible", "encoger", "golpe", "onda", "campo", "hechizo",
-    "volar", "estirar", "hielo", "hormigas", "velocidad", "disparo", "puf"];
+    "volar", "estirar", "hielo", "hormigas", "velocidad", "disparo", "puf", "portal", "graznido", "petalos"];
   const color = (c, d) => new T.Color(typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : d);
   const num = (x, a, b, d) => (typeof x === "number" && isFinite(x) ? Math.max(a, Math.min(b, x)) : d);
 
@@ -277,6 +277,8 @@
         paso(t, dt) {
           const k = sobre(t, c.d, 0.15, 0.25);
           origen(c.fig, c.ef.desde, o); apunta(c, f);
+          if (c.ef.modo === "barre") frente(c.fig, f, Math.sin(Math.max(0, t) * 2.2) * 0.9); // barre de lado a lado
+          else if (c.ef.sube) { frente(c.fig, f, LADO); f.y = c.ef.sube; f.normalize(); } // hacia el cielo o el piso
           // El hueso de la cabeza nace en el cuello: el rayo de los ojos sube a la altura de los ojos.
           if (c.ef.desde === "cabeza") { o.y += OJOS * c.u; o.addScaledVector(f, 0.1 * c.u); }
           if (!salio && t >= 0) { salio = true; destello(c, o, c.col, 0.7, 0.2); }
@@ -411,11 +413,12 @@
       // Sale de la mano, vuela hacia el frente girando y regresa a la mano (como búmeran). Sprite: siempre se ve de frente.
       const disco = new T.Sprite(new T.SpriteMaterial({ map: escudoTex(), transparent: true }));
       disco.visible = false; c.scene.add(disco);
-      const o = V(), f = V(), lejos = V();
+      const o = V(), f = V(), lejos = V(), puesto = c.ef.modo === "mano"; // «mano»: se queda en el brazo, no vuela
       let fija = false;
       return {
         paso(t, dt) {
           origen(c.fig, c.ef.desde, o); frente(c.fig, f, LADO);
+          if (puesto) { disco.visible = t >= 0 && t < c.d; disco.position.copy(o).addScaledVector(f, 0.1 * c.u); disco.scale.setScalar(0.42 * c.u); return t < c.d; }
           if (!fija && t >= 0) { lejos.copy(o).addScaledVector(f, 3 * c.u); fija = true; }
           if (t < 0) return true;
           const k = Math.min(1, t / c.d), ida = Math.sin(k * Math.PI); // 0 → 1 → 0
@@ -678,6 +681,51 @@
         },
       };
     },
+    portal(c) {
+      // Aro de chispas donde estaba y otro donde sale (doctor Strange). Mientras cruza no se ve la figura.
+      const obj = c.fig.obj, o = V(), f = V(), q = V(), lado = V(), aros = [], tono = c.col.clone().convertSRGBToLinear(); // la escena aclara los tonos
+      let oculto = false;
+      const abrir = () => { const m = new T.Mesh(new T.TorusGeometry(0.62, 0.035, 8, 48), aditivo(tono, 1)); m.material.toneMapped = false; m.material.blending = T.NormalBlending; c.scene.add(m); origen(c.fig, "torso", m.position); m.lookAt(q.copy(m.position).add(frente(c.fig, f))); aros.push(m); return m; };
+      const ver = si => { if (oculto === si) { obj.visible = si; oculto = !si; } };
+      return {
+        paso(t, dt) {
+          if (t < 0) return true;
+          if (!aros.length) abrir();
+          if (t >= 0.5 && aros.length < 2) abrir();
+          if (t >= 0.28 && t < 0.5) ver(false); else ver(true);
+          aros.forEach((m, i) => {
+            const k = i ? sobre(t - 0.45, c.d - 0.45, 0.12, 0.35) : sobre(t, 0.75, 0.2, 0.25);
+            m.scale.setScalar(c.u * suave(k) + 1e-4); m.material.opacity = k; m.rotateZ(dt * 5);
+            if (k < 0.15) return;
+            lado.set(1, 0, 0).applyQuaternion(m.quaternion); f.set(0, 1, 0).applyQuaternion(m.quaternion);
+            for (let n = 0; n < 4; n++) {
+              const a = Math.random() * Math.PI * 2, r = 0.62 * c.u * k;
+              o.copy(m.position).addScaledVector(lado, Math.cos(a) * r).addScaledVector(f, Math.sin(a) * r);
+              q.set(0, 0, 0).addScaledVector(lado, -Math.sin(a)).addScaledVector(f, Math.cos(a)).multiplyScalar(1.6 * c.u);
+              c.P.echar(o, q, Math.random() < 0.3 ? BLANCO : tono, 0.12 * c.u, 0.3 + Math.random() * 0.25, { tex: "chispa", estira: 2, crece: 0.4, sube: -3 * c.u, freno: 1 });
+            }
+          });
+          return t < c.d || c.P.vivas() > 0;
+        },
+        quitar() { ver(true); aros.forEach(m => { c.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); },
+      };
+    },
+    /** Graznido de Daisy: las ondas del aplauso, desde el pico. */
+    graznido(c) { return EFECTOS.onda(c); },
+    petalos(c) {
+      // Flores que saltan y caen despacio alrededor.
+      const o = V(); const a = c.col.clone().convertSRGBToLinear(), b = c.col2 ? c.col2.clone().convertSRGBToLinear() : BLANCO; let echar = 0;
+      return {
+        paso(t, dt) {
+          if (t >= 0 && t < c.d && (echar -= dt) <= 0) {
+            echar = 0.05; origen(c.fig, c.ef.desde || "torso", o);
+            for (let i = 0; i < 2; i++) c.P.echar(o, V().set(azar(0.9), 0.5 + Math.random() * 0.7, azar(0.9)).multiplyScalar(c.u), Math.random() < 0.6 ? a : b, (0.09 + Math.random() * 0.05) * c.u, 1.1, { tex: "estrella", normal: true, crece: 0.8, sube: -1.1 * c.u, freno: 1, gira: azar(4) });
+          }
+          return t < c.d || c.P.vivas() > 0;
+        },
+        quitar() {},
+      };
+    },
     puf(c) {
       // Nube de transformación (Elías, 28 nov: «debemos poner humo o algo»): la figura queda tapada por una nube espesa
       // con chispas y ladrillos mientras la escena la cambia por la nueva. Sale de la figura entera, no de un hueso.
@@ -728,7 +776,7 @@
     try { e = EFECTOS[efecto.tipo](c); } catch (_) { c.P.limpiar(); return nada; }
     let t = -num(efecto.retraso, 0, 10, 0), listo = false, sono = false;
     // Lo que sale de la mano espera a que el brazo del clip llegue al frente (si no, el rayo salía con el brazo abajo).
-    const conMano = (efecto.desde === "mano_der" || efecto.desde === "mano_izq") && !efecto.cielo && efecto.modo !== "arriba" && efecto.modo !== "cuerpo" && efecto.modo !== "cabeza"
+    const conMano = !efecto.directo && (efecto.desde === "mano_der" || efecto.desde === "mano_izq") && !efecto.cielo && efecto.modo !== "arriba" && efecto.modo !== "mano" && efecto.modo !== "cuerpo" && efecto.modo !== "cabeza"
       && ["rayo", "fuego", "telarana", "hielo", "electrico", "escudo"].includes(efecto.tipo);
     let espera = conMano ? 0 : -1, maximo = -9;
     const v = {

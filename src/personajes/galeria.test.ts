@@ -29,12 +29,12 @@ const C = cat(
 );
 
 describe("colección simple (077)", () => {
-  it("los retirados coinciden con la migración y nova", () => {
+  it("los retirados coinciden con la migración y nova, menos la Mark 6, que volvió con figura nueva", () => {
     const sql = readFileSync(new URL("../../supabase/migrations/077_coleccion_simple.sql", import.meta.url), "utf8");
     const bloque = sql.match(/where id in \(([^;]+)\);/)![1]!;
     const ids = [...bloque.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]!);
     expect(ids).toHaveLength(56);
-    expect([...PERSONAJES_OCULTOS].sort()).toEqual(["nova", ...ids].sort());
+    expect([...PERSONAJES_OCULTOS].sort()).toEqual(["nova", ...ids.filter(id => id !== "iron-man-mk6")].sort());
   });
   it("galería, álbum, tienda y selector comparten el catálogo visible", () => {
     const catalogo = cat(...[...PERSONAJES_OCULTOS, "batman", "batman-returns", "capitan-america"].map(id => ficha(id)));
@@ -43,7 +43,7 @@ describe("colección simple (077)", () => {
     expect(categorias(lista, new Set())[0]?.cuantos).toBe(3);
     expect(ofertasPersonajes(lista).map(t => t.id)).toEqual(["batman-returns"]);
     expect(personajesElegibles({ catalogo } as CatalogoV3, () => true).sort()).toEqual(["batman", "batman-returns", "capitan-america"]);
-    expect(tarjetas(catalogo, { conBorradores: true }).length).toBe(60);
+    expect(tarjetas(catalogo, { conBorradores: true }).length).toBe(PERSONAJES_OCULTOS.size + 3);
     expect(rarezaPersonaje("capitan-america")).toBe("comun");
     expect(lista.find(t => t.id === "batman")?.nombre).toBe("Batman gris");
   });

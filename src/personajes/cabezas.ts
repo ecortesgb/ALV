@@ -6,9 +6,9 @@ import type { Id } from "./tipos";
 
 export const CABEZAS_CON_CARA: ReadonlySet<Id> = new Set([
   "anakin-skywalker", "aquaman", "arcangel", "batman", "batman-returns", "blade", "bruce-wayne", "capitan-america",
-  "capitan-america-clasico", "carnage", "ciclope", "coulson", "darth-maul", "darth-vader", "dientes-de-sable",
-  "doctor-doom", "flash", "gambito", "harry-potter", "havok", "hermione-granger", "iron-fist", "iron-man-clasico",
-  "jango-fett", "jean-grey", "joker", "joker-caballero-oscuro", "loki", "luke-skywalker", "malekith", "mandaloriano",
+  "capitan-america-clasico", "carnage", "ciclope", "ciclope-chamarra", "steve-rogers", "coulson", "darth-maul", "darth-vader", "dientes-de-sable",
+  "doctor-doom", "thor", "flash", "gambito", "harry-potter", "havok", "hermione-granger", "iron-fist", "iron-man-clasico",
+  "jango-fett", "jean-grey", "joker", "joker-caballero-oscuro", "loki", "luke-skywalker", "magneto", "malekith", "mandaloriano",
   "mujer-maravilla", "nick-fury", "robin", "robin-lego-batman", "ron-weasley", "ronan", "shocker", "spider-man",
   "superior-spider-man", "superman", "taskmaster", "voldemort", "yoda",
   // Tanda 2 (27 nov 2026): todas armadas con LDraw y cara impresa.
@@ -17,7 +17,7 @@ export const CABEZAS_CON_CARA: ReadonlySet<Id> = new Set([
   "sheldon-cooper", "miles-morales", "han-solo", "emperador-palpatine", "mace-windu", "jack-sparrow", "elsa", "moana",
   "mr-increible", "loki-minifig", "tormenta-minifig", "lionel-messi", "cristiano-ronaldo", "kylian-mbappe",
   "vinicius-junior", "batman-excalibur", "batman-logo-dorado", "batman-gris-oscuro", "batman-gris-claro",
-  "batman-logo-amarillo", "iron-man-mk42-minifig", "iron-man-mk6", "spider-man-simbionte", "spider-man-minifig",
+  "batman-logo-amarillo", "iron-man-mk42-minifig", "spider-man-simbionte", "spider-man-minifig",
   "harry-potter-chamarra-abierta", "harry-potter-chamarra-azul", "darth-vader-minifig", "joker-clasico",
   "cristiano-ronaldo-united-2008", "cristiano-ronaldo-madrid-2018", "omni-man", "homelander",
 ]);
@@ -29,7 +29,7 @@ export const PERSONAJES_OCULTOS: ReadonlySet<Id> = new Set([
   "monstruo-galletas", "marceline", "edna-moda", "superior-spider-man", "batman-gris-claro",
   "batman-gris-oscuro", "batman-logo-dorado", "batman-logo-amarillo", "robin-lego-batman", "darth-vader-minifig",
   "voldemort-dimensions", "harry-potter-chamarra-abierta", "harry-potter-chamarra-azul", "harry-potter-dimensions", "hermione-chamarra",
-  "spider-man-minifig", "spider-man-simbionte", "soldado-del-invierno-minifig", "iron-man-mk42-minifig", "iron-man-mk6",
+  "spider-man-minifig", "spider-man-simbionte", "soldado-del-invierno-minifig", "iron-man-mk42-minifig",
   "fenix-oscura", "capitan-america-clasico", "arnim-zola", "whiplash", "viper",
   "sif", "malekith", "maria-hill", "coulson", "jane-foster",
   "pepper-potts", "tia-may", "hombre-absorbente", "shocker", "union-jack",

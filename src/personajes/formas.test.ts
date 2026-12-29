@@ -89,6 +89,8 @@ describe("trajes de un personaje", () => {
   it("la base y su transformación salen juntas, se entre por la que se entre", () => {
     expect(trajesDe("bruce-banner").map(([id]) => id)).toEqual(["bruce-banner", "hulk"]);
     expect(trajesDe("hulk")).toBe(trajesDe("bruce-banner"));
+    expect(trajesDe("iron-man-mk1")).toBe(trajesDe("tony-stark"));
+    expect(trajesDe("tony-stark").map(([id]) => id)).toEqual(expect.arrayContaining(["iron-man-mk1", "iron-man-mk6", "iron-man-mk7", "iron-man", "iron-man-mk42", "hulkbuster"]));
     // Otro universo es otro personaje, no un traje.
     for (const id of ["ant-man", "ant-man-pelicula", "batman-returns", "joker-caballero-oscuro", "iron-man-clasico"]) expect(trajesDe(id), id).toEqual([]);
     expect(trajesDe("yoda")).toEqual([]);

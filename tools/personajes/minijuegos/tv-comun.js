@@ -496,6 +496,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   function cambioDeFase(f) {
     document.body.dataset.fase = f;
+    jugadores.forEach(j => { if (j.figura) j.figura.companero(f === "fin" ? 1e9 : f === "lobby" ? 5 : 3); }); // Grogu saluda al empezar y al final; en la batalla no está
     if (f === "fin") finDesde = Date.now();
     if (f === "lobby") transformar(false);
     { const b = document.getElementById("empezar"); if (b) { if (f === "fin") b.dataset.f = "x"; else delete b.dataset.f; } }
@@ -606,7 +607,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
     const { ficha, base } = catalogo.get(personaje);
     const figura = await FigurasMJ.crear(ficha, { base, idFigura: id, talla: tallaDe(personaje), poderes: ficha.id ? poderesDeFicha(ficha, base, catalogo) : [],
       movs: ficha.id && juego === "cuarto" ? movimientosDeFicha(ficha, catalogo) : [] });
-    figura.topar(4.1);
+    figura.topar(4.1); if (fase === "lobby") figura.companero(5);
     return { figura, estilo: estiloDe(personaje, figura.poderes, figura.alto() > 3.6) };
   }
   /** Con `solo`, nada más ese jugador (ALVacío: △ transforma a quien sigue en su forma base; Elías, 27 dic 2026).
@@ -961,14 +962,14 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
 
   /** Letrero que salta sobre un jugador («¡PUM!», «¡Salvado!»). */
-  function pop(j, texto, color) {
+  function pop(j, texto, color, ms = 950) {
     if (!j || !j.figura) return;
     const o = j.figura.obj;
     v.set(o.position.x, o.position.y + (j.alto || 2.6) * 0.75, o.position.z).project(escena.camera);
     const p = document.createElement("div");
     p.className = "pop"; p.textContent = texto; p.style.color = color || "#ffcf2e";
     p.style.left = ((v.x + 1) / 2) * innerWidth + "px"; p.style.top = Math.max(150, ((1 - v.y) / 2) * innerHeight) + "px";
-    capa.appendChild(p); setTimeout(() => p.remove(), 950);
+    p.style.animationDuration = ms + "ms"; capa.appendChild(p); setTimeout(() => p.remove(), ms);
   }
 
   // Enlace del control y aviso de la red simulada.

@@ -166,7 +166,7 @@
     }
     poderes.forEach(clipPoder); // se bajan de una vez, para que el primer RT no espere
     // Andar con su set (el primero de la lista manda: espada, pistola, garras... y si no, «base»).
-    for (const k of ["caminar", "correr"]) {
+    for (const k of ["caminar", "correr", "saltar", "golpe", "herido"]) {
       const m = movs.find(x => x.id.endsWith("-" + k));
       if (m) clipPoder(m).then(c => { if (c) { elegido[k] = c; if (nombreActual === k) anim(k, { mezcla: 0.2 }); } });
     }
@@ -191,7 +191,7 @@
     p.obj.userData.figura = true; // quien se para en el piso (escena-mj.js le pone su sombra de contacto)
     const escala0 = p.obj.scale.x;
     return {
-      obj: p.obj, ficha, anim,
+      obj: p.obj, ficha, anim, companero: p.companero,
       tiene: nombre => !!elegido[nombre],
       clipDe: nombre => (elegido[nombre] ? elegido[nombre].name : null),
       duracion: nombre => (elegido[nombre] ? elegido[nombre].duration : 0),
