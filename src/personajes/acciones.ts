@@ -52,6 +52,11 @@ const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
   tormenta: { arr: "clima-cargar clima-despegar", der: "clima-flotar clima-golpes", aba: "clima-falla", izq: "clima-volar" },
   venom: { arr: "simbionte-columpio simbionte-telarana", der: "simbionte-jalon simbionte-doble", aba: "simbionte-aturdido simbionte-huir", izq: "simbionte-colgado" },
   batman: { arr: "murcielago-batarang murcielago-cargar", der: "murcielago-vigilar murcielago-pose", aba: "murcielago-encoger", izq: "murcielago-sigilo" },
+  superman: { arr: "kriptoniano-despegar kriptoniano-calor", der: "kriptoniano-saludo kriptoniano-oido", aba: "kriptoniano-kriptonita", izq: "kriptoniano-volar kriptoniano-flotar" },
+  flash: { arr: "velocista-descarga velocista-sitio", der: "velocista-cargar velocista-barrida", aba: "velocista-sinpila velocista-tarde", izq: "velocista-golpes" },
+  joker: { arr: "bromista-anuncio bromista-destrozar", der: "bromista-reto bromista-romper", aba: "bromista-huir bromista-susto", izq: "carcajada-risa carcajada-truco" },
+  "harley-quinn": { arr: "arlequin-brinco arlequin-pirueta", der: "arlequin-puntitas mazo-lanzar", aba: "arlequin-palanca mazo-falla", izq: "mazo-mazazo mazo-descanso" },
+  "mujer-maravilla": { arr: "amazona-espada amazona-arco", der: "amazona-lazo amazona-guardia", aba: "amazona-zafado amazona-cielo", izq: "amazona-brazaletes amazona-jalar" },
   centinela: { arr: "jefe-llegada jefe-pisoton", der: "jefe-lanzar jefe-manotazo", aba: "jefe-apagado jefe-recarga" },
 };
 /** «firma» es la de su primer set. Lo que su figura no tenga se salta y se completa con lo de los demás. */

@@ -214,6 +214,27 @@ export const SETS: Readonly<Record<string, SetDef>> = {
     batarang: { nombre: "Lanzar batarang", rueda: true }, cargar: { nombre: "Preparar el batarang", rueda: true }, apuntar: { nombre: "Apuntar", rueda: true }, sigilo: { nombre: "Entre las sombras", rueda: true },
     pose: { nombre: "Cubrirse con la capa", rueda: true }, vigilar: { nombre: "Vigilar Gotham", rueda: true }, encoger: { nombre: "Alfred, ven por mí", rueda: true },
   } },
+  kriptoniano: { nombre: "Hijo de Kriptón", anfitrion: "superman", movs: {
+    calor: { nombre: "Visión de calor", rueda: true }, piso: { nombre: "Soldar con la mirada", rueda: true }, oido: { nombre: "Superoído", rueda: true }, despegar: { nombre: "Arriba y lejos", rueda: true }, flotar: { nombre: "Flotar", rueda: true }, volar: { nombre: "Volar a toda marcha", rueda: true }, saludo: { nombre: "Saludo de héroe", rueda: true }, kriptonita: { nombre: "Kriptonita", rueda: true },
+  } },
+  velocista: { nombre: "El más rápido", anfitrion: "flash", movs: {
+    cargar: { nombre: "Juntar velocidad", rueda: true }, descarga: { nombre: "Soltar el rayo", rueda: true }, sinpila: { nombre: "Sin pila", rueda: true }, sitio: { nombre: "Correr sin moverse", rueda: true }, golpes: { nombre: "Mil golpes", rueda: true }, barrida: { nombre: "Barrida relámpago", rueda: true }, tarde: { nombre: "Llegué tarde", rueda: true }, correr: { nombre: "Correr" },
+  } },
+  bromista: { nombre: "Función especial", anfitrion: "joker", movs: {
+    anuncio: { nombre: "Anunciar la función", rueda: true }, romper: { nombre: "Romperlo todo", rueda: true }, destrozar: { nombre: "Destrozar", rueda: true }, reto: { nombre: "Maroma", rueda: true }, huir: { nombre: "Salir gritando", rueda: true }, susto: { nombre: "Fingir susto", rueda: true },
+  } },
+  carcajada: { nombre: "Carcajada", anfitrion: "joker", movs: {
+    risa: { nombre: "Carcajada", rueda: true }, truco: { nombre: "Truco de magia", rueda: true },
+  } },
+  arlequin: { nombre: "Gimnasta de circo", anfitrion: "harley-quinn", movs: {
+    pirueta: { nombre: "Pirueta", rueda: true }, palanca: { nombre: "Jalar la palanca", rueda: true }, puntitas: { nombre: "De puntitas", rueda: true }, brinco: { nombre: "¡Yuju!", rueda: true },
+  } },
+  mazo: { nombre: "Mazo en mano", anfitrion: "harley-quinn", movs: {
+    mazazo: { nombre: "Mazazo", rueda: true }, lanzar: { nombre: "Columpiar el mazo", rueda: true }, vuelo: { nombre: "Tomar vuelo", rueda: true }, descanso: { nombre: "Presumir", rueda: true }, falla: { nombre: "Se cansó de pegar", rueda: true },
+  } },
+  amazona: { nombre: "Amazona", anfitrion: "mujer-maravilla", movs: {
+    brazaletes: { nombre: "Brazaletes", rueda: true }, cielo: { nombre: "Tapar el cielo", rueda: true }, lazo: { nombre: "Lanzar el lazo", rueda: true }, jalar: { nombre: "Jalar la verdad", rueda: true }, zafado: { nombre: "Se zafó", rueda: true }, guardia: { nombre: "Guardia amazona", rueda: true }, espada: { nombre: "Espada de Temiscira", rueda: true }, arco: { nombre: "Flecha certera", rueda: true },
+  } },
   tecno: { nombre: "Tecnología", anfitrion: "tony-stark", movs: { gadget: { nombre: "Usar gadget", rueda: true } } },
 };
 
@@ -227,6 +248,7 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
     ...usan("blindaje", "hulkbuster"), ...usan("jefe", "centinela"), ...usan("fiera", "bestia"), ...usan("tirano", "doctor-doom"), ...usan("trueno", "thor"),
     ...usan("leyenda", "capitan-america steve-rogers"), ...usan("engano", "loki"), ...usan("iman", "magneto"), ...usan("visor", "ciclope ciclope-chamarra"),
     ...usan("aracnido", "spider-man"), ...usan("zarpa", "wolverine"), ...usan("mercenario", "deadpool"), ...usan("viuda", "black-widow"), ...usan("titan", "thanos"), ...usan("bosque", "groot"), ...usan("galactico", "star-lord-pelicula"), ...usan("flama", "antorcha-humana"), ...usan("roca", "la-mole"), ...usan("elastico", "mr-fantastico"), ...usan("tentaculos", "doctor-octopus"), ...usan("noticiero", "doctor-octopus"), ...usan("cadena", "ghost-rider"), ...usan("telepata", "profesor-x"), ...usan("invierno", "soldado-del-invierno"), ...usan("baraja", "gambito"), ...usan("clima", "tormenta"), ...usan("simbionte", "venom"), ...usan("murcielago", "batman"),
+    ...usan("kriptoniano", "superman"), ...usan("velocista", "flash"), ...usan("bromista", "joker"), ...usan("carcajada", "joker"), ...usan("arlequin", "harley-quinn"), ...usan("mazo", "harley-quinn"), ...usan("amazona", "mujer-maravilla"),
     ...usan("espada", `darth-vader darth-maul luke-skywalker anakin-skywalker yoda blade deadpool elektra gamora mujer-maravilla sif
       heimdall psylocke malekith`),
     ...usan("magia", `harry-potter hermione-granger ron-weasley voldemort doctor-strange loki jean-grey fenix fenix-oscura mysterio
@@ -347,6 +369,12 @@ export const SONIDOS_MOV: Readonly<Record<string, readonly Toque[]>> = {
   "clima-cargar": [["campo", 0.5], ["golpe-fuerte", 2.6]], "clima-falla": [["mareo", 0.8]], "clima-flotar": [["levitar", 0.1]], "clima-volar": [["despegue", 0]], "clima-despegar": [["despegue", 0.2]], "clima-golpes": [["zas", 0.1], ["zas", 0.35]], "clima-frenar": [["aterrizar", 0.7]],
   "simbionte-columpio": [["salto", 0.1], ["zas", 0.9]], "simbionte-colgado": [["puntitas", 0.1]], "simbionte-telarana": [["zas", 0.2]], "simbionte-doble": [["zas", 0.2]], "simbionte-pared": [["golpe-seco", 0.1]], "simbionte-jalon": [["esfuerzo", 0.2]], "simbionte-aturdido": [["mareo", 0.2]], "simbionte-huir": [["puntitas", 0.1]],
   "murcielago-batarang": [["zas", 0.5]], "murcielago-cargar": [["enfundar", 0.3]], "murcielago-apuntar": [["puntitas", 0.3]], "murcielago-sigilo": [["puntitas", 0.1], ["puntitas", 0.6]], "murcielago-pose": [["zas", 0.6]], "murcielago-vigilar": [["puntitas", 0.6]], "murcielago-encoger": [["puntitas", 0.4]],
+  "kriptoniano-calor": [["conjuro", 0.3]], "kriptoniano-piso": [["conjuro", 0.3]], "kriptoniano-oido": [["sentido", 0.2]], "kriptoniano-despegar": [["despegue", 0.2]], "kriptoniano-flotar": [["levitar", 0.1]], "kriptoniano-volar": [["despegue", 0]], "kriptoniano-saludo": [["festejo", 0.3]], "kriptoniano-kriptonita": [["mareo", 0.1]],
+  "velocista-cargar": [["campo", 0.2]], "velocista-descarga": [["golpe-fuerte", 0.35]], "velocista-sinpila": [["mareo", 0.6]], "velocista-sitio": [["zas", 0.1], ["zas", 0.4]], "velocista-golpes": [["zas", 0.08], ["zas", 0.28], ["zas", 0.48]], "velocista-barrida": [["barrida", 0.1]], "velocista-tarde": [["puntitas", 0.4]],
+  "bromista-anuncio": [["golpe-seco", 0.3]], "bromista-reto": [["zas", 0.2]], "carcajada-risa": [["mareo", 0.2]], "amazona-guardia": [["escudo", 0.3]], "bromista-romper": [["golpe-fuerte", 0.5]], "bromista-destrozar": [["derrumbe", 0.6]], "bromista-huir": [["puntitas", 0.1], ["puntitas", 0.5]], "bromista-susto": [["mareo", 0.2]], "carcajada-truco": [["conjuro", 1.5]],
+  "arlequin-pirueta": [["zas", 0.15]], "arlequin-palanca": [["esfuerzo", 0.3]], "arlequin-puntitas": [["puntitas", 0.1], ["puntitas", 0.6]], "arlequin-brinco": [["salto", 0.05], ["festejo", 0.4]],
+  "mazo-mazazo": [["zas", 0.3], ["golpe-fuerte", 1.9]], "mazo-lanzar": [["zas", 0.3]], "mazo-vuelo": [["esfuerzo", 0.4], ["salto", 2.6]], "mazo-descanso": [["golpe-seco", 2]], "mazo-falla": [["mareo", 4]],
+  "amazona-brazaletes": [["escudo", 0.1]], "amazona-cielo": [["escudo", 0.1]], "amazona-lazo": [["zas", 0.3]], "amazona-jalar": [["esfuerzo", 0.3]], "amazona-zafado": [["caer", 0.5]], "amazona-espada": [["espada", 0.05], ["espada", 0.28]], "amazona-arco": [["arco-tensar", 0.2], ["flecha", 0.75]],
   "jefe-recarga": [["campo", 0.6]], "jefe-apagado": [["mareo", 0.4]], "jefe-azote": [["derrumbe", 0.3]],
 };
 
@@ -437,6 +465,20 @@ export const EFECTOS_MOV: Readonly<Record<string, readonly Efecto[]>> = {
   "jefe-pisoton": [{ tipo: "golpe", color: "#ff5ad1", retraso: 1.2, dura: 0.8, mudo: true }],
   "jefe-llegada": [{ tipo: "golpe", color: "#ff5ad1", retraso: 1.5, dura: 0.8, mudo: true }],
   "jefe-azote": [{ tipo: "golpe", color: "#ff5ad1", retraso: 0.3, dura: 0.8, mudo: true }],
+  "kriptoniano-calor": [{ tipo: "rayo", desde: "cabeza", color: "#ff2a1a", retraso: 0.2, dura: 2, mudo: true }],
+  "kriptoniano-piso": [{ tipo: "rayo", sube: -0.45, desde: "cabeza", color: "#ff2a1a", retraso: 0.2, dura: 2, mudo: true }],
+  "kriptoniano-volar": [{ tipo: "volar", color: "#ffffff", color2: "#9fd0ff", a: 0.4, dura: 2, mudo: true }],
+  "velocista-cargar": [{ tipo: "electrico", desde: "mano_der", color: "#ffd23a", retraso: 0.2, dura: 1.6, mudo: true }],
+  "velocista-descarga": [{ tipo: "onda", desde: "torso", color: "#ffd23a", retraso: 0.35, dura: 0.7, mudo: true }],
+  "velocista-sitio": [{ tipo: "velocidad", color: "#ffd23a", color2: "#ff3b30", dura: 2.2, mudo: true }],
+  "velocista-golpes": [{ tipo: "velocidad", color: "#ffd23a", color2: "#ff3b30", dura: 1.2, mudo: true }],
+  "bromista-destrozar": [{ tipo: "golpe", color: "#62ff6e", retraso: 0.6, dura: 0.7, mudo: true }],
+  "carcajada-risa": [{ tipo: "hechizo", desde: "torso", color: "#62ff6e", retraso: 0.2, dura: 2, mudo: true }],
+  "carcajada-truco": [{ tipo: "invisible", color: "#62ff6e", retraso: 1.2, dura: 1.6, mudo: true }],
+  "mazo-mazazo": [{ tipo: "golpe", color: "#ff5ad1", retraso: 1.9, dura: 0.7, mudo: true }],
+  "amazona-lazo": [{ tipo: "telarana", desde: "mano_der", color: "#ffd23a", retraso: 0.3, dura: 1.2, mudo: true }],
+  "amazona-jalar": [{ tipo: "telarana", desde: "mano_der", color: "#ffd23a", dura: 1.6, mudo: true }],
+  "amazona-arco": [{ tipo: "disparo", modo: "flecha", desde: "mano_izq", color: "#ffd23a", retraso: 0.75, mudo: true }],
   "fuerza-golpe-muro": [{ tipo: "golpe", color: "#d8c7a8", retraso: 0.85, dura: 0.6, mudo: true }],
   "fuerza-azotar": [{ tipo: "golpe", color: "#d8c7a8", retraso: 0.9, dura: 0.6, mudo: true }],
 };

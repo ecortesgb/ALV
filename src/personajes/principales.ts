@@ -3,5 +3,5 @@
 import { BIOS } from "../content/bios";
 
 export const PRINCIPALES: readonly string[] = [...Object.keys(BIOS),
-  "superman", "mujer-maravilla", "flash", "joker", "harley-quinn", "darth-vader", "luke-skywalker", "yoda", "mandaloriano", "spider-gwen",
+  "darth-vader", "luke-skywalker", "yoda", "mandaloriano", "spider-gwen",
   "miles-morales", "black-panther", "mistica", "ant-man", "rocket", "sonic", "homero-simpson", "jack-sparrow", "harry-potter"];
