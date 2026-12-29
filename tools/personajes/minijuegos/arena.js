@@ -10,6 +10,9 @@ import { enOrden } from "/src/app/controlFisico.ts";
 import { ajustesMando } from "/src/app/mandoAjustes.ts";
 import { alCambiarEstilo } from "/src/app/estiloBotones.ts";
 import { crearMundo, COLORES } from "./arena-mundo.js";
+import { crearGraficos } from "./arena-graficos.js";
+import { ZONAS_MEXICO } from "./arena-mexico.js";
+import { elegirMapa, MAPA } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { hacerArma, PIEZAS } from "./arena-armas.js";
 import { crearPoderes } from "./arena-poderes.js";
 import { comoBaja, crearCaidas } from "./arena-caidas.js";
@@ -36,13 +39,14 @@ const vuelta = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -
 const v3 = p => new T.Vector3(p.x, p.y, p.z), col = h => new T.Color(h).convertSRGBToLinear();
 
 // ================= Escena =================
+elegirMapa(q.get("mapa")); // antes que nada: reglas, dibujo y mapa chico leen el elegido
 const renderer = new T.WebGLRenderer({ canvas: $("lienzo"), antialias: true, powerPreference: "high-performance" });
 const scene = new T.Scene(), camera = new T.PerspectiveCamera(62, 1, 0.08, 760);
-let nitidez = Math.min(devicePixelRatio || 1, DEDO ? 1.25 : 1.5);
+let RES = 1; let nitidez = Math.min(devicePixelRatio || 1, DEDO ? 1.25 : 1.5);
 // En pantallas muy grandes se dibuja con menos puntos: arriba de 3.2 millones ya no se nota y sí cuesta.
-function medir() { renderer.setPixelRatio(Math.min(nitidez, Math.sqrt(3.2e6 / Math.max(1, innerWidth * innerHeight)))); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix(); }
+function medir() { renderer.setPixelRatio(Math.min(nitidez * RES, Math.sqrt(3.2e6 * Math.max(1, RES * RES) / Math.max(1, innerWidth * innerHeight)))); renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix(); }
 addEventListener("resize", medir); medir();
-const mundo = crearMundo({ renderer, scene, camera, dedo: DEDO, calidad: q.get("calidad") }), luzEn = mundo.luzEn;
+const mundo = crearMundo({ renderer, scene, camera, dedo: DEDO, calidad: q.get("calidad") }), luzEn = mundo.luzEn, graficos = crearGraficos({ mundo, dedo: DEDO, guardado: q.get("calidad") || FONDO ? () => null : guardado, alCambiar: r => { RES = r; medir(); }, foco: el => ponFoco(el) });
 
 // Zona: una pared de luz; se ve por los dos lados.
 const pared = new T.Mesh(new T.CylinderGeometry(1, 1, 40, 72, 1, true), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { t: { value: 0 } },
@@ -430,15 +434,15 @@ function recibir(m) {
   if (m.tipo === "cierra") return salirDeAlv();
   if (m.tipo === "pong") { const r = performance.now() - m.d.t0; if (r >= 0 && r < 1000) viaje = viaje === null ? r : viaje + (r - viaje) * 0.25; return; }
   if (m.tipo === "sala") { gente = m.d.gente; tam = m.d.tam || 1; if (fase !== "menu" && m.d.fase === "menu") aMenu(); if (!gente.some(g => g.id === yo)) { if (m.d.para) estado("La partida ya está llena."); else if (fase === "menu" && oido - tHola > 1000) { tHola = oido; canal.enviar("hola", quien()); } } pintarSala(); }
-  else if (m.tipo === "inicio") { gente = m.d.gente; tam = m.d.tam || 1; cofres = m.d.cofres; if (!m.d.para && !gente.some(g => g.id === yo)) canal.enviar("hola", quien()); /* se perdió el final: se forma para la que sigue */ if (fase !== "menu" && m.d.partida && m.d.partida === partida) return; partida = m.d.partida; iniciar(m.d.yaw?.[yo] ?? 0); }
+  else if (m.tipo === "inicio") { if (m.d.mapa && m.d.mapa !== MAPA) { q.set("mapa", m.d.mapa); location.search = q.toString(); return; } /* dos mapas distintos: paredes que no están */ gente = m.d.gente; tam = m.d.tam || 1; cofres = m.d.cofres; if (!m.d.para && !gente.some(g => g.id === yo)) canal.enviar("hola", quien()); /* se perdió el final: se forma para la que sigue */ if (fase !== "menu" && m.d.partida && m.d.partida === partida) return; partida = m.d.partida; iniciar(m.d.yaw?.[yo] ?? 0); }
   else if (m.tipo === "estado" && fase !== "menu") llega(m.d);
 }
 function entra(id, h) {
   const ya = gente.find(g => g.id === id);
   if (ya) Object.assign(ya, fase === "menu" ? h : {}, { cpu: false });
-  else if (ALV && fase !== "menu") { esperan.set(id, h); canal.enviar("inicio", { para: id, partida, gente, tam, cofres }); return; } // llegó tarde: mira esta y entra a la que sigue
+  else if (ALV && fase !== "menu") { esperan.set(id, h); canal.enviar("inicio", { para: id, partida, gente, tam, cofres, mapa: MAPA }); return; } // llegó tarde: mira esta y entra a la que sigue
   else { if (fase !== "menu" || gente.length >= MAX_ARENA) { canal.enviar("sala", { para: id, gente, fase, tam }); return; } const g = { id, ...h, cpu: false }; gente.push(g); if (tam > 1) g.equipo = conLugar(0, g); }
-  if (fase !== "menu") canal.enviar("inicio", { para: id, partida, gente, tam, cofres, yaw: { [id]: arena.jugadores.find(j => j.id === id)?.e.yaw ?? 0 } });
+  if (fase !== "menu") canal.enviar("inicio", { para: id, partida, gente, tam, cofres, mapa: MAPA, yaw: { [id]: arena.jugadores.find(j => j.id === id)?.e.yaw ?? 0 } });
   avisarSala();
 }
 /** Se fue: en la sala deja su lugar; en la partida lo sigue el CPU hasta que vuelva. */
@@ -466,7 +470,7 @@ async function empezar() {
   pintaColores(); gente.forEach(g => { g.poder = poderDeQuien(g.personaje); const a = aireDeQuien(g.personaje); g.forma = a.forma; g.bajada = a.bajada; g.vuelo = a.vuelo; g.vueloVe = a.ve; g.vueloColor = a.color; Object.assign(g, cargaDeQuien(g.personaje)); });
   arena = crearArena(gente, Number(q.get("semilla")) || Math.floor(Math.random() * 1e9), { facil: 0.15, dificil: 0.8 }[q.get("nivel")] ?? 0.4, q.get("nave") !== "no");
   cofres = arena.cofres.map(({ x, y, z }) => ({ x, y, z })); reloj = performance.now(); pings.clear(); arena.jugadores.forEach(j => pings.set(j.id, reloj));
-  const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, yaw: giros }); iniciar(giros[TV] ?? 0);
+  const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, mapa: MAPA, yaw: giros }); iniciar(giros[TV] ?? 0);
 }
 function iniciar(rumboInicial) {
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
@@ -658,7 +662,7 @@ function usaPoder() {
 }
 const HACE = { KeyB: usaPoder, KeyC: agacha, KeyZ: acuesta, KeyX: camina, KeyV: cambiaVista, KeyT: () => buscaRival(), Space: salta };
 const TOQUES = { KeyR: "recarga", KeyE: "usa", KeyQ: "cura", KeyG: "cubre", KeyF: "tiros" };
-addEventListener("keydown", e => { if (!jugando() || e.target.tagName === "INPUT") return; usa(false); if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) return ponPausa(!pausa); if (pausa) return; if (["Space", "ArrowUp", "ArrowDown", "Tab"].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === "Tab") abreRueda(); teclas.add(e.code); if (TOQUES[e.code]) mando[TOQUES[e.code]]++; HACE[e.code]?.(); if (e.code === "ShiftLeft") parate(); const y = vista?.j.find(j => j.id === yo), n = /^Digit[1-9]$/.test(e.code) && y ? misArmas(y)[e.code[5] - 1] : undefined; if (n !== undefined) mando.arma = n; });
+addEventListener("keydown", e => { if (!jugando() || e.target.tagName === "INPUT") return; usa(false); if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) return ponPausa(!pausa); if (pausa) { const d = { ArrowUp: "arr", ArrowDown: "aba", ArrowLeft: "izq", ArrowRight: "der" }[e.code]; if (d || e.code === "Enter") e.preventDefault(); if (d) mueveFoco(d); else if (e.code === "Enter" && !e.repeat) foco()?.click(); return; } if (["Space", "ArrowUp", "ArrowDown", "Tab"].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === "Tab") abreRueda(); teclas.add(e.code); if (TOQUES[e.code]) mando[TOQUES[e.code]]++; HACE[e.code]?.(); if (e.code === "ShiftLeft") parate(); const y = vista?.j.find(j => j.id === yo), n = /^Digit[1-9]$/.test(e.code) && y ? misArmas(y)[e.code[5] - 1] : undefined; if (n !== undefined) mando.arma = n; });
 addEventListener("keyup", e => { teclas.delete(e.code); if (e.code === "Tab") cierraRueda(true); }); addEventListener("blur", () => { cierraRueda(false); teclas.clear(); mouse.tira = mouse.mira = false; });
 if (!DEDO) {
   addEventListener("mousemove", e => { if (rueda.si) { const l = Math.max(1, Math.hypot(rueda.x + e.movementX / 70, rueda.y + e.movementY / 70)); rueda.x = (rueda.x + e.movementX / 70) / l; rueda.y = (rueda.y + e.movementY / 70) / l; pintaRueda(); } else if (jugando() && !pausa) { gira(e.movementX * 0.0023, e.movementY * 0.0023); } });
@@ -745,20 +749,20 @@ function pasoIman(dt) {
 
 // ---------- Menús con el control ----------
 const visible = el => (el && !el.disabled && el.getClientRects().length ? el : null);
-const zona = () => (pausa ? $("pausa") : fase === "menu" ? $("menu") : $("centro"));
+const zona = () => (graficos.abierto ? $("graficos") : pausa ? $("pausa") : fase === "menu" ? $("menu") : $("centro"));
 const opciones = () => [...zona().querySelectorAll("button,input")].filter(visible);
 const foco = () => { const o = opciones(); return o.find(x => x.classList.contains("foco")) || o.find(x => x.id === "empezar" || x.id === "crear") || o[0] || null; };
 function ponFoco(el) { document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); if (!el) return; el.classList.add("foco"); el.scrollIntoView({ block: "nearest", inline: "nearest" }); }
 function mueveFoco(d) {
   const de = foco(); if (!de) return; if (!de.classList.contains("foco")) return ponFoco(de); const a = de.getBoundingClientRect(), ax = a.x + a.width / 2, ay = a.y + a.height / 2, h = d === "der" || d === "izq", s = d === "der" || d === "aba" ? 1 : -1;
-  if (h && de.dataset.ajuste) return ajusta(de, s);
+  if (h && de.dataset.ajuste) return ajusta(de, s); if (graficos.abierto) { const o = opciones(); return ponFoco(o[o.indexOf(de) + s] || de); } /* dos columnas: izquierda y derecha cambian el valor, así que arriba y abajo recorren todo */
   const l = opciones().map(o => { const b = o.getBoundingClientRect(), x = b.x + b.width / 2 - ax, y = b.y + b.height / 2 - ay; return { o, v: (h ? x : y) * s, w: Math.abs(h ? y : x) }; }).filter(x => x.o !== de && x.v > 4 && (!h || x.w < a.height)).sort((x, y) => (x.v + x.w * (h ? 3 : 0.3)) - (y.v + y.w * (h ? 3 : 0.3)));
   if (l[0]) { ponFoco(l[0].o); if (l[0].o.role === "option") l[0].o.click(); }
 }
-function ajusta(el, s) { if (el.dataset.ajuste === "sens") { sens = Math.round(Math.max(0.4, Math.min(2.2, sens + s * 0.1)) * 10) / 10; guardado("alv-arena-sens", String(sens)); } else { invertido = !invertido; guardado("alv-arena-invertir", invertido ? "si" : "no"); } pintaAjustes(); }
+function ajusta(el, s) { if (graficos.ajusta(el, s)) return; if (el.dataset.ajuste === "sens") { sens = Math.round(Math.max(0.4, Math.min(2.2, sens + s * 0.1)) * 10) / 10; guardado("alv-arena-sens", String(sens)); } else { invertido = !invertido; guardado("alv-arena-invertir", invertido ? "si" : "no"); } pintaAjustes(); }
 function pintaAjustes() { $("sens").textContent = `Sensibilidad ${Math.round(sens * 10)}`; $("invertir").textContent = `Arriba y abajo: ${invertido ? "al revés" : "normal"}`; }
 /** La partida es de todos y no se detiene: la pausa solo suelta tu control. */
-function ponPausa(si) { cierraRueda(false); if (si && (!jugando() || finVisto)) return; pausa = si; $("pausa").hidden = !si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) { document.exitPointerLock?.(); pintaAjustes(); ponFoco($("seguir")); } }
+function ponPausa(si) { if (!si && graficos.abierto) return graficos.cierra(); cierraRueda(false); if (si && (!jugando() || finVisto)) return; pausa = si; $("pausa").hidden = !si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) { document.exitPointerLock?.(); pintaAjustes(); ponFoco($("seguir")); } }
 // La pantalla no se apaga a media partida, ni en el celular ni en la que transmite.
 let cerrojo = null; async function despierta() { if (FONDO || document.hidden || cerrojo || !jugando() || !("wakeLock" in navigator)) return; try { cerrojo = await navigator.wakeLock.request("screen"); cerrojo.addEventListener("release", () => { cerrojo = null; }); } catch { cerrojo = null; } }
 document.addEventListener("visibilitychange", () => void despierta()); addEventListener("pointerdown", () => void despierta());
@@ -783,10 +787,10 @@ function leerMandos(dt) {
 
 // ================= Cuadro por cuadro =================
 let tFoco = 0, abreFov = 0, sinCajas = true, sueltaAlcance = null, armaMal = 0; let vista = null, enemigo = false, tapada = false, lente = false, cofreAlcance = -1, caidoCerca = null, sigue = null, previo = performance.now(), lentos = 0, calmaHasta = 0, cuadros = 0, tMedida = previo;
-const ojo = new T.Vector3(); window.__arena = { get vista() { return vista; }, get yo() { return yo; }, get arena() { return arena; }, get figuras() { return figuras; }, get gente() { return gente; }, mando, get mio() { return mio; }, fps: 0, mundo, renderer, mirar: (a, b) => { yaw = a; pitch = b; }, foto: null };
+const ojo = new T.Vector3(); window.__arena = { get vista() { return vista; }, get yo() { return yo; }, get arena() { return arena; }, get figuras() { return figuras; }, get gente() { return gente; }, mando, get mio() { return mio; }, fps: 0, mundo, renderer, scene, camera, graficos, mirar: (a, b) => { yaw = a; pitch = b; }, foto: null };
 function cuadro(t) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
-  cuadros++; if (t - tMedida > 2000) { const fps = cuadros * 1000 / (t - tMedida); window.__arena.fps = Math.round(fps); cuadros = 0; tMedida = t; if (jugando() && !document.hidden && fps < 40 && nitidez > 0.7 && t > calmaHasta && ++lentos >= 2) { lentos = 0; if (!mundo.baja()) { nitidez *= 0.82; medir(); } } }
+  cuadros++; if (t - tMedida > 2000) { const fps = cuadros * 1000 / (t - tMedida); window.__arena.fps = Math.round(fps); cuadros = 0; tMedida = t; if (jugando() && !document.hidden && fps < 40 && nitidez > 0.7 && t > calmaHasta && ++lentos >= 2) { lentos = 0; if (graficos.auto && !mundo.baja()) { nitidez *= 0.82; medir(); } } }
   if (fase === "menu") { leerControl(dt); const a = t / 9000; camera.position.set(Math.cos(a) * 62, 26, Math.sin(a) * 62); camera.lookAt(0, 0, 0); pared.visible = false; luzEn(0, 0); mundo.dibujar(t); return; }
   leerMandos(dt); if (!manda) pasoPropio(dt); vista = vistaAhora(); if (!vista) { mundo.dibujar(t); return; }
   const y = vista.j.find(j => j.id === yo); if (y && !manda && mio && y.vivo && y.ca !== 1 && mio.cae !== 1 && vista.fase === "juego") Object.assign(y, { x: mio.x, y: mio.y, z: mio.z, vx: mio.vx, vy: mio.vy, vz: mio.vz, piso: mio.piso, ...poseDe(mio), al: mio.alto });
@@ -913,7 +917,7 @@ function pintarFinal(v) {
   [523, 659, 784].forEach((h, i) => setTimeout(() => nota(g ? h : h / 2, 0.35), i * 130));
 }
 const LM = 520; $("mapa").width = $("mapa").height = LM; const mapa = $("mapa").getContext("2d"), fondoMapa = document.createElement("canvas"); fondoMapa.width = fondoMapa.height = LM; const ESC = LM / (MEDIO * 2), px = x => (MEDIO - x) * ESC, pz = z => (MEDIO - z) * ESC;
-(() => { const g = fondoMapa.getContext("2d"), r = (x, z, w, d, c) => { g.fillStyle = c; g.fillRect(px(x + w), pz(z + d), w * ESC, d * ESC); }; r(-100, -100, 200, 200, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b"); for (const c of [...CAJAS].sort((a, b) => a.y + a.h - b.y - b.h)) { if (c.tipo === "arbol") { g.fillStyle = "#2f7a46"; g.beginPath(); g.arc(px(c.x), pz(c.z), 1.9 * ESC, 0, 7); g.fill(); } else r(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d, COLORES[c.color]); } })();
+(() => { const g = fondoMapa.getContext("2d"), r = (x, z, w, d, c) => { g.fillStyle = c; g.fillRect(px(x + w), pz(z + d), w * ESC, d * ESC); }; if (MAPA === "mexico") ZONAS_MEXICO.forEach(z => r(...z)); else { r(-100, -100, 200, 200, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b"); } for (const c of [...CAJAS].sort((a, b) => a.y + a.h - b.y - b.h)) { if (c.tipo === "arbol") { g.fillStyle = c.color === 14 ? "#8a55c4" : "#2f7a46"; g.beginPath(); g.arc(px(c.x), pz(c.z), 1.9 * ESC, 0, 7); g.fill(); } else r(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d, COLORES[c.color]); } })();
 function pintarMapa(v) {
   // En la nave y al caer se ve el mapa entero con nombres; en tierra, solo los alrededores.
   const g = mapa, todo = !sigue || sigue.ca || !sigue.vivo, zm = todo ? 1 : 2.1, cx = todo ? LM / 2 : px(sigue.x), cz = todo ? LM / 2 : pz(sigue.z); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#2f6f9a"; g.fillRect(0, 0, LM, LM); g.setTransform(zm, 0, 0, zm, LM / 2 - cx * zm, LM / 2 - cz * zm);

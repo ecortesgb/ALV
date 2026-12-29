@@ -113,3 +113,7 @@ body.mirando :is(#mira,#yo,#postura,#armas,#poder,#forma,#tactil){display:none!i
 body.transmite #aviso{top:auto;bottom:24px}
 /* Celular con la barra del navegador a la vista: el mismo acomodo, más chico, para que nada se encime */
 @media(max-height:365px){body.dedo :is(#tactil,#arriba,#yo,#armas,#bajas,#postura,#forma,#mapa,#alto){zoom:.8}}
+/* Gráficos: cabe completo en un celular acostado. */
+#graficos{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left));background:#0d0e1af0;text-align:center}#graficos[hidden]{display:none}#graficos h2{margin:0;font:var(--t);font-size:clamp(28px,8vh,56px);text-transform:uppercase}#graficos-lista{display:grid;grid-template-columns:repeat(2,minmax(0,340px));gap:10px}#graficos-lista button{display:flex;justify-content:space-between;gap:14px;width:100%;min-height:44px}#graficos-lista button:first-child{grid-column:1/-1}#graficos-lista b{color:#ffcf2e}#graficos-lista .foco b{color:inherit}#graficos-nota{margin:0;color:var(--suave)}#graficos-listo{min-width:290px}
+@media(max-height:480px){#graficos{gap:5px;padding-block:6px}#graficos-lista{gap:6px 10px}#graficos-lista button{padding:4px 16px;font-size:16px;min-height:40px;align-items:center}#graficos-nota{font-size:13px}#graficos-listo{padding:8px 16px;font-size:17px}}
+@media(max-width:560px){#graficos-lista{grid-template-columns:1fr}}

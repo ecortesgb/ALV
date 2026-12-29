@@ -1,17 +1,19 @@
 // Mapa de la Arena (28 dic 2026): el puerto de siempre al centro y ocho lugares alrededor, 200 × 200. Puro, sin DOM ni 3D.
 // Se arma con piezas repetidas (edificio, casa, obra, loma…) que se pueden girar. Lo dibuja tools/personajes/minijuegos/arena-mundo.js.
+import { mapaValido, type MapaId } from "./arena-mapas";
+import { LUGARES_MEXICO, mapaMexico, SALIDAS_MEXICO, type Adorno } from "./arena-mapa-mexico";
 export const MEDIO = 100, /** El puerto: su piso tiene dibujo propio. */ MEDIO_PUERTO = 45;
 /** Escalera de mano pegada a una pared: su pie, hacia dónde ve quien baja de espaldas (nx, nz) y su alto. */
 export interface Escalera { x: number; z: number; nx: number; nz: number; h: number }
 /** Caja del mapa: centro en el piso (x, z), medidas y altura de su base. */
-export interface Caja { x: number; z: number; w: number; d: number; h: number; y: number; tipo: "muro" | "contenedor" | "caja" | "bloque" | "loma" | "roca" | "arbol" | "auto"; color: number }
+export interface Caja { x: number; z: number; w: number; d: number; h: number; y: number; tipo: "muro" | "contenedor" | "caja" | "bloque" | "loma" | "roca" | "arbol" | "auto" | /** Cantera de los monumentos. */ "piedra" | /** Estorba, pero la dibuja su adorno. */ "oculta"; color: number }
 export interface Lugar { n: string; x: number; z: number }
-export const LUGARES: readonly Lugar[] = [{ n: "El puerto", x: 0, z: 0 }, { n: "Centro", x: 0, z: 74 }, { n: "La obra", x: 73, z: 73 }, { n: "El bosque", x: 74, z: 0 }, { n: "El barrio", x: 74, z: -72 }, { n: "La estación", x: 0, z: -74 }, { n: "Aeródromo", x: -73, z: -73 }, { n: "El parque", x: -74, z: 0 }, { n: "Patio de carga", x: -73, z: 73 }];
+const LUGARES_PUERTO: readonly Lugar[] = [{ n: "El puerto", x: 0, z: 0 }, { n: "Centro", x: 0, z: 74 }, { n: "La obra", x: 73, z: 73 }, { n: "El bosque", x: 74, z: 0 }, { n: "El barrio", x: 74, z: -72 }, { n: "La estación", x: 0, z: -74 }, { n: "Aeródromo", x: -73, z: -73 }, { n: "El parque", x: -74, z: 0 }, { n: "Patio de carga", x: -73, z: 73 }];
 export const lugarDe = (p: { x: number; z: number }) => LUGARES.reduce((m, l) => (Math.hypot(l.x - p.x, l.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? l : m));
 
-const cajas: Caja[] = [], escaleras: Escalera[] = [], cofres: [number, number, number][] = [];
+let cajas: Caja[] = [], escaleras: Escalera[] = [], cofres: [number, number, number][] = [];
 /** Edificios de dos pisos: dónde y cuántos cuartos de vuelta. El dibujo les pone marcos y cornisas. */
-export const EDIFICIOS: { x: number; z: number; g: number }[] = [], TECHOS: { x: number; z: number; g: number; w: number; d: number; y: number }[] = [];
+export let EDIFICIOS: { x: number; z: number; g: number }[] = [], TECHOS: { x: number; z: number; g: number; w: number; d: number; y: number }[] = [];
 export const girar = (g: number, x: number, z: number): [number, number] => (g === 1 ? [z, -x] : g === 2 ? [-x, -z] : g === 3 ? [-z, x] : [x, z]);
 /** Pone piezas en un sitio, giradas `g` cuartos de vuelta. */
 function sitio(X: number, Z: number, g = 0) {
@@ -64,7 +66,7 @@ function obra(X: number, Z: number) {
 }
 /** Terrazas de placa verde: cada una sube 0.5 y se camina. */
 function loma(X: number, Z: number, r: number, n: number, color = 8) { const { b } = sitio(X, Z); for (let i = 0; i < n; i++) { const k = r - i * 2.4; b("loma", -k, k, -k * 0.85, k * 0.85, 0, 0.5 * (i + 1), color); } }
-const arbol = (x: number, z: number, y = 0) => cajas.push({ tipo: "arbol", x, z, w: 1, d: 1, h: 3.4, y, color: 8 });
+const arbol = (x: number, z: number, y = 0, color = 8) => cajas.push({ tipo: "arbol", x, z, w: 1, d: 1, h: 3.4, y, color });
 const roca = (x: number, z: number, w: number, h: number, d = w) => { cajas.push({ tipo: "roca", x, z, w, d, h, y: 0, color: 9 }); cajas.push({ tipo: "roca", x: x + w * 0.15, z: z - d * 0.1, w: w * 0.6, d: d * 0.6, h: h * 0.5, y: h, color: 9 }); };
 const auto = (x: number, z: number, g: number, color: number) => { cajas.push({ tipo: "auto", x, z, w: g ? 4.6 : 2.2, d: g ? 2.2 : 4.6, h: 1.1, y: 0, color }); cajas.push({ tipo: "auto", x, z, w: g ? 2.4 : 1.9, d: g ? 1.9 : 2.4, h: 0.8, y: 1.1, color: 7 }); };
 const cont = (x: number, z: number, g: number, color: number, y = 0) => cajas.push({ tipo: "contenedor", x, z, w: g ? 10 : 4, d: g ? 4 : 10, h: 4, y, color });
@@ -93,6 +95,7 @@ function puerto() {
   for (let i = 0; i < 4; i++) for (const s of [1, -1]) cajas.push({ tipo: "bloque", x: 0, z: s * (8 - i), w: 4, d: 1.02, h: 0.5 * (i + 1), y: 0, color: 7 });
   cofres.push([-28, 27, 0], [28, -27, 0], [0, 0, 2.5], [14, 28, 4], [-14, -28, 4], [38, 14, 0], [-38, -14, 0], [4, 38, 0], [-4, -38, 0], [-29, 9, 0], [29, -9, 0], [-14, -3, 4], [14, 3, 4], [-16, 0, 8], [16, 0, 8]);
 }
+function mapaPuerto() {
 puerto();
 // Centro: cuatro edificios alrededor de una plaza con fuente.
 edificio(-27, 65, 0, 5); edificio(-12, 88, 1, 0); edificio(12, 60, 2, 4); edificio(27, 83, 2, 3); casa(-32, 88, 3, 3);
@@ -126,13 +129,25 @@ for (const [x, z] of [[-56, 34], [-66, 38], [-74, 42], [-94, 20], [-96, 4], [-95
 // Patio de carga: contenedores de dos y tres pisos.
 cont(-60, 60, 1, 3); cont(-60, 64.2, 1, 4); cont(-60, 62, 1, 5, 4); cont(-78, 60, 0, 5); cont(-73.8, 60, 0, 3); cont(-92, 62, 0, 4); cont(-62, 78, 0, 5); cont(-62, 88.2, 0, 3); cont(-62, 83, 0, 4, 4); cont(-76, 78, 1, 4); cont(-76, 82.2, 1, 3); cont(-90, 80, 0, 5); cont(-85.8, 80, 0, 4); cont(-88, 80, 0, 3, 4); cont(-78, 94, 1, 3);
 caja(-67.6, 61, 2); caja(-70, 78); caja(-69, 82, 2.4); caja(-83, 60); caja(-70, 70); barrera(-84, 70, 0); barrera(-54, 74, 1); escaleras.push({ x: -60, z: 78, nx: 1, nz: 0, h: 4 }, { x: -92, z: 78, nx: -1, nz: 0, h: 4 }); cofres.push([-60, 62, 8], [-76, 80, 4], [-62, 76, 4], [-88, 80, 8], [-68, 90, 0], [-86, 90, 0]);
+}
 
-export const CAJAS: readonly Caja[] = cajas, ESCALERAS: readonly Escalera[] = escaleras, LUGARES_COFRE: readonly (readonly [number, number, number])[] = cofres;
-export const SALIDAS: readonly [number, number][] = [[40, 40], [-40, -40], [40, -38], [-40, 39]];
+/** Con qué arma piezas otro mapa. */
+export type Kit = { sitio: typeof sitio; casa: typeof casa; edificio: typeof edificio; obra: typeof obra; arbol: typeof arbol; auto: typeof auto; caja: typeof caja; barrera: typeof barrera; cofres: [number, number, number][] };
+// Se juega en un mapa a la vez: quien importa estos nombres ve siempre el elegido.
+export let MAPA: MapaId = "puerto", CAJAS: readonly Caja[] = [], ESCALERAS: readonly Escalera[] = [], LUGARES_COFRE: readonly (readonly [number, number, number])[] = [], LUGARES = LUGARES_PUERTO, ADORNOS: readonly Adorno[] = [];
+export let SALIDAS: readonly [number, number][] = [];
 
 // ---------- Cuadrícula: cada quien revisa solo las cajas que tiene cerca ----------
-const CELDA = 10, N = Math.ceil((2 * MEDIO) / CELDA), MARGEN = 2, celdas: Caja[][] = Array.from({ length: N * N }, () => []), fila = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + MEDIO) / CELDA)));
-for (const c of CAJAS) for (let i = fila(c.x - c.w / 2 - MARGEN); i <= fila(c.x + c.w / 2 + MARGEN); i++) for (let k = fila(c.z - c.d / 2 - MARGEN); k <= fila(c.z + c.d / 2 + MARGEN); k++) celdas[i * N + k]!.push(c);
+const CELDA = 10, N = Math.ceil((2 * MEDIO) / CELDA), MARGEN = 2, fila = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + MEDIO) / CELDA)));
+let celdas: Caja[][] = [];
+/** Cambia de mapa. Se llama antes de armar la partida y el dibujo. Lo que no se conoce es el puerto. */
+export function elegirMapa(id: unknown) {
+  MAPA = mapaValido(id) ? id : "puerto"; cajas = []; escaleras = []; cofres = []; EDIFICIOS = []; TECHOS = []; ADORNOS = [];
+  if (MAPA === "mexico") { ADORNOS = mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, barrera, cofres }); LUGARES = LUGARES_MEXICO; SALIDAS = SALIDAS_MEXICO; } else { mapaPuerto(); LUGARES = LUGARES_PUERTO; SALIDAS = [[40, 40], [-40, -40], [40, -38], [-40, 39]]; }
+  CAJAS = cajas; ESCALERAS = escaleras; LUGARES_COFRE = cofres; celdas = Array.from({ length: N * N }, () => []);
+  for (const c of CAJAS) for (let i = fila(c.x - c.w / 2 - MARGEN); i <= fila(c.x + c.w / 2 + MARGEN); i++) for (let k = fila(c.z - c.d / 2 - MARGEN); k <= fila(c.z + c.d / 2 + MARGEN); k++) celdas[i * N + k]!.push(c);
+}
+elegirMapa("puerto");
 /** Las cajas a menos de 2 de ese punto (y algunas más). */
 export const cajasEn = (x: number, z: number): readonly Caja[] => celdas[fila(x) * N + fila(z)]!;
 /** Recorre las celdas por las que pasa un rayo. `f` regresa hasta dónde sigue valiendo la pena buscar. */

@@ -9,7 +9,7 @@
 </head>
 <body data-fase="menu">
 <!-- Prototipo de ALV Arena, hasta 14 (28 dic 2026): cada quien en su pantalla. Quien crea la partida lleva las reglas.
-     ?sala=ABCD entra directo · ?canal=pestanas prueba sin servidor · ?lat=&jit= red lenta · ?fuente= personajes · ?gente=4 menos rivales · ?rivales=thor,ciclope escoge al CPU · ?nave=no empieza en el puerto · ?equipo=2..4 abre con equipos · ?alv=1 lo abre la app (content/party.ts). -->
+     ?sala=ABCD entra directo · ?canal=pestanas prueba sin servidor · ?lat=&jit= red lenta · ?fuente= personajes · ?gente=4 menos rivales · ?rivales=thor,ciclope escoge al CPU · ?nave=no empieza en el puerto · ?mapa=mexico cambia de lugar · ?equipo=2..4 abre con equipos · ?alv=1 lo abre la app (content/party.ts). -->
 <canvas id="lienzo" aria-label="Arena"></canvas>
 <div id="hud" aria-hidden="true">
   <i id="mira"><b></b><b></b><b></b><b></b></i><i id="golpe"></i><i id="herido"></i><i id="lente" hidden></i>
@@ -44,9 +44,10 @@
 </main>
 <section id="pausa" hidden aria-label="Pausa">
   <h2>Tu pausa</h2><p>La partida sigue para todos.</p>
-  <button id="seguir" class="si">Seguir</button><button id="sens" data-ajuste="sens"></button><button id="invertir" data-ajuste="inv"></button><button id="salir">Salir</button>
+  <button id="seguir" class="si">Seguir</button><button id="sens" data-ajuste="sens"></button><button id="invertir" data-ajuste="inv"></button><button id="ver-graficos">Gráficos</button><button id="salir">Salir</button>
   <div class="controles"></div>
 </section>
+<section id="graficos" hidden aria-label="Gráficos"><h2>Gráficos</h2><div id="graficos-lista"></div><p id="graficos-nota"></p><button id="graficos-listo" class="si">Listo</button></section>
 <button id="alto" aria-label="Pausa">II</button>
 <div id="rueda" hidden aria-label="Elige arma"></div>
 <div id="gira"><p>Pon el celular acostado<small>Si no gira, quita el bloqueo de giro</small></p><button>Salir</button></div>

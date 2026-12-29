@@ -149,6 +149,10 @@ describe("jugar solo", () => {
     expect(p(sin.tv)).toMatchObject({ sala: "ABCD", crear: "si", gente: "5", equipo: "1", jugadores: "3", nombre: "Ana", personaje: "thor" }); expect(p(sin.tv)["transmite"]).toBeUndefined();
     expect(p(con.tv)).toMatchObject({ transmite: "1", gente: "6", equipo: "3" }); expect(p(con.mando)).toEqual({ sala: "ABCD", alv: "1", nombre: "Ana", personaje: "thor", manda: "1" });
     expect(p(urlSolo({ juego: "arena", ambiente: "dia", nivel: "dificil", cpu: 1, modalidad: "parejas" }, "https://x.test/", "Ana"))).toMatchObject({ solo: "1", gente: "4", equipo: "2", nivel: "dificil" });
+    // El mapa llega igual a la TV, a los celulares y a quien juega solo; uno inventado no pasa.
+    const mx = urlsParty({ ...c, mapa: "mexico" }, "ABCD", "https://x.test/", "Ana"), aviso = { sala: "ABCD", juego: "arena", ambiente: "dia", modalidad: "solos" };
+    for (const u of [mx.tv, mx.mando, urlSolo({ juego: "arena", ambiente: "dia", nivel: "facil", mapa: "mexico" }, "https://x.test/", "Ana")]) expect(p(u).mapa).toBe("mexico");
+    expect(leerAvisoParty({ ...aviso, mapa: "mexico" })?.mapa).toBe("mexico"); expect(leerAvisoParty({ ...aviso, mapa: "marte" })?.mapa).toBeUndefined();
     expect(leerAvisoParty({ sala: "ABCD", juego: "arena", ambiente: "dia", copa: ["arena", "bala", "piso"], formato: "torneo" })).toBeNull();
   });
 });
