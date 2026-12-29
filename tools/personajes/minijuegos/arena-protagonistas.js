@@ -4,6 +4,7 @@ import { TIPOS_AREA } from "/src/personajes/minijuegos/arena.ts";
 import { ABANICO, AREA, CAJA, CARGADO, CARTA, GUARDA_MAX, MURO, PROTA, SACUDE, SIN_VISOR } from "/src/personajes/minijuegos/arena-protagonistas.ts";
 import { FORMA } from "/src/personajes/minijuegos/arena-formas.ts";
 import { PODER } from "/src/personajes/minijuegos/arena-poderes.ts";
+import { CAIDA_ESTILO, GOLPE } from "/src/personajes/minijuegos/arena-estilos.ts";
 const T = window.THREE, ARR = new T.Vector3(0, 1, 0), P = new T.Vector3(), Q = new T.Vector3(), Z = new T.Vector3(0, 0, 1);
 
 /** Movimientos de cuerpo entero que usa cada quien, por su id en sets.ts. El primero es de todos: bailar con el gas.
@@ -159,9 +160,21 @@ export function crearProtas({ scene, nube, saltan, col, truena, nota, haz, aro, 
       const a = new T.Vector3(...ev.de).addScaledVector(ARR, 1.3), b = p.clone().addScaledVector(ARR, 1.3), c = PROTA[{ regreso: "flash", puf: "mercenario", copia: "engano", cielo: "acero" }[ev.como] || "strange"].color;
       for (const x of [a, b]) { nube(x, "fuego", { a: 0.8, b: 2.6, dura: 0.25, op: 0.9, color: c }); saltan(x, 6, [c, 0xffffff], 4, 0.4); } if (ev.como === "regreso") { haz(a, b, c, 0.12, 0.35); truena(5200, 0.35, 0.4, l); [523, 784, 1175].forEach((h, i) => setTimeout(() => nota(h, 0.12, 0.12 * v), i * 50)); } else { truena(1600, 0.35, 0.4, l); nota(ev.como === "piso" ? 220 : 494, 0.3, 0.12 * v); }
       if (ev.como === "piso") { const u = new T.Group(), m = new T.Mesh(anillo, luz(c, 1)); m.rotation.x = Math.PI / 2; m.scale.setScalar(1.5); u.add(m); u.position.copy(p).setY(p.y + 3); scene.add(u); sobran.push({ g: u, t: 0.7 }); } // el hoyo de arriba, por donde cae
-    } else if (ev.k === "sacude" || ev.k === "kripto" || ev.k === "ruleta" || ev.k === "choca") {
+    } else if (ev.k === "sacude" || ev.k === "estilo" || ev.k === "kripto" || ev.k === "ruleta" || ev.k === "choca") {
       const f = de(ev.j); if (!f) return 0; const g = f.grupo.position.clone(), d = lejosDe(g), v = cerca(d);
       if (ev.k === "sacude") { f.golpe = 1; aro(P.copy(g).addScaledVector(ARR, 0.12), ARR, 0.4, SACUDE.radio, PROTA.amazona.color, 0.45); aro(P, ARR, 0.3, SACUDE.radio * 0.7, 0xffffff, 0.35, 0.06); for (let i = 0; i < 10; i++) { const a = i * 0.63; nube(g, "humo", { v: new T.Vector3(Math.cos(a) * 7, 1, Math.sin(a) * 7), a: 0.5, b: 2.2, dura: 0.6, op: 0.45, color: 0xcfc6b4 }); } truena(240, 0.8, 0.9, d); return 0.45 * v; }
+      if (ev.k === "estilo") {
+        const s = f.estilo, c = { titan: 0xffd98a, coloso: 0xd8b48a, mente: 0xb58cff }[s] ?? f.color, da = () => { for (const id of ev.q) { const o = de(id)?.grupo.position; if (o) { nube(P.copy(o).addScaledVector(ARR, 1.4), "fuego", { a: 0.6, b: 2.6, dura: 0.2, op: 1, color: c }); saltan(P, 9, [0xffffff, c], 6, 0.5); } } };
+        if (ev.h === "golpe") {
+          f.puno = 1 - f.puno; f.golpea = 0.5;
+          if (s === "mente") { const y = f.grupo.rotation.y, h = new T.Vector3(Math.sin(y), 0, Math.cos(y)); for (let i = 0; i < 3; i++) setTimeout(() => aro(g.clone().addScaledVector(ARR, 1.5).addScaledVector(h, 1.2 + i * 2.2), h, 0.3, 1.2 + i * 0.7, c, 0.32), i * 60); truena(300, 0.5, 0.5, d); nota(130, 0.4, 0.16 * v); }
+          else if (s === "coloso") { aro(P.copy(g).addScaledVector(ARR, 0.12), ARR, 0.4, GOLPE.coloso.alcance, c, 0.35); for (let i = 0; i < 8; i++) { const a = i * 0.79; nube(g, "humo", { v: new T.Vector3(Math.cos(a) * 5, 1, Math.sin(a) * 5), a: 0.4, b: 1.6, dura: 0.5, op: 0.45, color: 0xcfc6b4 }); } truena(230, 0.6, 0.8, d); }
+          else { truena(380, 0.3, 0.9, d); nota(95, 0.2, 0.2 * v); }
+          da(); return 0.3 * v;
+        }
+        const r = CAIDA_ESTILO[s].radio; f.golpe = 1; aro(P.copy(g).addScaledVector(ARR, 0.12), ARR, 0.4, r, c, 0.45); if (s !== "mente") for (let i = 0; i < 10; i++) { const a = i * 0.63; nube(g, "humo", { v: new T.Vector3(Math.cos(a) * r, 1, Math.sin(a) * r), a: 0.5, b: 2.2, dura: 0.6, op: 0.45, color: 0xcfc6b4 }); }
+        if (s === "coloso") saltan(g, 14, [0x8d8478, 0x5a5248], 6, 0.9); truena(s === "mente" ? 420 : 220, 0.7, s === "mente" ? 0.4 : 0.9, d); da(); return (s === "coloso" ? 0.5 : s === "titan" ? 0.35 : 0.1) * v;
+      }
       if (ev.k === "kripto") { g.y += 1.4; for (let i = 0; i < 14; i++) nube(P.copy(g).add(Q.set(azar(1), azar(1.2), azar(1))), "brasa", { v: new T.Vector3(azar(1), 1.2, azar(1)), a: 0.9, b: 0.1, dura: 0.9, op: 1, color: 0x5dff5a }); [311, 294, 233].forEach((h, i) => setTimeout(() => nota(h, 0.3, 0.16 * v), i * 130)); return 0.1 * v; }
       if (ev.k === "ruleta") { g.y += 1.6; const c = [[0xff5fa8, 0xffe14d, 0x2f6fe0], [0x7df0a0, 0xffffff, 0xffe14d], [0x7be04a, 0xb05cf0, 0xff5fa8]][ev.n]; saltan(g, 18, c, 6, 0.9); if (ev.n === 1) [523, 659, 784, 1047].forEach((h, i) => setTimeout(() => nota(h, 0.14, 0.12 * v), 300 + i * 70)); if (ev.n === 2) setTimeout(() => risa(v), 300); return 0; }
       for (const id of ev.q) { const o = de(id)?.grupo.position; if (o) { nube(P.copy(o).addScaledVector(ARR, 1.4), "fuego", { a: 0.7, b: 2.4, dura: 0.18, op: 1, color: f.color }); saltan(P, 8, [0xffffff, f.color], 5, 0.5); } } truena(420, 0.35, 0.7, d); return 0.25 * v;
