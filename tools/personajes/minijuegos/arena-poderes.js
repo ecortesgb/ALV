@@ -44,7 +44,7 @@ export function crearPoderes({ scene, nube, saltan, col, truena, nota }) {
   /** Cada cuadro y por jugador. `e`: su estado; `p`: su poder; `suyo`: es el de esta pantalla. */
   function puesto(f, e, p, suyo, dt, t) {
     const si = e.vivo && e.ac > 0, k = p?.clase, color = p?.color, g = f.grupo.position, visible = f.grupo.visible;
-    silueta(f, si && k === "invisible" ? (suyo ? 2 : 1) : 0); if (f.silueta === 1 && f.arma) f.arma.visible = false;
+    silueta(f, (si && k === "invisible") || (e.vivo && e.oc === 2) ? (suyo ? 2 : 1) : 0); if (f.silueta === 1 && f.arma) f.arma.visible = false;
     if (si && k === "escudo" && !f.burbuja) { f.burbuja = new T.Mesh(bola, vidrio(color)); scene.add(f.burbuja); }
     if (f.burbuja) { f.burbuja.visible = si && k === "escudo" && visible; f.burbuja.position.set(g.x, g.y + (e.al || 2.7) * 0.5, g.z); f.burbuja.scale.setScalar(1.75 + Math.sin(t / 160) * 0.03); f.burbuja.material.uniforms.t.value = t / 1000; f.burbuja.material.uniforms.k.value = (suyo ? 0.45 : 1) * (e.ac < 0.8 ? 0.5 + 0.5 * Math.sin(t / 45) : 1); }
     const frio = e.vivo && e.fr > 0; if (frio && !f.hielo) { f.hielo = new T.Group(); for (let i = 0; i < 9; i++) { const m = new T.Mesh(pico, hielo), a = i * 0.7; m.position.set(Math.cos(a) * 0.62, 0, Math.sin(a) * 0.62); m.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); m.scale.setScalar(0.7 + (i * 7 % 5) * 0.16); m.castShadow = true; f.hielo.add(m); } scene.add(f.hielo); }

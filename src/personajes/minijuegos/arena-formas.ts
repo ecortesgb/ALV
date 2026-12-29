@@ -2,7 +2,7 @@
 // en arena.ts y lo que se ve en tools/personajes/minijuegos/arena-formas.js.
 import type { Clase } from "./arena-poderes";
 export type Forma = "hulk" | "odin" | "fuego"
-  /** Definitivas de los protagonistas (arena-protagonistas.ts). */ | "redada" | "abismo" | "lento" | "gas" | "inmortal";
+  /** Definitivas de los protagonistas (arena-protagonistas.ts). */ | "redada" | "abismo" | "lento" | "gas" | "inmortal" | "noche" | "copias" | "chatarra" | "silencio" | "caceria" | "devora" | "balacera";
 export interface DatosForma {
   nombre: string; color: string; que: string; /** Segundos que dura. */ dura: number; talla: number;
   /** Lo que hace su poder mientras dura (nulo: ninguno) y cada cuánto. */ clase: Clase | null; poder: string; recarga: number;
@@ -18,6 +18,13 @@ export const FORMA: Readonly<Record<Forma, DatosForma>> = {
   lento: { nombre: "Cámara lenta", color: "#ffd21f", que: "Los que tengas cerca se mueven y disparan lento", dura: 6.8, talla: 1, clase: "regreso", poder: "Regreso en el tiempo", recarga: 6, ataque: null, corta: true },
   gas: { nombre: "Gas de la risa", color: "#7be04a", que: "Pone a bailar tres segundos a quien lo respire", dura: 1.2, talla: 1, clase: null, poder: "", recarga: 12, ataque: null, corta: true },
   inmortal: { nombre: "Imparable", color: "#ffc52e", que: "Diez segundos sin que puedan eliminarte", dura: 10, talla: 1, clase: "zarpazo", poder: "Salto con garras", recarga: 4, ataque: null, corta: true },
+  noche: { nombre: "La noche", color: "#5b6cff", que: "Siete segundos: los demás casi no ven y tú los ves a todos", dura: 7, talla: 1, clase: "humo", poder: "Bomba de humo", recarga: 6, ataque: null, corta: true },
+  copias: { nombre: "Tres copias", color: "#3fe08a", que: "Salen tres copias y puedes cambiar de lugar con ellas", dura: 8, talla: 1, clase: "trueque", poder: "Cambiar de lugar", recarga: 3, ataque: null, corta: true },
+  chatarra: { nombre: "Lluvia de metal", color: "#c04be8", que: "Deja caer un contenedor sobre tres rivales", dura: 1.6, talla: 1, clase: null, poder: "", recarga: 15, ataque: null, corta: true },
+  silencio: { nombre: "Lado oscuro", color: "#ff3b3b", que: "Apaga ocho segundos los poderes de los que tengas cerca", dura: 1.2, talla: 1, clase: null, poder: "", recarga: 14, ataque: null, corta: true },
+  caceria: { nombre: "Cacería", color: "#a06bff", que: "Diez segundos corres más y ves a los rivales tras las paredes", dura: 10, talla: 1, clase: "cinetica", poder: "Energía cinética", recarga: 6, ataque: null, corta: true },
+  devora: { nombre: "Devorar", color: "#8fa3d8", que: "Se traga a un rival cercano con poca vida y te cura", dura: 1, talla: 1, clase: null, poder: "", recarga: 9, ataque: null, corta: true },
+  balacera: { nombre: "Balacera", color: "#ff4a4a", que: "Tres segundos girando y disparando a todos lados", dura: 3, talla: 1, clase: null, poder: "", recarga: 8, ataque: null, corta: true },
 };
 /** El medidor (0 a 1): cuánto sube por segundo, por punto de daño que hace y por punto que recibe. */
 export const FURIA = { seg: 1 / 150, hace: 1 / 140, recibe: 1 / 220 };

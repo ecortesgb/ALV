@@ -116,3 +116,4 @@ body.transmite #aviso{top:auto;bottom:24px}
 /* Sentido arácnido (protagonistas): arco del lado de quien le apunta por la espalda */
 #sentido{position:absolute;left:50%;top:50%;width:190px;height:190px;margin:-95px;border-radius:50%;border:9px solid #0000;border-top-color:#ff3b30;filter:drop-shadow(0 0 2px #0d0e1a) drop-shadow(0 0 7px #ff3b30);animation:late .3s infinite alternate}
 @media(prefers-reduced-motion:reduce){#sentido{animation:none}}
+#noche{position:absolute;inset:0;opacity:0;transition:opacity .6s;background:radial-gradient(circle at 50% 50%,rgba(4,6,20,.45) 0,rgba(4,6,20,.72) 22%,rgba(4,6,20,.96) 50%)}body.noche #noche{opacity:1}

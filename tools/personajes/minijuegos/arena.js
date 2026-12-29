@@ -22,7 +22,7 @@ import { FORMA, formaDe } from "/src/personajes/minijuegos/arena-formas.ts";
 import { BAJADA, bajadaDe, VUELO, vueloDe } from "/src/personajes/minijuegos/arena-caidas.ts";
 import { APUNTA, LASER, PODER, poderDe } from "/src/personajes/minijuegos/arena-poderes.ts";
 import { movimientosDeFicha, poderesDeFicha } from "/src/personajes/plano.ts";
-import { PROTA, protaDe } from "/src/personajes/minijuegos/arena-protagonistas.ts";
+import { COPIA, PROTA, protaDe } from "/src/personajes/minijuegos/arena-protagonistas.ts";
 import { crearProtas, GESTOS } from "./arena-protagonistas.js";
 import { PRINCIPALES } from "/src/personajes/principales.ts";
 import { delMenu, enElJuego } from "/src/personajes/minijuegos/controlJuego.ts";
@@ -31,7 +31,7 @@ const T = window.THREE, q = new URLSearchParams(location.search), $ = id => docu
 const FUENTE = (q.get("fuente") || `http://${location.hostname}:4193/`).replace(/\/?$/, "/"), CANAL = q.get("canal") || (import.meta.env.DEV ? "" : "nube"), PESTANAS = CANAL === "pestanas", NUBE = CANAL === "nube";
 // Dentro de ALV (?alv=1) la partida ya viene armada: sin menú, empieza al juntar a los ?jugadores=. ?solo=1 contra el CPU; ?transmite=1 lleva las reglas y solo enseña.
 const ALV = q.get("alv") === "1", SOLO = ALV && q.get("solo") === "1", TRANSMITE = ALV && q.get("transmite") === "1", ESPERA = Number(q.get("jugadores")) || 1, FONDO = TRANSMITE && q.get("fondo") === "1"; // ?fondo=1: partida del CPU detrás de la sección, sin letreros ni sonido
-const PROTAS = q.get("protagonistas") === "1"; // piloto: cinco personajes con reglas propias; apagado, la Arena es la de siempre
+const PROTAS = q.get("protagonistas") === "1"; // doce personajes por ahora con reglas propias; apagado, la Arena es la de siempre
 if (ALV) document.body.classList.add("alv"); if (TRANSMITE) document.body.classList.add("transmite"); if (FONDO) document.body.classList.add("fondo");
 const DEDO = matchMedia("(pointer:coarse)").matches, CUANTOS = Math.max(2, Math.min(MAX_ARENA, Number(q.get("gente")) || (matchMedia("(pointer:coarse)").matches ? 8 : MAX_ARENA))); if (DEDO) document.body.classList.add("dedo");
 const guardado = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
@@ -190,7 +190,7 @@ class Muneco {
     if (e.sa === 2 && this.sa !== 2) { this.mega = 0.6; this.volo = true; const l = this.grupo.position.distanceTo(camera.position), s = P.set(e.x, e.y + 0.15, e.z).clone(); efectos.aro(s, ARR, 0.4, 6, "#ff3a20", 0.45); efectos.aro(s, ARR, 0.3, 4, "#ffffff", 0.35, 0.06); truena(620, 0.7, 0.75, l); nota(150, 0.5, 0.16 / (1 + l / 9)); if (this.id === yo) { vibra(0.9, 260); tiembla = Math.max(tiembla, 0.25); } }
     else if (e.sa && !this.sa) { this.voltea = 0.42; nota(420, 0.12, 0.08); if (this.cable) { efectos.haz(this.boca, C.set(e.x + Math.sin(e.yaw) * 11, e.y + 5, e.z + Math.cos(e.yaw) * 11), COLOR_CABLE[this.cable], 0.03, 0.22); truena(3800, 0.14, 0.2, this.grupo.position.distanceTo(camera.position)); } for (let i = 0; i < 8; i++) { const a = i * 0.785; nube(P.set(e.x + Math.cos(a) * 0.3, e.y + 0.05, e.z + Math.sin(a) * 0.3), "humo", { v: new T.Vector3(Math.cos(a) * 3, -0.6, Math.sin(a) * 3), a: 0.25, b: 0.9, dura: 0.4, op: 0.5 }); } } this.sa = e.sa; this.voltea = e.piso || e.mira || this.patea > 0.1 || e.tr ? 0 : Math.max(0, this.voltea - dt);
     if (e.ru > 0 && !this.ru) { truena(700, 0.18, 0.18, this.grupo.position.distanceTo(camera.position)); for (let i = 0; i < 4; i++) nube(P.set(e.x, e.y + 0.15, e.z), "humo", { v: new T.Vector3((Math.random() - 0.5) * 3, 0.5, (Math.random() - 0.5) * 3), a: 0.3, b: 1.2, dura: 0.5, op: 0.35, color: 0xcfc6b4 }); } this.ru = e.ru;
-    this.grupo.position.set(e.x, e.y, e.z); const talla = e.ta || 1; this.grupo.scale.setScalar(talla); this.lanza = Math.max(0, this.lanza - dt); this.gestoSeg = Math.max(0, this.gestoSeg - dt);
+    this.grupo.position.set(e.x, e.y + (this.prota === "iman" && e.piso && !e.no ? 0.3 : 0), e.z); /* Magneto flota */ const talla = e.ta || 1; this.grupo.scale.setScalar(talla); this.lanza = Math.max(0, this.lanza - dt); this.gestoSeg = Math.max(0, this.gestoSeg - dt);
     const gesto = fase === "fin" || !this.fig || !this.completo || !this.arma ? null : e.pt?.[3] > 0 ? GESTOS.baila : this.gestoSeg > 0 && e.piso && !e.tr && Math.hypot(e.vx, e.vz) < 1 ? this.gesto : null; if (gesto && this.misGestos?.some(m => m.id === gesto)) { this.actua(e, gesto, dt); return; }
     // Alto: 0 a 1 agachado y 0 a 1 acostado. Trepando, en la escalera o cubierto, el cuerpo ve a donde manda la pared y no la mira.
     const f = this.fig, gana = fase === "fin", suelta = !gana && (e.no ? 2 : e.ay ? 1 : 0), al = suelta === 1 ? 1.9 : (e.al ?? ALTO) / talla, agacha = Math.max(0, Math.min(1, (ALTO - al) / 0.8)), echa = Math.max(0, Math.min(1, (1.9 - al) / 0.85)), sube = !gana && e.tr, cubierto = !gana && !sube && e.cu !== null && !e.mira && !e.as;
@@ -203,7 +203,7 @@ class Muneco {
     const quiere = anda ? Math.max(-0.87, Math.min(0.87, this.atras ? vuelta(Math.PI, rel) : rel)) : 0; this.piernas += (quiere - this.piernas) * (1 - Math.exp(-dt * 9)); this.grupo.rotation.y = frente + this.piernas;
     this.quieto += ((anda ? 0 : 1) - this.quieto) * (1 - Math.exp(-dt * 8)); this.ladea += ((anda ? Math.sin(rel) * Math.min(1, vel / 6) * 0.1 : 0) - this.ladea) * (1 - Math.exp(-dt * 7));
     const sprint = anda && vel > 5.6 && agacha < 0.4 && !e.mira && this.tiro <= 0 && this.patea < 0.05 && !e.recargando && !e.curando && !suelta; this.corre = (this.corre || 0) + ((sprint ? 1 : 0) - (this.corre || 0)) * (1 - Math.exp(-dt * 8));
-    if (sprint && (this.paso0 += dt) > 0.2) { this.paso0 = 0; const l = this.grupo.position.distanceTo(camera.position); for (let i = 0; i < 2; i++) nube(P.set(e.x + (Math.random() - 0.5) * 0.5, e.y + 0.12, e.z + (Math.random() - 0.5) * 0.5), "humo", { v: new T.Vector3(-e.vx * 0.12, 0.5, -e.vz * 0.12), a: 0.25, b: 1.15, dura: 0.55, op: 0.3, color: 0xcfc6b4 }); truena(380, 0.07, 0.12, l); }
+    if (sprint && (this.paso0 += dt) > 0.2) { this.paso0 = 0; const l = this.grupo.position.distanceTo(camera.position); for (let i = 0; i < 2; i++) nube(P.set(e.x + (Math.random() - 0.5) * 0.5, e.y + 0.12, e.z + (Math.random() - 0.5) * 0.5), "humo", { v: new T.Vector3(-e.vx * 0.12, 0.5, -e.vz * 0.12), a: 0.25, b: 1.15, dura: 0.55, op: 0.3, color: 0xcfc6b4 }); if (this.prota !== "pantera") truena(380, 0.07, 0.12, l); }
     // Cuando cambia de postura (recarga, se cubre, trepa) la figura pasa de una a otra en un quinto de segundo, sin brincar.
     if (e.piso || e.tr) this.volo = false; else if (e.vo) this.volo = true;
     const calmo = !e.mira && this.patea < 0.05 && this.tiro <= 0 && this.lanza <= 0 && !e.recargando, sube8 = this.mega > 0 || (e.sa === 2 && this.vy > 0 && calmo), baja7 = this.volo && !e.piso && !e.vo && !e.ca && calmo && this.vy < 0;
@@ -392,7 +392,7 @@ const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.V
 const HACHA = LISTA_ARMAS.indexOf("hacha"), COLOR_CABLE = { red: "#f2f6ff", cable: "#20242c" };
 
 // ================= Estado de esta pantalla =================
-let yo = TV, manda = false, canal = null, sala = "", arena = null, gente = [], figuras = new Map(), fase = "menu";
+let yo = TV, manda = false, canal = null, sala = "", arena = null, gente = [], figuras = new Map(), copias = new Map(), fase = "menu";
 let cofres = [], ultima = null, estados = [], desfase = null, mio = null, tMuestra = 0, ultimoCofre = "", finVisto = false;
 const mando = { ...QUIETO }; let yaw = 0, pitch = 0, mira = 0, ojosK = 0, corriendo = false, eraUno = false, primera = guardado("alv-arena-vista") === "primera";
 const estado = t => { $("estado").textContent = t; };
@@ -485,7 +485,7 @@ async function empezar() {
 function iniciar(rumboInicial) {
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
-  pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
+  pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
   if (TRANSMITE) { /* nadie juega aquí */ } else if (!DEDO) try { const p = $("lienzo").requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sin permiso: se mueve igual */ }
   else if (!enMarco()) { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); }
 }
@@ -517,7 +517,7 @@ function llega(v) {
   if (ultima && v.t <= ultima.t) return; if (ultima) atras += (Math.max(90, Math.min(300, Math.max((v.t - ultima.t) * 1.7, (v.t - ultima.t) * 1.1 + tarde))) - atras) * 0.08; ultima = v; estados.push(v); if (estados.length > 30) estados.shift();
   const y = v.j.find(j => j.id === yo);
   if (y) {
-    const g = gente.find(x => x.id === yo); if (!mio) mio = { ...cuerpoEn(y.x, y.z, y.y, miPoder()?.clase), bajada: g?.bajada || "paracaidas", vuelo: g?.vuelo || null, forma: g?.forma || null, prota: g?.prota || null, cable: !!g?.cable, cae: y.ca, rastro: [] }; mio.frio = y.fr; mio.listo = y.li; if (gente.some(x => x.prota)) [mio.lento, mio.pegado, mio.baila] = [1, 2, 3].map(i => y.pt?.[i] || 0); if (mio.noq !== y.no > 0) { if (y.no) tumbar(mio); else mio.noq = false; } if (Math.abs(mio.gas - y.gs) > 0.2) mio.gas = y.gs;
+    const g = gente.find(x => x.id === yo); if (!mio) mio = { ...cuerpoEn(y.x, y.z, y.y, miPoder()?.clase), bajada: g?.bajada || "paracaidas", vuelo: g?.vuelo || null, forma: g?.forma || null, prota: g?.prota || null, cable: !!g?.cable, cae: y.ca, rastro: [] }; mio.frio = y.fr; mio.listo = y.li; if (gente.some(x => x.prota)) [mio.lento, mio.pegado, mio.baila, mio.alzado, mio.mudo] = [1, 2, 3, 5, 6].map(i => y.pt?.[i] || 0); if (mio.noq !== y.no > 0) { if (y.no) tumbar(mio); else mio.noq = false; } if (Math.abs(mio.gas - y.gs) > 0.2) mio.gas = y.gs;
     // Su personaje se movió aquí sin esperar; se compara con dónde estaba a la hora de ese estado y se corrige poco a poco.
     const p = mio.rastro.find(r => r.t >= v.t) || mio.rastro[mio.rastro.length - 1];
     // La transformación empieza aquí sin esperar; el tiempo que le quitan los golpes y el medidor los dice el otro lado.
@@ -574,12 +574,13 @@ function suceso(ev) {
     for (const [x, y, z, le] of ev.a) { const p = new T.Vector3(x, y, z); trazo(f.boca, p); if (!le) { saltan(p, 1, 0xd8d2c4, 2.4, 0.3); pega(p, ev.arma === "precision"); } }
     if (f.arma?.visible) { const g = ev.arma === "escopeta" || ev.arma === "precision" ? 1.5 : 1, k = f.arma.scale.x; nube(f.boca, "fuego", { a: 0.95 * g * k, b: 0.4 * g * k, dura: 0.055, op: 1 }); nube(f.boca, "humo", { v: D.set(0, 0.25, 1.6).applyQuaternion(f.arma.quaternion).clone(), a: 0.16 * k, b: 0.8 * g * k, dura: 0.5, op: 0.2 }); casquillo(f, ev.arma); }
     if (ev.j === yo) { const recio = ev.arma === "escopeta" || ev.arma === "precision"; vibra(recio ? 0.8 : 0.25, recio ? 130 : 45); }
-  } else if (f && ["cruza", "caja", "area", "tela", "garra", "azota"].includes(ev.k)) {
+  } else if (f && ["cruza", "caja", "area", "tela", "garra", "azota", "devuelve", "suelta", "revive", "bala", "copia"].includes(ev.k)) {
     const mia = ev.j === yo || ev.q === yo || !!ev.q?.includes?.(yo); tiembla = Math.max(tiembla, protas.suceso(ev, id => figuras.get(id), p => p.distanceTo(camera.position)));
     if (!manda && mio && ev.j === yo) { if (ev.k === "cruza") { teletransporta(mio, ...ev.a); mio.rastro = []; } else if (ev.k === "garra" && ev.salto) { mio.zarpa = 0; mio.vx *= 0.2; mio.vz *= 0.2; } }
-    if (mia) vibra(ev.k === "garra" && !ev.q.length ? 0.25 : 0.7, 180);
-    if (ev.k === "caja" && ev.h === "truena" && ev.j === yo && ev.q.length) avisa("¡Cayó! Tu poder está listo", 1800); else if (ev.k === "tela" && ev.q === yo) avisa("Te pegaron al piso. Todavía disparas", 1800); else if (ev.k === "cruza" && ev.como === "piso" && ev.j === yo) avisa("¡Te abrieron el piso!", 1400); else if (ev.k === "area" && ev.q.includes(yo)) avisa({ redada: "Atrapado en la red", gas: "¡A bailar!", lento: "Cámara lenta: sal del círculo", abismo: "" }[ev.c], 1800);
-  } else if (ev.k === "poder" && f && PROTA[f.prota]?.clase === ev.c) { f.lanza = 0.45; protas.lanza(ev.c, f, ev.j === yo ? 0 : lejos); if (ev.j === yo) vibra(0.5, 130);
+    if (mia && ev.k !== "copia") vibra(ev.k === "bala" || (ev.k === "garra" && !ev.q.length) ? 0.25 : 0.7, ev.k === "bala" ? 60 : 180);
+    if (ev.k === "caja" && ev.h === "truena" && ev.j === yo && ev.q.length) avisa("¡Cayó! Tu poder está listo", 1800); else if (ev.k === "tela" && ev.q === yo) avisa("Te pegaron al piso. Todavía disparas", 1800); else if (ev.k === "cruza" && ev.como === "piso" && ev.j === yo) avisa("¡Te abrieron el piso!", 1400); else if (ev.k === "area" && ev.q.includes(yo)) avisa({ redada: "Atrapado en la red", gas: "¡A bailar!", lento: "Cámara lenta: sal del círculo", abismo: "", silencio: "Te apagaron los poderes" }[ev.c] || "", 1800);
+    else if (ev.k === "devuelve" && ev.q.includes(yo)) avisa("¡Te regresa las balas!", 1400); else if (ev.k === "revive") { if (ev.j === yo) avisa("¡De regreso! Ya no hay otra", 2200); else if (lejos < 45) avisa(`${nombreDe(ev.j)} se levantó`, 1600); }
+  } else if (ev.k === "poder" && f && PROTA[f.prota]?.clase === ev.c) { f.lanza = 0.45; protas.lanza(ev.c, f, ev.j === yo ? 0 : lejos, ev, id => figuras.get(id)); if (ev.j === yo) vibra(0.5, 130); if (ev.c === "asfixia" && ev.q.includes(yo)) avisa("Te levantó con la Fuerza", 1300);
   } else if (ev.k === "forma" && f && FORMA[ev.f].corta) {
     if (ev.si) { protas.empieza(ev.f, f, ev.j === yo ? 0 : lejos); f.gesto = GESTOS[f.prota] || null; f.gestoSeg = 0.9; if (ev.j === yo) vibra(1, 300); if (ev.j === yo || lejos < 45) avisa(ev.j === yo ? `¡${FORMA[ev.f].nombre}!` : `${nombreDe(ev.j)}: ${FORMA[ev.f].nombre}`, 1500); }
   } else if (ev.k === "poder" && f) {
@@ -676,7 +677,7 @@ const cambiaVista = () => { primera = !primera; mando.primera = primera; guardad
 function usaPoder() {
   const c = manda ? arena?.jugadores.find(j => j.id === yo) : mio, y = vista?.j.find(j => j.id === yo), p = poderAhora(y); if (!c || !p || !y?.vivo || y.no || y.ca || vista.fase !== "juego") return;
   if (puedeForma(c, y.curando) || puedePoder(c, mando, y.curando)) { mando.poder++; if (mando.postura && p.clase === "vuelo") parate(); return; }
-  avisa(c.baila > 0 ? "Bailando no puedes" : !c.listo ? "Primero encuentra una caja" : c.puesta > 0 && !p.clase ? "Dispara para lanzar fuego" : c.activo > 0 && !p.cada ? `${p.nombre}: ya lo traes puesto` : c.activo > 0 && c.pausa > 0 ? `${p.nombre} en ${Math.ceil(c.pausa)}` : !c.activo && c.carga < (p.clase === "laser" ? LASER.minimo : 1) ? `${p.nombre} en ${reloj1((1 - c.carga) * p.recarga)}` : y.curando ? "Primero termina de curarte" : c.trepa || c.escala >= 0 ? "Aquí no puedes usarlo" : c.cubre && APUNTA.has(p.clase) ? "Asómate para usarlo" : "Apunta a algo más cerca", 900); nota(170, 0.12);
+  avisa(c.baila > 0 ? "Bailando no puedes" : c.mudo > 0 ? `Sin poderes ${Math.ceil(c.mudo)}` : c.alzado > 0 ? "Te tienen en el aire" : !c.listo ? "Primero encuentra una caja" : c.puesta > 0 && !p.clase ? "Dispara para lanzar fuego" : c.activo > 0 && !p.cada ? `${p.nombre}: ya lo traes puesto` : c.activo > 0 && c.pausa > 0 ? `${p.nombre} en ${Math.ceil(c.pausa)}` : !c.activo && c.carga < (p.clase === "laser" ? LASER.minimo : 1) ? `${p.nombre} en ${reloj1((1 - c.carga) * p.recarga)}` : y.curando ? "Primero termina de curarte" : c.trepa || c.escala >= 0 ? "Aquí no puedes usarlo" : c.cubre && APUNTA.has(p.clase) ? "Asómate para usarlo" : "Apunta a algo más cerca", 900); nota(170, 0.12);
 }
 const HACE = { KeyB: usaPoder, KeyC: agacha, KeyZ: acuesta, KeyX: camina, KeyV: cambiaVista, KeyT: () => buscaRival(), Space: salta };
 const TOQUES = { KeyR: "recarga", KeyE: "usa", KeyQ: "cura", KeyG: "cubre", KeyF: "tiros" };
@@ -741,7 +742,7 @@ function leerControl(dt) {
 
 // ---------- Ayuda para apuntar (control y dedos; el ratón va solo) ----------
 let blanco = null, iman = null, ultimoRival = null, ultimoGiro = 0, miraba = false;
-const oculto = j => j.ac > 0 && poderDeJ(j.id)?.clase === "invisible";
+const oculto = j => j.oc > 0 || (j.ac > 0 && poderDeJ(j.id)?.clase === "invisible");
 /** Rivales a la vista, con cuánto hay que girar para tenerlos en el centro de la mira. */
 function rivalesALaVista() {
   if (!vista || vista.fase !== "juego" || !vista.j.find(j => j.id === yo)?.vivo) return [];
@@ -806,15 +807,25 @@ function leerMandos(dt) {
 // ================= Cuadro por cuadro =================
 let tFoco = 0, abreFov = 0, sinCajas = true, sueltaAlcance = null, armaMal = 0; let vista = null, enemigo = false, tapada = false, lente = false, cofreAlcance = -1, caidoCerca = null, sigue = null, previo = performance.now(), lentos = 0, calmaHasta = 0, cuadros = 0, tMedida = previo;
 const ojo = new T.Vector3(); window.__arena = { get vista() { return vista; }, get yo() { return yo; }, get arena() { return arena; }, get figuras() { return figuras; }, get gente() { return gente; }, mando, get mio() { return mio; }, fps: 0, mundo, renderer, mirar: (a, b) => { yaw = a; pitch = b; }, foto: null };
+/** Las copias de Loki: figuras suyas que ya se bajaron al empezar y solo se asoman cuando hacen falta. */
+function ponCopias(dt) {
+  for (const [id, f] of copias) {
+    const [de, n] = id.split("~"), j = vista.j.find(x => x.id === de); if (!j) continue; const s = vista.fase === "juego" && vista.pr?.s.find(s => vista.j[s[1]]?.id === de && s[2] === +n), va = !!s, base = { ...j, pt: undefined, pa: undefined, oc: 0, tf: 0, tr: 0, cu: null, ru: 0, sa: 0, cq: null, ga: null, fr: 0, ac: 0, no: 0, ay: null, vo: 0, hf: 0, pr: 0, fa: 0, al: ALTO, ta: 1, vida: 100, escudo: 0, mira: false, as: false, recargando: false, curando: false, vivo: true, pitch: 0 };
+    if (!va) { f.copia = null; f.poner({ ...base, ca: 1 }, dt, "juego"); ponEspalda(scene, f, [], { ver: false, talla: 1, lejos: 99 }); continue; }
+    const [, , , x, y, z, vx, vz, r] = s, c = f.copia?.id === s[0] ? f.copia : (f.copia = { id: s[0], x, y, z }), k = manda ? 1 : 1 - Math.exp(-dt * 12); c.x += vx * dt * (1 - k); c.z += vz * dt * (1 - k); c.x += (x - c.x) * k; c.y += (y - c.y) * k; c.z += (z - c.z) * k;
+    const e = { ...base, x: c.x, y: c.y, z: c.z, vx, vz, vy: 0, piso: true, ca: 0, yaw: r }; f.poner(e, dt, "juego"); ponEspalda(scene, f, espaldaDe(f, e), { mochila: f.mochila, ver: true, talla: 1, lejos: f.grupo.position.distanceTo(camera.position) });
+  }
+}
 function cuadro(t) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
   cuadros++; if (t - tMedida > 2000) { const fps = cuadros * 1000 / (t - tMedida); window.__arena.fps = Math.round(fps); cuadros = 0; tMedida = t; if (jugando() && !document.hidden && fps < 40 && nitidez > 0.7 && t > calmaHasta && ++lentos >= 2) { lentos = 0; if (!mundo.baja()) { nitidez *= 0.82; medir(); } } }
   if (fase === "menu") { leerControl(dt); const a = t / 9000; camera.position.set(Math.cos(a) * 62, 26, Math.sin(a) * 62); camera.lookAt(0, 0, 0); pared.visible = false; luzEn(0, 0); mundo.dibujar(t); return; }
   leerMandos(dt); if (!manda) pasoPropio(dt); vista = vistaAhora(); if (!vista) { mundo.dibujar(t); return; }
-  const y = vista.j.find(j => j.id === yo); if (y && !manda && mio && y.vivo && y.ca !== 1 && mio.cae !== 1 && vista.fase === "juego") Object.assign(y, { x: mio.x, y: mio.y, z: mio.z, vx: mio.vx, vy: mio.vy, vz: mio.vz, piso: mio.piso, ...poseDe(mio), al: mio.alto });
+  const y = vista.j.find(j => j.id === yo); if (y && !manda && mio && y.vivo && y.ca !== 1 && mio.cae !== 1 && vista.fase === "juego") Object.assign(y, { x: mio.x, y: mio.y, z: mio.z, vx: mio.vx, vy: mio.vy, vz: mio.vz, piso: mio.piso, pa: undefined, ...poseDe(mio), al: mio.alto });
   if (y) { y.yaw = yaw; y.pitch = pitch; y.mira = mando.mira; }
   const enPodio = vista.fase === "fin" && vista.t - vista.desde > 2300; podio.g.visible = enPodio; if (enPodio) podio.acomoda(vista); document.body.classList.toggle("final", enPodio);
-  for (const j of vista.j) { j.recargando = j.recarga > vista.t; j.curando = j.cura > vista.t; const f = figuras.get(j.id); if (f) { f.poner(j, dt, vista.fase); } }
+  for (const j of vista.j) { j.recargando = j.recarga > vista.t; j.curando = j.cura > vista.t; if (j.pa !== undefined) { j.tr = 2; j.cu = j.pa; } /* Venom en la pared: postura de escalera */ const f = figuras.get(j.id); if (f) { f.poner(j, dt, vista.fase); } }
+  ponCopias(dt);
   // Fuera de la pelea se sigue a quien queda (cambia solo si lo desarman).
   if (y && (y.vivo || t - cayo < 2300)) sigue = y; else { const vivos = vista.j.filter(j => j.vivo), suyos = vivos.filter(j => !rival(j.id)), l = suyos.length ? suyos : vivos, v = l.find(j => j.id === sigue?.id) || l.find(j => !j.no) || l[0]; if (v) sigue = v; } // primero, su equipo
   // Transmisión: se pasa de una persona a otra y la cámara voltea con ella.
@@ -841,7 +852,7 @@ function cuadro(t) {
   mando.jala = enemigo && suLejos < PODER.gancho.alcance;
   // La bala sale del cuerpo, no de la cámara: si algo la tapa antes de llegar a donde se apunta, la mira lo avisa.
   tapada = false; if (y?.vivo) { const yc = { ...y, alto: y.al }, a = camaraDe(yc, yaw, pitch, mira, enPrimera(mando.primera, LISTA_ARMAS[y.arma], mira)), o = { x: a.pos.x + a.dir.x * a.atras, y: a.pos.y + a.dir.y * a.atras, z: a.pos.z + a.dir.z * a.atras }, l = blanco ? blanco.l - a.atras : rayoMapa(o, a.dir, 60); P.copy(v3(ojosDe(yc))); C.set(o.x + a.dir.x * l, o.y + a.dir.y * l, o.z + a.dir.z * l).sub(P); const m = C.length(); tapada = rayoMapa(P, C.divideScalar(m), m) < m - 1; }
-  protas.pon(vista.pr, dt, t); const [zx, zz, zr] = vista.zona; pared.visible = zr > 0.05 && !enPodio; pared.position.set(zx, 20, zz); pared.scale.set(Math.max(0.01, zr), 1, Math.max(0.01, zr)); pared.material.uniforms.t.value = t / 1000;
+  protas.pon(vista.pr, dt, t, camera.position); document.body.classList.toggle("noche", !!y?.vivo && vista.fase === "juego" && vista.j.some(j => j.vivo && j.tf > 0 && rival(j.id) && formaDeJ(j.id) === "noche")); const [zx, zz, zr] = vista.zona; pared.visible = zr > 0.05 && !enPodio; pared.position.set(zx, 20, zz); pared.scale.set(Math.max(0.01, zr), 1, Math.max(0.01, zr)); pared.material.uniforms.t.value = t / 1000;
   vista.cofres.forEach((a, i) => { if (a && cajitas[i]?.luz.visible) { cajitas[i].tapa.rotation.x = -1.7; cajitas[i].luz.visible = false; } });
   const tiradas = vista.sueltas; tiradas.primera = sinCajas; sinCajas = false; heroe.pon(tiradas, LISTA_ARMAS, dt, t, camera.position, (x, z) => { if (vista.fase !== "juego") return; avisa(`Caja de héroe: ${lugarDe({ x, z }).n}`, 3400); [392, 523, 659].forEach((h, i) => setTimeout(() => nota(h, 0.22), i * 120)); });
   caidas.ponNave(vista.ruta, vista.t, t);
@@ -849,7 +860,7 @@ function cuadro(t) {
   camera.updateMatrixWorld(); VISTA.setFromProjectionMatrix(mtz.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!enPodio) for (const f of figuras.values()) if (f.id !== sigue?.id && f.grupo.visible) { ESFERA.center.copy(f.grupo.position); ESFERA.center.y += 1.4; if (!VISTA.intersectsSphere(ESFERA)) { f.grupo.visible = false; if (f.arma) f.arma.visible = false; } }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) caidas.puesto(f, j, f.info, j.id === yo, dt, t); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) ponEspalda(scene, f, espaldaDe(f, j), { mochila: f.mochila, ver: j.vivo && !f.roto && f.prota !== "garras" && !(j.tf > 0 && FORMA[f.forma]?.ataque) && f.silueta !== 1, talla: j.ta || 1, lejos: f.grupo.position.distanceTo(camera.position), ...(grande(f.personaje) ? { atras: 0.75, ancho: 1.7 } : null) }); }
-  for (const j of vista.j) { const f = figuras.get(j.id); if (f) efectos.puesto(f, j, poderDeJ(j.id), j.id === yo, dt, t); if (f) formas.puesto(f, j, f.forma, dt); if (f) rayoPuesto(f, j, dt, t); if (f) protas.puesto(f, j, dt, t); }
+  for (const j of vista.j) { const f = figuras.get(j.id); if (f) efectos.puesto(f, j, poderDeJ(j.id), j.id === yo, dt, t); if (f) formas.puesto(f, j, f.forma, dt); if (f) rayoPuesto(f, j, dt, t); if (f) protas.puesto(f, j, dt, t, j.vivo && !j.ca && rival(j.id) && sigue === y && y?.vivo && y.tf > 0 && ["noche", "caceria"].includes(formaDeJ(yo))); }
   pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); formas.paso(dt); protas.paso(dt); heroe.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
 }
 /** Rayo continuo de Cíclope: de los ojos a donde apunta, mientras lo tenga prendido. */
@@ -908,7 +919,7 @@ function pintarHud(y, t) {
   const afuera = y?.vivo && Math.hypot(y.x - zx, y.z - zz) > zr; if (afuera) $("herido").className = "fuera"; else if ($("herido").className === "fuera") $("herido").className = "";
   if (y) {
     document.body.classList.toggle("noq", y.no > 0); for (const [k, n, tope = 100] of [["vida", y.no ? Math.ceil(y.no) : y.vida, y.no ? duraNoqueo(y.nq) : vidaDe(yo)], ["escudo", y.escudo]]) { const b = document.querySelector(k === "vida" ? ".vida" : ".esc"); b.firstElementChild.style.transform = `scaleX(${Math.max(0, n) / tope})`; pon(b.lastElementChild, String(Math.max(0, n))); if (k === "vida") b.classList.toggle("poca", !!y.no || n < 35); }
-    $("aguante").firstElementChild.style.transform = `scaleX(${y.ag})`; const propio = manda ? arena.jugadores.find(j => j.id === yo) : mio; $("aguante").classList.toggle("vacio", !!propio?.cansado); pon($("postura"), !y.vivo ? "" : y.no ? "Noqueado" : y.pt?.[3] > 0 ? `Bailando ${Math.ceil(y.pt[3])}` : y.pt?.[2] > 0 ? `Pegado al piso ${Math.ceil(y.pt[2])}` : y.pt?.[1] > 0 ? "En cámara lenta" : y.tf > 0 ? "" : y.fa > 0 ? "Cansado" : y.ca === 1 ? "" : y.ca ? "Cayendo" : y.cq ? "Columpiándote" : y.vo ? `${VUELO[miVuelo()]?.nombre || "Volando"} ${reloj1(y.gs * (VUELO[miVuelo()]?.seg || 0))}` : y.tr ? "Trepando" : y.cu !== null ? "Cubierto" : mando.postura === 2 ? "Acostado" : mando.postura ? "Agachado" : propio?.corriendo ? "Corriendo" : mando.camina ? "Caminando" : "");
+    $("aguante").firstElementChild.style.transform = `scaleX(${y.ag})`; const propio = manda ? arena.jugadores.find(j => j.id === yo) : mio; $("aguante").classList.toggle("vacio", !!propio?.cansado); pon($("postura"), !y.vivo ? "" : y.no ? "Noqueado" : y.pt?.[5] > 0 ? "En el aire" : y.pt?.[6] > 0 ? `Sin poderes ${Math.ceil(y.pt[6])}` : y.pt?.[3] > 0 ? `Bailando ${Math.ceil(y.pt[3])}` : y.pt?.[2] > 0 ? `Pegado al piso ${Math.ceil(y.pt[2])}` : y.pt?.[1] > 0 ? "En cámara lenta" : y.tf > 0 ? "" : y.fa > 0 ? "Cansado" : y.ca === 1 ? "" : y.ca ? "Cayendo" : y.cq ? "Columpiándote" : y.vo ? `${VUELO[miVuelo()]?.nombre || "Volando"} ${reloj1(y.gs * (VUELO[miVuelo()]?.seg || 0))}` : y.tr ? "Trepando" : y.cu !== null ? "Cubierto" : mando.postura === 2 ? "Acostado" : mando.postura ? "Agachado" : propio?.corriendo ? "Corriendo" : mando.camina ? "Caminando" : "");
     const fo = FORMA[formaDeJ(yo)], llena = !!fo && y.fu >= 1 && y.tf <= 0, pd = poderAhora(y), laser = pd?.clase === "laser", listo = y.li && !!pd?.clase && (laser ? y.pc > LASER.minimo : y.ac > 0 ? pd.cada > 0 && y.pz <= 0 : y.pc >= 1), toca = document.querySelector("[data-t=poder]");
     if (pd) { const k = !pd.clase ? 0 : y.ac > 0 && !laser ? y.ac / Math.max(0.1, pd.dura) : y.pc, queda = !y.li ? "" : laser ? reloj1(y.pc * pd.dura) : y.ac > 0 ? reloj1(y.ac) : y.pc < 1 ? reloj1((1 - y.pc) * pd.recarga) : "", cual = pd.nombre + listo + conMando + llena + queda; for (const el of [$("poder"), toca]) { const f = llena && el === toca; el.style.setProperty("--k", f ? 1 : k.toFixed(2)); el.style.setProperty("--p", f ? fo.color : pd.color); el.classList.toggle("listo", (listo && k > 0.98) || f); el.classList.toggle("puesto", y.ac > 0); } pon(toca, llena ? fo.nombre.split(" ").pop() : "Poder"); $("poder").hidden = !pd.clase; if (cual !== poderHud) { if (poderHud && listo && !poderListo && !finVisto) nota(990, 0.12, 0.07); poderListo = listo; poderHud = cual; $("poder").lastElementChild.replaceChildren(...(listo && !llena ? [chapa("r3", "B")] : []), queda ? `${pd.nombre} ${queda}` : pd.nombre); } }
     // Transformación: se llena jugando y, ya puesta, dice lo que le queda.
