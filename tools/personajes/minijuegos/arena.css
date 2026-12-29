@@ -1,0 +1,101 @@
+/* ALV Arena (prototipo). Tipografía y colores de la TV de minijuegos. */
+:root{--noche:#0d0e1a;--amar:#ffcf2e;--rojo:#e8343a;--suave:#c9d2ff;--vida:#4fd06a;--esc:#4bb4ff;--t:italic 800 1em/1 "Barlow Condensed",sans-serif}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text}
+html,body{margin:0;height:100%;overflow:hidden;background:#7fb2d8;color:#fff;font:700 16px/1.3 Nunito,system-ui,sans-serif;touch-action:none}
+#lienzo{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+#hud,#tactil{position:fixed;inset:0;pointer-events:none}
+body[data-fase=menu] :is(#hud,#tactil){display:none}
+#mira{position:absolute;left:50%;top:50%;--s:9px}
+#mira b{position:absolute;background:#fff;box-shadow:0 0 0 1px #0009;width:2px;height:9px;left:-1px}
+#mira b:nth-child(1){top:calc(-9px - var(--s))}#mira b:nth-child(2){top:var(--s)}
+#mira b:nth-child(3),#mira b:nth-child(4){width:9px;height:2px;top:-1px}#mira b:nth-child(3){left:calc(-9px - var(--s))}#mira b:nth-child(4){left:var(--s)}
+#mira.enemigo b{background:#ff5b52}
+#golpe{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;opacity:0;background:linear-gradient(45deg,#0000 47%,#fff 47% 53%,#0000 53%),linear-gradient(-45deg,#0000 47%,#fff 47% 53%,#0000 53%);-webkit-mask:radial-gradient(#0000 5px,#000 6px);mask:radial-gradient(#0000 5px,#000 6px)}
+#golpe.ya{animation:pega .22s}#golpe.cab{filter:drop-shadow(0 0 1px #000) sepia(1) saturate(9) hue-rotate(-10deg)}
+@keyframes pega{0%{opacity:1;transform:scale(1.5)}100%{opacity:0;transform:scale(1)}}
+#herido{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 130px 30px #d3121b}#herido.ya{animation:duele .45s}#herido.fuera{opacity:.55;box-shadow:inset 0 0 130px 30px #7b2ff0}
+@keyframes duele{0%{opacity:.75}100%{opacity:0}}
+#arriba{position:absolute;top:14px;left:18px;display:flex;flex-direction:column;gap:5px;font:var(--t);font-size:21px;text-transform:uppercase}
+#arriba span{background:linear-gradient(90deg,#0d0e1ae0 65%,#0d0e1a00);border-left:5px solid var(--amar);padding:7px 34px 8px 11px;font-variant-numeric:tabular-nums}#zona{border-color:#a067ff!important}
+#mapa{position:absolute;top:14px;right:16px;width:clamp(96px,14vw,168px);aspect-ratio:1;border:3px solid var(--noche);background:#3c4350}
+#bajas{position:absolute;right:16px;top:calc(clamp(96px,14vw,168px) + 26px);display:grid;gap:4px;justify-items:end;font:var(--t);font-size:17px}#bajas p{margin:0;background:#0d0e1ad9;padding:6px 10px}
+#aviso{position:absolute;left:50%;top:62%;transform:translateX(-50%);font:var(--t);font-size:22px;text-align:center;white-space:nowrap;background:#0d0e1ad9;padding:9px 16px}#aviso:empty{display:none}
+#yo{position:absolute;left:18px;bottom:16px;width:min(300px,32vw);display:grid;gap:5px}
+.barra{position:relative;height:25px;background:#0d0e1acc;border:3px solid var(--noche)}.barra i{position:absolute;inset:0;transform-origin:left;transition:transform .15s;background:var(--c)}.barra b{position:absolute;left:9px;top:1px;font:var(--t);font-size:18px;text-shadow:0 1px 2px #000}
+.vida{--c:var(--vida)}.vida.poca{--c:var(--rojo)}.esc{--c:var(--esc);height:19px}.esc b{font-size:14px}
+#armas{position:absolute;right:16px;bottom:16px;display:flex;gap:7px;align-items:flex-end;font:var(--t);text-transform:uppercase}
+#armas div{background:#0d0e1acc;border-bottom:4px solid #596080;padding:8px 12px;font-size:16px;color:var(--suave)}#armas div.va{border-color:var(--amar);color:#fff;font-size:20px}#armas b{display:block;font-size:32px;font-variant-numeric:tabular-nums}
+#centro{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;font:var(--t);font-size:clamp(46px,9vw,112px);text-transform:uppercase;text-shadow:0 5px 0 var(--noche)}#centro small{font-size:.32em;margin-top:10px}#centro button{pointer-events:auto;margin-top:22px}
+button{font:var(--t);font-size:21px;text-transform:uppercase;border:0;padding:13px 20px;background:#2c3357;color:#fff;cursor:pointer}button.si{background:var(--amar);color:#17130a}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.5}
+#tactil{display:none}body.dedo:not([data-fase=menu]) #tactil{display:block}
+#palanca{position:absolute;left:34px;bottom:88px;width:124px;height:124px;border-radius:50%;background:#0d0e1a55;border:3px solid #fff7}#palanca i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fffc}
+#tactil button{position:absolute;pointer-events:auto;border-radius:50%;width:62px;height:62px;padding:0;font-size:14px;background:#0d0e1a99;border:2px solid #fff9;touch-action:none}#tactil button.on{background:var(--amar);color:#17130a}
+#tactil .grande{width:92px;height:92px;right:96px;bottom:96px;font-size:20px;background:#e8343ab8}
+[data-t=mira]{right:200px;bottom:96px}[data-t=salta]{right:22px;bottom:104px}[data-t=recarga]{right:182px;bottom:172px}[data-t=arma]{right:100px;bottom:192px}[data-t=usa]{right:24px;bottom:178px}[data-t=cura]{right:268px;bottom:96px}
+body.dedo #yo{bottom:10px;width:230px}body.dedo #armas{bottom:8px}body.dedo #armas div:not(.va,:last-child){display:none}body.dedo #bajas{right:auto;left:18px;top:96px;justify-items:start;font-size:14px}body.dedo #palanca{bottom:74px;width:112px;height:112px}body.dedo #aviso{top:22%;font-size:18px}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,18px);padding:14px;background:linear-gradient(#0d0e1a99,#0d0e1acc);text-align:center}body:not([data-fase=menu]) #menu{display:none}
+h1{margin:0;font:var(--t);font-size:clamp(46px,11vh,104px);text-transform:uppercase;text-shadow:0 5px 0 var(--noche)}.lema{margin:0;color:var(--suave)}
+.fila{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap}label{display:flex;gap:10px;align-items:center}
+input{font:800 19px Nunito,sans-serif;background:#fff;color:#14162a;border:0;padding:11px 12px;width:180px}#codigo{width:104px;text-transform:uppercase;letter-spacing:.14em}
+#figuras{display:flex;gap:8px;overflow-x:auto;max-width:min(980px,96vw);padding:5px;touch-action:pan-x;scrollbar-width:thin}
+#figuras button{flex:none;width:clamp(74px,13vh,108px);padding:0 0 6px;font-size:13px;background:#1b2040;border:3px solid #0000;text-transform:none}#figuras button img{display:block;width:100%;aspect-ratio:1;object-fit:cover}#figuras button[aria-selected=true]{border-color:var(--amar);background:#39406e}
+#sala{display:grid;gap:10px;justify-items:center}#codigo-sala{font:var(--t);font-size:44px;letter-spacing:.14em;color:var(--amar)}#gente{display:flex;gap:9px;list-style:none;margin:0;padding:0;flex-wrap:wrap;justify-content:center}#gente li{background:#1b2040;border-bottom:4px solid var(--c);padding:9px 14px}#estado{margin:0;min-height:1.3em;color:var(--suave)}
+#gira{display:none;position:fixed;inset:0;place-items:center;background:var(--noche);font:var(--t);font-size:32px;text-align:center}
+@media(orientation:portrait){body.dedo:not([data-fase=menu]) #gira{display:grid}}
+@media(max-height:480px){#sala{grid-template-columns:auto auto auto;align-items:center}.lema{display:none}h1{font-size:40px}}
+@media(prefers-reduced-motion:reduce){#herido.ya,#golpe.ya{animation-duration:.01s}}
+/* Botones del control o teclas */
+.btn,.tecla{display:inline-block;vertical-align:middle;margin-right:9px;font-style:inherit}.btn{width:1.7em;height:1.7em;background:center/contain no-repeat}.tecla{background:#fff;color:#14162a;padding:3px 8px 4px;font-size:.8em;text-transform:none}
+.controles{display:flex;flex-wrap:wrap;justify-content:center;gap:9px 20px;font:var(--t);font-size:17px;max-width:min(960px,94vw)}body.dedo:not(.mando) .controles{display:none}
+.foco{outline:4px solid #fff;outline-offset:3px}
+#mira.tapada b{opacity:.35}#mira.tapada::after{content:"";position:absolute;width:18px;height:18px;margin:-9px;background:linear-gradient(45deg,#0000 44%,#ff5b52 44% 56%,#0000 56%),linear-gradient(-45deg,#0000 44%,#ff5b52 44% 56%,#0000 56%)}
+#pausa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0d0e1ad0;text-align:center}#pausa h2{margin:0;font:var(--t);font-size:clamp(34px,9vh,64px);text-transform:uppercase}#pausa p{margin:0 0 6px;color:var(--suave)}#pausa button{min-width:290px}#pausa .controles{margin-top:14px}
+body.mando #tactil{display:none!important}
+@media(max-height:480px){#pausa{gap:6px}#pausa button{padding:8px 16px;font-size:17px}.controles{font-size:13px;gap:5px 12px}}
+.btn.ancho{width:2.7em;height:1.8em;margin-right:6px;background-size:100% auto}
+/* Aguante, postura y miras de cada arma */
+#aguante{height:9px;background:#0d0e1acc;border:2px solid var(--noche)}#aguante i{display:block;height:100%;background:#fff;transform-origin:left}#aguante.vacio i{background:var(--rojo)}
+#postura{position:absolute;left:18px;bottom:96px;font:var(--t);font-size:18px;text-transform:uppercase;background:#0d0e1ad9;padding:6px 11px}#postura:empty{display:none}body.dedo #postura{left:270px;bottom:14px;font-size:15px}
+#mira:is(.punto,.hierro,.telescopio)::before{content:"";position:absolute;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ff3b30;box-shadow:0 0 0 1px #0009}
+#mira.anillo::before{content:"";position:absolute;width:calc(var(--s)*2);height:calc(var(--s)*2);margin:calc(var(--s)*-1);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #0009,inset 0 0 0 1px #0009}#mira.anillo b{display:none}#mira.anillo.enemigo::before{border-color:#ff5b52}
+#lente{position:absolute;inset:0;--c:#0b0c14;background:linear-gradient(var(--c),var(--c)) 50% 50%/2px 84vmin no-repeat,linear-gradient(var(--c),var(--c)) 50% 50%/84vmin 2px no-repeat,radial-gradient(circle at center,#0000 40vmin,#05060c 40.4vmin)}#lente.enemigo{--c:#ff3b30}#lente::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#ff3b30}
+[data-t=corre]{left:62px;bottom:200px}[data-t=agacha]{left:166px;bottom:78px}[data-t=cubre]{left:166px;bottom:148px}[data-t=vista]{right:200px;top:14px}#tactil [data-t=vista]{width:54px;height:54px}body.dedo #bajas{left:auto;right:16px;top:calc(clamp(96px,14vw,168px) + 20px);justify-items:end}
+.controles{gap:8px 18px;font-size:16px}
+@media(max-height:760px){#pausa .controles,#menu .controles{font-size:14px;gap:5px 14px}}
+/* Poder: barra que se llena; al estar listo, brilla con el color del poder */
+#poder{--k:0;--p:#fff;position:absolute;right:16px;bottom:104px;min-width:210px;height:34px;background:#0d0e1acc;border:3px solid var(--noche);font:var(--t);font-size:19px;text-transform:uppercase}#poder>i{position:absolute;inset:0;background:var(--p);opacity:.45;transform:scaleX(var(--k));transform-origin:left}#poder b{position:relative;display:flex;align-items:center;height:100%;padding:0 11px;font-weight:inherit;text-shadow:0 1px 2px #000}#poder.listo{border-color:var(--p)}#poder.listo>i{opacity:1}#poder.listo b{color:#0d0e1a;text-shadow:none}#poder.listo .tecla{background:#0d0e1a;color:#fff}#poder .tecla{text-shadow:none}body.dedo:not(.mando) #poder{display:none}
+#tactil [data-t=poder]{--k:0;--p:#fff;right:268px;bottom:172px;border-color:#fff5;background:radial-gradient(circle,#0d0e1ae0 56%,#0000 58%),conic-gradient(var(--p) calc(var(--k)*360deg),#0d0e1a99 0)}#tactil [data-t=poder].listo{border-color:#fff;background:var(--p);color:#0d0e1a}
+#su-poder{--p:#fff;margin:0;color:var(--suave)}#su-poder b{color:var(--p);font:var(--t);font-size:24px;text-transform:uppercase;margin-right:10px}
+/* Daño sobre el rival y final con podio */
+.marca{position:absolute;left:0;top:0;width:0}.marca b{position:absolute;bottom:14px;left:0;translate:-50% 0;font:var(--t);font-size:34px;color:#fff;text-shadow:0 0 3px #000,0 2px 0 #000}.marca b.esc{color:#8fd2ff}.marca b.cab{color:var(--amar);font-size:42px}.marca b.sale{animation:brinca .25s}
+.marca i{--k:1;position:absolute;left:-38px;width:76px;height:6px;bottom:0;background:linear-gradient(var(--vida),var(--vida)) 0/calc(var(--k)*100%) 100% no-repeat #0d0e1acc;outline:2px solid var(--noche)}.marca i:nth-child(2){bottom:8px;height:4px;background-image:linear-gradient(var(--esc),var(--esc))}.marca.fin i{display:none}
+@keyframes brinca{0%{scale:1.6}100%{scale:1}}
+body.final :is(#hud>:not(#centro),#tactil){display:none!important}
+body.final #centro{place-content:space-between;justify-content:stretch;padding:max(12px,2.5vh) 16px;font-size:clamp(38px,9vh,92px)}
+.bajo{display:grid;gap:12px;justify-items:center}#tabla{display:flex;gap:8px;list-style:none;margin:0;padding:0;font-size:clamp(15px,2.8vh,24px);text-shadow:none}
+#tabla li{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;text-align:left;min-width:clamp(140px,17vw,220px);background:#0d0e1ae6;border-bottom:5px solid var(--c);padding:10px 14px}#tabla b{grid-row:span 2;font-size:1.9em;color:var(--suave)}#tabla em{font-style:inherit;color:var(--suave);font-size:.85em}#tabla .gana{background:var(--amar);color:#17130a}#tabla .gana :is(b,em){color:#17130a}#tabla .yo:not(.gana){background:#2c3357}#centro .bajo button{margin:0}
+@media(max-height:480px){body.final #centro{font-size:28px;padding:5px 12px 8px}.bajo{gap:7px}#tabla li{padding:6px 10px}.bajo button{padding:8px 16px;font-size:17px}}
+/* Nave, caída y vuelo */
+#tanque{height:9px;background:#0d0e1acc;border:2px solid var(--noche)}#tanque i{display:block;height:100%;background:#ff9a2e;transform-origin:left}#tanque.vacio i{background:var(--rojo)}
+body.aire #mapa{width:min(40vh,34vw)}body.aire #bajas{top:calc(min(40vh,34vw) + 26px)}body.aire :is(#mira,#armas,#poder){visibility:hidden!important}body.aire #aviso{top:auto;bottom:16%;font-size:28px}
+body.dedo.aire #tactil button:not([data-t=salta]){visibility:hidden}body.dedo.aire #aviso{bottom:22%;font-size:20px}body.dedo:not(.aire) #mapa{width:88px}body.dedo:not(.aire) #bajas{top:180px}
+/* Equipos: compañeros siempre a la vista, noqueo y sala */
+#aliados>div{--c:#7df0a0;position:absolute;left:0;top:0;width:max-content;display:grid;justify-items:center;gap:3px;translate:-50% -100%;font:var(--t);font-size:17px;white-space:nowrap;text-shadow:0 0 3px #000,0 2px 0 #000;color:var(--c)}#aliados b{font-weight:inherit}#aliados em{font-style:inherit;font-size:.82em;color:#fff}#aliados i{--k:1;width:62px;height:6px;background:linear-gradient(var(--c),var(--c)) 0/calc(var(--k)*100%) 100% no-repeat #0d0e1acc;outline:2px solid var(--noche)}#aliados .caido{--c:#ff8a7f;font-size:20px}#aliados [hidden]{display:none}
+body.noq :is(#mira,#armas,#poder){visibility:hidden!important}body.noq:not([data-fase=menu]) #herido:not(.fuera){opacity:.4}body.dedo.noq #tactil button{visibility:hidden}
+#modos{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}#modos button,#cambia{font-size:18px;padding:10px 15px}#modos button[aria-pressed=true]{background:#fff;color:#14162a;opacity:1}#tuyos{margin:0;font-size:clamp(15px,2.6vh,22px);text-shadow:none;background:#0d0e1ae6;padding:8px 14px}
+@media(max-height:480px){#modos button,#cambia{font-size:15px;padding:8px 11px}#gente li{padding:6px 10px}#codigo-sala{font-size:32px}}
+#figuras{flex:none}#sala{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;max-width:96vw}#sala>:is(#codigo-sala,#modos){flex:1 0 100%}
+@media(max-height:480px){#sala>:is(#codigo-sala,#modos){flex:none}}
+@media(max-height:480px){#menu:has(#sala:not([hidden])) h1{display:none}body.dedo:not(.aire) #bajas,body.dedo.aire #bajas{left:312px;right:auto;top:14px;justify-items:start;font-size:12px}body.dedo #bajas p{padding:4px 8px}body.dedo #bajas p:nth-child(n+3){display:none}}
+/* Transformación: medidor arriba del poder; lleno brilla y late */
+#forma{--k:0;--p:#fff;position:absolute;right:16px;bottom:144px;min-width:210px;height:34px;background:#0d0e1acc;border:3px solid var(--noche);font:var(--t);font-size:19px;text-transform:uppercase}#forma[hidden],#poder[hidden]{display:none}#forma>i{position:absolute;inset:0;background:var(--p);opacity:.55;transform:scaleX(var(--k));transform-origin:left}#forma b{position:relative;display:flex;align-items:center;gap:8px;height:100%;padding:0 11px;font-weight:inherit;text-shadow:0 1px 2px #000}
+#forma:is(.listo,.puesto){border-color:var(--p)}#forma:is(.listo,.puesto)>i{opacity:1}#forma.listo b{color:#0d0e1a;text-shadow:none}#forma.listo .tecla{background:#0d0e1a;color:#fff}#forma.listo{animation:late .7s infinite alternate}@keyframes late{to{box-shadow:0 0 18px var(--p)}}@media(prefers-reduced-motion:reduce){#forma.listo{animation:none}}
+body.dedo:not(.mando) #forma{left:270px;right:auto;bottom:46px;min-width:120px;height:26px;font-size:15px}body.sin-arma #armas{visibility:hidden}body.sin-arma #tactil :is([data-t=mira],[data-t=recarga],[data-t=arma],[data-t=vista]){visibility:hidden}body:is(.aire,.noq) #forma{visibility:hidden}
+body.dedo:not(.mando) #forma .tecla{display:none}
+/* Rueda para elegir arma y fotos en el marcador */
+#rueda{--r:min(33vh,200px);position:fixed;left:50%;top:50%;width:0;height:0;z-index:3;pointer-events:none;font:var(--t)}#rueda::before{content:"";position:absolute;width:calc(var(--r)*2 + 190px);height:calc(var(--r)*2 + 150px);translate:-50% -50%;background:radial-gradient(closest-side,#0d0e1ae6 45%,#0d0e1a00)}
+#rueda button{position:absolute;left:calc(var(--x)*var(--r)*1.15);top:calc(var(--y)*var(--r));translate:-50% -50%;width:128px;height:92px;padding:4px 6px 7px;display:grid;justify-items:center;align-content:end;gap:2px;font-size:16px;line-height:1;background:#1b2040;border:3px solid #0000;pointer-events:auto}#rueda button.va{background:#39406e;border-color:var(--amar);scale:1.1}#rueda button:disabled{opacity:.35;align-content:center;background:#0d0e1a;pointer-events:none}#rueda img{height:52px;max-width:104px;object-fit:contain}#rueda p{position:absolute;translate:-50% -50%;margin:0;width:120px;text-align:center;font-size:21px;text-transform:uppercase}
+#armas div:has(img){padding:5px 8px 6px}#armas img{display:block;height:26px;margin:auto;opacity:.75}#armas .va img{height:34px;opacity:1}
+@media(max-height:480px){#rueda{--r:118px}#rueda button{width:104px;height:70px;font-size:13px}#rueda img{height:36px}#rueda p{font-size:16px}#armas .va img{display:none}}

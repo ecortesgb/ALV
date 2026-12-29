@@ -1,0 +1,43 @@
+// Poderes de la Arena (27 dic 2026). Cada personaje usa el que ya tiene en ALV, con su nombre y su color; aquí solo se dice
+// qué hace en la pelea. Son 14 clases, sin DOM ni 3D. Las reglas están en arena.ts y los efectos en tools/personajes/minijuegos/arena-poderes.js.
+export type Clase = "rayo" | "bomba" | "hielo" | "fuerza" | "gancho" | "vuelo" | "onda" | "rapido" | "invisible" | "escudo" | "chico" | "gigante" | "llamas" | "laser";
+export interface DatosPoder { /** Segundos para volver a usarlo, contados desde que se acaba. */ recarga: number; /** Segundos que dura puesto. */ dura: number; /** Mientras dura, cada cuántos segundos se puede volver a lanzar (0: no se lanza, se trae puesto). */ cada: number; dano: number; alcance: number; color: string; que: string }
+export const PODER: Readonly<Record<Clase, DatosPoder>> = {
+  rayo: { recarga: 60, dura: 60, cada: 5, dano: 40, alcance: 60, color: "#7fd8ff", que: "Pega fuerte a donde apuntas" },
+  bomba: { recarga: 75, dura: 60, cada: 7, dano: 45, alcance: 45, color: "#ff7a2a", que: "Explota donde apuntas" },
+  hielo: { recarga: 70, dura: 60, cada: 7, dano: 20, alcance: 40, color: "#a5ecff", que: "Pega y hace lento al rival" },
+  fuerza: { recarga: 60, dura: 60, cada: 5, dano: 20, alcance: 14, color: "#b58cff", que: "Avienta a quien tienes enfrente" },
+  gancho: { recarga: 45, dura: 90, cada: 3, dano: 12, alcance: 30, color: "#e8edf5", que: "Te lleva a donde apuntas o jala a un rival" },
+  vuelo: { recarga: 60, dura: 60, cada: 4, dano: 0, alcance: 0, color: "#ffd23a", que: "Sube y planea" },
+  onda: { recarga: 60, dura: 60, cada: 5, dano: 35, alcance: 8, color: "#ffb347", que: "Golpea a todos los que tienes cerca" },
+  rapido: { recarga: 75, dura: 60, cada: 0, dano: 0, alcance: 0, color: "#ffe14d", que: "Corres más y sin cansarte" },
+  invisible: { recarga: 90, dura: 60, cada: 0, dano: 0, alcance: 0, color: "#cfd8ff", que: "Casi no te ven hasta que disparas" },
+  escudo: { recarga: 90, dura: 60, cada: 0, dano: 0, alcance: 0, color: "#6fc8ff", que: "Recibes una cuarta parte del daño" },
+  chico: { recarga: 75, dura: 60, cada: 0, dano: 0, alcance: 0, color: "#ff5b52", que: "Te haces chico y rápido" },
+  gigante: { recarga: 90, dura: 60, cada: 0, dano: 0, alcance: 0, color: "#ff5b52", que: "Creces y aguantas más" },
+  llamas: { recarga: 90, dura: 60, cada: 0, dano: 5, alcance: 4, color: "#ff6a1a", que: "Quemas a quien se te acerque" },
+  laser: { recarga: 90, dura: 60, cada: 0, dano: 10, alcance: 60, color: "#ff2a2a", que: "Rayo continuo que prendes y apagas. En el segundo salto te lanza al cielo" },
+};
+/** El rayo continuo: cada cuántos milisegundos pega, con cuánta carga prende y lo que gasta y sube el mega salto. */
+export const LASER = { cadaMs: 200, minimo: 0.08, salto: 0.1, sube: 28 } as const;
+/** Al que trae escudo o creció, cada punto de daño le quita estos segundos. */
+export const GOLPE_QUITA = 0.3;
+export const TALLA: Partial<Record<Clase, number>> = { chico: 0.5, gigante: 1.35 };
+/** Los que se lanzan hacia la mira: cubierto, hay que asomarse. */
+export const APUNTA: ReadonlySet<Clase> = new Set<Clase>(["laser", "rayo", "bomba", "hielo", "fuerza", "gancho"]);
+export interface PoderArena { clase: Clase; nombre: string; color: string }
+
+const DE_EFECTO: Readonly<Record<string, Clase>> = { rayo: "rayo", electrico: "rayo", disparo: "rayo", escudo: "rayo", hormigas: "rayo", fuego: "bomba", hielo: "hielo", hechizo: "fuerza", estirar: "fuerza",
+  telarana: "gancho", volar: "vuelo", golpe: "onda", onda: "onda", velocidad: "rapido", invisible: "invisible", campo: "escudo", encoger: "chico" };
+/** Quien trae varios usa el primero, menos estos: así no se repiten tanto. */
+const PREFIERE: Readonly<Record<string, string>> = { "mujer-invisible": "campo", "ant-man-pelicula": "gigante", "avispa-pelicula": "gigante", jake: "gigante", "war-machine": "pecho", falcon: "volar", "wolverine": "furia", "wolverine-mascara": "furia", "deadpool": "puf", "black-panther": "velocidad", "super-skrull": "invisible" };
+interface Ficha { id: string; nombre: string; efectos?: readonly { tipo?: string; modo?: string; color?: string; a?: number }[] }
+/** El poder que usa un personaje en la Arena. `lista`: los suyos, como los da `poderesDeFicha`. Sin poderes: los grandes pisan fuerte y los demás corren. */
+export function poderDe(id: string, lista: readonly Ficha[] | undefined, grande = false): PoderArena {
+  if (/^ciclope/.test(id)) return { clase: "laser", nombre: "Rayo óptico", color: PODER.laser.color };
+  const p = lista?.find(x => x.id === PREFIERE[id]) ?? lista?.[0], e = p?.efectos?.find(x => x.tipo && Object.hasOwn(DE_EFECTO, x.tipo));
+  if (!p || !e) return grande ? { clase: "onda", nombre: "Pisotón", color: PODER.onda.color } : { clase: "rapido", nombre: "Impulso", color: PODER.rapido.color };
+  let clase = DE_EFECTO[e.tipo!]!;
+  if (e.tipo === "fuego" && (e.modo === "cuerpo" || e.modo === "cabeza")) clase = "llamas"; if (e.modo === "flecha") clase = "bomba"; if (e.tipo === "encoger" && (p.id === "gigante" || (e.a ?? 0) > 1)) clase = "gigante";
+  return { clase, nombre: p.nombre, color: /^#[0-9a-f]{6}$/i.test(e.color ?? "") ? e.color! : PODER[clase].color };
+}

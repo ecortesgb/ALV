@@ -1,0 +1,9 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Arena · varios jugadores en esta PC (prueba)</title>
+<style>html,body{margin:0;height:100%;background:#0d0e1a}body{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:4px}iframe{width:100%;height:100%;border:0}</style>
+<!-- Solo para probar: varias pantallas de la arena juntas, por el servidor de sala. ?lugares=2..4 · ?dos=superman · ?lat=&jit= hace lenta la red. -->
+<body><script>
+const q = new URLSearchParams(location.search), sala = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("");
+const pantalla = x => { const p = new URLSearchParams(q); for (const [k, v] of Object.entries({ ...x, sala })) p.set(k, v); const f = document.createElement("iframe"); f.src = "arena.html?" + p; f.allow = "fullscreen; gamepad"; document.body.append(f); return f; };
+const uno = pantalla({ yo: "Uno", personaje: "iron-man", crear: "si" });
+uno.addEventListener("load", () => { uno.contentDocument.getElementById("crear").click(); [q.get("dos") || "black-widow", "spider-man", "deadpool"].slice(0, (Number(q.get("lugares")) || 2) - 1).forEach((personaje, i) => pantalla({ yo: ["Dos", "Tres", "Cuatro"][i], personaje, tu: i + 1 })); }, { once: true });
+</script></body></html>
