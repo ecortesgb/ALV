@@ -8,7 +8,8 @@ import { TRAJES_SECUNDARIOS, rarezaPersonaje } from "./personajesTienda";
 import { MONEDAS_SI_TOPE, PAGO_REPETIDA, SOBRES_ALV, TOPE_COMODIN } from "./tienda";
 
 const sql = readFileSync(new URL("../../supabase/migrations/083_sobres_cartas.sql", import.meta.url), "utf8");
-const cartas = [...sql.matchAll(/\('(personaje|coleccionable)', '([a-z0-9-]+)', '(comun|rara|epica|legendaria)'\)/g)].map(m => ({ tipo: m[1], id: m[2]!, rareza: m[3] }));
+const sql088 = readFileSync(new URL("../../supabase/migrations/088_cartas_personajes_nuevos.sql", import.meta.url), "utf8");
+const cartas = [...(sql + sql088).matchAll(/\('(personaje|coleccionable)', '([a-z0-9-]+)', '(comun|rara|epica|legendaria)'\)/g)].map(m => ({ tipo: m[1], id: m[2]!, rareza: m[3] }));
 
 describe("083 igual a content/", () => {
   it("las mismas cartas con la misma rareza", () => {
