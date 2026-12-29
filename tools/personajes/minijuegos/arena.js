@@ -269,6 +269,14 @@ class Muneco {
           const k = 1 - this.golpea / 0.5, sale = k < 0.3 ? -k / 0.3 * 0.6 : k < 0.5 ? -0.6 + (k - 0.3) * 10 : 1.4 - (k - 0.5) * 1.4;
           if (this.estilo === "coloso") { const y = k < 0.35 ? 1.5 * k / 0.35 : Math.max(-0.9, 1.5 - (k - 0.35) * 15); brazo(0, 0, y, 0.55, 0.3); brazo(1, 0, y, 0.55, 0.3); }
           else if (this.estilo === "mente") { const s = Math.min(1, k * 4) * (k > 0.8 ? (1 - k) * 5 : 1); brazo(0, -0.05, 0.15 * s, 0.25 + 1.05 * s, 0.3); brazo(1, 0.35, -0.6, 0.1); }
+          else if (this.estilo === "aracnido") { const y = k < 0.35 ? k / 0.35 : Math.max(-0.2, 1 - (k - 0.35) * 5); brazo(0, 0, 0.1 + 0.2 * y, 0.3 + y, 0.3); brazo(1, 0.15, 0, 0.35 + 0.75 * y, 0.3); } // lanza y jala con las dos
+          else if (this.estilo === "arcano") { const s = Math.min(1, k * 4), a = k * 9; brazo(0, 0.25 * Math.cos(a), 0.2 + 0.3 * Math.sin(a), 0.4 + 0.7 * s, 0.4); brazo(1, 0.25 * Math.cos(a), 0.2 - 0.3 * Math.sin(a), 0.4 + 0.7 * s, 0.4); }
+          else if (this.estilo === "velocista") { const s = Math.sin(k * 25); brazo(0, -0.1, 0.1, 0.6 + 0.7 * s, 0.4); brazo(1, -0.1, 0.1, 0.6 - 0.7 * s, 0.4); }
+          else if (this.estilo === "descarga") { const s = k < 0.3 ? -k : Math.min(1, (k - 0.3) * 8); brazo(0, 0.3 + 0.9 * s, 0.1 + 0.3 * s, 0.35, 0.8); brazo(1, 0.3 + 0.9 * s, 0.1 + 0.3 * s, 0.35, 0.8); }
+          else if (this.estilo === "fiera") { const y = k < 0.3 ? k / 0.3 : Math.max(-0.7, 1 - (k - 0.3) * 8); brazo(0, 0.2 + 0.4 * y, 0.9 * y, 0.7, 0.5); brazo(1, 0.2 + 0.4 * y, 0.9 * y, 0.7, 0.5); }
+          else if (this.estilo === "arsenal") { const y = k < 0.25 ? 1.3 : 1.3 - Math.sin((k - 0.25) * 4.2) * 0.6; brazo(0, -0.1, 0.15 + (1.3 - y) * 0.6, y, 0.3); brazo(1, 0.3, -0.5, 0.3); }
+          else if (this.estilo === "tactico") { const y = k < 0.3 ? -0.8 : Math.min(1, -0.8 + (k - 0.3) * 10); brazo(0, -0.05, y, 0.7, 0.4); brazo(1, -0.15, 0.1, 0.45, 0.6); } // gancho de abajo hacia arriba
+          else if (this.estilo === "caos") { const x = k < 0.3 ? 1 : Math.max(-0.8, 1 - (k - 0.3) * 7); brazo(0, x, 0.1, 0.8, 0.4); brazo(1, -x, 0.1, 0.8, 0.4); } // las dos manos de lado a lado
           else { brazo(this.puno, 0.05 - 0.25 * Math.max(0, sale), 0.3 - 0.2 * Math.max(0, sale), sale); brazo(1 - this.puno, 0.2, -0.55, 0.45); }
         } else if (this.aplaude > 0) { const k = Math.min(1, (0.5 - this.aplaude) / 0.2), a = 0.9 - 1.25 * k * k; brazo(0, a, 0.1, 0.35 + 0.75 * k); brazo(1, a, 0.1, 0.35 + 0.75 * k); }
         else if (this.pega > 0) { const k = 1 - this.pega / 0.42, va = k < 0.25 ? -k * 2.4 : k < 0.5 ? -0.6 + (k - 0.25) * 8 : 1.4 - (k - 0.5) * 1.6; brazo(this.puno, 0.05 - 0.25 * Math.max(0, va), 0.25 - 0.2 * Math.max(0, va), va); brazo(1 - this.puno, 0.2, -0.55, 0.45); }

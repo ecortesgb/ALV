@@ -145,6 +145,9 @@ export function crearProtas({ scene, nube, saltan, col, truena, nota, haz, aro, 
     const c = FORMA[k].color, g = f.grupo.position, v = cerca(lejos); aro(P.copy(g).addScaledVector(ARR, 0.15), ARR, 0.4, 3.2, c, 0.45); nube(P.copy(g).addScaledVector(ARR, 1.4), "fuego", { a: 1, b: 3, dura: 0.3, op: 0.7, color: c });
     ({ redada: [392, 523, 659], abismo: [330, 247, 165], lento: [880, 587, 392, 262], gas: [659, 622, 587, 554], inmortal: [196, 294, 392], noche: [196, 175, 147, 131], copias: [784, 988, 1175], chatarra: [131, 98, 73], silencio: [147, 139, 98], caceria: [220, 330, 440], devora: [110, 104, 82], balacera: [523, 523, 784], meteoro: [196, 294, 392, 587], combo: [392, 494, 587], ruleta: [784, 659, 880, 698, 988], torbellino: [147, 220, 294], silbadores: [1175, 1319, 1480, 1568, 1760], super: [523, 659, 784, 1047, 1319], patronus: [440, 554, 659, 880], musica: [330, 392, 494], sismo: [98, 87, 73], desatado: [220, 208, 196], hulkbuster: [110, 165, 220, 440], carga: [392, 523, 659, 784], domo: [131, 165, 196, 262], abanico: [622, 740, 880, 1109], gigantesco: [262, 196, 131, 65], sinvisor: [220, 233, 247, 262] }[k] || []).forEach((h, i) => setTimeout(() => nota(h, 0.25, 0.14 * v), i * 100)); if (k === "inmortal") truena(420, 0.8, 0.7, lejos);
   }
+  /** Puño cerrado de bloques, hacia +z: palma, cuatro dedos y pulgar. */
+  const bloque = new T.BoxGeometry(1, 1, 1);
+  function puno(color) { const g = new T.Group(), m = new T.MeshStandardMaterial({ color: col(color), roughness: 0.45 }), pon = (x, y, z, a, b, c) => { const p = new T.Mesh(bloque, m); p.position.set(x, y, z); p.scale.set(a, b, c); p.castShadow = true; g.add(p); }; pon(0, 0, 0, 1.3, 1.2, 0.9); for (let i = 0; i < 4; i++) pon(-0.49 + i * 0.327, 0.12, 0.6, 0.29, 0.85, 0.4); pon(0.1, -0.5, 0.62, 0.8, 0.28, 0.5); return g; }
   function risa(v) { [740, 698, 740, 698, 587].forEach((h, i) => setTimeout(() => nota(h, 0.09, 0.13 * v), i * 105)); }
   /** Lo demás que avisa la partida. `de(id)`: su figura. Regresa cuánto tiembla la cámara. */
   function suceso(ev, de, lejosDe) {
@@ -169,6 +172,16 @@ export function crearProtas({ scene, nube, saltan, col, truena, nota, haz, aro, 
           f.puno = 1 - f.puno; f.golpea = 0.5;
           if (s === "mente") { const y = f.grupo.rotation.y, h = new T.Vector3(Math.sin(y), 0, Math.cos(y)); for (let i = 0; i < 3; i++) setTimeout(() => aro(g.clone().addScaledVector(ARR, 1.5).addScaledVector(h, 1.2 + i * 2.2), h, 0.3, 1.2 + i * 0.7, c, 0.32), i * 60); truena(300, 0.5, 0.5, d); nota(130, 0.4, 0.16 * v); }
           else if (s === "coloso") { aro(P.copy(g).addScaledVector(ARR, 0.12), ARR, 0.4, GOLPE.coloso.alcance, c, 0.35); for (let i = 0; i < 8; i++) { const a = i * 0.79; nube(g, "humo", { v: new T.Vector3(Math.cos(a) * 5, 1, Math.sin(a) * 5), a: 0.4, b: 1.6, dura: 0.5, op: 0.45, color: 0xcfc6b4 }); } truena(230, 0.6, 0.8, d); }
+          else if (s === "descarga") { aro(P.copy(g).addScaledVector(ARR, 1.2), ARR, 0.4, GOLPE.descarga.alcance, c, 0.35); nube(P, "fuego", { a: 1, b: GOLPE.descarga.alcance, dura: 0.22, op: 0.7, color: c }); saltan(P, 10, [c, 0xffffff], 7, 0.4); truena(1800, 0.4, 0.7, d); nota(196, 0.25, 0.14 * v); }
+          else if (s === "aracnido" || s === "arcano" || s === "cambia" || s === "arsenal") {
+            const o = de(ev.q[0])?.grupo.position.clone().addScaledVector(ARR, 1.5), m = g.clone().addScaledVector(ARR, 1.6);
+            if (o) { if (s === "aracnido") { haz(m, o, 0xffffff, 0.07, 0.4); haz(m.clone().addScaledVector(ARR, 0.25), o, 0xffffff, 0.04, 0.4); truena(2600, 0.2, 0.4, d); }
+              else if (s === "arcano") { const n = o.clone().sub(m).normalize(); aro(m.clone().addScaledVector(n, 1), n, 0.2, 1.3, c, 0.4); aro(o, n, 1.6, 0.4, c, 0.5); haz(m, o, c, 0.1, 0.25); [523, 698, 988].forEach((h, i) => setTimeout(() => nota(h, 0.14, 0.1 * v), i * 50)); }
+              else if (s === "cambia") { const q = puno(c), l = m.clone().lerp(o, 0.7); q.position.copy(l); q.lookAt(o); scene.add(q); sobran.push({ g: q, t: 0.28 }); haz(m, l, c, 0.35, 0.28); truena(300, 0.4, 0.8, d); }
+              else { nube(P.copy(m).lerp(o, 0.4), "fuego", { a: 0.5, b: 2.4, dura: 0.16, op: 1, color: c }); haz(m, o, c, 0.2, 0.14); truena(1100, 0.3, 0.9, d); } }
+          }
+          else if (s === "caos") { const x = [[0xff5fa8, 0xffffff], [0x7df0a0, 0xffe14d], [0xb05cf0, 0x7be04a]][ev.n || 0]; saltan(P.copy(g).addScaledVector(ARR, 1.6), 16, x, 6, 0.8); if (ev.n === 0) truena(260, 0.4, 0.9, d); else if (ev.n === 1) [330, 494, 740].forEach((h, i) => setTimeout(() => nota(h, 0.1, 0.14 * v), i * 45)); else risa(v); }
+          else if (s === "fiera" || s === "velocista") { truena(s === "fiera" ? 3200 : 1500, 0.18, 0.5, d); }
           else { truena(380, 0.3, 0.9, d); nota(95, 0.2, 0.2 * v); }
           da(); return 0.3 * v;
         }

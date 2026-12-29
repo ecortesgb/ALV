@@ -3,7 +3,7 @@
 // Unidades de la escena de ALV (una minifigura mide 2.7). Rumbo 0 mira a +z; adelante = (sen, cos), derecha = (-cos, sen).
 
 import { APUNTA, GOLPE_QUITA, LASER, PODER, TALLA, type Clase } from "./arena-poderes";
-import { CAE_CADA_MS, CAE_DESDE, CAIDA_ESTILO, GOLPE } from "./arena-estilos";
+import { CAE_CADA_MS, CAE_DESDE, CAIDA_ESTILO, GOLPE, SORPRESAS } from "./arena-estilos";
 import type { EstiloPelea } from "../estilos";
 import { CADENA, CANSADO, FORMA, FUEGO_RECIBE, FURIA, HULK_BALAS, HULK_SALTO, POR_DANO, type Forma } from "./arena-formas";
 import { esHeroe, HEROE, MAZAZO, REBOTE, TRUENA, usosDe, type HeroeId } from "./arena-heroe";
@@ -483,7 +483,7 @@ export type Evento =
   | { k: "baja"; j: string; de: string | null } | { k: "cofre"; j: string; i: number; arma: ArmaId; extra: Cofre["extra"] } | { k: "cura"; j: string } /** Tomó partículas Pym; `si`: para crecer. */ | { k: "pym"; j: string; si: boolean }
   /** Protagonistas. Cambió de lugar de golpe; una caja falsa se activa o truena; una definitiva pega; la telaraña llega; garras o salto con garras; cayó desde arriba. */
   | { k: "cruza"; j: string; como: "portal" | "regreso" | "piso" | "puf" | "copia" | "cielo"; de: [number, number, number]; a: [number, number, number] } | { k: "caja"; j: string; h: "activa" | "truena"; a: [number, number, number]; q: string[]; o?: true } | { k: "area"; j: string; c: TipoArea; a: [number, number, number]; q: string[] }
-  /** Flash esquivó una bala; Hulk rompió esas cajas del mapa. */ | { k: "esquiva"; j: string } | /** Golpe o caída de su estilo. */ { k: "estilo"; j: string; h: "golpe" | "caida"; q: string[] } | { k: "rompe"; j: string; b: number[] }
+  /** Flash esquivó una bala; Hulk rompió esas cajas del mapa. */ | { k: "esquiva"; j: string } | /** Golpe o caída de su estilo. */ { k: "estilo"; j: string; h: "golpe" | "caida"; q: string[]; /** Cuál de las SORPRESAS salió. */ n?: number } | { k: "rompe"; j: string; b: number[] }
   | { k: "tela"; j: string; a: [number, number, number]; q: string | null } | { k: "garra"; j: string; salto: boolean; q: string[] } | { k: "azota"; j: string }
   /** Magneto le regresa la bala a `q`; Pantera suelta lo que guardó; Deadpool se levanta; una ráfaga de su balacera; se deshace una copia. */ | { k: "devuelve"; j: string; q: string[] } | { k: "suelta"; j: string; n: number; q: string[] } | { k: "revive"; j: string } | { k: "bala"; j: string; q: string[] } | { k: "copia"; j: string; a: [number, number, number] }
   /** Mujer Maravilla sacude el piso; kriptonita en la caja; lo que salió en la ruleta (0 truena, 1 suerte, 2 a bailar); alguien hecho bola o girando golpea; truena un misil. */ | { k: "sacude"; j: string; q: string[] } | { k: "kripto"; j: string } | { k: "ruleta"; j: string; n: number } | { k: "choca"; j: string; q: string[] } | { k: "misil"; j: string; a: [number, number, number]; q: string | null }
@@ -945,12 +945,13 @@ const estiloAhora = (j: Jugador) => (j.prota === "coloso" ? j.puesta > 0 : j.pue
 /** A quién alcanza el golpe de su estilo en este momento. */
 export function alcanza(e: Arena, j: Jugador): Jugador[] {
   const s = estiloAhora(j), g = s && GOLPE[s]; if (!g) return []; const pecho = ojosDe(j);
-  return e.jugadores.filter(o => { const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz);
+  const q = e.jugadores.filter(o => { const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz);
     return esRival(j, o) && o.vivo && !o.cae && l < g.alcance && o.y < j.y + j.alto && o.y + o.alto > j.y - 0.6 && (g.alrededor || l < 1 || (dx * Math.sin(j.e.yaw) + dz * Math.cos(j.e.yaw)) / l > 0.6) && libre(pecho, { x: o.x, y: o.y + o.alto * 0.55, z: o.z }); });
+  const lejos = (o: Jugador) => Math.hypot(o.x - j.x, o.z - j.z); return g.uno ? q.sort((a, b) => lejos(a) - lejos(b)).slice(0, 1) : q;
 }
-function pegaEstilo(e: Arena, j: Jugador, h: "golpe" | "caida", q: Jugador[], d: { dano: number; empuja: number; sube: number }) {
-  e.eventos.push({ k: "estilo", j: j.id, h, q: q.map(o => o.id) });
-  for (const o of q) { const x = o.x - j.x, z = o.z - j.z, m = Math.max(0.5, Math.hypot(x, z)); aventar(e, o, x / m * d.empuja, d.sube, z / m * d.empuja, 0.4); if (d.dano) herir(e, o, d.dano, j, false, false, "cerca"); }
+function pegaEstilo(e: Arena, j: Jugador, h: "golpe" | "caida", q: Jugador[], d: { dano: number; empuja: number; sube: number; mareo?: number; lento?: number }, n?: number) {
+  e.eventos.push({ k: "estilo", j: j.id, h, q: q.map(o => o.id), ...(n !== undefined && { n }) });
+  for (const o of q) { const x = o.x - j.x, z = o.z - j.z, m = Math.max(0.5, Math.hypot(x, z)), f = Math.max(d.empuja, -1.5 * m); /* al jalar no se pasa de largo */ aventar(e, o, x / m * f, d.sube, z / m * f, 0.4); if (!FIRMES.has(formaAhora(o)) && !invencible(o)) { if (d.mareo) o.mareo = Math.max(o.mareo, d.mareo); if (d.lento) o.lento = Math.max(o.lento, d.lento); } if (d.dano) herir(e, o, d.dano, j, false, false, "cerca"); }
 }
 /** Transformado sin armas: Hulk golpea a quien tenga enfrente; en llamas, lanza fuego a donde apunta. */
 function atacar(e: Arena, j: Jugador) {
@@ -1036,7 +1037,8 @@ function pasoJugador(e: Arena, j: Jugador, dt: number) {
   if (n.tiros !== p.tiros) j.pide = e.t + (j.cubre ? 420 : 220);
   if (sinArma) { j.pone = 0; if (manos && asomado(j, n) && (n.tira || j.pide > e.t) && e.t >= j.tiroDesde) { j.pide = 0; j.tiroDesde = e.t + ataqueDe(j)!.cadaMs; atacar(e, j); } return; }
   if (j.estilo && manos && !j.fuera && !esHeroe(j.arma) && j.arma !== "pym" && !j.curaHasta && asomado(j, n) && (n.tira || j.pide > e.t) && (j.recargaHasta || j.balas[j.arma] <= 0) && e.t >= j.golpeDesde) {
-    const q = alcanza(e, j); if (q.length) { const g = GOLPE[j.estilo]!; j.golpeDesde = e.t + g.cadaMs; j.pide = 0; pegaEstilo(e, j, "golpe", q, g); return; } }
+    const q = alcanza(e, j); if (q.length) { const g = GOLPE[j.estilo], n = j.estilo === "caos" ? Math.floor(e.azar() * SORPRESAS.length) : undefined; j.golpeDesde = e.t + g.cadaMs; j.pide = 0; pegaEstilo(e, j, "golpe", q, n === undefined ? g : SORPRESAS[n]!, n);
+      if (g.avanza && j.piso) aventar(e, j, Math.sin(j.e.yaw) * g.avanza, 3, Math.cos(j.e.yaw) * g.avanza, 0.25); return; } }
   if (esHeroe(j.arma)) { if (manos && asomado(j, n) && j.pide > e.t && !j.fuera && j.prepara <= 0 && !j.curaHasta && e.t >= j.tiroDesde) { j.pide = 0; j.tiroDesde = e.t + ARMAS[j.arma].cadaMs; usarHeroe(e, j, j.arma); } return; }
   if (j.arma === "pym") { if (manos && j.pide > e.t && e.t >= j.tiroDesde && j.puesta <= 0 && !j.curaHasta && j.balas.pym > 0) { j.pide = 0; j.balas.pym--; j.tiroDesde = e.t + 700; j.pym = n.mira ? PYM.dura : -PYM.dura; e.eventos.push({ k: "pym", j: j.id, si: n.mira }); } return; }
   if (!j.fuera && manos && asomado(j, n) && (a.modo === "auto" ? n.tira || j.pide > e.t : j.pide > e.t) && !j.recargaHasta && e.t >= j.tiroDesde && j.balas[j.arma] > 0) { j.balas[j.arma]--; j.pide = 0; j.tiroDesde = e.t + a.cadaMs; disparar(e, j); }
