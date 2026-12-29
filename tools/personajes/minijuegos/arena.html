@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Arena · ALV</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="arena.css">
+</head>
+<body data-fase="menu">
+<!-- Prototipo de ALV Arena, hasta 12 (28 dic 2026): cada quien en su pantalla. Quien crea la partida lleva las reglas.
+     ?sala=ABCD entra directo · ?canal=pestanas prueba sin servidor · ?lat=&jit= red lenta · ?fuente= personajes · ?gente=4 menos rivales · ?rivales=thor,ciclope escoge al CPU · ?nave=no empieza en el puerto · ?equipo=2..4 abre con equipos. -->
+<canvas id="lienzo" aria-label="Arena"></canvas>
+<div id="hud" aria-hidden="true">
+  <i id="mira"><b></b><b></b><b></b><b></b></i><i id="golpe"></i><i id="herido"></i><i id="lente" hidden></i>
+  <div id="arriba"><span id="vivos"></span><span id="zona"></span></div>
+  <canvas id="mapa" width="260" height="260"></canvas>
+  <div id="bajas"></div>
+  <div id="aviso"></div>
+  <div id="yo"><div class="barra esc"><i></i><b></b></div><div class="barra vida"><i></i><b></b></div><div id="aguante"><i></i></div><div id="tanque" hidden><i></i></div></div><div id="postura"></div>
+  <div id="armas"></div>
+  <div id="forma" hidden><i></i><b></b></div>
+  <div id="poder"><i></i><b></b></div>
+  <div id="danos"></div><div id="aliados"></div>
+  <div id="centro"></div>
+</div>
+<div id="tactil" aria-label="Controles">
+  <div id="palanca"><i></i></div>
+  <button data-t="tira" class="grande">Fuego</button><button data-t="mira">Mira</button><button data-t="salta">Salta</button>
+  <button data-t="recarga">Recarga</button><button data-t="arma">Arma</button><button data-t="usa">Abrir</button><button data-t="cura">Curar</button><button data-t="poder">Poder</button>
+  <button data-t="corre">Corre</button><button data-t="agacha">Agacha</button><button data-t="cubre">Cubre</button><button data-t="vista">Vista</button>
+</div>
+<main id="menu">
+  <h1>Arena</h1>
+  <p class="lema">Doce saltan de la nave. Gana quien quede en pie.</p>
+  <div class="fila"><label>Tu nombre<input id="nombre" maxlength="14" autocomplete="off"></label></div>
+  <div id="figuras" role="listbox" aria-label="Elige tu personaje"></div>
+  <p id="su-poder"></p>
+  <div class="fila" id="entrar"><button id="crear" class="si">Crear partida</button><span>o entra con</span><input id="codigo" maxlength="4" placeholder="ABCD" autocomplete="off" aria-label="Código de la partida"><button id="unir">Entrar</button></div>
+  <section id="sala" hidden><div id="codigo-sala"></div><div id="modos" role="group" aria-label="Cómo se juega"></div><ol id="gente"></ol><button id="cambia" hidden>Cambiar de equipo</button><button id="empezar" class="si">Empezar</button></section>
+  <p id="estado" role="status"></p>
+  <div class="controles"></div>
+</main>
+<section id="pausa" hidden aria-label="Pausa">
+  <h2>Tu pausa</h2><p>La partida sigue para todos.</p>
+  <button id="seguir" class="si">Seguir</button><button id="sens" data-ajuste="sens"></button><button id="invertir" data-ajuste="inv"></button><button id="salir">Salir</button>
+  <div class="controles"></div>
+</section>
+<div id="rueda" hidden aria-label="Elige arma"></div>
+<div id="gira">Pon el celular acostado</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
+<script src="../../../personajes/logicas.js"></script>
+<script src="../../../personajes/motor-personajes.js"></script>
+<script src="../../../personajes/minijuegos/figuras-mj.js"></script>
+<script type="module" src="arena.js"></script>
+</body>
+</html>
