@@ -105,3 +105,11 @@ body.dedo:not(.mando) #forma .tecla{display:none}
 body.alv #menu>.fila,body.alv #figuras,body.alv #codigo-sala,body.alv #modos,body.alv #cambia,body.alv #su-poder{display:none}
 body.transmite :is(#mira,#yo,#postura,#armas,#poder,#forma,#tactil,#gira){display:none!important}
 body.fondo>:not(#lienzo){display:none!important}
+/* Quien mira (llegó tarde o ya lo desarmaron) no trae controles ni barras */
+body.mirando :is(#mira,#yo,#postura,#armas,#poder,#forma,#tactil){display:none!important}
+/* Celular parado: se puede salir, y el final sí se ve */
+#gira{place-content:center;justify-items:center;gap:22px;padding:20px}#gira p{margin:0}#gira small{display:block;margin-top:12px;font-size:.62em;color:var(--suave)}body.final #gira{display:none!important}
+@media(orientation:portrait) and (max-width:720px){body.final #tabla{display:grid;grid-template-columns:1fr 1fr}body.final #tabla li{min-width:0}body.final #centro .fila button{font-size:18px;padding:12px 14px}}
+body.transmite #aviso{top:auto;bottom:24px}
+/* Celular con la barra del navegador a la vista: el mismo acomodo, más chico, para que nada se encime */
+@media(max-height:365px){body.dedo :is(#tactil,#arriba,#yo,#armas,#bajas,#postura,#forma,#mapa,#alto){zoom:.8}}

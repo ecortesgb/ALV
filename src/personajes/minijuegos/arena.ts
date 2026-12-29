@@ -11,7 +11,7 @@ import { CAJAS, cajasEn, ESCALERAS, LUGARES, LUGARES_COFRE, MEDIO, porRayo, SALI
 export { CAJAS, ESCALERAS, LUGARES, lugarDe, MEDIO, SALIDAS, type Caja, type Escalera } from "./arena-mapa";
 
 export const PASO = 1 / 60, MAX_ARENA = 14, ALTO = 2.7, RADIO = 0.6;
-const ESCALON = 0.55, GRAVEDAD = 25, SALTO = 10, REBOBINA_MS = 300, CURA_MS = 1800, CUENTA_MS = 3000;
+const ESCALON = 0.55, GRAVEDAD = 25, SALTO = 10, REBOBINA_MS = 400, CURA_MS = 1800, CUENTA_MS = 3000;
 /** Alto del cuerpo de pie, agachado y acostado. De ahí salen los ojos, la cámara y dónde le pegan. shortcut: acostado es un cilindro bajo, no un cuerpo largo; si se siente injusto, hará falta una caja con su rumbo. */
 export const ALTURAS = [ALTO, 1.9, 1.05] as const;
 export const VEL = { trota: 3.6, corre: 7.4, camina: 2, mira: 2.7, cura: 2.4, agachado: 2.4, acostado: 1.3, cubierto: 2.6, escalera: 3.4 };
@@ -735,7 +735,7 @@ export function pasoArena(e: Arena, dt = PASO): void {
   e.t += dt * 1000;
   if (e.fase === "cuenta") { for (const j of e.jugadores) { j.previa = { ...j.e }; if (j.cae && e.ruta) { const v = naveEn(e.ruta, e.t); j.x = v.x; j.z = v.z; } } if (e.t >= CUENTA_MS) { e.fase = "juego"; e.desde = e.t; } return; }
   if (e.fase === "fin") return;
-  for (const j of e.jugadores) { if (!j.vivo) continue; j.rastro.push([e.t, j.x, j.y, j.z, j.alto]); if (j.rastro.length > 24) j.rastro.shift(); }
+  for (const j of e.jugadores) { if (!j.vivo) continue; j.rastro.push([e.t, j.x, j.y, j.z, j.alto]); if (j.rastro.length > 26) j.rastro.shift(); }
   for (const j of e.jugadores) { if (!j.vivo) continue; if (j.cpu) pensar(e, j, dt); pasoJugador(e, j, dt); }
   for (const v of e.vuelan.filter(v => v.t <= e.t)) { e.vuelan.splice(e.vuelan.indexOf(v), 1); herir(e, v.a, v.n, v.de); }
   pasoZona(e, dt);

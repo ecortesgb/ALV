@@ -25,3 +25,10 @@ it("distingue irse a propósito de caerse, y quién es el anfitrión", () => {
   expect(v("adios", { va: true })).toEqual({ n: 1, va: true }); expect(v("adios", { va: "x" })).toEqual({ n: 1 });
   expect(v("hola", { nombre: "a", personaje: "b", manda: true })).toEqual({ n: 1, nombre: "a", personaje: "b", manda: true });
 });
+it("sin conexión guarda solo la última palanca y el último estado", async () => {
+  const { cli, canales } = nubeFalsa(), c = abrirCanalNube(cli, "ABCD", "c1", () => {});
+  canales[0]!.avisa("CLOSED"); c.enviar("hola", { nombre: "a" }); for (let i = 1; i <= 80; i++) { c.enviar("mando", { x: i }); c.enviar("estado", { t: i }); }
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(canales[1]!.enviados.map(p => { const m = p as { tipo: string; d: { x?: number; t?: number } }; return [m.tipo, m.d.x ?? m.d.t]; })).toEqual([["hola", undefined], ["mando", 80], ["estado", 80]]);
+  c.cerrar();
+});

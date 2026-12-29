@@ -143,6 +143,13 @@ export function crearSecuencias() {
   };
 }
 
+/** Lo que espera a que vuelva la conexión. De la palanca y del estado solo sirve el último: los viejos llegaban todos juntos al volver. */
+export function encolar<T>(cola: { tipo: string; x: T }[], tipo: string, x: T) {
+  const i = tipo === "mando" || tipo === "estado" ? cola.findIndex(y => y.tipo === tipo) : -1;
+  if (i >= 0) cola.splice(i, 1);
+  if (cola.length < 50) cola.push({ tipo, x });
+}
+
 /** Abre el canal de la sala. La latencia simulada se aplica al mandar (cada lado la suya). */
 export function abrirCanal(sala: string, yo: string, alMensaje: (m: Mensaje) => void, red: Red = { lat: 0, jit: 0, perdida: 0 }): Canal {
   const bc = new BroadcastChannel(`alv-minijuegos-${sala}`);
@@ -172,11 +179,11 @@ export const SERVIDOR = "servidor";
 export function abrirCanalWs(url: string, alMensaje: (m: Mensaje) => void, red: Red = { lat: 0, jit: 0, perdida: 0 },
   alConexion?: (abierto: boolean, motivo?: string) => void): Canal {
   let ws: WebSocket | null = null, cerrado = false, n = 0, yo = "";
-  const cola: string[] = [];
+  const cola: { tipo: string; x: string }[] = [];
   const conectar = () => {
     if (cerrado) return;
     ws = new WebSocket(url);
-    ws.onopen = () => { alConexion?.(true); for (const x of cola.splice(0)) ws!.send(x); };
+    ws.onopen = () => { alConexion?.(true); for (const { x } of cola.splice(0)) ws!.send(x); };
     ws.onmessage = ev => {
       let crudo: unknown;
       try { crudo = JSON.parse(String(ev.data)); } catch { return; }
@@ -188,9 +195,9 @@ export function abrirCanalWs(url: string, alMensaje: (m: Mensaje) => void, red: 
     ws.onclose = ev => { alConexion?.(false, ev.reason || String(ev.code)); if (!cerrado && ev.code < 4000) setTimeout(conectar, 1500); };
   };
   conectar();
-  const salir = (texto: string) => {
+  const salir = (tipo: string, texto: string) => {
     if (ws && ws.readyState === 1) ws.send(texto);
-    else if (cola.length < 50) cola.push(texto);
+    else encolar(cola, tipo, texto);
   };
   return {
     enviar: (tipo, d = {}) => {
@@ -198,7 +205,7 @@ export function abrirCanalWs(url: string, alMensaje: (m: Mensaje) => void, red: 
       const texto = JSON.stringify({ tipo, d: { ...d, n: typeof d.n === "number" ? d.n : ++n } });
       if (red.perdida && Math.random() < red.perdida) return;
       const espera = red.lat + (red.jit ? (Math.random() * 2 - 1) * red.jit : 0);
-      if (espera <= 0) salir(texto); else setTimeout(() => { if (!cerrado) salir(texto); }, espera);
+      if (espera <= 0) salir(tipo, texto); else setTimeout(() => { if (!cerrado) salir(tipo, texto); }, espera);
     },
     cerrar: () => { cerrado = true; ws?.close(); },
     yo: () => yo, tipo: "ws",
@@ -238,7 +245,7 @@ export function idDeLlave(llave: string): string {
 export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, alMensaje: (m: Mensaje) => void,
   red: Red = { lat: 0, jit: 0, perdida: 0 }, alConexion?: (abierto: boolean, motivo?: string) => void): Canal {
   let cerrado = false, listo = false, n = 0, c: CanalRealtime | null = null, vuelta = 0, reloj: ReturnType<typeof setTimeout> | undefined;
-  const cola: unknown[] = [];
+  const cola: { tipo: string; x: unknown }[] = [];
   const deServidor = (tipo: string, d: Record<string, unknown>) => { if (!cerrado) alMensaje({ de: SERVIDOR, tipo, d }); };
   const llaves = (lista: unknown[] | undefined) =>
     (lista || []).map(p => (p as { id?: unknown })?.id).filter((x): x is string => typeof x === "string" && x !== yo && x.length <= 40);
@@ -265,7 +272,7 @@ export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, a
       void x.track({ id: yo });
       deServidor("bienvenida", { yo });
       alConexion?.(true);
-      for (const p of cola.splice(0)) void x.send({ type: "broadcast", event: "mj", payload: p });
+      for (const p of cola.splice(0)) void x.send({ type: "broadcast", event: "mj", payload: p.x });
     } else if (estado === "CHANNEL_ERROR" || estado === "TIMED_OUT" || estado === "CLOSED") { listo = false; alConexion?.(false, estado); reabrir(estado === "CLOSED" ? 1000 : 5000); }
   });
   if (!listo) reabrir(10_000);
@@ -274,9 +281,9 @@ export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, a
   globalThis.addEventListener?.("online", volver);
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", volver);
   levantar();
-  const salir = (p: unknown) => {
+  const salir = (tipo: string, p: unknown) => {
     if (listo && c) void c.send({ type: "broadcast", event: "mj", payload: p });
-    else if (cola.length < 50) cola.push(p);
+    else encolar(cola, tipo, p);
   };
   return {
     enviar: (tipo, d = {}) => {
@@ -284,7 +291,7 @@ export function abrirCanalNube(cli: ClienteRealtime, sala: string, yo: string, a
       const p = { de: yo, tipo, d: { ...d, n: typeof d.n === "number" ? d.n : ++n } };
       if (red.perdida && Math.random() < red.perdida) return;
       const espera = red.lat + (red.jit ? (Math.random() * 2 - 1) * red.jit : 0);
-      if (espera <= 0) salir(p); else setTimeout(() => { if (!cerrado) salir(p); }, espera);
+      if (espera <= 0) salir(tipo, p); else setTimeout(() => { if (!cerrado) salir(tipo, p); }, espera);
     },
     cerrar: () => {
       cerrado = true; clearTimeout(reloj); globalThis.removeEventListener?.("online", volver);
