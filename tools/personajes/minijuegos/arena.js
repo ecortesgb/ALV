@@ -1,7 +1,10 @@
 // ALV Arena (prototipo): pantalla, cámara, controles y red. Las reglas viven en src/personajes/minijuegos/arena.ts.
-// Quien crea la partida corre las reglas; los demás mandan su mando 30 veces por segundo y reciben el estado 20 veces.
+// Quien crea la partida corre las reglas; los demás mandan su mando 30 veces por segundo y reciben el estado 20 veces (12 y 10 por internet).
 import { ALTO, andar, ARMAS, CAJAS, camaraDe, cofreCerca, crearArena, cuerpoEn, duraNoqueo, empujar, enPrimera, ESCALERAS, LISTA_ARMAS, leerEntrada, leerHola, LUGARES, junto, lugarDe, MAX_ARENA, MEDIO, NAVE, NOQUEO, naveEn, ojosDe, paredCerca, pasoArena, PASO, PITCH_MAX, poseDe, puedeForma, puedePoder, QUIETO, rayoCuerpo, rayoMapa, RUEDA, rumbo, sueltaCerca, tumbar, vistaDe } from "/src/personajes/minijuegos/arena.ts";
-import { abrirCanal, abrirCanalWs, redDeUrl, salaNueva, SERVIDOR, TV, urlSala } from "/src/personajes/minijuegos/canal.ts";
+import { salirDelMarco, enMarco } from "/src/app/marco.ts";
+import { cliente } from "/src/servicios/cliente.ts";
+import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
+import { abrirCanal, abrirCanalNube, abrirCanalWs, conDirecto, idDeLlave, redDeUrl, salaNueva, SERVIDOR, TV, urlSala } from "/src/personajes/minijuegos/canal.ts";
 import { colorJugador } from "/src/app/colorJugador.ts";
 import { enOrden } from "/src/app/controlFisico.ts";
 import { ajustesMando } from "/src/app/mandoAjustes.ts";
@@ -19,11 +22,14 @@ import { FORMA, formaDe } from "/src/personajes/minijuegos/arena-formas.ts";
 import { BAJADA, bajadaDe, VUELO, vueloDe } from "/src/personajes/minijuegos/arena-caidas.ts";
 import { APUNTA, LASER, PODER, poderDe } from "/src/personajes/minijuegos/arena-poderes.ts";
 import { poderesDeFicha } from "/src/personajes/plano.ts";
+import { PRINCIPALES } from "/src/personajes/principales.ts";
 import { delMenu, enElJuego } from "/src/personajes/minijuegos/controlJuego.ts";
 
 const T = window.THREE, q = new URLSearchParams(location.search), $ = id => document.getElementById(id);
-const FUENTE = (q.get("fuente") || `http://${location.hostname}:4193/`).replace(/\/?$/, "/"), PESTANAS = q.get("canal") === "pestanas";
-const FAVORITOS = ["iron-man", "ciclope", "hulk", "antorcha-humana", "thor", "spider-man", "batman", "capitan-america", "superman", "black-widow", "darth-vader", "deadpool", "wolverine", "harley-quinn", "sonic", "homero-simpson", "mandaloriano"];
+const FUENTE = (q.get("fuente") || `http://${location.hostname}:4193/`).replace(/\/?$/, "/"), CANAL = q.get("canal") || (import.meta.env.DEV ? "" : "nube"), PESTANAS = CANAL === "pestanas", NUBE = CANAL === "nube";
+// Dentro de ALV (?alv=1) la partida ya viene armada: sin menú, empieza al juntar a los ?jugadores=. ?solo=1 contra el CPU; ?transmite=1 lleva las reglas y solo enseña.
+const ALV = q.get("alv") === "1", SOLO = ALV && q.get("solo") === "1", TRANSMITE = ALV && q.get("transmite") === "1", ESPERA = Number(q.get("jugadores")) || 1, FONDO = TRANSMITE && q.get("fondo") === "1"; // ?fondo=1: partida del CPU detrás de la sección, sin letreros ni sonido
+if (ALV) document.body.classList.add("alv"); if (TRANSMITE) document.body.classList.add("transmite"); if (FONDO) document.body.classList.add("fondo");
 const DEDO = matchMedia("(pointer:coarse)").matches, CUANTOS = Math.max(2, Math.min(MAX_ARENA, Number(q.get("gente")) || (matchMedia("(pointer:coarse)").matches ? 8 : MAX_ARENA))); if (DEDO) document.body.classList.add("dedo");
 const guardado = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 const vuelta = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
@@ -95,7 +101,7 @@ function pasoEfectos(dt) {
 
 // Sonido: ruido corto hecho aquí mismo.
 let audio = null, ruido = null;
-function despertarAudio() { try { audio ??= new AudioContext(); void audio.resume(); if (!ruido) { ruido = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { audio = null; } }
+function despertarAudio() { if (FONDO) return; try { audio ??= new AudioContext(); void audio.resume(); if (!ruido) { ruido = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { audio = null; } }
 function truena(tono, dura, vol, lejos = 0) { if (!audio || audio.state !== "running") return; const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime; s.buffer = ruido; f.type = "lowpass"; f.frequency.setValueAtTime(tono / (1 + lejos / 18), t); f.frequency.exponentialRampToValueAtTime(130, t + dura); g.gain.setValueAtTime(vol / (1 + lejos / 9), t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(f).connect(g).connect(audio.destination); s.start(); s.stop(t + dura); }
 function nota(hz, dura, vol = 0.12) { if (!audio || audio.state !== "running") return; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.type = "triangle"; o.frequency.value = hz; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); o.connect(g).connect(audio.destination); o.start(); o.stop(t + dura); }
 const TRUENO = { pistola: [2600, 0.16, 0.3], escopeta: [1500, 0.34, 0.5], fusil: [3200, 0.1, 0.24], precision: [1900, 0.5, 0.6] };
@@ -111,7 +117,7 @@ const poderDeQuien = de => { const id = formaDe(de) === "hulk" ? "bruce-banner" 
 const cargaDeQuien = id => { const propio = propioDe(id, deLaFicha(id)); return { propio, mochila: llevaMochila(propio), cable: aireDeQuien(id).vuelo ? null : cableDe(id) }; };
 /** Cómo baja de la nave y cómo vuela. */
 const aireDeQuien = id => { const l = deLaFicha(id), ve = vueloDe(id, l), p = ve && l.find(x => x.id === "volar" || x.id === "levitar"), forma = formaDe(id); /* la Antorcha baja en llamas, pero en tierra solo vuela transformada; Banner cae ya como Hulk */ return { forma, ve, vuelo: forma === "fuego" ? null : ve, bajada: forma === "hulk" ? "directo" : bajadaDe(id, !!ve, grande(id)), color: p?.efectos?.find(e => e.tipo === "volar")?.color }; };
-let fichas = null; const bajando = FigurasMJ.indice(FUENTE).then(m => (fichas = m));
+let fichas = null; const bajando = (NUBE && !q.get("fuente") ? Promise.resolve(cliente && fuentePrivada({ cliente, base: new URL("../../../", location.href).href })).then(f => { if (!f) throw new Error("sin fuente privada"); return f; }) : Promise.resolve(FUENTE)).then(f => FigurasMJ.indice(f)).then(m => (fichas = m));
 class Muneco {
   constructor(j) {
     this.id = j.id; this.color = j.color; this.forma = j.forma; this.personaje = j.personaje; this.propio = j.propio; this.mochila = j.mochila; this.cable = j.cable; this.tiro = 0; this.suyo = null; this.cuerpos = []; this.pega = 0; this.puno = 0; this.aplaude = 0; this.info = { bajada: j.bajada, vuelo: j.vueloVe, color: j.vueloColor }; this.fig = null; this.grupo = new T.Group(); scene.add(this.grupo); this.piernas = 0; this.quieto = 1; this.baja = 0; this.atras = false; this.clip = null; this.hu = {}; this.mios = []; this.completo = false; this.arma = null; this.armaId = null; this.boca = new T.Vector3(); this.alza = 0; this.ab = 2.2; this.aw = 0.4; this.patea = 0; this.desvia = 0; this.cambio = 0; this.modo = ""; this.golpe = 0; this.vy = 0; this.ladea = 0; this.paso0 = 0; this.saca = 0; this.lanza = 0; this.duele = 0; this.voltea = 0; this.peso = new T.Vector2(); this.inc = 0; this.rueda0 = 0; this.arribaDe = new T.Vector3(0, 1, 0); this.pechoDe = new T.Vector3(0, 0, 1);
@@ -390,12 +396,19 @@ function ponModo(n) { if (n >= CUANTOS) n = 1; tam = n; gente.forEach(g => { del
 // ---------- Red ----------
 const llave = (() => { try { const CAJON = "alv-arena-llave" + (q.get("tu") || ""); // ?tu= separa a varios en la misma pestaña (mesa de prueba)
   let k = sessionStorage.getItem(CAJON); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); sessionStorage.setItem(CAJON, k); } return k; } catch { return "0".repeat(32); } })();
-const quien = () => ({ nombre: $("nombre").value.trim().slice(0, 14) || "Jugador", personaje: elegido });
+const quien = () => ({ ...(q.get("manda") === "1" && { manda: 1 }), nombre: $("nombre").value.trim().slice(0, 14) || "Jugador", personaje: elegido });
 function abrir(rol) {
   const red = redDeUrl(q);
-  if (PESTANAS) { yo = rol === "tv" ? TV : "c" + llave.slice(0, 10); canal = abrirCanal("arena-" + sala, yo, recibir, red); if (rol !== "tv") canal.enviar("hola", quien()); }
+  if (NUBE) {
+    if (!cliente) return estado("Sin conexión con ALV.");
+    yo = rol === "tv" ? TV : idDeLlave(llave); canal = conDirecto(f => abrirCanalNube(cliente, sala, yo, f, red, ok => { if (fase === "menu" && !ok) estado("Sin conexión, reintentando."); else if (fase === "menu") pintarSala(); }), yo, recibir);
+  }
+  else if (PESTANAS) { yo = rol === "tv" ? TV : "c" + llave.slice(0, 10); canal = abrirCanal("arena-" + sala, yo, recibir, red); if (rol !== "tv") canal.enviar("hola", quien()); }
   else canal = abrirCanalWs(urlSala(q, sala, rol, rol === "tv" ? "" : llave), recibir, red, (ok, motivo) => { if (fase !== "menu") return; if (rol === "tv") estado(ok ? "Comparte el código. Los lugares libres los juega el CPU." : motivo === "la sala ya tiene TV" ? "Ese código ya se usa. Vuelve a crear la partida." : "Sin servidor de sala: puedes jugar aquí contra el CPU."); else if (!ok) estado("No encuentro el servidor de la partida."); });
 }
+/** Por internet el estado va más espaciado; por wifi directo, completo. */
+const porInternet = () => NUBE && !(manda ? gente.every(g => g.cpu || g.id === TV || canal.directos().includes(g.id)) : canal.directos().length);
+const esperan = new Map(); let jefe = null, oido = 0, tHola = 0;
 const pings = new Map();
 function recibir(m) {
   if (m.de === SERVIDOR) {
@@ -404,48 +417,60 @@ function recibir(m) {
     return;
   }
   if (manda) {
-    if (m.tipo === "hola") { const h = leerHola(m.d); if (h) entra(m.de, h); }
+    if (m.tipo === "hola") { const h = leerHola(m.d); if (h) { if (m.d.manda === 1) jefe = m.de; entra(m.de, h); } }
+    else if (m.tipo === "otra") { if (m.de === jefe && finVisto) empezar(); }
+    else if (m.tipo === "cierra") { if (m.de === jefe) salirDeAlv(); }
     else if (m.tipo === "adios") seFue(m.de);
     else if (m.tipo === "equipo") cambiaEquipo(m.de);
-    else if (m.tipo === "e") { const e = leerEntrada(m.d), j = arena?.jugadores.find(x => x.id === m.de); pings.set(m.de, performance.now()); if (e && j) { j.cpu = false; j.e = e; } }
+    else if (m.tipo === "mando") { const e = leerEntrada(m.d), j = arena?.jugadores.find(x => x.id === m.de); pings.set(m.de, performance.now()); if (e && j) { j.cpu = false; j.e = e; } }
     return;
   }
-  if (m.de !== TV) return;
-  if (m.tipo === "sala") { gente = m.d.gente; tam = m.d.tam || 1; if (fase !== "menu" && m.d.fase === "menu") aMenu(); if (!gente.some(g => g.id === yo)) estado("La partida ya está llena."); pintarSala(); }
+  if (m.de !== TV || (m.d.para && m.d.para !== yo)) return; oido = performance.now();
+  if (m.tipo === "cierra") return salirDeAlv();
+  if (m.tipo === "sala") { gente = m.d.gente; tam = m.d.tam || 1; if (fase !== "menu" && m.d.fase === "menu") aMenu(); if (!gente.some(g => g.id === yo)) { if (m.d.para) estado("La partida ya está llena."); else if (fase === "menu" && oido - tHola > 1000) { tHola = oido; canal.enviar("hola", quien()); } } pintarSala(); }
   else if (m.tipo === "inicio") { gente = m.d.gente; tam = m.d.tam || 1; cofres = m.d.cofres; iniciar(m.d.yaw?.[yo] ?? 0); }
-  else if (m.tipo === "est" && fase !== "menu") llega(m.d);
+  else if (m.tipo === "estado" && fase !== "menu") llega(m.d);
 }
 function entra(id, h) {
   const ya = gente.find(g => g.id === id);
   if (ya) Object.assign(ya, fase === "menu" ? h : {}, { cpu: false });
+  else if (ALV && fase !== "menu") { esperan.set(id, h); canal.enviar("inicio", { para: id, gente, tam, cofres }); return; } // llegó tarde: mira esta y entra a la que sigue
   else { if (fase !== "menu" || gente.length >= MAX_ARENA) { canal.enviar("sala", { para: id, gente, fase, tam }); return; } const g = { id, ...h, cpu: false }; gente.push(g); if (tam > 1) g.equipo = conLugar(0, g); }
   if (fase !== "menu") canal.enviar("inicio", { para: id, gente, tam, cofres, yaw: { [id]: arena.jugadores.find(j => j.id === id)?.e.yaw ?? 0 } });
   avisarSala();
 }
 /** Se fue: en la sala deja su lugar; en la partida lo sigue el CPU hasta que vuelva. */
-function seFue(id) { if (id === TV) return; if (fase === "menu") gente = gente.filter(g => g.id !== id); else { const j = arena.jugadores.find(x => x.id === id); if (j) j.cpu = true; } avisarSala(); }
+function seFue(id) { if (id === TV) return; esperan.delete(id); if (fase === "menu") gente = gente.filter(g => g.id !== id); else { const j = arena.jugadores.find(x => x.id === id); if (j) j.cpu = true; } avisarSala(); }
 function cambiaEquipo(id) { const g = gente.find(x => x.id === id); if (!g || fase !== "menu" || tam < 2) return; g.equipo = conLugar(g.equipo + 1, g); avisarSala(); }
 const pintaColores = () => gente.forEach((g, i) => { g.color = colorJugador(tam > 1 ? g.equipo : i).base; });
-function avisarSala() { pintaColores(); canal?.enviar("sala", { gente, fase, tam }); pintarSala(); }
+/** En ALV empieza sola: con todos adentro, o a los 25 segundos con los que haya. */
+let quedaron = 0; const humanos = () => gente.filter(g => !g.cpu).length;
+function siEstanTodos() { if (!ALV || !manda || fase !== "menu" || quedaron) return; if (SOLO || humanos() >= ESPERA) quedaron = setTimeout(() => { quedaron = 0; if (fase === "menu" && (SOLO || humanos())) empezar(); }, SOLO ? 0 : 1200); }
+if (ALV) setTimeout(() => { if (manda && fase === "menu" && humanos()) empezar(); }, 25000);
+function salirDeAlv() { if (manda || q.get("manda") === "1") canal?.enviar("cierra"); else canal?.enviar("adios"); setTimeout(() => { if (!salirDelMarco()) location.href = new URL("../../../", location.href).href; }, canal ? 250 : 0); }
+// Si quien lleva la partida desaparece, nadie se queda atorado.
+setInterval(() => { if (!ALV || manda || fase === "menu" || !oido) return; const s = performance.now() - oido; if (s > 30000) salirDeAlv(); else if (s > 5000) avisa("Buscando la partida", 1500); }, 1000);
+function avisarSala() { siEstanTodos(); pintaColores(); canal?.enviar("sala", { gente, fase, tam }); pintarSala(); }
 addEventListener("pagehide", () => { if (!manda) canal?.enviar("adios"); });
 
 let empezando = false;
 async function empezar() {
   // Los poderes y rivales salen de la lista de personajes: si todavía baja, se espera.
   if (empezando) return; empezando = true; if (!fichas) { estado("Cargando personajes."); await bajando.catch(() => {}); } empezando = false; if (!manda) return;
-  const pedidos = (q.get("rivales") || "").split(","), sinUsar = l => l.filter(p => fichas?.has(p) && !pedidos.includes(p) && !gente.some(g => g.personaje === p && !g.id.startsWith("cpu"))).sort(() => Math.random() - 0.5), libres = [...sinUsar(FAVORITOS), ...sinUsar([...(fichas?.keys() || [])].filter(p => !FAVORITOS.includes(p)))], NOMBRES = ["Tuerca", "Ladrillo", "Bloque", "Placa", "Bisagra", "Perno", "Teja", "Rampa", "Botón", "Clip", "Viga"];
-  gente = gente.filter(g => !g.id.startsWith("cpu")); for (let i = 0; gente.length < CUANTOS; i++) gente.push({ ...(tam > 1 && { equipo: conLugar(0) }), id: "cpu" + i, nombre: NOMBRES[i], personaje: pedidos[i] || libres[i] || "iron-man", cpu: true });
+  const pedidos = (q.get("rivales") || "").split(","), sinUsar = l => l.filter(p => fichas?.has(p) && !pedidos.includes(p) && !gente.some(g => g.personaje === p && !g.id.startsWith("cpu"))).sort(() => Math.random() - 0.5), libres = [...sinUsar(PRINCIPALES), ...sinUsar([...(fichas?.keys() || [])].filter(p => !PRINCIPALES.includes(p)))], NOMBRES = ["Tuerca", "Ladrillo", "Bloque", "Placa", "Bisagra", "Perno", "Teja", "Rampa", "Botón", "Clip", "Viga", "Ficha", "Resorte"];
+  gente = gente.filter(g => !g.id.startsWith("cpu")); if (ALV) { gente = gente.filter(g => !arena?.jugadores.find(j => j.id === g.id)?.cpu); for (const [id, h] of esperan) if (gente.length < MAX_ARENA) gente.push({ id, ...h, cpu: false }); esperan.clear(); if (tam > 1) { gente.forEach(g => { delete g.equipo; }); gente.forEach(g => { g.equipo = conLugar(0, g); }); } }
+  for (let i = 0; gente.length < CUANTOS; i++) gente.push({ ...(tam > 1 && { equipo: conLugar(0) }), id: "cpu" + i, nombre: NOMBRES[i], personaje: pedidos[i] || libres[i] || "iron-man", cpu: true });
   pintaColores(); gente.forEach(g => { g.poder = poderDeQuien(g.personaje); const a = aireDeQuien(g.personaje); g.forma = a.forma; g.bajada = a.bajada; g.vuelo = a.vuelo; g.vueloVe = a.ve; g.vueloColor = a.color; Object.assign(g, cargaDeQuien(g.personaje)); });
   arena = crearArena(gente, Number(q.get("semilla")) || Math.floor(Math.random() * 1e9), { facil: 0.15, dificil: 0.8 }[q.get("nivel")] ?? 0.4, q.get("nave") !== "no");
   cofres = arena.cofres.map(({ x, y, z }) => ({ x, y, z })); reloj = performance.now(); pings.clear(); arena.jugadores.forEach(j => pings.set(j.id, reloj));
-  const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); canal?.enviar("inicio", { gente, tam, cofres, yaw: giros }); iniciar(giros[TV]);
+  const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); canal?.enviar("inicio", { gente, tam, cofres, yaw: giros }); iniciar(giros[TV] ?? 0);
 }
 function iniciar(rumboInicial) {
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
   pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); ponCofres(cofres); heroe.limpia(); sinCajas = true; despertarAudio();
-  if (!DEDO) try { const p = $("lienzo").requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sin permiso: se mueve igual */ }
-  else { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); }
+  if (TRANSMITE) { /* nadie juega aquí */ } else if (!DEDO) try { const p = $("lienzo").requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sin permiso: se mueve igual */ }
+  else if (!enMarco()) { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); }
 }
 function aMenu() { fase = "menu"; podio.g.visible = false; document.body.classList.remove("final"); document.body.dataset.fase = "menu"; arena = null; document.exitPointerLock?.(); if (manda) avisarSala(); }
 
@@ -461,14 +486,14 @@ setInterval(() => {
   }
   if (n === 90) reloj = t;
   for (const j of arena.jugadores) if (!j.cpu && j.id !== TV && t - (pings.get(j.id) || 0) > 4000) j.cpu = true;
-  if (t - tEstado >= 48) { tEstado = t; if (canal && gente.some(g => !g.cpu && g.id !== TV)) canal.enviar("est", vistaDe(arena, paraMandar)); paraMandar = []; }
+  if (t - tEstado >= (canal && porInternet() ? 100 : 48)) { tEstado = t; if (canal && gente.some(g => !g.cpu && g.id !== TV)) canal.enviar("estado", vistaDe(arena, paraMandar)); paraMandar = []; }
 }, 8);
 
 // ---------- Lo que llega de la partida (los demás) ----------
 let anteriores = { ...QUIETO }, malDesde = 0;
 function llega(v) {
   const t = performance.now(), d = v.t - t; desfase = desfase === null ? d : Math.max(desfase - 0.02, d); // la muestra que menos tardó manda
-  if (ultima && v.t <= ultima.t) return; ultima = v; estados.push(v); if (estados.length > 30) estados.shift();
+  if (ultima && v.t <= ultima.t) return; if (ultima) atras += (Math.max(90, Math.min(230, (v.t - ultima.t) * 1.7)) - atras) * 0.08; ultima = v; estados.push(v); if (estados.length > 30) estados.shift();
   const y = v.j.find(j => j.id === yo);
   if (y) {
     const g = gente.find(x => x.id === yo); if (!mio) mio = { ...cuerpoEn(y.x, y.z, y.y, miPoder()?.clase), bajada: g?.bajada || "paracaidas", vuelo: g?.vuelo || null, forma: g?.forma || null, cable: !!g?.cable, cae: y.ca, rastro: [] }; mio.frio = y.fr; mio.listo = y.li; if (mio.noq !== y.no > 0) { if (y.no) tumbar(mio); else mio.noq = false; } if (Math.abs(mio.gas - y.gs) > 0.2) mio.gas = y.gs;
@@ -484,17 +509,17 @@ function llega(v) {
   }
   for (const ev of v.ev) suceso(ev);
 }
-let tMando = 0;
+let tMando = 0, atras = 90;
 function pasoPropio(dt) {
   const t = performance.now(), y = ultima?.j.find(j => j.id === yo);
-  if (t - tMando >= 33) { tMando = t; canal.enviar("e", { ...mando, tira: +mando.tira, mira: +mando.mira, corre: +mando.corre, camina: +mando.camina, primera: +mando.primera, jala: +mando.jala, v: Math.max(0, Math.round(horaVista())) }); }
+  if (t - tMando >= (porInternet() ? 80 : 33)) { tMando = t; canal.enviar("mando", { ...mando, tira: +mando.tira, mira: +mando.mira, corre: +mando.corre, camina: +mando.camina, primera: +mando.primera, jala: +mando.jala, v: Math.max(0, Math.round(horaVista())) }); }
   if (!mio || !y?.vivo || ultima.fase !== "juego") return;
   for (let r = Math.min(0.1, dt); r > 1e-4; r -= PASO) { andar(mio, mando, anteriores, y.cura > ultima.t, Math.min(PASO, r)); anteriores = { ...mando }; }
   // Lo que hago ahora le llega al otro lado un viaje después: el rastro se apunta a esa hora.
   mio.rastro.push({ t: t + desfase + ida(), x: mio.x, y: mio.y, z: mio.z, modo: mio.trepa ? 1 : mio.escala >= 0 ? 2 : mio.vuela ? 5 : mio.cae ? 6 : mio.cuelga ? 7 : mio.gancho ? 4 : mio.cubre ? 3 : 0, carga: mio.carga, activo: mio.activo, puesta: mio.puesta, agota: mio.agota }); if (mio.rastro.length > 90) mio.rastro.shift();
 }
-const ida = () => 2 * (redDeUrl(q).lat || 8), horaVista = () => performance.now() + (desfase ?? 0) - 90;
-/** Los demás se dibujan 90 ms atrás, entre dos estados ya recibidos. */
+const ida = () => 2 * (redDeUrl(q).lat || 8), horaVista = () => performance.now() + (desfase ?? 0) - atras;
+/** Los demás se dibujan un poco atrás (90 ms; más si los estados llegan espaciados), entre dos ya recibidos. */
 function vistaAhora() {
   if (manda) { // Las reglas van a 60 pasos por segundo: lo que falta para el siguiente se adelanta, o en pantallas rápidas la cámara tiembla.
     const v = vistaDe(arena, []), f = arena.fase === "juego" ? Math.max(0, Math.min(PASO, (performance.now() - reloj) / 1000)) : 0; v.j.forEach((u, i) => { const j = arena.jugadores[i]; u.x = j.x + j.vx * f; u.z = j.z + j.vz * f; u.y = j.y + (j.piso ? 0 : j.vy * f); u.al = j.alto; }); return v; }
@@ -724,7 +749,7 @@ function pintaAjustes() { $("sens").textContent = `Sensibilidad ${Math.round(sen
 /** La partida es de todos y no se detiene: la pausa solo suelta tu control. */
 function ponPausa(si) { cierraRueda(false); if (si && (!jugando() || finVisto)) return; pausa = si; $("pausa").hidden = !si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) { document.exitPointerLock?.(); pintaAjustes(); ponFoco($("seguir")); } }
 $("seguir").onclick = () => ponPausa(false); $("sens").onclick = () => { sens = sens >= 2.2 ? 0.3 : sens; ajusta($("sens"), 1); }; $("invertir").onclick = () => ajusta($("invertir"), 1);
-$("salir").onclick = () => { ponPausa(false); if (manda) aMenu(); else { canal?.enviar("adios"); location.href = location.pathname; } };
+$("salir").onclick = () => { ponPausa(false); if (ALV) return salirDeAlv(); if (manda) aMenu(); else { canal?.enviar("adios"); location.href = location.pathname; } };
 
 function leerMandos(dt) {
   buscaBlanco(); const k = c => (teclas.has(c) ? 1 : 0), g = leerControl(dt); gira((k("ArrowRight") - k("ArrowLeft")) * dt * 2.2, (k("ArrowDown") - k("ArrowUp")) * dt * 1.4); if (toques.size) sigueBlanco();
@@ -741,7 +766,7 @@ function leerMandos(dt) {
 }
 
 // ================= Cuadro por cuadro =================
-let abreFov = 0, sinCajas = true, sueltaAlcance = null, armaMal = 0; let vista = null, enemigo = false, tapada = false, lente = false, cofreAlcance = -1, caidoCerca = null, sigue = null, previo = performance.now(), lentos = 0, calmaHasta = 0, cuadros = 0, tMedida = previo;
+let tFoco = 0, abreFov = 0, sinCajas = true, sueltaAlcance = null, armaMal = 0; let vista = null, enemigo = false, tapada = false, lente = false, cofreAlcance = -1, caidoCerca = null, sigue = null, previo = performance.now(), lentos = 0, calmaHasta = 0, cuadros = 0, tMedida = previo;
 const ojo = new T.Vector3(); window.__arena = { get vista() { return vista; }, get yo() { return yo; }, get arena() { return arena; }, get figuras() { return figuras; }, get gente() { return gente; }, mando, get mio() { return mio; }, fps: 0, mundo, renderer, mirar: (a, b) => { yaw = a; pitch = b; }, foto: null };
 function cuadro(t) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
@@ -754,6 +779,8 @@ function cuadro(t) {
   for (const j of vista.j) { j.recargando = j.recarga > vista.t; j.curando = j.cura > vista.t; const f = figuras.get(j.id); if (f) { f.poner(j, dt, vista.fase); } }
   // Fuera de la pelea se sigue a quien queda (cambia solo si lo desarman).
   if (y && (y.vivo || t - cayo < 2300)) sigue = y; else { const vivos = vista.j.filter(j => j.vivo), suyos = vivos.filter(j => !rival(j.id)), l = suyos.length ? suyos : vivos, v = l.find(j => j.id === sigue?.id) || l.find(j => !j.no) || l[0]; if (v) sigue = v; } // primero, su equipo
+  // Transmisión: se pasa de una persona a otra y la cámara voltea con ella.
+  if (TRANSMITE && sigue) { if (t - tFoco > 12000 || !sigue.vivo) { tFoco = t; const vivos = vista.j.filter(j => j.vivo), l = vivos.filter(j => !gente.find(g => g.id === j.id)?.cpu), de = l.length ? l : vivos; sigue = de[(de.findIndex(j => j.id === sigue.id) + 1) % de.length] || sigue; } const k = 1 - Math.exp(-dt * 5); yaw += vuelta(yaw, sigue.yaw) * k; pitch += ((sigue.pitch || 0) - pitch) * k; }
   if (sigue) {
     const id = LISTA_ARMAS[sigue.arma], ar = ARMAS[id], pone = sigue === y && mando.mira && !y.no && !y.ay && !y.recargando && !y.curando && !y.tr; mira = Math.max(0, Math.min(1, mira + (pone ? dt : -dt) * 1000 / ar.apuntaMs));
     if (enPodio) podio.camara(t, dt);
@@ -861,11 +888,12 @@ function pintarHud(y, t) {
 }
 /** Final: quién ganó y la tabla con el lugar y las bajas de cada quien. */
 function pintarFinal(v) {
+  if (FONDO) { finVisto = true; setTimeout(empezar, 4000); return; }
   finVisto = true; document.exitPointerLock?.(); const enGrupo = tam > 1 && !!v.ganador, suyo = equipoDe(v.ganador), g = !!v.ganador && !(enGrupo ? rival(v.ganador) : v.ganador !== yo), nodo = (tag, props, ...h) => { const e = Object.assign(document.createElement(tag), props); e.append(...h); return e; }, todos = [...v.j].sort((a, b) => a.lugar - b.lugar), mia = todos.findIndex(j => j.id === yo), orden = enGrupo ? todos.filter(j => equipoDe(j.id) === suyo) : mia > 3 ? [...todos.slice(0, 3), todos[mia]] : todos.slice(0, 4);
   const lista = nodo("ol", { id: "tabla" }, ...orden.map(j => { const i = todos.indexOf(j), li = nodo("li", { className: [(enGrupo || j.id === v.ganador) && "gana", j.id === yo && "yo"].filter(Boolean).join(" ") }, nodo("b", { textContent: enGrupo ? 1 : i + 1 }), nodo("span", { textContent: nombreDe(j.id) + (j.id === yo ? " (tú)" : "") }), nodo("em", { textContent: `${j.bajas} ${j.bajas === 1 ? "baja" : "bajas"}` })); li.style.setProperty("--c", gente.find(x => x.id === j.id)?.color || "#fff"); return li; }));
-  const pie = nodo("div", { className: "fila" }); if (manda) pie.append(nodo("button", { textContent: "Otra partida", className: "si", onclick: empezar }), nodo("button", { textContent: "Volver a la sala", onclick: aMenu }));
+  const pie = nodo("div", { className: "fila" }); const manda1 = manda || q.get("manda") === "1"; if (manda1) pie.append(nodo("button", { textContent: "Otra partida", className: "si", onclick: () => (manda ? empezar() : canal.enviar("otra")) })); if (manda || ALV) pie.append(nodo("button", { textContent: ALV ? (manda1 && !SOLO ? "Terminar para todos" : "Salir") : "Volver a la sala", onclick: ALV ? salirDeAlv : aMenu }));
   const bajas = n => `${n} ${n === 1 ? "baja" : "bajas"}`, mios = enGrupo && !g && todos.filter(j => !rival(j.id)), renglon = mios?.length ? [nodo("p", { id: "tuyos", textContent: `Tu equipo, lugar ${mios[0].lugar}: ${mios.map(j => `${j.id === yo ? "tú" : nombreDe(j.id)} ${bajas(j.bajas)}`).join(" · ")}` })] : [];
-  $("centro").replaceChildren(nodo("strong", { textContent: !v.ganador ? "Empate" : enGrupo ? (g ? "¡Ganó tu equipo!" : `Gana el ${nombreEquipo(suyo).toLowerCase()}`) : g ? "¡Ganaste!" : `Gana ${nombreDe(v.ganador)}` }), nodo("div", { className: "bajo" }, lista, ...renglon, pie)); if (manda && conMando) ponFoco(pie.firstElementChild);
+  $("centro").replaceChildren(nodo("strong", { textContent: !v.ganador ? "Empate" : enGrupo ? (g ? "¡Ganó tu equipo!" : `Gana el ${nombreEquipo(suyo).toLowerCase()}`) : g ? "¡Ganaste!" : `Gana ${nombreDe(v.ganador)}` }), nodo("div", { className: "bajo" }, lista, ...renglon, pie)); if (pie.firstElementChild && conMando) ponFoco(pie.firstElementChild);
   [523, 659, 784].forEach((h, i) => setTimeout(() => nota(g ? h : h / 2, 0.35), i * 130));
 }
 const LM = 520; $("mapa").width = $("mapa").height = LM; const mapa = $("mapa").getContext("2d"), fondoMapa = document.createElement("canvas"); fondoMapa.width = fondoMapa.height = LM; const ESC = LM / (MEDIO * 2), px = x => (MEDIO - x) * ESC, pz = z => (MEDIO - z) * ESC;
@@ -885,21 +913,23 @@ function pintarMapa(v) {
 
 // ================= Menú =================
 const diPoder = () => { const p = poderDeQuien(elegido); $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: p.nombre }), PODER[p.clase].que + " · " + (c => `Dispara: ${c.propio?.nombre || "pistola"}${c.mochila ? ", con mochila" : ""}${c.cable ? " · Se columpia" : ""} · `)(cargaDeQuien(elegido)) + (a => comoBaja(a.bajada, a.vuelo) + (a.forma ? ` · Con el medidor lleno: ${FORMA[a.forma].nombre}, ${FORMA[a.forma].dura / 60} min` : ""))(aireDeQuien(elegido))); $("su-poder").style.setProperty("--p", p.color); };
-let elegido = q.get("personaje") || guardado("alv-arena-personaje") || "iron-man"; $("nombre").value = q.get("yo") || guardado("alv-arena-nombre") || "";
+let elegido = q.get("personaje") || !ALV && guardado("alv-arena-personaje") || ALV && PRINCIPALES[Math.floor(Math.random() * PRINCIPALES.length)] || "iron-man"; $("nombre").value = q.get("nombre") || q.get("yo") || guardado("alv-arena-nombre") || "";
 function pintarSala() {
   $("sala").hidden = !canal; $("entrar").hidden = !!canal; $("codigo-sala").textContent = sala; $("empezar").hidden = !manda; const li = (t, c) => { const e = document.createElement("li"); e.textContent = t; e.style.setProperty("--c", c); return e; }, l = gente.filter(g => !g.id.startsWith("cpu")), dice = g => g.nombre + (g.id === yo ? " (tú)" : "");
   $("modos").replaceChildren(...(manda ? [1, 2, 3, 4].filter(n => n < CUANTOS) : [tam]).map(n => { const b = document.createElement("button"); b.textContent = MODOS[n]; b.setAttribute("aria-pressed", n === tam); b.disabled = !manda; b.onclick = () => { ponModo(n); if (conMando) ponFoco($("modos").children[n - 1]); }; return b; })); $("cambia").hidden = tam < 2;
   $("gente").replaceChildren(...(tam > 1 ? [...new Set(l.map(g => g.equipo))].sort((a, b) => a - b).map(n => li(`${nombreEquipo(n)}: ${l.filter(g => g.equipo === n).map(dice).join(", ")}`, colorJugador(n).base)) : l.map(g => li(dice(g), g.color))));
   if (!manda && canal) estado("Esperando a que empiece la partida.");
+  if (ALV) estado(SOLO ? "Preparando la nave." : manda && humanos() < ESPERA ? `Van ${humanos()} de ${ESPERA}. Empieza al llegar todos.` : "¡Ya casi! La nave está por salir.");
 }
 bajando.then(m => {
-  if (!m.has(elegido)) elegido = "iron-man"; diPoder(); const ids = [...new Set([elegido, ...FAVORITOS, ...m.keys()])].filter(i => m.has(i));
+  if (!m.has(elegido)) elegido = "iron-man"; diPoder(); const ids = [...new Set([elegido, ...PRINCIPALES, ...m.keys()])].filter(i => m.has(i));
   $("figuras").replaceChildren(...ids.map(id => { const { ficha, base } = m.get(id), b = document.createElement("button"), i = new Image(); i.loading = "lazy"; i.alt = ""; i.src = new URL(`${id}-busto.webp`, base).href; b.append(i, ficha.nombre || id); b.setAttribute("role", "option"); b.setAttribute("aria-selected", id === elegido); b.onclick = () => { elegido = id; guardado("alv-arena-personaje", id); diPoder(); $("figuras").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); const y = gente.find(g => g.id === yo); if (y && manda) { y.personaje = id; avisarSala(); } else if (canal) canal.enviar("hola", quien()); }; return b; }));
 }).catch(() => estado("No encuentro a los personajes: falta el servidor 4193. Se juega con figuras de color."));
 $("nombre").onchange = () => { guardado("alv-arena-nombre", $("nombre").value); const y = gente.find(g => g.id === yo); if (y && manda) { y.nombre = quien().nombre; avisarSala(); } else if (canal) canal.enviar("hola", quien()); };
-$("crear").onclick = () => { manda = true; yo = TV; sala = (q.get("sala") || salaNueva()).toUpperCase(); gente = [{ id: TV, ...quien(), cpu: false }]; abrir("tv"); ponModo(tam); };
+$("crear").onclick = () => { manda = true; yo = TV; sala = (q.get("sala") || salaNueva()).toUpperCase(); gente = TRANSMITE ? [] : [{ id: TV, ...quien(), cpu: false }]; if (!SOLO) abrir("tv"); ponModo(tam); };
 $("cambia").onclick = () => { if (manda) cambiaEquipo(yo); else canal?.enviar("equipo", {}); };
 $("unir").onclick = () => { const c = $("codigo").value.trim().toUpperCase(); if (!/^[A-Z0-9]{4}$/.test(c)) return estado("Escribe las 4 letras de la partida."); sala = c; estado("Entrando a la partida."); abrir("cel"); };
 $("codigo").onkeydown = e => { if (e.key === "Enter") $("unir").click(); }; $("empezar").onclick = empezar;
-if (q.get("sala") && q.get("crear") !== "si") { $("codigo").value = q.get("sala"); $("unir").click(); }
+$("fuera").onclick = salirDeAlv; $("alto").onclick = () => ponPausa(true);
+if (SOLO || (ALV && q.get("crear") === "si")) bajando.catch(() => {}).then(() => $("crear").click()); else if (q.get("sala") && q.get("crear") !== "si") { $("codigo").value = q.get("sala"); $("unir").click(); }
 requestAnimationFrame(cuadro);

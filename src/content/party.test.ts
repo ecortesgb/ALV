@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { AMBIENTES_PARTY, CLIMAS_PARTY, CATEGORIAS_PARTY, ESCENARIOS_PISTA, LUGARES_PARTY, MINIJUEGOS, leerAvisoParty, motivoParty, salaParty, urlSolo, urlsParty } from "./party";
+import { ARENA, AMBIENTES_PARTY, CLIMAS_PARTY, CATEGORIAS_PARTY, ESCENARIOS_PISTA, LUGARES_PARTY, MINIJUEGOS, leerAvisoParty, motivoParty, salaParty, urlSolo, urlsParty } from "./party";
 
 const PUBLICO = join(__dirname, "../../public");
 
@@ -138,5 +138,17 @@ describe("jugar solo", () => {
   });
   it("un personaje raro no viaja en la dirección", () => {
     expect(new URL(urlSolo({ juego: "bala", ambiente: "noche", nivel: "facil" }, "https://alv.test/", "", "../x")).searchParams.has("personaje")).toBe(false);
+  });
+  it("Arena es su propia sección: tiene página y arte, y no sale entre los minijuegos", () => {
+    expect(MINIJUEGOS).not.toContain(ARENA); expect(readFileSync(join(__dirname, "../../vite.config.ts"), "utf8")).toContain('"arena"');
+    expect(existsSync(join(__dirname, "../../tools/personajes/minijuegos", ARENA.tv)) && existsSync(join(PUBLICO, "arte", ARENA.portada))).toBe(true);
+  });
+  it("Arena: cada quien en su aparato, la pantalla transmite y los equipos se completan", () => {
+    const p = (u: string) => Object.fromEntries(new URL(u).searchParams), c = { juego: "arena" as const, ambiente: "dia" as const, jugadores: 3, cpu: 2 };
+    const sin = urlsParty(c, "ABCD", "https://x.test/", "Ana", "thor", true, true), con = urlsParty({ ...c, modalidad: "equipos" }, "ABCD", "https://x.test/", "Ana", "thor", false, true);
+    expect(p(sin.tv)).toMatchObject({ sala: "ABCD", crear: "si", gente: "5", equipo: "1", jugadores: "3", nombre: "Ana", personaje: "thor" }); expect(p(sin.tv)["transmite"]).toBeUndefined();
+    expect(p(con.tv)).toMatchObject({ transmite: "1", gente: "6", equipo: "3" }); expect(p(con.mando)).toEqual({ sala: "ABCD", alv: "1", nombre: "Ana", personaje: "thor", manda: "1" });
+    expect(p(urlSolo({ juego: "arena", ambiente: "dia", nivel: "dificil", cpu: 1, modalidad: "parejas" }, "https://x.test/", "Ana"))).toMatchObject({ solo: "1", gente: "4", equipo: "2", nivel: "dificil" });
+    expect(leerAvisoParty({ sala: "ABCD", juego: "arena", ambiente: "dia", copa: ["arena", "bala", "piso"], formato: "torneo" })).toBeNull();
   });
 });

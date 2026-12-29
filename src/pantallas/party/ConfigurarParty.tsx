@@ -26,7 +26,9 @@ import { sostenidos } from "../../servicios/aparato";
 import { usePantalla } from "../Sala";
 import { srcArte } from "../TarjetasConfig";
 import { Marco, Vacio, aviso } from "../comun";
-import { Ico, type IcoId } from "../../ds/Ico";
+import { Ico } from "../../ds/Ico";
+import { Tira, type Ajuste } from "./Tira";
+import { ArmarArena } from "../arena/Arena";
 import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
 import { FondoPartida } from "../../foro/FondoPartida";
 import { CargaParty, EscuchaParty, avisarParty } from "./CargaParty";
@@ -135,16 +137,6 @@ function Escena({ lugares, lugar, hora, clima }: { lugares: readonly IdLugar[]; 
 }
 
 type Grupo = "lugar" | "hora" | "clima";
-interface Ajuste { titulo: string; icono: IcoId; items: { id: string; nombre: string; fotos?: string[] }[]; puesto: string; poner: (x: string) => void }
-/** Las opciones del ajuste abierto, con la elegida al centro. Se pasa con las flechas del mando, las de los lados o el dedo. */
-function Tira({ ajuste: a, mueve }: { ajuste: Ajuste; mueve: (d: number) => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { const f = ref.current, b = f?.querySelector<HTMLElement>("[aria-pressed=true]"); if (f && b) f.scrollTo({ left: b.offsetLeft - (f.clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }, [a.puesto, a.titulo]);
-  const lado = (d: number) => <button type="button" className="pp-lado" data-ir={d < 0 ? "izq" : "der"} aria-label={`${a.titulo}: ${d < 0 ? "anterior" : "siguiente"}`} onClick={() => mueve(d)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={d < 0 ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"} /></svg></button>;
-  return <section className={"pp-tira" + (a.items[0]?.fotos ? "" : " letras")} aria-label={a.titulo} data-tira="">{lado(-1)}
-    <div key={a.titulo} ref={ref}>{a.items.map(x => <button key={x.id} type="button" tabIndex={-1} aria-pressed={x.id === a.puesto} aria-label={`${a.titulo}: ${x.nombre}`} onClick={() => { a.poner(x.id); sonar("clic"); }}>
-      {x.fotos && (x.fotos.length > 1 ? <span className="pp-varias">{x.fotos.map(f => <img key={f} src={f} alt="" draggable={false} decoding="async" />)}</span> : <img src={x.fotos[0]} alt="" draggable={false} decoding="async" />)}<b>{x.nombre}</b></button>)}</div>{lado(1)}</section>;
-}
 
 /** Los que no son anfitrión: el anfitrión elige; cuando empiece, su mando sale solo. Por si acaso, entrar con código. */
 function Unirse({ nombre }: { nombre: string }) {
@@ -169,7 +161,7 @@ function Unirse({ nombre }: { nombre: string }) {
 }
 
 /** #/party/código: el anfitrión configura; los demás esperan y oyen el aviso de empezar. */
-export function PaginaParty({ codigo }: { codigo: string }) {
+export function PaginaParty({ codigo, arena = false }: { codigo: string; /** La sala va a Arena. */ arena?: boolean }) {
   const ses = useSesion();
   const s = useSala(codigo, ses.uid);
   const soyAnfitrion = !!s.sala && s.sala.anfitrionId === ses.uid;
@@ -211,8 +203,10 @@ export function PaginaParty({ codigo }: { codigo: string }) {
   else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
-    <ConfigurarParty key={cpuSala} cpuSala={cpuSala} pedido={pedido} modo={modo} deSerie={deSerie ? { titulo: tituloSerie(serie), cpu: cpuSala } : undefined} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
-      aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : aquiSolo ? "Se juega aquí contra el CPU." : "Se juega en este aparato; los demás entran con su celular."} />
+    {arena ? <ArmarArena gente={jugadoresHumanos} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alComenzar={comenzar} alVolver={() => ir("sala", codigo)}
+      nota={nombresSin ? `Cada quien juega en su aparato. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : aquiSolo ? "Tú contra el CPU, aquí mismo." : `Son ${jugadoresHumanos}. Cada quien juega en su aparato${conPantalla || dePantalla ? " y la pantalla transmite" : ""}; el celular va acostado.`} />
+    : <ConfigurarParty key={cpuSala} cpuSala={cpuSala} pedido={pedido} modo={modo} deSerie={deSerie ? { titulo: tituloSerie(serie), cpu: cpuSala } : undefined} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
+      aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : aquiSolo ? "Se juega aquí contra el CPU." : "Se juega en este aparato; los demás entran con su celular."} />}
     {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} soyAnfitrion figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;

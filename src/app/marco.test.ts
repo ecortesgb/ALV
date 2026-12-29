@@ -4,7 +4,7 @@ const O = "https://x.test", U = `${O}/ALV/tools/personajes/minijuegos/control.ht
 describe("el minijuego dentro de ALV", () => {
   it("solo abre páginas de minijuego de esta misma app", () => {
     expect(juegoValido(U, O)).toBe(U);
-    expect(juegoValido(`${O}/ALV/tools/personajes/minijuegos/tv-alto-total.html`, O)).not.toBeNull();
+    expect(juegoValido(`${O}/ALV/tools/personajes/minijuegos/tv-alto-total.html`, O)).not.toBeNull(); expect(juegoValido(`${O}/ALV/tools/personajes/minijuegos/arena.html?solo=1`, O)).not.toBeNull();
     for (const x of ["https://mal.test/tools/personajes/minijuegos/control.html", `${O}/ALV/index.html`, `${O}/tools/personajes/minijuegos/mesa.html`, "javascript:1", null, 4]) expect(juegoValido(x, O)).toBeNull();
   });
   it("al recargar vuelve al juego, si es reciente", () => {

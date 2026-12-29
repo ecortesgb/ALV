@@ -41,7 +41,7 @@ export function leerPedido(x: unknown): Pedido | null {
   return { tipo, id, ...(m[3] ? { gente: { como: m[3] as Relleno["como"], n: Number(m[4]), ...(m[5] ? { ajustar: true as const } : {}) } } : {}), ...(modo ? { modo } : {}), ...(lista ? { lista } : {}) };
 }
 /** A qué pantalla lleva. */
-export const destinoPedido = (p: Pedido): Ruta => (p.tipo === "mini" ? "party" : p.tipo === "reto" ? "modos" : "configurar");
+export const destinoPedido = (p: Pedido): Ruta => (p.id === "arena" ? "arena" : p.tipo === "mini" ? "party" : p.tipo === "reto" ? "modos" : "configurar");
 
 // El pedido espera aquí a que lo tome la pantalla que lo abre. `n` cambia con cada uno, para volver a armarla aunque ya esté abierta.
 let actual: { codigo: string; p: Pedido; ya: boolean } | null = null, n = 0;

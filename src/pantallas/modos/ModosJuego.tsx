@@ -74,7 +74,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
   const [reto, setReto] = useState(() => pedidoDe(codigo, "reto")), [fiestaVivo, setFiestaVivo] = useState(!!reto);
   useEffect(() => olvidarPedido("reto"), []);
   // «Juego rápido» con celulares: ya se sabía a qué iban, el catálogo no se vuelve a preguntar.
-  const [directo] = useState(() => pedidoDe(codigo, "juego") ? "configurar" as const : pedidoDe(codigo, "mini") ? "party" as const : null);
+  const [directo] = useState(() => pedidoDe(codigo, "juego") ? "configurar" as const : pedidoDe(codigo, "mini") ? (pedidoDe(codigo, "mini") === "arena" ? "arena" as const : "party" as const) : null);
   useEffect(() => { if (directo) ir(directo, codigo); }, [directo, codigo]);
   const ses = useSesion(), s = useSala(codigo, ses.uid), sala = s.sala?.anfitrionId === ses.uid ? s.sala : null, serie = useSerie(sala?.id ?? "");
   useLatido(sala && !esLocal(sala.id) ? sala.id : undefined, ses.uid);
@@ -131,7 +131,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
     <FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => { setReto(null); setFiestaVivo(false); if (contado) ir("sala", codigo); }} />
     {contado && <button type="button" className="ej-flota" onClick={() => ir("sala", codigo)}>Ver el marcador</button>}</Suspense>;
   const sigue = serie && siguienteJuego(serie);
-  if (!m.modo && !sigue) return <ElegirModalidad gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={m.poner} />;
+  if (!m.modo && !sigue) return <ElegirModalidad gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={m.poner} alArena={() => ir("arena", codigo)} />;
   return <ElegirJuego gente={s.miembros.length || null} volver={sigue ? "Lobby" : "Modalidad"} alVolver={() => (sigue ? ir("sala", codigo) : m.poner(null))} sirve={m.sirve} razon={(t, n) => razonCon(t, m.modo ?? "normal", n)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
     pie={serie && sigue ? <div className="ej-pie"><p>{tituloSerie(serie)}. Sigue {nombreItem(sigue)}.</p><BotonMando b="t" onClick={() => seguir(sigue)}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></div>
       : <Modalidades m={m} gente={s.miembros.length || null} sirve={t => !(local && t.p.tipo === "mini" && s.miembros.some(x => !x.bot && x.id !== ses.uid))} alAbrir={p => abrir(p)} />}

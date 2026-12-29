@@ -99,3 +99,9 @@ body.dedo:not(.mando) #forma .tecla{display:none}
 #rueda button{position:absolute;left:calc(var(--x)*var(--r)*1.15);top:calc(var(--y)*var(--r));translate:-50% -50%;width:128px;height:92px;padding:4px 6px 7px;display:grid;justify-items:center;align-content:end;gap:2px;font-size:16px;line-height:1;background:#1b2040;border:3px solid #0000;pointer-events:auto}#rueda button.va{background:#39406e;border-color:var(--amar);scale:1.1}#rueda button:disabled{opacity:.35;align-content:center;background:#0d0e1a;pointer-events:none}#rueda img{height:52px;max-width:104px;object-fit:contain}#rueda p{position:absolute;translate:-50% -50%;margin:0;width:120px;text-align:center;font-size:21px;text-transform:uppercase}
 #armas div:has(img){padding:5px 8px 6px}#armas img{display:block;height:26px;margin:auto;opacity:.75}#armas .va img{height:34px;opacity:1}
 @media(max-height:480px){#rueda{--r:118px}#rueda button{width:104px;height:70px;font-size:13px}#rueda img{height:36px}#rueda p{font-size:16px}#armas .va img{display:none}}
+#alto{display:none}body.alv.dedo:not([data-fase=menu]):not(.final):not(.mando) #alto{display:block;position:fixed;right:270px;top:14px;width:44px;height:44px;padding:0;border-radius:50%;font-size:14px}
+/* Dentro de ALV la partida ya viene armada: del menú solo quedan la gente, los botones y salir. */
+#fuera{display:none}body.alv #fuera{display:block}
+body.alv #menu>.fila,body.alv #figuras,body.alv #codigo-sala,body.alv #modos,body.alv #cambia,body.alv #su-poder{display:none}
+body.transmite :is(#mira,#yo,#postura,#armas,#poder,#forma,#tactil,#gira){display:none!important}
+body.fondo>:not(#lienzo){display:none!important}

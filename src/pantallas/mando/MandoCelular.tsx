@@ -258,7 +258,7 @@ export function MandoEspera({ codigo, yo = "", miembros = [], tarda = false, alS
 
 /** En los menús normales con una pantalla esperándote: el camino de regreso. Al empezar la partida, te regresa solo. */
 export function RegresoAlMando({ uid }: { uid: string }) {
-  const { ruta } = useRuta(), s = useSalaRecordada(), fuera = !!s && !["sala", "tv", "control", "configurar", "party", "formas", "rapido"].includes(ruta);
+  const { ruta } = useRuta(), s = useSalaRecordada(), fuera = !!s && !["sala", "tv", "control", "configurar", "party", "arena", "formas", "rapido"].includes(ruta);
   const { pantalla } = useMandoDeSala(fuera ? s?.id : undefined, uid), ve = pantalla?.ve, antes = useRef<string>();
   useEffect(() => {
     if (!fuera) { antes.current = undefined; return; }

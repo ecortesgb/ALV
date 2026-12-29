@@ -26,7 +26,7 @@ const TODOS_RAPIDOS = ["¿Jugamos?", INVITAR, "¡Ya voy!", "Abran sala", "Revanc
 type Pestana = "chats" | "amigos" | "todos";
 const hora = (t: number) => new Date(t).toLocaleString("es-MX", { ...(Date.now() - t > 72e6 ? { day: "numeric", month: "short" } : {}), hour: "numeric", minute: "2-digit" });
 /** La sala que se ve detrás del chat. */
-const salaAqui = () => { const r = leerRuta(location.hash); return ["sala", "configurar", "party", "modos"].includes(r.ruta) ? r.arg : undefined; };
+const salaAqui = () => { const r = leerRuta(location.hash); return ["sala", "configurar", "party", "arena", "modos"].includes(r.ruta) ? r.arg : undefined; };
 const escribiendo = () => document.activeElement instanceof HTMLInputElement;
 
 export function PanelChat() {

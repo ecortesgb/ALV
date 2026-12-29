@@ -1,4 +1,4 @@
-// ALV Arena (prototipo, 27 dic 2026): todos contra todos hasta 12, con armas, cofres y zona que se cierra.
+// ALV Arena (prototipo, 27 dic 2026): todos contra todos hasta 14, con armas, cofres y zona que se cierra.
 // Reglas puras, sin DOM ni 3D: las corre el aparato que creó la partida; los demás mandan su mando y reciben el estado.
 // Unidades de la escena de ALV (una minifigura mide 2.7). Rumbo 0 mira a +z; adelante = (sen, cos), derecha = (-cos, sen).
 
@@ -10,7 +10,7 @@ import { BAJADA, TECHO_VUELO, VUELO, type Bajada, type ModoVuelo } from "./arena
 import { CAJAS, cajasEn, ESCALERAS, LUGARES, LUGARES_COFRE, MEDIO, porRayo, SALIDAS, type Caja } from "./arena-mapa";
 export { CAJAS, ESCALERAS, LUGARES, lugarDe, MEDIO, SALIDAS, type Caja, type Escalera } from "./arena-mapa";
 
-export const PASO = 1 / 60, MAX_ARENA = 12, ALTO = 2.7, RADIO = 0.6;
+export const PASO = 1 / 60, MAX_ARENA = 14, ALTO = 2.7, RADIO = 0.6;
 const ESCALON = 0.55, GRAVEDAD = 25, SALTO = 10, REBOBINA_MS = 300, CURA_MS = 1800, CUENTA_MS = 3000;
 /** Alto del cuerpo de pie, agachado y acostado. De ahí salen los ojos, la cámara y dónde le pegan. shortcut: acostado es un cilindro bajo, no un cuerpo largo; si se siente injusto, hará falta una caja con su rumbo. */
 export const ALTURAS = [ALTO, 1.9, 1.05] as const;

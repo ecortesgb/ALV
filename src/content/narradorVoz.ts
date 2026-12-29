@@ -113,6 +113,7 @@ export const EXPLICACIONES = {
 } as const;
 /** Lo que falta grabar con la voz de Don ALVur. Mientras, esos juegos se explican solo con texto y animación: nunca con otra voz (Elías, 24 dic). */
 export const EXPLICACIONES_POR_GRABAR: Record<string, string> = {
+  arena: "Salten de la nave, abran cofres y usen su poder. La zona se cierra y no perdona. Gana quien quede en pie, o su equipo.",
   desenfunda: "Quietos hasta el ¡YA!, que les voy a echar mentiras. Luego dispara cuando la mira pase por el blanco. Una bala por duelo; el último vale doble.",
   alto: "Corre mientras los Centinelas te dan la espalda y quédate quieto cuando alguno voltee. A la tercera que te cachen, quedas fuera del nivel. Ganan los tres primeros en llegar.",
   bienvenida: "En treinta segundos, cada quien nombra cosas de la lista sin repetir. Sigan el turno y cuenten cuántas respuestas alcanzaron antes del silbatazo.",

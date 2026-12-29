@@ -8,7 +8,7 @@ export const VIGENCIA_JUEGO_MS = 10 * 60_000;
 /** Solo se abre una página de minijuego de esta misma app. */
 export function juegoValido(url: unknown, origen: string): string | null {
   if (typeof url !== "string" || url.length > 2000) return null;
-  try { const u = new URL(url); return u.origin === origen && /\/tools\/personajes\/minijuegos\/(control|tv-[a-z-]+)\.html$/.test(u.pathname) ? u.href : null; } catch { return null; }
+  try { const u = new URL(url); return u.origin === origen && /\/tools\/personajes\/minijuegos\/(control|arena|tv-[a-z-]+)\.html$/.test(u.pathname) ? u.href : null; } catch { return null; }
 }
 export function leerGuardado(texto: string | null, origen: string, ya: number): string | null {
   try { const x = JSON.parse(texto ?? "null") as { url?: unknown; t?: unknown } | null; return x && typeof x.t === "number" && ya - x.t < VIGENCIA_JUEGO_MS && x.t <= ya + 60_000 ? juegoValido(x.url, origen) : null; } catch { return null; }

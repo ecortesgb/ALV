@@ -14,7 +14,7 @@ describe("sonidos de movimientos", () => {
   it("todo movimiento de la rueda que no es baile ni burla tiene sonido", () => {
     const sinSonido = Object.entries(SETS).flatMap(([sid, d]) => Object.entries(d.movs).filter(([, m]) => m.rueda).map(([mid]) => `${sid}-${mid}`))
       .filter(id => !SONIDOS_MOV[id]);
-    expect(sinSonido.sort()).toEqual(["base-bailar", "base-bailar2", "base-bailar3", "base-burla", "base-burla2", "base-burla3", "base-nervios", "coloso-baile", "coloso-lentes", "coloso-triste", "engano-burla2", "engano-risa", "fiera-nervios", "fiera-pensar", "iman-discurso", "pato-baile", "pato-presumir", "tirano-discurso", "trueno-burla", "trueno-pose"]);
+    expect(sinSonido.sort()).toEqual(["base-bailar", "base-bailar2", "base-bailar3", "base-burla", "base-burla2", "base-burla3", "base-nervios", "coloso-baile", "coloso-lentes", "coloso-triste", "engano-burla2", "engano-risa", "fiera-nervios", "fiera-pensar", "galactico-baile", "iman-discurso", "mercenario-baile", "noticiero-reportero", "pato-baile", "pato-presumir", "roca-baile", "roca-triste", "telepata-alegria", "telepata-charla", "telepata-preocupado", "tentaculos-burla", "tirano-discurso", "trueno-burla", "trueno-pose"]);
   });
   it("Star Wars usa sable láser y bláster; Harry Potter, varita", () => {
     expect(sonidosDe("darth-vader", "espada-combo").map(x => x.cual)).toEqual(["sable", "sable"]);

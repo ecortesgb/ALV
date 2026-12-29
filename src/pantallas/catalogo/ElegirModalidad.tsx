@@ -6,26 +6,30 @@ import { Marco, aviso, useAncho } from "../comun";
 import { srcArte } from "../TarjetasConfig";
 import { MODALIDADES, VENTAJAS, falta, type Modalidad } from "./modalidad";
 import "../azotea/azotea.css";
+import { ARENA } from "../../content/party";
 import "./elegir-juego.css";
+import "../arena/arena.css";
 
 /** Las tarjetas solas: las usan la pantalla y la hoja del celular. `gente` null: se decide después. */
-export function TarjetasModalidad({ gente, sin = [], alElegir }: { gente: number | null; sin?: readonly Modalidad[]; alElegir: (m: Modalidad) => void }) {
+export function TarjetasModalidad({ gente, sin = [], alElegir, alArena }: { alArena: () => void; gente: number | null; sin?: readonly Modalidad[]; alElegir: (m: Modalidad) => void }) {
   const l = MODALIDADES.filter(m => !sin.includes(m.id));
-  return <div className={`ej-cats ej-mods n${l.length}`} data-mando role="list">{l.map((m, i) => {
+  return <div className="ej-con-arena" data-mando>
+    <button type="button" className="ej-cat arena" style={{ "--vc": ARENA.color, "--i": 0 } as CSSProperties} onClick={alArena}><img src={srcArte(ARENA.portada)} alt="" draggable={false} decoding="async" /><i>Nuevo</i><span><b>Arena</b><small>Salta de la nave y quédate en pie.</small></span></button>
+    <div className={`ej-cats ej-mods n${l.length}`} role="list">{l.map((m, i) => {
     const no = gente === null ? null : falta(m.id, gente);
     return <div key={m.id} role="listitem"><button type="button" className={"ej-cat" + (no ? " falta" : "")} data-modo={m.id} style={{ "--vc": m.color, "--i": i } as CSSProperties} aria-label={`${m.nombre}. ${m.texto}${no ? ` ${no}.` : ""}`}
       onClick={() => { if (no) aviso(`${m.nombre}: ${no.toLowerCase()}.`); else alElegir(m.id); }}>
       <img src={srcArte(m.arte)} alt="" draggable={false} decoding="async" /><span><b>{m.nombre}</b><small>{m.texto}</small></span>{no && <i>{no}</i>}</button></div>;
-  })}</div>;
+  })}</div></div>;
 }
 
-export function ElegirModalidad({ gente, volver, alVolver, sin, alElegir }: { gente: number | null; volver: string; alVolver: () => void; sin?: readonly Modalidad[]; alElegir: (m: Modalidad) => void }) {
+export function ElegirModalidad({ gente, volver, alVolver, sin, alElegir, alArena }: { alArena: () => void; gente: number | null; volver: string; alVolver: () => void; sin?: readonly Modalidad[]; alElegir: (m: Modalidad) => void }) {
   const ancho = useAncho();
   useEffect(() => { const t = setTimeout(() => { if (ancho) document.querySelector<HTMLElement>(".ej-mods button")?.focus({ preventScroll: true }); }, 60); return () => clearTimeout(t); }, [ancho]);
   return <Marco clase="az ej" fondo={<FondoPartida escena="duelo" />}>
     <div className="ej-caja">
       <header className="ej-top"><BotonAtras onClick={alVolver}>{volver}</BotonAtras><h1 className="ej-titulo">¿Cómo juegan?</h1><span /></header>
-      <TarjetasModalidad gente={gente} sin={sin} alElegir={alElegir} />
+      <TarjetasModalidad gente={gente} sin={sin} alElegir={alElegir} alArena={alArena} />
     </div>
   </Marco>;
 }

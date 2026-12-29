@@ -56,7 +56,7 @@ export function HojaJuegos({ gente: n, motivo, abriendo, alPedir }: { gente: num
   const razon = (t: Tarjeta) => razonCon(t, m.modo ?? "normal", n);
   const azar = () => { const l = lista.filter(t => !razon(t)); if (l.length) setVer(l[Math.floor(Math.random() * l.length)]!); else aviso("Aquí no hay ninguno para la gente que son."); };
   // Primero cómo y luego qué. El hándicap se reparte en la pantalla: ahí se ve a todos.
-  if (!m.modo) return <><header className="mh-top"><h1 className="mh-oculto">Cómo juegan</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small></header><div className="mh-mods"><TarjetasModalidad gente={n} sin={["handicap"]} alElegir={m.poner} /></div></>;
+  if (!m.modo) return <><header className="mh-top"><h1 className="mh-oculto">Cómo juegan</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small></header><div className="mh-mods"><TarjetasModalidad gente={n} sin={["handicap"]} alElegir={m.poner} alArena={() => { if (motivo) aviso(motivo); else alPedir({ tipo: "mini", id: "arena" }, "Arena"); }} /></div></>;
   return <>
     <header className="mh-top"><h1 className="mh-oculto">Juegos</h1><small>{n === 1 ? "Estás solo" : `Son ${n}`}</small><button type="button" className="mh-azar" onClick={() => m.poner(null)}>Modalidad</button><button type="button" className="mh-azar" onClick={azar}><Ico id="dado" /> Elige por mí</button></header>
     <div className="mh-cabeza">

@@ -17,7 +17,7 @@ export type Acciones = Record<Flecha, AccionFlecha[]>;
 
 /** El movimiento que presenta a cada set: el sable, el conjuro, el flechazo… */
 const FIRMA: Readonly<Record<string, string>> = { espada: "espada-desenvainar", magia: "magia-conjuro", pistola: "pistola-sacar", dospistolas: "dospistolas-sacar", rifle: "rifle-combo",
-  arco: "arco-disparar", garras: "garras-voltereta", vuelo: "vuelo-despegar", fuerza: "fuerza-levantar", mente: "mente-levitar", hechicero: "hechicero-meditar", pato: "pato-baile", coloso: "coloso-festejo", armadura: "armadura-aterrizar", chatarra: "chatarra-salida", blindaje: "blindaje-festejo", fiera: "fiera-festejo", tirano: "tirano-poder", trueno: "trueno-cargar", leyenda: "leyenda-alerta", engano: "engano-doble", iman: "iman-despegue", visor: "visor-barrido", jefe: "jefe-llegada", acrobacia: "acrobacia-barra", tecno: "tecno-gadget" };
+  arco: "arco-disparar", garras: "garras-voltereta", vuelo: "vuelo-despegar", fuerza: "fuerza-levantar", mente: "mente-levitar", hechicero: "hechicero-meditar", pato: "pato-baile", coloso: "coloso-festejo", armadura: "armadura-aterrizar", chatarra: "chatarra-salida", blindaje: "blindaje-festejo", fiera: "fiera-festejo", tirano: "tirano-poder", trueno: "trueno-cargar", leyenda: "leyenda-alerta", engano: "engano-doble", iman: "iman-despegue", visor: "visor-barrido", aracnido: "aracnido-columpio", zarpa: "zarpa-sacar", mercenario: "mercenario-baile", viuda: "viuda-voltereta", titan: "titan-festejo", bosque: "bosque-festejo", galactico: "galactico-baile", flama: "flama-encender", roca: "roca-festejo", elastico: "elastico-tetera", tentaculos: "tentaculos-helicoptero", cadena: "cadena-cargar", telepata: "telepata-alegria", invierno: "invierno-sacar", baraja: "baraja-cartas", clima: "clima-cargar", simbionte: "simbionte-columpio", murcielago: "murcielago-batarang", jefe: "jefe-llegada", acrobacia: "acrobacia-barra", tecno: "tecno-gadget" };
 type Gustos = Record<Flecha, string>;
 /** Los de quien ya tiene su bio: van antes que los de su carácter. */
 const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
@@ -34,6 +34,24 @@ const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
   loki: { arr: "engano-risa engano-doble", der: "engano-burla2 engano-hielo", aba: "engano-descubierto engano-amenaza" },
   magneto: { arr: "iman-despegue iman-armar", der: "iman-desafio2 iman-desafio", aba: "iman-alto" },
   ...Object.fromEntries(["ciclope", "ciclope-chamarra"].map(id => [id, { arr: "visor-animo visor-arriba", der: "visor-pensar visor-golpes", aba: "visor-ajustar visor-abajo" }])),
+  "spider-man": { arr: "aracnido-columpio aracnido-doble", der: "aracnido-sentido aracnido-colgado", aba: "aracnido-falla" },
+  wolverine: { arr: "zarpa-sacar zarpa-piso", der: "zarpa-olfato zarpa-pose", aba: "zarpa-atorado", izq: "zarpa-muro" },
+  deadpool: { arr: "mercenario-baile mercenario-doble", der: "mercenario-aplauso mercenario-espadas", aba: "mercenario-tropiezo mercenario-encoger", izq: "mercenario-pose" },
+  "black-widow": { arr: "viuda-voltereta viuda-doble", der: "viuda-pose viuda-gadget", aba: "viuda-encoger", izq: "viuda-invisible" },
+  thanos: { arr: "titan-festejo titan-aplauso", der: "titan-reto titan-embestida", aba: "titan-derrota titan-cansado", izq: "titan-arrancar" },
+  groot: { arr: "bosque-festejo bosque-azote", der: "bosque-levantar bosque-aplauso", aba: "bosque-cansado bosque-pararse", izq: "bosque-flotar" },
+  "star-lord-pelicula": { arr: "galactico-baile galactico-despegar", der: "galactico-doble galactico-aire", aba: "galactico-encoger", izq: "galactico-planear" },
+  "antorcha-humana": { arr: "flama-encender flama-picada", der: "flama-bola flama-lluvia", aba: "flama-encoger", izq: "flama-flotar" },
+  "la-mole": { arr: "roca-festejo roca-embestida", der: "roca-zafarse", aba: "roca-derrota roca-mareado roca-triste", izq: "roca-baile" },
+  "mr-fantastico": { arr: "elastico-tetera elastico-puno", der: "elastico-pose elastico-gadget", aba: "elastico-encoger", izq: "elastico-estirar" },
+  "doctor-octopus": { arr: "tentaculos-jalar tentaculos-giro", der: "tentaculos-burla tentaculos-golpes", aba: "tentaculos-atorado", izq: "noticiero-reportero" },
+  "ghost-rider": { arr: "cadena-cargar cadena-mirada", der: "cadena-pose cadena-reto", aba: "cadena-jalon" },
+  "profesor-x": { arr: "telepata-alegria telepata-entrar", der: "telepata-charla telepata-control", aba: "telepata-preocupado", izq: "telepata-cerebro" },
+  "soldado-del-invierno": { arr: "invierno-sacar invierno-rodar", der: "invierno-guardia invierno-revisar", aba: "invierno-encoger", izq: "invierno-culatazo" },
+  gambito: { arr: "baraja-cartas baraja-rodar", der: "baraja-baston baraja-aplauso", aba: "baraja-encoger", izq: "baraja-estocada" },
+  tormenta: { arr: "clima-cargar clima-despegar", der: "clima-flotar clima-golpes", aba: "clima-falla", izq: "clima-volar" },
+  venom: { arr: "simbionte-columpio simbionte-telarana", der: "simbionte-jalon simbionte-doble", aba: "simbionte-aturdido simbionte-huir", izq: "simbionte-colgado" },
+  batman: { arr: "murcielago-batarang murcielago-cargar", der: "murcielago-vigilar murcielago-pose", aba: "murcielago-encoger", izq: "murcielago-sigilo" },
   centinela: { arr: "jefe-llegada jefe-pisoton", der: "jefe-lanzar jefe-manotazo", aba: "jefe-apagado jefe-recarga" },
 };
 /** «firma» es la de su primer set. Lo que su figura no tenga se salta y se completa con lo de los demás. */

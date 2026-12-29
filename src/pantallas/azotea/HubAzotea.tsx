@@ -21,6 +21,7 @@ import { useRecursos } from "../Recursos";
 import { CabeceraJugador, RecursosAzotea } from "./Cabecera";
 import { EscenaAzotea, type AccionFigura, type MandoAzotea } from "./EscenaAzotea";
 import { BotonMando, PestanasMenu } from "./Mando";
+import { BotonArena } from "../arena/Arena";
 import { useSostener } from "./sostener";
 import { AMBIENTE_FORO, escenarioActual, type MomentoAzotea } from "./paquetes";
 import "./azotea.css";
@@ -120,6 +121,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
             <BotonChat mando={mando} />
           </div>
         </section>
+        {puede && <BotonArena alEntrar={() => ir("arena", sala?.codigo)} />}
       </div>
     </Marco>
   );

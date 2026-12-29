@@ -10,4 +10,4 @@ export const usePuedeEmpezar = () => puedeEmpezar(useSesion());
 
 /** Rutas que empiezan un juego sin el administrador. `local`: la sala es de un solo aparato. */
 export const soloAnfitrion = (ruta: Ruta, local: boolean) =>
-  ruta === "solo" || ruta === "rapido" || ruta === "formas" || ruta === "modo" || local && (ruta === "sala" || ruta === "configurar" || ruta === "party" || ruta === "modos");
+  ruta === "solo" || ruta === "arena" || ruta === "rapido" || ruta === "formas" || ruta === "modo" || local && (ruta === "sala" || ruta === "configurar" || ruta === "party" || ruta === "modos");

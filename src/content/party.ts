@@ -30,7 +30,7 @@ const paramsLugar = (c: { juego: IdMini; lugar?: IdLugar }): Record<string, stri
   return lugar === "mezcla" ? { escenario: lugar } : { escenario: lugar in PLATAFORMAS ? lugar : "azotea", lugar: ALTURA.some(l => l.id === lugar) ? "alturas" : lugar };
 };
 
-export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma" | "piso";
+export type IdMini = "bala" | "desenfunda" | "martillazo" | "alto" | "paracaidas" | "plataforma" | "piso" | "arena";
 
 export interface Minijuego {
   id: IdMini;
@@ -110,6 +110,12 @@ export const MINIJUEGOS: Minijuego[] = [
     portada: "party/piso.webp", acciones: [["palanca", "Muévete"], ["x", "Salta"], ["o", "Empuja"]], botones: ["stick", "equis", "circulo"],
     tutorial: ["Muévete con la palanca izquierda sobre las losas de colores.", "Cuando salga un color, corre a una losa de ese color: las demás se caen.", "Salta con {x} y empuja con {o}. Cada ronda hay menos tiempo; gana el último en pie."] },
 ];
+/** ALV Arena: modalidad oficial con su propia sección (pantallas/arena), fuera de la lista de minijuegos, la Copa y el tablero.
+ * Cada quien juega en su aparato y la pantalla transmite. */
+export const ARENA: Minijuego = { id: "arena", idBase: "mj-arena", nombre: "Arena", descripcion: "Salta de la nave, busca armas y usa tu poder. Cada quien en su aparato; gana quien quede en pie.",
+    mando: "Dispara", tv: "arena.html", categoria: "pelea", duracion: "4 a 7 min", color: "#e8641b", emoji: "🎯",
+    portada: "party/arena.webp", acciones: [["palanca", "Muévete"], ["x", "Salta"], ["c", "Abre o recarga"], ["t", "Cambia de arma"]], botones: ["stick", "stick2", "equis", "cuadro", "triangulo", "rt"],
+    tutorial: ["Salta de la nave donde quieras caer y abre cofres para armarte.", "Tu personaje trae su propio disparo y su poder. Cúbrete, trepa, vuela o colúmpiate.", "La zona se cierra: quédate adentro. Gana quien quede en pie, o su equipo."], modalidades: ["solos", "equipos", "parejas"] };
 
 /** Ambientes de la TV (escena-mj.js los lee de ?ambiente=). */
 export type IdAmbiente = "amanecer" | "dia" | "atardecer" | "noche" | "azar";
@@ -135,7 +141,7 @@ export const CLIMAS_PARTY: { id: IdClima; nombre: string; texto: string; color: 
 
 export const MAX_JUGADORES_PARTY = 14;
 
-export const miniDe = (id: string) => MINIJUEGOS.find(m => m.id === id);
+export const miniDe = (id: string) => (id === ARENA.id ? ARENA : MINIJUEGOS.find(m => m.id === id));
 
 /** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
 export type FormatoParty = "normal" | "mejor3" | "torneo";
@@ -143,13 +149,22 @@ export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; clima?: IdCli
 
 /** Copa ALV: varios minijuegos seguidos (reglas en copa.ts). La lista empieza con el juego que se abre primero. */
 export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
-  return Array.isArray(l) && l.length >= 3 && l.length <= MINIJUEGOS.length && l[0] === juego && new Set(l).size === l.length && l.every(id => typeof id === "string" && !!miniDe(id));
+  return Array.isArray(l) && l.length >= 3 && l.length <= MINIJUEGOS.length && l[0] === juego && new Set(l).size === l.length && l.every(id => MINIJUEGOS.some(m => m.id === id));
 }
 /** Dentro de la Copa todos los juegos son individuales. */
 const paramsCopa = (l: IdMini[] | undefined, juego: IdMini): Record<string, string> => (copaValida(l, juego) ? { copa: l.join(","), paso: "0", modalidad: "solos" } : {});
+/** Arena: cuántos entran en total y de cuántos es cada equipo. Si no alcanza para dos equipos, completa el CPU. */
+function paramsArena(c: { modalidad?: ModalidadParty; nivel?: NivelRival }, total: number): Record<string, string> {
+  const equipo = c.modalidad === "parejas" ? 2 : c.modalidad === "equipos" ? Math.max(2, Math.min(4, Math.ceil(total / 2))) : 1;
+  return { alv: "1", gente: String(Math.min(MAX_JUGADORES_PARTY, Math.max(total, equipo * 2))), equipo: String(equipo), nivel: c.nivel ?? "normal" };
+}
 /** Dirección del minijuego en este aparato contra rivales del juego; `solo` conserva el flujo local y `bots` define cuántos entran. */
 export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?: string | null): string {
   const u = new URL(miniDe(c.juego)!.tv, new URL("tools/personajes/minijuegos/", base));
+  if (c.juego === "arena") {
+    u.search = new URLSearchParams({ ...paramsArena(c, 1 + (c.cpu ?? 3)), solo: "1", ...(nombre ? { nombre: nombre.slice(0, 14) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) }).toString();
+    return u.href;
+  }
   const formato = c.formato ?? (c.copa ? "torneo" : "normal");
   const torneo = formato === "torneo" ? paramsCopa(c.copa, c.juego) : {};
   u.search = new URLSearchParams({ solo: c.nivel, bots: String(Number.isInteger(c.cpu) && c.cpu! >= 1 && c.cpu! < MAX_JUGADORES_PARTY ? c.cpu : 3), nivel: c.nivel, ambiente: c.ambiente, ...(c.clima ? { clima: c.clima } : {}), ...(formato === "mejor3" ? { gana: "2" } : {}), modo: "party", ...(c.modalidad && c.modalidad !== "solos" && miniDe(c.juego)!.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...torneo, ...paramsTablero(c.tablero), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
@@ -200,6 +215,13 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   const m = miniDe(c.juego)!;
   const dir = new URL("tools/personajes/minijuegos/", base);
   const tv = new URL(m.tv, dir);
+  if (c.juego === "arena") {
+    // Aquí el celular no es un mando: es el juego completo. `tv` lleva las reglas; sin `tactil` solo transmite.
+    const mando = new URL(m.tv, dir), humanos = c.jugadores ?? 1, yo = { ...(nombre ? { nombre: nombre.slice(0, 14) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) };
+    tv.search = new URLSearchParams({ sala, crear: "si", ...paramsArena(c, humanos + (c.cpu ?? 0)), jugadores: String(humanos), ...(tactil ? yo : { transmite: "1" }) }).toString();
+    mando.search = new URLSearchParams({ sala, alv: "1", ...yo, ...(anfitrion ? { manda: "1" } : {}) }).toString();
+    return { tv: tv.href, mando: mando.href };
+  }
   const formato = c.formato ?? (c.copa ? "torneo" : "normal");
   tv.search = new URLSearchParams({ sala, ambiente: c.ambiente, ...(c.clima ? { clima: c.clima } : {}), ...(formato === "mejor3" ? { gana: "2" } : {}), ...(Number.isInteger(c.cpu) && c.cpu! >= 0 && c.cpu! <= MAX_JUGADORES_PARTY ? { bots: String(c.cpu), ...(c.nivel ? { nivel: c.nivel } : {}) } : {}), ...paramsTablero(c.tablero), ...(c.modalidad && m.modalidades?.includes(c.modalidad) ? { modalidad: c.modalidad } : {}), ...paramsLugar(c), ...(formato === "torneo" ? paramsCopa(c.copa, c.juego) : {}), modo: "party",
     // Cuántos mandos espera: al entrar todos (y cargar), la TV empieza sola.
