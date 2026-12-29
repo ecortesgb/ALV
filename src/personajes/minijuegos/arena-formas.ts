@@ -3,7 +3,8 @@
 import type { Clase } from "./arena-poderes";
 export type Forma = "hulk" | "odin" | "fuego"
   /** Definitivas de los protagonistas (arena-protagonistas.ts). */ | "redada" | "abismo" | "lento" | "gas" | "inmortal" | "noche" | "copias" | "chatarra" | "silencio" | "caceria" | "devora" | "balacera"
-  | "meteoro" | "combo" | "ruleta" | "torbellino" | "silbadores" | "super" | "patronus" | "musica" | "sismo" | "desatado";
+  | "meteoro" | "combo" | "ruleta" | "torbellino" | "silbadores" | "super" | "patronus" | "musica" | "sismo" | "desatado"
+  | "hulkbuster" | "carga" | "domo" | "abanico" | "gigantesco" | "sinvisor";
 export interface DatosForma {
   nombre: string; color: string; que: string; /** Segundos que dura. */ dura: number; talla: number;
   /** Lo que hace su poder mientras dura (nulo: ninguno) y cada cuánto. */ clase: Clase | null; poder: string; recarga: number;
@@ -36,6 +37,12 @@ export const FORMA: Readonly<Record<Forma, DatosForma>> = {
   musica: { nombre: "Mezcla explosiva", color: "#ff8a4a", que: "Siete segundos su música te sigue: cura a tu equipo y cada golpe de bajo avienta a los rivales", dura: 7.8, talla: 1, clase: null, poder: "", recarga: 13, ataque: null, corta: true },
   sismo: { nombre: "Golpe viltrumita", color: "#ff3f52", que: "Avisa, y luego parte el piso a todo su alrededor", dura: 1.8, talla: 1, clase: null, poder: "", recarga: 9, ataque: null, corta: true },
   desatado: { nombre: "Sin control", color: "#ff2f6a", que: "Siete segundos su mirada láser sale una y otra vez", dura: 7, talla: 1, clase: "barrido", poder: "Mirada láser", recarga: 1.4, ataque: null, corta: true },
+  hulkbuster: { nombre: "Hulkbuster", color: "#7ff0ff", que: "Doce segundos dentro del Hulkbuster: golpes enormes y la mitad del daño", dura: 12, talla: 1.3, clase: "repulsor", poder: "Repulsor", recarga: 4, ataque: { dano: 27, cadaMs: 650, alcance: 4.4 }, corta: true },
+  carga: { nombre: "Carga del Capitán", color: "#4a78ff", que: "Corre con el escudo al frente y derriba a todos los que estén en línea", dura: 1.4, talla: 1, clase: null, poder: "", recarga: 9, ataque: null, corta: true },
+  domo: { nombre: "Domo de raíces", color: "#c0955a", que: "Siete segundos: lo que venga de afuera no lastima a tu equipo", dura: 1, talla: 1, clase: null, poder: "", recarga: 14, ataque: null, corta: true },
+  abanico: { nombre: "Baraja completa", color: "#ff4fd8", que: "Lanza toda la baraja en abanico y cada carta explota", dura: 1.3, talla: 1, clase: null, poder: "", recarga: 9, ataque: null, corta: true },
+  gigantesco: { nombre: "Gigante", color: "#ff6a5a", que: "Doce segundos enorme: golpeas lejos y nadie te avienta, pero todos te ven", dura: 12, talla: 1.9, clase: null, poder: "", recarga: 11, ataque: { dano: 30, cadaMs: 750, alcance: 5.6 }, corta: true },
+  sinvisor: { nombre: "Sin visor", color: "#ff1f1f", que: "Cuatro segundos de rayo ancho que atraviesa paredes y deshace muros y trampas", dura: 4, talla: 1, clase: null, poder: "", recarga: 30, ataque: null, corta: true },
 };
 /** El medidor (0 a 1): cuánto sube por segundo, por punto de daño que hace y por punto que recibe. */
 export const FURIA = { seg: 1 / 150, hace: 1 / 140, recibe: 1 / 220 };

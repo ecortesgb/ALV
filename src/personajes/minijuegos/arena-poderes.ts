@@ -3,7 +3,8 @@
 export type Clase = "rayo" | "bomba" | "hielo" | "fuerza" | "gancho" | "vuelo" | "onda" | "rapido" | "invisible" | "escudo" | "chico" | "gigante" | "llamas" | "laser"
   /** De un solo protagonista (arena-protagonistas.ts). */ | "pegajosa" | "portal" | "regreso" | "caja" | "zarpazo"
   | "humo" | "copia" | "trueque" | "imanta" | "asfixia" | "cinetica" | "tentaculo" | "puf"
-  | "soplo" | "lazo" | "mazo" | "giro" | "jet" | "bolita" | "desarma" | "descarga" | "embestida" | "barrido";
+  | "soplo" | "lazo" | "mazo" | "giro" | "jet" | "bolita" | "desarma" | "descarga" | "embestida" | "barrido"
+  | "repulsor" | "escudazo" | "raices" | "cargado" | "encoge" | "aplauso" | "relampago" | "llamarada";
 export interface DatosPoder { /** Segundos para volver a usarlo, contados desde que se acaba. */ recarga: number; /** Segundos que dura puesto. */ dura: number; /** Mientras dura, cada cuántos segundos se puede volver a lanzar (0: no se lanza, se trae puesto). */ cada: number; dano: number; alcance: number; color: string; que: string }
 export const PODER: Readonly<Record<Clase, DatosPoder>> = {
   rayo: { recarga: 60, dura: 60, cada: 5, dano: 40, alcance: 60, color: "#7fd8ff", que: "Pega fuerte a donde apuntas" },
@@ -43,14 +44,22 @@ export const PODER: Readonly<Record<Clase, DatosPoder>> = {
   descarga: { recarga: 13, dura: 0, cada: 0, dano: 8, alcance: 11, color: "#7fe0ff", que: "Aturde a los que tengas enfrente" },
   embestida: { recarga: 9, dura: 0, cada: 0, dano: 32, alcance: 15, color: "#ff3f52", que: "Sales disparado y te llevas a todos" },
   barrido: { recarga: 10, dura: 0, cada: 0, dano: 30, alcance: 28, color: "#ff2f3a", que: "Barre con la mirada: les da a todos los que tengas enfrente" },
+  repulsor: { recarga: 8, dura: 0, cada: 0, dano: 36, alcance: 45, color: "#7ff0ff", que: "Avienta al rival y a ti te impulsa hacia atrás" },
+  escudazo: { recarga: 9, dura: 1.6, cada: 0, dano: 24, alcance: 30, color: "#4a78ff", que: "Lanzas el escudo y rebota en dos rivales. Mientras regresa no te cubre" },
+  raices: { recarga: 14, dura: 0, cada: 0, dano: 0, alcance: 0, color: "#c0955a", que: "Levanta un muro de raíces para cubrirte" },
+  cargado: { recarga: 9, dura: 0, cada: 0, dano: 45, alcance: 16, color: "#ff4fd8", que: "Carga un objeto y lo deja como trampa donde apuntas" },
+  encoge: { recarga: 11, dura: 10, cada: 0, dano: 0, alcance: 0, color: "#ff6a5a", que: "Diez segundos chiquito: corres más y cabes por huecos" },
+  aplauso: { recarga: 11, dura: 0, cada: 0, dano: 16, alcance: 10, color: "#5fd13a", que: "Aplaude y avienta a los que tengas enfrente" },
+  relampago: { recarga: 11, dura: 0, cada: 0, dano: 40, alcance: 42, color: "#8fd0ff", que: "Cae un rayo donde apuntas" },
+  llamarada: { recarga: 11, dura: 6, cada: 0, dano: 12, alcance: 6, color: "#ff7a1a", que: "Seis segundos de llamas alrededor: quemas a quien se te acerque" },
 };
 /** El rayo continuo: cada cuántos milisegundos pega, con cuánta carga prende y lo que gasta y sube el mega salto. */
 export const LASER = { cadaMs: 200, minimo: 0.08, salto: 0.1, sube: 28 } as const;
 /** Al que trae escudo o creció, cada punto de daño le quita estos segundos. */
 export const GOLPE_QUITA = 0.3;
-export const TALLA: Partial<Record<Clase, number>> = { chico: 0.5, gigante: 1.35 };
+export const TALLA: Partial<Record<Clase, number>> = { chico: 0.5, gigante: 1.35, encoge: 0.36 };
 /** Los que se lanzan hacia la mira: cubierto, hay que asomarse. */
-export const APUNTA: ReadonlySet<Clase> = new Set<Clase>(["laser", "rayo", "bomba", "hielo", "fuerza", "gancho", "pegajosa", "portal", "asfixia", "tentaculo", "puf", "soplo", "lazo", "desarma", "barrido"]);
+export const APUNTA: ReadonlySet<Clase> = new Set<Clase>(["laser", "rayo", "bomba", "hielo", "fuerza", "gancho", "pegajosa", "portal", "asfixia", "tentaculo", "puf", "soplo", "lazo", "desarma", "barrido", "repulsor", "escudazo", "cargado", "relampago"]);
 export interface PoderArena { clase: Clase; nombre: string; color: string }
 
 const DE_EFECTO: Readonly<Record<string, Clase>> = { rayo: "rayo", electrico: "rayo", disparo: "rayo", escudo: "rayo", hormigas: "rayo", fuego: "bomba", hielo: "hielo", hechizo: "fuerza", estirar: "fuerza",

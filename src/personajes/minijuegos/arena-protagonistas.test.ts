@@ -17,9 +17,9 @@ const definitiva = (e: Arena, a: Jugador, s = PASO) => { a.furia = 1; poder(e, a
 
 describe("arena: protagonistas", () => {
   it("cada quien tiene su poder, su definitiva y su vida; sin el interruptor nadie es protagonista", () => {
-    expect(["spider-man", "doctor-strange-pelicula", "flash", "joker", "wolverine", "batman", "loki", "magneto", "darth-vader", "black-panther", "venom", "deadpool", "superman", "mujer-maravilla", "harley-quinn", "yoda", "mandaloriano", "sonic", "harry-potter", "star-lord-pelicula", "omni-man", "homelander", "thor", "constructor"].map(protaDe)).toEqual([...Object.keys(PROTA), null, null]);
+    expect(["spider-man", "doctor-strange-pelicula", "flash", "joker", "wolverine", "batman", "loki", "magneto", "darth-vader", "black-panther", "venom", "deadpool", "superman", "mujer-maravilla", "harley-quinn", "yoda", "mandaloriano", "sonic", "harry-potter", "star-lord-pelicula", "omni-man", "homelander", "iron-man", "capitan-america", "groot", "gambito", "ant-man", "ciclope", "hulk", "thor", "antorcha-humana", "bruce-banner", "constructor"].map(protaDe)).toEqual([...Object.keys(PROTA), null, null]);
     for (const k of Object.keys(PROTA) as Prota[]) { const { a } = duelo(k); expect([a.clase, a.forma, a.vida]).toEqual([PROTA[k].clase, PROTA[k].forma, PROTA[k].vida]); }
-    const v = vistaDe(crearArena([{ id: "a", nombre: "A", personaje: "flash", cpu: true }], 3), []); expect("pr" in v).toBe(false); expect(["pt", "re", "av", "oc", "gu", "pa", "an", "vi"].some(k => k in v.j[0]!)).toBe(false);
+    const v = vistaDe(crearArena([{ id: "a", nombre: "A", personaje: "flash", cpu: true }], 3), []); expect("pr" in v).toBe(false); expect(["pt", "re", "av", "oc", "gu", "pa", "an", "vi", "rz"].some(k => k in v.j[0]!)).toBe(false);
   });
   it("Flash corre cada vez más rápido y lo pierde al frenar", () => {
     const { e, a } = duelo("flash"); pon(a, 40, -40); const corre = { ...QUIETO, mz: 1, corre: true }; a.e = corre; pasos(e, 0.5); const v1 = a.vz; pasos(e, 4); expect(a.vz).toBeGreaterThan(v1 * 1.4); expect(a.vz).toBeGreaterThan(VEL.corre * 1.5); a.e = { ...QUIETO }; pasos(e, 0.6); expect(a.racha).toBe(0);
