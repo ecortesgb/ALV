@@ -1,6 +1,7 @@
 // Poderes de la Arena (27 dic 2026). Cada personaje usa el que ya tiene en ALV, con su nombre y su color; aquí solo se dice
 // qué hace en la pelea. Son 14 clases, sin DOM ni 3D. Las reglas están en arena.ts y los efectos en tools/personajes/minijuegos/arena-poderes.js.
-export type Clase = "rayo" | "bomba" | "hielo" | "fuerza" | "gancho" | "vuelo" | "onda" | "rapido" | "invisible" | "escudo" | "chico" | "gigante" | "llamas" | "laser";
+export type Clase = "rayo" | "bomba" | "hielo" | "fuerza" | "gancho" | "vuelo" | "onda" | "rapido" | "invisible" | "escudo" | "chico" | "gigante" | "llamas" | "laser"
+  /** De un solo protagonista (arena-protagonistas.ts). */ | "pegajosa" | "portal" | "regreso" | "caja" | "zarpazo";
 export interface DatosPoder { /** Segundos para volver a usarlo, contados desde que se acaba. */ recarga: number; /** Segundos que dura puesto. */ dura: number; /** Mientras dura, cada cuántos segundos se puede volver a lanzar (0: no se lanza, se trae puesto). */ cada: number; dano: number; alcance: number; color: string; que: string }
 export const PODER: Readonly<Record<Clase, DatosPoder>> = {
   rayo: { recarga: 60, dura: 60, cada: 5, dano: 40, alcance: 60, color: "#7fd8ff", que: "Pega fuerte a donde apuntas" },
@@ -17,6 +18,11 @@ export const PODER: Readonly<Record<Clase, DatosPoder>> = {
   gigante: { recarga: 90, dura: 60, cada: 0, dano: 0, alcance: 0, color: "#ff5b52", que: "Creces y aguantas más" },
   llamas: { recarga: 90, dura: 60, cada: 0, dano: 5, alcance: 4, color: "#ff6a1a", que: "Quemas a quien se te acerque" },
   laser: { recarga: 90, dura: 60, cada: 0, dano: 10, alcance: 60, color: "#ff2a2a", que: "Rayo continuo que prendes y apagas. En el segundo salto te lanza al cielo" },
+  pegajosa: { recarga: 9, dura: 0, cada: 0, dano: 10, alcance: 36, color: "#e8edf5", que: "Pega a un rival al piso dos segundos" },
+  portal: { recarga: 38, dura: 0, cada: 0, dano: 0, alcance: 45, color: "#ff9a2e", que: "Abre un portal junto a ti y otro donde apuntas. Cualquiera los cruza" },
+  regreso: { recarga: 13, dura: 0, cada: 0, dano: 0, alcance: 0, color: "#ffd21f", que: "Regresas a donde estabas hace tres segundos" },
+  caja: { recarga: 12, dura: 0, cada: 0, dano: 55, alcance: 4.2, color: "#7be04a", que: "Deja una caja falsa que explota si se acercan" },
+  zarpazo: { recarga: 9, dura: 0, cada: 0, dano: 35, alcance: 13, color: "#ffc52e", que: "Saltas sobre el rival con las garras" },
 };
 /** El rayo continuo: cada cuántos milisegundos pega, con cuánta carga prende y lo que gasta y sube el mega salto. */
 export const LASER = { cadaMs: 200, minimo: 0.08, salto: 0.1, sube: 28 } as const;
@@ -24,7 +30,7 @@ export const LASER = { cadaMs: 200, minimo: 0.08, salto: 0.1, sube: 28 } as cons
 export const GOLPE_QUITA = 0.3;
 export const TALLA: Partial<Record<Clase, number>> = { chico: 0.5, gigante: 1.35 };
 /** Los que se lanzan hacia la mira: cubierto, hay que asomarse. */
-export const APUNTA: ReadonlySet<Clase> = new Set<Clase>(["laser", "rayo", "bomba", "hielo", "fuerza", "gancho"]);
+export const APUNTA: ReadonlySet<Clase> = new Set<Clase>(["laser", "rayo", "bomba", "hielo", "fuerza", "gancho", "pegajosa", "portal"]);
 export interface PoderArena { clase: Clase; nombre: string; color: string }
 
 const DE_EFECTO: Readonly<Record<string, Clase>> = { rayo: "rayo", electrico: "rayo", disparo: "rayo", escudo: "rayo", hormigas: "rayo", fuego: "bomba", hielo: "hielo", hechizo: "fuerza", estirar: "fuerza",

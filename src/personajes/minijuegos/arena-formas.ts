@@ -1,16 +1,23 @@
 // Transformaciones de la Arena (28 dic 2026): duran un par de minutos, se ganan jugando y siempre cuestan algo. Solo datos; las reglas están
 // en arena.ts y lo que se ve en tools/personajes/minijuegos/arena-formas.js.
 import type { Clase } from "./arena-poderes";
-export type Forma = "hulk" | "odin" | "fuego";
+export type Forma = "hulk" | "odin" | "fuego"
+  /** Definitivas de los protagonistas (arena-protagonistas.ts). */ | "redada" | "abismo" | "lento" | "gas" | "inmortal";
 export interface DatosForma {
   nombre: string; color: string; que: string; /** Segundos que dura. */ dura: number; talla: number;
   /** Lo que hace su poder mientras dura (nulo: ninguno) y cada cuánto. */ clase: Clase | null; poder: string; recarga: number;
   /** Con qué pelea en vez de las armas (nulo: las conserva). */ ataque: { dano: number; cadaMs: number; alcance: number } | null;
+  /** Definitiva corta: el daño no le quita tiempo y al terminar no queda cansado. */ corta?: true;
 }
 export const FORMA: Readonly<Record<Forma, DatosForma>> = {
   hulk: { nombre: "Hulk", color: "#5fd13a", que: "Golpea, salta muy alto y las balas le hacen la mitad. Sin armas", dura: 120, talla: 1.2, clase: "fuerza", poder: "Aplauso", recarga: 4, ataque: { dano: 22, cadaMs: 700, alcance: 3.8 } },
   odin: { nombre: "Poder de Odín", color: "#8fd0ff", que: "Vuela sin gastar tanque y su rayo salta a otros dos. No se cubre ni se cura", dura: 120, talla: 1, clase: "rayo", poder: "Rayo de Odín", recarga: 3, ataque: null },
   fuego: { nombre: "En llamas", color: "#ff7a1a", que: "Vuela, lanza fuego y quema de cerca. Sin armas; el hielo lo apaga", dura: 120, talla: 1, clase: null, poder: "", recarga: 1, ataque: { dano: 18, cadaMs: 330, alcance: 45 } },
+  redada: { nombre: "Red gigante", color: "#e8edf5", que: "Atrapa tres segundos a los que tengas cerca", dura: 1, talla: 1, clase: null, poder: "", recarga: 9, ataque: null, corta: true },
+  abismo: { nombre: "Piso abierto", color: "#ff9a2e", que: "Abre el piso bajo tus rivales y los suelta desde arriba", dura: 1.2, talla: 1, clase: null, poder: "", recarga: 38, ataque: null, corta: true },
+  lento: { nombre: "Cámara lenta", color: "#ffd21f", que: "Los que tengas cerca se mueven y disparan lento", dura: 6.8, talla: 1, clase: "regreso", poder: "Regreso en el tiempo", recarga: 6, ataque: null, corta: true },
+  gas: { nombre: "Gas de la risa", color: "#7be04a", que: "Pone a bailar tres segundos a quien lo respire", dura: 1.2, talla: 1, clase: null, poder: "", recarga: 12, ataque: null, corta: true },
+  inmortal: { nombre: "Imparable", color: "#ffc52e", que: "Diez segundos sin que puedan eliminarte", dura: 10, talla: 1, clase: "zarpazo", poder: "Salto con garras", recarga: 4, ataque: null, corta: true },
 };
 /** El medidor (0 a 1): cuánto sube por segundo, por punto de daño que hace y por punto que recibe. */
 export const FURIA = { seg: 1 / 150, hace: 1 / 140, recibe: 1 / 220 };

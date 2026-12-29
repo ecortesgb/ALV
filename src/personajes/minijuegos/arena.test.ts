@@ -240,7 +240,7 @@ describe("arena: poderes", () => {
   });
   it("la CPU los usa todos", () => {
     const usos: Record<string, number> = {}; const l = (Object.keys(PODER) as Clase[]).filter(k => k !== "laser");
-    for (let s = 1; s <= 26; s++) { const e = crearArena(gente(4, true).map((g, i) => ({ ...g, poder: { clase: l[(s * 4 + i) % 13]! } })), s); let n = 0; while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) if (x.k === "poder") usos[x.c] = (usos[x.c] ?? 0) + 1; e.eventos.length = 0; } expect(e.fase).toBe("fin"); }
+    for (let s = 1; s <= 26; s++) { const e = crearArena(gente(4, true).map((g, i) => ({ ...g, poder: { clase: l[(s * 4 + i) % l.length]! } })), s); let n = 0; while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) if (x.k === "poder") usos[x.c] = (usos[x.c] ?? 0) + 1; e.eventos.length = 0; } expect(e.fase).toBe("fin"); }
     console.log("arena poderes CPU en 26 partidas:", JSON.stringify(usos)); for (const k of l) expect(usos[k], k).toBeGreaterThan(0);
   });
 });
