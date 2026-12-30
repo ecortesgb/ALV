@@ -367,6 +367,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   thanos: { guante: TRUENO("Guantelete", { tipo: "rayo", color: "#b86bff" }), golpe: PISO("Golpe al piso", "#b86bff") },
   "venom-grande": { simbionte: TRUENO("Simbionte", { tipo: "telarana", color: "#2a2a35" }), golpe: PISO("Golpe al piso", "#8a5cff") },
   // DC y las demás sagas.
+  ...Object.fromEntries(["batman-pattinson", "bruce-pattinson"].map(id => [id, { bengala: p("antorcha-humana", "fuego", { nombre: "Bengala roja", efecto: { color: "#ff0a06", color2: "#ff2010" } }), gancho: GANCHO }])),
   "bruce-wayne": { gancho: GANCHO }, "chico-bestia": { salto: PUNO("Gorila", VERDE) }, "harley-quinn": { mazo: PUNO("Mazo", "#ff5ad1") },
   joker: { gas: hechizo("Gas de la risa", VERDE) }, "joker-clasico": { gas: hechizo("Gas de la risa", VERDE) }, "joker-caballero-oscuro": { gas: hechizo("Gas de la risa", VERDE) },
   taz: { giro: CORRE("Torbellino", "#c98a4a", "#e8d2a8") },

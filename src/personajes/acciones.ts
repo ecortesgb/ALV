@@ -52,6 +52,7 @@ const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
   tormenta: { arr: "clima-cargar clima-despegar", der: "clima-flotar clima-golpes", aba: "clima-falla", izq: "clima-volar" },
   venom: { arr: "simbionte-columpio simbionte-telarana", der: "simbionte-jalon simbionte-doble", aba: "simbionte-aturdido simbionte-huir", izq: "simbionte-colgado" },
   batman: { arr: "murcielago-batarang murcielago-cargar", der: "murcielago-vigilar murcielago-pose", aba: "murcielago-encoger", izq: "murcielago-sigilo" },
+  ...Object.fromEntries(["batman-pattinson", "bruce-pattinson"].map(id => [id, { arr: "venganza-golpiza venganza-llegada", der: "venganza-pista venganza-vigilar", aba: "venganza-caida venganza-balazo", izq: "venganza-acechar venganza-rodar" }])),
   superman: { arr: "kriptoniano-despegar kriptoniano-calor", der: "kriptoniano-saludo kriptoniano-oido", aba: "kriptoniano-kriptonita", izq: "kriptoniano-volar kriptoniano-flotar" },
   flash: { arr: "velocista-descarga velocista-sitio", der: "velocista-cargar velocista-barrida", aba: "velocista-sinpila velocista-tarde", izq: "velocista-golpes" },
   joker: { arr: "bromista-anuncio bromista-destrozar", der: "bromista-reto bromista-romper", aba: "bromista-huir bromista-susto", izq: "carcajada-risa carcajada-truco" },

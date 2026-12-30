@@ -262,4 +262,11 @@ export const BIOS: Readonly<Record<string, Bio>> = {
     ventaja: "Su gancho jala al rival y en la Arena lanza batarangs.",
     musica: "Orquesta oscura con metales",
   },
+  "batman-pattinson": {
+    personalidad: "Callado, terco y con rabia. Duerme poco y se le nota.",
+    cuerpo: "Camina lento y pesado. Oyes las botas antes de verlo.",
+    frases: ["Soy la venganza.", "Aquí hay una pista.", "Eso no salió como lo pensé."],
+    ventaja: "Avienta una bengala roja y con el gancho jala al rival.",
+    musica: "Cuatro notas graves y campanas",
+  },
 };

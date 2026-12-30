@@ -5,7 +5,7 @@
 import type { Id } from "./tipos";
 
 export const CABEZAS_CON_CARA: ReadonlySet<Id> = new Set([
-  "anakin-skywalker", "aquaman", "arcangel", "batman", "batman-returns", "blade", "bruce-wayne", "capitan-america",
+  "anakin-skywalker", "aquaman", "arcangel", "batman", "batman-returns", "batman-pattinson", "bruce-pattinson", "blade", "bruce-wayne", "capitan-america",
   "capitan-america-clasico", "carnage", "ciclope", "ciclope-chamarra", "steve-rogers", "coulson", "darth-maul", "darth-vader", "dientes-de-sable",
   "doctor-doom", "thor", "flash", "gambito", "harry-potter", "havok", "hermione-granger", "iron-fist", "iron-man-clasico",
   "jango-fett", "jean-grey", "joker", "joker-caballero-oscuro", "loki", "luke-skywalker", "magneto", "malekith", "mandaloriano",

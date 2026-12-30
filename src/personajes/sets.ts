@@ -214,6 +214,10 @@ export const SETS: Readonly<Record<string, SetDef>> = {
     batarang: { nombre: "Lanzar batarang", rueda: true }, cargar: { nombre: "Preparar el batarang", rueda: true }, apuntar: { nombre: "Apuntar", rueda: true }, sigilo: { nombre: "Entre las sombras", rueda: true },
     pose: { nombre: "Cubrirse con la capa", rueda: true }, vigilar: { nombre: "Vigilar Gotham", rueda: true }, encoger: { nombre: "Alfred, ven por mí", rueda: true },
   } },
+  venganza: { nombre: "Venganza", anfitrion: "batman-pattinson", movs: {
+    golpiza: { nombre: "Soy la venganza", rueda: true }, pista: { nombre: "Buscar pistas", rueda: true }, llegada: { nombre: "Caer entre las sombras", rueda: true }, vigilar: { nombre: "Vigilar la calle", rueda: true },
+    acechar: { nombre: "Acechar", rueda: true }, rodar: { nombre: "Rodar y patear", rueda: true }, balazo: { nombre: "Aguantar el balazo", rueda: true }, caida: { nombre: "Mal aterrizaje", rueda: true }, caminar: { nombre: "Caminar" },
+  } },
   kriptoniano: { nombre: "Hijo de Kriptón", anfitrion: "superman", movs: {
     calor: { nombre: "Visión de calor", rueda: true }, piso: { nombre: "Soldar con la mirada", rueda: true }, oido: { nombre: "Superoído", rueda: true }, despegar: { nombre: "Arriba y lejos", rueda: true }, flotar: { nombre: "Flotar", rueda: true }, volar: { nombre: "Volar a toda marcha", rueda: true }, saludo: { nombre: "Saludo de héroe", rueda: true }, kriptonita: { nombre: "Kriptonita", rueda: true },
   } },
@@ -247,7 +251,7 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
     ...usan("chatarra", "iron-man-mk1"), ...usan("armadura", "iron-man iron-man-mk1 iron-man-mk6 iron-man-mk7 iron-man-mk42"),
     ...usan("blindaje", "hulkbuster"), ...usan("jefe", "centinela"), ...usan("fiera", "bestia"), ...usan("tirano", "doctor-doom"), ...usan("trueno", "thor"),
     ...usan("leyenda", "capitan-america steve-rogers"), ...usan("engano", "loki"), ...usan("iman", "magneto"), ...usan("visor", "ciclope ciclope-chamarra"),
-    ...usan("aracnido", "spider-man"), ...usan("zarpa", "wolverine"), ...usan("mercenario", "deadpool"), ...usan("viuda", "black-widow"), ...usan("titan", "thanos"), ...usan("bosque", "groot"), ...usan("galactico", "star-lord-pelicula"), ...usan("flama", "antorcha-humana"), ...usan("roca", "la-mole"), ...usan("elastico", "mr-fantastico"), ...usan("tentaculos", "doctor-octopus"), ...usan("noticiero", "doctor-octopus"), ...usan("cadena", "ghost-rider"), ...usan("telepata", "profesor-x"), ...usan("invierno", "soldado-del-invierno"), ...usan("baraja", "gambito"), ...usan("clima", "tormenta"), ...usan("simbionte", "venom"), ...usan("murcielago", "batman"),
+    ...usan("aracnido", "spider-man"), ...usan("zarpa", "wolverine"), ...usan("mercenario", "deadpool"), ...usan("viuda", "black-widow"), ...usan("titan", "thanos"), ...usan("bosque", "groot"), ...usan("galactico", "star-lord-pelicula"), ...usan("flama", "antorcha-humana"), ...usan("roca", "la-mole"), ...usan("elastico", "mr-fantastico"), ...usan("tentaculos", "doctor-octopus"), ...usan("noticiero", "doctor-octopus"), ...usan("cadena", "ghost-rider"), ...usan("telepata", "profesor-x"), ...usan("invierno", "soldado-del-invierno"), ...usan("baraja", "gambito"), ...usan("clima", "tormenta"), ...usan("simbionte", "venom"), ...usan("murcielago", "batman"), ...usan("venganza", "batman-pattinson bruce-pattinson"),
     ...usan("kriptoniano", "superman"), ...usan("velocista", "flash"), ...usan("bromista", "joker"), ...usan("carcajada", "joker"), ...usan("arlequin", "harley-quinn"), ...usan("mazo", "harley-quinn"), ...usan("amazona", "mujer-maravilla"),
     ...usan("espada", `darth-vader darth-maul luke-skywalker anakin-skywalker yoda blade deadpool elektra gamora mujer-maravilla sif
       heimdall psylocke malekith`),
@@ -267,11 +271,11 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
       yoda luke-skywalker anakin-skywalker darth-vader darth-maul harry-potter hermione-granger ron-weasley voldemort
       spider-man iron-spider superior-spider-man spider-woman spider-man-negro peter-parker stan-lee`),
     ...usan("acrobacia", `ciclope ciclope-chamarra spider-man iron-spider superior-spider-man spider-woman spider-man-negro peter-parker gwen-stacy
-      black-widow black-panther daredevil batman batman-returns robin robin-lego-batman elektra gamora deadpool
+      black-widow black-panther daredevil batman batman-returns batman-pattinson bruce-pattinson robin robin-lego-batman elektra gamora deadpool
       capitan-america steve-rogers capitan-america-clasico gata-negra moon-knight iron-fist psylocke mistica taskmaster bullseye
       luke-skywalker anakin-skywalker darth-maul yoda ms-marvel chica-ardilla avispa ant-man gambito soldado-del-invierno
       kraven union-jack`),
-    ...usan("tecno", `tony-stark iron-man iron-man-clasico iron-man-mk42 iron-man-mk7 iron-patriot war-machine rescue batman batman-returns
+    ...usan("tecno", `tony-stark iron-man iron-man-clasico iron-man-mk42 iron-man-mk7 iron-patriot war-machine rescue batman batman-returns batman-pattinson bruce-pattinson
       bruce-wayne black-widow maria-hill pepper-potts coulson nick-fury rocket star-lord robin robin-lego-batman
       ant-man avispa mr-fantastico doctor-octopus arnim-zola mandaloriano`),
     // Tanda 2 y figuras LDraw que no tenían set (Elías, 27 nov 2026: «que todos tengan movimientos que puedan ir con ellos
@@ -369,6 +373,7 @@ export const SONIDOS_MOV: Readonly<Record<string, readonly Toque[]>> = {
   "clima-cargar": [["campo", 0.5], ["golpe-fuerte", 2.6]], "clima-falla": [["mareo", 0.8]], "clima-flotar": [["levitar", 0.1]], "clima-volar": [["despegue", 0]], "clima-despegar": [["despegue", 0.2]], "clima-golpes": [["zas", 0.1], ["zas", 0.35]], "clima-frenar": [["aterrizar", 0.7]],
   "simbionte-columpio": [["salto", 0.1], ["zas", 0.9]], "simbionte-colgado": [["puntitas", 0.1]], "simbionte-telarana": [["zas", 0.2]], "simbionte-doble": [["zas", 0.2]], "simbionte-pared": [["golpe-seco", 0.1]], "simbionte-jalon": [["esfuerzo", 0.2]], "simbionte-aturdido": [["mareo", 0.2]], "simbionte-huir": [["puntitas", 0.1]],
   "murcielago-batarang": [["zas", 0.5]], "murcielago-cargar": [["enfundar", 0.3]], "murcielago-apuntar": [["puntitas", 0.3]], "murcielago-sigilo": [["puntitas", 0.1], ["puntitas", 0.6]], "murcielago-pose": [["zas", 0.6]], "murcielago-vigilar": [["puntitas", 0.6]], "murcielago-encoger": [["puntitas", 0.4]],
+  "venganza-golpiza": [["golpe-seco", 0.45], ["golpe-seco", 0.95], ["golpe-fuerte", 1.45]], "venganza-pista": [["sentido", 0.2]], "venganza-llegada": [["golpe-fuerte", 0.05]], "venganza-vigilar": [["puntitas", 0.6]], "venganza-acechar": [["puntitas", 0.1], ["puntitas", 0.6]], "venganza-rodar": [["zas", 0.1]], "venganza-balazo": [["recibir", 0.1]], "venganza-caida": [["caer", 0.2], ["mareo", 1]],
   "kriptoniano-calor": [["conjuro", 0.3]], "kriptoniano-piso": [["conjuro", 0.3]], "kriptoniano-oido": [["sentido", 0.2]], "kriptoniano-despegar": [["despegue", 0.2]], "kriptoniano-flotar": [["levitar", 0.1]], "kriptoniano-volar": [["despegue", 0]], "kriptoniano-saludo": [["festejo", 0.3]], "kriptoniano-kriptonita": [["mareo", 0.1]],
   "velocista-cargar": [["campo", 0.2]], "velocista-descarga": [["golpe-fuerte", 0.35]], "velocista-sinpila": [["mareo", 0.6]], "velocista-sitio": [["zas", 0.1], ["zas", 0.4]], "velocista-golpes": [["zas", 0.08], ["zas", 0.28], ["zas", 0.48]], "velocista-barrida": [["barrida", 0.1]], "velocista-tarde": [["puntitas", 0.4]],
   "bromista-anuncio": [["golpe-seco", 0.3]], "bromista-reto": [["zas", 0.2]], "carcajada-risa": [["mareo", 0.2]], "amazona-guardia": [["escudo", 0.3]], "bromista-romper": [["golpe-fuerte", 0.5]], "bromista-destrozar": [["derrumbe", 0.6]], "bromista-huir": [["puntitas", 0.1], ["puntitas", 0.5]], "bromista-susto": [["mareo", 0.2]], "carcajada-truco": [["conjuro", 1.5]],

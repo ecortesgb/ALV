@@ -52,6 +52,7 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "stan-lee", conEspecial: true }, { p: "hulk" }],
   // Identidades secretas (26 dic 2026).
   [{ p: "bruce-wayne" }, { p: "batman" }],
+  [{ p: "bruce-pattinson" }, { p: "batman-pattinson" }], // The Batman (30 dic 2026)
   [{ p: "gwen-stacy" }, { p: "spider-gwen" }],
   [{ p: "ciclope-chamarra" }, { p: "ciclope" }], // se quita la chamarra para pelear (28 dic 2026)
   [{ p: "steve-rogers" }, { p: "capitan-america" }], // de civil a uniforme (29 dic 2026)
@@ -68,7 +69,7 @@ export const CICLOS: readonly (readonly Forma[])[] = [
 ];
 
 /** En los minijuegos se transforma quien entra sin su traje: ida y vuelta entre estas dos figuras. */
-const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "duende-verde-pelicula"]);
+const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "duende-verde-pelicula"]);
 export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** El mismo personaje con sus trajes: base, transformación, cómic y película (Elías, 27 dic 2026: «dejar elegir al personaje
@@ -81,6 +82,7 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["gwen-stacy", "Gwen"], ["spider-gwen", "Spider-Gwen"]],
   [["bruce-wayne", "Bruce"], ["batman", "Batman"], ["batman-excalibur", "Blanco"]],
   [["ciclope", "Cíclope"], ["ciclope-chamarra", "Con chamarra"]],
+  [["batman-pattinson", "The Batman"], ["bruce-pattinson", "Sin máscara"]],
   [["capitan-america", "Capitán América"], ["steve-rogers", "Steve (Doomsday)"]],
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
   [["loki-minifig", "TVA"], ["loki", "Dios del engaño"]],

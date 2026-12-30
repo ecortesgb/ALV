@@ -27,7 +27,7 @@ export const LOGOS: Record<string, string> = {
 export const logo = (id: string) => `${import.meta.env.BASE_URL}arte/tienda/sagas/${id}.webp`;
 const CUATRO_FANTASTICOS = new Set(["mr-fantastico", "mujer-invisible", "antorcha-humana", "la-mole"]);
 const EMBLEMAS: Record<string, string> = {
-  superman: "superman", batman: "emblema-batman", "batman-returns": "emblema-batman",
+  superman: "superman", batman: "emblema-batman", "batman-returns": "emblema-batman", "batman-pattinson": "emblema-batman",
   "mujer-maravilla": "mujer-maravilla", flash: "flash",
 };
 
@@ -39,7 +39,7 @@ export function temaDe(t: Tarjeta) {
     return LOGOS[t.grupo] ? t.grupo : "marvel";
   }
   if (t.saga === "dc") {
-    if (/^(batman|bruce-wayne|joker|robin)(-|$)/.test(t.id)) return "batman";
+    if (/^(batman|bruce|joker|robin)(-|$)/.test(t.id)) return "batman";
     return t.bando === "heroe" ? "liga-justicia" : "dc";
   }
   if (t.saga === "disney" && LOGOS[t.grupo]) return t.grupo; // Los Increíbles llevan su logo; el resto, el de Disney

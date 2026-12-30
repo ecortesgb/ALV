@@ -237,4 +237,7 @@ export const NUMEROS_PERSONAJES: Readonly<Partial<Record<string, number>>> = {
   "iron-man-mk7": 234,
   "ciclope-chamarra": 235,
   "steve-rogers": 236,
+  // 237 y 238 son de Joker Arthur y Joker Leto, que esperan sus figuras.
+  "batman-pattinson": 239,
+  "bruce-pattinson": 240,
 };
