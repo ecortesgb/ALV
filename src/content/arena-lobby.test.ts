@@ -22,6 +22,6 @@ it("al salir se vuelve a la sala, y un código raro no viaja", () => {
 it("el celular recibe las reglas y cada mapa tiene dibujo", () => {
   const r = { ...REGLAS, clima: "lluvia" as const };
   expect(leerReglas(new URL(urlsParty({ juego: "arena", ambiente: "dia", reglas: r }, "ABCD", "https://x.test/").mando).searchParams.get("reglas"))).toEqual(r);
-  for (const m of MAPAS) expect(dibujoMapa(m.id)).toContain("data:image/svg+xml");
-  expect(dibujoMapa("nuevo")).toContain("data:image/svg+xml");
+  for (const m of MAPAS) expect(dibujoMapa(m.id)).toMatch(new RegExp(`arte/party/arena-${m.id}\\.webp$`));
+  expect(dibujoMapa("nuevo")).toMatch(/arte\/party\/arena\.webp$/);
 });
