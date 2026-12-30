@@ -987,10 +987,16 @@ function espaldaDe(f, j) { const l = []; for (const i of j.armas) { const a = LI
 const podio = (() => {
   const g = new T.Group(), R = Math.PI / 4, puestos = [[0, 1.5, 0xe39a00, "festejo"], [2.7, 1, 0x7f8ba3, "saludo"], [-2.7, 0.65, 0xa5562a, "saludo"], [5.2, 0.16, 0x4a5170, "derrota"]];
   const botones = [];
+  // El lugar despejado más cercano a la esquina de siempre: ni la tarima ni la cámara pueden quedar dentro de algo.
+  const [PX, PZ] = (() => {
+    const s = Math.SQRT1_2, libre = (x, z) => { for (let u = -7; u <= 7; u += 1.4) for (let w = -2; w <= 12; w += 1.4) { const a = x + (u + w) * s, b = z + (w - u) * s; if (CAJAS.some(c => c.y < 6 && c.y + c.h > 0.3 && Math.abs(c.x - a) < c.w / 2 + (c.tipo === "arbol" ? 2 : 0.8) && Math.abs(c.z - b) < c.d / 2 + (c.tipo === "arbol" ? 2 : 0.8))) return false; } return true; };
+    for (let r = 0; r < 70; r += 3) for (let n = 0; n < Math.max(1, r * 2); n++) { const a = n / Math.max(1, r * 2) * Math.PI * 2, x = 37 + Math.cos(a) * r, z = 37 + Math.sin(a) * r; if (Math.abs(x) < MEDIO - 14 && Math.abs(z) < MEDIO - 14 && libre(x, z)) return [x, z]; }
+    return [37, 37];
+  })();
   for (const [x, h, c] of puestos) { const m = new T.MeshStandardMaterial({ color: col(c), roughness: 0.3 }), b = new T.Mesh(new T.BoxGeometry(2.4, h, 2.4).translate(x, h / 2, 0), m), s = mundo.juntar([-0.6, 0.6].flatMap(a => [-0.6, 0.6].map(d => [m, new T.CylinderGeometry(0.36, 0.36, 0.14, 20).translate(x + a, h + 0.07, d)]))); botones.push(b, ...s); }
   puestos.slice(0, 3).forEach(([x, h], i) => { const l = h * 0.86, n = new T.Mesh(new T.PlaneGeometry(l, l), new T.MeshBasicMaterial({ transparent: true, map: dibujo(128, (d, w) => { d.font = "italic 800 124px 'Barlow Condensed',sans-serif"; d.textAlign = "center"; d.textBaseline = "middle"; d.fillStyle = "#0d0e1a"; d.fillText(i + 1, w / 2, w / 2 + 8); }) })); n.position.set(x, h / 2, 1.21); g.add(n); });
   const solos = [...g.children, ...botones], tarima = (() => { const m = new T.MeshStandardMaterial({ color: col(0xe39a00), roughness: 0.3 }), t = new T.Group(), xs = [-4.2, -3, -1.8, -0.6, 0.6, 1.8, 3, 4.2]; t.add(new T.Mesh(new T.BoxGeometry(9.8, 1.2, 2.4).translate(0, 0.6, 0), m), ...mundo.juntar(xs.flatMap(x => [-0.6, 0.6].map(d => [m, new T.CylinderGeometry(0.36, 0.36, 0.14, 20).translate(x, 1.27, d)])))); return t; })();
-  g.add(...botones, tarima); g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); g.position.set(37, 0, 37); g.rotation.y = R; g.visible = false; scene.add(g);
+  g.add(...botones, tarima); g.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; }); g.position.set(PX, 0, PZ); g.rotation.y = R; g.visible = false; scene.add(g);
   let papel = 0, medio = 0.75;
   return { g, R,
     /** Pone a cada quien en su lugar; el orden sale de cómo quedaron. */
@@ -999,7 +1005,7 @@ const podio = (() => {
       tarima.visible = grupo; solos.forEach(o => { o.visible = !grupo; }); medio = grupo ? 0 : 0.75;
       if (grupo) { const e = equipoDe(v.ganador), l = v.j.filter(j => equipoDe(j.id) === e); v.j.forEach(j => { if (!l.includes(j)) j.vivo = false; }); return l.forEach((j, i) => en(j, (i - (l.length - 1) / 2) * 2.4, 1.2, i % 2 ? "saludo" : "festejo")); } // el equipo completo, en una sola tarima
       const l = [...v.j].sort((a, b) => a.lugar - b.lugar), mia = l.findIndex(j => j.id === yo); if (mia > 3) l[3] = l[mia]; l.slice(0, 4).forEach((j, i) => { const [x, h, , gesto] = puestos[i]; en(j, x, h, v.ganador || i ? gesto : "derrota"); }); },
-    camara(t, dt) { const a = R + Math.sin(t / 3600) * 0.16, l = 9.2; camera.position.set(37 + medio + Math.sin(a) * l, 2.7, 37 - medio + Math.cos(a) * l); camera.lookAt(37 + medio, 1.75, 37 - medio); fov = camera.fov = Math.min(85, Math.atan(tanF(46) * Math.max(1, 1.65 / camera.aspect)) * 360 / Math.PI); camera.updateProjectionMatrix(); if ((papel += dt) > 0.12) { papel = 0; for (let i = 0; i < 2; i++) saltan({ x: 37 + (Math.random() - 0.5) * 8, y: 6, z: 37 + (Math.random() - 0.5) * 8 }, 1, [0xffcf2e, 0xe8343a, 0x4bb4ff, 0x4fd06a][Math.floor(Math.random() * 4)], 1.4, 0.85); } } };
+    camara(t, dt) { const a = R + Math.sin(t / 3600) * 0.16, l = 9.2; camera.position.set(PX + medio + Math.sin(a) * l, 2.7, PZ - medio + Math.cos(a) * l); camera.lookAt(PX + medio, 1.75, PZ - medio); fov = camera.fov = Math.min(85, Math.atan(tanF(46) * Math.max(1, 1.65 / camera.aspect)) * 360 / Math.PI); camera.updateProjectionMatrix(); if ((papel += dt) > 0.12) { papel = 0; for (let i = 0; i < 2; i++) saltan({ x: PX + (Math.random() - 0.5) * 8, y: 6, z: PZ + (Math.random() - 0.5) * 8 }, 1, [0xffcf2e, 0xe8343a, 0x4bb4ff, 0x4fd06a][Math.floor(Math.random() * 4)], 1.4, 0.85); } } };
 })();
 /** Al pasar del hombro a los ojos (telescopio o cambio de vista) la mira sigue en el mismo punto. */
 function conservaPunto(c, antes, ahora) {

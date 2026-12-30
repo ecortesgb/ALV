@@ -89,8 +89,8 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
     const ruta = todo && v.ruta, evita = [[W / 2, -H, W * 3, 2 * H], [W / 2, 2 * H, W * 3, 2 * H], [-W, H / 2, 2 * W, H * 3], [2 * W, H / 2, 2 * W, H * 3]].map(([x, y, w, h]) => ({ x, y, w, h })); // lo de fuera del cuadro también estorba
     if (ruta) for (let n = 0; n <= 40; n++) { const [a, b, c, d] = ruta; evita.push({ x: X(a + (c - a) * n / 40), y: Y(b + (d - b) * n / 40), w: 8 * u, h: 8 * u }); }
     g.font = `italic 800 ${Math.round(27 * u)}px 'Barlow Condensed',sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 6 * u; g.strokeStyle = NOCHE;
-    const lista = [...LUGARES.map(l => ({ n: l.n, x: l.x, z: l.z, color: "#fff" })), ...suministros.map(p => ({ n: p.nombre, x: p.x, z: p.z, color: p.color }))].filter(l => X(l.x) > 0 && X(l.x) < W && Y(l.z) > 0 && Y(l.z) < H);
-    const cajas = acomodaNombres(lista.map(l => { const w = g.measureText(l.n).width + 6 * u, [x, y] = orilla(X(l.x), Y(l.z), 0); return { x: Math.max(w / 2, Math.min(W - w / 2, x)), y: Math.max(14 * u, Math.min(H - 14 * u, y)), w, h: 28 * u }; }), evita);
+    const lista = [...LUGARES.map(l => ({ n: l.n, x: l.x, z: l.z, color: "#fff" })), ...suministros.map(p => ({ n: p.nombre, x: p.x, z: p.z, color: p.color, sube: 26 * u }))].filter(l => X(l.x) > 0 && X(l.x) < W && Y(l.z) > 0 && Y(l.z) < H);
+    const cajas = acomodaNombres(lista.map(l => { const w = g.measureText(l.n).width + 6 * u, [x, y] = orilla(X(l.x), Y(l.z) - (l.sube || 0), 0); return { x: Math.max(w / 2, Math.min(W - w / 2, x)), y: Math.max(14 * u, Math.min(H - 14 * u, y)), w, h: 28 * u }; }), evita);
     cajas.forEach((c, n) => { g.fillStyle = lista[n].color; g.strokeText(lista[n].n, c.x, c.y); g.fillText(lista[n].n, c.x, c.y); });
     for (const p of suministros) punto(...orilla(X(p.x), Y(p.z), 10 * u), 10 * u, p.color, "#fff");
     if (ruta) { const [a, b, c, d] = ruta, n = naveEn(ruta, v.t); g.strokeStyle = "#ffcf2e"; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(X(a), Y(b)); g.lineTo(X(c), Y(d)); g.stroke(); if (n.k < 1.1) punto(X(n.x), Y(n.z), 11 * u, "#ffcf2e"); }
@@ -189,7 +189,7 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
       m.position.set(p[0], 0, p[1]); m.material.opacity = (n === RADAR.marcas ? 0.55 : 0.4) * Math.max(0.1, Math.min(1, Math.hypot(p[0] - camera.position.x, p[1] - camera.position.z) / 25)); // de cerca no debe tapar
       if (el.hidden) return;
       P.set(p[0], 4, p[1]).project(camera); if (P.z > 1) { P.x *= -1; P.y = -1; }
-      el.style.transform = `translate(${Math.max(40, Math.min(X - 40, (P.x + 1) / 2 * X)).toFixed(0)}px,${Math.max(Y * 0.2, Math.min(Y * 0.7, (1 - P.y) / 2 * Y)).toFixed(0)}px)`;
+      el.style.transform = `translate(${Math.max(n === RADAR.marcas ? 78 : 40, Math.min(X - (n === RADAR.marcas ? 78 : 40), (P.x + 1) / 2 * X)).toFixed(0)}px,${Math.max(Y * 0.2, Math.min(Y * 0.7, (1 - P.y) / 2 * Y)).toFixed(0)}px)`;
       const t = `${n === RADAR.marcas ? "Reunión · " : ""}${Math.round(Math.hypot(p[0] - sigue.x, p[1] - sigue.z))} m`; if (el.textContent !== t) el.textContent = t;
     });
   }

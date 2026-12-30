@@ -35,6 +35,8 @@ const SITIO = {
   broquel: [1, (m, s) => { m.position.set(0, 0.02, -0.12); m.quaternion.setFromEuler(E.set(0, Math.PI, 0)); m.scale.setScalar(s); }],
   pistola: [0.7, (m, s) => { m.position.set(-0.62, -0.5, 0.02); m.quaternion.setFromEuler(E.set(Math.PI / 2 - 0.15, 0, 0)); m.scale.setScalar(s); }],
   batarang: [0.6, (m, s) => { m.position.set(0.6, -0.5, 0.02); m.quaternion.setFromEuler(E.set(0, 0, Math.PI / 2 - 0.2)); m.scale.setScalar(s); }],
+  telarana: [0.8, (m, s) => { m.position.set(0.3, -0.58, -0.08); m.quaternion.setFromEuler(E.set(Math.PI / 2, 0, 0)); m.scale.setScalar(s); }],
+  repulsor: [0.8, (m, s) => { m.position.set(-0.3, -0.58, -0.08); m.quaternion.setFromEuler(E.set(Math.PI / 2, 0, 0)); m.scale.setScalar(s); }],
   pym: [0.75, (m, s) => { m.position.set(0.61, -0.62, 0.12); m.quaternion.setFromEuler(E.set(0, Math.PI / 2, 0)); m.scale.setScalar(s); }],
 };
 /** Lo que trae guardado `f`, pegado al torso. `trae`: ids que no están en la mano; `atras`: qué tan gruesa es su espalda. */
