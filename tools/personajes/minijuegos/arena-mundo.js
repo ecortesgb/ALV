@@ -2,6 +2,7 @@
 // lo que aquí se agrega (marcos, letreros, grúas, barco, ciudad) es solo adorno y no estorba.
 // Calidad: ultra, alta → media → baja; cada ajuste se puede mover por separado (arena-graficos.js). Sin brillo se dibuja directo. Para fijarla: ?calidad=ultra|alta|media|baja.
 import { pintaCalles } from "./arena-calles-dibujo.js";
+import { crearFondo } from "./arena-fondo.js";
 import { PISOS_PUERTO } from "/src/personajes/minijuegos/arena-zonas.ts";
 import { ADORNOS, CALLES, CAJAS, cajasEn, EDIFICIOS, ESCALERAS, ESCONDITES, girar, MAPA, MEDIO, MEDIO_PUERTO, TECHOS } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { juntar } from "./arena-armas.js";
@@ -188,7 +189,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   // ---------- Cajas del mapa ----------
   const porMat = new Map(), rayos = RAYOS(dedo ? 12 : 26);
   // Todo se junta por material y por zona de 50 × 50: lo que queda fuera de la vista no se dibuja.
-  const ZONA = 50, zonaDe = (x, z) => Math.max(-8, Math.min(8, Math.floor(x / ZONA))) * 32 + Math.max(-8, Math.min(8, Math.floor(z / ZONA)));
+  const ZONA = MEDIO > 250 ? 90 : 100, zonaDe = (x, z) => Math.max(-8, Math.min(8, Math.floor(x / ZONA))) * 32 + Math.max(-8, Math.min(8, Math.floor(z / ZONA)));
   const suma = (m, geo) => { const g = geo.index ? geo.toNonIndexed() : geo; g.computeBoundingBox(); const { min, max } = g.boundingBox, id = zonaDe((min.x + max.x) / 2, (min.z + max.z) / 2); if (!porMat.has(m)) porMat.set(m, new Map()); const l = porMat.get(m); if (!l.has(id)) l.set(id, { position: [], normal: [], uv: [], oc: [], orilla: [] }); const o = l.get(id), n = g.attributes.position.count; for (const k of ["position", "normal", "uv"]) for (const v of g.attributes[k].array) o[k].push(v); const oc = g.attributes.oc; for (let i = 0; i < n; i++) o.oc.push(oc ? oc.array[i] : 1); const or = g.attributes.orilla; for (let i = 0; i < n * 4; i++) o.orilla.push(or ? or.array[i] : 0); };
   /** Caja con la textura medida en unidades del mundo. `luz`: calcula sus rincones. */
   function bloque(m, x, y, z, w, h, d, { luz = false, giro = 0, corte = 1.3 } = {}) {
@@ -198,7 +199,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
     if (giro) g.rotateY(giro); g.translate(x, y + h / 2, z); if (luz) abertura(g, rayos, () => ({ x, y: y + h / 2, z })); suma(m, g);
   }
   const palo = (m, x, y, z, r, h, r2 = r, n = 12) => suma(m, new T.CylinderGeometry(r2, r, h, n).translate(x, y + h / 2, z));
-  const tuercas = [], lotes = [], liso = crearLiso(scene, { zonaDe }), veg = crearVegetacion(scene, { dedo }); const cantera = c => mat("cat" + c, "concreto", COLORES[c]);
+  const delMapa = [], tuercas = [], lotes = [], liso = crearLiso(scene, { zonaDe }), veg = crearVegetacion(scene, { dedo }); const cantera = c => mat("cat" + c, "concreto", COLORES[c]);
   /** Jacaranda: tronco que se abre y copa de racimos redondos, con flores en el piso. */
   const jacaranda = (i, x, y, z) => { const tono = ["#a884dd", "#b897e8", "#9672cf", "#c4a6ee"]; veg.pon("jacaranda", { id: i, x, y, z, k: 0.88 + azar(i, 3) * 0.3, giro: i }); for (let k = 0; k < 16; k++) { const a = azar(i, k) * 6.28, r = 0.6 + azar(k, i) * 2.2, X = x + Math.cos(a) * r, Z = z + Math.sin(a) * r; if (!cajasEn(X, Z).some(o => o.tipo !== "arbol" && Math.abs(X - o.x) < o.w / 2 && Math.abs(Z - o.z) < o.d / 2)) liso.pinta(new T.CylinderGeometry(0.09, 0.09, 0.03, 6).translate(X, 0.03, Z), tono[k % 4]); } };
   const palma = (i, x, y, z) => veg.pon("palma", { id: i, x, y, z, k: 0.9 + azar(i, 3) * 0.35, giro: azar(i, 8) * 6.28 });
@@ -278,9 +279,9 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   const ventanas = (() => { const c = document.createElement("canvas"), e = document.createElement("canvas"); c.width = e.width = 64; c.height = e.height = 128; const g = c.getContext("2d"), l = e.getContext("2d"); g.fillStyle = "#cfd6dc"; g.fillRect(0, 0, 64, 128); l.fillStyle = "#000"; l.fillRect(0, 0, 64, 128); for (let y = 0; y < 16; y++) for (let x = 0; x < 6; x++) { g.fillStyle = "#40566e"; g.fillRect(3 + x * 10.3, 2 + y * 8, 7, 5); if (azar(x, y) > 0.66) { l.fillStyle = "#ffcf8a"; l.fillRect(3 + x * 10.3, 2 + y * 8, 7, 5); } } return [c, e].map(k => { const t = new T.CanvasTexture(k); t.encoding = T.sRGBEncoding; return t; }); })();
   // En México la ciudad solo se asoma donde no hay volcanes, cerros ni mar.
   const hayCerro = a => { const g = ((a * 57.3) % 360 + 360) % 360; return !(g > 72 && g < 98 || g > 338 || g < 22); };
-  const torres = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ map: ventanas[0], emissiveMap: ventanas[1], emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.5 }), 90), m4 = new T.Matrix4(); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283 + azar(i, 1) * 0.05, r = (MX ? 205 : 270) + azar(i, 2) * 70, h = 20 + azar(i, 3) ** 2 * 105 * (0.4 + 0.6 * Math.abs(Math.sin(a * 1.5))), w = MX && hayCerro(a) ? 0.001 : 13 + azar(i, 4) * 15; m4.makeRotationY(-a).setPosition(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r).scale(V(w, h, w)); torres.setMatrixAt(i, m4); torres.setColorAt(i, lin(["#e6d3b8", "#b9c9d8", "#d8a583", "#9fb4c4", "#efe7d8"][i % 5])); } torres.frustumCulled = false; if (!VALLE) scene.add(torres);
+  const torres = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ map: ventanas[0], emissiveMap: ventanas[1], emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.5 }), 90), m4 = new T.Matrix4(); for (let i = 0; i < 90; i++) { const a = i / 90 * 6.283 + azar(i, 1) * 0.05, r = MEDIO * 1.42 + 20 + azar(i, 2) * 60, h = 20 + azar(i, 3) ** 2 * 105 * (0.4 + 0.6 * Math.abs(Math.sin(a * 1.5))), w = MX && hayCerro(a) ? 0.001 : 13 + azar(i, 4) * 15; m4.makeRotationY(-a).setPosition(Math.cos(a) * r, h / 2 - 3, Math.sin(a) * r).scale(V(w, h, w)); torres.setMatrixAt(i, m4); torres.setColorAt(i, lin(["#e6d3b8", "#b9c9d8", "#d8a583", "#9fb4c4", "#efe7d8"][i % 5])); } torres.frustumCulled = false; if (MX) scene.add(torres); else if (!VALLE) scene.add(crearFondo({ ventanas, azar, lin, medio: MEDIO }));
 
-  for (const [m, l] of porMat) for (const o of l.values()) { const g = new T.BufferGeometry(); for (const k in o) g.setAttribute(k, new T.Float32BufferAttribute(o[k], { uv: 2, oc: 1, orilla: 4 }[k] || 3)); const x = new T.Mesh(g, m); x.castShadow = !m.isMeshBasicMaterial; x.receiveShadow = true; x.userData.mapa = true; scene.add(x); } porMat.clear();
+  for (const [m, l] of porMat) for (const o of l.values()) { const g = new T.BufferGeometry(); for (const k in o) g.setAttribute(k, new T.Float32BufferAttribute(o[k], { uv: 2, oc: 1, orilla: 4 }[k] || 3)); const x = new T.Mesh(g, m); x.castShadow = !m.isMeshBasicMaterial; x.receiveShadow = true; x.userData.mapa = true; g.computeBoundingSphere(); delMapa.push(x); scene.add(x); } porMat.clear();
   const calco = (t, brilla) => new T.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, ...(brilla ? { emissiveMap: t, emissive: 0xffffff, emissiveIntensity: brilla } : {}) });
   for (const [t, w, h, x, y, z, giro, brilla] of letras) { const p = new T.Mesh(new T.PlaneGeometry(w, h), calco(t, brilla)); p.position.set(x, y, z); p.rotation.y = giro; p.receiveShadow = true; scene.add(p); }
 
@@ -347,6 +348,10 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   function dibujar(t) {
     const l2 = [0, 40, 65, 95][op.detalles]; for (const l of lotes) { const b = l.geometry.boundingSphere; l.visible = camera.position.distanceTo(b.center) - b.radius < l2; }
     for (const [g, l] of [["fino", [0, 18, 42, 70][op.detalles]], ["gente", op.ciudadanos ? [0, 45, 75, 115][op.detalles] : -1e3], ["pasto", [0, 60, 95, 140][op.detalles]]]) for (const m of grupos[g] || []) { const b = m.geometry.boundingSphere; m.visible = camera.position.distanceTo(b.center) - b.radius < l; }
+    // Las construcciones que ya se pierde en la bruma no se dibujan; desde el cielo (nave y caída) se ve todo.
+    const l3 = camera.position.y > 40 ? Infinity : [0, 190, 260, 380][op.detalles]; for (const x of delMapa) { const b = x.geometry.boundingSphere; x.visible = !b || Math.hypot(camera.position.x - b.center.x, camera.position.z - b.center.z) - b.radius < l3; }
+    // Los cofres son muchos y cada uno son varias piezas: de lejos no se dibujan (los que caen del cielo, sí).
+    const l4 = camera.position.y > 40 ? Infinity : [0, 55, 80, 130][op.detalles]; for (const o of scene.children) if (o.userData.lejos) o.visible = Math.hypot(camera.position.x - o.position.x, camera.position.z - o.position.z) < l4;
     U.uT.value = (t / 1000) % 3600; movimiento(t); veg.paso(camera.position, op.detalles); if (op.nubes) nv.paso(U.uT.value);
     if (lluvia) { lluvia.malla.visible = op.lluvia && llueve && camera.position.y < 60; lluvia.paso(U.uT.value, camera.position); } gente?.paso(U.uT.value, camera.position);
     renderer.info.reset(); if (!compone(op)) { uE.uEK.value = 0; renderer.shadowMap.autoUpdate = false; if (vez++ % 2 === 0 || movio) renderer.shadowMap.needsUpdate = true; movio = false; renderer.setRenderTarget(null); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true; return; }
