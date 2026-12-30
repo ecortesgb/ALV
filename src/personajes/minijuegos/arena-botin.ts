@@ -1,5 +1,6 @@
 // Botín de la Arena 2: cartuchos, rareza, cofres por tipo, suministros, bóveda, mochila y armas de héroe con dueño.
 // Reglas puras; lo que se ve está en tools/personajes/minijuegos/arena-botin.js.
+import { REGLAS, ritmo } from "../../content/arenaReglas";
 import { ARMAS, LISTA_ARMAS, cabeOtra, esExtra, guarda, manoVacia, quitaArma, rayoMapa, sueltaArma, suelo, BATARANG, PYM, type Arena, type ArmaId, type Jugador, type V3 } from "./arena";
 import { esHeroe, HEROE, type HeroeId } from "./arena-heroe";
 import { MEDIO } from "./arena-mapa";
@@ -92,7 +93,7 @@ export function sueltaCartuchos(e: Arena, j: Jugador) {
 export function pasoBotin(e: Arena, dt: number) {
   // Suministros: bajan del cielo dentro de la zona y se abren al tocar tierra.
   const cuando = SUMINISTROS.en[e.lanzados];
-  if (cuando !== undefined && e.t - e.desde >= cuando) {
+  if (cuando !== undefined && e.t - e.desde >= cuando * ritmo(e.reglas) / ritmo(REGLAS)) {
     e.lanzados++; const l = lugarAbierto(e, e.zona.x, e.zona.z, Math.max(4, e.zona.r * 0.6));
     if (l) { e.cofres.push({ x: l.x, y: 0, z: l.z, arma: uno(e, ["fusil", "escopeta", "precision"] as const), extra: "escudo", abierto: false, tipo: "suministros", rareza: e.azar() < 0.5 ? 2 : 3, cerrado: true, listo: e.t + SUMINISTROS.baja }); e.eventos.push({ k: "aviso", que: "suministros" }); }
   }
@@ -105,7 +106,7 @@ export function pasoBotin(e: Arena, dt: number) {
     if (!de) b.k = Math.max(0, b.k - dt / BOVEDA.segundos);
     else {
       if (de.equipo !== b.equipo) Object.assign(b, { equipo: de.equipo, k: 0 });
-      b.k += dt * Math.min(2, cerca.filter(j => j.equipo === de.equipo).length) / BOVEDA.segundos;
+      b.k += dt * Math.min(2, cerca.filter(j => j.equipo === de.equipo).length) / (e.reglas.duracion === "corta" ? BOVEDA.segundos * 2 / 3 : BOVEDA.segundos);
       if (b.k >= 1) { b.k = 0; abreCofre(e, de, i); e.eventos.push({ k: "aviso", que: "boveda", j: de.id }); }
     }
   }

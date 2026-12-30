@@ -1,14 +1,16 @@
 // Lo que se ve del mapa «México»: monumentos, tiendas, letreros, volcanes y ciudadanos. Lo que estorba vive en arena-mapa-mexico.ts.
+import { pintaCalles } from "./arena-calles-dibujo.js";
+import { CALLES, MEDIO } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { TIENDAS } from "/src/personajes/minijuegos/arena-mapa-mexico.ts";
 import { ciudadano, forma, grueso, paseantes, redondo } from "./arena-extras.js";
 import { boton } from "./arena-ladrillo.js";
 const T = window.THREE, PI = Math.PI, lin = h => new T.Color(h).convertSRGBToLinear(), azar = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 const ORO = "#e5a823", CAL = "#e6dcc6", CANT = "#d99a86", BLA = "#f2efe6", NEGRO = "#23262b", VIDRIO = "#22384c", PALETA = ["#e0457b", "#f0b52e", "#2b9db0", "#e8702a", "#7a4bb0", "#3f8f4b"];
 /** Manchas grandes del piso [x, z, ancho, fondo, color]: las usan el piso y el mapa chico. */
-export const ZONAS_MEXICO = [[-100, -100, 200, 200, "#62666a"], [-45, -45, 38, 90, "#b9b2a2"], [7, -45, 38, 90, "#b9b2a2"], [-42, 56, 84, 14, "#cdb58c"], [-42, 78, 84, 21, "#cdb58c"], [54, 54, 45, 45, "#bb9478"], [54, -44, 45, 41, "#cbbfa6"], [54, 3, 45, 41, "#cbbfa6"], [54, -99, 45, 45, "#aaa8a3"], [-42, -99, 84, 45, "#6fae58"], [-99, -99, 45, 45, "#5fa04f"], [-99, -44, 45, 88, "#c9a08c"], [-99, 54, 45, 45, "#ecd9a6"]];
+export const ZONAS_MEXICO = [[-200, -200, 400, 400, "#62666a"], [-45, -45, 38, 90, "#b9b2a2"], [7, -45, 38, 90, "#b9b2a2"], [-42, 56, 84, 14, "#cdb58c"], [-42, 78, 84, 21, "#cdb58c"], [54, 54, 45, 45, "#bb9478"], [54, -44, 45, 41, "#cbbfa6"], [54, 3, 45, 41, "#cbbfa6"], [54, -99, 45, 45, "#aaa8a3"], [-42, -99, 84, 45, "#6fae58"], [-99, -99, 45, 45, "#5fa04f"], [-99, -44, 45, 88, "#c9a08c"], [-99, 54, 45, 45, "#ecd9a6"]];
 
 export function planoMexico(lado, { nubes }) {
-  const L = 200, hace = l => { const c = document.createElement("canvas"); c.width = c.height = l; const g = c.getContext("2d"); g.scale(l / L, l / L); g.translate(100, 100); return [c, g]; }, [c, g] = hace(lado), [cm, m] = hace(1024), r = azar;
+  const L = 2 * MEDIO, hace = l => { const c = document.createElement("canvas"); c.width = c.height = l; const g = c.getContext("2d"); g.scale(l / L, l / L); g.translate(MEDIO, MEDIO); return [c, g]; }, [c, g] = hace(lado), [cm, m] = hace(1024), r = azar;
   const cubre = (x, z, w, d, color, placa = true) => { g.fillStyle = color; g.fillRect(x, z, w, d); m.fillStyle = placa ? "#fff" : "#000"; m.fillRect(x, z, w, d); if (placa) { g.strokeStyle = "#0002"; g.lineWidth = 0.12; for (let a = x; a < x + w; a += 8) for (let b = z; b < z + d; b += 8) g.strokeRect(a, b, Math.min(8, x + w - a), Math.min(8, z + d - b)); } };
   const linea = (color, ancho, pts, raya = []) => { g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(raya); g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); g.stroke(); g.setLineDash([]); };
   ZONAS_MEXICO.forEach(([x, z, w, d, k], i) => cubre(x, z, w, d, k, i > 0));
@@ -17,8 +19,9 @@ export function planoMexico(lado, { nubes }) {
   for (const q of [g, m]) { q.fillStyle = q === g ? "#565b61" : "#000"; q.beginPath(); q.arc(0, 0, 17, 0, 7); q.fill(); } g.strokeStyle = "#f3f0e2"; g.lineWidth = 0.22; g.setLineDash([2, 1.6]); g.beginPath(); g.arc(0, 0, 14.4, 0, 7); g.stroke(); g.setLineDash([]);
   cubre(-4, 56, 8, 42, "#dccaa2"); cubre(-10, 85, 20, 13, "#dccaa2"); calle(54, 65, 14, 3.6); calle(55, -42, 3.4, 84); calle(70, -99, 6, 45); calle(56, -82.4, 42, 5); cubre(-3, -58, 6, 4, "#d9cfb4"); calle(-25, -98, 5, 42); calle(21, -98, 5.4, 42);
   cubre(-81, -62, 6, 9, "#d9cfb4"); cubre(-62, -81, 9, 6, "#d9cfb4"); cubre(-94, -64, 8, 16, "#d9cfb4"); calle(-75.4, -43, 6.6, 86); calle(-71, 69, 17, 6.4); g.fillStyle = "#58c2c8"; g.fillRect(-99, 54, 3, 45);
-  for (const s of [1, -1]) { linea("#f3f0e2", 0.28, [[-98, s * 50], [98, s * 50]], [3, 2.4]); linea("#f3f0e2", 0.28, [[s * 50, -98], [s * 50, 98]], [3, 2.4]); for (let i = 0; i < 7; i++) { g.fillStyle = "#f0ede0"; g.fillRect(-4.4 + i * 1.35, s * 45.6, 0.8, 3); g.fillRect(-6 + i * 1.8, s * 17.6, 1, 2.6); g.fillRect(s > 0 ? 45.6 : -48.6, -4.4 + i * 1.35, 3, 0.8); } }
-  for (let i = 0; i < 8000; i++) { g.fillStyle = r(i, 21) > 0.4 ? "rgba(255,248,230,.10)" : "rgba(40,33,26,.16)"; const k = 0.06 + r(i, 22) * 0.2; g.fillRect(r(i, 23) * L - 100, r(i, 24) * L - 100, k * (1 + r(i, 25) * 3), k); }
+  pintaCalles(g, CALLES, m);
+  for (const s of [1, -1]) { for (let i = 0; i < 7; i++) { g.fillStyle = "#f0ede0"; g.fillRect(-4.4 + i * 1.35, s * 45.6, 0.8, 3); g.fillRect(-6 + i * 1.8, s * 17.6, 1, 2.6); g.fillRect(s > 0 ? 45.6 : -48.6, -4.4 + i * 1.35, 3, 0.8); } }
+  for (let i = 0; i < 24000; i++) { g.fillStyle = r(i, 21) > 0.4 ? "rgba(255,248,230,.10)" : "rgba(40,33,26,.16)"; const k = 0.06 + r(i, 22) * 0.2; g.fillRect(r(i, 23) * L - MEDIO, r(i, 24) * L - MEDIO, k * (1 + r(i, 25) * 3), k); }
   { const im = m.getImageData(0, 0, 1024, 1024), d = im.data; for (let i = 0; i < 1024 * 1024; i++) d[i * 4 + 1] = nubes((i % 1024) / 1024, Math.floor(i / 1024) / 1024, 20) * 250; m.putImageData(im, 0, 0); }
   const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 16; return [t, new T.CanvasTexture(cm)];
 }

@@ -2,7 +2,7 @@
 // Reglas puras, sin DOM ni 3D: las corre el aparato que creó la partida; los demás mandan su mando y reciben el estado.
 // Unidades de la escena de ALV (una minifigura mide 2.7). Rumbo 0 mira a +z; adelante = (sen, cos), derecha = (-cos, sen).
 
-import { REGLAS, type ReglasArena } from "../../content/arenaReglas";
+import { REGLAS, type ReglasArena, ritmo } from "../../content/arenaReglas";
 import { APUNTA, GOLPE_QUITA, LASER, PODER, TALLA, type Clase } from "./arena-poderes";
 import { CAE_CADA_MS, CAE_DESDE, CAIDA_ESTILO, GOLPE, SORPRESAS } from "./arena-estilos";
 import type { EstiloPelea } from "../estilos";
@@ -526,12 +526,12 @@ export const ESCONDIDO = { ve: 8, delata: 2000 };
 export function naveEn(r: Ruta, t: number) { const k = Math.min(1.6, (t - CUENTA_MS) / (NAVE.seg * 1000)); return { x: r[0] + (r[2] - r[0]) * k, y: NAVE.alto, z: r[1] + (r[3] - r[1]) * k, yaw: Math.atan2(r[2] - r[0], r[3] - r[1]), k }; }
 
 /** Zona: segundos de espera, segundos cerrando, radio al terminar y daño por segundo afuera. */
-export const FASES_ZONA = [{ espera: 150, cierra: 60, r: 62, dano: 2 }, { espera: 90, cierra: 50, r: 33, dano: 3 }, { espera: 60, cierra: 40, r: 16, dano: 6 }, { espera: 40, cierra: 30, r: 6, dano: 9 }, { espera: 20, cierra: 20, r: 0, dano: 14 }] as const;
 /** El mapa grande abre con un círculo mayor y le da más tiempo a cada fase. */
 export const FASES_GRANDE = [{ espera: 180, cierra: 90, r: 135, dano: 1 }, { espera: 100, cierra: 70, r: 72, dano: 2 }, { espera: 80, cierra: 55, r: 36, dano: 4 }, { espera: 60, cierra: 45, r: 16, dano: 6 }, { espera: 40, cierra: 30, r: 6, dano: 9 }, { espera: 20, cierra: 20, r: 0, dano: 14 }] as const;
-const fasesZona = () => (MEDIO > 100 ? FASES_GRANDE : FASES_ZONA);
+/** Los radios crecen con el mapa y los tiempos, con la duración elegida. */
+export const fasesZona = (reglas: ReglasArena) => { const k = ritmo(reglas), m = MEDIO / 200; return FASES_GRANDE.map(f => ({ espera: f.espera * k, cierra: f.cierra * k, r: f.r * m, dano: f.dano })); };
 /** Círculo del que se parte: tapa las esquinas. */
-const radioMapa = () => (MEDIO > 100 ? 285 : 142);
+const radioMapa = () => Math.round(MEDIO * 1.43);
 
 export function crearArena(gente: { id: string; nombre: string; personaje: string; cpu: boolean; poder?: { clase: Clase }; bajada?: Bajada; vuelo?: ModoVuelo | null; forma?: Forma | null; equipo?: number; mochila?: boolean; cable?: boolean; /** Trae disparo propio (rayos, telaraña): ya cuenta como arma en la mano. */ propio?: unknown; prota?: Prota | null; estilo?: EstiloPelea | null }[], semilla: number, dureza = 0.4, conNave = true, /** Empiezan ya con arma (pruebas). */ armados = false, reglas: ReglasArena = REGLAS): Arena {
   const azar = azarDe(semilla), revuelto = <T,>(l: readonly T[]) => l.map(v => [azar(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1]);
@@ -551,7 +551,7 @@ export function crearArena(gente: { id: string; nombre: string; personaje: strin
   return e;
 }
 function siguienteZona(e: Arena, t: number) {
-  const z = e.zona, f = fasesZona()[z.fase + 1];
+  const z = e.zona, f = fasesZona(e.reglas)[z.fase + 1];
   if (!f) { z.hasta = Infinity; z.cierra = false; return; }
   z.fase++; z.cierra = false; z.hasta = t + f.espera * 1000; z.x0 = z.x; z.z0 = z.z; z.r0 = z.r;
   // El círculo nuevo cabe en el de antes, y el primero no se va a una orilla.
@@ -580,7 +580,7 @@ export function sueltaArma(e: Arena, j: Jugador, a: ArmaId, en: { x: number; z: 
 /** Se le cae con lo que le queda. */
 function sueltaHeroe(e: Arena, j: Jugador) { const h = suHeroe(j); if (h && j.balas[h] > 0) sueltaArma(e, j, h, j); quitaHeroe(j); }
 function pasoZona(e: Arena, dt: number) {
-  const z = e.zona, fases = fasesZona(), f = fases[z.fase]!;
+  const z = e.zona, fases = fasesZona(e.reglas), f = fases[z.fase]!;
   if (z.cierra) {
     const k = Math.min(1, 1 - (z.hasta - e.t) / (f.cierra * 1000));
     z.x = z.x0 + (z.x1 - z.x0) * k; z.z = z.z0 + (z.z1 - z.z0) * k; z.r = z.r0 + (z.r1 - z.r0) * k;

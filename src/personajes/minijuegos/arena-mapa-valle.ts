@@ -1,9 +1,10 @@
 // Mapa «El valle» de la Arena (400 × 400): campo con lomas, bosque, río con puentes, pueblo, granja, torre de vigía, pagoda,
 // cabañas con fogata, fuerte en ruinas y tres edificios en el centro. Puro, igual que arena-mapa.ts.
 // Aquí va lo que estorba, cubre o esconde; cómo se ve está en tools/personajes/minijuegos/arena-valle.js.
+import { callesDe, masCercana } from "./arena-calles";
 import type { Caja, Escondite, Kit, Lugar } from "./arena-mapa";
 
-export const MEDIO_VALLE = 200;
+export const MEDIO_VALLE = 350;
 export const LUGARES_VALLE: readonly Lugar[] = [{ n: "La Plaza", x: 0, z: 0 }, { n: "El Pueblo", x: 8, z: 82 }, { n: "La Granja", x: 90, z: 72 }, { n: "Torre de Vigía", x: -102, z: 36 }, { n: "La Pagoda", x: 92, z: -86 }, { n: "La Fogata", x: -104, z: -80 }, { n: "El Fuerte", x: -100, z: 100 }, { n: "El Bosque", x: 100, z: 2 }, { n: "Los Puentes", x: -62, z: 0 }, { n: "El Mirador", x: 0, z: -172 }, { n: "Las Lomas", x: 0, z: 172 }];
 export const SALIDAS_VALLE: readonly [number, number][] = [[45, 108], [-32, 110], [112, 108], [122, 36], [122, -30], [50, -110], [-12, -112], [-112, -112], [-122, -30], [-122, 72], [-40, 46], [46, -50], [165, 60], [-165, -60], [84, 170], [-60, -168], [168, -120], [-168, 120]];
 /** Carretera de dos carriles que da la vuelta: un cuadro de orillas redondas. Se deja libre para los vehículos. */
@@ -11,7 +12,7 @@ export const VIA = { medio: 140, curva: 40, ancho: 10 };
 export const distVia = (x: number, z: number) => { const k = VIA.medio - VIA.curva, a = Math.abs(x) - k, b = Math.abs(z) - k; return Math.abs(Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - VIA.curva); };
 export const RIO = { ancho: 9 };
 export const rioX = (z: number) => -62 + 11 * Math.sin(z / 38);
-export const PUENTES_Z = [-140, -70, 0, 75, 140] as const;
+export const PUENTES_Z = [-290, -140, -70, 0, 75, 140, 290] as const;
 /** Caminos de tierra. Los que cruzan el río pasan por un puente. */
 export const CAMINOS: readonly (readonly (readonly [number, number])[])[] = [
   [[0, 0], [8, 40], [8, 82], [50, 90], [90, 72], [135, 72]], [[8, 82], [-20, 75], [-85, 75], [-100, 96], [-132, 96]],
@@ -82,7 +83,7 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
   const esconde = (que: Escondite["que"], x: number, z: number, radio: number, alto = 2.2) => { escondites.push({ x, z, radio, alto, que }); };
 
   // ---------- Los puentes ----------
-  for (const z of PUENTES_Z) { const x = rioX(z), m = z === -140 || z === 140 ? VIA.ancho / 2 : 2.8, { b } = sitio(x, z); b("bloque", -8, 8, -m, m, 0, 0.4, C.tablon); for (const l of [-m - 0.4, m]) b("bloque", -8, 8, l, l + 0.4, 0, 1.4, C.troncoOscuro); }
+  for (const z of PUENTES_Z) { const x = rioX(z), m = Math.abs(z) >= 140 ? VIA.ancho / 2 : 2.8, { b } = sitio(x, z); b("bloque", -8, 8, -m, m, 0, 0.4, C.tablon); for (const l of [-m - 0.4, m]) b("bloque", -8, 8, l, l + 0.4, 0, 1.4, C.troncoOscuro); }
 
   // ---------- La Plaza: tres edificios y una fuente ----------
   torre(-22, 14, 10, { muro: C.celeste, piso: C.claro, escalera: true });
@@ -138,10 +139,10 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
   cofres.push([174, 40, 3.5], [-174, -30, 4], [-44, 172, 3], [172, -168, 3], [-172, 168, 2.5], [-34, -100, 2.5], [56, -34, 2], [-175, -150, 2.5], [175, 150, 2.5]);
   // Coberturas sueltas en el campo: rocas, bardas y carretas.
   const sueltas: [number, number][] = [[40, -18], [62, 22], [126, 18], [122, -48], [46, -76], [-30, -48], [-42, 30], [-30, 130], [62, 122], [-128, 0], [-124, -46], [-84, -28], [-86, 100], [-28, -124], [36, -128], [120, 112], [-48, -16], [76, -24], [30, 34], [-60, 108], [68, -56], [-120, 16], [160, 0], [-160, 20], [20, 160], [-10, -156], [150, 96], [-152, -100], [96, -150], [-80, 156]];
-  sueltas.forEach(([x, z], i) => { if (!libre(x, z, 4)) return; if (i % 3 === 0) roca(x, z, 3 + azar(i, 1) * 2, 1.6 + azar(i, 2) * 1.2); else if (i % 3 === 1) barda(x - 3, x + 3, z - 0.5, z + 0.5); else carreta(x, z, i % 2); if (i % 2 === 0) cofres.push([x, z + 3.4, 0]); });
+  sueltas.forEach(([x, z], i) => { if (!libre(x, z, 4) || masCercana(callesDe("valle"), x, z).d < 9) return; if (i % 3 === 0) roca(x, z, 3 + azar(i, 1) * 2, 1.6 + azar(i, 2) * 1.2); else if (i % 3 === 1) barda(x - 3, x + 3, z - 0.5, z + 0.5); else carreta(x, z, i % 2); if (i % 2 === 0) cofres.push([x, z + 3.4, 0]); });
 
   // ---------- Bosque, arbustos y pasto alto ----------
-  const claro = (x: number, z: number, r: number) => distVia(x, z) > VIA.ancho / 2 + r + 1.5 && Math.abs(x - rioX(z)) > RIO.ancho / 2 + r + 1 && Math.hypot(x - 37, z - 37) > 11 &&
+  const claro = (x: number, z: number, r: number) => (c => c.d > c.ancho / 2 + r + 1.5)(masCercana(callesDe("valle"), x, z)) && Math.abs(x - rioX(z)) > RIO.ancho / 2 + r + 1 && Math.hypot(x - 37, z - 37) > 11 &&
     !CAMINOS.some(l => l.some(([ax, az], i) => { const s = l[i + 1]; if (!s) return false; const dx = s[0] - ax, dz = s[1] - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * k, z - az - dz * k) < 2.5 + r; })) &&
     !SALIDAS_VALLE.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < r + 2.5) && !cofres.some(([cx, cz, cy]) => cy < 4 && Math.hypot(x - cx, z - cz) < r + 2) && libre(x, z, r + 1.2);
   const alturaEn = (x: number, z: number) => cajas.reduce((a, c) => (c.tipo === "loma" && Math.abs(x - c.x) < c.w / 2 && Math.abs(z - c.z) < c.d / 2 ? Math.max(a, c.y + c.h) : a), 0);

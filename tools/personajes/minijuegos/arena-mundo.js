@@ -1,7 +1,8 @@
 // ALV Arena (prototipo): cómo se ve el lugar. Todo se dibuja con código, sin descargas. Las cajas con las que se choca viven en arena.ts;
 // lo que aquí se agrega (marcos, letreros, grúas, barco, ciudad) es solo adorno y no estorba.
 // Calidad: ultra, alta → media → baja; cada ajuste se puede mover por separado (arena-graficos.js). Sin brillo se dibuja directo. Para fijarla: ?calidad=ultra|alta|media|baja.
-import { ADORNOS, CAJAS, cajasEn, EDIFICIOS, ESCALERAS, ESCONDITES, girar, MAPA, MEDIO, MEDIO_PUERTO, TECHOS } from "/src/personajes/minijuegos/arena-mapa.ts";
+import { pintaCalles } from "./arena-calles-dibujo.js";
+import { ADORNOS, CALLES, CAJAS, cajasEn, EDIFICIOS, ESCALERAS, ESCONDITES, girar, MAPA, MEDIO, MEDIO_PUERTO, TECHOS } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { juntar } from "./arena-armas.js";
 import { crearVegetacion, plastico } from "./arena-arboles.js";
 import { crearNubes, NUBES_EN_CIELO, RAYOS_SOL } from "./arena-cielo.js";
@@ -80,7 +81,7 @@ function planoMapa(lado) {
   cubre(-42, -100, 84, 40, "#8b8272"); for (const z of [-70, -79]) { for (let x = -42; x < 42; x += 1.5) { g.fillStyle = "#5d4630"; g.fillRect(x, z - 1.7, 0.7, 3.4); } } cubre(-42, -100, 84, 15, "#b9b2a2", true); // estación
   cubre(-100, -100, 46, 46, "#8f969c"); cubre(-78, -100, 24, 46, "#474c53"); linea("#f3f0e2", 0.5, [[-66, -99], [-66, -55]], [4, 3]); for (const x of [-77, -55]) linea("#f3f0e2", 0.3, [[x, -99], [x, -55]]); for (let i = 0; i < 7; i++) { g.fillStyle = "#f3f0e2"; g.fillRect(-75 + i * 2.8, -98.5, 1.4, 6); } // aeródromo
   for (const x of [-96, -84, -72, -60]) linea("#f2b921", 0.25, [[x, 56], [x, 98]]); linea("#f2b921", 0.25, [[-98, 70], [-54, 70]], [2, 1.4]);
-  for (const s of [1, -1]) { linea("#f3f0e2", 0.28, [[-98, s * 50], [98, s * 50]], [3, 2.4]); linea("#f3f0e2", 0.28, [[s * 50, -98], [s * 50, 98]], [3, 2.4]); for (const o of [46, 53.6]) { linea("#f3f0e2", 0.18, [[-MEDIO, s * o], [MEDIO, s * o]]); linea("#f3f0e2", 0.18, [[s * o, -MEDIO], [s * o, MEDIO]]); } }
+  pintaCalles(g, CALLES, m);
   linea("#f3f0e2", 0.22, [[54, -72], [98, -72]], [2.4, 2]); linea("#f3f0e2", 0.22, [[-41, 72.5], [-7, 72.5]], [2.4, 2]); linea("#f3f0e2", 0.22, [[7, 72.5], [41, 72.5]], [2.4, 2]);
   for (let i = 0; i < 9000; i++) { g.fillStyle = r(i, 21) > 0.4 ? "rgba(90,96,100,.32)" : "rgba(30,33,36,.22)"; const k = 0.06 + r(i, 22) * 0.2; g.fillRect(r(i, 23) * L - MEDIO, r(i, 24) * L - MEDIO, k * (1 + r(i, 25) * 3), k); }
   for (let i = 0; i < 70; i++) { const x = r(i, 26) * L - MEDIO, z = r(i, 27) * L - MEDIO, l = 1 + r(i, 28) * 4, d = g.createRadialGradient(x, z, 0, x, z, l); d.addColorStop(0, "rgba(22,24,20,.26)"); d.addColorStop(1, "rgba(22,24,20,0)"); g.fillStyle = d; g.fillRect(x - l, z - l, l * 2, l * 2); }
@@ -149,7 +150,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   const cieloLuz = new T.HemisphereLight(0xc4d8f2, 0xb09a80, 0.62); scene.add(cieloLuz);
   const sol = new T.DirectionalLight(0xffdcae, 3.1); sol.castShadow = true; sol.shadow.normalBias = 0.045; sol.shadow.bias = -0.00025; scene.add(sol, sol.target);
   let amplia = false; const lado = () => (amplia ? MEDIO * 1.28 : op.sombras === 3 ? 54 : 30);
-  function medida() { const l = lado(); Object.assign(sol.shadow.camera, { left: -l, right: l, top: l, bottom: -l, near: 1, far: 420 }); sol.shadow.camera.updateProjectionMatrix(); sol.shadow.needsUpdate = true; }
+  function medida() { const l = lado(); Object.assign(sol.shadow.camera, { left: -l, right: l, top: l, bottom: -l, near: 1, far: 220 + lado() * 2 }); sol.shadow.camera.updateProjectionMatrix(); sol.shadow.needsUpdate = true; }
   function sombra() { const n = op.sombras === 3 ? 3072 : op.sombras === 2 ? 2048 : 1024; medida(); sol.shadow.mapSize.set(n, n); sol.shadow.map?.dispose(); sol.shadow.map = null; }
   const ejeX = V(0, 0, 0), ejeY = V(0, 0, 0), centro = V(0, 0, 0), puesto = V(1e9, 0, 0); let movio = true;
   /** La sombra sigue a la cámara, saltando de punto en punto para que no tiemble. Desde muy arriba (nave y caída) cubre todo el mapa. */
@@ -184,7 +185,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   // ---------- Cajas del mapa ----------
   const porMat = new Map(), rayos = RAYOS(dedo ? 12 : 26);
   // Todo se junta por material y por zona de 50 × 50: lo que queda fuera de la vista no se dibuja.
-  const ZONA = 50, zonaDe = (x, z) => Math.max(-4, Math.min(4, Math.floor(x / ZONA))) * 10 + Math.max(-4, Math.min(4, Math.floor(z / ZONA)));
+  const ZONA = 50, zonaDe = (x, z) => Math.max(-8, Math.min(8, Math.floor(x / ZONA))) * 32 + Math.max(-8, Math.min(8, Math.floor(z / ZONA)));
   const suma = (m, geo) => { const g = geo.index ? geo.toNonIndexed() : geo; g.computeBoundingBox(); const { min, max } = g.boundingBox, id = zonaDe((min.x + max.x) / 2, (min.z + max.z) / 2); if (!porMat.has(m)) porMat.set(m, new Map()); const l = porMat.get(m); if (!l.has(id)) l.set(id, { position: [], normal: [], uv: [], oc: [], orilla: [] }); const o = l.get(id), n = g.attributes.position.count; for (const k of ["position", "normal", "uv"]) for (const v of g.attributes[k].array) o[k].push(v); const oc = g.attributes.oc; for (let i = 0; i < n; i++) o.oc.push(oc ? oc.array[i] : 1); const or = g.attributes.orilla; for (let i = 0; i < n * 4; i++) o.orilla.push(or ? or.array[i] : 0); };
   /** Caja con la textura medida en unidades del mundo. `luz`: calcula sus rincones. */
   function bloque(m, x, y, z, w, h, d, { luz = false, giro = 0, corte = 1.3 } = {}) {

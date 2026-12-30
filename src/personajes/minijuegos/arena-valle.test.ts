@@ -8,7 +8,7 @@ const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: "c" + i,
 describe("arena: el valle", () => {
   beforeAll(() => elegirMapa("valle")); afterAll(() => elegirMapa("puerto"));
   const dentro = (x: number, y: number, z: number, r: number) => CAJAS.filter(b => y + 1.6 > b.y && y + 0.1 < b.y + b.h && Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
-  it("cada mapa trae su tamaño", () => { expect([MAPA, MEDIO]).toEqual(["valle", 200]); elegirMapa("mexico"); expect(MEDIO).toBe(100); elegirMapa("puerto"); expect(MEDIO).toBe(100); elegirMapa("valle"); });
+  it("cada mapa trae su tamaño", () => { expect([MAPA, MEDIO]).toEqual(["valle", 350]); elegirMapa("mexico"); expect(MEDIO).toBe(200); elegirMapa("puerto"); expect(MEDIO).toBe(200); elegirMapa("valle"); });
   it("70 cofres o más, todos apoyados, libres y dentro", () => {
     expect(LUGARES_COFRE.length).toBeGreaterThanOrEqual(70);
     const mal: string[] = []; for (const [x, z, y] of LUGARES_COFRE) { if (dentro(x, y, z, 0.3).length) mal.push("tapado " + [x, z, y]); if (Math.max(Math.abs(x), Math.abs(z)) >= MEDIO - 2) mal.push("orilla " + [x, z]); if (y && !CAJAS.some(b => Math.abs(b.y + b.h - y) < 0.01 && Math.abs(x - b.x) < b.w / 2 + 0.4 && Math.abs(z - b.z) < b.d / 2 + 0.4)) mal.push("en el aire " + [x, z, y]); } expect(mal).toEqual([]);
