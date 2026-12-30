@@ -1,8 +1,10 @@
 // Mapa de la Arena (28 dic 2026): el puerto de siempre al centro y ocho lugares alrededor, 200 × 200. Puro, sin DOM ni 3D.
 // Se arma con piezas repetidas (edificio, casa, obra, loma…) que se pueden girar. Lo dibuja tools/personajes/minijuegos/arena-mundo.js.
 import { mapaValido, type MapaId } from "../../content/arenaMapas";
-import { LUGARES_MEXICO, mapaMexico, SALIDAS_MEXICO, type Adorno as AdornoMexico } from "./arena-mapa-mexico";
+import { LUGARES_MEXICO, mapaMexico, type Adorno as AdornoMexico } from "./arena-mapa-mexico";
 import { LUGARES_VALLE, mapaValle, MEDIO_VALLE, SALIDAS_VALLE, type AdornoValle } from "./arena-mapa-valle";
+import { LUGARES_BARRIOS, LUGARES_NUEVOS_PUERTO, SALIDAS_GRANDES, zonasMexico, zonasPuerto } from "./arena-zonas";
+import { LUGARES_NUEVOS_VALLE } from "./arena-zonas-valle";
 import { callesDe, masCercana, sobreCalle, type Calle } from "./arena-calles";
 export { sobreCalle, type Calle, type EnCalle } from "./arena-calles";
 type Adorno = AdornoMexico | AdornoValle;
@@ -71,7 +73,7 @@ function obra(X: number, Z: number) {
     escalones(b, ...x(-5.1, -3.3), 2.75, y); b("muro", ...x(-3.3, 6), -6, 6, y + 3.6, 0.4, 7); b("muro", ...x(-6, -3.3), -6, -3.55, y + 3.6, 0.4, 7); b("muro", ...x(-6, -3.3), 3.65, 6, y + 3.6, 0.4, 7);
     if (n) { b("bloque", -2, 2, 5.4, 5.8, y, 1.1, 6); b("bloque", -2, 2, -5.8, -5.4, y, 1.1, 6); }
   }
-  esc(-6, 2, -1, 0, 16); b("muro", -2, 0.4, -1.2, 1.2, 16, 2.2, 5); cofre(3, -3, 4); cofre(-2, 0, 8); cofre(-3, 4.4, 16);
+  esc(-6, 2, -1, 0, 16); b("muro", -2, 0.4, -1.2, 1.2, 16, 2.2, 5); cofre(2.8, -3, 4); cofre(-2, 0, 8); cofre(-3, 4.4, 16);
 }
 /** Terrazas de placa verde: cada una sube 0.5 y se camina. */
 function loma(X: number, Z: number, r: number, n: number, color = 8) { const { b } = sitio(X, Z); for (let i = 0; i < n; i++) { const k = r - i * 2.4; b("loma", -k, k, -k * 0.85, k * 0.85, 0, 0.5 * (i + 1), color); } }
@@ -141,7 +143,7 @@ caja(-67.6, 61, 2); caja(-70, 78); caja(-69, 82, 2.4); caja(-83, 60); caja(-70, 
 }
 
 /** Con qué arma piezas otro mapa. */
-export type Kit = { sitio: typeof sitio; casa: typeof casa; edificio: typeof edificio; obra: typeof obra; arbol: typeof arbol; auto: typeof auto; caja: typeof caja; barrera: typeof barrera; cofres: [number, number, number][] };
+export type Kit = { sitio: typeof sitio; casa: typeof casa; edificio: typeof edificio; obra: typeof obra; arbol: typeof arbol; auto: typeof auto; caja: typeof caja; barrera: typeof barrera; roca: typeof roca; cont: typeof cont; loma: typeof loma; cofres: [number, number, number][] };
 // Se juega en un mapa a la vez: quien importa estos nombres ve siempre el elegido.
 export let MAPA: MapaId = "puerto", CAJAS: readonly Caja[] = [], ESCALERAS: readonly Escalera[] = [], LUGARES_COFRE: readonly (readonly [number, number, number])[] = [], LUGARES = LUGARES_PUERTO, ADORNOS: readonly Adorno[] = [];
 export let SALIDAS: readonly [number, number][] = [];
@@ -159,7 +161,7 @@ let celdas: Caja[][] = [], todas: Caja[][] = [], /** Las que ya rompieron. */ ro
 /** Cambia de mapa. Se llama antes de armar la partida y el dibujo. Lo que no se conoce es el puerto. */
 export function elegirMapa(id: unknown) {
   MAPA = mapaValido(id) ? id : "puerto"; MEDIO = MAPA === "valle" ? MEDIO_VALLE : MEDIO_GRANDE; CALLES = callesDe(MAPA); N = Math.ceil((2 * MEDIO) / CELDA); ESCONDITES = []; cajas = []; escaleras = []; cofres = []; EDIFICIOS = []; TECHOS = []; ADORNOS = [];
-  if (MAPA === "valle") { const v = mapaValle({ sitio, arbol, caja, cofres, cajas }); ADORNOS = v.adornos; ESCONDITES = v.escondites; LUGARES = LUGARES_VALLE; SALIDAS = SALIDAS_VALLE; } else if (MAPA === "mexico") { ADORNOS = mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, barrera, cofres }); LUGARES = LUGARES_MEXICO; SALIDAS = SALIDAS_MEXICO; } else { mapaPuerto(); LUGARES = LUGARES_PUERTO; SALIDAS = [[40, 40], [-40, -40], [40, -38], [-40, 39]]; }
+  if (MAPA === "valle") { const v = mapaValle({ sitio, arbol, caja, cofres, cajas }); ADORNOS = v.adornos; ESCONDITES = v.escondites; LUGARES = [...LUGARES_VALLE, ...LUGARES_NUEVOS_VALLE]; SALIDAS = SALIDAS_VALLE; } else { const kit: Kit = { sitio, casa, edificio, obra, arbol, auto, caja, barrera, roca, cont, loma, cofres }; if (MAPA === "mexico") { const a = mapaMexico(kit); zonasMexico(kit, x => a.push(x)); ADORNOS = a; LUGARES = [...LUGARES_MEXICO, ...LUGARES_BARRIOS]; } else { mapaPuerto(); zonasPuerto(kit); LUGARES = [...LUGARES_PUERTO, ...LUGARES_NUEVOS_PUERTO]; } SALIDAS = [...(MAPA === "mexico" ? [[14, 40], [-14, -40], [40, -8], [-40, 8]] as const : [[40, 40], [-40, -40], [40, -38], [-40, 39]] as const), ...SALIDAS_GRANDES] as [number, number][]; }
   // Lo suelto que caiga en una calle se quita: por ahí pasan los autos.
   cajas = cajas.filter(c => !((c.tipo === "auto" || c.tipo === "caja" || c.tipo === "arbol" || c.tipo === "roca" || (c.tipo === "bloque" && c.h === 1.7 && c.color === 6)) && sobreCalle(CALLES, c)));
   CAJAS = cajas; ESCALERAS = escaleras; LUGARES_COFRE = cofres; celdas = Array.from({ length: N * N }, () => []);

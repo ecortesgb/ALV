@@ -2,6 +2,7 @@
 // faroles y el paisaje de fondo. Lo que estorba vive en arena-mapa-valle.ts; aquí todo es dibujo.
 // Cada pieza lleva su color en los vértices y se junta por zona (`pinta`): cien piezas cuestan un solo dibujo.
 import { pintaCalles } from "./arena-calles-dibujo.js";
+import { LAGO } from "/src/personajes/minijuegos/arena-zonas-valle.ts";
 import { CALLES } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { CAMINOS, distVia, MEDIO_VALLE as M, PUENTES_Z, RIO, rioX, VIA } from "/src/personajes/minijuegos/arena-mapa-valle.ts";
 import { boton, BOTON } from "./arena-ladrillo.js";
@@ -29,6 +30,8 @@ export function planoValle(lado) {
   g.fillStyle = "#8a5f36"; g.fillRect(65, 87, 18, 14); for (let x = 66; x < 83; x += 1.8) linea("#6c4526", 0.7, [[x, 87.5], [x, 100.5]]);
   for (const x of [70, 88, 106]) { g.fillStyle = "#c9a23f"; g.fillRect(x - 7.4, 50.6, 14.8, 14.8); for (let z = 51.4; z < 65; z += 1.3) linea("#e6c45a", 0.5, [[x - 7, z], [x + 7, z]]); }
   // Carretera de dos carriles.
+  // El lago y los patios de las zonas nuevas.
+  for (const [x, z, r, color] of [[LAGO.x, LAGO.z, LAGO.r + 3, "#d4ae70"], [LAGO.x, LAGO.z, LAGO.r, "#3f9fd0"], [220, 220, 34, "#a88a62"], [218, -216, 30, "#c49a5c"], [-218, 220, 30, "#b3ab97"], [222, 80, 32, "#b9925c"], [-225, -80, 30, "#9aa0a6"], [130, -225, 22, "#c49a5c"]]) { g.fillStyle = color; g.beginPath(); g.arc(x, z, r, 0, Math.PI * 2); g.fill(); }
   pintaCalles(g, CALLES, null, "#565b63");
   // Río: arena en las orillas, agua y brillos. Va al final: la carretera lo cruza por los puentes.
   const rio = []; for (let z = -M; z <= M; z += 4) rio.push([rioX(z), z]);

@@ -1,5 +1,6 @@
 // Radar de la Arena: el mapa chico, el mapa completo del panel, las marcas del equipo y los pasos. Las reglas, en arena-radar.ts.
 import { pintaCalles } from "./arena-calles-dibujo.js";
+import { PISOS_PUERTO } from "/src/personajes/minijuegos/arena-zonas.ts";
 import { CAJAS, CALLES, LUGARES, MAPA, MEDIO } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { naveEn } from "/src/personajes/minijuegos/arena.ts";
 import { acomodaNombres, enRadar, haciaDonde, leeMarcas, oyePaso, pideMarca, RADAR, sinMarcas } from "/src/personajes/minijuegos/arena-radar.ts";
@@ -18,7 +19,7 @@ function pintaFondo(lado) {
     r(-MEDIO, -MEDIO, 2 * MEDIO, 2 * MEDIO, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b");
     // Las calles: la vuelta alrededor del puerto, la del barrio, la del centro y la pista.
     r(47, -78, 53, 12, "#43484f"); r(-42, 69.5, 84, 6, "#43484f"); r(-78, -100, 24, 46, "#474c53");
-    g.save(); g.translate(lado, lado); g.rotate(Math.PI); g.scale(k, k); g.translate(MEDIO, MEDIO); pintaCalles(g, CALLES, null, "#43484f"); g.restore();
+    g.save(); g.translate(lado, lado); g.rotate(Math.PI); g.scale(k, k); g.translate(MEDIO, MEDIO); for (const [x, z, w, d, color] of PISOS_PUERTO) { g.fillStyle = color; g.fillRect(x, z, w, d); } pintaCalles(g, CALLES, null, "#43484f"); g.restore();
   } else { // México y El valle ya tienen su piso pintado (con calles y caminos): se usa el mismo, volteado.
     const img = MAPA === "mexico" ? planoMexico(1024, { nubes: () => 0 })[0].image : planoValle(1024);
     g.save(); g.translate(lado, lado); g.rotate(Math.PI); g.drawImage(img, 0, 0, lado, lado); g.restore();

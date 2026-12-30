@@ -1,12 +1,13 @@
 // Mapa «El valle» de la Arena (400 × 400): campo con lomas, bosque, río con puentes, pueblo, granja, torre de vigía, pagoda,
 // cabañas con fogata, fuerte en ruinas y tres edificios en el centro. Puro, igual que arena-mapa.ts.
 // Aquí va lo que estorba, cubre o esconde; cómo se ve está en tools/personajes/minijuegos/arena-valle.js.
+import { LAGO, zonasValle } from "./arena-zonas-valle";
 import { callesDe, masCercana } from "./arena-calles";
 import type { Caja, Escondite, Kit, Lugar } from "./arena-mapa";
 
 export const MEDIO_VALLE = 350;
 export const LUGARES_VALLE: readonly Lugar[] = [{ n: "La Plaza", x: 0, z: 0 }, { n: "El Pueblo", x: 8, z: 82 }, { n: "La Granja", x: 90, z: 72 }, { n: "Torre de Vigía", x: -102, z: 36 }, { n: "La Pagoda", x: 92, z: -86 }, { n: "La Fogata", x: -104, z: -80 }, { n: "El Fuerte", x: -100, z: 100 }, { n: "El Bosque", x: 100, z: 2 }, { n: "Los Puentes", x: -62, z: 0 }, { n: "El Mirador", x: 0, z: -172 }, { n: "Las Lomas", x: 0, z: 172 }];
-export const SALIDAS_VALLE: readonly [number, number][] = [[45, 108], [-32, 110], [112, 108], [122, 36], [122, -30], [50, -110], [-12, -112], [-112, -112], [-122, -30], [-122, 72], [-40, 46], [46, -50], [165, 60], [-165, -60], [84, 170], [-60, -168], [168, -120], [-168, 120]];
+export const SALIDAS_VALLE: readonly [number, number][] = [[262, 262], [-262, 262], [262, -262], [-262, -262], [262, 130], [-262, 130], [262, -130], [-262, -130], [130, 262], [-130, 262], [90, -262], [-130, -262], [320, 40], [-320, -40], [40, 320], [-40, -320], [45, 108], [-32, 110], [112, 108], [122, 36], [122, -30], [50, -110], [-12, -112], [-112, -112], [-122, -30], [-122, 72], [-40, 46], [46, -50], [165, 60], [-165, -60], [84, 170], [-60, -168], [168, -120], [-168, 120]];
 /** Carretera de dos carriles que da la vuelta: un cuadro de orillas redondas. Se deja libre para los vehículos. */
 export const VIA = { medio: 140, curva: 40, ancho: 10 };
 export const distVia = (x: number, z: number) => { const k = VIA.medio - VIA.curva, a = Math.abs(x) - k, b = Math.abs(z) - k; return Math.abs(Math.hypot(Math.max(a, 0), Math.max(b, 0)) + Math.min(Math.max(a, b), 0) - VIA.curva); };
@@ -32,7 +33,8 @@ export const PISO = 4;
 /** Escaleras interiores de las torres: pie del primer tramo de cada piso, para saber por dónde se sube. */
 export let TRAMOS: { x: number; z: number; y: number }[] = [];
 
-export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adornos: AdornoValle[]; escondites: Escondite[] } {
+/** Las piezas del valle, para armarlo y para sus zonas nuevas. */
+export function piezasValle({ sitio, arbol, caja, cofres, cajas }: Arma) {
   const adornos: AdornoValle[] = [], escondites: Escondite[] = []; TRAMOS = [];
   const pon = (que: AdornoValle["que"], x: number, z: number, g = 0, o: Partial<AdornoValle> = {}) => { adornos.push({ que, x, z, g, ...o }); };
   const libre = (x: number, z: number, r: number) => !cajas.some(c => c.tipo !== "loma" && Math.abs(x - c.x) < c.w / 2 + r && Math.abs(z - c.z) < c.d / 2 + r);
@@ -82,6 +84,12 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
   const banca = (x: number, z: number, g: number) => { sitio(x, z, g).b("oculta", -1.2, 1.2, -0.35, 0.35, 0, 0.55, C.tablon); pon("banca", x, z, g); };
   const esconde = (que: Escondite["que"], x: number, z: number, radio: number, alto = 2.2) => { escondites.push({ x, z, radio, alto, que }); };
 
+  return { sitio, arbol, caja, cofres, cajas, C, adornos, escondites, pon, libre, torre, casa, loma, roca, barda, carreta, paca, farol, banca, esconde };
+}
+
+export function mapaValle(arma: Arma): { adornos: AdornoValle[]; escondites: Escondite[] } {
+  const p = piezasValle(arma), { sitio, arbol, caja, cofres, cajas, adornos, escondites, pon, libre, torre, casa, loma, roca, barda, carreta, paca, farol, banca, esconde } = p;
+  zonasValle(p);
   // ---------- Los puentes ----------
   for (const z of PUENTES_Z) { const x = rioX(z), m = Math.abs(z) >= 140 ? VIA.ancho / 2 : 2.8, { b } = sitio(x, z); b("bloque", -8, 8, -m, m, 0, 0.4, C.tablon); for (const l of [-m - 0.4, m]) b("bloque", -8, 8, l, l + 0.4, 0, 1.4, C.troncoOscuro); }
 
@@ -139,10 +147,12 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
   cofres.push([174, 40, 3.5], [-174, -30, 4], [-44, 172, 3], [172, -168, 3], [-172, 168, 2.5], [-34, -100, 2.5], [56, -34, 2], [-175, -150, 2.5], [175, 150, 2.5]);
   // Coberturas sueltas en el campo: rocas, bardas y carretas.
   const sueltas: [number, number][] = [[40, -18], [62, 22], [126, 18], [122, -48], [46, -76], [-30, -48], [-42, 30], [-30, 130], [62, 122], [-128, 0], [-124, -46], [-84, -28], [-86, 100], [-28, -124], [36, -128], [120, 112], [-48, -16], [76, -24], [30, 34], [-60, 108], [68, -56], [-120, 16], [160, 0], [-160, 20], [20, 160], [-10, -156], [150, 96], [-152, -100], [96, -150], [-80, 156]];
+  // La franja nueva: una cobertura cada 46, sin tapar salidas.
+  for (let x = -322; x <= 322; x += 46) for (let z = -322; z <= 322; z += 46) { const px = Math.round(x + (azar(x, z) - 0.5) * 18), pz = Math.round(z + (azar(z, x) - 0.5) * 18); if (Math.max(Math.abs(px), Math.abs(pz)) > 182 && !cajas.some(c => c.tipo === "loma" && Math.abs(px - c.x) < c.w / 2 + 5 && Math.abs(pz - c.z) < c.d / 2 + 5) && Math.hypot(px - LAGO.x, pz - LAGO.z) > LAGO.r + 6 && !SALIDAS_VALLE.some(([sx, sz]) => Math.hypot(px - sx, pz - sz) < 8)) sueltas.push([px, pz]); }
   sueltas.forEach(([x, z], i) => { if (!libre(x, z, 4) || masCercana(callesDe("valle"), x, z).d < 9) return; if (i % 3 === 0) roca(x, z, 3 + azar(i, 1) * 2, 1.6 + azar(i, 2) * 1.2); else if (i % 3 === 1) barda(x - 3, x + 3, z - 0.5, z + 0.5); else carreta(x, z, i % 2); if (i % 2 === 0) cofres.push([x, z + 3.4, 0]); });
 
   // ---------- Bosque, arbustos y pasto alto ----------
-  const claro = (x: number, z: number, r: number) => (c => c.d > c.ancho / 2 + r + 1.5)(masCercana(callesDe("valle"), x, z)) && Math.abs(x - rioX(z)) > RIO.ancho / 2 + r + 1 && Math.hypot(x - 37, z - 37) > 11 &&
+  const claro = (x: number, z: number, r: number) => Math.hypot(x - LAGO.x, z - LAGO.z) > LAGO.r + r && (c => c.d > c.ancho / 2 + r + 1.5)(masCercana(callesDe("valle"), x, z)) && Math.abs(x - rioX(z)) > RIO.ancho / 2 + r + 1 && Math.hypot(x - 37, z - 37) > 11 &&
     !CAMINOS.some(l => l.some(([ax, az], i) => { const s = l[i + 1]; if (!s) return false; const dx = s[0] - ax, dz = s[1] - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * k, z - az - dz * k) < 2.5 + r; })) &&
     !SALIDAS_VALLE.some(([sx, sz]) => Math.hypot(x - sx, z - sz) < r + 2.5) && !cofres.some(([cx, cz, cy]) => cy < 4 && Math.hypot(x - cx, z - cz) < r + 2) && libre(x, z, r + 1.2);
   const alturaEn = (x: number, z: number) => cajas.reduce((a, c) => (c.tipo === "loma" && Math.abs(x - c.x) < c.w / 2 && Math.abs(z - c.z) < c.d / 2 ? Math.max(a, c.y + c.h) : a), 0);
@@ -151,9 +161,12 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
   const planta = (x: number, z: number, i: number) => { const y = alturaEn(x, z); arbol(x, z, y, i % 9 === 0 ? 11 : 8); esconde("copa", x, z, 1.9, y + 3.4); };
   const bosques: [number, number, number, number][] = [[102, 4, 34, 190], [-166, -130, 34, 90], [-168, 110, 28, 60], [166, 96, 32, 80], [164, -100, 34, 80], [-40, -164, 26, 46], [40, -160, 24, 40], [100, 166, 34, 60], [-110, 168, 30, 50], [-170, 16, 24, 40], [-30, 44, 14, 14], [48, -96, 20, 26], [-92, -126, 24, 34], [118, -14, 16, 24], [-118, 130, 16, 16]];
   bosques.forEach(([x, z, r, n], i) => siembra(11 + i, x, z, r, n, 1.4, planta));
+  ([[300, 300, 46, 110], [-300, 300, 46, 110], [300, -300, 46, 110], [-300, -300, 46, 110], [180, 180, 26, 46], [-180, 110, 24, 36], [130, 215, 30, 52], [0, 240, 30, 40], [-20, -230, 34, 52], [260, 20, 24, 36], [-265, 40, 32, 56], [200, -120, 22, 30]] as const).forEach(([x, z, r, n], i) => siembra(201 + i, x, z, r, n, 1.4, planta));
+  siembra(42, 0, 0, 340, 520, 1.4, planta);
   siembra(41, 0, 0, 196, 360, 1.4, planta);
   siembra(71, 0, 0, 190, 150, 1.6, (x, z) => { if (alturaEn(x, z)) return; pon("arbusto", x, z); esconde("arbusto", x, z, 1.5); });
   const pastos: [number, number][] = [[-36, -30], [40, -40], [62, 4], [-40, 56], [58, 108], [-52, 90], [-84, -44], [-100, -24], [-124, 56], [-80, 122], [44, -118], [-60, -104], [126, -28], [118, 36], [70, 130], [-24, -84], [22, -56], [-130, -116], [150, -20], [-156, 52], [-20, 156], [70, -160], [-150, -46], [154, 130], [88, 28], [34, 22], [-78, 14], [-44, -84]];
+  for (let i = 0; i < 40; i++) { const a = azar(i, 71) * Math.PI * 2, r = 185 + azar(i, 72) * 150; pastos.push([Math.round(Math.cos(a) * r), Math.round(Math.sin(a) * r)]); }
   pastos.forEach(([x, z], i) => siembra(101 + i, x, z, 7, 9, 0.5, (px, pz) => { if (alturaEn(px, pz)) return; pon("pasto", px, pz, 0); esconde("pasto", px, pz, 2.4); }));
   caja(18, -8); caja(-12, 28, 3); caja(40, -52);
   return { adornos, escondites };

@@ -2,6 +2,7 @@
 // lo que aquí se agrega (marcos, letreros, grúas, barco, ciudad) es solo adorno y no estorba.
 // Calidad: ultra, alta → media → baja; cada ajuste se puede mover por separado (arena-graficos.js). Sin brillo se dibuja directo. Para fijarla: ?calidad=ultra|alta|media|baja.
 import { pintaCalles } from "./arena-calles-dibujo.js";
+import { PISOS_PUERTO } from "/src/personajes/minijuegos/arena-zonas.ts";
 import { ADORNOS, CALLES, CAJAS, cajasEn, EDIFICIOS, ESCALERAS, ESCONDITES, girar, MAPA, MEDIO, MEDIO_PUERTO, TECHOS } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { juntar } from "./arena-armas.js";
 import { crearVegetacion, plastico } from "./arena-arboles.js";
@@ -81,6 +82,8 @@ function planoMapa(lado) {
   cubre(-42, -100, 84, 40, "#8b8272"); for (const z of [-70, -79]) { for (let x = -42; x < 42; x += 1.5) { g.fillStyle = "#5d4630"; g.fillRect(x, z - 1.7, 0.7, 3.4); } } cubre(-42, -100, 84, 15, "#b9b2a2", true); // estación
   cubre(-100, -100, 46, 46, "#8f969c"); cubre(-78, -100, 24, 46, "#474c53"); linea("#f3f0e2", 0.5, [[-66, -99], [-66, -55]], [4, 3]); for (const x of [-77, -55]) linea("#f3f0e2", 0.3, [[x, -99], [x, -55]]); for (let i = 0; i < 7; i++) { g.fillStyle = "#f3f0e2"; g.fillRect(-75 + i * 2.8, -98.5, 1.4, 6); } // aeródromo
   for (const x of [-96, -84, -72, -60]) linea("#f2b921", 0.25, [[x, 56], [x, 98]]); linea("#f2b921", 0.25, [[-98, 70], [-54, 70]], [2, 1.4]);
+  for (const [x, z, w, d, color, placa] of PISOS_PUERTO) cubre(x, z, w, d, color, placa);
+  for (const z of [-117, -139]) { for (let x = -44; x < 44; x += 1.5) { g.fillStyle = "#5d4630"; g.fillRect(x, z - 1.7, 0.7, 3.4); } }
   pintaCalles(g, CALLES, m);
   linea("#f3f0e2", 0.22, [[54, -72], [98, -72]], [2.4, 2]); linea("#f3f0e2", 0.22, [[-41, 72.5], [-7, 72.5]], [2.4, 2]); linea("#f3f0e2", 0.22, [[7, 72.5], [41, 72.5]], [2.4, 2]);
   for (let i = 0; i < 9000; i++) { g.fillStyle = r(i, 21) > 0.4 ? "rgba(90,96,100,.32)" : "rgba(30,33,36,.22)"; const k = 0.06 + r(i, 22) * 0.2; g.fillRect(r(i, 23) * L - MEDIO, r(i, 24) * L - MEDIO, k * (1 + r(i, 25) * 3), k); }

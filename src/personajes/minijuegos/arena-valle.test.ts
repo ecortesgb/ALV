@@ -27,7 +27,7 @@ describe("arena: el valle", () => {
   it("14 salidas o más y nadie sale dentro de una caja", () => { expect(SALIDAS.length).toBeGreaterThanOrEqual(14); for (const [x, z] of SALIDAS) expect(dentro(x, 0, z, RADIO), `${x},${z}`).toEqual([]); });
   const camina = (x: number, z: number, y: number, yaw: number, s: number) => { const c = cuerpoEn(x, z); c.y = y; let p = QUIETO, top = y; const n = { ...QUIETO, mz: 1, yaw }; for (let i = 0; i < s / PASO; i++) { andar(c, n, p, false, PASO); p = n; top = Math.max(top, c.y); } return top; };
   it("torres y pagoda: cada piso se sube caminando hasta la azotea", () => {
-    expect(TRAMOS.length).toBe(10 + 8 + 7 + 4 + 4);
+    expect(TRAMOS.length).toBe(10 + 8 + 7 + 4 + 4 + 3 + 2);
     const mal = TRAMOS.filter(t => camina(t.x, t.z + 4.6, t.y, Math.PI, 2.2) < t.y + PISO - 0.01).map(t => `${t.x},${t.z} piso ${t.y / PISO}`); expect(mal).toEqual([]);
   });
   it("todas las escaleras de mano llegan arriba", () => {

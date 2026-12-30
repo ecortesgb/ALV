@@ -6,7 +6,6 @@ import type { Caja, Kit, Lugar } from "./arena-mapa";
 export const TIENDAS = { oxxo: "OXXO", coppel: "COPPEL", elektra: "ELEKTRA" } as const;
 export type TiendaId = keyof typeof TIENDAS;
 export const LUGARES_MEXICO: readonly Lugar[] = [{ n: "Ciudad de México", x: 0, z: 0 }, { n: "León", x: 0, z: 74 }, { n: "Guanajuato", x: 74, z: 74 }, { n: "Guadalajara", x: 74, z: 0 }, { n: "Monterrey", x: 74, z: -74 }, { n: "Puebla", x: 0, z: -74 }, { n: "Chichén Itzá", x: -74, z: -74 }, { n: "Querétaro", x: -74, z: 0 }, { n: "Cancún", x: -74, z: 74 }];
-export const SALIDAS_MEXICO: readonly [number, number][] = [[14, 40], [-14, -40], [40, -8], [-40, 8]];
 /** Dónde va cada cosa que el dibujo adorna. `g`: cuartos de vuelta. */
 export interface Adorno { que: "tienda" | "letras" | "angel" | "palacio" | "arco" | "pipila" | "catedral" | "minerva" | "faroComercio" | "horno" | "iglesia" | "piramide" | "acueducto" | "palapa" | "faro" | "puesto" | "fuente" | "banca"; x: number; z: number; g: number; y?: number; marca?: TiendaId; texto?: string; color?: number }
 export const ROSA = 10, AMARILLO = 11, TURQUESA = 12, NARANJA = 13, MORADO = 14, CREMA = 15, CANTERA = 16, CALIZA = 17, BLANCO = 18;
