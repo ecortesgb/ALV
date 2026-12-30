@@ -4,27 +4,16 @@ import { ALTO, naveEn, rayoMapa } from "/src/personajes/minijuegos/arena.ts";
 import { BAJADA, VUELO } from "/src/personajes/minijuegos/arena-caidas.ts";
 import { juntar } from "./arena-armas.js";
 import { tine } from "./arena-formas.js";
+import { crearNave } from "./arena-nave.js";
 const T = window.THREE, ARR = new T.Vector3(0, 1, 0), P = new T.Vector3(), Q = new T.Vector3(), Z = new T.Vector3(0, 0, 1), QA = new T.Quaternion(), M = new T.Matrix4();
 
 export function crearCaidas({ scene, nube, saltan, col, truena, nota, haz, aro, dibujo }) {
   const brilla = o => new T.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false, side: T.DoubleSide, ...o });
   const pinta = (c, o = {}) => new T.MeshStandardMaterial({ color: col(c), roughness: 0.38, metalness: 0.1, ...o });
 
-  // ---------- Nave de carga ----------
-  const nave = new T.Group(), motores = []; nave.visible = false; scene.add(nave);
-  {
-    const gris = pinta(0x59636f), claro = pinta(0xc9d0d6), osc = pinta(0x23272e, { metalness: 0.4 }), amar = pinta(0xffc428), rojo = pinta(0xc9352c), vid = pinta(0x1c3550, { roughness: 0.08, metalness: 0.5 }), l = [];
-    const b = (m, x, y, z, w, h, d, gy = 0) => l.push([m, new T.BoxGeometry(w, h, d).rotateY(gy).translate(x, y, z)]), bot = (m, x, y, z, r = 0.36) => l.push([m, new T.CylinderGeometry(r, r, 0.26, 14).translate(x, y + 0.13, z)]);
-    b(gris, 0, 0, 1, 7, 5.4, 22); b(claro, 0, 0, 13, 6.4, 4.8, 3); b(claro, 0, -0.5, 15.3, 5, 3.4, 2); b(vid, 0, 1.2, 14.3, 5.4, 1.5, 1.9); b(rojo, 0, -1.2, 2, 7.1, 0.6, 21); b(osc, 0, -0.2, -10.1, 5.8, 4.6, 0.4);
-    b(gris, 0, 2.3, 2, 38, 0.7, 6.4); b(claro, 0, 2.32, 5.3, 38, 0.5, 0.7); b(amar, 18.4, 2.35, 2, 1.6, 0.75, 6.5); b(amar, -18.4, 2.35, 2, 1.6, 0.75, 6.5);
-    b(gris, 0, 5.4, -10.4, 0.8, 6.6, 4.4); b(rojo, 0, 8.3, -10.6, 0.86, 1.6, 4.5); b(gris, 0, 7.8, -11, 15, 0.6, 3.4); l.push([claro, new T.BoxGeometry(5.4, 0.35, 6).rotateX(-0.42).translate(0, -3.8, -12.4)]);
-    for (const x of [-12.5, -7.5, 7.5, 12.5]) { l.push([osc, new T.CylinderGeometry(1.15, 0.95, 4.6, 18).rotateX(Math.PI / 2).translate(x, 1.3, 3)], [amar, new T.CylinderGeometry(1.24, 1.24, 0.4, 18).rotateX(Math.PI / 2).translate(x, 1.3, 5.2)]); const f = new T.Mesh(new T.ConeGeometry(0.8, 5, 14, 1, true).translate(0, 2.5, 0).rotateX(-Math.PI / 2), brilla({ color: 0x58b8ff, opacity: 0.7 })); f.position.set(x, 1.3, 0.8); nave.add(f); motores.push(f); }
-    for (let x = -3; x <= 3; x++) for (let z = -8; z <= 11; z++) if (z < -1.4 || z > 5.6) bot(gris, x, 2.7, z); for (let x = -18; x <= 18; x++) for (const z of [0, 1.5, 3]) bot(Math.abs(x) > 17 ? amar : gris, x, 2.65, z);
-    nave.add(...juntar(l)); const lt = dibujo(256, (g, w) => { g.font = "italic 800 150px 'Barlow Condensed',Impact,sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#ffcf2e"; g.fillText("ALV", w / 2, w / 2 + 6); });
-    for (const s of [1, -1]) { const p = new T.Mesh(new T.PlaneGeometry(6, 6), new T.MeshStandardMaterial({ map: lt, transparent: true, polygonOffset: true, polygonOffsetFactor: -2 })); p.position.set(s * 3.53, 0.8, 4); p.rotation.y = s * Math.PI / 2; nave.add(p); }
-    nave.traverse(o => { if (o.isMesh && !o.material.transparent) o.castShadow = o.receiveShadow = true; });
-  }
-  function ponNave(ruta, t, ms) { const v = ruta && naveEn(ruta, t); nave.visible = !!v && v.k < 1.55; if (!nave.visible) return null; nave.position.set(v.x, v.y + Math.sin(ms / 700) * 0.25, v.z); nave.rotation.set(0, v.yaw, Math.sin(ms / 1100) * 0.03); motores.forEach((m, i) => m.scale.set(1, 1, 0.8 + 0.25 * Math.sin(ms / 23 + i * 2))); return v; }
+  // ---------- El autobús ALV (arena-nave.js) ----------
+  const { nave, anima, sale } = crearNave({ scene, col, dibujo });
+  function ponNave(ruta, t, ms) { const v = ruta && naveEn(ruta, t); nave.visible = !!v && v.k < 1.55; if (nave.visible) { nave.position.set(v.x, v.y, v.z); nave.rotation.y = v.yaw; } anima(ms); return nave.visible ? v : null; }
 
   // ---------- Lo que cada quien usa al bajar ----------
   const franjas = (a, b) => dibujo(256, (g, w) => { for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? a : b; g.fillRect(i * w / 12, 0, w / 12 + 1, w); } });
@@ -97,7 +86,7 @@ export function crearCaidas({ scene, nube, saltan, col, truena, nota, haz, aro, 
   function paso(dt) { for (const l of llamas) if (l.vida > 0) { l.vida -= dt; const k = Math.max(0, l.vida / l.dura); l.m.position.addScaledVector(l.v, dt); l.m.scale.setScalar(l.a * (0.35 + 0.65 * k)); l.m.material.opacity = Math.min(1, k * 1.6) * 0.85; if (l.vida <= 0) l.m.visible = false; }
     for (const g of grietas) if (g.vida > 0) { g.vida -= dt; g.m.material.opacity = Math.min(1, g.vida / 2); if (g.vida <= 0) g.m.visible = false; } }
   function quita(f) { const x = f.aereo; if (!x) return; for (const m of [x.para, x.capa, x.disco, ...(x.ojos || []), ...x.jets]) if (m) scene.remove(m); f.aereo = null; }
-  return { ponNave, puesto, cayo, paso, quita, nave };
+  return { ponNave, sale, puesto, cayo, paso, quita, nave };
 }
 /** Texto corto para el menú: cómo baja y cuánto vuela. */
 export const comoBaja = (b, v) => (v ? `Vuela ${VUELO[v].seg / 60} min y baja volando` : BAJADA[b].nombre);

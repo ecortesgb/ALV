@@ -20,6 +20,7 @@ import { elegirMapa, MAPA } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { hacerArma, PIEZAS } from "./arena-armas.js";
 import { crearPoderes } from "./arena-poderes.js";
 import { comoBaja, crearCaidas } from "./arena-caidas.js";
+import { crearCofres } from "./arena-cofres.js";
 import { crearFormas } from "./arena-formas.js";
 import { crearHeroe } from "./arena-heroe.js";
 import { crearTiros, fotoArma, ponEspalda, quitaEspalda } from "./arena-propio.js";
@@ -65,19 +66,11 @@ const pared = new T.Mesh(new T.CylinderGeometry(1, 1, 40, 72, 1, true), new T.Sh
 pared.position.y = 20; pared.frustumCulled = false; scene.add(pared);
 
 // Cofres
-const cajitas = []; const orilla = new T.MeshStandardMaterial({ color: col(0xffc428), roughness: 0.25, metalness: 0.85 }), madera = new T.MeshStandardMaterial({ map: mundo.MAT.madera(1).map, normalMap: mundo.MAT.madera(1).normalMap, color: col(0x8a45d6), roughness: 0.45 });
-/** Una caja: sus dos materiales y el color, alto y fuerza de su luz. */
-function hazCofre(madera, orilla, color, alto = 5, op = 0.3) {
-    const g = new T.Group(), tapa = new T.Group(), cj = (m, w, h, d, x, y, z) => { const b = new T.BoxGeometry(w, h, d).translate(x, y, z); for (let i = 0; i < b.attributes.uv.count; i++) b.attributes.uv.setXY(i, b.attributes.uv.getX(i) * w, b.attributes.uv.getY(i) * h); return [m, b]; }, lomo = (m, r, l, x) => [m, new T.CylinderGeometry(r, r, l, 18, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI).translate(x, 0, 0.55)];
-    const cuerpo = mundo.juntar([cj(madera, 1.6, 0.8, 1.04, 0, 0.4, 0), cj(orilla, 1.7, 0.09, 1.14, 0, 0.78, 0), cj(orilla, 1.7, 0.09, 1.14, 0, 0.05, 0), ...[-0.62, 0.62].map(x => cj(orilla, 0.16, 0.8, 1.12, x, 0.4, 0))]);
-    tapa.add(...mundo.juntar([lomo(madera, 0.52, 1.6, 0), lomo(orilla, 0.56, 0.16, -0.62), lomo(orilla, 0.56, 0.16, 0.62), cj(orilla, 0.34, 0.4, 0.12, 0, 0, 1.13), cj(orilla, 1.7, 0.08, 1.14, 0, 0, 0.55)])); tapa.position.set(0, 0.84, -0.55);
-    const luz = new T.Mesh(new T.CylinderGeometry(0.16, 0.5, alto, 14, 1, true), new T.MeshBasicMaterial({ color: col(color), transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide, toneMapped: false })); luz.position.y = 0.8 + alto / 2;
-    g.add(...cuerpo, tapa, luz); g.traverse(m => { if (m.isMesh && m !== luz) m.castShadow = m.receiveShadow = true; }); return { g, tapa, luz };
-}
-function ponCofres(cofres) {
-  cajitas.splice(0).forEach(c => scene.remove(c.g));
-  for (const c of cofres) { const k = hazCofre(madera, orilla, 0xffb81f); k.g.position.set(c.x, c.y, c.z); k.g.rotation.y = Math.atan2(-c.x, -c.z || 1); scene.add(k.g); cajitas.push(k); }
-}
+const cajitas = crearCofres({ scene, mundo, saltan, nota, truena, nube, col, hacerArma, camara: camera });
+/** Una caja de héroe o del Joker: sus dos materiales y el color, alto y fuerza de su luz. */
+function hazCofre(madera, orilla, color, alto = 5, op = 0.3) { return cajitas.caja(madera.color, orilla.color, color, alto, op); }
+// Uno de cada cuatro es especial, solo a la vista.
+function ponCofres(cofres) { cajitas.pon(cofres.map((c, i) => ({ ...c, tipo: i % 4 === 3 ? "especial" : "basico", giro: Math.atan2(-c.x, -c.z || 1) }))); }
 const azulHeroe = new T.MeshStandardMaterial({ color: col(0x1f56c9), roughness: 0.28, metalness: 0.7 }), plata = new T.MeshStandardMaterial({ color: col(0xe8edf2), roughness: 0.35, metalness: 0.35 });
 
 // Efectos: trazos, chispas y piezas que saltan. Todo de listas fijas, sin crear nada durante la pelea.
@@ -627,7 +620,7 @@ function suceso(ev) {
   } else if (ev.k === "ataque" && f) {
     f.puno = 1 - f.puno; const mia = ev.j === yo; if (ev.f === "fuego") { f.lanza = 0.28; const m = (f.puno ? f.hu.I : f.hu.D)?.mano; formas.lanzaFuego(m ? m.getWorldPosition(new T.Vector3()) : f.boca, new T.Vector3(...ev.a), mia ? 0 : lejos); if (mia) vibra(0.25, 60); }
     else { f.pega = 0.42; truena(ev.q.length ? 420 : 1300, 0.2, ev.q.length ? 0.6 : 0.16, mia ? 0 : lejos); for (const id of ev.q) { const g = figuras.get(id)?.grupo.position; if (g) nube(P.copy(g).add(C.set(0, 1.5, 0)), "fuego", { a: 0.7, b: 2, dura: 0.16, op: 0.9, color: FORMA[ev.f].color }); } if (mia) { vibra(ev.q.length ? 0.9 : 0.3, 110); if (ev.q.length) tiembla = Math.max(tiembla, 0.18); } }
-  } else if (ev.k === "salto") { truena(1400, 0.4, 0.3, lejos); if (ev.j === yo) { vibra(0.4, 160); const g = gente.find(x => x.id === yo); avisa(g?.vuelo ? "Salta para volar. Sostenlo para subir" : BAJADA[g?.bajada || "paracaidas"].nombre, 2600); } }
+  } else if (ev.k === "salto") { if (f) caidas.sale(f); truena(1400, 0.4, 0.3, lejos); if (ev.j === yo) { vibra(0.4, 160); const g = gente.find(x => x.id === yo); avisa(g?.vuelo ? "Salta para volar. Sostenlo para subir" : BAJADA[g?.bajada || "paracaidas"].nombre, 2600); } }
   else if (ev.k === "cayo" && f) { const k = caidas.cayo(ev, f, ev.j === yo ? 0 : lejos); f.golpe = 1; tiembla = Math.max(tiembla, k / (1 + (ev.j === yo ? 0 : lejos) / 8)); if (ev.j === yo) { vibra(Math.min(1, k + 0.2), 120 + k * 260); avisa(lugarDe(f.grupo.position).n, 2200); }
   } else if (ev.k === "avienta") { if (ev.j === yo) { vibra(0.8, 200); if (!manda && mio) empujar(mio, ...ev.v); }
   } else if (ev.k === "heroe" && f) {
@@ -656,7 +649,7 @@ function suceso(ev) {
   } else if (ev.k === "levanta") {
     if (f) for (let i = 0; i < 10; i++) { const a = i * 0.628; nube(P.set(f.grupo.position.x + Math.cos(a) * 0.7, f.grupo.position.y + 0.3, f.grupo.position.z + Math.sin(a) * 0.7), "brasa", { v: new T.Vector3(0, 2.6, 0), a: 0.4, b: 0.1, dura: 0.7, op: 0.9, color: 0x7df0a0 }); }
     if (!rival(ev.j)) { nota(660, 0.14); setTimeout(() => nota(880, 0.25), 110); avisa(ev.j === yo ? `${nombreDe(ev.de)} te levantó` : `${nombreDe(ev.j)} volvió`); }
-  } else if (ev.k === "cofre") { const c = cajitas[ev.i]; if (c) { c.tapa.rotation.x = -1.7; c.luz.visible = false; } if (ev.j === yo) { avisa(`${ARMAS[ev.arma].nombre} y ${{ botiquin: "botiquín", escudo: "escudo", batarang: "3 batarangs", pym: "partículas Pym" }[ev.extra]}`); nota(660, 0.12); setTimeout(() => nota(990, 0.2), 90); } }
+  } else if (ev.k === "cofre") { cajitas.abre(ev.i, null, [ev.arma, ev.extra]); if (ev.j === yo) { avisa(`${ARMAS[ev.arma].nombre} y ${{ botiquin: "botiquín", escudo: "escudo", batarang: "3 batarangs", pym: "partículas Pym" }[ev.extra]}`); nota(660, 0.12); setTimeout(() => nota(990, 0.2), 90); } }
   else if (ev.k === "cura" && ev.j === yo) nota(740, 0.3);
 }
 // Daño que hago: el número y lo que le queda, sobre el rival. Los tiros seguidos se suman.
@@ -873,7 +866,7 @@ function cuadro(t) {
     const id = LISTA_ARMAS[sigue.arma], ar = ARMAS[id], pone = sigue === y && mando.mira && !y.no && !y.ay && !y.recargando && !y.curando && !y.tr; mira = Math.max(0, Math.min(1, mira + (pone ? dt : -dt) * 1000 / ar.apuntaMs));
     if (enPodio) podio.camara(t, dt);
     else if (vista.fase === "fin" || !sigue.vivo) { const a = t / 2600; const o = { x: sigue.x, y: sigue.y + 2.4, z: sigue.z }, r = { x: Math.sin(a), y: 0, z: Math.cos(a) }, l = Math.max(1.6, Math.min(6, rayoMapa(o, r, 6.4) - 0.4)); ojo.set(o.x + r.x * l, o.y, o.z + r.z * l); camera.position.lerp(ojo, Math.min(1, dt * 3)); camera.lookAt(sigue.x, sigue.y + 1.5, sigue.z); }
-    else if (sigue.ca === 1) { const l = 34; camera.position.set(sigue.x - Math.sin(yaw) * Math.cos(pitch - 0.3) * l, sigue.y + 3 - Math.sin(pitch - 0.3) * l, sigue.z - Math.cos(yaw) * Math.cos(pitch - 0.3) * l); camera.lookAt(sigue.x, sigue.y + 3, sigue.z); lejosAire = 14; }
+    else if (sigue.ca === 1) { const l = 42; camera.position.set(sigue.x - Math.sin(yaw) * Math.cos(pitch - 0.3) * l, sigue.y + 3 - Math.sin(pitch - 0.3) * l, sigue.z - Math.cos(yaw) * Math.cos(pitch - 0.3) * l); camera.lookAt(sigue.x, sigue.y + 3, sigue.z); lejosAire = 14; }
     else {
       const cuerpo = { ...sigue, alto: sigue.al }, uno = !sigue.ca && !sigue.no && !sigue.ay && enPrimera(sigue === y && mando.primera, id, mira); if (sigue === y && uno !== eraUno) { conservaPunto(cuerpo, eraUno, uno); eraUno = uno; Object.assign(sigue, { yaw, pitch }); } const c = camaraDe(cuerpo, sigue.yaw, sigue.pitch, mira, uno); ojosK = Math.max(0, Math.min(1, ojosK + (uno ? dt : -dt) * 9));
       camera.position.copy(v3(c.pos)); if (ojosK > 0 && ojosK < 1) camera.position.lerp(v3(camaraDe(cuerpo, sigue.yaw, sigue.pitch, mira, !uno).pos), uno ? 1 - ojosK : ojosK);
@@ -892,7 +885,7 @@ function cuadro(t) {
   // La bala sale del cuerpo, no de la cámara: si algo la tapa antes de llegar a donde se apunta, la mira lo avisa.
   tapada = false; if (y?.vivo) { const yc = { ...y, alto: y.al }, a = camaraDe(yc, yaw, pitch, mira, enPrimera(mando.primera, LISTA_ARMAS[y.arma], mira)), o = { x: a.pos.x + a.dir.x * a.atras, y: a.pos.y + a.dir.y * a.atras, z: a.pos.z + a.dir.z * a.atras }, l = blanco ? blanco.l - a.atras : rayoMapa(o, a.dir, 60); P.copy(v3(ojosDe(yc))); C.set(o.x + a.dir.x * l, o.y + a.dir.y * l, o.z + a.dir.z * l).sub(P); const m = C.length(); tapada = rayoMapa(P, C.divideScalar(m), m) < m - 1; }
   protas.pon(vista.pr, dt, t, camera.position); protas.huellas(vista.j, sigue === y && y?.vivo && protaDeJ(yo) === "cazador" ? rival : null, dt); document.body.classList.toggle("noche", !!y?.vivo && vista.fase === "juego" && vista.j.some(j => j.vivo && j.tf > 0 && rival(j.id) && formaDeJ(j.id) === "noche")); const [zx, zz, zr] = vista.zona; pared.visible = zr > 0.05 && !enPodio; pared.position.set(zx, 20, zz); pared.scale.set(Math.max(0.01, zr), 1, Math.max(0.01, zr)); pared.material.uniforms.t.value = t / 1000;
-  vista.cofres.forEach((a, i) => { if (a && cajitas[i]?.luz.visible) { cajitas[i].tapa.rotation.x = -1.7; cajitas[i].luz.visible = false; } });
+  vista.cofres.forEach((a, i) => { if (a) cajitas.abre(i); });
   const tiradas = vista.sueltas; tiradas.primera = sinCajas; sinCajas = false; heroe.pon(tiradas, LISTA_ARMAS, dt, t, camera.position, (x, z) => { if (vista.fase !== "juego") return; avisa(`Caja de héroe: ${lugarDe({ x, z }).n}`, 3400); [392, 523, 659].forEach((h, i) => setTimeout(() => nota(h, 0.22), i * 120)); });
   caidas.ponNave(vista.ruta, vista.t, t);
   // Quien queda fuera de la vista no se dibuja.
@@ -900,7 +893,7 @@ function cuadro(t) {
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) caidas.puesto(f, j, f.info, j.id === yo, dt, t); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) ponEspalda(scene, f, espaldaDe(f, j), { mochila: f.mochila, ver: j.vivo && !f.roto && f.prota !== "garras" && !(j.tf > 0 && FORMA[f.forma]?.ataque) && f.silueta !== 1, talla: j.ta || 1, lejos: f.grupo.position.distanceTo(camera.position), ...(grande(f.personaje) ? { atras: 0.75, ancho: 1.7 } : null) }); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) efectos.puesto(f, j, poderDeJ(j.id), j.id === yo, dt, t); if (f) formas.puesto(f, j, f.forma, dt); if (f) rayoPuesto(f, j, dt, t); if (f) protas.puesto(f, j, dt, t, j.vivo && !j.ca && rival(j.id) && sigue === y && y?.vivo && !!((y.tf > 0 && ["noche", "caceria"].includes(formaDeJ(yo))) || j.vi === -1 || j.vi === (equipoDe(yo) ?? gente.findIndex(g => g.id === yo)) || (protaDeJ(yo) === "patriota" && Math.hypot(j.x - y.x, j.z - y.z) < RAYOS_X))); }
-  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); formas.paso(dt); protas.paso(dt); heroe.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
+  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); formas.paso(dt); protas.paso(dt); heroe.paso(dt); cajitas.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
 }
 /** Rayo continuo de Cíclope: de los ojos a donde apunta, mientras lo tenga prendido. */
 function rayoPuesto(f, j, dt, t) {
