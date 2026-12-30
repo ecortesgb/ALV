@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { REGLAS } from "../../content/arenaReglas";
-import { agarre, ALTURAS, andar, BATARANG, PYM, ARMAS, aventar, CAJAS, camaraDe, crearArena, cuerpoEn, LUGARES, NAVE, naveEn, NOQUEO, tumbar, ESCALERAS, herir, leerEntrada, leerHola, MEDIO, mover, pasoArena, PASO, QUIETO, RADIO, RUEDA, SALIDAS, VEL, vistaDe, type Arena, type Cuerpo, type Entrada, type Jugador } from "./arena";
+import { leerReglas, REGLAS } from "../../content/arenaReglas";
+import { agarre, ALTURAS, andar, BATARANG, PYM, ARMAS, aventar, CAJAS, camaraDe, crearArena, cuerpoEn, LUGARES, NAVE, naveEn, NOQUEO, tumbar, ESCALERAS, herir, leerEntrada, leerHola, MEDIO, mover, pasoArena, PASO, QUIETO, RADIO, RUEDA, SALIDAS, VEL, vistaDe, SOLO_PODERES, type Arena, type Cuerpo, type Entrada, type Jugador } from "./arena";
 import { BAJADA, bajadaDe, TECHO_VUELO, VUELO, vueloDe, type Bajada, type ModoVuelo } from "./arena-caidas";
 import { CADENA, CANSADO, FORMA, formaDe, FURIA, POR_DANO, type Forma } from "./arena-formas";
 import { HEROE, MAZAZO, usosDe, type HeroeId } from "./arena-heroe";
@@ -437,6 +437,10 @@ describe("arena: ritmo de la partida", () => {
     const [a, b] = e.jugadores as [Jugador, Jugador]; pon(a, 40, 0); pon(b, 40, 12); a.carga = 1; apunta(a, b); a.e = { ...a.e, tiros: 1, tira: true, poder: 1, v: e.t }; pasos(e, 1);
     expect(b.vida).toBe(100); expect(a.usos).toBe(0); expect(a.balas.pistola).toBe(12); expect(vistaDe(e, []).j[0]!.li).toBe(false);
     const c = e.cofres[0]!; pon(a, c.x + 1.6, c.z, 0, c.y); a.e = { ...a.e, tira: false, usa: 1 }; pasoArena(e); expect(a.listo).toBe(true); pon(a, 40, 0); a.arma = "pistola"; pasos(e, 0.5); apunta(a, b); a.e = { ...a.e, tiros: 2, v: e.t }; pasoArena(e); expect(b.vida).toBeLessThan(100);
+  });
+  it("solo poderes: pegan menos y empiezan con medio escudo; la caída y la clásica no cambian", () => {
+    const con = (reglas: string, piso = false) => { const e = crearArena(gente(2), 7, 0.4, false, false, leerReglas(reglas)), [a, b] = e.jugadores as [Jugador, Jugador], total = () => b.vida + b.escudo, antes = total(); b.salvo = 0; herir(e, b, 20, piso ? null : a, false, piso); return [antes - b.vidaMax, antes - total()]; };
+    const s = con("dia.poderes"); expect(s[0]).toBe(SOLO_PODERES.escudo); expect(s[1]).toBeCloseTo(20 * SOLO_PODERES.dano); expect(con("dia.poderes", true)[1]).toBeCloseTo(20); expect(con("dia.todo")).toEqual([0, 20]);
   });
   it("doce del CPU sin armas buscan caja antes de pelear", () => {
     let primera = 0, dur = 0; const N = 6; for (let s = 1; s <= N; s++) { const e = crearArena(gente(12, true), s); let n = 0, t = 0; while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) if (x.k === "dano" && x.de) { t ||= e.t; expect(e.jugadores.find(j => j.id === x.de)!.listo).toBe(true); } e.eventos.length = 0; } expect(e.fase).toBe("fin"); primera += t / 1000; dur += e.t / 1000; }
