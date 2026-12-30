@@ -18,7 +18,7 @@ export const PASO = 1 / 60, MAX_ARENA = 14, ALTO = 2.7, RADIO = 0.6;
 const ESCALON = 0.55, GRAVEDAD = 25, SALTO = 10, REBOBINA_MS = 400, CURA_MS = 1800, CUENTA_MS = 3000;
 /** Alto del cuerpo de pie, agachado y acostado. De ahí salen los ojos, la cámara y dónde le pegan. shortcut: acostado es un cilindro bajo, no un cuerpo largo; si se siente injusto, hará falta una caja con su rumbo. */
 export const ALTURAS = [ALTO, 1.9, 1.05] as const;
-export const VEL = { trota: 3.6, corre: 7.4, camina: 2, mira: 2.7, cura: 2.4, agachado: 2.4, acostado: 1.3, cubierto: 2.6, escalera: 3.4 };
+export const VEL = { trota: 3.6, corre: 7.4, correLado: 6.6, correAtras: 5.2, camina: 2, mira: 2.7, cura: 2.4, agachado: 2.4, acostado: 1.3, cubierto: 2.6, escalera: 3.4 };
 /** Rodar: segundos que dura y lo que gasta de aguante. */
 export const RUEDA = { dura: 0.5, gasta: 0.2 };
 /** En equipo: segundos que aguanta noqueado la primera, segunda y tercera vez (de ahí en adelante, igual), lo que tarda en levantarlo un compañero, con cuánta vida vuelve, segundos que le quita cada punto de daño y a qué distancia se le levanta. */
@@ -148,9 +148,12 @@ export interface Cuerpo extends V3 {
   /** Protagonista con reglas propias (nulo: ninguna). Flash, qué tan embalado va (0 a 1); segundos de su salto con garras. */ prota: Prota | null; racha: number; zarpa: number;
   /** Lo que le hizo un protagonista, en segundos: en cámara lenta, pegado al piso y bailando. */ lento: number; pegado: number; baila: number; /** Sostenido en el aire y con los poderes apagados. */ alzado: number; mudo: number; /** Venom trepando: rumbo de la pared. */ pared: number | null;
   /** Sale contra los demás (Sonic hecho bolita, Omni-Man); segundos aturdido; Harley ya dio su voltereta de más. */ bola: boolean; mareo: number; extra: boolean;
+  /** Ya pasó la espera: antes no hay poderes ni transformaciones (las armas van con `listo`). */ conPoder: boolean; /** Regla del poder: 0 normal, 1 recarga al triple, 2 sin límite. */ ritmo: 0 | 1 | 2;
+  /** Medidor del rayo contra el piso (0 a 1) y si lo está usando para frenar; segundos que le faltan a la recarga del rayo. */ impulso: number; frenando: boolean; recargaRayo: number;
+  /** Brinco de lado: segundos que le quedan, con signo (positivo, a la derecha). Volando desde la nave: saltar lo regresa a la caída. */ esquiva: number; planea: boolean;
 }
 export interface Cuelga extends V3 { l: number; meta: number; t: number }
-export const cuerpoEn = (x: number, z: number, y = 0, clase: Clase = "rapido"): Cuerpo => ({ x, y, z, vx: 0, vy: 0, vz: 0, piso: true, alto: ALTO, aguante: 1, descansa: 0, cansado: false, corriendo: false, trepa: null, escala: -1, cubre: null, asoma: 0, clase, carga: 0.5, activo: 0, usos: 0, talla: 1, gancho: null, frio: 0, aventado: 0, doble: false, rueda: 0, rumbo: 0, bajada: "paracaidas", cae: 0, noq: false, vuelo: null, vuela: false, gas: 1, forma: null, furia: 0, puesta: 0, agota: 0, prepara: 0, pym: 0, listo: true, pausa: 0, mega: false, cable: false, cuelga: null, prota: null, racha: 0, zarpa: 0, lento: 0, pegado: 0, baila: 0, alzado: 0, mudo: 0, pared: null, bola: false, mareo: 0, extra: false });
+export const cuerpoEn = (x: number, z: number, y = 0, clase: Clase = "rapido"): Cuerpo => ({ x, y, z, vx: 0, vy: 0, vz: 0, piso: true, alto: ALTO, aguante: 1, descansa: 0, cansado: false, corriendo: false, trepa: null, escala: -1, cubre: null, asoma: 0, clase, carga: 0.5, activo: 0, usos: 0, talla: 1, gancho: null, frio: 0, aventado: 0, doble: false, rueda: 0, rumbo: 0, bajada: "paracaidas", cae: 0, noq: false, vuelo: null, vuela: false, gas: 1, forma: null, furia: 0, puesta: 0, agota: 0, prepara: 0, pym: 0, listo: true, pausa: 0, mega: false, cable: false, cuelga: null, prota: null, racha: 0, zarpa: 0, lento: 0, pegado: 0, baila: 0, alzado: 0, mudo: 0, pared: null, bola: false, mareo: 0, extra: false, conPoder: true, ritmo: 0, impulso: 1, frenando: false, recargaRayo: 0, esquiva: 0, planea: false });
 /** Su tamaño de siempre: Yoda es chaparro. */
 export const tallaBase = (c: Pick<Cuerpo, "prota">) => (c.prota === "maestro" ? CHAPARRO : 1);
 /** La forma que trae puesta ahora. */
@@ -173,6 +176,10 @@ export interface Entrada {
 }
 export const QUIETO: Readonly<Entrada> = { mx: 0, mz: 0, yaw: 0, pitch: 0, tira: false, mira: false, corre: false, camina: false, primera: false, postura: 0, salta: 0, recarga: 0, usa: 0, cura: 0, cubre: 0, tiros: 0, arma: 0, poder: 0, rueda: 0, jala: false, sube: 0, v: 0 };
 export const PITCH_MAX = 1.2;
+/** Brinco de lado al esquivar: segundos, velocidad, salto y aguante que cuesta. */
+export const LADO = { dura: 0.35, vel: 11, alza: 6, gasta: 0.12 };
+/** La bajada se abre sola hasta esta altura; antes, se abre y se cierra con saltar. */
+export const AUTO_ABRE = 9;
 
 export function leerEntrada(d: Record<string, unknown>): Entrada | null {
   const n = (k: string, max: number) => { const v = d[k]; return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= max ? v : NaN; };
@@ -238,26 +245,29 @@ export function engancha(c: Cuerpo, e: Pick<Entrada, "yaw" | "pitch" | "mira" | 
 /** ¿Puede usar su poder ahora? Lo revisan igual las reglas, la pantalla y la CPU. */
 const libreDeManos = (c: Cuerpo, curando: boolean) => !c.cae && !c.noq && !c.cuelga && !c.trepa && c.escala < 0 && !c.gancho && c.rueda <= 0 && c.prepara <= 0 && c.baila <= 0 && c.zarpa <= 0 && c.alzado <= 0 && c.mudo <= 0 && c.mareo <= 0 && !curando;
 /** ¿Le queda poder? El rayo continuo prende y apaga cuando sea; los que se lanzan se repiten mientras duran; los demás esperan la carga completa. */
-export const quedaPoder = (c: Cuerpo) => { const k = claseDe(c); return !!k && c.listo && (k === "laser" ? c.activo > 0 || c.carga > LASER.minimo : c.activo > 0 ? PODER[k].cada > 0 && c.pausa <= 0 : c.carga >= 1); };
+export const quedaPoder = (c: Cuerpo) => { const k = claseDe(c); return !!k && c.conPoder && (k === "laser" ? c.activo > 0 || (!c.recargaRayo && c.carga > LASER.minimo) : c.activo > 0 ? PODER[k].cada > 0 && c.pausa <= 0 : c.carga >= 1); };
 export const puedePoder = (c: Cuerpo, e: Entrada, curando: boolean) => { const k = claseDe(c); return !!k && libreDeManos(c, curando) && quedaPoder(c) && (!APUNTA.has(k) || asomado(c, e)) && (k !== "gancho" || e.jala || !!engancha(c, e)); };
 /** Segundos que dura transformado. */
 export const duraDe = (c: Pick<Cuerpo, "forma" | "prota">) => (c.prota && PROTA[c.prota].dura) || FORMA[c.forma!].dura;
 /** Con el medidor lleno, el mismo botón del poder lo transforma. */
-export const puedeForma = (c: Cuerpo, curando: boolean) => !!c.forma && c.listo && c.furia >= 1 && c.puesta <= 0 && c.agota <= 0 && libreDeManos(c, curando);
+export const puedeForma = (c: Cuerpo, curando: boolean) => !!c.forma && c.conPoder && c.furia >= 1 && c.puesta <= 0 && c.agota <= 0 && libreDeManos(c, curando);
 /** La parte del poder que mueve o cambia su propio cuerpo; lo que les hace a los demás va en `lanzar`. */
 function pasoPoder(c: Cuerpo, e: Entrada, p: Entrada, curando: boolean, dt: number) {
   if (c.frio > 0) c.frio -= dt; if (c.aventado > 0) c.aventado -= dt; if (c.pausa > 0) c.pausa -= dt;
-  if (c.activo > 0) { c.activo = Math.max(0, c.activo - dt * (c.prota === "optico" ? VISOR.gasta : 1)); if (c.clase === "laser") c.carga = c.activo / PODER.laser.dura; if (c.clase === "invisible" && c.listo && (e.tira || e.tiros !== p.tiros)) { c.carga = Math.min(0.9, c.activo / PODER.invisible.dura); c.activo = 0; } }
-  else c.carga = Math.min(1, c.carga + dt / (c.puesta > 0 ? FORMA[c.forma!].recarga : PODER[c.clase].recarga) * (c.prota === "optico" ? VISOR.repone : 1));
+  const veces = c.ritmo === 1 ? 3 : 1, rayo = c.clase === "laser";
+  if (c.recargaRayo > 0) { c.recargaRayo = Math.max(0, c.recargaRayo - dt * veces); if (!c.recargaRayo) c.carga = 1; }
+  if (c.activo > 0) { if (!(rayo && c.ritmo === 2)) c.activo = Math.max(0, c.activo - dt * (c.prota === "optico" ? VISOR.gasta : 1)); if (rayo) c.carga = c.activo / PODER.laser.dura; if (c.clase === "invisible" && c.listo && (e.tira || e.tiros !== p.tiros)) { c.carga = Math.min(0.9, c.activo / PODER.invisible.dura); c.activo = 0; } }
+  else if (c.ritmo === 2) c.carga = rayo || c.pausa <= 0 ? 1 : 0;
+  else if (!rayo) c.carga = Math.min(1, c.carga + dt * veces / (c.puesta > 0 ? FORMA[c.forma!].recarga : PODER[c.clase].recarga)); // el rayo no se llena solo: se recarga
   if (c.puesta > 0) { c.puesta = Math.max(0, c.puesta - dt); if (c.puesta <= 0 && !FORMA[c.forma!].corta) { c.agota = CANSADO; c.carga = Math.min(c.carga, 0.5); if (c.vuela) { c.vuela = false; c.doble = true; } } }
-  else if (c.forma) c.furia = Math.min(1, c.furia + dt * FURIA.seg);
+  else if (c.forma) c.furia = c.ritmo === 2 && c.conPoder ? 1 : Math.min(1, c.furia + dt * FURIA.seg * veces);
   if (e.poder !== p.poder && puedeForma(c, curando)) {
     Object.assign(c, { puesta: duraDe(c), furia: 0, activo: 0, carga: FORMA[c.forma!].corta ? c.carga : 1, cubre: null, pym: 0 });
     if (c.forma === "fuego") Object.assign(c, { vuelo: "fuego", vuela: true, piso: false, vy: 15 });
     if (c.forma === "meteoro") Object.assign(c, { vuela: false, piso: false, vx: 0, vz: 0, vy: 27 });
     if (c.forma === "carga") Object.assign(c, { bola: true, rueda: CARGA.dura, rumbo: e.yaw });
   } else if (e.poder !== p.poder && puedePoder(c, e, curando)) {
-    const clase = claseDe(c)!, d = PODER[clase]; if (clase === "laser") { c.activo = c.activo > 0 ? 0 : c.carga * d.dura; return; } if (c.activo <= 0) { c.carga = 0; if (c.puesta <= 0) c.activo = d.dura; } if (c.puesta <= 0) c.pausa = d.cada; c.usos++;
+    const clase = claseDe(c)!, d = PODER[clase]; if (clase === "laser") { c.activo = c.activo > 0 ? 0 : c.carga * d.dura; return; } if (c.activo <= 0) { c.carga = 0; if (c.puesta <= 0) c.activo = d.dura; } if (c.puesta <= 0) c.pausa = d.cada; if (c.ritmo === 2) c.pausa = Math.max(c.pausa, 0.6); c.usos++;
     if (clase === "vuelo") { const m = empuje(e); c.cubre = null; c.piso = false; c.vy = 16; if (m.l > 0.2) { c.vx = m.x * 9; c.vz = m.z * 9; } }
     if (clase === "gancho" && !e.jala) { c.gancho = engancha(c, e); c.cubre = null; c.vuela = false; }
     if (clase === "zarpazo") Object.assign(c, { zarpa: ZARPA.dura, cubre: null, piso: false, vx: Math.sin(e.yaw) * ZARPA.vel, vz: Math.cos(e.yaw) * ZARPA.vel, vy: ZARPA.sube });
@@ -278,11 +288,11 @@ function pasoPoder(c: Cuerpo, e: Entrada, p: Entrada, curando: boolean, dt: numb
   }
 }
 /** Cae noqueado: suelta todo lo que estuviera haciendo. */
-export function tumbar(c: Cuerpo) { Object.assign(c, { noq: true, prepara: 0, pym: 0, cuelga: null, trepa: null, cubre: null, gancho: null, escala: -1, vuela: false, doble: false, rueda: 0, activo: 0, puesta: 0, agota: 0, frio: 0, aventado: 0, asoma: 0, corriendo: false, alto: c.alto / c.talla * tallaBase(c), talla: tallaBase(c), racha: 0, zarpa: 0, lento: 0, pegado: 0, baila: 0, alzado: 0, mudo: 0, pared: null, bola: false, mareo: 0, extra: false }); }
+export function tumbar(c: Cuerpo) { Object.assign(c, { noq: true, prepara: 0, pym: 0, cuelga: null, trepa: null, cubre: null, gancho: null, escala: -1, vuela: false, doble: false, rueda: 0, activo: 0, puesta: 0, agota: 0, frio: 0, aventado: 0, asoma: 0, corriendo: false, alto: c.alto / c.talla * tallaBase(c), talla: tallaBase(c), racha: 0, zarpa: 0, lento: 0, pegado: 0, baila: 0, alzado: 0, mudo: 0, pared: null, bola: false, mareo: 0, extra: false, frenando: false, recargaRayo: 0, esquiva: 0, planea: false }); }
 /** Todo lo que hace el cuerpo en un paso. Lo usan las reglas y el aparato de cada quien (para que su personaje responda sin esperar a la red). `p` es lo que mandaba en el paso anterior. */
 export function andar(c: Cuerpo, e: Entrada, p: Entrada, curando: boolean, dt: number): void {
   if (c.lento > 0) { c.lento -= dt; dt *= CAMARA_LENTA; }
-  if (c.mudo > 0) c.mudo = Math.max(0, c.mudo - dt); c.pared = null;
+  if (c.mudo > 0) c.mudo = Math.max(0, c.mudo - dt); c.pared = null; c.frenando = false; if (c.piso) { c.planea = false; c.impulso = Math.min(1, c.impulso + dt / LASER.llena); }
   if (formaAhora(c) === "combo") c.pegado = c.baila = c.mareo = c.alzado = 0; // nada interrumpe su combo
   if (c.alzado > 0) { c.alzado = Math.max(0, c.alzado - dt); Object.assign(c, { vx: 0, vz: 0, racha: 0, corriendo: false, vuela: false, cuelga: null, gancho: null, trepa: null, escala: -1, cubre: null, rueda: 0, vy: c.y - suelo(c.x, c.z, c.y) < ALZA.alto ? 4 : 0 }); vertical(c, dt); c.piso = false; return; }
   if (c.pegado > 0 || c.baila > 0 || c.mareo > 0) { c.pegado = Math.max(0, c.pegado - dt); c.baila = Math.max(0, c.baila - dt); c.mareo = Math.max(0, c.mareo - dt); c.bola = false; Object.assign(c, { vx: 0, vz: 0, racha: 0, vuela: false, cuelga: null, gancho: null, trepa: null, escala: -1, cubre: null, rueda: 0 }); e = { ...e, mx: 0, mz: 0, corre: false, salta: p.salta, rueda: p.rueda, cubre: p.cubre }; }
@@ -308,10 +318,14 @@ export function andar(c: Cuerpo, e: Entrada, p: Entrada, curando: boolean, dt: n
   if (c.zarpa > 0) { c.zarpa = Math.max(0, c.zarpa - dt); mover(c, { mx: 0, mz: 0, yaw: e.yaw }, 0, false, dt); if (c.piso) { c.zarpa = 0; c.vx *= 0.3; c.vz *= 0.3; } return; }
   // Rodar o esquivar: hacia donde empuja la palanca; sin empujar, hacia atrás.
   if (e.rueda !== p.rueda && c.rueda <= 0 && c.piso && c.escala < 0 && !curando && !c.cansado && c.aguante >= RUEDA.gasta) { c.rueda = RUEDA.dura; c.rumbo = m.l > 0.2 ? Math.atan2(m.x, m.z) : e.yaw + Math.PI; c.cubre = null; c.aguante -= RUEDA.gasta; c.descansa = 0.7; }
+  // Esquivar de lado: apuntando, palanca a un lado y saltar. No pierde el rumbo de la mira.
+  if (salta && e.mira && Math.abs(e.mx) > 0.6 && c.piso && !c.esquiva && c.rueda <= 0 && c.escala < 0 && !curando && !c.cansado && c.aguante >= LADO.gasta) { const s = Math.sign(e.mx); Object.assign(c, { esquiva: s * LADO.dura, cubre: null, piso: false, vy: LADO.alza, vx: -Math.cos(e.yaw) * s * LADO.vel, vz: Math.sin(e.yaw) * s * LADO.vel }); c.aguante -= LADO.gasta; c.descansa = 0.7; return; }
+  if (c.esquiva) { const s = Math.sign(c.esquiva); c.esquiva = s * Math.max(0, Math.abs(c.esquiva) - dt); mover(c, { mx: s, mz: 0, yaw: e.yaw }, LADO.vel, false, dt); if (!c.esquiva) { c.vx *= 0.3; c.vz *= 0.3; } return; }
   if (c.rueda > 0) {
     const r = c.bola ? bolaDe(c) : undefined, v = (r ? r.vel : 4.5 + 8 * c.rueda / RUEDA.dura) * (c.frio > 0 ? 0.5 : 1); if (r) c.rumbo += Math.max(-r.gira * dt, Math.min(r.gira * dt, cerca(c.rumbo, e.yaw))); c.rueda = Math.max(0, c.rueda - dt); if (c.rueda <= 0) c.bola = false; c.alto = Math.max(1.3 * c.talla, c.alto - 9 * dt);
     c.vx = Math.sin(c.rumbo) * v; c.vz = Math.cos(c.rumbo) * v; mover(c, { mx: 0, mz: 1, yaw: c.rumbo }, v, false, dt); return;
   }
+  if (c.planea && salta) { Object.assign(c, { planea: false, vuela: false, cae: 2 }); return; } // bajando de la nave, el mismo botón apaga el vuelo
   if (c.vuela) { volar(c, e, dt); return; }
   if (c.cuelga) { columpiar(c, salta, m, dt); return; }
   // Alto: baja siempre; para subir tiene que haber lugar arriba.
@@ -345,8 +359,8 @@ export function andar(c: Cuerpo, e: Entrada, p: Entrada, curando: boolean, dt: n
       c.y = suelo(c.x, c.z, c.y); c.vy = 0; return;
     }
   }
-  // Correr gasta aguante y solo va hacia el frente.
-  c.corriendo = e.corre && c.prota !== "sith" && !c.cansado && enPie && e.mz > 0.35 && m.l > 0.5 && !asoma && !curando;
+  // Correr gasta aguante y va hacia cualquier lado.
+  c.corriendo = e.corre && c.prota !== "sith" && !c.cansado && enPie && m.l > 0.5 && !asoma && !curando;
   if (c.corriendo && c.prota !== "flash" && !(c.activo > 0 && c.clase === "rapido")) { c.aguante = Math.max(0, c.aguante - dt / 9); c.descansa = 0.7; if (c.aguante === 0) c.cansado = true; }
   const vel = velDe(c, e, curando) * (c.frio > 0 ? 0.45 : 1) * (c.activo <= 0 ? 1 : c.clase === "rapido" ? 1.5 : c.clase === "chico" ? 1.25 : 1) * (c.pym < 0 ? 1.25 : 1) * (1 + RACHA.tope * c.racha) * (c.prota === "garras" ? GARRAS.vel : c.prota === "sith" ? ALZA.vel : formaAhora(c) === "caceria" ? CAZA_VEL : formaAhora(c) === "combo" ? COMBO_VEL : c.prota === "erizo" ? (c.puesta > 0 ? ERIZO.super : ERIZO.vel) : c.prota === "forajido" && c.doble ? BOTAS.vel : c.prota === "antorcha" && c.doble ? PLANEA.vel : c.prota === "arbol" ? RAIZ.vel : chiquito(c) ? HORMIGA.vel : formaAhora(c) === "hulkbuster" ? BUSTER.vel : formaAhora(c) === "gigantesco" ? GIGANTE.vel : c.prota === "coloso" && c.puesta > 0 ? BANNER.vel : 1), x0 = c.x, z0 = c.z;
   const mira = Math.hypot(e.mx, e.mz) > 0.2 ? { x: m.x / m.l, z: m.z / m.l } : { x: Math.sin(e.yaw), z: Math.cos(e.yaw) };
@@ -360,9 +374,11 @@ export function andar(c: Cuerpo, e: Entrada, p: Entrada, curando: boolean, dt: n
   // Quien trae telaraña o cable se cuelga; si no hay de dónde, le queda el segundo salto.
   if (salta && !c.piso && c.cable && enPie && (c.cuelga = agarre(c, e))) { c.doble = false; c.cubre = null; const k = Math.max(11, Math.hypot(c.vx, c.vz)), d = m.l > 0.2 ? { x: m.x / m.l, z: m.z / m.l } : { x: Math.sin(e.yaw), z: Math.cos(e.yaw) }; c.vx = d.x * k; c.vz = d.z * k; return; }
   // Segundo salto, en el aire: sube otra vez y sale hacia donde empuja la palanca.
-  if (salta && !c.piso && (!c.doble || (c.prota === "arlequin" && !c.extra)) && enPie) { c.extra = c.doble; c.doble = true; c.vy = 9.5; c.mega = c.listo && c.clase === "laser" && c.carga > LASER.salto;
-    if (c.mega) { c.vy = LASER.sube; c.carga -= LASER.salto; if (c.activo > 0) c.activo = c.carga * PODER.laser.dura; } // el rayo contra el piso lo lanza al cielo
+  if (salta && !c.piso && (!c.doble || (c.prota === "arlequin" && !c.extra)) && enPie) { c.extra = c.doble; c.doble = true; c.vy = 9.5; c.mega = c.conPoder && c.clase === "laser" && c.impulso >= LASER.salto;
+    if (c.mega) { c.vy = LASER.sube; c.impulso -= LASER.salto; } // el rayo contra el piso lo lanza al cielo
     const v = c.cable ? 13 : 9.5; /* sin de dónde colgarse, se jala hacia adelante */ if (m.l > 0.2) { c.vx = m.x / m.l * v; c.vz = m.z / m.l * v; } }
+  // Cayendo de cualquier altura, sostener saltar lanza el rayo al piso y frena.
+  if (c.clase === "laser" && e.sube > 0 && !c.piso && c.vy < -LASER.baja && c.impulso > 0) { c.vy = -LASER.baja; c.impulso = Math.max(0, c.impulso - LASER.frena * dt); c.frenando = true; }
   mover(c, e, c.doble ? Math.max(vel, 8) : vel, salta && enPie, dt); if (c.piso) c.doble = c.extra = false;
   // Flash agarra velocidad mientras corre sin chocar; al frenar la pierde.
   if (c.prota === "flash") c.racha = c.corriendo && Math.hypot(c.x - x0, c.z - z0) > vel * dt * 0.5 ? Math.min(1, c.racha + dt / RACHA.sube) : Math.max(0, c.racha - dt / RACHA.baja);
@@ -401,13 +417,13 @@ function volar(c: Cuerpo, e: Entrada, dt: number) {
   c.vx += ((v.x * mz - Math.cos(e.yaw) * mx) * vel - c.vx) * k; c.vz += ((v.z * mz + Math.sin(e.yaw) * mx) * vel - c.vz) * k; c.vy += (sube * vel - c.vy) * k;
   c.x += c.vx * dt; c.z += c.vz * dt; separa(c); if (vertical(c, dt)) c.vuela = false;
 }
-/** De la nave al piso. Viendo hacia abajo y empujando al frente se cae más rápido; el salto frena antes. */
+/** De la nave al piso. Viendo hacia abajo y empujando al frente se cae más rápido; jalando hacia atrás, más lento. El salto abre y cierra. */
 function caer(c: Cuerpo, e: Entrada, salta: boolean, m: { x: number; z: number }, dt: number) {
   if (c.cae === 1) return; const b = BAJADA[c.bajada], alto = c.y - suelo(c.x, c.z, c.y);
   // Quien vuela puede soltarse a volar en cualquier momento; si no toca nada, aterriza solo.
-  if (salta && c.vuelo && c.y < NAVE.alto - 3) { c.cae = 0; c.vuela = true; c.gas = 1; return; }
-  if (c.cae === 2 && b.abre && (alto < b.abre || (salta && c.y < NAVE.alto - 6))) c.cae = 3;
-  const frena = c.cae === 3, lado = frena ? b.lado : c.bajada === "vuelo" ? 22 : 15, baja = frena ? b.baja : b.cae * (e.pitch < -0.45 && e.mz > 0.3 ? 1 : 0.72), k = Math.min(1, dt * (frena ? 4 : 1.8));
+  if (salta && c.vuelo && c.y < NAVE.alto - 3) { c.cae = 0; c.vuela = c.planea = true; c.gas = 1; return; }
+  if (b.abre) { if (alto < AUTO_ABRE) c.cae = 3; else if (salta && c.y < NAVE.alto - 6) c.cae = c.cae === 2 ? 3 : 2; }
+  const frena = c.cae === 3, lado = frena ? b.lado : c.bajada === "vuelo" ? 22 : 15, baja = frena ? b.baja : b.cae * (e.pitch < -0.45 && e.mz > 0.3 ? 1 : e.mz < -0.3 ? 0.55 : 0.72), k = Math.min(1, dt * (frena ? 4 : 1.8));
   c.vx += (m.x * lado - c.vx) * k; c.vz += (m.z * lado - c.vz) * k; c.vy += (-baja - c.vy) * k; c.x += c.vx * dt; c.z += c.vz * dt; separa(c);
   if (vertical(c, dt)) { c.cae = 0; if (b.golpe) { c.frio = b.golpe.frena; c.vx = c.vz = 0; } }
 }
@@ -421,6 +437,7 @@ function vertical(c: Cuerpo, dt: number): boolean {
 /** De lado se va igual de rápido que de frente; hacia atrás, un poco menos. */
 export const velDe = (c: Pick<Cuerpo, "alto" | "corriendo" | "talla">, e: Pick<Entrada, "mx" | "mz" | "mira" | "camina">, curando: boolean) => {
   const v = c.alto < 1.4 * c.talla ? VEL.acostado : c.alto < 2.2 * c.talla ? VEL.agachado : curando ? VEL.cura : e.mira ? VEL.mira : c.corriendo ? VEL.corre : e.camina ? VEL.camina : VEL.trota;
+  if (v === VEL.corre) return e.mz > 0.5 ? v : e.mz < -0.4 ? VEL.correAtras : VEL.correLado;
   return e.mz < -0.4 ? v * 0.85 : v;
 };
 /** Caminar, chocar, saltar y caer. */
@@ -455,7 +472,7 @@ export interface Jugador extends Cuerpo {
   vida: number; escudo: number; vivo: boolean; armas: ArmaId[]; arma: ArmaId; balas: Record<ArmaId, number>;
   recargaHasta: number; tiroDesde: number; /** Hasta cuándo vale el jalón que se dio mientras el arma no estaba lista. */ pide: number; /** 0 a 1: qué tan puesta tiene la mira. */ pone: number; curaHasta: number; botiquines: number; bajas: number; lugar: number;
   /** Los últimos lugares donde estuvo, para pegarle donde el otro lo veía. */ rastro: [number, number, number, number, number][]; /** Cuándo vuelven a quemar sus llamas. */ quema: number;
-  /** Arma que pidió y todavía no puede sacar; hasta cuándo su arma de héroe anda en el aire; dónde caerá su rayo. */ quiere: ArmaId | null; fuera: number; marca: V3 | null; /** Cuántas armas carga además de la suya. */ cupo: number;
+  /** Arma que pidió y todavía no puede sacar; hasta cuándo su arma de héroe anda en el aire; dónde caerá su rayo. */ quiere: ArmaId | null; fuera: number; marca: V3 | null; /** Cuántas armas carga además de la suya. */ cupo: number; propio: boolean;
   mente: Mente | null;
   /** Equipo (sin equipos, cada quien el suyo); veces que lo han noqueado, segundos que aguanta, cuánto llevan levantándolo, quién lo noqueó y a quién levanta él. */ equipo: number; noqueos: number; sangra: number; levanta: number; noqDe: string | null; ayuda: string | null;
   /** Protagonistas: con cuánta vida empieza; hora del último daño; dónde ha estado (Flash); quién le apunta por la espalda y desde qué rumbo (Spider-Man); cuándo puede volver a cruzar un portal; quién lo soltó desde arriba. */ vidaMax: number; dolio: number; pasado: [number, number, number, number][]; aviso: { id: string; r: number } | null; cruzo: number; soltado: string | null;
@@ -480,8 +497,9 @@ export type Evento =
   | { k: "salto"; j: string } /** Llegó al piso desde la nave. */ | { k: "cayo"; j: string; b: Bajada; q: string[] }
   /** Noqueado por `de`; levantado por `de`. */ | { k: "noquea"; j: string; de: string | null } | { k: "levanta"; j: string; de: string }
   /** Arma de héroe: golpe, lanzamiento (por dónde pasa y segundos en volver), preparación y rayo. Escudo que frena. Recoger una. */
-  | { k: "heroe"; j: string; arma: HeroeId; h: "golpe" | "lanza" | "prepara" | "rayo"; a: [number, number, number][]; q: string[]; s: number } | { k: "frena"; j: string; n: number; roto: boolean } | { k: "toma"; j: string; arma: ArmaId; caja: boolean }
-  | { k: "baja"; j: string; de: string | null } | { k: "cofre"; j: string; i: number; arma: ArmaId; extra: Cofre["extra"] } | { k: "cura"; j: string } /** Tomó partículas Pym; `si`: para crecer. */ | { k: "pym"; j: string; si: boolean }
+  | { k: "heroe"; j: string; arma: HeroeId; h: "golpe" | "lanza" | "prepara" | "rayo"; a: [number, number, number][]; q: string[]; s: number } | { k: "frena"; j: string; n: number; roto: boolean } | { k: "toma"; j: string; arma: ArmaId; caja: boolean; /** Se guardó sin cambiar lo que trae en la mano. */ g?: true }
+  /** Jaló el gatillo sin balas y la recarga es a mano. */ | { k: "vacia"; j: string }
+  | { k: "baja"; j: string; de: string | null } | { k: "cofre"; j: string; i: number; arma: ArmaId; extra: Cofre["extra"]; g?: true } | { k: "cura"; j: string } /** Tomó partículas Pym; `si`: para crecer. */ | { k: "pym"; j: string; si: boolean }
   /** Protagonistas. Cambió de lugar de golpe; una caja falsa se activa o truena; una definitiva pega; la telaraña llega; garras o salto con garras; cayó desde arriba. */
   | { k: "cruza"; j: string; como: "portal" | "regreso" | "piso" | "puf" | "copia" | "cielo"; de: [number, number, number]; a: [number, number, number] } | { k: "caja"; j: string; h: "activa" | "truena"; a: [number, number, number]; q: string[]; o?: true } | { k: "area"; j: string; c: TipoArea; a: [number, number, number]; q: string[] }
   /** Flash esquivó una bala; Hulk rompió esas cajas del mapa. */ | { k: "esquiva"; j: string } | /** Golpe o caída de su estilo. */ { k: "estilo"; j: string; h: "golpe" | "caida"; q: string[]; /** Cuál de las SORPRESAS salió. */ n?: number } | { k: "rompe"; j: string; b: number[] }
@@ -500,7 +518,7 @@ export function naveEn(r: Ruta, t: number) { const k = Math.min(1.6, (t - CUENTA
 export const FASES_ZONA = [{ espera: 150, cierra: 60, r: 62, dano: 2 }, { espera: 90, cierra: 50, r: 33, dano: 3 }, { espera: 60, cierra: 40, r: 16, dano: 6 }, { espera: 40, cierra: 30, r: 6, dano: 9 }, { espera: 20, cierra: 20, r: 0, dano: 14 }] as const;
 const RADIO_MAPA = 142;
 
-export function crearArena(gente: { id: string; nombre: string; personaje: string; cpu: boolean; poder?: { clase: Clase }; bajada?: Bajada; vuelo?: ModoVuelo | null; forma?: Forma | null; equipo?: number; mochila?: boolean; cable?: boolean; prota?: Prota | null; estilo?: EstiloPelea | null }[], semilla: number, dureza = 0.4, conNave = true, /** Empiezan ya con arma (pruebas). */ armados = false, reglas: ReglasArena = REGLAS): Arena {
+export function crearArena(gente: { id: string; nombre: string; personaje: string; cpu: boolean; poder?: { clase: Clase }; bajada?: Bajada; vuelo?: ModoVuelo | null; forma?: Forma | null; equipo?: number; mochila?: boolean; cable?: boolean; /** Trae disparo propio (rayos, telaraña): ya cuenta como arma en la mano. */ propio?: unknown; prota?: Prota | null; estilo?: EstiloPelea | null }[], semilla: number, dureza = 0.4, conNave = true, /** Empiezan ya con arma (pruebas). */ armados = false, reglas: ReglasArena = REGLAS): Arena {
   const azar = azarDe(semilla), revuelto = <T,>(l: readonly T[]) => l.map(v => [azar(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1]);
   // La nave cruza todo el mapa por una línea que pasa cerca del centro.
   const a = azar() * Math.PI * 2, lado = (azar() - 0.5) * 50, L = 92, ox = Math.cos(a) * lado, oz = -Math.sin(a) * lado, ruta: Ruta | null = conNave ? [ox - Math.sin(a) * L, oz - Math.cos(a) * L, ox + Math.sin(a) * L, oz + Math.cos(a) * L] : null;
@@ -508,7 +526,7 @@ export function crearArena(gente: { id: string; nombre: string; personaje: strin
   const jugadores = gente.slice(0, MAX_ARENA).map((g, i): Jugador => {
     const [x, z] = aire ? [aire.x, aire.z] : salidas[i % salidas.length]!, pr = g.prota ? PROTA[g.prota] : null, yaw = aire ? aire.yaw : Math.atan2(-x, -z);
     const talla = tallaBase({ prota: g.prota ?? null });
-    return { id: g.id, nombre: g.nombre, personaje: g.personaje, cpu: g.cpu, estilo: g.estilo ?? null, golpeDesde: 0, caeDesde: 0, ...cuerpoEn(x, z, aire?.y ?? 0, pr?.clase ?? g.poder?.clase), talla, alto: ALTO * talla, bajada: pr?.baja ?? g.bajada ?? "paracaidas", vuelo: (pr?.vuelo !== undefined ? pr.vuelo : g.vuelo) ?? null, forma: pr?.forma ?? g.forma ?? null, prota: g.prota ?? null, vidaMax: pr?.vida ?? 100, dolio: 0, pasado: [], aviso: null, cruzo: 0, soltado: null, oculto: 0, asido: null, guarda: 0, volvio: false, salvo: 0, anillos: 0, tocados: [], marcado: null, quieto: 0, cartas: 0, cable: !!g.cable, cupo: g.mochila === false ? CUPO.sin : CUPO.mochila, cae: aire ? 1 : 0, piso: !aire, listo: armados, quema: 0, pide: 0, pone: 0, e: { ...QUIETO, yaw }, previa: null, vida: pr?.vida ?? 100, escudo: 0, vivo: true, armas: ["pistola"], arma: "pistola",
+    return { id: g.id, nombre: g.nombre, personaje: g.personaje, cpu: g.cpu, estilo: g.estilo ?? null, golpeDesde: 0, caeDesde: 0, ...cuerpoEn(x, z, aire?.y ?? 0, pr?.clase ?? g.poder?.clase), talla, alto: ALTO * talla, bajada: pr?.baja ?? g.bajada ?? "paracaidas", vuelo: (pr?.vuelo !== undefined ? pr.vuelo : g.vuelo) ?? null, forma: pr?.forma ?? g.forma ?? null, prota: g.prota ?? null, vidaMax: pr?.vida ?? 100, dolio: 0, pasado: [], aviso: null, cruzo: 0, soltado: null, oculto: 0, asido: null, guarda: 0, volvio: false, salvo: 0, anillos: 0, tocados: [], marcado: null, quieto: 0, cartas: 0, cable: !!g.cable, cupo: g.mochila === false ? CUPO.sin : CUPO.mochila, cae: aire ? 1 : 0, piso: !aire, listo: armados, conPoder: armados && reglas.pelea !== "armas", ritmo: reglas.poder === "infinito" ? 2 : reglas.poder === "rapido" ? 1 : 0, propio: !!g.propio, quema: 0, pide: 0, pone: 0, e: { ...QUIETO, yaw }, previa: null, vida: pr?.vida ?? 100, escudo: 0, vivo: true, armas: ["pistola"], arma: "pistola",
       balas: { pistola: ARMAS.pistola.cargador, escopeta: 0, fusil: 0, precision: 0, martillo: 0, hacha: 0, broquel: 0, batarang: 0, pym: 0 }, quiere: null, fuera: 0, marca: null, recargaHasta: 0, tiroDesde: 0, curaHasta: 0, botiquines: 0, bajas: 0, lugar: 0, rastro: [], mente: null, equipo: g.equipo ?? i, noqueos: 0, sangra: 0, levanta: 0, noqDe: null, ayuda: null };
   });
   const cofres = revuelto(LUGARES_COFRE).map(([x, z, y], i): Cofre => ({ x, z, y, arma: (["fusil", "escopeta", "precision"] as const)[i % 3]!, extra: (k => (k < 0.37 ? "botiquin" : k < 0.72 ? "escudo" : k < 0.88 ? "batarang" : "pym"))(azar()), abierto: false }));
@@ -527,6 +545,7 @@ function siguienteZona(e: Arena, t: number) {
 }
 /** Una caja de héroe por fase, a cielo abierto y dentro del círculo que sigue. */
 function cajaHeroe(e: Arena, x0: number, z0: number, r: number) {
+  if (e.reglas.pelea === "poderes") return;
   if (!e.bolsa.length) e.bolsa = (Object.keys(HEROE) as HeroeId[]).map(v => [e.azar(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1]);
   const M = MEDIO - 4;
   for (let i = 0; i < 60; i++) {
@@ -541,8 +560,10 @@ const suHeroe = (j: Jugador) => j.armas.find(esHeroe);
 function quitaArma(j: Jugador, h: ArmaId) { j.armas = j.armas.filter(a => a !== h); if (j.arma === h) { j.arma = j.armas.filter(a => !esExtra(a)).pop()!; j.pone = 0; j.recargaHasta = 0; } if (j.quiere === h) j.quiere = null; if (esHeroe(h)) Object.assign(j, { fuera: 0, marca: null, prepara: 0 }); }
 function quitaHeroe(j: Jugador) { const h = suHeroe(j); if (h) quitaArma(j, h); }
 export const cabeOtra = (j: Pick<Jugador, "armas" | "cupo">) => j.armas.length - 1 < j.cupo;
-/** Guarda un arma. Sin lugar, deja la que trae en la mano o, si es la suya, la que lleva más tiempo cargando. */
-function guarda(e: Arena, j: Jugador, a: ArmaId) { if (j.armas.includes(a)) return; if (!cabeOtra(j)) { const deja = j.arma !== "pistola" ? j.arma : j.armas[1]!; if (esHeroe(deja)) sueltaHeroe(e, j); else quitaArma(j, deja); } j.armas.push(a); }
+/** Solo trae su pistola sin balas y sin disparo propio: es lo único que se cambia al recoger algo. */
+const manoVacia = (j: Jugador) => j.armas.length === 1 && !j.propio && j.balas.pistola <= 0;
+/** Guarda un arma. Sin lugar, deja la más vieja que no traiga en la mano. */
+function guarda(e: Arena, j: Jugador, a: ArmaId) { if (j.armas.includes(a)) return; if (!cabeOtra(j)) { const deja = j.armas.slice(1).find(a => a !== j.arma) ?? j.armas[1]!; if (esHeroe(deja)) sueltaHeroe(e, j); else quitaArma(j, deja); } j.armas.push(a); }
 /** Se le cae con lo que le queda. */
 function sueltaHeroe(e: Arena, j: Jugador) { const h = suHeroe(j); if (h && j.balas[h] > 0) e.sueltas.push({ id: ++e.cuenta, x: j.x, y: suelo(j.x, j.z, j.y), z: j.z, arma: h, usos: j.balas[h], caja: false }); quitaHeroe(j); }
 function pasoZona(e: Arena, dt: number) {
@@ -863,9 +884,12 @@ function pasoProtas(e: Arena, dt: number) {
       j.quema = e.t + ABANICO.cadaMs; const q = e.jugadores.filter(o => { const x = o.x - j.x, z = o.z - j.z, l = Math.hypot(x, z); return esRival(j, o) && o.vivo && !o.cae && l < ABANICO.alcance && Math.abs(o.y - j.y) < 5 && (l < 1.5 || (x * Math.sin(j.e.yaw) + z * Math.cos(j.e.yaw)) / l > ABANICO.abre) && libre(ojosDe(j), { x: o.x, y: o.y + o.alto * 0.55, z: o.z }); });
       e.eventos.push({ k: "baraja", j: j.id, yaw: r2(j.e.yaw), q: q.map(o => o.id) }); for (const o of q) herir(e, o, ABANICO.dano, j, false, false, "fuego");
     }
-    if (formaAhora(j) === "sinvisor" && e.t >= j.quema && j.alzado <= 0 && j.baila <= 0 && j.pegado <= 0) { // atraviesa todo: aquí no cuentan las paredes
-      j.quema = e.t + SIN_VISOR.cadaMs; const o0 = ojosDe(j), { dir } = alApuntar(e, j, 0, SIN_VISOR.alcance), toca = (p: V3, r: number) => { const x = p.x - o0.x, y = p.y - o0.y, z = p.z - o0.z, l = x * dir.x + y * dir.y + z * dir.z; return l > 0 && l < SIN_VISOR.alcance && Math.hypot(x - dir.x * l, y - dir.y * l, z - dir.z * l) < r + SIN_VISOR.ancho; };
-      const q = e.jugadores.filter(o => esRival(j, o) && o.vivo && !o.cae && toca({ x: o.x, y: o.y + o.alto * 0.55, z: o.z }, 0.4 * o.talla)); e.eventos.push({ k: "rayon", j: j.id, a: punto3(mas(o0, dir, SIN_VISOR.alcance)), q: q.map(o => o.id) }); for (const o of q) herir(e, o, SIN_VISOR.dano, j);
+    if (formaAhora(j) === "sinvisor" && e.t >= j.quema && j.alzado <= 0 && j.baila <= 0 && j.pegado <= 0) { // ancho, se detiene en la primera pared y ahí salpica
+      j.quema = e.t + SIN_VISOR.cadaMs; const o0 = ojosDe(j), { dir } = alApuntar(e, j, 0, SIN_VISOR.alcance), largo = Math.min(SIN_VISOR.alcance, rayoMapa(o0, dir, SIN_VISOR.alcance)), fin = mas(o0, dir, largo), junto_ = (p: V3, r: number) => Math.hypot(p.x - fin.x, p.y - fin.y, p.z - fin.z) < SIN_VISOR.salpica + r;
+      const enRayo = (p: V3, r: number) => { const x = p.x - o0.x, y = p.y - o0.y, z = p.z - o0.z, l = x * dir.x + y * dir.y + z * dir.z; return l > 0 && l < largo + 0.6 && Math.hypot(x - dir.x * l, y - dir.y * l, z - dir.z * l) < r + SIN_VISOR.ancho; }, toca = (p: V3, r: number) => enRayo(p, r) || junto_(p, r);
+      const pecho = (o: Jugador) => ({ x: o.x, y: o.y + o.alto * 0.55, z: o.z }), rivales = e.jugadores.filter(o => esRival(j, o) && o.vivo && !o.cae), q = rivales.filter(o => enRayo(pecho(o), 0.4 * o.talla)), pared = mas(o0, dir, Math.max(0, largo - 0.3));
+      const salpicados = largo < SIN_VISOR.alcance ? rivales.filter(o => !q.includes(o) && junto_(pecho(o), 0) && libre(pared, pecho(o))) : [];
+      e.eventos.push({ k: "rayon", j: j.id, a: punto3(fin), q: [...q, ...salpicados].map(o => o.id) }); for (const o of q) herir(e, o, SIN_VISOR.dano, j); for (const o of salpicados) herir(e, o, SIN_VISOR.dano / 2, j);
       const ajeno = (id: string) => esRival(j, quien(id)); e.muros = e.muros.filter(m => !ajeno(m.de) || !m.c.some(c => toca({ x: c.x, y: c.y + c.h / 2, z: c.z }, 0.7))); for (const c of e.falsas) if (!c.mecha && ajeno(c.de) && toca({ ...c, y: c.y + 0.6 }, 0.5)) c.fin = 0; for (const c of e.copias.filter(c => ajeno(c.de) && toca({ x: c.x, y: c.y + 1.4, z: c.z }, 0.4))) quitaCopia(e, c);
     }
     if (j.prota === "garras") {
@@ -945,7 +969,7 @@ function arrasa(e: Arena, j: Jugador, lejos: number, frente = false) {
 const estiloAhora = (j: Jugador) => (j.prota === "coloso" ? j.puesta > 0 : j.puesta <= 0) ? j.estilo : null;
 /** A quién alcanza el golpe de su estilo en este momento. */
 export function alcanza(e: Arena, j: Jugador): Jugador[] {
-  const s = estiloAhora(j), g = s && GOLPE[s]; if (!g) return []; const pecho = ojosDe(j);
+  const s = e.reglas.pelea !== "armas" && estiloAhora(j), g = s && GOLPE[s]; if (!g) return []; const pecho = ojosDe(j);
   const q = e.jugadores.filter(o => { const dx = o.x - j.x, dz = o.z - j.z, l = Math.hypot(dx, dz);
     return esRival(j, o) && o.vivo && !o.cae && l < g.alcance && o.y < j.y + j.alto && o.y + o.alto > j.y - 0.6 && (g.alrededor || l < 1 || (dx * Math.sin(j.e.yaw) + dz * Math.cos(j.e.yaw)) / l > 0.6) && libre(pecho, { x: o.x, y: o.y + o.alto * 0.55, z: o.z }); });
   const lejos = (o: Jugador) => Math.hypot(o.x - j.x, o.z - j.z); return g.uno ? q.sort((a, b) => lejos(a) - lejos(b)).slice(0, 1) : q;
@@ -1002,23 +1026,33 @@ function pasoJugador(e: Arena, j: Jugador, dt: number) {
     const i = cofreCerca(e.cofres, j), s = j.puesta > 0 || j.prota === "garras" ? undefined : sueltaCerca(e.sueltas, j);
     if (s || i >= 0) j.listo = true;
     if (s) {
-      if (esHeroe(s.arma)) sueltaHeroe(e, j); e.sueltas.splice(e.sueltas.indexOf(s), 1); guarda(e, j, s.arma); j.balas[s.arma] = s.caja && esHeroe(s.arma) ? usosDe(s.arma, j.personaje) : s.usos; Object.assign(j, { arma: s.arma, quiere: null, recargaHasta: 0, pone: 0, pide: 0, tiroDesde: e.t + 350 });
-      e.eventos.push({ k: "toma", j: j.id, arma: s.arma, caja: s.caja });
+      const antes = j.arma, cambia = manoVacia(j) || (esHeroe(s.arma) && esHeroe(antes));
+      if (esHeroe(s.arma)) sueltaHeroe(e, j); e.sueltas.splice(e.sueltas.indexOf(s), 1); guarda(e, j, s.arma); j.balas[s.arma] = s.caja && esHeroe(s.arma) ? usosDe(s.arma, j.personaje) : s.usos;
+      const saca = cambia || !j.armas.includes(antes); if (saca) Object.assign(j, { arma: s.arma, quiere: null, recargaHasta: 0, pone: 0, pide: 0, tiroDesde: e.t + 350 });
+      e.eventos.push({ k: "toma", j: j.id, arma: s.arma, caja: s.caja, ...(!saca && { g: true as const }) });
     } else if (i >= 0) {
       const c = e.cofres[i]!; c.abierto = true;
       if (j.prota === "acero" && i % KRIPTONITA.cada === 1) { Object.assign(j, { mudo: KRIPTONITA.dura, activo: 0, vuela: false }); e.eventos.push({ k: "kripto", j: j.id }); }
-      if (!j.armas.includes(c.arma)) { guarda(e, j, c.arma); j.quiere = null; j.arma = c.arma; j.recargaHasta = 0; j.tiroDesde = e.t + 300; }
-      j.balas[c.arma] = ARMAS[c.arma].cargador;
-      const x = c.extra, extra = esExtra(x) && (j.prota === "garras" || (!j.armas.includes(x) && !cabeOtra(j))) ? "escudo" : x; // sin lugar para el accesorio, le toca escudo
+      // En «solo poderes» las cajas no dan armas de fuego ni accesorios: escudo o botiquín.
+      const sinFuego = e.reglas.pelea === "poderes"; let guardada = false;
+      if (!sinFuego) { const antes = j.arma, vacio = manoVacia(j); if (!j.armas.includes(c.arma)) { guarda(e, j, c.arma); if (vacio || !j.armas.includes(antes)) { j.quiere = null; j.arma = c.arma; j.recargaHasta = 0; j.tiroDesde = e.t + 300; } else guardada = true; } j.balas[c.arma] = ARMAS[c.arma].cargador; }
+      const x = sinFuego ? (c.extra === "botiquin" || c.extra === "batarang" ? "botiquin" : "escudo") : c.extra, extra = esExtra(x) && (j.prota === "garras" || (!j.armas.includes(x) && !cabeOtra(j))) ? "escudo" : x; // sin lugar para el accesorio, le toca escudo
       if (extra === "botiquin") j.botiquines = Math.min(3, j.botiquines + 1); else if (extra === "escudo") j.escudo = Math.min(100, j.escudo + 50); else { const d = extra === "pym" ? PYM : BATARANG; guarda(e, j, extra); j.balas[extra] = Math.min(d.tope, j.balas[extra] + d.trae); }
-      e.eventos.push({ k: "cofre", j: j.id, i, arma: c.arma, extra });
+      e.eventos.push({ k: "cofre", j: j.id, i, arma: c.arma, extra, ...(guardada && { g: true as const }) });
     }
   }
   if (j.recargaHasta && e.t >= j.recargaHasta) { j.balas[j.arma] = ARMAS[j.arma].cargador; j.recargaHasta = 0; }
-  if (ARMAS[j.arma].recargaMs && !j.recargaHasta && !j.curaHasta && ((n.recarga !== p.recarga && j.balas[j.arma] < ARMAS[j.arma].cargador) || j.balas[j.arma] <= 0)) j.recargaHasta = e.t + ARMAS[j.arma].recargaMs;
+  // El rayo se recarga como un arma: con el mismo botón, si no hay nada que recoger y el arma en la mano no lo necesita.
+  const sola = j.cpu || e.reglas.recarga === "auto", A = ARMAS[j.arma], pidio = n.recarga !== p.recarga;
+  const rayo = j.clase === "laser" && !j.recargaRayo && j.puesta <= 0 && j.carga < 1 && (pidio ? cofreCerca(e.cofres, j) < 0 && !sueltaCerca(e.sueltas, j) && (!A.recargaMs || j.balas[j.arma] >= A.cargador || j.carga <= LASER.minimo) : sola && j.activo <= 0 && j.carga <= LASER.minimo);
+  if (rayo) { j.recargaRayo = LASER.recarga; j.activo = 0; }
+  if (A.recargaMs && !j.recargaHasta && !j.curaHasta) {
+    if ((pidio && !rayo && j.balas[j.arma] < A.cargador) || (sola && j.balas[j.arma] <= 0)) j.recargaHasta = e.t + A.recargaMs;
+    else if (j.balas[j.arma] <= 0 && n.tiros !== p.tiros) e.eventos.push({ k: "vacia", j: j.id });
+  }
   const usos = j.usos, antes = formaAhora(j), traia = j.activo, caia = j.vuela ? 0 : -j.vy; andar(j, n, p, j.curaHasta > 0, dt);
   if (j.prota === "amazona" && j.piso && caia > SACUDE.desde) { const q = e.jugadores.filter(o => esRival(j, o) && o.vivo && !o.cae && Math.hypot(o.x - j.x, o.z - j.z) < SACUDE.radio && Math.abs(o.y - j.y) < 2.5); e.eventos.push({ k: "sacude", j: j.id, q: q.map(o => o.id) }); for (const o of q) { const x = o.x - j.x, z = o.z - j.z, m = Math.max(0.5, Math.hypot(x, z)); aventar(e, o, x / m * 7, 7, z / m * 7); herir(e, o, SACUDE.dano, j, false, false, "cerca"); } }
-  const cae = j.piso && caia > CAE_DESDE && j.prota !== "amazona" && e.t >= j.caeDesde ? CAIDA_ESTILO[estiloAhora(j)!] : undefined; // Mujer Maravilla ya trae la suya
+  const cae = e.reglas.pelea !== "armas" && j.piso && caia > CAE_DESDE && j.prota !== "amazona" && e.t >= j.caeDesde ? CAIDA_ESTILO[estiloAhora(j)!] : undefined; // Mujer Maravilla ya trae la suya
   if (cae) { j.caeDesde = e.t + CAE_CADA_MS; pegaEstilo(e, j, "caida", e.jugadores.filter(o => esRival(j, o) && o.vivo && !o.cae && Math.hypot(o.x - j.x, o.z - j.z) < cae.radio && Math.abs(o.y - j.y) < 2.5 && libre(ojosDe(j), ojosDe(o))), cae); }
   if (j.prota === "pantera" && (formaAhora(j) === "caceria" ? j.usos !== usos : traia > 0 && j.activo <= 0)) sueltaGolpe(e, j); if (j.usos !== usos) lanzar(e, j); pasoHeroe(e, j);
   if (formaAhora(j) !== antes) { j.recargaHasta = 0; j.pide = 0; j.tiroDesde = e.t + 350; if (!antes && esHeroe(j.arma)) j.arma = j.armas.filter(a => !esHeroe(a)).pop()!; e.eventos.push({ k: "forma", j: j.id, f: j.forma!, si: !antes }); if (!antes) definitiva(e, j); else if (j.prota === "coloso") j.vida = Math.min(j.vida, CALMA); }
@@ -1051,7 +1085,8 @@ export function pasoArena(e: Arena, dt = PASO): void {
   if (e.fase === "cuenta") { for (const j of e.jugadores) { j.previa = { ...j.e }; if (j.cae && e.ruta) { const v = naveEn(e.ruta, e.t); j.x = v.x; j.z = v.z; } } if (e.t >= CUENTA_MS) { e.fase = "juego"; e.desde = e.t; } return; }
   if (e.fase === "fin") return;
   for (const j of e.jugadores) { if (!j.vivo) continue; j.rastro.push([e.t, j.x, j.y, j.z, j.alto]); if (j.rastro.length > 26) j.rastro.shift(); }
-  for (const j of e.jugadores) { if (!j.vivo) continue; if (j.cpu) pensar(e, j, dt); pasoJugador(e, j, dt); }
+  const abre = e.t >= CUENTA_MS + Number(e.reglas.espera) * 1000, poder = e.reglas.pelea !== "armas";
+  for (const j of e.jugadores) { if (!j.vivo) continue; if (abre) { j.listo = true; j.conPoder = poder; } if (j.cpu) pensar(e, j, dt); pasoJugador(e, j, dt); }
   for (const v of e.vuelan.filter(v => v.t <= e.t)) { e.vuelan.splice(e.vuelan.indexOf(v), 1); herir(e, v.a, v.n, v.de); }
   pasoProtas(e, dt); pasoZona(e, dt);
   // Queda un equipo (o uno solo, sin equipos). `ganador` es quien sigue en pie; de él sale el equipo.
@@ -1084,6 +1119,7 @@ function pensar(e: Arena, j: Jugador, dt: number) {
     const o = e.jugadores.filter(x => x.equipo === j.equipo && x.vivo && !x.noq).sort((a, b) => lejosDe(a) - lejosDe(b))[0], va = o && !j.levanta && lejosDe(o) > 1.8; if (o) n.yaw = j.e.yaw + Math.max(-3 * dt, Math.min(3 * dt, cerca(j.e.yaw, rumboA(o)))); n.mx = 0; n.mz = va ? 1 : 0; n.pitch = 0; j.e = n; m.meta = null; m.blanco = null; return;
   }
   if (j.cae) { // escoge a dónde caer, salta cuando ya no se acerca más y se guía hacia allá
+    if (j.cae === 2 && !j.vuelo && j.y - suelo(j.x, j.z, j.y) < BAJADA[j.bajada].abre) n.salta++; // abre a la altura de su bajada
     if (sigue) { // salta poco después que su compañero y cae junto a él
       const a = e.jugadores.indexOf(j) * 2.1, q = sigue.cae && sigue.mente?.meta ? sigue.mente.meta : sigue; if (j.cae === 1 && sigue.cae !== 1 && e.azar() < dt * 2.5) n.salta++; m.meta = { x: q.x + Math.cos(a) * 5, y: 0, z: q.z + Math.sin(a) * 5 };
       const d = lejosDe(m.meta); Object.assign(n, { yaw: rumboA(m.meta), pitch: d < 25 ? -0.8 : -0.2, mx: 0, mz: Math.min(1, d / 8), corre: false }); j.e = n; m.x = j.x; m.z = j.z; m.mide = e.t + 700; return;
@@ -1136,9 +1172,10 @@ function pensar(e: Arena, j: Jugador, dt: number) {
     if (mejor !== j.arma) n.arma = LISTA_ARMAS.indexOf(mejor);
     if (j.arma === "pym") n.mira = m.lado > 0;
   } else if (!j.curaHasta && j.vida < 60 && j.botiquines > 0) n.cura++;
+  else if (j.clase === "laser" && j.carga < 0.5 && !j.recargaRayo && j.activo <= 0 && j.balas[j.arma] >= ARMAS[j.arma].cargador) n.recarga++;
   else if (ARMAS[j.arma].recargaMs && j.balas[j.arma] < ARMAS[j.arma].cargador * 0.5 && !j.recargaHasta) n.recarga++;
   if (cofreCerca(e.cofres, j) >= 0 || (!suHeroe(j) && j.puesta <= 0 && sueltaCerca(e.sueltas, j))) n.usa++;
-  if (j.vida + j.escudo < m.vida && b && e.azar() < 0.15 + 0.3 * e.dureza) { n.rueda++; m.lado = -m.lado; } if (j.vida + j.escudo < m.vida) m.dolor = e.t; m.vida = j.vida + j.escudo;
+  let brinca = 0; if (j.vida + j.escudo < m.vida && b && e.azar() < 0.15 + 0.3 * e.dureza) { m.lado = -m.lado; if (j.piso && e.azar() < 0.4) brinca = m.lado; else n.rueda++; } if (j.vida + j.escudo < m.vida) m.dolor = e.t; m.vida = j.vida + j.escudo;
   if (!j.piso && !j.doble && e.t < m.atora && j.vy < 1) n.salta++; // atorado: con el segundo salto pasa más cosas
   if (j.cable && !b && !!m.meta && lejosDe(m.meta) > 18 && (j.piso ? j.aguante > 0.5 && e.azar() < dt * 0.5 : !j.cuelga && !j.doble && j.vy < 2 && e.azar() < dt * 8)) n.salta++; // de camino, se columpia
   if (peligro) { const a = rumboA(peligro); if (Math.abs(cerca(a, ang)) < 1.1) ang = a + 1.7 * m.lado; n.corre = j.aguante > 0.05; }
@@ -1166,21 +1203,22 @@ function pensar(e: Arena, j: Jugador, dt: number) {
       : k === "portal" ? huye || (!!b && j.vida < 50) || (!b && lejos) : k === "vuelo" || k === "rapido" ? huye || (!b && lejos) || (!!b && j.vida < 45) : !!b && (j.vida < 80 || l < 12)) n.poder++;
   }
   const r = cerca(n.yaw, ang); n.mz = Math.cos(r) * anda; n.mx = -Math.sin(r) * anda;
+  if (brinca) { Object.assign(n, { mira: true, mx: brinca, mz: 0 }); n.salta++; }
   j.e = n;
 }
 
 // ---------- Lo que ve cada pantalla ----------
-export interface VistaJugador { id: string; x: number; y: number; z: number; vx: number; vz: number; vy: number; piso: boolean; /** Ya encontró caja o arma. */ li: boolean; /** Segundos para volver a lanzar su poder. */ pz: number; /** Alto, aguante, rumbo de lo que lo sujeta (pared o escalera), 1 trepando y 2 en escalera, y si se asoma. */ al: number; ag: number; cu: number | null; tr: number; as: boolean; /** Tamaño, carga del poder, segundos que le quedan puesto o congelado, y a dónde lo lleva el gancho. */ ta: number; pc: number; ac: number; fr: number; ga: number[] | null; /** 1 si va en el segundo salto, 2 si fue con el rayo; segundos que le quedan rodando y hacia dónde. */ sa: number; ru: number; rd: number; /** Segundos que le quedan noqueado (0: en pie), veces que lo han noqueado, cuánto llevan levantándolo (0 a 1) y a quién levanta. */ no: number; nq: number; le: number; ay: string | null; /** Medidor para transformarse, segundos que le quedan transformado y de cansancio. */ fu: number; tf: number; fa: number; /** Segundos que faltan para su rayo y para que regrese su arma. */ pr: number; hf: number; /** Partículas Pym (segundos con signo) y de dónde cuelga, con lo largo de la cuerda. */ py: number; cq: number[] | null; /** Nave o caída (0 a 3), si vuela y su tanque. */ ca: number; vo: number; gs: number; yaw: number; pitch: number; mira: boolean; vida: number; escudo: number; vivo: boolean; arma: number; armas: number[]; balas: number; recarga: number; cura: number; bot: number; bajas: number; lugar: number;
+export interface VistaJugador { id: string; x: number; y: number; z: number; vx: number; vz: number; vy: number; piso: boolean; /** Ya puede usar armas. */ li: boolean; /** Ya puede usar poderes; medidor del rayo al piso; frenando con él; segundos de su recarga; brinco de lado; volando desde la nave. */ cp: boolean; im: number; fn?: 1; rr?: number; eq?: number; pl?: 1; /** Segundos para volver a lanzar su poder. */ pz: number; /** Alto, aguante, rumbo de lo que lo sujeta (pared o escalera), 1 trepando y 2 en escalera, y si se asoma. */ al: number; ag: number; cu: number | null; tr: number; as: boolean; /** Tamaño, carga del poder, segundos que le quedan puesto o congelado, y a dónde lo lleva el gancho. */ ta: number; pc: number; ac: number; fr: number; ga: number[] | null; /** 1 si va en el segundo salto, 2 si fue con el rayo; segundos que le quedan rodando y hacia dónde. */ sa: number; ru: number; rd: number; /** Segundos que le quedan noqueado (0: en pie), veces que lo han noqueado, cuánto llevan levantándolo (0 a 1) y a quién levanta. */ no: number; nq: number; le: number; ay: string | null; /** Medidor para transformarse, segundos que le quedan transformado y de cansancio. */ fu: number; tf: number; fa: number; /** Segundos que faltan para su rayo y para que regrese su arma. */ pr: number; hf: number; /** Partículas Pym (segundos con signo) y de dónde cuelga, con lo largo de la cuerda. */ py: number; cq: number[] | null; /** Nave o caída (0 a 3), si vuela y su tanque. */ ca: number; vo: number; gs: number; yaw: number; pitch: number; mira: boolean; vida: number; escudo: number; vivo: boolean; arma: number; armas: number[]; balas: number; recarga: number; cura: number; bot: number; bajas: number; lugar: number;
   /** Protagonistas (solo si aplica): racha, cámara lenta, pegado, bailando y salto con garras, sostenido y sin poderes; a dónde regresaría Flash; de dónde le apuntan a Spider-Man. */ pt?: number[]; re?: number[]; av?: number; /** Oculto (1 humo, 2 Loki quieto), daño que guarda Pantera y rumbo de la pared que trepa Venom. */ oc?: number; gu?: number; pa?: number; /** Anillos de Sonic; equipo que lo ve tras las paredes (-1: todos); Groot echó raíces. */ an?: number; vi?: number; rz?: 1 }
 /** Lo que dejaron los protagonistas: definitivas (id, cuál, x, y, z, segundos para pegar, segundos que quedan), cajas falsas (id, x, y, z, activada, 1 si es un objeto cargado), telarañas (id, x, y, z) portales (id, los dos lugares, segundos) y copias (id, de quién por su lugar en la lista, cuál, x, y, z, vx, vz, rumbo). */
 export interface VistaProtas { a: number[][]; c: number[][]; t: number[][]; p: number[][]; s: number[][]; /** Muros de raíces: id, x, y, z, rumbo y segundos. */ m: number[][] }
 export const TIPOS_AREA: readonly TipoArea[] = ["redada", "abismo", "lento", "gas", "humo", "chatarra", "silencio", "devora", "meteoro", "confeti", "torbellino", "patronus", "musica", "sismo", "domo"];
 export interface Vista { pr?: VistaProtas; /** Cajas del mapa ya rotas. */ ro?: readonly number[];  t: number; fase: Arena["fase"]; desde: number; ganador: string | null; zona: [number, number, number, number, number, number, number, number]; cofres: number[]; /** Cajas de héroe y armas caídas: id, x, y, z, arma (-1: caja cerrada) y usos. */ sueltas: number[][]; ruta: Ruta | null; j: VistaJugador[]; ev: Evento[] }
 const r2 = (v: number) => Math.round(v * 100) / 100;
-export function poseDe(c: Cuerpo): Pick<VistaJugador, "al" | "ag" | "cu" | "tr" | "as" | "ta" | "pc" | "ac" | "fr" | "ga" | "sa" | "ru" | "rd" | "ca" | "vo" | "gs" | "fu" | "tf" | "fa" | "pr" | "py" | "cq" | "pz" | "pt" | "pa"> {
+export function poseDe(c: Cuerpo): Pick<VistaJugador, "al" | "ag" | "cu" | "tr" | "as" | "ta" | "pc" | "ac" | "fr" | "ga" | "sa" | "ru" | "rd" | "ca" | "vo" | "gs" | "fu" | "tf" | "fa" | "pr" | "py" | "cq" | "pz" | "pt" | "pa" | "cp" | "im" | "fn" | "rr" | "eq" | "pl"> {
   const s = ESCALERAS[c.escala], t = c.trepa, cu = t ? Math.atan2(t.x1 - t.x0, t.z1 - t.z0) : s ? Math.atan2(-s.nx, -s.nz) : c.cubre ? Math.atan2(c.cubre.nx, c.cubre.nz) : null;
   const pt = [c.racha, c.lento, c.pegado, c.baila, c.zarpa, c.alzado, c.mudo, c.bola ? 1 : 0, c.mareo];
-  return { ...(pt.some(v => v > 0) && { pt: pt.map(v => r2(Math.max(0, v))) }), ...(c.pared !== null && { pa: r2(c.pared) }), al: r2(c.alto), ag: r2(c.aguante), cu: cu === null ? null : r2(cu), tr: t ? 1 : s ? 2 : 0, as: c.asoma > 0, ta: r2(c.talla), pc: Math.floor(c.carga * 100) / 100, ac: r2(c.activo), fr: r2(Math.max(0, c.frio)), ga: c.gancho && [r2(c.gancho.x), r2(c.gancho.y), r2(c.gancho.z)], sa: c.doble ? (c.extra ? 3 : c.mega ? 2 : 1) : 0, pz: r2(Math.max(0, c.pausa)), ru: r2(c.rueda), rd: r2(c.rumbo), ca: c.cae, vo: c.vuela ? 1 : 0, gs: r2(c.gas), fu: Math.floor(c.furia * 100) / 100, tf: r2(c.puesta), fa: r2(c.agota), pr: r2(c.prepara), py: r2(c.pym), cq: c.cuelga && [c.cuelga.x, c.cuelga.y, c.cuelga.z, c.cuelga.l, c.cuelga.meta, c.cuelga.t].map(r2) };
+  return { ...(pt.some(v => v > 0) && { pt: pt.map(v => r2(Math.max(0, v))) }), ...(c.pared !== null && { pa: r2(c.pared) }), cp: c.conPoder, im: r2(c.impulso), ...(c.frenando && { fn: 1 as const }), ...(c.recargaRayo > 0 && { rr: r2(c.recargaRayo) }), ...(c.esquiva && { eq: r2(c.esquiva) }), ...(c.planea && { pl: 1 as const }), al: r2(c.alto), ag: r2(c.aguante), cu: cu === null ? null : r2(cu), tr: t ? 1 : s ? 2 : 0, as: c.asoma > 0, ta: r2(c.talla), pc: Math.floor(c.carga * 100) / 100, ac: r2(c.activo), fr: r2(Math.max(0, c.frio)), ga: c.gancho && [r2(c.gancho.x), r2(c.gancho.y), r2(c.gancho.z)], sa: c.doble ? (c.extra ? 3 : c.mega ? 2 : 1) : 0, pz: r2(Math.max(0, c.pausa)), ru: r2(c.rueda), rd: r2(c.rumbo), ca: c.cae, vo: c.vuela ? 1 : 0, gs: r2(c.gas), fu: Math.floor(c.furia * 100) / 100, tf: r2(c.puesta), fa: r2(c.agota), pr: r2(c.prepara), py: r2(c.pym), cq: c.cuelga && [c.cuelga.x, c.cuelga.y, c.cuelga.z, c.cuelga.l, c.cuelga.meta, c.cuelga.t].map(r2) };
 }
 export function vistaDe(e: Arena, ev: Evento[]): Vista {
   const z = e.zona;

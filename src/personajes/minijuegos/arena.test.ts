@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
+import { REGLAS } from "../../content/arenaReglas";
 import { agarre, ALTURAS, andar, BATARANG, PYM, ARMAS, aventar, CAJAS, camaraDe, crearArena, cuerpoEn, LUGARES, NAVE, naveEn, NOQUEO, tumbar, ESCALERAS, herir, leerEntrada, leerHola, MEDIO, mover, pasoArena, PASO, QUIETO, RADIO, RUEDA, SALIDAS, VEL, vistaDe, type Arena, type Cuerpo, type Entrada, type Jugador } from "./arena";
 import { BAJADA, bajadaDe, TECHO_VUELO, VUELO, vueloDe, type Bajada, type ModoVuelo } from "./arena-caidas";
 import { CADENA, CANSADO, FORMA, formaDe, FURIA, POR_DANO, type Forma } from "./arena-formas";
 import { HEROE, MAZAZO, usosDe, type HeroeId } from "./arena-heroe";
 import { cableDe, CUPO, llevaMochila, propioDe } from "./arena-propio";
 import { LUGARES_COFRE } from "./arena-mapa";
-import { APUNTA, PODER, poderDe, type Clase } from "./arena-poderes";
+import { APUNTA, LASER, PODER, poderDe, type Clase } from "./arena-poderes";
 
 const gente = (n: number, cpu = false) => Array.from({ length: n }, (_, i) => ({ id: "j" + i, nombre: "J" + i, personaje: "iron-man", cpu }));
-const enJuego = (n = 2): Arena => { const e = crearArena(gente(n), 7, 0.4, false, true); while (e.fase === "cuenta") pasoArena(e); return e; };
+const enJuego = (n = 2): Arena => { const e = crearArena(gente(n), 7, 0.4, false, true, { ...REGLAS, recarga: "auto" }); while (e.fase === "cuenta") pasoArena(e); return e; };
 const pon = (j: Jugador, x: number, z: number, yaw = 0, y = 0) => { Object.assign(j, { x, y, z, vx: 0, vz: 0, vy: 0, piso: true, rastro: [] }); j.e = { ...j.e, yaw, pitch: 0 }; };
 /** Pone la mira de `a` en el pecho de `b`. */
 const apunta = (a: Jugador, b: Jugador) => { a.pone = 1; for (let i = 0; i < 6; i++) { const c = camaraDe(a, a.e.yaw, a.e.pitch, 1).pos; a.e = { ...a.e, mira: true, yaw: Math.atan2(b.x - c.x, b.z - c.z), pitch: Math.atan2(b.y + 1.4 - c.y, Math.hypot(b.x - c.x, b.z - c.z)) }; } };
@@ -159,7 +160,7 @@ describe("arena: nave, caídas y vuelo", () => {
   });
   it("cada caída llega entera y en su orden: directo, escudo, rayos, paracaídas y capa", () => {
     const s = (["directo", "escudo", "rayos", "paracaidas", "capa"] as Bajada[]).map(k => { const r = cae(k); expect(r.a.piso, k).toBe(true); expect(r.a.vida, k).toBe(100); return r.seg; });
-    console.log("arena caídas (s):", s.map(x => x.toFixed(1)).join(" · ")); expect([...s].sort((x, y) => x - y)).toEqual(s);
+    console.log("arena caídas (s):", s.map(x => x.toFixed(1)).join(" · ")); expect(s[0]).toBeLessThan(s[1]!); expect(s[1]).toBeLessThan(s[2]!); expect(s[2]).toBeLessThan(Math.min(s[3]!, s[4]!)); // paracaídas y capa se abren a la misma altura
   });
   it("Hulk al caer avienta a quien está cerca, no a quien está lejos, y a nadie le quita vida", () => {
     for (const [lejos, pega] of [[3, true], [12, false]] as const) {
@@ -339,7 +340,7 @@ describe("arena: armas de héroe", () => {
   const duelo = (arma: HeroeId, lejos = 12, personaje = "iron-man") => {
     const e = crearArena(gente(4).map((g, i) => ({ ...g, personaje: i ? "iron-man" : personaje, equipo: i === 3 ? 0 : i })), 7, 0.4, false, true); while (e.fase === "cuenta") pasoArena(e);
     const [a, b, c, d] = e.jugadores as [Jugador, Jugador, Jugador, Jugador]; pon(a, 40, 0); pon(b, 40, lejos); pon(c, -40, 30); pon(d, -40, -30); e.sueltas = [{ id: 99, x: 41, y: 0, z: 0, arma, usos: 0, caja: true }];
-    a.e = { ...a.e, usa: 1 }; pasos(e, 0.4); apunta(a, b); a.e.mira = false; a.pone = 0; e.eventos.length = 0; return { e, a, b, c, d };
+    a.balas.pistola = 0; a.e = { ...a.e, usa: 1 }; pasos(e, 0.4); a.balas.pistola = 12; apunta(a, b); a.e.mira = false; a.pone = 0; e.eventos.length = 0; return { e, a, b, c, d };
   };
   const tira = (e: Arena, a: Jugador, s = PASO, mas: Partial<Entrada> = {}) => { a.e = { ...a.e, ...mas, tiros: a.e.tiros + 1, v: e.t }; pasos(e, s); };
   it("sale una caja por fase, a cielo abierto y dentro del círculo que sigue", () => {
@@ -393,7 +394,7 @@ describe("arena: disparo propio, mochila y accesorios", () => {
   });
   it("sin mochila carga dos; con mochila, cinco", () => {
     const { e, a } = duelo(12, { mochila: false }); expect(a.cupo).toBe(CUPO.sin); abre(e, a, "fusil", "botiquin"); abre(e, a, "escopeta", "batarang"); expect(a.armas).toEqual(["pistola", "fusil", "escopeta"]); expect(a.escudo).toBe(50); // no le cabe el batarang: escudo
-    abre(e, a, "precision", "botiquin"); expect(a.armas).toEqual(["pistola", "fusil", "precision"]); expect(a.arma).toBe("precision"); // deja la de la mano
+    abre(e, a, "precision", "botiquin"); expect(a.armas).toEqual(["pistola", "escopeta", "precision"]); expect(a.arma).toBe("pistola"); // deja la más vieja que no trae en la mano
     a.arma = "pistola"; e.sueltas = [{ id: 9, x: 40, y: 0, z: 1, arma: "martillo", usos: 0, caja: true }]; e.cofres = []; a.e = { ...a.e, usa: a.e.usa + 1 }; pasos(e, PASO); expect(a.armas).toEqual(["pistola", "precision", "martillo"]);
     const m = duelo(12, { mochila: true }); abre(m.e, m.a, "fusil", "batarang"); abre(m.e, m.a, "escopeta", "pym"); abre(m.e, m.a, "precision", "pym"); expect(m.a.armas).toHaveLength(6); expect([m.a.balas.batarang, m.a.balas.pym]).toEqual([BATARANG.trae, PYM.tope]);
   });
@@ -445,10 +446,10 @@ describe("arena: ritmo de la partida", () => {
   const ciclope = () => { const e = crearArena(gente(2).map(g => ({ ...g, poder: { clase: "laser" as Clase } })), 7, 0.4, false, true); while (e.fase === "cuenta") pasoArena(e); const [a, b] = e.jugadores as [Jugador, Jugador]; pon(a, 40, 0); pon(b, 40, 14); a.carga = 1; apunta(a, b); return { e, a, b }; };
   it("el rayo de Cíclope se prende y se apaga, pega mientras dura y se recarga", () => {
     const { e, a, b } = ciclope(); a.e = { ...a.e, poder: 1, v: e.t }; pasos(e, 1); expect(b.vida).toBeLessThan(65); expect(b.vida).toBeGreaterThan(35); a.e = { ...a.e, poder: 2 }; pasoArena(e); expect(a.activo).toBe(0); const v = b.vida, q = a.carga; expect(q).toBeGreaterThan(0.97); pasos(e, 0.5); expect(b.vida).toBe(v);
-    b.vida = 1e6; a.e = { ...a.e, poder: 3 }; pasos(e, PODER.laser.dura + 0.5); expect(a.activo).toBe(0); expect(a.carga).toBeLessThan(0.05); pasos(e, PODER.laser.recarga); expect(a.carga).toBe(1);
+    b.vida = 1e6; a.e = { ...a.e, poder: 3 }; pasos(e, PODER.laser.dura + 0.5); expect(a.activo).toBe(0); expect(a.carga).toBeLessThan(0.05); pasos(e, 5); expect(a.carga).toBeLessThan(0.05); a.e = { ...a.e, recarga: a.e.recarga + 1 }; pasos(e, LASER.recarga + 0.1); expect(a.carga).toBe(1);
   });
-  it("su segundo salto lo lanza al cielo y gasta rayo; sin rayo, salta normal", () => {
-    const alto = (carga: number) => { const c = cuerpoEn(40, 0, 0, "laser"); c.carga = carga; let p: Entrada = QUIETO, y = 0; for (let i = 0; i < 200; i++) { const n = { ...QUIETO, salta: i < 12 ? 1 : 2 }; andar(c, n, p, false, PASO); p = n; y = Math.max(y, c.y); } return { y, c }; };
-    const m = alto(1); expect(m.y).toBeGreaterThan(14); expect(m.c.carga).toBeLessThan(0.95); expect(alto(0).y).toBeLessThan(5);
+  it("su segundo salto lo lanza al cielo y gasta impulso, no rayo; sin impulso, salta normal", () => {
+    const alto = (impulso: number) => { const c = cuerpoEn(40, 0, 0, "laser"); c.impulso = impulso; let p: Entrada = QUIETO, y = 0; for (let i = 0; i < 200; i++) { const n = { ...QUIETO, salta: i < 12 ? 1 : 2 }; andar(c, n, p, false, PASO); p = n; y = Math.max(y, c.y); } return { y, c }; };
+    const m = alto(1); expect(m.y).toBeGreaterThan(14); expect(m.c.impulso).toBeLessThan(0.95); expect(m.c.carga).toBe(0.5); expect(alto(0).y).toBeLessThan(5);
   });
 });
