@@ -29,7 +29,11 @@ function pintaFondo(lado) {
     forma(sombra, "rgba(8,10,20,.28)"); forma(0, arbol ? (b.color === 14 ? "#8a55c4" : MAPA === "valle" && b.color === 11 ? "#c98a24" : "#2f7a46") : COLORES[b.color]);
     forma(0, `rgba(255,255,255,${Math.max(0, Math.min(0.32, (alto - 2) / 30)).toFixed(3)})`); // más alto, más claro
     if (arbol) { g.fillStyle = "rgba(255,255,255,.2)"; g.beginPath(); g.arc(X - 0.5 * k, Y - 0.5 * k, 0.9 * k, 0, TAU); g.fill(); }
-    else if (w > 3 && d > 3) { g.strokeStyle = "rgba(13,14,26,.45)"; g.lineWidth = 1; g.strokeRect(x, y, w, d); }
+    else if (w > 3 && d > 3) { // pieza: filo claro arriba, filo oscuro abajo y sus botones
+      g.lineWidth = 2; g.strokeStyle = "rgba(255,255,255,.45)"; g.beginPath(); g.moveTo(x, y + d); g.lineTo(x, y); g.lineTo(x + w, y); g.stroke(); g.strokeStyle = "rgba(13,14,26,.6)"; g.beginPath(); g.moveTo(x, y + d); g.lineTo(x + w, y + d); g.lineTo(x + w, y); g.stroke();
+      const paso = 2.4 * k, nx = Math.floor(w / paso), ny = Math.floor(d / paso);
+      for (let i = 0; i < nx; i++) for (let n = 0; n < ny; n++) { const px = x + (w - nx * paso) / 2 + (i + 0.5) * paso, py = y + (d - ny * paso) / 2 + (n + 0.5) * paso; for (const [o, col] of [[1.2, "rgba(13,14,26,.3)"], [0, "rgba(255,255,255,.3)"]]) { g.fillStyle = col; g.beginPath(); g.arc(px + o, py + o, 0.6 * k, 0, TAU); g.fill(); } }
+    }
   }
   return c;
 }
@@ -91,7 +95,7 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
     g.font = `italic 800 ${Math.round(27 * u)}px 'Barlow Condensed',sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 6 * u; g.strokeStyle = NOCHE;
     const lista = [...LUGARES.map(l => ({ n: l.n, x: l.x, z: l.z, color: "#fff" })), ...suministros.map(p => ({ n: p.nombre, x: p.x, z: p.z, color: p.color, sube: 26 * u }))].filter(l => X(l.x) > 0 && X(l.x) < W && Y(l.z) > 0 && Y(l.z) < H);
     const cajas = acomodaNombres(lista.map(l => { const w = g.measureText(l.n).width + 6 * u, [x, y] = orilla(X(l.x), Y(l.z) - (l.sube || 0), 0); return { x: Math.max(w / 2, Math.min(W - w / 2, x)), y: Math.max(14 * u, Math.min(H - 14 * u, y)), w, h: 28 * u }; }), evita);
-    cajas.forEach((c, n) => { g.fillStyle = lista[n].color; g.strokeText(lista[n].n, c.x, c.y); g.fillText(lista[n].n, c.x, c.y); });
+    cajas.forEach((c, n) => { g.fillStyle = "rgba(13,14,26,.82)"; g.beginPath(); for (const [a, b] of [[-0.5, -1], [0.5, -1], [0.5, 1], [-0.5, 1]]) g.lineTo(c.x + a * c.w - b * 3 * u, c.y + b * c.h / 2); g.fill(); g.fillStyle = lista[n].color; g.fillText(lista[n].n, c.x, c.y); });
     for (const p of suministros) punto(...orilla(X(p.x), Y(p.z), 10 * u), 10 * u, p.color, "#fff");
     if (ruta) { const [a, b, c, d] = ruta, n = naveEn(ruta, v.t); g.strokeStyle = "#ffcf2e"; g.lineWidth = 5 * u; g.beginPath(); g.moveTo(X(a), Y(b)); g.lineTo(X(c), Y(d)); g.stroke(); if (n.k < 1.1) punto(X(n.x), Y(n.z), 11 * u, "#ffcf2e"); }
     // Marcas y punto de reunión.

@@ -4,6 +4,7 @@ import { claveVoz, DURA_MS, GRABADAS, textoVoz } from "/src/content/arenaVocero.
 import { preferencias } from "/src/app/preferencias.ts";
 import { decirVoz } from "/src/app/vozNarrador.ts";
 import "./arena-vocero.css";
+import { volumen } from "./arena-hud.js";
 
 /** @param {{ audio: () => AudioContext | null, foto: () => Promise<string | null> }} o */
 export function crearAltavoz(o) {
@@ -13,7 +14,7 @@ export function crearAltavoz(o) {
   let reloj = 0, pedida = false;
 
   function tono() {
-    const a = o.audio(), p = preferencias(), vol = p.efectos ? p.volumenEfectos / 100 : 0;
+    const a = o.audio(), p = preferencias(), vol = p.efectos ? p.volumenEfectos / 100 * volumen("voz") : 0;
     if (!a || a.state !== "running" || !vol) return;
     const t = a.currentTime;
     const suena = (nodo, desde, dura, v) => { const g = a.createGain(); g.gain.setValueAtTime(v * vol, t + desde); g.gain.exponentialRampToValueAtTime(0.001, t + desde + dura); nodo.connect(g).connect(a.destination); nodo.start(t + desde); nodo.stop(t + desde + dura); };

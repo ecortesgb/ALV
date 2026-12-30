@@ -19,7 +19,7 @@
   <canvas id="mapa" width="260" height="260"></canvas>
   <div id="bajas"></div>
   <div id="aviso"></div>
-  <div id="yo"><div class="barra esc"><i></i><b></b></div><div class="barra vida"><i></i><b></b></div><div id="aguante"><i></i></div><div id="impulso" hidden><i></i></div><div id="tanque" hidden><i></i></div></div><div id="postura"></div>
+  <div id="yo"><button id="retrato" class="final-ui" aria-label="Tu perfil"></button><div id="corazones-esc" class="corazones" hidden></div><div id="corazones" class="corazones"></div><div id="aguante"><i></i></div><div id="impulso" hidden><i></i></div><div id="tanque" hidden><i></i></div></div><div id="postura"></div>
   <div id="armas"></div>
   <div id="sentido" hidden></div>
   <div id="forma" hidden><i></i><b></b></div>
@@ -27,6 +27,7 @@
   <div id="danos"></div><div id="aliados"></div>
   <div id="centro"></div>
 </div>
+<p id="lector" class="lector"></p>
 <div id="tactil" aria-label="Controles">
   <div id="palanca"><i></i></div>
   <button data-t="tira" class="grande">Fuego</button><button data-t="mira">Mira</button><button data-t="salta">Salta</button>
@@ -52,9 +53,8 @@
   <div class="controles"></div>
 </main>
 <section id="pausa" hidden aria-label="Pausa">
-  <h2>Tu pausa</h2><p>La partida sigue para todos.</p>
-  <button id="seguir" class="si">Seguir</button><button id="sens" data-ajuste="sens"></button><button id="invertir" data-ajuste="inv"></button><button id="ver-graficos">Gráficos</button><button id="salir">Salir</button>
-  <div class="controles"></div>
+  <h2>Pausa</h2><p>La partida sigue para todos.</p>
+  <div class="opciones"><button id="seguir" class="si">Seguir</button><button data-ceja="mapa">Mapa</button><button data-ceja="mochila">Mochila</button><button data-ceja="jugadores">Jugadores</button><button data-ceja="perfil">Perfil</button><button data-ceja="controles">Controles</button><button id="ver-graficos">Gráficos</button><button data-ceja="sonido">Sonido</button><button id="salir">Salir</button></div>
 </section>
 <section id="panel" hidden aria-label="Mapa y mochila"><div id="panel-cejas" role="tablist"></div><div id="panel-cuerpo"></div></section>
 <section id="graficos" hidden aria-label="Gráficos"><h2>Gráficos</h2><div id="graficos-lista"></div><p id="graficos-nota"></p><button id="graficos-listo" class="si">Listo</button></section>

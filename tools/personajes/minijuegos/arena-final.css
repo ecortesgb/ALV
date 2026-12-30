@@ -20,8 +20,8 @@ li.fuera{opacity:.45}
 #burlas button{position:absolute;left:calc(var(--x)*var(--r)*1.35);top:calc(var(--y)*var(--r));translate:-50% -50%;width:118px;height:62px;padding:4px 6px;display:grid;place-content:center;font-size:16px;line-height:1;background:#1b2040;border:3px solid #0000;border-radius:14px}
 #burlas button.va{border-color:var(--amar);background:#2c3357}#burlas small{color:var(--amar);font-size:12px}
 #burlas p{position:absolute;translate:-50% -50%;margin:0;font-size:20px;text-shadow:0 2px 0 var(--noche);pointer-events:none}
-#tactil [data-t=burla]{right:268px;top:14px;width:54px;height:54px;bottom:auto;font-size:12px}
-body.alv.dedo #tactil [data-t=burla]{right:326px}
+/* El botón de burlas se acomoda con los demás en arena.css. */
+
 body.final :is(#final-mira,#final-lista){display:none!important}
 @media(max-height:480px){#final-mira{gap:4px}#final-mira button{font-size:16px;padding:7px 12px}#final-mira .quien b{font-size:19px}#final-mira .quien span,#final-mira p{font-size:14px}#burlas{--r:118px}#burlas button{width:96px;height:48px;font-size:13px}#final-lista{top:44px;font-size:12px}}
 @media(orientation:portrait) and (max-width:720px){#final-lista ul{grid-template-columns:auto}}
