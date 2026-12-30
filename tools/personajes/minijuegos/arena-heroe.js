@@ -1,6 +1,8 @@
 // Armas de héroe de la Arena: lo que se ve y se oye. Las reglas están en src/personajes/minijuegos/arena.ts, los datos en
 // arena-heroe.ts y los modelos en arena-armas.js. Cómo las sostiene cada figura está en Muneco.conHeroe (arena.js).
 import { HEROE, TRUENA } from "/src/personajes/minijuegos/arena-heroe.ts";
+import { viste } from "./arena-sable.js";
+import { colorSable } from "/src/personajes/minijuegos/arena-sable.ts";
 const T = window.THREE, ARR = new T.Vector3(0, 1, 0), P = new T.Vector3(), Q = new T.Vector3(), Z = new T.Vector3(0, 0, 1), QA = new T.Quaternion(), QB = new T.Quaternion();
 const CAE = 1.3;
 
@@ -10,7 +12,7 @@ export function crearHeroe({ scene, nube, saltan, col, truena, nota, haz, aro, h
   const metal = lejos => { nota(1480, 0.35, 0.13 * cerca(lejos)); nota(2217, 0.5, 0.07 * cerca(lejos)); };
   const choca = (p, id, lejos) => { nube(p, "fuego", { a: 0.6, b: 2, dura: 0.18, op: 1, color: HEROE[id].color }); saltan(p, 7, [0xffffff, 0xffd98a, col(HEROE[id].color).getHex()], 5, 0.4); metal(lejos); if (id === "martillo") { truena(900, 0.3, 0.5, lejos); haz(P.copy(p).add(Q.set(0.8, 2.4, 0.5)).clone(), p, HEROE.martillo.color, 0.05, 0.16); } };
   /** El arma sale de la mano, pasa por cada punto y regresa. */
-  function lanza(ev, f, lejos) { const m = hacerArma(ev.arma, f.color); m.scale.setScalar(f.grupo.scale.x); scene.add(m); vuelos.push({ m, id: ev.arma, f, q: ev.q, pts: ev.a.map(a => new T.Vector3(...a)), i: 0, de: f.boca.clone(), p: f.boca.clone(), t: 0, tramo: 0, s: ev.s, lejos }); truena(1100, 0.3, 0.3, lejos); nota(280, 0.25, 0.09 * cerca(lejos)); }
+  function lanza(ev, f, lejos) { const m = hacerArma(ev.arma, f.color); m.scale.setScalar(f.grupo.scale.x); if (ev.arma === "sable") viste(m, f.personaje); scene.add(m); vuelos.push({ m, color: ev.arma === "sable" ? colorSable(f.personaje) : HEROE[ev.arma].color, id: ev.arma, f, q: ev.q, pts: ev.a.map(a => new T.Vector3(...a)), i: 0, de: f.boca.clone(), p: f.boca.clone(), t: 0, tramo: 0, s: ev.s, lejos }); truena(1100, 0.3, 0.3, lejos); nota(280, 0.25, 0.09 * cerca(lejos)); }
   /** Dónde va a caer el rayo: el círculo se cierra en lo que falta. */
   function prepara(p, dura) { const g = new T.Group(), mat = o => new T.MeshBasicMaterial({ color: col(HEROE.hacha.color).multiplyScalar(1.6), transparent: true, opacity: o, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false }), a = new T.Mesh(orilla, mat(0.95)), b = new T.Mesh(orilla, mat(0.95)), c = new T.Mesh(discos, mat(0.3)); g.add(a, b, c); g.scale.setScalar(TRUENA.radio); g.position.set(p[0], p[1] + 0.09, p[2]); scene.add(g); marcas.push({ g, b, t: 0, dura }); }
   function rayo(p, lejos) {
@@ -39,8 +41,9 @@ export function crearHeroe({ scene, nube, saltan, col, truena, nota, haz, aro, h
       const v = vuelos[i], d = HEROE[v.id], vuelve = v.i >= v.pts.length, meta = vuelve ? v.f.boca : (v.q[v.i] && posDe(v.q[v.i])) || v.pts[v.i]; v.t += dt; v.tramo += dt;
       const largo = v.de.distanceTo(vuelve ? meta : v.pts[v.i]), dura = vuelve ? Math.max(0.12, v.s - v.sale) : Math.max(0.04, largo / d.vuela), k = Math.min(1, v.tramo / dura); Q.copy(meta).sub(v.de).normalize(); P.copy(v.p); v.p.copy(v.de).lerp(meta, k); if (vuelve) v.p.y += Math.sin(k * Math.PI) * 0.8; v.m.position.copy(v.p);
       if (v.id === "broquel") v.m.quaternion.setFromUnitVectors(Z, P.set(Math.sin(v.t * 3) * 0.25, 1, Math.cos(v.t * 3) * 0.25).normalize()).multiply(QA.setFromAxisAngle(Z, v.t * 26)); // plano, girando como disco
+      else if (v.id === "sable") v.m.quaternion.setFromAxisAngle(ARR, v.t * 22).multiply(QB.setFromAxisAngle(P.set(1, 0, 0), Math.PI / 2)); // acostado, como hélice
       else v.m.quaternion.setFromAxisAngle(ARR, Math.atan2(Q.x, Q.z)).multiply(QB.setFromAxisAngle(P.set(1, 0, 0), v.t * 24));
-      nube(v.p, "brasa", { a: 0.75, b: 0.15, dura: 0.26, op: 0.75, color: d.color });
+      nube(v.p, "brasa", { a: 0.75, b: 0.15, dura: 0.26, op: 0.75, color: v.color });
       if (k >= 1) { if (!vuelve) { choca(v.p, v.id, v.lejos); v.de.copy(v.p); v.tramo = 0; v.i++; if (v.i >= v.pts.length) v.sale = v.t; } else { scene.remove(v.m); vuelos.splice(i, 1); nota(620, 0.12, 0.12 * cerca(v.lejos)); } }
       if (v.f.fuera) { scene.remove(v.m); vuelos.splice(vuelos.indexOf(v), 1); }
     }

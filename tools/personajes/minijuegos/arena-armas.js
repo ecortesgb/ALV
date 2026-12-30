@@ -1,5 +1,7 @@
 // ALV Arena (prototipo): las armas. Piezas con orillas biseladas hechas con código; el cañón apunta a +z y el origen es la empuñadura.
 // `boca`: de dónde sale el tiro · `ojo`: altura de la línea de mira (el centro de la pantalla al apuntar en primera persona) · `apoyo`: mano izquierda.
+import { BOTON, boton, LADRILLO, MM, PASO, PLACA } from "./arena-ladrillo.js";
+import { hoja } from "./arena-sable.js";
 const T = window.THREE, lin = h => new T.Color(h).convertSRGBToLinear();
 const std = (c, roughness, metalness = 0, mas = {}) => new T.MeshStandardMaterial({ color: lin(c), roughness, metalness, ...mas });
 const M = {
@@ -34,49 +36,65 @@ function tronco(m, z0, z1, ax, ay, bx, by, y, x = 0) {
   g.computeVertexNormals(); return [m, g];
 }
 
+// ---------- Piezas de verdad (medidas de arena-ladrillo.js) ----------
+/** Radio de la barra que aprieta la mano de pinza (3.18 mm) y ancho de un arma: una pieza de accesorio. */
+const BARRA = 1.59 * MM, ANCHO = 5 * MM;
+/** Ladrillo o placa de z0 a z1 apoyado en y0; deja una rendija para que se vea la unión. */
+const pza = (m, z0, z1, y0, h = PLACA, w = ANCHO, x = 0) => caja(m, w, h - 0.008, z1 - z0 - 0.008, x, y0 + h / 2, (z0 + z1) / 2);
+/** Botón en (x, y, z): parado, o de lado con `lado` = ±1. */
+// Los accesorios llevan botón chico (el de 4.8 mm no cabe en una pieza de 5 mm de ancho).
+const bot = (m, x, y, z, lado = 0) => { const k = lado ? 0.45 : 0.62, g = boton(12).scale(k, k, k); if (lado) g.rotateZ(-lado * Math.PI / 2); return [m, g.translate(x, y, z)]; };
+/** `n` botones a paso de ladrillo desde z, sobre la cara y. */
+const fila = (m, y, z, n, x = 0) => [...Array(n)].map((_, i) => bot(m, x, y, z + i * PASO));
+/** Los dos botones de los costados: se ven en primera y tercera persona sin tapar la mira. */
+const costados = (m, y, z, w = ANCHO) => [-1, 1].map(s => bot(m, s * w / 2, y, z, s));
+/** Mango de barra inclinado, de (z0, y0) a (z1, y1). */
+const barra = (m, z0, y0, z1, y1, r = BARRA) => [m, new T.CylinderGeometry(r, r, Math.hypot(z1 - z0, y1 - y0), 12).rotateX(Math.atan2(z1 - z0, y1 - y0)).translate(0, (y0 + y1) / 2, (z0 + z1) / 2)];
+/** Discos apilados a lo largo de z (ladrillos redondos acostados). */
+const redondos = (m, r, z0, n, largo, y) => [...Array(n)].map((_, i) => tubo(m, r, z0 + i * largo + 0.006, z0 + (i + 1) * largo - 0.006, y));
+/** Lo que se mueve al disparar o recargar va en su propio grupo. */
+const mueve = (parte, lista) => lista.map(([m, g]) => [m, g, parte]);
+
 const HECHAS = {
   pistola: () => [
-    perfil(M.pavon, 0.16, [[-0.14, 0.13], [0.7, 0.13], [0.72, 0.16], [0.72, 0.22], [0.69, 0.245], [-0.13, 0.245], [-0.15, 0.22]]),
-    perfil(M.poli, 0.145, [[-0.12, 0.05], [0.24, 0.03], [0.62, 0.05], [0.64, 0.135], [-0.13, 0.135]]),
-    perfil(M.poli, 0.14, [[-0.12, 0.09], [0.11, 0.07], [0.05, -0.12], [0.03, -0.33], [-0.17, -0.31], [-0.13, -0.1]]),
-    perfil(M.naranja, 0.158, [[-0.09, 0], [0.05, 0], [0, -0.26], [-0.13, -0.25]]), perfil(M.goma, 0.15, [[-0.18, -0.3], [0.05, -0.32], [0.05, -0.36], [-0.19, -0.34]]),
-    guarda(M.poli, 0.09, 0.32, -0.09, 0.05), gatillo(0.17, 0.05), tubo(M.acero, 0.036, 0.66, 0.735, 0.19), tubo(M.goma, 0.022, 0.72, 0.738, 0.19), caja(M.naranja, 0.1, 0.05, 0.16, 0, 0.03, 0.5),
-    ...[0, 1, 2, 3, 4].map(i => caja(M.goma, 0.166, 0.085, 0.012, 0, 0.19, -0.1 + i * 0.032)), caja(M.acero, 0.03, 0.05, 0.16, -0.07, 0.215, 0.24),
-    caja(M.goma, 0.02, 0.05, 0.04, -0.045, 0.255, -0.05), caja(M.goma, 0.02, 0.05, 0.04, 0.045, 0.255, -0.05), caja(M.punto, 0.018, 0.045, 0.03, 0, 0.255, 0.62), perno(M.acero, 0.014, 0.152, 0.09, 0.02), perno(M.acero, 0.014, 0.152, 0.09, 0.3),
+    pza(M.poli, -0.14, 0.52, -0.05, 0.11), barra(M.poli, -0.13, -0.34, 0.01, 0.0), guarda(M.poli, 0.06, 0.32, -0.15, -0.04), gatillo(0.13, -0.04),
+    ...mueve("corredera", [pza(M.pavon, -0.2, 0.34, 0.06, 0.105), pza(M.acero, 0.34, 0.62, 0.06, 0.105), ...fila(M.pavon, 0.163, -0.11, 1), bot(M.acero, 0, 0.163, 0.47), caja(M.punto, 0.02, 0.03, 0.03, 0, 0.268, 0.47)]),
+    tubo(M.acero, 0.07, 0.6, 0.75, 0.085), tubo(M.goma, 0.035, 0.74, 0.753, 0.085), ...costados(M.acero, 0.005, 0.2), pza(M.naranja, 0.22, 0.5, -0.11, 0.06, 0.24),
+    ...mueve("cargador", [pza(M.naranja, -0.27, -0.02, -0.42, PLACA / 2, 0.28), barra(M.acero, -0.14, -0.36, -0.08, -0.2, 0.07)]),
   ],
   escopeta: () => [
-    tubo(M.pavon, 0.062, 0.2, 1.48, 0.2), tubo(M.goma, 0.04, 1.47, 1.485, 0.2), tubo(M.pavon, 0.052, 0.2, 1.28, 0.075), tubo(M.acero, 0.058, 1.27, 1.31, 0.075), caja(M.acero, 0.15, 0.2, 0.05, 0, 0.14, 1.18),
-    perfil(M.acero, 0.17, [[-0.24, 0.05], [-0.1, -0.02], [0.32, -0.02], [0.36, 0.05], [0.36, 0.25], [0.28, 0.275], [-0.18, 0.275], [-0.25, 0.2]]), caja(M.goma, 0.175, 0.07, 0.2, -0.004, 0.17, 0.12),
-    perfil(M.madera, 0.19, [[0.56, -0.02], [0.62, -0.05], [1.02, -0.05], [1.08, -0.02], [1.08, 0.12], [1.02, 0.14], [0.62, 0.14], [0.56, 0.12]], { bisel: 0.03 }), ...[0, 1, 2, 3, 4, 5].map(i => caja(M.goma, 0.198, 0.1, 0.016, 0, 0.045, 0.65 + i * 0.068)),
-    perfil(M.madera, 0.13, [[-0.22, 0.24], [-0.2, 0.03], [-0.3, -0.12], [-0.38, -0.12], [-0.42, 0], [-0.82, -0.14], [-0.84, 0.14], [-0.4, 0.2]], { bisel: 0.03 }), caja(M.goma, 0.135, 0.29, 0.04, 0, 0, -0.85),
-    guarda(M.pavon, -0.14, 0.1, -0.14, 0), gatillo(-0.04, 0.01),
-    ...[0, 1, 2, 3].flatMap(i => [[M.rojo, new T.CylinderGeometry(0.032, 0.032, 0.13, 12).translate(0.115, 0.12, -0.1 + i * 0.085)], [M.laton, new T.CylinderGeometry(0.034, 0.034, 0.035, 12).translate(0.115, 0.045, -0.1 + i * 0.085)]]),
-    caja(M.pavon, 0.02, 0.05, 1.15, 0, 0.275, 0.85), aro(M.goma, 0.1, 0.013, 0.36, 0.05), caja(M.goma, 0.05, 0.05, 0.05, 0, 0.265, 0.05), tubo(M.goma, 0.01, 1.39, 1.41, 0.31), caja(M.goma, 0.014, 0.06, 0.02, 0, 0.32, 1.4), [M.punto, new T.SphereGeometry(0.02, 10, 8).translate(0, 0.36, 1.4)],
+    tubo(M.pavon, 0.085, 0.3, 1.46, 0.15), tubo(M.goma, 0.045, 1.455, 1.5, 0.15), ...redondos(M.acero, 0.105, 1.36, 1, 0.14, 0.15), tubo(M.pavon, 0.06, 0.3, 1.3, -0.02), ...redondos(M.acero, 0.09, 1.2, 1, 0.1, -0.02), caja(M.acero, 0.14, 0.2, 0.07, 0, 0.065, 1.24),
+    pza(M.acero, -0.24, 0.32, 0.02, 0.214), pza(M.pavon, -0.2, 0.28, -0.07, 0.09), ...fila(M.acero, 0.232, -0.16, 1), bot(M.acero, 0, 0.232, 0.19), ...costados(M.pavon, 0.12, -0.12), caja(M.punto, 0.025, 0.04, 0.03, 0, 0.335, 1.4), caja(M.goma, 0.02, 0.09, 0.03, 0, 0.27, 1.4),
+    ...[0, 1, 2].map(i => [M.rojo, new T.CylinderGeometry(0.05, 0.05, 0.16, 10).translate(ANCHO / 2 + 0.05, 0.08, -0.02 + i * 0.11)]), ...[0, 1, 2].map(i => [M.laton, new T.CylinderGeometry(0.053, 0.053, 0.04, 10).translate(ANCHO / 2 + 0.05, -0.02, -0.02 + i * 0.11)]),
+    ...mueve("corredera", [...redondos(M.madera, 0.14, 0.56, 4, 0.13, -0.02)]),
+    barra(M.madera, -0.26, -0.3, -0.12, 0.0), guarda(M.pavon, -0.1, 0.14, -0.2, -0.07), gatillo(-0.02, -0.07),
+    pza(M.madera, -0.52, -0.24, 0.02, PLACA), pza(M.madera, -0.84, -0.52, -0.09, PLACA * 1.0), pza(M.madera, -0.84, -0.24, -0.09 - PLACA / 2, PLACA / 2), ...fila(M.madera, 0.126, -0.68, 1), pza(M.goma, -0.9, -0.84, -0.22, 0.36),
   ],
   fusil: () => [
-    perfil(M.poli, 0.17, [[-0.18, 0.13], [0.42, 0.13], [0.46, 0.17], [0.46, 0.27], [0.42, 0.29], [-0.16, 0.29], [-0.2, 0.25]]), perfil(M.pavon, 0.15, [[-0.18, 0.02], [0.05, 0], [0.4, 0], [0.42, 0.14], [-0.18, 0.14]]),
-    perfil(M.poli, 0.18, [[0.46, 0.08], [1.02, 0.1], [1.05, 0.13], [1.05, 0.24], [1, 0.28], [0.46, 0.28]], { bisel: 0.035 }), ...[0, 1, 2, 3].flatMap(i => [-1, 1].map(s => caja(M.goma, 0.012, 0.045, 0.075, s * 0.088, 0.185, 0.57 + i * 0.125))), caja(M.azul, 0.186, 0.03, 0.5, 0, 0.115, 0.74),
-    tubo(M.acero, 0.03, 1.02, 1.42, 0.185), tubo(M.pavon, 0.046, 1.38, 1.54, 0.185), ...[0, 1, 2].map(i => caja(M.goma, 0.1, 0.025, 0.018, 0, 0.185, 1.42 + i * 0.04)), caja(M.pavon, 0.06, 0.09, 0.07, 0, 0.2, 1.12),
-    perfil(M.azul, 0.115, [[0.24, 0.02], [0.4, 0.02], [0.43, -0.14], [0.5, -0.33], [0.36, -0.38], [0.28, -0.18]]), perfil(M.goma, 0.125, [[0.345, -0.345], [0.505, -0.3], [0.52, -0.34], [0.355, -0.395]]),
-    perfil(M.goma, 0.13, [[-0.14, 0.04], [0.04, 0.03], [-0.02, -0.12], [-0.06, -0.3], [-0.2, -0.27], [-0.14, -0.1]]), guarda(M.pavon, 0.02, 0.24, -0.11, 0.02), gatillo(0.09, 0.03),
-    tubo(M.pavon, 0.045, -0.46, -0.16, 0.2), perfil(M.poli, 0.14, [[-0.36, 0.27], [-0.72, 0.27], [-0.74, -0.06], [-0.64, -0.06], [-0.5, 0.1], [-0.36, 0.12]], { hueco: [[-0.46, 0.17], [-0.63, 0.17], [-0.65, 0.04]] }), caja(M.goma, 0.145, 0.34, 0.035, 0, 0.105, -0.755),
-    ...riel(M.pavon, -0.12, 1, 0.3), caja(M.acero, 0.02, 0.05, 0.17, -0.083, 0.215, 0.16), caja(M.pavon, 0.09, 0.07, 0.17, 0, 0.36, 0.25), aro(M.pavon, 0.13, 0.016, 0.52, 0.25), aro(M.goma, 0.13, 0.013, 0.52, 0.29), caja(M.azul, 0.03, 0.035, 0.05, -0.14, 0.52, 0.27), [M.punto, new T.SphereGeometry(0.014, 10, 8).translate(0, 0.52, 0.26)],
-    perno(M.acero, 0.016, 0.158, 0.06, -0.1), perno(M.acero, 0.016, 0.158, 0.06, 0.2),
+    pza(M.poli, -0.18, 0.46, 0.08, PLACA), pza(M.pavon, -0.18, 0.42, -0.02, 0.1), pza(M.poli, 0.46, 1.04, 0.08, PLACA), pza(M.azul, 0.46, 1.04, 0.02, 0.06, 0.3), ...fila(M.poli, 0.296, -0.06, 3), ...costados(M.acero, 0.19, 0.62), ...costados(M.acero, 0.19, 0.9), ...costados(M.azul, 0.04, -0.06),
+    tubo(M.acero, 0.055, 1.02, 1.42, 0.185), ...redondos(M.pavon, 0.09, 1.38, 3, 0.055, 0.185), tubo(M.goma, 0.035, 1.54, 1.556, 0.185), caja(M.pavon, 0.06, 0.2, 0.07, 0, 0.26, 1.12), bot(M.acero, 0, 0.36, 1.12),
+    ...mueve("cargador", [pza(M.azul, 0.2, 0.44, -0.14, 0.12, 0.26), pza(M.azul, 0.25, 0.49, -0.26, 0.12, 0.26), pza(M.azul, 0.31, 0.55, -0.38, 0.12, 0.26), pza(M.goma, 0.29, 0.57, -0.43, 0.05, 0.3)]),
+    barra(M.goma, -0.14, -0.3, -0.02, 0.0), guarda(M.pavon, 0.02, 0.24, -0.13, -0.02), gatillo(0.09, -0.02),
+    pza(M.poli, -0.74, -0.18, 0.16, 0.11, 0.26), pza(M.poli, -0.74, -0.5, 0.05, 0.11, 0.26), pza(M.poli, -0.74, -0.62, -0.06, 0.11, 0.26), pza(M.goma, -0.8, -0.74, -0.1, 0.4, 0.28), ...fila(M.poli, 0.27, -0.6, 1),
+    ...mueve("corredera", [caja(M.acero, 0.05, 0.07, 0.16, -ANCHO / 2 - 0.025, 0.19, 0.12), bot(M.acero, -ANCHO / 2 - 0.05, 0.19, 0.12, -1)]),
+    caja(M.pavon, 0.09, 0.14, 0.12, 0, 0.36, 0.25), aro(M.pavon, 0.11, 0.022, 0.52, 0.25), [M.punto, new T.SphereGeometry(0.014, 10, 8).translate(0, 0.52, 0.26)], caja(M.azul, 0.03, 0.05, 0.06, -0.12, 0.52, 0.25),
   ],
   precision: () => [
-    perfil(M.verde, 0.17, [[-0.28, 0.17], [1, 0.17], [1.06, 0.13], [1.02, 0.06], [0.42, 0], [0.1, -0.02], [-0.1, -0.02], [-0.24, 0.04]], { bisel: 0.025 }),
-    perfil(M.verde, 0.15, [[-0.18, 0.17], [-0.06, 0], [-0.16, -0.24], [-0.3, -0.24], [-0.36, -0.12], [-0.8, -0.16], [-0.84, 0.17], [-0.78, 0.2], [-0.42, 0.2]], { hueco: [[-0.26, 0.09], [-0.22, -0.04], [-0.34, -0.03], [-0.46, 0.06]], bisel: 0.028 }), caja(M.goma, 0.155, 0.35, 0.045, 0, 0.01, -0.865), caja(M.goma, 0.12, 0.06, 0.28, 0, 0.225, -0.58),
-    perfil(M.pavon, 0.13, [[-0.2, 0.16], [0.52, 0.16], [0.52, 0.25], [0.46, 0.27], [-0.18, 0.27]]), tubo(M.pavon, 0.05, 0.5, 1.1, 0.205, 0, 0.042), tubo(M.pavon, 0.04, 1.08, 1.92, 0.205, 0, 0.034), tubo(M.acero, 0.055, 1.88, 2.09, 0.205), ...[0, 1, 2].map(i => caja(M.goma, 0.118, 0.03, 0.024, 0, 0.205, 1.93 + i * 0.05)),
-    [M.acero, new T.CylinderGeometry(0.018, 0.018, 0.2, 10).rotateZ(1.1).translate(-0.14, 0.18, -0.02)], [M.goma, new T.SphereGeometry(0.036, 12, 10).translate(-0.23, 0.135, -0.02)],
-    perfil(M.goma, 0.11, [[0.16, 0.02], [0.4, 0.02], [0.4, -0.13], [0.17, -0.11]]), guarda(M.pavon, -0.08, 0.14, -0.12, 0), gatillo(0, 0.01),
-    ...riel(M.pavon, -0.16, 0.6, 0.275), tubo(M.pavon, 0.056, -0.1, 0.56, 0.42), tubo(M.pavon, 0.056, 0.52, 0.64, 0.42, 0, 0.092), tubo(M.pavon, 0.092, 0.64, 0.8, 0.42), tubo(M.vidrio, 0.08, 0.795, 0.803, 0.42), tubo(M.pavon, 0.075, -0.22, -0.08, 0.42, 0, 0.056), tubo(M.vidrio, 0.06, -0.224, -0.218, 0.42),
-    ...[0.04, 0.42].flatMap(z => [aro(M.acero, 0.06, 0.012, 0.42, z), caja(M.acero, 0.07, 0.09, 0.05, 0, 0.33, z)]), [M.pavon, new T.CylinderGeometry(0.034, 0.034, 0.07, 14).translate(0, 0.505, 0.23)], [M.pavon, new T.CylinderGeometry(0.034, 0.034, 0.07, 14).rotateZ(Math.PI / 2).translate(-0.085, 0.42, 0.23)],
-    ...[-1, 1].flatMap(s => [tubo(M.pavon, 0.016, 0.62, 1.04, 0.045, s * 0.07), tubo(M.goma, 0.024, 0.58, 0.63, 0.045, s * 0.07)]), caja(M.pavon, 0.17, 0.05, 0.06, 0, 0.06, 1.02),
+    pza(M.verde, -0.3, 0.42, -0.04, LADRILLO / 3), pza(M.verde, 0.42, 1.04, 0.0, 0.17), ...fila(M.verde, 0.176, 0.7, 1), ...costados(M.acero, 0.07, 0.5), ...costados(M.acero, 0.07, 0.86),
+    pza(M.pavon, -0.2, 0.52, 0.172, 0.1, 0.28), tubo(M.pavon, 0.07, 0.5, 1.1, 0.205), tubo(M.pavon, 0.05, 1.08, 1.92, 0.205), ...redondos(M.acero, 0.085, 1.9, 3, 0.066, 0.205), tubo(M.goma, 0.035, 2.09, 2.103, 0.205),
+    barra(M.verde, -0.28, -0.3, -0.1, -0.02), guarda(M.pavon, -0.08, 0.14, -0.15, -0.03), gatillo(0, -0.03),
+    pza(M.verde, -0.62, -0.3, 0.09, 0.11), pza(M.verde, -0.84, -0.62, -0.1, 0.3), pza(M.verde, -0.84, -0.4, -0.18, 0.09), pza(M.goma, -0.9, -0.84, -0.2, 0.42), ...fila(M.verde, 0.2, -0.76, 1),
+    ...mueve("cargador", [pza(M.goma, 0.14, 0.42, -0.2, LADRILLO / 4, 0.28)]),
+    ...mueve("corredera", [barra(M.acero, -0.02, 0.19, -0.02, 0.19), [M.acero, new T.CylinderGeometry(0.025, 0.025, 0.2, 10).rotateZ(1.1).translate(-ANCHO / 2 - 0.05, 0.18, -0.02)], [M.goma, new T.SphereGeometry(0.05, 12, 10).translate(-0.3, 0.13, -0.02)]]),
+    pza(M.pavon, -0.1, 0.5, 0.272, 0.05, 0.14), ...[0.02, 0.38].map(z => caja(M.acero, 0.09, 0.1, 0.09, 0, 0.34, z)),
+    ...redondos(M.pavon, 0.1, -0.08, 4, 0.16, 0.42), ...redondos(M.acero, 0.115, 0.05, 1, 0.05, 0.42), tubo(M.pavon, 0.135, 0.56, 0.8, 0.42), tubo(M.vidrio, 0.11, 0.8, 0.806, 0.42), tubo(M.pavon, 0.12, -0.22, -0.08, 0.42), tubo(M.vidrio, 0.09, -0.226, -0.22, 0.42), bot(M.pavon, 0, 0.51, 0.23), bot(M.pavon, -0.095, 0.42, 0.23, -1),
+    ...[-1, 1].flatMap(s => [tubo(M.pavon, 0.025, 0.62, 1.04, -0.04, s * 0.11), tubo(M.goma, 0.045, 0.58, 0.64, -0.04, s * 0.11)]), caja(M.pavon, 0.26, 0.05, 0.08, 0, -0.02, 1.02),
   ],
   // De héroe: se toman del mango, que sube en +y; pegan hacia +z. El escudo ve hacia +z.
   martillo: () => [
     perfil(M.uru, 0.44, [[-0.4, 0.62], [-0.32, 0.54], [0.32, 0.54], [0.4, 0.62], [0.4, 0.92], [0.32, 1], [-0.32, 1], [-0.4, 0.92]], { bisel: 0.055 }),
     ...[-0.25, 0.25].map(z => perfil(M.acero, 0.47, [[z - 0.03, 0.55], [z + 0.03, 0.55], [z + 0.03, 0.99], [z - 0.03, 0.99]], { bisel: 0.045 })), ...[-1, 1].map(s => [M.acero, new T.TorusGeometry(0.1, 0.014, 8, 24).rotateY(Math.PI / 2).translate(s * 0.222, 0.77, 0)]),
+    ...[-0.25, 0, 0.25].flatMap(z => [-0.11, 0.11].map(x => bot(M.uru, x, 1, z))),
     palo(M.cuero, 0.052, -0.2, 0.55), ...[-0.12, 0, 0.12, 0.24, 0.36].map(y => [M.goma, new T.TorusGeometry(0.054, 0.009, 6, 20).rotateX(Math.PI / 2 + 0.35).translate(0, y, 0)]), palo(M.acero, 0.075, 0.46, 0.56), palo(M.acero, 0.07, -0.26, -0.18), [M.cuero, new T.TorusGeometry(0.085, 0.015, 8, 22).rotateY(0.5).translate(0, -0.34, 0)],
   ],
   // Rompetormentas: la hoja de facetas ve a +z, el martillo a -z y la rama le sale de lado; la punta del mango se quiebra.
@@ -95,6 +113,7 @@ const HECHAS = {
     for (const [z, inc] of [[-0.12, 0.05], [0.07, -0.1]]) for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2, e = 0.4, c = Math.cos(a), s2 = Math.sin(a), r = 1 / Math.max(Math.abs(c) ** 1, Math.abs(s2)) ** 0.55; l.push([M.caoba, new T.CylinderGeometry(0.034, 0.034, 0.078, 8).rotateZ(a).translate(c * 0.225 * r, Y + s2 * 0.25 * r, z + inc * s2 * (1 + e))]); }
     const tramo = (r, y0, y1, z0 = 0, z1 = 0, x = 0) => { const d = new T.Vector3(0, y1 - y0, z1 - z0), h = d.length(); return [M.caoba, new T.CylinderGeometry(r, r, h, 6).applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()))).translate(x, (y0 + y1) / 2, (z0 + z1) / 2)]; };
     l.push(tramo(0.115, 0.52, 0.68), tramo(0.095, 0.36, 0.56, 0.01, 0), tramo(0.078, 0.02, 0.42, 0, 0.012), tramo(0.066, -0.5, 0.08), tramo(0.078, -0.6, -0.44), tramo(0.072, -0.74, -0.55, -0.13, 0.005), tramo(0.06, -0.84, -0.7, -0.22, -0.11), tramo(0.03, 0.2, 0.62, 0.075, 0.1, 0.05), tramo(0.026, -0.1, 0.3, 0.06, 0.07, -0.03));
+    for (const z of [-0.46, -0.24, 0]) l.push(bot(M.piedra, 0, Y + 0.2 + (z < -0.1 ? 0.01 - (z + 0.13) * 0.14 : 0), z));
     return l;
   },
   // A la medida de la minifigura: un poco más ancho que el torso.
@@ -102,23 +121,29 @@ const HECHAS = {
     const R = 0.6, z = r => 0.12 * (1 - (r / R) ** 2) + 0.02, anillo = (m, a, b) => [m, new T.LatheGeometry([...Array(5)].map((_, i) => { const r = a + (b - a) * i / 4; return new T.Vector2(r, z(r)); }).reverse(), 72).rotateX(Math.PI / 2)], e = new T.Shape();
     for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, l = i % 2 ? 0.075 : 0.19; e[i ? "lineTo" : "moveTo"](Math.cos(a) * l, Math.sin(a) * l); } e.closePath();
     return [anillo(M.capR, 0.49, R), anillo(M.capB, 0.36, 0.49), anillo(M.capR, 0.21, 0.36), anillo(M.capA, 0.001, 0.21), [M.capB, new T.ExtrudeGeometry(e, { depth: 0.008, bevelEnabled: true, bevelSize: 0.004, bevelThickness: 0.006, bevelSegments: 2 }).translate(0, 0, 0.128)], aro(M.acero, R, 0.016, 0, 0.02),
-      [M.acero, new T.LatheGeometry([...Array(6)].map((_, i) => new T.Vector2(R * i / 5 + 0.001, z(R * i / 5) - 0.03)), 48).rotateX(Math.PI / 2)], ...[-0.14, 0.14].map(x => caja(M.cuero, 0.05, 0.36, 0.04, x, 0, 0.02))];
+      [M.acero, new T.LatheGeometry([...Array(6)].map((_, i) => new T.Vector2(R * i / 5 + 0.001, z(R * i / 5) - 0.03)), 48).rotateX(Math.PI / 2)], ...[-0.14, 0.14].map(x => caja(M.cuero, 0.05, 0.36, 0.04, x, 0, 0.02)), ...[...Array(10)].map((_, i) => { const a = i / 10 * Math.PI * 2; return [M.capR, boton(10).scale(0.5, 0.5, 0.5).rotateX(Math.PI / 2).translate(Math.cos(a) * 0.55, Math.sin(a) * 0.55, z(0.55))]; })];
   },
   // Guante repulsor y lanzatelarañas: se ponen en la mano y tiran hacia +z.
-  telarana: () => [tubo(M.acero, 0.075, -0.12, 0.3, 0.04), tubo(M.capR, 0.09, -0.08, 0.06, 0.04), tubo(M.pavon, 0.04, 0.3, 0.48, 0.04), aro(M.acero, 0.05, 0.014, 0.04, 0.48), caja(M.capB, 0.07, 0.07, 0.2, 0, 0.13, 0.08), tubo(M.hueso, 0.05, -0.04, 0.2, -0.09)],
-  repulsor: () => [caja(M.capR, 0.22, 0.22, 0.3, 0, 0.02, 0.02), caja(M.laton, 0.24, 0.07, 0.22, 0, 0.14, 0.02), tubo(M.capR, 0.13, -0.34, -0.12, 0.02), tubo(M.laton, 0.14, -0.16, -0.1, 0.02), aro(M.laton, 0.08, 0.02, 0.02, 0.19), tubo(M.capA, 0.062, 0.17, 0.2, 0.02), ...[-0.075, 0, 0.075].map(x => caja(M.laton, 0.055, 0.07, 0.11, x, 0.11, 0.2))],
+  telarana: () => [tubo(M.acero, 0.075, -0.12, 0.3, 0.04), tubo(M.capR, 0.09, -0.08, 0.06, 0.04), tubo(M.pavon, 0.04, 0.3, 0.48, 0.04), aro(M.acero, 0.05, 0.014, 0.04, 0.48), pza(M.capB, -0.02, 0.18, 0.09, 0.1, 0.16), bot(M.capB, 0, 0.19, 0.08), tubo(M.hueso, 0.05, -0.04, 0.2, -0.09)],
+  repulsor: () => [caja(M.capR, 0.22, 0.22, 0.3, 0, 0.02, 0.02), caja(M.laton, 0.24, 0.07, 0.22, 0, 0.14, 0.02), tubo(M.capR, 0.13, -0.34, -0.12, 0.02), tubo(M.laton, 0.14, -0.16, -0.1, 0.02), aro(M.laton, 0.08, 0.02, 0.02, 0.19), tubo(M.capA, 0.062, 0.17, 0.2, 0.02), ...[-0.075, 0, 0.075].map(x => caja(M.laton, 0.055, 0.07, 0.11, x, 0.11, 0.2)), bot(M.laton, 0, 0.175, 0.02), ...costados(M.laton, 0.02, 0.02, 0.22)],
   // Vuela de plano, con la punta a +z.
-  batarang: () => { const s = new T.Shape(), pts = [[0, 0.1], [0.05, 0.17], [0.07, 0.1], [0.2, 0.14], [0.42, 0.02], [0.5, -0.2], [0.36, -0.1], [0.27, -0.17], [0.17, -0.07], [0.08, -0.14], [0, -0.07]]; [...pts, ...pts.slice(1, -1).reverse().map(([a, b]) => [-a, b])].forEach(([a, b], i) => s[i ? "lineTo" : "moveTo"](a, b)); s.closePath(); const g = (d, k, y) => new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.012, bevelSegments: 1 }).scale(k, k, 1).rotateX(Math.PI / 2).translate(0, y, 0); return [[M.noche, g(0.02, 1, 0.01)], [M.acero, g(0.03, 0.45, 0.016)]]; },
-  pym: () => [[M.pymR, -0.085], [M.pymA, 0.085]].flatMap(([m, x]) => [[m, new T.CylinderGeometry(0.055, 0.055, 0.24, 14).translate(x, 0.12, 0.02)], [M.acero, new T.CylinderGeometry(0.066, 0.066, 0.05, 14).translate(x, 0.265, 0.02)], [M.acero, new T.CylinderGeometry(0.066, 0.066, 0.05, 14).translate(x, -0.02, 0.02)], [M.goma, new T.CylinderGeometry(0.03, 0.03, 0.04, 10).translate(x, 0.305, 0.02)]]).concat([caja(M.noche, 0.3, 0.06, 0.07, 0, 0.05, 0.02)]),
+  batarang: () => { const s = new T.Shape(), pts = [[0, 0.1], [0.05, 0.17], [0.07, 0.1], [0.2, 0.14], [0.42, 0.02], [0.5, -0.2], [0.36, -0.1], [0.27, -0.17], [0.17, -0.07], [0.08, -0.14], [0, -0.07]]; [...pts, ...pts.slice(1, -1).reverse().map(([a, b]) => [-a, b])].forEach(([a, b], i) => s[i ? "lineTo" : "moveTo"](a, b)); s.closePath(); const g = (d, k, y) => new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.012, bevelSegments: 1 }).scale(k, k, 1).rotateX(Math.PI / 2).translate(0, y, 0); return [[M.noche, g(0.02, 1, 0.01)], [M.acero, g(0.03, 0.45, 0.016)], [M.noche, boton(10).scale(0.6, 0.6, 0.6).translate(0, 0.02, 0.02)]]; },
+  pym: () => [[M.pymR, -0.085], [M.pymA, 0.085]].flatMap(([m, x]) => [[m, new T.CylinderGeometry(0.055, 0.055, 0.24, 14).translate(x, 0.12, 0.02)], [M.acero, new T.CylinderGeometry(0.066, 0.066, 0.05, 14).translate(x, 0.265, 0.02)], [M.acero, new T.CylinderGeometry(0.066, 0.066, 0.05, 14).translate(x, -0.02, 0.02)], bot(M.acero, x, 0.29, 0.02)]).concat([caja(M.noche, 0.3, 0.06, 0.07, 0, 0.05, 0.02)]),
+  // Empuñadura del sable: sube en +y como el mango del martillo; la hoja la pone arena-sable.js.
+  sable: () => [palo(M.acero, BARRA, -0.3, 0.26), ...[-0.14, -0.07, 0, 0.07].map(y => palo(M.goma, BARRA + 0.012, y - 0.022, y + 0.022)), palo(M.pavon, BARRA + 0.025, -0.36, -0.28), bot(M.pavon, 0, -0.36 - BOTON.h, 0), palo(M.pavon, BARRA + 0.03, 0.17, 0.3), palo(M.acero, BARRA + 0.01, 0.3, 0.33), bot(M.laton, BARRA, 0.22, 0, 1), caja(M.goma, 0.05, 0.11, 0.05, 0, 0.08, BARRA)],
   // Lo que usa quien dispara sin arma: en primera persona solo se ve su mano.
   mano: () => [[M.goma, new T.SphereGeometry(0.001, 3, 2)]],
   // Va en la espalda: el frente (con las bolsas) ve a -z y el origen es donde toca la espalda.
   mochila: () => [
-    perfil(M.lona, 0.82, [[0, -0.42], [-0.3, -0.42], [-0.36, -0.36], [-0.36, 0.3], [-0.28, 0.42], [0, 0.42]], { bisel: 0.05 }), perfil(M.correa, 0.86, [[0.01, 0.2], [-0.4, 0.2], [-0.4, 0.27], [-0.3, 0.46], [0.01, 0.46]], { bisel: 0.03 }), perfil(M.lona, 0.52, [[-0.33, -0.34], [-0.5, -0.34], [-0.5, 0.04], [-0.33, 0.1]], { bisel: 0.03 }),
-    ...[-1, 1].flatMap(d => [caja(M.correa, 0.07, 0.86, 0.03, d * 0.2, 0, -0.375), caja(M.laton, 0.1, 0.06, 0.04, d * 0.2, 0.13, -0.405), perfil(M.lona, 0.14, [[-0.05, -0.32], [-0.28, -0.32], [-0.28, 0.02], [-0.05, 0.02]], { x: d * 0.46, bisel: 0.03 })]), [M.correa, new T.CylinderGeometry(0.1, 0.1, 0.8, 14).rotateZ(Math.PI / 2).translate(0, 0.53, -0.16)],
+    // Tres ladrillos encimados con la tapa de placa y sus botones, bolsas de 1×1 a los lados y el rollo arriba.
+    ...[0, 1, 2].map(i => pza(i === 1 ? M.correa : M.lona, -0.34, 0, -0.42 + i * 0.25, 0.25, 0.8)), pza(M.lona, -0.38, 0.01, 0.33, PLACA / 2, 0.84),
+    ...[-0.2, 0.2].flatMap(x => [bot(M.lona, x, 0.44, -0.2), caja(M.correa, 0.07, 0.78, 0.035, x, -0.03, -0.36), pza(M.laton, -0.4, -0.35, 0.1, 0.07, 0.11, x)]),
+    pza(M.lona, -0.5, -0.34, -0.36, PLACA, 0.5), pza(M.lona, -0.5, -0.34, -0.144, PLACA, 0.5), ...[-0.12, 0.12].map(x => [M.lona, boton(10).rotateX(-Math.PI / 2).translate(x, -0.14, -0.5)]),
+    ...[-1, 1].flatMap(d => [pza(M.lona, -0.28, -0.05, -0.36, 0.3, 0.14, d * 0.47), bot(M.lona, d * 0.47, -0.06, -0.165)]),
+    [M.correa, new T.CylinderGeometry(0.11, 0.11, 0.86, 16).rotateZ(Math.PI / 2).translate(0, 0.54, -0.18)], ...[-1, 1].map(d => bot(M.lona, d * 0.43, 0.54, -0.18, d)), ...[-0.24, 0.24].map(x => [M.cuero, new T.TorusGeometry(0.115, 0.018, 6, 18).rotateY(Math.PI / 2).translate(x, 0.54, -0.18)]),
   ],
 };
-export const PIEZAS = { telarana: { boca: 0.55, ojo: 0.28, lejos: 0.35, tira: true }, repulsor: { boca: 0.3, ojo: 0.28, lejos: 0.35, tira: true }, pistola: { boca: 0.75, ojo: 0.28, lejos: 0.35, casquillo: 0.2 }, escopeta: { boca: 1.5, ojo: 0.36, apoyo: 0.8, casquillo: 0.12 }, fusil: { boca: 1.56, ojo: 0.52, apoyo: 0.75, casquillo: 0.16 }, precision: { boca: 2.1, ojo: 0.42, apoyo: 0.8, casquillo: 0.05 }, martillo: { boca: 0.4, ojo: 0.3 }, hacha: { boca: 0.4, ojo: 0.3 }, broquel: { boca: 0.4, ojo: 0.3 }, batarang: { boca: 0.35, ojo: 0.12 }, pym: { boca: 0.2, ojo: 0.2 }, mano: { boca: 0.25, ojo: 0.1, lejos: 0.2 }, mochila: {} };
+export const PIEZAS = { telarana: { boca: 0.55, ojo: 0.28, lejos: 0.35, tira: true }, repulsor: { boca: 0.3, ojo: 0.28, lejos: 0.35, tira: true }, pistola: { boca: 0.75, ojo: 0.28, lejos: 0.35, casquillo: 0.2 }, escopeta: { boca: 1.5, ojo: 0.36, apoyo: 0.8, casquillo: 0.12 }, fusil: { boca: 1.56, ojo: 0.52, apoyo: 0.75, casquillo: 0.16 }, precision: { boca: 2.1, ojo: 0.42, apoyo: 0.8, casquillo: 0.05 }, martillo: { boca: 0.4, ojo: 0.3 }, hacha: { boca: 0.4, ojo: 0.3 }, broquel: { boca: 0.4, ojo: 0.3 }, batarang: { boca: 0.35, ojo: 0.12 }, pym: { boca: 0.2, ojo: 0.2 }, sable: { boca: 0.4, ojo: 0.3 }, mano: { boca: 0.25, ojo: 0.1, lejos: 0.2 }, mochila: {} };
 
 /** Junta geometrías por material: un arma cuesta unas 6 mallas, no 40. */
 export function juntar(lista) {
@@ -133,7 +158,23 @@ function brazo(tela, mano, codo) {
   return [[M.goma, new T.TorusGeometry(0.1, 0.045, 10, 22, 4.9).rotateZ(-0.9).rotateX(Math.PI / 2).translate(...mano)], [M.goma, coloca(new T.CylinderGeometry(0.055, 0.055, 0.14, 14), 0.16)], [M.poli, coloca(new T.CylinderGeometry(0.105, 0.14, l - 0.2, 18), 0.2 + (l - 0.2) / 2)], [tela, coloca(new T.CylinderGeometry(0.115, 0.122, 0.09, 18), 0.3)]];
 }
 export function hacerArma(id, color) {
-  moldes[id] ||= juntar(HECHAS[id]()); const g = new T.Group(); for (const m of moldes[id]) { const c = m.clone(); c.castShadow = c.receiveShadow = true; g.add(c); }
+  if (!moldes[id]) { const l = HECHAS[id](), partes = [...new Set(l.map(p => p[2]))]; moldes[id] = partes.map(p => [p, juntar(l.filter(x => x[2] === p))]); }
+  const g = new T.Group(); g.userData.mueve = {};
+  for (const [parte, mallas] of moldes[id]) { const en = parte ? (g.userData.mueve[parte] = new T.Group()) : g; for (const m of mallas) { const c = m.clone(); c.castShadow = c.receiveShadow = true; en.add(c); } if (en !== g) g.add(en); }
+  if (id === "sable") g.add((g.userData.hoja = hoja()));
   if (!telas.has(color)) telas.set(color, std(color, 0.4)); const tela = telas.get(color), manos = new T.Group(), z = PIEZAS[id].apoyo;
   juntar([...brazo(tela, [0, -0.1, -0.06], [-0.3, -0.62, -0.95]), ...(z ? brazo(tela, [0, 0.03, z], [0.62, -0.62, -0.1]) : [])]).forEach(m => manos.add(m)); manos.visible = false; g.add(manos); g.userData.manos = manos; return g;
+}
+/** Corredera o bomba atrás al disparar y al recargar; el cargador sale y vuelve a entrar mientras se recarga. */
+export function anima(g, patea, baja) {
+  const { corredera, cargador } = g.userData.mueve || {};
+  if (corredera) corredera.position.z = -(patea * 0.16 + baja * 0.14);
+  if (cargador) cargador.position.y = -baja * 0.45;
+}
+/** La rareza se ve en un botón de color en cada costado. */
+const gemas = new Map();
+export function rareza(g, color) {
+  if (g.userData.color === color) return; g.userData.color = color; g.userData.gema?.forEach(m => g.remove(m)); g.userData.gema = null; if (!color) return;
+  if (!gemas.has(color)) gemas.set(color, std(color, 0.25, 0.1, { emissive: lin(color), emissiveIntensity: 0.5 }));
+  const geo = juntar(costados(gemas.get(color), 0.06, 0.12, ANCHO + 0.03)); g.userData.gema = geo; geo.forEach(m => g.add(m));
 }

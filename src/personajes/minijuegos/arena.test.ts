@@ -425,7 +425,7 @@ describe("arena: lo que llega de la red", () => {
   const bien = { ...QUIETO, tira: 1, mira: 0, corre: 0 } as unknown as Record<string, unknown>;
   it("solo pasa lo válido", () => {
     expect(leerEntrada(bien)?.tira).toBe(true);
-    for (const mal of [{ mx: 5 }, { yaw: NaN }, { pitch: "1" }, { arma: 11 }, { obj: 300 }, { bolsa: -1 }, { arma: 1.5 }, { postura: 3 }, { tiros: 1.5 }, { poder: -2 }, { rueda: 0.5 }, { salta: -1 }, { sube: 2 }, { v: Infinity }]) expect(leerEntrada({ ...bien, ...mal })).toBeNull();
+    for (const mal of [{ mx: 5 }, { yaw: NaN }, { pitch: "1" }, { arma: 12 }, { obj: 300 }, { bolsa: -1 }, { arma: 1.5 }, { postura: 3 }, { tiros: 1.5 }, { poder: -2 }, { rueda: 0.5 }, { salta: -1 }, { sube: 2 }, { v: Infinity }]) expect(leerEntrada({ ...bien, ...mal })).toBeNull();
     expect(leerHola({ nombre: "<b>Ana\n", personaje: "thor" })).toEqual({ nombre: "bAna", personaje: "thor" }); expect(leerHola({ nombre: "Ana", personaje: "../x" })).toBeNull();
   });
   it("el estado cabe de sobra en un mensaje", () => { expect(JSON.stringify(vistaDe(enJuego(12), [])).length).toBeLessThan(9000); });

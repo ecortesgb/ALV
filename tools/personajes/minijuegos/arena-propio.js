@@ -37,6 +37,7 @@ const SITIO = {
   batarang: [0.6, (m, s) => { m.position.set(0.6, -0.5, 0.02); m.quaternion.setFromEuler(E.set(0, 0, Math.PI / 2 - 0.2)); m.scale.setScalar(s); }],
   telarana: [0.8, (m, s) => { m.position.set(0.3, -0.58, -0.08); m.quaternion.setFromEuler(E.set(Math.PI / 2, 0, 0)); m.scale.setScalar(s); }],
   repulsor: [0.8, (m, s) => { m.position.set(-0.3, -0.58, -0.08); m.quaternion.setFromEuler(E.set(Math.PI / 2, 0, 0)); m.scale.setScalar(s); }],
+  sable: [0.85, (m, s) => { m.position.set(-0.6, -0.42, 0.06); m.quaternion.setFromEuler(E.set(Math.PI - 0.25, 0, -0.1)); m.scale.setScalar(s); if (m.userData.hoja) m.userData.hoja.visible = false; }], // apagado, colgando del cinto
   pym: [0.75, (m, s) => { m.position.set(0.61, -0.62, 0.12); m.quaternion.setFromEuler(E.set(0, Math.PI / 2, 0)); m.scale.setScalar(s); }],
 };
 /** Lo que trae guardado `f`, pegado al torso. `trae`: ids que no están en la mano; `atras`: qué tan gruesa es su espalda. */
@@ -62,7 +63,7 @@ export function fotoArma(renderer, id, color) {
   const k = id + color; if (fotos.has(k)) return fotos.get(k); const W = 192, H = 112, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
   if (id === "propio") { const d = g.createRadialGradient(W / 2, H / 2, 2, W / 2, H / 2, 46); d.addColorStop(0, "#fff"); d.addColorStop(0.3, "#fff"); d.addColorStop(0.5, color); d.addColorStop(1, color + "00"); g.fillStyle = d; g.fillRect(0, 0, W, H); }
   else {
-    const esc = new T.Scene(), m = hacerArma(id, "#888"), caja = (m.userData.manos?.parent?.remove(m.userData.manos), 0) || new T.Box3().setFromObject(m), cen = caja.getCenter(new T.Vector3()), t = caja.getSize(new T.Vector3()), frente = id === "broquel" || id === "pym", alto = id === "martillo" || id === "hacha", an = frente ? t.x : alto ? t.y : id === "batarang" ? t.x : t.z, al = frente ? t.y : alto ? t.z : id === "batarang" ? t.z : t.y, r = Math.max(an / W, al / H) * 1.12;
+    const esc = new T.Scene(), m = hacerArma(id, "#888"), caja = (m.userData.manos?.parent?.remove(m.userData.manos), 0) || new T.Box3().setFromObject(m), cen = caja.getCenter(new T.Vector3()), t = caja.getSize(new T.Vector3()), frente = id === "broquel" || id === "pym", alto = id === "martillo" || id === "hacha" || id === "sable", an = frente ? t.x : alto ? t.y : id === "batarang" ? t.x : t.z, al = frente ? t.y : alto ? t.z : id === "batarang" ? t.z : t.y, r = Math.max(an / W, al / H) * 1.12;
     const cam = new T.OrthographicCamera(-r * W / 2, r * W / 2, r * H / 2, -r * H / 2, 0.1, 20), d = frente ? new T.Vector3(0, 0, 6) : id === "batarang" ? new T.Vector3(0, 6, 0.01) : new T.Vector3(-6, 0, 0); cam.up.set(0, alto ? 0 : 1, alto ? 1 : 0); cam.position.copy(cen).add(d); cam.lookAt(cen);
     const luz = new T.DirectionalLight(0xffffff, 2.6); luz.position.copy(d).add(new T.Vector3(2, 5, 3)); esc.add(m, new T.HemisphereLight(0xffffff, 0x8892aa, 1.6), luz, luz.target); luz.target.position.copy(cen);
     const rt = new T.WebGLRenderTarget(W, H), antes = renderer.getRenderTarget(), x = renderer.getClearAlpha(), cc = renderer.getClearColor(new T.Color()).clone(), sombra = renderer.shadowMap.autoUpdate; rt.texture.encoding = T.sRGBEncoding; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(esc, cam);
