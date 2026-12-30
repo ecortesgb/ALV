@@ -33,22 +33,6 @@ export { persona, quien };
 /** La pone en el escenario, quieta. */
 export function ciudadano(pinta, x, y, z, giro, o = {}, k = 1) { for (const [, g, c] of persona({ ...quien(x * 3.7 + z * 1.3), ...o })) pinta(g.scale(k, k, k).rotateY(giro).translate(x, y, z), c, o.metal ? "metal" : "liso", o.grupo ?? "gente"); }
 
-/** Quienes caminan: van y vienen por la banqueta. No estorban ni reciben daño, y se detienen a saludar de vez en cuando. */
-export function paseantes(scene, rutas) {
-  const mat = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.36, envMapIntensity: 0.8 }), pivote = { piernaI: 0.94, piernaD: 0.94, brazoI: 1.78, brazoD: 1.78, cuerpo: 0 }, todos = rutas.map(([x0, z0, x1, z1], n) => {
-    const g = new T.Group(), partes = {}; for (const [parte, geo, c] of persona({ ...quien(n * 5.3 + 2), falda: false })) (partes[parte] ||= []).push([geo.index ? geo.toNonIndexed() : geo, lin(c)]);
-    for (const k in partes) { const l = partes[k], t = l.reduce((s, x) => s + x[0].attributes.position.count, 0), b = new T.BufferGeometry(), P = new Float32Array(t * 3), N = new Float32Array(t * 3), C = new Float32Array(t * 3); let i = 0; for (const [q, c] of l) { P.set(q.attributes.position.array, i); N.set(q.attributes.normal.array, i); for (let j = 0; j < q.attributes.position.array.length; j += 3) C.set([c.r, c.g, c.b], i + j); i += q.attributes.position.array.length; } b.setAttribute("position", new T.BufferAttribute(P, 3)); b.setAttribute("normal", new T.BufferAttribute(N, 3)); b.setAttribute("color", new T.BufferAttribute(C, 3)); b.translate(0, -pivote[k], 0); const m = new T.Mesh(b, mat); m.position.y = pivote[k]; m.castShadow = true; g.add(m); g[k] = m; }
-    scene.add(g); return { g, x0, z0, x1, z1, l: Math.hypot(x1 - x0, z1 - z0), f: n * 7.7 };
-  });
-  let si = true;
-  return { ver(v) { si = v; todos.forEach(p => { p.g.visible = v; }); }, paso(t, ojo) {
-    if (!si) return; for (const p of todos) {
-      const d = (t * 1.5 + p.f) % (2 * p.l + 6), va = d < p.l ? d : d < p.l + 3 ? p.l : d < 2 * p.l + 3 ? 2 * p.l + 3 - d : 0, k = va / p.l, anda = d < p.l || (d > p.l + 3 && d < 2 * p.l + 3), x = p.x0 + (p.x1 - p.x0) * k, z = p.z0 + (p.z1 - p.z0) * k; p.g.visible = Math.hypot(x - ojo.x, z - ojo.z) < 75 && ojo.y < 40; if (!p.g.visible) continue;
-      p.g.position.set(x, 0, z); p.g.rotation.y = Math.atan2(p.x1 - p.x0, p.z1 - p.z0) + (d < p.l + 1.5 ? 0 : PI); const a = anda ? Math.sin(t * 7 + p.f) * 0.55 : 0; p.g.piernaI.rotation.x = a; p.g.piernaD.rotation.x = -a; p.g.brazoI.rotation.x = -a * 0.8; p.g.brazoD.rotation.x = anda ? a * 0.8 : -2.5 + Math.sin(t * 9) * 0.25; p.g.position.y = Math.abs(a) * 0.06;
-    }
-  } };
-}
-
 // ---------- Autos ----------
 /** Dibuja un auto en la caja `c` del mapa (4.6 × 2.2): cofre y techo curvos, salpicaderas, vidrios y a veces quien maneja. */
 export function auto(pinta, c, i, color) {

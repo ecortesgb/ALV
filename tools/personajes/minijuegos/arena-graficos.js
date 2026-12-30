@@ -14,7 +14,7 @@ export const AJUSTES = [
   { id: "reflejos", titulo: "Reflejos en agua", ...SI },
   { id: "desenfoque", titulo: "Desenfoque de movimiento", ...SI },
   { id: "lluvia", titulo: "Lluvia", ...SI, mapa: "mexico" },
-  { id: "ciudadanos", titulo: "Ciudadanos", ...SI, mapa: "mexico" },
+  { id: "ciudadanos", titulo: "Ciudadanos", ...SI },
 ];
 export function crearGraficos({ mundo, dedo, guardado, alCambiar, foco }) {
   const $ = id => document.getElementById(id), lista = AJUSTES.filter(a => !a.mapa || a.mapa === mundo.mapa), CLAVE = "alv-arena-graficos", ORDEN = ["auto", "baja", "media", "alta", "ultra"];

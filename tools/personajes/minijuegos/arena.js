@@ -45,6 +45,8 @@ import { CANSA_VUELO, COPIA, HIERRO, PROTA, protaDe, RAYOS_X, VISOR } from "/src
 import { GOLPE } from "/src/personajes/minijuegos/arena-estilos.ts";
 import { selloDe } from "/src/personajes/estilos.ts";
 import { crearProtas, GESTOS } from "./arena-protagonistas.js";
+import { crearRompe } from "./arena-rompe.js";
+import { crearPaseantes } from "./arena-gente.js";
 import { PRINCIPALES } from "/src/personajes/principales.ts";
 import { delMenu, enElJuego } from "/src/personajes/minijuegos/controlJuego.ts";
 
@@ -85,8 +87,8 @@ const azulHeroe = new T.MeshStandardMaterial({ color: col(0x1f56c9), roughness: 
 
 // Efectos: trazos, chispas y piezas que saltan. Todo de listas fijas, sin crear nada durante la pelea.
 const trazos = Array.from({ length: 40 }, () => { const m = new T.Mesh(new T.CylinderGeometry(0.025, 0.025, 1, 5).rotateX(Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffe9a0, transparent: true, depthWrite: false, blending: T.AdditiveBlending })); m.visible = false; scene.add(m); return { m, vida: 0 }; });
-const lote = new T.InstancedMesh(new T.BoxGeometry(0.24, 0.16, 0.24), new T.MeshStandardMaterial({ roughness: 0.4 }), 220); lote.frustumCulled = false; lote.castShadow = true; scene.add(lote);
-const piezas = Array.from({ length: 220 }, () => ({ vida: 0, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, g: 0, esc: 1 })), mtz = new T.Matrix4(), giro = new T.Quaternion(), eul = new T.Euler(), pos = new T.Vector3(), esc = new T.Vector3();
+const lote = new T.InstancedMesh(new T.BoxGeometry(0.24, 0.16, 0.24), new T.MeshStandardMaterial({ roughness: 0.4 }), 600); lote.frustumCulled = false; lote.castShadow = true; scene.add(lote);
+const piezas = Array.from({ length: 600 }, () => ({ vida: 0, x: 0, y: -9, z: 0, vx: 0, vy: 0, vz: 0, g: 0, esc: 1 })), mtz = new T.Matrix4(), giro = new T.Quaternion(), eul = new T.Euler(), pos = new T.Vector3(), esc = new T.Vector3();
 piezas.forEach((_, i) => { lote.setMatrixAt(i, mtz.makeTranslation(0, -9, 0)); lote.setColorAt(i, col(0xffffff)); });
 let sigTrazo = 0, sigPieza = 0;
 // Fogonazo, humo, polvo y chispas: láminas que ven a la cámara. Marcas de bala y casquillos, también de listas fijas.
@@ -105,6 +107,7 @@ const casqs = new T.InstancedMesh(juntar([[0, new T.CylinderGeometry(0.038, 0.03
 function casquillo(f, id) { if (!f.arma?.visible) return; const i = sigCasq++ % 40, c = casq[i], q0 = f.arma.quaternion, s = f.arma.scale.x; c.vida = 1.6; c.p.set(-0.1, 0.2, PIEZAS[id].casquillo).multiplyScalar(s).applyQuaternion(q0).add(f.arma.position); c.v.set(-2.2 - Math.random(), 2.6 + Math.random(), -0.4).applyQuaternion(q0); casqs.setColorAt(i, col(id === "escopeta" ? 0xd8302c : 0xe0a53a)); casqs.instanceColor.needsUpdate = true; }
 function trazo(a, b, dura = 0.07) { const t = trazos[sigTrazo++ % trazos.length], l = a.distanceTo(b); if (l < 0.3) return; t.m.position.copy(a).lerp(b, 0.5); t.m.lookAt(b); t.m.scale.set(1, 1, l); t.m.visible = true; t.vida = t.dura = dura; }
 function saltan(p, n, color, fuerza, tam) { for (let i = 0; i < n; i++) { const k = sigPieza++ % piezas.length, a = Math.random() * 6.28, f = fuerza * (0.4 + Math.random()); Object.assign(piezas[k], { vida: tam > 0.8 ? 3.5 : 0.45, x: p.x + Math.cos(a) * 0.2, y: p.y + (tam > 0.8 ? Math.random() * 2.2 : 0), z: p.z + Math.sin(a) * 0.2, vx: Math.cos(a) * f, vz: Math.sin(a) * f, vy: 1 + Math.random() * fuerza, g: Math.random() * 6, esc: tam * (0.7 + Math.random() * 0.7) }); lote.setColorAt(k, col(Array.isArray(color) ? color[i % color.length] : color)); } lote.instanceColor.needsUpdate = true; }
+const rompe = crearRompe({ scene, mundo, cajas: () => CAJAS, saltan, truena: (...a) => truena(...a), quita: l => quitaRotas(l) }), paseantes = crearPaseantes(scene);
 const fogon = new T.PointLight(0xffc36b, 0, 9); scene.add(fogon);
 function pasoEfectos(dt) {
   for (const t of trazos) if (t.vida > 0) { t.vida -= dt; t.m.material.opacity = Math.max(0, t.vida / t.dura); if (t.vida <= 0) t.m.visible = false; }
@@ -590,7 +593,7 @@ function iniciar(rumboInicial) {
   if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
-  radar.limpia(); panel.cierra(); pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); sables.limpia(); botin.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
+  radar.limpia(); panel.cierra(); pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); sables.limpia(); botin.limpia(); protas.limpia(); rompe.limpia(); quitadas.clear(); paseantes.limpia(); sinCajas = true; despertarAudio(); void despierta();
   if (TRANSMITE) { /* nadie juega aquí */ } else if (!DEDO) try { const p = $("lienzo").requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sin permiso: se mueve igual */ }
   else if (!enMarco()) { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); }
 }
@@ -676,6 +679,8 @@ function noticia(t) { const p = document.createElement("p"); p.textContent = t; 
 function suceso(ev) {
   if (ev.k === "voz") { if (!FONDO) altavoz.di(ev); return; }
   radar.suceso(ev);
+  // Los transeúntes se asustan con tiros y golpes; a quien le den, al suelo.
+  { const q = figuras.get(ev.j)?.grupo.position; if (q && ["tiro", "heroe", "ataque", "estilo", "cayo", "rayon", "carta", "garra"].includes(ev.k)) { paseantes.espanta(q.x, q.z, 18, ev.k === "cayo" ? 3 : 0); if (ev.k === "tiro") for (const b of ev.a) paseantes.balazo(q, [b[0], b[2]]); else if (ev.k !== "cayo" && ev.k !== "tiro") paseantes.espanta(q.x, q.z, 2.6, 2.6); } }
   if (burlaSuceso(ev)) return;
   const f = figuras.get(ev.j), lejos = f ? f.grupo.position.distanceTo(camera.position) : 0;
   if (ev.k === "tiro" && f && (ev.arma === "batarang" || (ev.arma === "pistola" && f.propio))) {
@@ -720,6 +725,7 @@ function suceso(ev) {
     else if (ev.h === "prepara") { heroe.prepara(ev.a[0], ev.s); truena(3000, 0.9, 0.25, l); nota(110, 0.9, 0.16 / (1 + l / 9)); }
     else if (ev.h === "rafaga") { efectos.haz(f.boca, C.set(...ev.a[0]), HEROE[ev.arma].color, 0.07, 0.16); truena(ev.arma === "repulsor" ? 2200 : 3600, 0.18, 0.3, l); nota(ev.arma === "repulsor" ? 520 : 990, 0.12, 0.1 / (1 + l / 9)); if (mia) vibra(0.4, 80); }
     else { f.pega = 0.3; heroe.rayo(ev.a[0], Math.min(l, camera.position.distanceTo(P.set(...ev.a[0])))); tiembla = Math.max(tiembla, 0.6 / (1 + P.set(...ev.a[0]).distanceTo(camera.position) / 14)); if (mia) vibra(1, 260); }
+  } else if (ev.k === "derriba") { rompe.derriba(ev, p => Math.hypot(p.x - camera.position.x, p.z - camera.position.z)); paseantes.espanta(ev.o[0], ev.o[1], 14, 3);
   } else if (ev.k === "rompe") {
     quitaRotas(ev.b); const b = CAJAS[ev.b[0]], p = { x: b.x, y: b.y + 0.8, z: b.z }, l = ev.j === yo ? 0 : lejos, auto = b.tipo === "auto"; saltan(p, 22, auto ? [0xd3402f, 0x2c6fb5, 0x3a3f45, 0xcfd6dd] : [0xa8743f, 0x8a5a2a, 0xc99a5b], 9, 0.9); truena(auto ? 210 : 420, 0.7, 1, l); if (auto) nota(1700, 0.2, 0.1 / (1 + l / 9));
     for (let i = 0; i < 10; i++) nube(P.set(p.x + (Math.random() - 0.5) * b.w, p.y + Math.random(), p.z + (Math.random() - 0.5) * b.d), "humo", { v: new T.Vector3((Math.random() - 0.5) * 4, 1.5, (Math.random() - 0.5) * 4), a: 0.6, b: 2.6, dura: 0.8, op: 0.5, color: 0x8d857a }); tiembla = Math.max(tiembla, 0.45 / (1 + l / 8)); if (ev.j === yo) vibra(1, 200);
@@ -1012,7 +1018,7 @@ function cuadro(t) {
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) caidas.puesto(f, j, f.info, j.id === yo, dt, t); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) ponEspalda(scene, f, espaldaDe(f, j), { mochila: f.mochila, ver: j.vivo && !f.roto && f.prota !== "garras" && !(j.tf > 0 && FORMA[f.forma]?.ataque) && f.silueta !== 1, talla: j.ta || 1, lejos: f.grupo.position.distanceTo(camera.position), ...(grande(f.personaje) ? { atras: 0.75, ancho: 1.7 } : null) }); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) efectos.puesto(f, j, poderDeJ(j.id), j.id === yo, dt, t); if (f) formas.puesto(f, j, f.forma, dt); if (f) rayoPuesto(f, j, dt, t); if (f) protas.puesto(f, j, dt, t, j.vivo && !j.ca && rival(j.id) && sigue === y && y?.vivo && !!((y.tf > 0 && ["noche", "caceria"].includes(formaDeJ(yo))) || j.vi === -1 || j.vi === (equipoDe(yo) ?? gente.findIndex(g => g.id === yo)) || (protaDeJ(yo) === "patriota" && Math.hypot(j.x - y.x, j.z - y.z) < RAYOS_X))); }
-  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); panel.paso(dt); radar.paso(dt, vista); formas.paso(dt); protas.paso(dt); heroe.paso(dt); sables.paso(dt, figuras, yo, camera.position); cajitas.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t); final.paso(vista); if (burlas.abierta && (!y?.vivo || y.no || pausa || vista.fase !== "juego")) burlas.cierra(false);
+  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); panel.paso(dt); radar.paso(dt, vista); formas.paso(dt); protas.paso(dt); heroe.paso(dt); sables.paso(dt, figuras, yo, camera.position); cajitas.paso(dt); tiros.paso(dt); rompe.rotas(vista.ro, vista.po); rompe.paso(dt); paseantes.paso(dt, vista.t, camera.position, { semilla: Math.abs(Math.round((vista.ruta?.[0] ?? 1) * 100)) + 1, cuantos: mundo.op.ciudadanos ? [0, 14, 24, 30][mundo.op.detalles] : 0, lejos: [0, 35, 55, 80][mundo.op.detalles], jugadores: vista.j }); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t); final.paso(vista); if (burlas.abierta && (!y?.vivo || y.no || pausa || vista.fase !== "juego")) burlas.cierra(false);
 }
 /** Rayo continuo de Cíclope: de los ojos a donde apunta, mientras lo tenga prendido. */
 function rayoPuesto(f, j, dt, t) {

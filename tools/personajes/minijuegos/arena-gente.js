@@ -1,5 +1,6 @@
 // Gente común de la Arena: minifiguras con las medidas de LDraw (1 LDU = 0.4 mm) y diseño genérico, sin estampados reales.
 import { MM, PLASTICO } from "./arena-ladrillo.js";
+import { dondeAnda, libre, rutasDe } from "/src/personajes/minijuegos/arena-gente.ts";
 const T = window.THREE, PI = Math.PI, U = 0.4 * MM, lin = h => new T.Color(h).convertSRGBToLinear();
 
 const PIELES = ["#f2c531", "#f2c531", "#e0a878", "#b9794c", "#f0c6a0"], ROPA = ["#e0457b", "#2b9db0", "#f0b52e", "#3f8f4b", "#d3402f", "#2c6fb5", "#f2efe6", "#7a4bb0", "#e8702a", "#23262b"], PANTALON = ["#31415f", "#5b4636", "#23262b", "#6b7480", "#2f5d50", "#a08a63"], PELO = ["#2a1b12", "#17130f", "#5a3216", "#8a5a2a", "#6e6e72"];
@@ -112,4 +113,47 @@ export function crearPersona(semilla) {
     POSES[nombre]?.(huesos, raiz, t);
   };
   return g;
+}
+
+// ---------- Los que andan por el mapa ----------
+/** Transeúntes: caminan, platican, se asustan y corren; si les pegan se caen, se levantan y huyen. Nada de esto cambia la partida. */
+export function crearPaseantes(scene) {
+  let gente = [], rutas = [], clave = null, ahora = 0;
+  const quita = () => { for (const p of gente) { scene.remove(p.g); p.g.children[0].geometry.dispose(); } gente = []; };
+  function arma(semilla) {
+    quita(); rutas = rutasDe(semilla); clave = semilla;
+    gente = rutas.map((_, n) => { const g = crearPersona(n * 5.3 + 2); g.visible = false; scene.add(g); return { g, x: 0, z: 0, ox: 0, oz: 0, susto: 0, de: null, caida: -9 }; });
+  }
+  /** Algo pasó en (x, z): quien esté a menos de `radio` corre; a menos de `golpe`, además se cae. */
+  function espanta(x, z, radio = 16, golpe = 0) {
+    for (const p of gente) { const l = Math.hypot(p.x - x, p.z - z); if (l > radio) continue; if (l < golpe && ahora - p.caida > 4) p.caida = ahora; p.susto = ahora + 4 + (p.x * 7 % 1 + 1); p.de = [x, z]; }
+  }
+  /** Un balazo de `a` a `b`: tumba a quien cruce. */
+  function balazo(a, b) {
+    const dx = b[0] - a.x, dz = b[1] - a.z, l2 = dx * dx + dz * dz || 1;
+    for (const p of gente) { const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)); if (k > 0.05 && Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k) < 0.6 && ahora - p.caida > 4) { p.caida = ahora; p.susto = ahora + 6; p.de = [a.x, a.z]; } }
+  }
+  /** `t`: hora de la partida en ms. `cuantos` y `lejos` salen de los gráficos. */
+  function paso(dt, t, ojo, { semilla, cuantos, lejos, jugadores }) {
+    if (cuantos && clave !== semilla) arma(semilla);
+    ahora = t / 1000;
+    gente.forEach((p, n) => {
+      const a = dondeAnda(rutas, n, ahora), asustado = ahora < p.susto, suelo = ahora - p.caida;
+      let pose = a.pose, yaw = a.yaw, seg = ahora + n;
+      if (suelo < 1.6) { pose = "cae"; seg = suelo < 1.1 ? suelo : (1.6 - suelo) * 0.8; yaw = p.g.rotation.y; }
+      else if (asustado && p.de) { // huye de lo que lo asustó, sin atravesar paredes
+        const dx = p.x - p.de[0], dz = p.z - p.de[1], l = Math.hypot(dx, dz) || 1, vx = dx / l * 4.6 * dt, vz = dz / l * 4.6 * dt;
+        if (Math.hypot(p.ox, p.oz) < 18 && libre(a.x + p.ox + vx, a.z + p.oz + vz)) { p.ox += vx; p.oz += vz; yaw = Math.atan2(dx, dz); pose = "corre"; } else { pose = "asusta"; yaw = Math.atan2(-dx, -dz); }
+      } else if (p.ox || p.oz) { // regresa a lo suyo
+        const l = Math.hypot(p.ox, p.oz), k = Math.max(0, l - 1.8 * dt) / l; yaw = Math.atan2(-p.ox, -p.oz); pose = "camina"; p.ox *= k; p.oz *= k;
+      }
+      p.x = a.x + p.ox; p.z = a.z + p.oz;
+      // Si alguien lo atropella corriendo, al suelo.
+      if (suelo > 4) for (const j of jugadores) if (j.vivo && Math.abs(j.x - p.x) < 1 && Math.abs(j.z - p.z) < 1 && j.y < 1 && Math.hypot(j.vx, j.vz) > 5) { p.caida = ahora; p.susto = ahora + 6; p.de = [j.x, j.z]; }
+      const d = Math.hypot(p.x - ojo.x, p.z - ojo.z); p.g.visible = n < cuantos && ojo.y < 45 && d < lejos; p.g.children[0].castShadow = d < 25; // la sombra es otro dibujo: solo de cerca
+      if (!p.g.visible) return;
+      p.g.position.set(p.x, 0, p.z); p.g.rotation.y = yaw; p.g.pose(pose, seg);
+    });
+  }
+  return { paso, espanta, balazo, limpia: () => { clave = null; quita(); }, get gente() { return gente; } };
 }
