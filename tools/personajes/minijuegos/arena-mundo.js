@@ -5,6 +5,7 @@ import { ADORNOS, CAJAS, cajasEn, EDIFICIOS, ESCALERAS, ESCONDITES, girar, MAPA,
 import { juntar } from "./arena-armas.js";
 import { auto, crearLiso } from "./arena-extras.js";
 import { vestirValle } from "./arena-valle.js";
+import { CLIMAS, crearFocos } from "./arena-clima.js";
 import { crearLluvia, planoMexico, vestirMexico } from "./arena-mexico.js";
 const T = window.THREE, lin = h => new T.Color(h).convertSRGBToLinear(), V = (x, y, z) => new T.Vector3(x, y, z);
 /** Color de cada caja: también lo usa el mapa chico. */
@@ -129,17 +130,19 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
 
   // ---------- Cielo, luz y mar ----------
   const RUIDO = "float hz(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float rz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hz(i),hz(i+vec2(1,0)),f.x),mix(hz(i+vec2(0,1)),hz(i+vec2(1,1)),f.x),f.y);}float fz(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*rz(p);p=p*2.03+17.;a*=.5;}return s;}";
-  const COLOR_CIELO = `vec3 colorCielo(vec3 d){float h=max(d.y,0.);vec3 c=mix(vec3(.86,.71,.55),vec3(.33,.55,.80),smoothstep(0.,.22,h));c=mix(c,vec3(.075,.22,.52),smoothstep(.12,.85,h));float s=max(dot(d,sol),0.);c+=vec3(1.,.62,.28)*(pow(s,6.)*.28+pow(s,60.)*.5);return c;}`;
-  const cielo = new T.Mesh(new T.SphereGeometry(460, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { sol: { value: SOL }, uT: U.uT },
+  const uC = Object.fromEntries(["cH", "cM", "cA", "cS", "cB", "cD", "cN", "cF"].map(k => [k, { value: V(0, 0, 0) }])); uC.cubre = { value: 0.85 }; uC.estrellas = { value: 0 };
+  const COLOR_CIELO = `uniform vec3 cH,cM,cA,cS;vec3 colorCielo(vec3 d){float h=max(d.y,0.);vec3 c=mix(cH,cM,smoothstep(0.,.22,h));c=mix(c,cA,smoothstep(.12,.85,h));float s=max(dot(d,sol),0.);c+=cS*(pow(s,6.)*.28+pow(s,60.)*.5);return c;}`;
+  const cielo = new T.Mesh(new T.SphereGeometry(460, 32, 20), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { sol: { value: SOL }, uT: U.uT, ...uC },
     vertexShader: "varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 v;uniform vec3 sol;uniform float uT;${RUIDO}${COLOR_CIELO}void main(){vec3 d=normalize(v),c=colorCielo(d);if(d.y>.015){vec2 p=d.xz/(d.y+.12)*.85+uT*.004;float n=fz(p),k=smoothstep(.5,.78,n)*smoothstep(.015,.2,d.y),b=fz(p+sol.xz*.12);c=mix(c,mix(vec3(.58,.60,.68),vec3(1.25,1.08,.92),clamp((n-b)*4.+.62,0.,1.)),k*.85);}
-      float s=max(dot(d,sol),0.);c+=vec3(14.,10.,6.)*smoothstep(.9994,.9998,s);if(d.y<0.)c=mix(c,vec3(.30,.31,.30),smoothstep(0.,-.12,d.y));gl_FragColor=vec4(c,1.);${TINTA}}` }));
+    fragmentShader: `varying vec3 v;uniform vec3 sol,cB,cD,cN;uniform float uT,cubre,estrellas;${RUIDO}${COLOR_CIELO}void main(){vec3 d=normalize(v),c=colorCielo(d);if(d.y>.015){vec2 p=d.xz/(d.y+.12)*.85+uT*.004;float n=fz(p),k=smoothstep(.5,.78,n)*smoothstep(.015,.2,d.y),b=fz(p+sol.xz*.12);c=mix(c,mix(cB,cD,clamp((n-b)*4.+.62,0.,1.)),k*cubre);}
+      float s=max(dot(d,sol),0.);c+=cN*smoothstep(.9994,.9998,s);if(estrellas>0.&&d.y>.04){vec2 q=d.xz/(d.y+.6)*170.;c+=vec3(1.3)*step(.9962,hz(floor(q)))*smoothstep(.35,.1,length(fract(q)-.5))*estrellas;}if(d.y<0.)c=mix(c,cH*.45,smoothstep(0.,-.12,d.y));gl_FragColor=vec4(c,1.);${TINTA}}` }));
   scene.fog = new T.Fog(new T.Color(0.63, 0.64, 0.64), 90, 430);
-  const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping; const aparte = new T.Scene(); aparte.add(cielo.clone()); scene.environment = new T.PMREMGenerator(renderer).fromScene(aparte, 0.02).texture;
+  const aparte = new T.Scene(), pinta = cielo.material; aparte.add(cielo.clone()); const prefiltro = new T.PMREMGenerator(renderer); let ambiente = null;
   // Las nubes se calculan una sola vez y se guardan en un cubo: hacerlas en cada cuadro costaba más que todo el patio.
-  const cubo = new T.WebGLCubeRenderTarget(dedo ? 512 : 1024, { type: T.HalfFloatType, format: T.RGBAFormat, generateMipmaps: false, minFilter: T.LinearFilter }); new T.CubeCamera(1, 700, cubo).update(renderer, aparte); renderer.setRenderTarget(null); renderer.toneMapping = tm;
+  const cubo = new T.WebGLCubeRenderTarget(dedo ? 512 : 1024, { type: T.HalfFloatType, format: T.RGBAFormat, generateMipmaps: false, minFilter: T.LinearFilter }), foto = new T.CubeCamera(1, 700, cubo);
+  function horneaCielo() { const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping; aparte.children[0].material = pinta; ambiente?.dispose(); ambiente = prefiltro.fromScene(aparte, 0.02); scene.environment = ambiente.texture; foto.update(renderer, aparte); renderer.setRenderTarget(null); renderer.toneMapping = tm; }
   cielo.material = new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { cubo: { value: cubo.texture } }, vertexShader: "varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: `varying vec3 v;uniform samplerCube cubo;void main(){gl_FragColor=vec4(textureCube(cubo,v).rgb,1.);${TINTA}}` }); cielo.renderOrder = 20; scene.add(cielo);
-  scene.add(new T.HemisphereLight(0xc4d8f2, 0xb09a80, 0.62));
+  const cieloLuz = new T.HemisphereLight(0xc4d8f2, 0xb09a80, 0.62); scene.add(cieloLuz);
   const sol = new T.DirectionalLight(0xffdcae, 3.1); sol.castShadow = true; sol.shadow.normalBias = 0.045; sol.shadow.bias = -0.00025; scene.add(sol, sol.target);
   let amplia = false; const lado = () => (amplia ? MEDIO * 1.28 : op.sombras === 3 ? 54 : 30);
   function medida() { const l = lado(); Object.assign(sol.shadow.camera, { left: -l, right: l, top: l, bottom: -l, near: 1, far: 420 }); sol.shadow.camera.updateProjectionMatrix(); sol.shadow.needsUpdate = true; }
@@ -151,9 +154,9 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
     else { const p0 = 2 * lado() / sol.shadow.mapSize.x, p = op.sombras === 3 ? p0 * Math.round(7 / p0) : p0; ejeX.set(0, 1, 0).cross(SOL).normalize(); ejeY.crossVectors(SOL, ejeX); centro.set(x, 0, z); const a = Math.round(centro.dot(ejeX) / p) * p, b = Math.round(centro.dot(ejeY) / p) * p, c = Math.round(centro.dot(SOL) / 7) * 7; centro.copy(ejeX).multiplyScalar(a).addScaledVector(ejeY, b).addScaledVector(SOL, c); }
     if (centro.distanceToSquared(puesto) > 1e-6) { puesto.copy(centro); movio = true; } sol.target.position.copy(centro); sol.position.copy(centro).addScaledVector(SOL, 200);
   }
-  const mar = new T.Mesh(new T.CircleGeometry(455, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ fog: false, uniforms: { sol: { value: SOL }, uT: U.uT }, vertexShader: "varying vec3 m;void main(){vec4 w=modelMatrix*vec4(position,1.);m=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
-    fragmentShader: `varying vec3 m;uniform vec3 sol;uniform float uT;${RUIDO}${COLOR_CIELO}float al(vec2 p){return rz(p*.35+uT*.12)*.7+rz(p*1.1-uT*.4)*.45;}void main(){vec3 e=normalize(cameraPosition-m);float l=distance(cameraPosition.xz,m.xz),k=1./(1.+l*.03);vec2 o=vec2(al(m.xz+vec2(.15,0.))-al(m.xz-vec2(.15,0.)),al(m.xz+vec2(0.,.15))-al(m.xz-vec2(0.,.15)));vec3 n=normalize(vec3(-o.x*1.5*k,1.,-o.y*1.5*k)),r=reflect(-e,n);r.y=abs(r.y);
-      float f=.03+.97*pow(1.-max(dot(e,n),0.),5.);vec3 c=mix(vec3(.02,.12,.17)+vec3(.0,.10,.10)*rz(m.xz*.07),colorCielo(r),f);c+=vec3(9.,6.,3.4)*pow(max(dot(r,sol),0.),420.);c=mix(c,vec3(.63,.64,.64),smoothstep(140.,440.,l)*.85);gl_FragColor=vec4(c,1.);${TINTA}}` })); mar.position.y = -2.4; mar.renderOrder = 19; mar.visible = !VALLE; scene.add(mar);
+  const mar = new T.Mesh(new T.CircleGeometry(455, 64).rotateX(-Math.PI / 2), new T.ShaderMaterial({ fog: false, uniforms: { sol: { value: SOL }, uT: U.uT, ...uC }, vertexShader: "varying vec3 m;void main(){vec4 w=modelMatrix*vec4(position,1.);m=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}",
+    fragmentShader: `varying vec3 m;uniform vec3 sol,cF;uniform float uT;${RUIDO}${COLOR_CIELO}float al(vec2 p){return rz(p*.35+uT*.12)*.7+rz(p*1.1-uT*.4)*.45;}void main(){vec3 e=normalize(cameraPosition-m);float l=distance(cameraPosition.xz,m.xz),k=1./(1.+l*.03);vec2 o=vec2(al(m.xz+vec2(.15,0.))-al(m.xz-vec2(.15,0.)),al(m.xz+vec2(0.,.15))-al(m.xz-vec2(0.,.15)));vec3 n=normalize(vec3(-o.x*1.5*k,1.,-o.y*1.5*k)),r=reflect(-e,n);r.y=abs(r.y);
+      float f=.03+.97*pow(1.-max(dot(e,n),0.),5.);vec3 c=mix(vec3(.02,.12,.17)+vec3(.0,.10,.10)*rz(m.xz*.07),colorCielo(r),f);c+=vec3(9.,6.,3.4)*pow(max(dot(r,sol),0.),420.);c=mix(c,cF,smoothstep(140.,440.,l)*.85);gl_FragColor=vec4(c,1.);${TINTA}}` })); mar.position.y = -2.4; mar.renderOrder = 19; mar.visible = !VALLE; scene.add(mar);
 
   // ---------- Materiales ----------
   const tex = {}, mats = {};
@@ -257,9 +260,11 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   // Barco de carga y ciudad al fondo.
   const cascos = [[-20, 92 + K * 1.15, 0], [30, -96 - K * 1.15, Math.PI]]; for (const [x, z, giro] of cascos) { const b = (m, dx, y, dz, w, h, d) => bloque(m, x + dx * (giro ? -1 : 1), y, z + dz, w, h, d); b(MAT.azul(), 0, -4, 0, 62, 7, 13); b(MAT.rojo(), 0, -4.1, 0, 62.3, 2.4, 13.2); b(MAT.blanco(), -25, 3, 0, 8, 11, 11); b(MAT.oscuro(), -21, 11, 0, 0.3, 1.6, 10); b(MAT.rojo(), -27, 14, 0, 2.6, 4, 2.6); for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) for (let j = 0; j < 1 + Math.floor(azar(i + x, k) * 3); j++) b(MAT.lamina(3 + Math.floor(azar(i * 3 + k, j + x) * 3)), -14 + i * 10, 3 + j * 3.6, -4 + k * 4, 9.4, 3.5, 3.8); }
   }
-  const gente = MX ? vestirMexico({ scene, adornos: ADORNOS, pinta: liso.pinta, pega, letrero, dedo, mar }) : null, lluvia = MX ? crearLluvia(scene, CAJAS, dedo) : null;
-  if (VALLE) vestirValle({ scene, pinta: liso.pinta, cajas: CAJAS, adornos: ADORNOS, escondites: ESCONDITES, colores: COLORES, tuercas, dedo, U });
-  const grupos = liso.termina();
+  const gente = MX ? vestirMexico({ scene, adornos: ADORNOS, pinta: liso.pinta, pega, letrero, dedo, mar }) : null; let lluvia = null; const focos = [];
+  if (!VALLE && !MX) for (const s of [1, -1]) for (const k of [-90, -60, -30, 0, 30, 60, 90]) focos.push([k, 8.1, s * (B - 1.7), 9], [s * (B - 1.7), 8.1, k, 9]);
+  if (VALLE) focos.push(...vestirValle({ scene, pinta: liso.pinta, cajas: CAJAS, adornos: ADORNOS, escondites: ESCONDITES, colores: COLORES, tuercas, dedo, U }).focos.map(f => [f[0], f[1], f[2], (f[3] || 1) * 6]));
+  if (MX) for (const s of [1, -1]) for (const k of [-90, -60, -30, 0, 30, 60, 90]) focos.push([k, 8.1, s * (B - 1.7), 9], [s * (B - 1.7), 8.1, k, 9]);
+  const luces = crearFocos(scene, focos), grupos = liso.termina();
   const ventanas = (() => { const c = document.createElement("canvas"), e = document.createElement("canvas"); c.width = e.width = 64; c.height = e.height = 128; const g = c.getContext("2d"), l = e.getContext("2d"); g.fillStyle = "#cfd6dc"; g.fillRect(0, 0, 64, 128); l.fillStyle = "#000"; l.fillRect(0, 0, 64, 128); for (let y = 0; y < 16; y++) for (let x = 0; x < 6; x++) { g.fillStyle = "#40566e"; g.fillRect(3 + x * 10.3, 2 + y * 8, 7, 5); if (azar(x, y) > 0.66) { l.fillStyle = "#ffcf8a"; l.fillRect(3 + x * 10.3, 2 + y * 8, 7, 5); } } return [c, e].map(k => { const t = new T.CanvasTexture(k); t.encoding = T.sRGBEncoding; return t; }); })();
   // En México la ciudad solo se asoma donde no hay volcanes, cerros ni mar.
   const hayCerro = a => { const g = ((a * 57.3) % 360 + 360) % 360; return !(g > 72 && g < 98 || g > 338 || g < 22); };
@@ -325,7 +330,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
     const l2 = [0, 40, 65, 95][op.detalles]; for (const l of lotes) { const b = l.geometry.boundingSphere; l.visible = camera.position.distanceTo(b.center) - b.radius < l2; }
     for (const [g, l] of [["fino", [0, 18, 42, 70][op.detalles]], ["gente", op.ciudadanos ? [0, 45, 75, 115][op.detalles] : -1e3], ["pasto", [0, 60, 95, 140][op.detalles]]]) for (const m of grupos[g] || []) { const b = m.geometry.boundingSphere; m.visible = camera.position.distanceTo(b.center) - b.radius < l; }
     U.uT.value = (t / 1000) % 3600; const dt = Math.max(0.001, (t - tAntes) / 1000), cae = (antes.y - camera.position.y) / dt; tAntes = t; antes.copy(camera.position); prisa += ((op.desenfoque && cae < 200 ? Math.max(0, Math.min(1, (cae - 14) / 30)) : 0) - prisa) * Math.min(1, dt * 5);
-    if (lluvia) { lluvia.malla.visible = op.lluvia && camera.position.y < 60; lluvia.paso(U.uT.value, camera.position); } gente?.paso(U.uT.value, camera.position);
+    if (lluvia) { lluvia.malla.visible = op.lluvia && llueve && camera.position.y < 60; lluvia.paso(U.uT.value, camera.position); } gente?.paso(U.uT.value, camera.position);
     renderer.info.reset(); if (!op.brillo) { uE.uEK.value = 0; renderer.shadowMap.autoUpdate = false; if (vez++ % 2 === 0 || movio) renderer.shadowMap.needsUpdate = true; movio = false; renderer.setRenderTarget(null); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true; return; }
     destinos(); const sm = renderer.shadowMap; sm.autoUpdate = false; refleja(); if (vez++ % 2 === 0 || movio) sm.needsUpdate = true; movio = false; // la sombra grande se refresca un cuadro sí y uno no
     renderer.setRenderTarget(RT.a); renderer.clear(); renderer.render(scene, camera); sm.autoUpdate = true;
@@ -333,9 +338,18 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
     const su = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false; pBrillo.uniforms.a.value = RT.a.texture; pBrillo.uniforms.d.value.set(2 / RT.a.width, 2 / RT.a.height); pasar(pBrillo, RT.b1); borra(RT.b1, RT.c1); pBorra.uniforms.a.value = RT.b1.texture; pBorra.uniforms.d.value.set(1 / RT.b1.width, 1 / RT.b1.height); pasar(pBorra, RT.b2); borra(RT.b2, RT.c2); borra(RT.b2, RT.c2);
     const u = pFinal.uniforms; u.a.value = RT.a.texture; u.b1.value = RT.b1.texture; u.b2.value = RT.b2.texture; u.prisa.value = prisa; u.ex.value = renderer.toneMappingExposure; pasar(pFinal, RT.fin); pOrilla.uniforms.a.value = RT.fin.texture; pOrilla.uniforms.d.value.set(1 / RT.fin.width, 1 / RT.fin.height); pasar(pOrilla, null); renderer.shadowMap.autoUpdate = su;
   }
+  let clima = CLIMAS.dia, llueve = false;
+  function niebla() { const [cerca, lejos] = clima.niebla ?? (MX ? [80, 520] : VALLE ? [130, 640] : [90, 430]); scene.fog.near = cerca * (op.niebla || clima.niebla ? 1 : 3); scene.fog.far = op.niebla || clima.niebla ? lejos : 1600; }
+  /** Solo cambia lo que se ve: sol o luna, cielo, niebla, lluvia y faroles. */
+  function ponClima(id) {
+    clima = CLIMAS[id] || CLIMAS.dia; const c = clima; SOL.set(...c.sol).normalize(); sol.color.setHex(c.luz[0]); sol.intensity = c.luz[1]; cieloLuz.color.setHex(c.hemi[0]); cieloLuz.groundColor.setHex(c.hemi[1]); cieloLuz.intensity = c.hemi[2]; renderer.toneMappingExposure = c.exposicion * (VALLE && id === "dia" ? 0.86 : 1); // el pasto dorado encandila de día
+    scene.fog.color.setRGB(...c.bruma); uC.cF.value.set(...c.bruma); for (const [k, v] of Object.entries(c.cielo)) uC[k].value.set(...v); uC.cubre.value = c.cubre; uC.estrellas.value = c.estrellas || 0; horneaCielo();
+    llueve = id === "lluvia" || (id === "dia" && MX); if (llueve && !lluvia) lluvia = crearLluvia(scene, CAJAS, dedo, MEDIO); if (lluvia) lluvia.malla.visible = llueve && op.lluvia;
+    luces.pon(c.faroles); niebla(); puesto.set(1e9, 0, 0); movio = true;
+  }
   /** Cambia los ajustes; los materiales solo se rehacen si cambió algo que les toca. */
-  function pon(o) { const rehace = !op.listo || op.brillo !== o.brillo || !op.sombras !== !o.sombras; op = { ...o, listo: 1 }; renderer.shadowMap.enabled = op.sombras > 0; sol.castShadow = op.sombras > 0; scene.fog.near = (op.niebla ? 1 : 3) * (MX ? 80 : VALLE ? 130 : 90); scene.fog.far = op.niebla ? (MX ? 520 : VALLE ? 640 : 430) : 1600; gente?.ver(op.ciudadanos); movio = true; renderer.toneMapping = !op.brillo ? T.ACESFilmicToneMapping : T.NoToneMapping; sombra(); if (rehace) scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
-  const ponCalidad = n => { nivel = n; pon(PRESETS[n]); }; ponCalidad(nivel);
+  function pon(o) { const rehace = !op.listo || op.brillo !== o.brillo || !op.sombras !== !o.sombras; op = { ...o, listo: 1 }; renderer.shadowMap.enabled = op.sombras > 0; sol.castShadow = op.sombras > 0; niebla(); gente?.ver(op.ciudadanos); movio = true; renderer.toneMapping = !op.brillo ? T.ACESFilmicToneMapping : T.NoToneMapping; sombra(); if (rehace) scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
+  const ponCalidad = n => { nivel = n; pon(PRESETS[n]); }; ponCalidad(nivel); ponClima("dia");
   /** Quita del dibujo esas cajas: aplasta sus triángulos dentro de la malla de su zona. */
   function quitar(cuales) {
     const l = cuales.map(i => CAJAS[i]).map(c => ({ x0: c.x - c.w / 2 - 0.35, x1: c.x + c.w / 2 + 0.35, y0: c.y - 0.05, y1: c.y + c.h + 0.35, z0: c.z - c.d / 2 - 0.35, z1: c.z + c.d / 2 + 0.35 })), bola = new T.Sphere(), centro = new T.Vector3();
@@ -349,5 +363,5 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
       if (toca) p.needsUpdate = true;
     });
   }
-  return { SOL, dibujar, quitar, luzEn, mat, MAT, U, juntar, mapa: MAPA, PRESETS, pon, get op() { const { listo, ...o } = op; return o; }, get calidad() { return nivel; }, ponCalidad, /** Baja un escalón; regresa falso si ya no hay más. */ baja() { const i = ORDEN.indexOf(nivel); if (!i || calidad) return false; ponCalidad(ORDEN[i - 1]); return true; } };
+  return { SOL, ponClima, dibujar, quitar, luzEn, mat, MAT, U, juntar, mapa: MAPA, PRESETS, pon, get op() { const { listo, ...o } = op; return o; }, get calidad() { return nivel; }, ponCalidad, /** Baja un escalón; regresa falso si ya no hay más. */ baja() { const i = ORDEN.indexOf(nivel); if (!i || calidad) return false; ponCalidad(ORDEN[i - 1]); return true; } };
 }

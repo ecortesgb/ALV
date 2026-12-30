@@ -415,7 +415,7 @@ const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.V
 const HACHA = LISTA_ARMAS.indexOf("hacha"), COLOR_CABLE = { red: "#f2f6ff", cable: "#20242c" };
 
 // ================= Estado de esta pantalla =================
-/** Las de quien creó la partida; a los demás les llegan en `inicio`. */ let reglas = leerReglas(q.get("reglas"));
+/** Las de quien creó la partida; a los demás les llegan en `inicio`. */ let reglas = leerReglas(q.get("reglas")); let climaPuesto = "dia"; if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
 let yo = TV, manda = false, canal = null, sala = "", arena = null, gente = [], figuras = new Map(), copias = new Map(), fase = "menu";
 let cofres = [], ultima = null, estados = [], desfase = null, mio = null, tMuestra = 0, ultimoCofre = "", finVisto = false;
 const mando = { ...QUIETO }; let yaw = 0, pitch = 0, mira = 0, ojosK = 0, corriendo = false, eraUno = false, primera = guardado("alv-arena-vista") === "primera";
@@ -507,6 +507,7 @@ async function empezar() {
   const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, mapa: MAPA, reglas: escribeReglas(reglas), yaw: giros }); iniciar(giros[TV] ?? 0);
 }
 function iniciar(rumboInicial) {
+  if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
   pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();

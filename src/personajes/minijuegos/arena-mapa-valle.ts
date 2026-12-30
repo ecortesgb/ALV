@@ -50,7 +50,8 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
         b("muro", l, l + 0.5, -6, 6, y, 1.3, o.muro);
         if (!o.baranda) { b("muro", -6.5, 6.5, l, l + 0.5, y + 3.3, 0.7, o.muro); b("muro", l, l + 0.5, -6, 6, y + 3.3, 0.7, o.muro); b("muro", l, l + 0.5, -0.4, 0.4, y + 1.3, 2, o.muro); b("muro", n ? -0.4 : -3, n ? 0.4 : -2.2, l, l + 0.5, y + 1.3, 2, o.muro); }
       }
-      for (const px of [-6.5, 6]) for (const pz of [-6.5, 6]) b("muro", px, px + 0.5, pz, pz + 0.5, y + 1.3, o.baranda ? 2.3 : 2, o.muro);
+      if (o.baranda) for (const px of [-6.5, 6]) for (const pz of [-6.5, 6]) b("muro", px, px + 0.5, pz, pz + 0.5, y + 1.3, 2.3, o.muro);
+      else for (const s of [-1, 1]) for (const l of [-6.5, 6]) { const t = (a: number, c: number): [number, number] => (s < 0 ? [-c, -a] : [a, c]); b("muro", ...t(4.4, 6.5), l, l + 0.5, y + 1.3, 2, o.muro); b("muro", l, l + 0.5, ...t(4.4, 6), y + 1.3, 2, o.muro); } // machones en las esquinas
       if (o.alero !== undefined) for (const l of [-7.8, 6.5]) { b("bloque", -7.8, 7.8, l, l + 1.3, y + 3.6, 0.4, o.alero); b("bloque", l, l + 1.3, -6.5, 6.5, y + 3.6, 0.4, o.alero); }
       if (n || y0) cofre(o.cofre ?? 2.6, n % 2 ? 2 : -2, y); else cofre(2.6, 0, y);
     }
@@ -84,9 +85,9 @@ export function mapaValle({ sitio, arbol, caja, cofres, cajas }: Arma): { adorno
   for (const z of PUENTES_Z) { const x = rioX(z), m = z === -140 || z === 140 ? VIA.ancho / 2 : 2.8, { b } = sitio(x, z); b("bloque", -8, 8, -m, m, 0, 0.4, C.tablon); for (const l of [-m - 0.4, m]) b("bloque", -8, 8, l, l + 0.4, 0, 1.4, C.troncoOscuro); }
 
   // ---------- La Plaza: tres edificios y una fuente ----------
-  torre(-22, 14, 10, { muro: C.claro, piso: C.gris, escalera: true });
+  torre(-22, 14, 10, { muro: C.celeste, piso: C.claro, escalera: true });
   torre(24, 10, 8, { muro: C.terracota, piso: C.gris });
-  torre(2, -28, 7, { muro: C.gris, piso: C.claro, escalera: true });
+  torre(2, -28, 7, { muro: C.gris, piso: C.tablon, escalera: true });
   { const { b, cofre } = sitio(0, 0); b("bloque", -3.6, 3.6, -3.6, -3, 0, 0.8, C.piedra); b("bloque", -3.6, 3.6, 3, 3.6, 0, 0.8, C.piedra); for (const l of [-3.6, 3]) b("bloque", l, l + 0.6, -3, 3, 0, 0.8, C.piedra); b("bloque", -0.8, 0.8, -0.8, 0.8, 0, 2.4, C.piedra); pon("fuente", 0, 0); cofre(0, -6); cofre(0, 6); }
   for (const [x, z] of [[-9, -9], [9, -9], [-9, 9], [9, 9]] as const) farol(x, z);
   banca(-7, 0, 1); banca(7, 0, 1); barda(-14, -8, -14, -13); barda(10, 16, -10, -9); barda(-8, -2, 22, 23);

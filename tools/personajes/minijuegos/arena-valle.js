@@ -9,11 +9,11 @@ const tono = (hex, k) => "#" + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math
 /** El piso visto desde arriba: lo usan el terreno y el mapa chico (que lo gira media vuelta). */
 export function planoValle(lado) {
   const c = document.createElement("canvas"); c.width = c.height = lado; const g = c.getContext("2d"); g.scale(lado / (2 * M), lado / (2 * M)); g.translate(M, M);
-  g.fillStyle = "#8aa838"; g.fillRect(-M, -M, 2 * M, 2 * M);
+  g.fillStyle = "#77962f"; g.fillRect(-M, -M, 2 * M, 2 * M);
   const mancha = (x, z, r, color) => { const d = g.createRadialGradient(x, z, 0, x, z, r); d.addColorStop(0, color); d.addColorStop(1, color.slice(0, 7) + "00"); g.fillStyle = d; g.fillRect(x - r, z - r, r * 2, r * 2); };
-  for (let i = 0; i < 520; i++) mancha(azar(i, 1) * 2 * M - M, azar(i, 2) * 2 * M - M, 7 + azar(i, 3) * 22, ["#c3b945", "#a7b83d", "#6f9a33", "#d2bb4a", "#5f8c34"][i % 5] + "b0");
-  for (let i = 0; i < 26000; i++) { g.fillStyle = ["#6f8f2c", "#cfc75a", "#7ea434", "#e0c95c"][i % 4] + "99"; g.fillRect(azar(i, 4) * 2 * M - M, azar(i, 5) * 2 * M - M, 0.35, 0.8 + azar(i, 6)); }
-  for (let i = 0; i < 2600; i++) { g.fillStyle = ["#f4efe0", "#ffd84a", "#ef8ab0", "#b49cf0"][i % 4]; g.fillRect(azar(i, 7) * 2 * M - M, azar(i, 8) * 2 * M - M, 0.4, 0.4); }
+  for (let i = 0; i < 520; i++) mancha(azar(i, 1) * 2 * M - M, azar(i, 2) * 2 * M - M, 7 + azar(i, 3) * 22, ["#b3a638", "#8fa32f", "#56822a", "#c2a63a", "#47732b"][i % 5] + "b0");
+  for (let i = 0; i < 26000; i++) { g.fillStyle = ["#6f8f2c", "#cfc75a", "#7ea434", "#e0c95c"][i % 4] + "55"; g.fillRect(azar(i, 4) * 2 * M - M, azar(i, 5) * 2 * M - M, 0.2, 0.5 + azar(i, 6) * 0.5); }
+  for (let i = 0; i < 1800; i++) { g.fillStyle = ["#e8e0c0", "#e8c040", "#d0729a"][i % 3] + "aa"; g.beginPath(); g.arc(azar(i, 7) * 2 * M - M, azar(i, 8) * 2 * M - M, 0.17, 0, 7); g.fill(); }
   const linea = (color, ancho, pts, raya = []) => { g.strokeStyle = color; g.lineWidth = ancho; g.lineCap = g.lineJoin = "round"; g.setLineDash(raya); g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(x, z) : g.moveTo(x, z))); g.stroke(); g.setLineDash([]); };
   // Caminos de tierra, con la orilla deshecha.
   for (const l of CAMINOS) { linea("#a98a4466", 6.4, l); linea("#c49a5c", 4.4, l); linea("#d4ae70", 2.4, l); }
@@ -91,6 +91,9 @@ export function vestirValle({ scene, pinta, cajas, adornos, escondites, colores,
     else if (a.que === "silo") { cil("#d8d3c6", a.x, 0, a.z, 2.6, 10, 2.6, 18); for (let y = 1.5; y < 10; y += 1.7) cil("#9aa0a6", a.x, y, a.z, 2.68, 0.14, 2.68, 18); en(new T.SphereGeometry(2.65, 18, 8, 0, PI * 2, 0, PI / 2).translate(0, 10, 0), "#c8452f"); }
     else if (a.que === "cultivo") for (let x = -a.w / 2 + 1; x < a.w / 2; x += 1.8) for (let z = -a.d / 2 + 0.8; z < a.d / 2; z += 1.5) { bola("#4f9b48", a.x + x, 0.22, a.z + z, 0.34, 0.8, 0, "liso", "pasto"); bola((x + z) % 2 > 0 ? "#e8702a" : "#c8452f", a.x + x + 0.2, 0.3, a.z + z, 0.16, 1, 0, "liso", "fino"); }
   }
+  // Matitas regadas por todo el campo (fuera de caminos, carretera y río): solo se ven de cerca.
+  const enCamino = (x, z) => CAMINOS.some(l => l.some(([ax, az], i) => { const s = l[i + 1]; if (!s) return false; const dx = s[0] - ax, dz = s[1] - az, k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * k, z - az - dz * k) < 3.2; }));
+  for (let i = 0; i < (dedo ? 900 : 3200); i++) { const x = azar(i, 51) * 390 - 195, z = azar(i, 52) * 390 - 195; if (distVia(x, z) < 6.5 || Math.abs(x - rioX(z)) < 7 || (Math.abs(x) < 37 && z > -41 && z < 27) || enCamino(x, z)) continue; for (let k = 0; k < 4; k++) pinta(new T.ConeGeometry(0.07, 0.45 + azar(i, k) * 0.35, 3, 1, true).translate(0, 0.25, 0).rotateZ((k - 1.5) * 0.3).rotateY(k * 1.7 + i).translate(x + (k - 1.5) * 0.14, 0, z + (azar(k, i) - 0.5) * 0.3), ["#8aa832", "#c4ae3e", "#6f9430"][i % 3], "liso", "fino"); }
   // Flores y piedritas regadas: solo se ven de cerca.
   for (let i = 0; i < (dedo ? 500 : 1500); i++) { const x = azar(i, 41) * 380 - 190, z = azar(i, 42) * 380 - 190; if (distVia(x, z) < 6 || Math.abs(x - rioX(z)) < 7) continue; cil("#5f8c34", x, 0, z, 0.03, 0.35, 0.03, 4, "fino"); bola(["#f4efe0", "#ffd84a", "#ef8ab0", "#b49cf0", "#ff8a5c"][i % 5], x, 0.4, z, 0.13, 0.6, 0, "liso", "fino"); }
 
@@ -107,13 +110,14 @@ export function vestirValle({ scene, pinta, cajas, adornos, escondites, colores,
   const lomas = [], montes = [], arboles = [];
   for (let i = 0; i < 44; i++) { const a = i / 44 * PI * 2 + azar(i, 1) * 0.08, r = M * 1.3 + azar(i, 2) * 80, alto = 18 + azar(i, 3) * 30, ancho = 34 + azar(i, 4) * 32, x = Math.cos(a) * r, z = Math.sin(a) * r; lomas.push([x, -alto * 0.3, z, ancho, alto, ancho, ["#6f9a3a", "#88a83c", "#5d8a38", "#a3ad42"][i % 4]]); for (let k = 0; k < 10; k++) { const t = azar(i, k + 9) * 6.28, d = Math.sqrt(azar(k, i)) * 0.75, h = -alto * 0.3 + alto * Math.sqrt(1 - d * d); arboles.push([x + Math.cos(t) * d * ancho, h + 2, z + Math.sin(t) * d * ancho, 3.2, 5.5, 3.2, ["#3d7f3c", "#4f9038", "#35703a"][k % 3]]); } }
   for (let i = 0; i < 150; i++) { const s = i % 4, k = azar(i, 7) * 2 * (M + 34) - M - 34, o = M + 8 + azar(i, 8) * 30; arboles.push([s < 2 ? k : (s === 2 ? o : -o), 4, s < 2 ? (s ? o : -o) : k, 2.6 + azar(i, 9), 7 + azar(i, 10) * 5, 2.6 + azar(i, 9), ["#3d7f3c", "#4f9038", "#35703a", "#8aa838"][i % 4]]); }
-  for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2 + 0.17, r = M * 2.05 + azar(i, 5) * 30, h = 60 + azar(i, 6) * 80; montes.push([Math.cos(a) * r, h / 2 - 6, Math.sin(a) * r, 70 + azar(i, 7) * 40, h, 70 + azar(i, 7) * 40, i % 2 ? "#7d93b4" : "#8ea6c0"]); }
-  lote(new T.IcosahedronGeometry(1, 2), lomas); lote(new T.ConeGeometry(1, 1, 6), montes); lote(new T.ConeGeometry(1, 1.6, 7), arboles);
+  // Cada monte son tres picos encimados y con nieve: un cono solo se veía como pirámide.
+  for (let i = 0; i < 18; i++) { const a = i / 18 * PI * 2 + 0.17, r = M * 2.05 + azar(i, 5) * 30; for (let k = 0; k < 3; k++) { const h = (60 + azar(i, 6 + k) * 80) * (k ? 0.68 : 1), R = (70 + azar(i, 7 + k) * 40) * (k ? 0.72 : 1), g = a + (k ? (k === 1 ? 0.13 : -0.13) : 0), x = Math.cos(g) * (r - k * 8), z = Math.sin(g) * (r - k * 8); montes.push([x, h / 2 - 6, z, R, h, R, i % 2 ? "#3f5a86" : "#54708f"]); montes.push([x, h * 0.87 - 6, z, R * 0.27, h * 0.265, R * 0.27, "#c9d4e2"]); } }
+  lote(new T.IcosahedronGeometry(1, 2), lomas); lote(new T.ConeGeometry(1, 1, 9), montes); lote(new T.ConeGeometry(1, 1.6, 7), arboles);
 
   // ---------- Terreno y agua ----------
   const plano = new T.CanvasTexture(planoValle(dedo ? 2048 : 4096)); plano.encoding = T.sRGBEncoding; plano.anisotropy = 16;
   const piso = new T.Mesh(new T.PlaneGeometry(2 * M, 2 * M).rotateX(-PI / 2), new T.MeshStandardMaterial({ map: plano, roughness: 0.95, envMapIntensity: 0.55 })); piso.receiveShadow = true; scene.add(piso);
-  const fuera = new T.Mesh(new T.RingGeometry(1, M * 2.6, 4, 1, PI / 4).rotateX(-PI / 2), new T.MeshStandardMaterial({ color: lin("#769a36"), roughness: 1 })); fuera.position.y = -0.06; scene.add(fuera);
+  const fuera = new T.Mesh(new T.RingGeometry(1, M * 2.6, 4, 1, PI / 4).rotateX(-PI / 2), new T.MeshStandardMaterial({ color: lin("#69862c"), roughness: 1 })); fuera.position.y = -0.06; scene.add(fuera);
   // Agua: una cinta sobre el río con ondas que corren.
   { const n = 100, pos = new Float32Array((n + 1) * 6), uv = new Float32Array((n + 1) * 4), idx = []; for (let i = 0; i <= n; i++) { const z = -M + i * 2 * M / n, x = rioX(z), a = RIO.ancho / 2; pos.set([x - a, 0.04, z, x + a, 0.04, z], i * 6); uv.set([0, z / 7, 1, z / 7], i * 4); if (i < n) { const k = i * 2; idx.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
     const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); g.setAttribute("uv", new T.BufferAttribute(uv, 2)); g.setIndex(idx);
