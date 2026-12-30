@@ -145,7 +145,7 @@ export const BIOS: Readonly<Record<string, Bio>> = {
   },
   "star-lord-pelicula": {
     personalidad: "Presumido, distraído y con mejor música que nadie.",
-    cuerpo: "Baila para confundir al rival y escapa con las botas cohete.",
+    cuerpo: "Llega volando y trae a Groot bebé en el hombro.",
     frases: ["Soy Star-Lord, ¿me ubicas?", "Es un duelo de baile.", "Eso no contaba."],
     ventaja: "Vuela con sus botas y dispara dos blásters sin bajar.",
     musica: "Rock setentero en casete",

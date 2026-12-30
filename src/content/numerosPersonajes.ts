@@ -240,4 +240,6 @@ export const NUMEROS_PERSONAJES: Readonly<Partial<Record<string, number>>> = {
   // 237 y 238 son de Joker Arthur y Joker Leto, que esperan sus figuras.
   "batman-pattinson": 239,
   "bruce-pattinson": 240,
+  "star-lord-pelicula": 241,
+  "star-lord-pelicula-casco": 242,
 };

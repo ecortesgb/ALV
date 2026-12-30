@@ -40,7 +40,7 @@ const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
   "black-widow": { arr: "viuda-voltereta viuda-doble", der: "viuda-pose viuda-gadget", aba: "viuda-encoger", izq: "viuda-invisible" },
   thanos: { arr: "titan-festejo titan-aplauso", der: "titan-reto titan-embestida", aba: "titan-derrota titan-cansado", izq: "titan-arrancar" },
   groot: { arr: "bosque-festejo bosque-azote", der: "bosque-levantar bosque-aplauso", aba: "bosque-cansado bosque-pararse", izq: "bosque-flotar" },
-  "star-lord-pelicula": { arr: "galactico-baile galactico-despegar", der: "galactico-doble galactico-aire", aba: "galactico-encoger", izq: "galactico-planear" },
+  ...Object.fromEntries(["star-lord-pelicula", "star-lord-pelicula-casco"].map(id => [id, { arr: "galactico-baile galactico-despegar", der: "galactico-duelo galactico-doble galactico-aire", aba: "galactico-encoger", izq: "galactico-planear galactico-sacar" }])),
   "antorcha-humana": { arr: "flama-encender flama-picada", der: "flama-bola flama-lluvia", aba: "flama-encoger", izq: "flama-flotar" },
   "la-mole": { arr: "roca-festejo roca-embestida", der: "roca-zafarse", aba: "roca-derrota roca-mareado roca-triste", izq: "roca-baile" },
   "mr-fantastico": { arr: "elastico-tetera elastico-puno", der: "elastico-pose elastico-gadget", aba: "elastico-encoger", izq: "elastico-estirar" },

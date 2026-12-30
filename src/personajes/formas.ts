@@ -65,11 +65,12 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "ghost-rider" }, { p: "ghost-rider", aura: "craneo" }],
   [{ p: "loki-minifig" }, { p: "loki" }],
   [{ p: "mysterio-pelicula" }, { p: "mysterio-pelicula-casco" }],
+  [{ p: "star-lord-pelicula" }, { p: "star-lord-pelicula-casco" }], // se pone el casco (30 dic 2026)
   [{ p: "duende-verde-pelicula" }, { p: "duende-verde" }],
 ];
 
 /** En los minijuegos se transforma quien entra sin su traje: ida y vuelta entre estas dos figuras. */
-const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "duende-verde-pelicula"]);
+const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "star-lord-pelicula", "duende-verde-pelicula"]);
 export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** El mismo personaje con sus trajes: base, transformación, cómic y película (Elías, 27 dic 2026: «dejar elegir al personaje
@@ -87,6 +88,7 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
   [["loki-minifig", "TVA"], ["loki", "Dios del engaño"]],
   [["mysterio-pelicula", "Quentin Beck"], ["mysterio-pelicula-casco", "Mysterio"]],
+  [["star-lord-pelicula", "Star-Lord"], ["star-lord-pelicula-casco", "Con casco"]],
   [["thor", "Thor"], ["thor-minifig", "Con rayos"]],
   [["wolverine", "Logan"], ["wolverine-mascara", "Con máscara"]],
   [["war-machine", "War Machine"], ["iron-patriot", "Iron Patriot"]],
@@ -162,7 +164,7 @@ export function figuraEnForma(v3: FiguraV3, paso: number, catalogo: Catalogo, pi
 }
 
 /** Luz con que brilla la transformación, según quién sale o entra (el verde es de Hulk; Venom y las armaduras, la suya). */
-const LUZ: Readonly<Record<Id, string>> = { hulk: "#4fe03a", "venom-grande": "#8a5cff", "spider-man-negro": "#8a5cff", mistica: "#3f8cff", hulkbuster: "#ffb13a", "iron-man": "#ffb13a", loki: "#3cff7a", "mysterio-pelicula-casco": "#62ff6e", "duende-verde": "#62ff6e", "ghost-rider": "#ff6a1a" };
+const LUZ: Readonly<Record<Id, string>> = { hulk: "#4fe03a", "venom-grande": "#8a5cff", "spider-man-negro": "#8a5cff", mistica: "#3f8cff", hulkbuster: "#ffb13a", "iron-man": "#ffb13a", loki: "#3cff7a", "mysterio-pelicula-casco": "#62ff6e", "star-lord-pelicula-casco": "#ff5a4a", "duende-verde": "#62ff6e", "ghost-rider": "#ff6a1a" };
 export const luzEn = (v3: FiguraV3, paso: number): string => LUZ[formaEn(v3, paso)?.p ?? ""] ?? LUZ[formaEn(v3, paso - 1)?.p ?? ""] ?? "#ffe9a0";
 
 /** Cómo se ve la transformación que llega a ese paso (Elías, 24 dic: como en el videojuego; ver logicas.js). undefined: la
