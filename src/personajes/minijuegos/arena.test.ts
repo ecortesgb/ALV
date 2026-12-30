@@ -75,7 +75,7 @@ describe("arena: disparar", () => {
   it("el fusil tira seguido y recarga solo; la pistola, una por jalón", () => {
     const e = enJuego(), a = e.jugadores[0]!; a.e = { ...a.e, tira: true, tiros: 1 }; pasos(e, 1); expect(a.balas.pistola).toBe(11);
     for (let i = 0; i < 5; i++) { a.e = { ...a.e, tiros: a.e.tiros + 1 }; pasos(e, 0.22); } expect(a.balas.pistola).toBe(6);
-    a.armas.push("fusil"); a.balas.fusil = 30; a.e = { ...a.e, tira: false, arma: 2 }; pasos(e, 0.4); a.e = { ...a.e, tira: true, tiros: 9 }; pasos(e, 1); expect(30 - a.balas.fusil).toBeGreaterThanOrEqual(8);
+    a.armas.push("fusil"); a.balas.fusil = 30; a.reserva.fusil = 60; a.e = { ...a.e, tira: false, arma: 2 }; pasos(e, 0.4); a.e = { ...a.e, tira: true, tiros: 9 }; pasos(e, 1); expect(30 - a.balas.fusil).toBeGreaterThanOrEqual(8);
     pasos(e, 2.7); expect(a.recargaHasta).toBeGreaterThan(0); a.e = { ...a.e, tira: false }; pasos(e, 1.8); expect(a.balas.fusil).toBe(30);
   });
   it("cubierto se asoma antes de tirar", () => {
@@ -345,31 +345,30 @@ describe("arena: armas de héroe", () => {
   const tira = (e: Arena, a: Jugador, s = PASO, mas: Partial<Entrada> = {}) => { a.e = { ...a.e, ...mas, tiros: a.e.tiros + 1, v: e.t }; pasos(e, s); };
   it("sale una caja por fase, a cielo abierto y dentro del círculo que sigue", () => {
     for (let s = 1; s <= 12; s++) { const e = crearArena(gente(2), s); expect(e.sueltas).toHaveLength(1); for (const j of e.jugadores) j.cae = 1; const armas = new Set<string>(); while (e.zona.r1 > 0) { e.t = Math.max(e.t, e.zona.hasta); const z = e.zona; e.fase = "juego"; for (const j of e.jugadores) Object.assign(j, { vida: 1e9, cae: 0, vuela: false }); pasoArena(e); if (e.sueltas.length > z.fase + 1) break; }
-      expect(e.sueltas).toHaveLength(5); for (const c of e.sueltas) { armas.add(c.arma); expect(CAJAS.some(b => Math.abs(c.x - b.x) < b.w / 2 && Math.abs(c.z - b.z) < b.d / 2)).toBe(false); } expect(armas.size).toBe(3); }
+      expect(e.sueltas).toHaveLength(5); for (const c of e.sueltas) { armas.add(c.arma); expect(CAJAS.some(b => Math.abs(c.x - b.x) < b.w / 2 && Math.abs(c.z - b.z) < b.d / 2)).toBe(false); } expect(armas.size).toBe(5); }
   });
   it("el Mjolnir golpea de cerca; apuntando se lanza, pega al llegar y mientras regresa no hay arma", () => {
-    const { e, a, b } = duelo("martillo", 2.5); expect(a.arma).toBe("martillo"); expect(e.sueltas).toHaveLength(0); tira(e, a); expect(b.vida).toBe(100 - MAZAZO.dano); expect(a.balas.martillo).toBe(6);
-    pasos(e, 1); pon(b, 40, 20); b.vida = 100; apunta(a, b); pasos(e, 0.2); tira(e, a); expect(b.vida).toBe(100); expect(a.balas.martillo).toBe(5); pasos(e, 0.6); expect(b.vida).toBe(100 - HEROE.martillo.dano);
-    a.e = { ...a.e, arma: 1 }; a.e = { ...a.e, arma: 0 }; tira(e, a, 0.1); expect(a.balas.martillo).toBe(5); expect(a.fuera).toBeGreaterThan(0); pasos(e, 1); expect(a.fuera).toBe(0); tira(e, a); expect(a.balas.martillo).toBe(4);
+    const { e, a, b } = duelo("martillo", 2.5); expect(a.arma).toBe("martillo"); expect(e.sueltas).toHaveLength(0); tira(e, a); expect(b.vida).toBe(100 - MAZAZO.dano); expect(a.balas.martillo).toBe(40);
+    pasos(e, 1); pon(b, 40, 20); b.vida = 100; apunta(a, b); pasos(e, 0.2); tira(e, a); expect(b.vida).toBe(100); expect(a.balas.martillo).toBe(39); pasos(e, 0.6); expect(b.vida).toBe(100 - HEROE.martillo.dano);
+    a.e = { ...a.e, arma: 1 }; a.e = { ...a.e, arma: 0 }; tira(e, a, 0.1); expect(a.balas.martillo).toBe(39); expect(a.fuera).toBeGreaterThan(0); pasos(e, 1); expect(a.fuera).toBe(0); tira(e, a); expect(a.balas.martillo).toBe(38);
   });
   it("con el arma en el aire, el cambio espera a que regrese; al último lanzamiento se acaba", () => {
     const { e, a, b } = duelo("martillo", 20); a.balas.martillo = 1; a.e.arma = 4; pasos(e, 0.1); apunta(a, b); pasos(e, 0.2); tira(e, a); a.e = { ...a.e, arma: 0 }; pasos(e, 0.1); expect(a.arma).toBe("martillo"); pasos(e, 1.2); expect(a.arma).toBe("pistola"); expect(a.armas).toEqual(["pistola"]);
   });
   it("el Rompetormentas avisa un segundo, quieto, y cae en 4 m; si lo avientan no gasta", () => {
-    const { e, a, b, c } = duelo("hacha", 15); pon(c, 42.5, 15); a.pone = 1; apunta(a, b); pasos(e, 0.2); const x = a.x; tira(e, a, 0.9, { mx: 1 }); expect(b.vida).toBe(100); expect(Math.abs(a.x - x)).toBeLessThan(0.3); pasos(e, 0.15); expect([b.vida, c.vida]).toEqual([40, 40]); expect(a.balas.hacha).toBe(2);
-    a.e.mx = 0; pasos(e, 1.2); apunta(a, b); tira(e, a, 0.3); aventar(e, a, 3, 3, 0); pasos(e, 1.2); expect(b.vida).toBe(40); expect(a.balas.hacha).toBe(2);
+    const { e, a, b, c } = duelo("hacha", 15); pon(c, 42.5, 15); a.pone = 1; apunta(a, b); pasos(e, 0.2); const x = a.x; tira(e, a, 0.9, { mx: 1 }); expect(b.vida).toBe(100); expect(Math.abs(a.x - x)).toBeLessThan(0.3); pasos(e, 0.15); expect([b.vida, c.vida]).toEqual([40, 40]); expect(a.balas.hacha).toBe(39);
+    a.e.mx = 0; pasos(e, 1.2); apunta(a, b); tira(e, a, 0.3); aventar(e, a, 3, 3, 0); pasos(e, 1.2); expect(b.vida).toBe(40); expect(a.balas.hacha).toBe(39);
   });
   it("el escudo frena de frente y no por la espalda, no deja tirar y se rompe", () => {
-    const { e, a, b } = duelo("broquel", 10); a.e.mira = true; pasos(e, 0.4); herir(e, a, 50, b); expect(a.vida).toBe(100); expect(a.balas.broquel).toBe(150); a.e.yaw += Math.PI; herir(e, a, 10, b); expect(a.vida).toBe(90); a.e.yaw -= Math.PI;
-    a.e.mira = false; pasos(e, 0.4); herir(e, a, 10, b); expect(a.vida).toBe(80); a.e.mira = true; pasos(e, 0.4); herir(e, a, 160, b); expect(a.vida).toBe(70); expect(a.armas).toEqual(["pistola"]); expect(e.eventos.some(x => x.k === "frena" && x.roto)).toBe(true);
+    const { e, a, b } = duelo("broquel", 10); a.e.mira = true; pasos(e, 0.4); herir(e, a, 50, b); expect(a.vida).toBe(100); expect(a.balas.broquel).toBe(50); a.e.yaw += Math.PI; herir(e, a, 10, b); expect(a.vida).toBe(90); a.e.yaw -= Math.PI;
+    a.e.mira = false; pasos(e, 0.4); herir(e, a, 10, b); expect(a.vida).toBe(80); a.e.mira = true; pasos(e, 0.4); herir(e, a, 60, b); expect(a.vida).toBe(70); expect(a.armas).toEqual(["pistola"]); expect(e.eventos.some(x => x.k === "frena" && x.roto)).toBe(true);
   });
   it("lanzado rebota en dos rivales y nunca en su equipo", () => {
-    const { e, a, b, c, d } = duelo("broquel", 14); pon(c, 45, 18); pon(d, 40, 17); apunta(a, b); pasos(e, 0.3); tira(e, a, 1); expect([b.vida, c.vida, d.vida]).toEqual([75, 75, 100]); expect(a.balas.broquel).toBe(200);
+    const { e, a, b, c, d } = duelo("broquel", 14); pon(c, 45, 18); pon(d, 40, 17); apunta(a, b); pasos(e, 0.3); tira(e, a, 1); expect([b.vida, c.vida, d.vida]).toEqual([75, 75, 100]); expect(a.balas.broquel).toBe(100);
   });
-  it("con su dueño dura más, y al desarmarlo se le cae con lo que le queda", () => {
-    expect([usosDe("martillo", "thor"), usosDe("hacha", "thor"), usosDe("broquel", "capitan-america"), usosDe("broquel", "thor")]).toEqual([9, 4, 300, 200]);
-    const { e, a, b } = duelo("martillo", 12, "thor"); expect(a.balas.martillo).toBe(9); a.balas.martillo = 3; a.equipo = 9; herir(e, a, 500, b); expect(a.vivo).toBe(false); expect(e.sueltas[0]).toMatchObject({ arma: "martillo", usos: 3, caja: false });
-    pon(b, 40, 1); b.armas.push("broquel"); b.balas.broquel = 80; b.e = { ...b.e, usa: 1 }; pasos(e, 0.1); expect(b.balas.martillo).toBe(3); expect(b.armas).toEqual(["pistola", "martillo"]); expect(e.sueltas[0]).toMatchObject({ arma: "broquel", usos: 80 }); // cambia una por otra
+  it("la de su dueño no se gasta ni se cae", () => {
+    expect([usosDe("martillo"), usosDe("broquel")]).toEqual([40, 100]);
+    const { e, a, b } = duelo("martillo", 12, "thor"); a.balas.martillo = 3; pasos(e, 0.1); expect(a.balas.martillo).toBe(40); a.equipo = 9; herir(e, a, 500, b); expect(a.vivo).toBe(false); expect(e.sueltas.some(s => s.arma === "martillo")).toBe(false);
   });
   it("un poder grande a la vez: transformado no la usa", () => {
     const { e, a } = duelo("martillo"); Object.assign(a, { forma: "odin", furia: 1 }); a.e = { ...a.e, poder: 1 }; pasos(e, 0.2); expect(a.puesta).toBeGreaterThan(0); expect(a.arma).toBe("pistola"); a.e = { ...a.e, arma: 4 }; pasos(e, 0.2); expect(a.arma).toBe("pistola"); expect(a.armas).toContain("martillo");
@@ -426,7 +425,7 @@ describe("arena: lo que llega de la red", () => {
   const bien = { ...QUIETO, tira: 1, mira: 0, corre: 0 } as unknown as Record<string, unknown>;
   it("solo pasa lo válido", () => {
     expect(leerEntrada(bien)?.tira).toBe(true);
-    for (const mal of [{ mx: 5 }, { yaw: NaN }, { pitch: "1" }, { arma: 9 }, { arma: 1.5 }, { postura: 3 }, { tiros: 1.5 }, { poder: -2 }, { rueda: 0.5 }, { salta: -1 }, { sube: 2 }, { v: Infinity }]) expect(leerEntrada({ ...bien, ...mal })).toBeNull();
+    for (const mal of [{ mx: 5 }, { yaw: NaN }, { pitch: "1" }, { arma: 11 }, { obj: 300 }, { bolsa: -1 }, { arma: 1.5 }, { postura: 3 }, { tiros: 1.5 }, { poder: -2 }, { rueda: 0.5 }, { salta: -1 }, { sube: 2 }, { v: Infinity }]) expect(leerEntrada({ ...bien, ...mal })).toBeNull();
     expect(leerHola({ nombre: "<b>Ana\n", personaje: "thor" })).toEqual({ nombre: "bAna", personaje: "thor" }); expect(leerHola({ nombre: "Ana", personaje: "../x" })).toBeNull();
   });
   it("el estado cabe de sobra en un mensaje", () => { expect(JSON.stringify(vistaDe(enJuego(12), [])).length).toBeLessThan(9000); });

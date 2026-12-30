@@ -7,7 +7,8 @@ import { APUNTA, GOLPE_QUITA, LASER, PODER, TALLA, type Clase } from "./arena-po
 import { CAE_CADA_MS, CAE_DESDE, CAIDA_ESTILO, GOLPE, SORPRESAS } from "./arena-estilos";
 import type { EstiloPelea } from "../estilos";
 import { CADENA, CANSADO, FORMA, FUEGO_RECIBE, FURIA, HULK_BALAS, HULK_SALTO, POR_DANO, type Forma } from "./arena-formas";
-import { esHeroe, HEROE, MAZAZO, REBOTE, TRUENA, usosDe, type HeroeId } from "./arena-heroe";
+import { esHeroe, HEROE, MAZAZO, PEGA_TELA, REBOTE, TRUENA, usosDe, type HeroeId } from "./arena-heroe";
+import { abreCofre, deEntrada, esSuyo, gasta, lugarAbierto, pasoBotin, quedan, RAREZAS, recarga, sueltaCartuchos, tiene, tiposDeCofre, usaMochila, CON_CARTUCHO, type ConCartucho, type Paquete } from "./arena-botin";
 import { CUPO } from "./arena-propio";
 import { PASADA, CALMA, ESQUIVA, ROMPE, ABANICO, ALZA, AREA, ATURDE, BALACERA, BANNER, BARRE, BOLA, BOTAS, BUSTER, CARGA, CARGADO, CARTA, CORTO, ESCUDO_PASA, GIGANTE, HIERRO, HORMIGA, MURO, PLANEA, RAIZ, RELAMPAGO, SALTA, SIN_VISOR, VISOR, CAIDA, CAJA, CAMARA_LENTA, CANSA_VUELO, CAPA_CUBRE, CAZA_VEL, CHAPARRO, COMBO_VEL, COPIA, DESARMA_MS, DEVORA, EGO, EN_LLAMAS, ERIZO, GARRAS, GIRO, GUARDA_MAX, IRA, KRIPTONITA, LAZO, MAZO, NOCHE_VE, OIDO, PATRONUS, PEGA, PORTAL, PROTA, RACHA, RAYOS_X, RECIBE, REGRESA, REGRESO_MS, REPONE_VUELO, RULETA, SACUDE, SANA, SENTIDO, SIGILO, SIGUE, SILBA, SIN_MUSICA, TELA, TICS, TREPA_VEL, VUELVE, ZARPA, type Prota, type TipoArea } from "./arena-protagonistas";
 import { BAJADA, TECHO_VUELO, VUELO, type Bajada, type ModoVuelo } from "./arena-caidas";
@@ -30,7 +31,7 @@ const ALCANCE = 2.6;
 export type ArmaId = "pistola" | "escopeta" | "fusil" | "precision" | HeroeId | Extra;
 /** Accesorios de los cofres: se gastan. El batarang corrige solo hacia el rival y le corta lo que esté haciendo; Pym encoge o, apuntando, agranda a quien lo usa. */
 export type Extra = "batarang" | "pym";
-const esExtra = (a: string): a is Extra => a === "batarang" || a === "pym";
+export const esExtra = (a: string): a is Extra => a === "batarang" || a === "pym";
 export const BATARANG = { trae: 3, tope: 6, corrige: 0.13 } as const, PYM = { trae: 2, tope: 4, dura: 60 } as const;
 export interface Arma {
   nombre: string; dano: number; perdigones: number; cadaMs: number; cargador: number; recargaMs: number;
@@ -50,13 +51,15 @@ export const ARMAS: Readonly<Record<ArmaId, Arma>> = {
   broquel: { nombre: "Escudo del Cap", dano: 25, perdigones: 0, cadaMs: 700, cargador: HEROE.broquel.usos, recargaMs: 0, modo: "semi", mira: "hierro", zoom: 1, apuntaMs: 150, abre: 0.012, abreMira: 0.004, cae: 99, alcance: HEROE.broquel.alcance },
   batarang: { nombre: "Batarang", dano: 30, perdigones: 1, cadaMs: 650, cargador: BATARANG.tope, recargaMs: 0, modo: "semi", mira: "punto", zoom: 1.25, apuntaMs: 140, abre: 0.012, abreMira: 0.003, cae: 45, alcance: 45 },
   pym: { nombre: "Pym", dano: 0, perdigones: 0, cadaMs: 700, cargador: PYM.tope, recargaMs: 0, modo: "semi", mira: "punto", zoom: 1, apuntaMs: 120, abre: 0.012, abreMira: 0.012, cae: 99, alcance: 99 },
+  telarana: { nombre: "Lanzatelarañas", dano: 15, perdigones: 0, cadaMs: 600, cargador: HEROE.telarana.usos, recargaMs: 0, modo: "semi", mira: "punto", zoom: 1.15, apuntaMs: 130, abre: 0.012, abreMira: 0.004, cae: 99, alcance: HEROE.telarana.alcance },
+  repulsor: { nombre: "Guante repulsor", dano: 30, perdigones: 0, cadaMs: 700, cargador: HEROE.repulsor.usos, recargaMs: 0, modo: "semi", mira: "punto", zoom: 1.15, apuntaMs: 140, abre: 0.012, abreMira: 0.004, cae: 99, alcance: HEROE.repulsor.alcance },
 };
 export const LISTA_ARMAS = Object.keys(ARMAS) as ArmaId[];
 
 export interface V3 { x: number; y: number; z: number }
-export interface Cofre { x: number; z: number; y: number; arma: ArmaId; extra: "botiquin" | "escudo" | Extra; abierto: boolean }
+export interface Cofre { x: number; z: number; y: number; arma: ArmaId; extra: "botiquin" | "escudo" | Extra; abierto: boolean; tipo?: "basico" | "especial" | "suministros" | "boveda"; rareza?: number; /** Todavía no se abre a mano: viene bajando o es la bóveda; a qué hora toca tierra. */ cerrado?: boolean; listo?: number }
 /** Caja de héroe cerrada, o el arma que se le cayó a alguien, con lo que le queda. */
-export interface Suelta extends V3 { id: number; arma: ArmaId; usos: number; caja: boolean }
+export interface Suelta extends V3 { id: number; arma: ArmaId; usos: number; caja: boolean; rareza?: number }
 
 // ---------- Azar con semilla ----------
 export function azarDe(semilla: number): () => number {
@@ -173,8 +176,9 @@ export interface Entrada {
   /** 0 de pie, 1 agachado, 2 acostado. */ postura: number;
   salta: number; recarga: number; usa: number; cura: number; cubre: number; /** Jalones del gatillo. */ tiros: number; arma: number; poder: number; rueda: number; /** Trae a un rival en la mira al alcance del gancho: lo jala en vez de irse él. */ jala: boolean; /** Sostenido al volar: 1 sube, -1 baja. */ sube: number;
   /** Hora de la partida que veía en su pantalla al mandar esto. */ v: number;
+  /** Veces que ha usado la mochila y qué pidió la última (arena-botin.ts). */ bolsa: number; obj: number;
 }
-export const QUIETO: Readonly<Entrada> = { mx: 0, mz: 0, yaw: 0, pitch: 0, tira: false, mira: false, corre: false, camina: false, primera: false, postura: 0, salta: 0, recarga: 0, usa: 0, cura: 0, cubre: 0, tiros: 0, arma: 0, poder: 0, rueda: 0, jala: false, sube: 0, v: 0 };
+export const QUIETO: Readonly<Entrada> = { mx: 0, mz: 0, yaw: 0, pitch: 0, tira: false, mira: false, corre: false, camina: false, primera: false, postura: 0, salta: 0, recarga: 0, usa: 0, cura: 0, cubre: 0, tiros: 0, arma: 0, poder: 0, rueda: 0, jala: false, sube: 0, v: 0, bolsa: 0, obj: 0 };
 export const PITCH_MAX = 1.2;
 /** Brinco de lado al esquivar: segundos, velocidad, salto y aguante que cuesta. */
 export const LADO = { dura: 0.35, vel: 11, alza: 6, gasta: 0.12 };
@@ -185,9 +189,9 @@ export function leerEntrada(d: Record<string, unknown>): Entrada | null {
   const n = (k: string, max: number) => { const v = d[k]; return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= max ? v : NaN; };
   const cuenta = (k: string) => { const v = n(k, 1e9); return Number.isInteger(v) && v >= 0 ? v : NaN; };
   const e: Entrada = { mx: n("mx", 1.01), mz: n("mz", 1.01), yaw: n("yaw", 1e4), pitch: n("pitch", 1.6), tira: d.tira === 1, mira: d.mira === 1, corre: d.corre === 1, camina: d.camina === 1, primera: d.primera === 1, postura: cuenta("postura"), cubre: cuenta("cubre"), poder: cuenta("poder"), rueda: cuenta("rueda"), jala: d.jala === 1, sube: n("sube", 1), tiros: cuenta("tiros"),
-    salta: cuenta("salta"), recarga: cuenta("recarga"), usa: cuenta("usa"), cura: cuenta("cura"), arma: cuenta("arma"), v: n("v", 1e9) };
+    salta: cuenta("salta"), recarga: cuenta("recarga"), usa: cuenta("usa"), cura: cuenta("cura"), arma: cuenta("arma"), v: n("v", 1e9), bolsa: cuenta("bolsa"), obj: cuenta("obj") };
   for (const v of Object.values(e)) if (typeof v === "number" && Number.isNaN(v)) return null;
-  if (e.arma >= LISTA_ARMAS.length || e.postura > 2) return null;
+  if (e.arma >= LISTA_ARMAS.length || e.postura > 2 || e.obj > 299) return null;
   e.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, e.pitch));
   return e;
 }
@@ -197,7 +201,7 @@ export function leerHola(d: Record<string, unknown>): { nombre: string; personaj
   return { nombre: d.nombre.replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 14) || "Jugador", personaje: d.personaje };
 }
 
-function suelo(x: number, z: number, y: number): number {
+export function suelo(x: number, z: number, y: number): number {
   let s = 0; const r = RADIO * 0.7;
   for (const c of cajasEn(x, z)) { const t = c.y + c.h; if (t > s && t <= y + ESCALON && Math.abs(x - c.x) < c.w / 2 + r && Math.abs(z - c.z) < c.d / 2 + r) s = t; }
   return s;
@@ -474,6 +478,7 @@ export interface Jugador extends Cuerpo {
   /** Los últimos lugares donde estuvo, para pegarle donde el otro lo veía. */ rastro: [number, number, number, number, number][]; /** Cuándo vuelven a quemar sus llamas. */ quema: number;
   /** Arma que pidió y todavía no puede sacar; hasta cuándo su arma de héroe anda en el aire; dónde caerá su rayo. */ quiere: ArmaId | null; fuera: number; marca: V3 | null; /** Cuántas armas carga además de la suya. */ cupo: number; propio: boolean;
   mente: Mente | null;
+  /** Cartuchos de reserva; rareza de cada arma; lo que no cabe en los lugares rápidos; si ya usó su impulso en este salto; si trae columpio propio. */ reserva: Record<ConCartucho, number>; rareza: Partial<Record<ArmaId, number>>; guardadas: ArmaId[]; impulsado: boolean; cableSuyo: boolean;
   /** Equipo (sin equipos, cada quien el suyo); veces que lo han noqueado, segundos que aguanta, cuánto llevan levantándolo, quién lo noqueó y a quién levanta él. */ equipo: number; noqueos: number; sangra: number; levanta: number; noqDe: string | null; ayuda: string | null;
   /** Protagonistas: con cuánta vida empieza; hora del último daño; dónde ha estado (Flash); quién le apunta por la espalda y desde qué rumbo (Spider-Man); cuándo puede volver a cruzar un portal; quién lo soltó desde arriba. */ vidaMax: number; dolio: number; pasado: [number, number, number, number][]; aviso: { id: string; r: number } | null; cruzo: number; soltado: string | null;
   /** Hasta cuándo se le nota dónde está, aunque siga escondido. */ delatado?: number; /** Segunda tanda: 1 tapado por humo y 2 Loki quieto; quién lo sostiene y cuándo lo vuelve a lastimar; daño que guarda Pantera; si Deadpool ya se levantó y hasta cuándo no le pegan. */ oculto: 0 | 1 | 2; asido: { id: string; t: number } | null; guarda: number; volvio: boolean; salvo: number;
@@ -491,13 +496,14 @@ export interface Tela extends V3 { id: number; de: string; d: V3; fin: number; /
 export interface Portal { id: number; de: string; a: V3; b: V3; fin: number }
 interface Mente { decide: number; blanco: string | null; desde: number; meta: V3 | null; lado: number; errX: number; errY: number; x: number; z: number; mide: number; atora: number; giro: number; baja: boolean; /** Qué tan lejos iba de donde quiere caer. */ dist: number; /** Con cuánta vida iba: si baja, quizá esquive. */ dolor: number; vida: number }
 export type Evento =
+  | { k: "roto"; j: string; arma: ArmaId } | { k: "aviso"; que: "suministros" | "boveda"; j?: string } | { k: "cartuchos"; j: string }
   | { k: "tiro"; j: string; arma: ArmaId; a: number[][] } | { k: "dano"; j: string; de: string | null; n: number; cab: boolean; esc: boolean }
   /** Poder: hasta dónde llegó (si apunta) y a quién le dio. */ | { k: "poder"; j: string; c: Clase; /** Transformado al usarlo. */ f: Forma | null; a: [number, number, number] | null; q: string[] } | { k: "avienta"; j: string; v: [number, number, number] }
   /** Se transformó o se le acabó; golpe o bola de fuego de quien está transformado. */ | { k: "forma"; j: string; f: Forma; si: boolean } | { k: "ataque"; j: string; f: Forma; a: [number, number, number] | null; q: string[] }
   | { k: "salto"; j: string } /** Llegó al piso desde la nave. */ | { k: "cayo"; j: string; b: Bajada; q: string[] }
   /** Noqueado por `de`; levantado por `de`. */ | { k: "noquea"; j: string; de: string | null } | { k: "levanta"; j: string; de: string }
   /** Arma de héroe: golpe, lanzamiento (por dónde pasa y segundos en volver), preparación y rayo. Escudo que frena. Recoger una. */
-  | { k: "heroe"; j: string; arma: HeroeId; h: "golpe" | "lanza" | "prepara" | "rayo"; a: [number, number, number][]; q: string[]; s: number } | { k: "frena"; j: string; n: number; roto: boolean } | { k: "toma"; j: string; arma: ArmaId; caja: boolean; /** Se guardó sin cambiar lo que trae en la mano. */ g?: true }
+  | { k: "heroe"; j: string; arma: HeroeId; h: "golpe" | "lanza" | "prepara" | "rayo" | "rafaga"; a: [number, number, number][]; q: string[]; s: number } | { k: "frena"; j: string; n: number; roto: boolean } | { k: "toma"; j: string; arma: ArmaId; caja: boolean; /** Se guardó sin cambiar lo que trae en la mano. */ g?: true }
   /** Jaló el gatillo sin balas y la recarga es a mano. */ | { k: "vacia"; j: string }
   | { k: "baja"; j: string; de: string | null } | { k: "cofre"; j: string; i: number; arma: ArmaId; extra: Cofre["extra"]; g?: true } | { k: "cura"; j: string } /** Tomó partículas Pym; `si`: para crecer. */ | { k: "pym"; j: string; si: boolean }
   /** Protagonistas. Cambió de lugar de golpe; una caja falsa se activa o truena; una definitiva pega; la telaraña llega; garras o salto con garras; cayó desde arriba. */
@@ -508,7 +514,7 @@ export type Evento =
   /** Mujer Maravilla sacude el piso; kriptonita en la caja; lo que salió en la ruleta (0 truena, 1 suerte, 2 a bailar); alguien hecho bola o girando golpea; truena un misil. */ | { k: "sacude"; j: string; q: string[] } | { k: "kripto"; j: string } | { k: "ruleta"; j: string; n: number } | { k: "choca"; j: string; q: string[] } | { k: "misil"; j: string; a: [number, number, number]; q: string | null }
   /** El tiro de Thor salta de uno a otro; explota la tercera carta; una tanda de la baraja; Cíclope sin visor, hasta dónde llega. */ | { k: "salta"; j: string; de: [number, number, number]; a: [number, number, number] } | { k: "carta"; j: string; a: [number, number, number]; q: string[] } | { k: "baraja"; j: string; yaw: number; q: string[] } | { k: "rayon"; j: string; a: [number, number, number]; q: string[] };
 export interface Zona { x: number; z: number; r: number; x0: number; z0: number; r0: number; x1: number; z1: number; r1: number; fase: number; cierra: boolean; hasta: number }
-export interface Arena { /** Lo que se eligió antes de empezar. */ reglas: ReglasArena; /** Autos y cajas que ya rompieron: su lugar en CAJAS. */ rotas: readonly number[]; t: number; fase: "cuenta" | "juego" | "fin"; desde: number; jugadores: Jugador[]; cofres: Cofre[]; sueltas: Suelta[]; /** Golpes de armas que todavía van en el aire. */ vuelan: { t: number; de: Jugador; a: Jugador; n: number }[]; /** Qué armas de héroe faltan por salir. */ bolsa: HeroeId[]; cuenta: number; zona: Zona; ganador: string | null; eventos: Evento[]; azar: () => number; dureza: number; /** Por dónde cruza la nave: de (x0, z0) a (x1, z1). */ ruta: Ruta | null; /** Lo que dejaron los protagonistas. */ areas: Area[]; falsas: CajaFalsa[]; telas: Tela[]; portales: Portal[]; copias: Copia[]; muros: Muro[] }
+export interface Arena { /** Cartuchos tirados, suministros que ya bajaron y avance de la bóveda. */ paquetes: Paquete[]; lanzados: number; boveda: { equipo: number; k: number }; /** Lo que se eligió antes de empezar. */ reglas: ReglasArena; /** Autos y cajas que ya rompieron: su lugar en CAJAS. */ rotas: readonly number[]; t: number; fase: "cuenta" | "juego" | "fin"; desde: number; jugadores: Jugador[]; cofres: Cofre[]; sueltas: Suelta[]; /** Golpes de armas que todavía van en el aire. */ vuelan: { t: number; de: Jugador; a: Jugador; n: number }[]; /** Qué armas de héroe faltan por salir. */ bolsa: HeroeId[]; cuenta: number; zona: Zona; ganador: string | null; eventos: Evento[]; azar: () => number; dureza: number; /** Por dónde cruza la nave: de (x0, z0) a (x1, z1). */ ruta: Ruta | null; /** Lo que dejaron los protagonistas. */ areas: Area[]; falsas: CajaFalsa[]; telas: Tela[]; portales: Portal[]; copias: Copia[]; muros: Muro[] }
 export type Ruta = [number, number, number, number];
 export const NAVE = { alto: 78, seg: 14 };
 /** Agachado y quieto en un escondite, el CPU no lo ve a más de `ve` metros; al tirar se le nota `delata` ms. */
@@ -533,10 +539,11 @@ export function crearArena(gente: { id: string; nombre: string; personaje: strin
     const [x, z] = aire ? [aire.x, aire.z] : salidas[i % salidas.length]!, pr = g.prota ? PROTA[g.prota] : null, yaw = aire ? aire.yaw : Math.atan2(-x, -z);
     const talla = tallaBase({ prota: g.prota ?? null });
     return { id: g.id, nombre: g.nombre, personaje: g.personaje, cpu: g.cpu, estilo: g.estilo ?? null, golpeDesde: 0, caeDesde: 0, ...cuerpoEn(x, z, aire?.y ?? 0, pr?.clase ?? g.poder?.clase), talla, alto: ALTO * talla, bajada: pr?.baja ?? g.bajada ?? "paracaidas", vuelo: (pr?.vuelo !== undefined ? pr.vuelo : g.vuelo) ?? null, forma: pr?.forma ?? g.forma ?? null, prota: g.prota ?? null, vidaMax: pr?.vida ?? 100, dolio: 0, pasado: [], aviso: null, cruzo: 0, soltado: null, oculto: 0, asido: null, guarda: 0, volvio: false, salvo: 0, anillos: 0, tocados: [], marcado: null, quieto: 0, cartas: 0, cable: !!g.cable, cupo: g.mochila === false ? CUPO.sin : CUPO.mochila, cae: aire ? 1 : 0, piso: !aire, listo: armados, conPoder: armados && reglas.pelea !== "armas", ritmo: reglas.poder === "infinito" ? 2 : reglas.poder === "rapido" ? 1 : 0, propio: !!g.propio, quema: 0, pide: 0, pone: 0, e: { ...QUIETO, yaw }, previa: null, vida: pr?.vida ?? 100, escudo: 0, vivo: true, armas: ["pistola"], arma: "pistola",
-      balas: { pistola: ARMAS.pistola.cargador, escopeta: 0, fusil: 0, precision: 0, martillo: 0, hacha: 0, broquel: 0, batarang: 0, pym: 0 }, quiere: null, fuera: 0, marca: null, recargaHasta: 0, tiroDesde: 0, curaHasta: 0, botiquines: 0, bajas: 0, lugar: 0, rastro: [], mente: null, equipo: g.equipo ?? i, noqueos: 0, sangra: 0, levanta: 0, noqDe: null, ayuda: null };
+      balas: { pistola: ARMAS.pistola.cargador, escopeta: 0, fusil: 0, precision: 0, martillo: 0, hacha: 0, broquel: 0, telarana: 0, repulsor: 0, batarang: 0, pym: 0 }, reserva: { pistola: ARMAS.pistola.cargador, escopeta: 0, fusil: 0, precision: 0 }, rareza: {}, guardadas: [], impulsado: false, cableSuyo: !!g.cable, quiere: null, fuera: 0, marca: null, recargaHasta: 0, tiroDesde: 0, curaHasta: 0, botiquines: 0, bajas: 0, lugar: 0, rastro: [], mente: null, equipo: g.equipo ?? i, noqueos: 0, sangra: 0, levanta: 0, noqDe: null, ayuda: null };
   });
   const cofres = revuelto(LUGARES_COFRE).map(([x, z, y], i): Cofre => ({ x, z, y, arma: (["fusil", "escopeta", "precision"] as const)[i % 3]!, extra: (k => (k < 0.37 ? "botiquin" : k < 0.72 ? "escudo" : k < 0.88 ? "batarang" : "pym"))(azar()), abierto: false }));
-  const e: Arena = { reglas, rotas: [], t: 0, fase: "cuenta", desde: 0, jugadores, cofres, sueltas: [], vuelan: [], bolsa: [], cuenta: 0, zona: { x: 0, z: 0, r: radioMapa(), x0: 0, z0: 0, r0: radioMapa(), x1: 0, z1: 0, r1: radioMapa(), fase: -1, cierra: false, hasta: 0 }, ganador: null, eventos: [], azar, dureza, ruta, areas: [], falsas: [], telas: [], portales: [], copias: [], muros: [] };
+  const e: Arena = { reglas, rotas: [], t: 0, fase: "cuenta", desde: 0, jugadores, cofres, sueltas: [], vuelan: [], bolsa: [], cuenta: 0, zona: { x: 0, z: 0, r: radioMapa(), x0: 0, z0: 0, r0: radioMapa(), x1: 0, z1: 0, r1: radioMapa(), fase: -1, cierra: false, hasta: 0 }, ganador: null, eventos: [], azar, dureza, ruta, areas: [], falsas: [], telas: [], portales: [], copias: [], muros: [], paquetes: [], lanzados: 0, boveda: { equipo: -1, k: 0 } };
+  tiposDeCofre(e); jugadores.forEach(j => deEntrada(e, j));
   siguienteZona(e, CUENTA_MS);
   return e;
 }
@@ -553,25 +560,22 @@ function siguienteZona(e: Arena, t: number) {
 function cajaHeroe(e: Arena, x0: number, z0: number, r: number) {
   if (e.reglas.pelea === "poderes") return;
   if (!e.bolsa.length) e.bolsa = (Object.keys(HEROE) as HeroeId[]).map(v => [e.azar(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1]);
-  const M = MEDIO - 4;
-  for (let i = 0; i < 60; i++) {
-    const a = e.azar() * Math.PI * 2, l = (r + i * 0.3) * Math.sqrt(e.azar()), x = x0 + Math.cos(a) * l, z = z0 + Math.sin(a) * l; if (Math.abs(x) > M || Math.abs(z) > M) continue;
-    if ([[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]].some(([dx, dz]) => rayoMapa({ x: x + dx!, y: 60, z: z + dz! }, { x: 0, y: -1, z: 0 }, 61) < 59.9)) continue;
-    e.sueltas.push({ id: ++e.cuenta, x, y: 0, z, arma: e.bolsa.pop()!, usos: 0, caja: true }); return;
-  }
+  const l = lugarAbierto(e, x0, z0, r); if (l) e.sueltas.push({ id: ++e.cuenta, x: l.x, y: 0, z: l.z, arma: e.bolsa.pop()!, usos: 0, caja: true });
 }
-/** El arma de héroe que trae, si trae. */
-const suHeroe = (j: Jugador) => j.armas.find(esHeroe);
+/** El arma de héroe que se gana y se pierde (la del dueño no cuenta). */
+const suHeroe = (j: Jugador) => [...j.armas, ...j.guardadas].find((a): a is HeroeId => esHeroe(a) && !esSuyo(j, a));
 /** Deja de traerla; si la tenía en la mano, saca la última que cargue. */
-function quitaArma(j: Jugador, h: ArmaId) { j.armas = j.armas.filter(a => a !== h); if (j.arma === h) { j.arma = j.armas.filter(a => !esExtra(a)).pop()!; j.pone = 0; j.recargaHasta = 0; } if (j.quiere === h) j.quiere = null; if (esHeroe(h)) Object.assign(j, { fuera: 0, marca: null, prepara: 0 }); }
+export function quitaArma(j: Jugador, h: ArmaId) { j.armas = j.armas.filter(a => a !== h); j.guardadas = j.guardadas.filter(a => a !== h); if (j.arma === h) { j.arma = j.armas.filter(a => !esExtra(a)).pop()!; j.pone = 0; j.recargaHasta = 0; } if (j.quiere === h) j.quiere = null; if (esHeroe(h)) Object.assign(j, { fuera: 0, marca: null, prepara: 0 }); }
 function quitaHeroe(j: Jugador) { const h = suHeroe(j); if (h) quitaArma(j, h); }
 export const cabeOtra = (j: Pick<Jugador, "armas" | "cupo">) => j.armas.length - 1 < j.cupo;
 /** Solo trae su pistola sin balas y sin disparo propio: es lo único que se cambia al recoger algo. */
-const manoVacia = (j: Jugador) => j.armas.length === 1 && !j.propio && j.balas.pistola <= 0;
-/** Guarda un arma. Sin lugar, deja la más vieja que no traiga en la mano. */
-function guarda(e: Arena, j: Jugador, a: ArmaId) { if (j.armas.includes(a)) return; if (!cabeOtra(j)) { const deja = j.armas.slice(1).find(a => a !== j.arma) ?? j.armas[1]!; if (esHeroe(deja)) sueltaHeroe(e, j); else quitaArma(j, deja); } j.armas.push(a); }
+export const manoVacia = (j: Jugador) => j.armas.length === 1 && !j.propio && j.balas.pistola <= 0;
+/** Toma un arma. Sin lugar rápido, la más vieja que no traiga en la mano pasa a la mochila. */
+export function guarda(j: Jugador, a: ArmaId) { if (tiene(j, a)) return; if (!cabeOtra(j)) { const deja = j.armas.slice(1).find(x => x !== j.arma && !esSuyo(j, x)) ?? j.armas.slice(1).find(x => !esSuyo(j, x)); if (!deja) { j.guardadas.push(a); return; } quitaArma(j, deja); j.guardadas.push(deja); } j.armas.push(a); }
+/** Deja un arma en el piso, con lo que le queda. */
+export function sueltaArma(e: Arena, j: Jugador, a: ArmaId, en: { x: number; z: number }) { e.sueltas.push({ id: ++e.cuenta, x: en.x, y: suelo(en.x, en.z, j.y), z: en.z, arma: a, usos: j.balas[a], caja: false, ...(j.rareza[a] && { rareza: j.rareza[a] }) }); }
 /** Se le cae con lo que le queda. */
-function sueltaHeroe(e: Arena, j: Jugador) { const h = suHeroe(j); if (h && j.balas[h] > 0) e.sueltas.push({ id: ++e.cuenta, x: j.x, y: suelo(j.x, j.z, j.y), z: j.z, arma: h, usos: j.balas[h], caja: false }); quitaHeroe(j); }
+function sueltaHeroe(e: Arena, j: Jugador) { const h = suHeroe(j); if (h && j.balas[h] > 0) sueltaArma(e, j, h, j); quitaHeroe(j); }
 function pasoZona(e: Arena, dt: number) {
   const z = e.zona, fases = fasesZona(), f = fases[z.fase]!;
   if (z.cierra) {
@@ -598,7 +602,7 @@ function quitar(e: Arena, j: Jugador, n: number, de: Jugador | null) {
 /** Queda fuera. La baja es de quien lo noqueó; si con él cayó el último en pie, se va todo el equipo. */
 function eliminar(e: Arena, j: Jugador, de: Jugador | null) {
   if (!j.vivo) return; const autor = (j.noq && e.jugadores.find(o => o.id === j.noqDe)) || de, lugar = equiposVivos(e), suyos = e.jugadores.filter(o => o.equipo === j.equipo);
-  sueltaHeroe(e, j); Object.assign(j, { vida: 0, vivo: false, noq: false, sangra: 0, curaHasta: 0, recargaHasta: 0, ayuda: null }); if (autor && autor !== j) { autor.bajas++; if (autor.prota === "patriota") autor.marcado = { equipo: -1, hasta: e.t + EGO * 1000 }; }
+  sueltaHeroe(e, j); sueltaCartuchos(e, j); Object.assign(j, { vida: 0, vivo: false, noq: false, sangra: 0, curaHasta: 0, recargaHasta: 0, ayuda: null }); if (autor && autor !== j) { autor.bajas++; if (autor.prota === "patriota") autor.marcado = { equipo: -1, hasta: e.t + EGO * 1000 }; }
   e.eventos.push({ k: "baja", j: j.id, de: autor?.id ?? null });
   if (!suyos.some(o => o.vivo && !o.noq)) for (const o of suyos) eliminar(e, o, null);
   for (const o of suyos) o.lugar = lugar;
@@ -620,7 +624,7 @@ export function herir(e: Arena, j: Jugador, n: number, de: Jugador | null, cab =
   // Con el escudo arriba no pasa nada de lo que viene de frente, hasta que se rompe.
   if (de && !piso && j.arma === "broquel" && j.pone > 0.6 && !j.fuera && !j.noq && !sinArmas(j)) {
     const dx = de.x - j.x, dz = de.z - j.z, l = Math.hypot(dx, dz);
-    if (l < 0.5 || (dx * Math.sin(j.e.yaw) + dz * Math.cos(j.e.yaw)) / l > 0.35) { const f = Math.min(n, j.balas.broquel); n -= f; j.balas.broquel -= f; const roto = j.balas.broquel < 0.5; e.eventos.push({ k: "frena", j: j.id, n: Math.round(f), roto }); if (roto) quitaHeroe(j); if (n < 0.01) return; }
+    if (l < 0.5 || (dx * Math.sin(j.e.yaw) + dz * Math.cos(j.e.yaw)) / l > 0.35) { const f = Math.min(n, j.balas.broquel); n -= f; if (!esSuyo(j, "broquel")) j.balas.broquel -= f; const roto = j.balas.broquel < 0.5; e.eventos.push({ k: "frena", j: j.id, n: Math.round(f), roto }); if (roto) quitaHeroe(j); if (n < 0.01) return; }
   }
   if (de?.prota && !piso) { const l = Math.hypot(de.x - j.x, de.z - j.z); n *= de.prota === "murcielago" ? (Math.abs(cerca(j.e.yaw, Math.atan2(de.x - j.x, de.z - j.z))) > 2 ? PEGA.espalda : 1) : de.prota === "engano" ? PEGA.engano : de.prota === "mercenario" ? PEGA.mercenario : de.prota === "pantera" && l > PEGA.desde ? PEGA.lejos : de.prota === "forajido" && formaAhora(de) !== "musica" ? SIN_MUSICA : de.prota === "viltrumita" ? 1 + IRA * (1 - Math.max(0, de.vida) / de.vidaMax) : 1; }
   if (j.prota === "viltrumita" && como === "fuego") Object.assign(j, { mareo: Math.max(j.mareo, OIDO), vuela: false });
@@ -683,7 +687,7 @@ function disparar(e: Arena, j: Jugador) {
     if (h.copia) quitaCopia(e, h.copia);
     if (h.q) {
       const cab = h.cab, n = a.dano * (cab ? 1.5 : 1) * (h.t <= a.cae ? 1 : 1 - 0.5 * Math.min(1, (h.t - a.cae) / (a.alcance - a.cae))), y = golpes.get(h.q);
-      golpes.set(h.q, { n: (y?.n ?? 0) + n, cab: cab || !!y?.cab });
+      golpes.set(h.q, { n: (y?.n ?? 0) + n * RAREZAS[j.rareza[j.arma] ?? 0]!.dano, cab: cab || !!y?.cab });
     }
   }
   e.eventos.push({ k: "tiro", j: j.id, arma: j.arma, a: puntas });
@@ -772,8 +776,8 @@ function lanzar(e: Arena, j: Jugador) {
 
 /** Le tiran el arma de la mano. La suya no la pierde: solo tarda en volver a usarla. */
 function desarmar(e: Arena, o: Jugador) {
-  const a = o.arma; Object.assign(o, { recargaHasta: 0, pide: 0, tiroDesde: Math.max(o.tiroDesde, e.t + DESARMA_MS) }); if (a === "pistola" || o.prota === "garras") return;
-  if (esHeroe(a)) { sueltaHeroe(e, o); return; } if (o.balas[a] > 0) e.sueltas.push({ id: ++e.cuenta, x: o.x + Math.sin(o.e.yaw + 1.6) * 1.5, y: suelo(o.x, o.z, o.y), z: o.z + Math.cos(o.e.yaw + 1.6) * 1.5, arma: a, usos: o.balas[a], caja: false }); quitaArma(o, a);
+  const a = o.arma; Object.assign(o, { recargaHasta: 0, pide: 0, tiroDesde: Math.max(o.tiroDesde, e.t + DESARMA_MS) }); if (a === "pistola" || o.prota === "garras" || esSuyo(o, a)) return;
+  if (o.balas[a] > 0) sueltaArma(e, o, a, { x: o.x + Math.sin(o.e.yaw + 1.6) * 1.5, z: o.z + Math.cos(o.e.yaw + 1.6) * 1.5 }); quitaArma(o, a);
 }
 /** Qué toca `j` a donde apunta, saliendo de su pecho. */
 function alApuntar(e: Arena, j: Jugador, k: number, alcance: number) {
@@ -807,6 +811,7 @@ function usarHeroe(e: Arena, j: Jugador, id: HeroeId) {
   const d = HEROE[id], avisa = (h: "golpe" | "lanza" | "prepara", a: V3[], q: string[], s = 0) => e.eventos.push({ k: "heroe", j: j.id, arma: id, h, a: a.map(punto3), q, s: r2(s) });
   if (id === "martillo" && !j.e.mira) return avisa("golpe", [], golpeaAlFrente(e, j, MAZAZO.alcance, MAZAZO.dano));
   const t = alApuntar(e, j, j.pone, d.alcance);
+  if (id === "telarana" || id === "repulsor") { j.balas[id]--; if (t.q) { if (id === "telarana") t.q.pegado = PEGA_TELA; herir(e, t.q, d.dano, j); } return e.eventos.push({ k: "heroe", j: j.id, arma: id, h: "rafaga", a: [punto3(t.a)], q: t.q ? [t.q.id] : [], s: 0 }); }
   if (id === "hacha") { const s = mas(t.a, t.dir, t.q ? 0 : -0.3); j.marca = { ...s, y: s.y - rayoMapa(s, { x: 0, y: -1, z: 0 }, 200) }; j.prepara = TRUENA.prepara; return avisa("prepara", [j.marca], [], TRUENA.prepara); }
   // Se lanza: les da cuando llega a cada uno, y mientras regresa no trae arma.
   const { ruta, dados, llega, ida, vuelta } = id === "broquel" ? rebota(e, j, t) : (l => ({ ruta: [t.a], dados: t.q ? [t.q] : [], llega: [l], ida: l, vuelta: l }))(Math.hypot(t.a.x - j.x, t.a.y - j.y - 1.9, t.a.z - j.z)); if (id !== "broquel") j.balas[id]--;
@@ -822,7 +827,9 @@ function pasoHeroe(e: Arena, j: Jugador) {
     e.eventos.push({ k: "heroe", j: j.id, arma: "hacha", h: "rayo", a: [punto3(m)], q, s: 0 });
   }
   if (j.fuera && e.t >= j.fuera) j.fuera = 0;
-  const h = suHeroe(j); if (h && !j.fuera && !j.marca && j.balas[h] <= 0) quitaHeroe(j);
+  const h = suHeroe(j); if (h && !j.fuera && !j.marca && j.balas[h] <= 0) { quitaHeroe(j); e.eventos.push({ k: "roto", j: j.id, arma: h }); }
+  for (const a of j.armas) if (esSuyo(j, a)) j.balas[a] = HEROE[a as HeroeId].usos; // la suya no se gasta
+  j.cable = j.cableSuyo || j.armas.includes("telarana");
   for (const a of ["batarang", "pym"] as const) if (j.balas[a] <= 0 && j.armas.includes(a) && e.t >= j.tiroDesde - 300) quitaArma(j, a);
 }
 
@@ -1003,13 +1010,17 @@ function llego(e: Arena, j: Jugador) {
 }
 
 /** El cofre cerrado que tiene al alcance, o -1. */
-export const cofreCerca = (cofres: readonly Cofre[], p: V3) => cofres.findIndex(c => !c.abierto && Math.hypot(c.x - p.x, c.z - p.z) < 2.6 && Math.abs(c.y - p.y) < 1.6);
+export const cofreCerca = (cofres: readonly Cofre[], p: V3) => cofres.findIndex(c => !c.abierto && !c.cerrado && Math.hypot(c.x - p.x, c.z - p.z) < 2.6 && Math.abs(c.y - p.y) < 1.6);
 
 /** La caja de héroe o el arma caída que tiene al alcance. */
 export const sueltaCerca = <S extends V3>(sueltas: readonly S[], p: V3): S | undefined => sueltas.find(c => Math.hypot(c.x - p.x, c.z - p.z) < 2.6 && Math.abs(c.y - p.y) < 1.6);
 
 function pasoJugador(e: Arena, j: Jugador, dt: number) {
   const p = j.previa ?? j.e, n = j.prepara > 0 || j.baila > 0 || j.alzado > 0 || j.mareo > 0 ? { ...j.e, tira: false, tiros: p.tiros, usa: p.usa, cura: p.cura, ...((j.baila > 0 || j.alzado > 0 || j.mareo > 0) && { mira: false, recarga: p.recarga }) } : j.listo ? j.e : { ...j.e, tira: false, tiros: p.tiros }; j.previa = { ...j.e };
+  if (n.bolsa !== p.bolsa && !j.noq && !j.cae) usaMochila(e, j, n.obj);
+  if (j.piso) j.impulsado = false;
+  // Mjolnir y Rompetormentas en la mano: tras el segundo salto, un impulso más.
+  else if (n.salta !== p.salta && j.doble && !j.impulsado && !j.cae && (j.arma === "martillo" || j.arma === "hacha") && !j.fuera) { j.impulsado = true; aventar(e, j, Math.sin(j.e.yaw) * 14, 9, Math.cos(j.e.yaw) * 14, 0.4); }
   if (j.cae) {
     if (j.cae === 1) { const v = naveEn(e.ruta!, e.t); Object.assign(j, { x: v.x, y: v.y, z: v.z }); if ((n.salta !== p.salta && v.k > 0) || v.k >= 1) { j.cae = 2; j.vx = Math.sin(v.yaw) * 12; j.vz = Math.cos(v.yaw) * 12; j.vy = -3; e.eventos.push({ k: "salto", j: j.id }); } return; }
     andar(j, n, p, false, dt); if (!j.cae && !j.vuela) llego(e, j); return;
@@ -1033,28 +1044,23 @@ function pasoJugador(e: Arena, j: Jugador, dt: number) {
     const i = cofreCerca(e.cofres, j), s = j.puesta > 0 || j.prota === "garras" ? undefined : sueltaCerca(e.sueltas, j);
     if (s || i >= 0) j.listo = true;
     if (s) {
-      const antes = j.arma, cambia = manoVacia(j) || (esHeroe(s.arma) && esHeroe(antes));
-      if (esHeroe(s.arma)) sueltaHeroe(e, j); e.sueltas.splice(e.sueltas.indexOf(s), 1); guarda(e, j, s.arma); j.balas[s.arma] = s.caja && esHeroe(s.arma) ? usosDe(s.arma, j.personaje) : s.usos;
-      const saca = cambia || !j.armas.includes(antes); if (saca) Object.assign(j, { arma: s.arma, quiere: null, recargaHasta: 0, pone: 0, pide: 0, tiroDesde: e.t + 350 });
+      const antes = j.arma, cambia = manoVacia(j) || (esHeroe(s.arma) && esHeroe(antes) && !esSuyo(j, antes));
+      if (esHeroe(s.arma) && !tiene(j, s.arma)) sueltaHeroe(e, j); e.sueltas.splice(e.sueltas.indexOf(s), 1); const nueva = !tiene(j, s.arma); guarda(j, s.arma); j.balas[s.arma] = s.caja && esHeroe(s.arma) ? usosDe(s.arma) : nueva ? s.usos : Math.max(j.balas[s.arma], s.usos); if (s.rareza) j.rareza[s.arma] = Math.max(j.rareza[s.arma] ?? 0, s.rareza);
+      const saca = (cambia || !j.armas.includes(antes)) && j.armas.includes(s.arma); if (saca) Object.assign(j, { arma: s.arma, quiere: null, recargaHasta: 0, pone: 0, pide: 0, tiroDesde: e.t + 350 });
       e.eventos.push({ k: "toma", j: j.id, arma: s.arma, caja: s.caja, ...(!saca && { g: true as const }) });
     } else if (i >= 0) {
-      const c = e.cofres[i]!; c.abierto = true;
       if (j.prota === "acero" && i % KRIPTONITA.cada === 1) { Object.assign(j, { mudo: KRIPTONITA.dura, activo: 0, vuela: false }); e.eventos.push({ k: "kripto", j: j.id }); }
-      // En «solo poderes» las cajas no dan armas de fuego ni accesorios: escudo o botiquín.
-      const sinFuego = e.reglas.pelea === "poderes"; let guardada = false;
-      if (!sinFuego) { const antes = j.arma, vacio = manoVacia(j); if (!j.armas.includes(c.arma)) { guarda(e, j, c.arma); if (vacio || !j.armas.includes(antes)) { j.quiere = null; j.arma = c.arma; j.recargaHasta = 0; j.tiroDesde = e.t + 300; } else guardada = true; } j.balas[c.arma] = ARMAS[c.arma].cargador; }
-      const x = sinFuego ? (c.extra === "botiquin" || c.extra === "batarang" ? "botiquin" : "escudo") : c.extra, extra = esExtra(x) && (j.prota === "garras" || (!j.armas.includes(x) && !cabeOtra(j))) ? "escudo" : x; // sin lugar para el accesorio, le toca escudo
-      if (extra === "botiquin") j.botiquines = Math.min(3, j.botiquines + 1); else if (extra === "escudo") j.escudo = Math.min(100, j.escudo + 50); else { const d = extra === "pym" ? PYM : BATARANG; guarda(e, j, extra); j.balas[extra] = Math.min(d.tope, j.balas[extra] + d.trae); }
-      e.eventos.push({ k: "cofre", j: j.id, i, arma: c.arma, extra, ...(guardada && { g: true as const }) });
+      abreCofre(e, j, i);
     }
   }
-  if (j.recargaHasta && e.t >= j.recargaHasta) { j.balas[j.arma] = ARMAS[j.arma].cargador; j.recargaHasta = 0; }
+  if (j.recargaHasta && e.t >= j.recargaHasta) { recarga(e, j); j.recargaHasta = 0; }
   // El rayo se recarga como un arma: con el mismo botón, si no hay nada que recoger y el arma en la mano no lo necesita.
   const sola = j.cpu || e.reglas.recarga === "auto", A = ARMAS[j.arma], pidio = n.recarga !== p.recarga;
   const rayo = j.clase === "laser" && !j.recargaRayo && j.puesta <= 0 && j.carga < 1 && (pidio ? cofreCerca(e.cofres, j) < 0 && !sueltaCerca(e.sueltas, j) && (!A.recargaMs || j.balas[j.arma] >= A.cargador || j.carga <= LASER.minimo) : sola && j.activo <= 0 && j.carga <= LASER.minimo);
   if (rayo) { j.recargaRayo = LASER.recarga; j.activo = 0; }
   if (A.recargaMs && !j.recargaHasta && !j.curaHasta) {
-    if ((pidio && !rayo && j.balas[j.arma] < A.cargador) || (sola && j.balas[j.arma] <= 0)) j.recargaHasta = e.t + A.recargaMs;
+    const hay = !gasta(e, j, j.arma) || j.reserva[j.arma as ConCartucho] > 0;
+    if (hay && ((pidio && !rayo && j.balas[j.arma] < A.cargador) || (sola && j.balas[j.arma] <= 0))) j.recargaHasta = e.t + A.recargaMs;
     else if (j.balas[j.arma] <= 0 && n.tiros !== p.tiros) e.eventos.push({ k: "vacia", j: j.id });
   }
   const usos = j.usos, antes = formaAhora(j), traia = j.activo, caia = j.vuela ? 0 : -j.vy; andar(j, n, p, j.curaHasta > 0, dt);
@@ -1095,7 +1101,7 @@ export function pasoArena(e: Arena, dt = PASO): void {
   const abre = e.t >= CUENTA_MS + Number(e.reglas.espera) * 1000, poder = e.reglas.pelea !== "armas";
   for (const j of e.jugadores) { if (!j.vivo) continue; if (abre) { j.listo = true; j.conPoder = poder; } if (j.cpu) pensar(e, j, dt); pasoJugador(e, j, dt); }
   for (const v of e.vuelan.filter(v => v.t <= e.t)) { e.vuelan.splice(e.vuelan.indexOf(v), 1); herir(e, v.a, v.n, v.de); }
-  pasoProtas(e, dt); pasoZona(e, dt);
+  pasoProtas(e, dt); pasoZona(e, dt); pasoBotin(e, dt);
   // Queda un equipo (o uno solo, sin equipos). `ganador` es quien sigue en pie; de él sale el equipo.
   if (equiposVivos(e) <= 1) { e.fase = "fin"; e.desde = e.t; const g = e.jugadores.find(j => j.vivo && !j.noq); e.ganador = g?.id ?? null; if (g) for (const o of e.jugadores) if (o.equipo === g.equipo) { o.lugar = 1; o.noq = false; o.ayuda = null; } }
 }
@@ -1104,7 +1110,7 @@ export function pasoArena(e: Arena, dt = PASO): void {
 const cerca = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 /** Al principio el CPU junta cosas: solo pelea si lo lastiman o si tiene a alguien encima. */
 const TREGUA_MS = 75000;
-const IDEAL: Record<ArmaId, number> = { pistola: 14, escopeta: 6, fusil: 20, precision: 26, martillo: 9, hacha: 18, broquel: 8, batarang: 16, pym: 14 };
+const IDEAL: Record<ArmaId, number> = { pistola: 14, escopeta: 6, fusil: 20, precision: 26, martillo: 9, hacha: 18, broquel: 8, telarana: 16, repulsor: 20, batarang: 16, pym: 14 };
 /** Rumbo libre más parecido al que quiere. shortcut: esquiva con rayos cortos; en un mapa con pasillos en U hará falta buscar camino. */
 function rodear(j: Jugador, ang: number, lado: number): number {
   const o = { x: j.x, y: j.y + ESCALON + 0.2, z: j.z };
@@ -1143,11 +1149,14 @@ function pensar(e: Arena, j: Jugador, dt: number) {
     const vistos = [...e.jugadores, ...copias].filter(o => esRival(j, o) && o.vivo && (!o.noq || lejosDe(o) < 14) && ve(j, o, tope, e.t) && libre(ojos, pecho(o))).sort((a, b) => lejosDe(a) + (a.noq ? 50 : 0) - lejosDe(b) - (b.noq ? 50 : 0)); // primero los que siguen en pie
     const b = vistos[0]?.id ?? null; if (b !== m.blanco) { m.blanco = b; m.desde = e.t; } if (!b && j.aviso) { m.blanco = j.aviso.id; m.desde = e.t; } // el sentido arácnido le dice hacia dónde voltear
     const suelto = 0.17 - 0.14 * e.dureza; m.errX = (e.azar() - 0.5) * 2 * suelto; m.errY = (e.azar() - 0.5) * suelto; if (e.azar() < 0.25) { m.lado = -m.lado; m.baja = e.azar() < 0.3; }
-    const z = e.zona, cofre = j.armas.length < 3 || (j.cupo > 2 && j.armas.length < 4 && !m.blanco) ? e.cofres.filter(c => !c.abierto && c.y < 3 && (j.listo ? Math.hypot(c.x - z.x1, c.z - z.z1) < Math.max(z.r1, 20) + 6 : Math.hypot(c.x - z.x, c.z - z.z) < z.r)).sort((a, c) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(c.x - j.x, c.z - j.z))[0] : undefined;
+    const z = e.zona, seco = !j.armas.some(a => quedan(e, j, a)), cargan = j.armas.filter(a => !esSuyo(j, a)).length, cofre = seco || cargan < 3 || (j.cupo > 2 && cargan < 4 && !m.blanco) ? e.cofres.filter(c => !c.abierto && c.y < 3 && (j.listo ? Math.hypot(c.x - z.x1, c.z - z.z1) < Math.max(z.r1, 20) + 6 : Math.hypot(c.x - z.x, c.z - z.z) < z.r)).sort((a, c) => Math.hypot(a.x - j.x, a.z - j.z) - Math.hypot(c.x - j.x, c.z - j.z))[0] : undefined;
     const caja = suHeroe(j) || j.puesta > 0 || j.prota === "garras" ? undefined : [...e.sueltas, ...e.falsas.filter(c => !c.o && c.de !== j.id && (c.id + e.jugadores.indexOf(j)) % 2)] /* la mitad se cree las cajas falsas */.filter(s => s.y < 3 && lejosDe(s) < 45 && Math.hypot(s.x - z.x, s.z - z.z) < z.r).sort((a, c) => lejosDe(a) - lejosDe(c))[0];
     const caza = !b && (formaAhora(j) === "noche" || formaAhora(j) === "caceria" || j.prota === "cazador" || j.prota === "patriota" || j.prota === "amazona" || e.jugadores.some(o => o.marcado?.equipo === -1)) ? e.jugadores.filter(o => esRival(j, o) && o.vivo && !o.cae && (formaAhora(j) === "noche" || formaAhora(j) === "caceria" ? lejosDe(o) < 60 : j.listo && lejosDe(o) < (o.marcado && (o.marcado.equipo === j.equipo || o.marcado.equipo < 0) ? 28 : j.prota === "cazador" || j.prota === "patriota" ? RAYOS_X : 0))).sort((a, c) => lejosDe(a) - lejosDe(c))[0] : undefined; // los ve tras las paredes
+    // Corto de cartuchos, va por los que estén tirados cerca.
+    const paquete = seco || (!b && CON_CARTUCHO.some(a => j.armas.includes(a) && gasta(e, j, a) && j.reserva[a] < ARMAS[a].cargador)) ? e.paquetes.filter(p => lejosDe(p) < (seco ? 90 : 30) && Math.hypot(p.x - z.x, p.z - z.z) < z.r).sort((a, c) => lejosDe(a) - lejosDe(c))[0] : undefined;
     if (caza) m.meta = { x: caza.x, y: 0, z: caza.z };
     else if (Math.hypot(j.x - z.x1, j.z - z.z1) > z.r1 - 1 && (z.cierra || z.hasta - e.t < 20000)) m.meta = { x: z.x1, y: 0, z: z.z1 };
+    else if (paquete) m.meta = paquete;
     else if (caja && (!sigue || lejosDe(sigue) < 30)) m.meta = caja;
     else if (cofre && (!sigue || lejosDe(cofre) < 16 || lejosDe(sigue) < 30)) m.meta = cofre;
     else if (sigue && lejosDe(sigue) > 9) { const a = e.azar() * 6.28; m.meta = { x: sigue.x + Math.cos(a) * 4, y: 0, z: sigue.z + Math.sin(a) * 4 }; }
@@ -1175,12 +1184,13 @@ function pensar(e: Arena, j: Jugador, dt: number) {
     // Flash no se detiene: agarra velocidad de lado, pasa pegando y da la vuelta. Solo dispara cansado o de lejos.
     if (j.prota === "flash" && !j.cansado && (l < 28 || j.racha < 0.62)) { if (!huye) ang = l < 3 && j.racha > 0.6 ? j.e.yaw : j.racha > 0.6 ? directo : directo + 1.9 * m.lado; yaw = ang; pitch = 0; vuelta = 9; Object.assign(n, { corre: true, tira: false, mira: false, postura: 0 }); }
     const h = j.puesta > 0 ? undefined : suHeroe(j); if (j.arma === "broquel" || (j.arma === "martillo" && l > MAZAZO.alcance)) n.mira = true;
-    const trae = (a: ArmaId) => j.armas.includes(a) && j.balas[a] > 0, mejor: ArmaId = trae("pym") && !j.pym && j.puesta <= 0 && l < 25 && e.t - m.desde > 500 ? "pym" : h && l < HEROE[h].alcance * 0.75 && (h !== "hacha" || l > 5) ? h : trae("batarang") && l > 7 && l < 30 && j.vida < 80 ? "batarang" : l < 9 && j.armas.includes("escopeta") ? "escopeta" : j.armas.includes("precision") && l > 24 ? "precision" : j.armas.includes("fusil") ? "fusil" : j.armas.includes("escopeta") && l < 14 ? "escopeta" : "pistola";
+    const trae = (a: ArmaId) => j.armas.includes(a) && quedan(e, j, a), mejor: ArmaId = trae("pym") && !j.pym && j.puesta <= 0 && l < 25 && e.t - m.desde > 500 ? "pym" : h && j.armas.includes(h) && l < HEROE[h].alcance * 0.75 && (h !== "hacha" || l > 5) ? h : trae("batarang") && l > 7 && l < 30 && j.vida < 80 ? "batarang" : l < 9 && trae("escopeta") ? "escopeta" : trae("precision") && l > 24 ? "precision" : trae("fusil") ? "fusil" : trae("escopeta") && l < 14 ? "escopeta" : trae("pistola") ? "pistola" : j.armas.find(trae) ?? "pistola";
     if (mejor !== j.arma) n.arma = LISTA_ARMAS.indexOf(mejor);
     if (j.arma === "pym") n.mira = m.lado > 0;
   } else if (!j.curaHasta && j.vida < 60 && j.botiquines > 0) n.cura++;
   else if (j.clase === "laser" && j.carga < 0.5 && !j.recargaRayo && j.activo <= 0 && j.balas[j.arma] >= ARMAS[j.arma].cargador) n.recarga++;
   else if (ARMAS[j.arma].recargaMs && j.balas[j.arma] < ARMAS[j.arma].cargador * 0.5 && !j.recargaHasta) n.recarga++;
+  if (!b && !quedan(e, j, j.arma)) { const otra = j.armas.find(a => quedan(e, j, a)); if (otra) n.arma = LISTA_ARMAS.indexOf(otra); }
   if (cofreCerca(e.cofres, j) >= 0 || (!suHeroe(j) && j.puesta <= 0 && sueltaCerca(e.sueltas, j))) n.usa++;
   let brinca = 0; if (j.vida + j.escudo < m.vida && b && e.azar() < 0.15 + 0.3 * e.dureza) { m.lado = -m.lado; if (j.piso && e.azar() < 0.4) brinca = m.lado; else n.rueda++; } if (j.vida + j.escudo < m.vida) m.dolor = e.t; m.vida = j.vida + j.escudo;
   if (!j.piso && !j.doble && e.t < m.atora && j.vy < 1) n.salta++; // atorado: con el segundo salto pasa más cosas
@@ -1216,11 +1226,12 @@ function pensar(e: Arena, j: Jugador, dt: number) {
 
 // ---------- Lo que ve cada pantalla ----------
 export interface VistaJugador { id: string; x: number; y: number; z: number; vx: number; vz: number; vy: number; piso: boolean; /** Ya puede usar armas. */ li: boolean; /** Ya puede usar poderes; medidor del rayo al piso; frenando con él; segundos de su recarga; brinco de lado; volando desde la nave. */ cp: boolean; im: number; fn?: 1; rr?: number; eq?: number; pl?: 1; /** Segundos para volver a lanzar su poder. */ pz: number; /** Alto, aguante, rumbo de lo que lo sujeta (pared o escalera), 1 trepando y 2 en escalera, y si se asoma. */ al: number; ag: number; cu: number | null; tr: number; as: boolean; /** Tamaño, carga del poder, segundos que le quedan puesto o congelado, y a dónde lo lleva el gancho. */ ta: number; pc: number; ac: number; fr: number; ga: number[] | null; /** 1 si va en el segundo salto, 2 si fue con el rayo; segundos que le quedan rodando y hacia dónde. */ sa: number; ru: number; rd: number; /** Segundos que le quedan noqueado (0: en pie), veces que lo han noqueado, cuánto llevan levantándolo (0 a 1) y a quién levanta. */ no: number; nq: number; le: number; ay: string | null; /** Medidor para transformarse, segundos que le quedan transformado y de cansancio. */ fu: number; tf: number; fa: number; /** Segundos que faltan para su rayo y para que regrese su arma. */ pr: number; hf: number; /** Partículas Pym (segundos con signo) y de dónde cuelga, con lo largo de la cuerda. */ py: number; cq: number[] | null; /** Nave o caída (0 a 3), si vuela y su tanque. */ ca: number; vo: number; gs: number; yaw: number; pitch: number; mira: boolean; vida: number; escudo: number; vivo: boolean; arma: number; armas: number[]; balas: number; recarga: number; cura: number; bot: number; bajas: number; lugar: number;
+  /** Columpio; mochila: reserva por tipo (-1: sin límite), guardadas, balas y rareza por arma. */ cl?: 1; mo?: { r: number[]; g: number[]; b: number[]; q: number[] };
   /** Protagonistas (solo si aplica): racha, cámara lenta, pegado, bailando y salto con garras, sostenido y sin poderes; a dónde regresaría Flash; de dónde le apuntan a Spider-Man. */ pt?: number[]; re?: number[]; av?: number; /** Oculto (1 humo, 2 Loki quieto), daño que guarda Pantera y rumbo de la pared que trepa Venom. */ oc?: number; gu?: number; pa?: number; /** Anillos de Sonic; equipo que lo ve tras las paredes (-1: todos); Groot echó raíces. */ an?: number; vi?: number; rz?: 1 }
 /** Lo que dejaron los protagonistas: definitivas (id, cuál, x, y, z, segundos para pegar, segundos que quedan), cajas falsas (id, x, y, z, activada, 1 si es un objeto cargado), telarañas (id, x, y, z) portales (id, los dos lugares, segundos) y copias (id, de quién por su lugar en la lista, cuál, x, y, z, vx, vz, rumbo). */
 export interface VistaProtas { a: number[][]; c: number[][]; t: number[][]; p: number[][]; s: number[][]; /** Muros de raíces: id, x, y, z, rumbo y segundos. */ m: number[][] }
 export const TIPOS_AREA: readonly TipoArea[] = ["redada", "abismo", "lento", "gas", "humo", "chatarra", "silencio", "devora", "meteoro", "confeti", "torbellino", "patronus", "musica", "sismo", "domo"];
-export interface Vista { pr?: VistaProtas; /** Cajas del mapa ya rotas. */ ro?: readonly number[];  t: number; fase: Arena["fase"]; desde: number; ganador: string | null; zona: [number, number, number, number, number, number, number, number]; cofres: number[]; /** Cajas de héroe y armas caídas: id, x, y, z, arma (-1: caja cerrada) y usos. */ sueltas: number[][]; ruta: Ruta | null; j: VistaJugador[]; ev: Evento[] }
+export interface Vista { pr?: VistaProtas; /** Cajas del mapa ya rotas. */ ro?: readonly number[];  t: number; fase: Arena["fase"]; desde: number; ganador: string | null; zona: [number, number, number, number, number, number, number, number]; cofres: number[]; /** Suministros (lugar en cofres, x, y, z, segundos que le faltan por caer), bóveda (cuál, avance) y cartuchos tirados (id, x, y, z). */ su: number[][]; bo: number[]; pq?: number[][]; /** Cajas de héroe y armas caídas: id, x, y, z, arma (-1: caja cerrada) y usos. */ sueltas: number[][]; ruta: Ruta | null; j: VistaJugador[]; ev: Evento[] }
 const r2 = (v: number) => Math.round(v * 100) / 100;
 export function poseDe(c: Cuerpo): Pick<VistaJugador, "al" | "ag" | "cu" | "tr" | "as" | "ta" | "pc" | "ac" | "fr" | "ga" | "sa" | "ru" | "rd" | "ca" | "vo" | "gs" | "fu" | "tf" | "fa" | "pr" | "py" | "cq" | "pz" | "pt" | "pa" | "cp" | "im" | "fn" | "rr" | "eq" | "pl"> {
   const s = ESCALERAS[c.escala], t = c.trepa, cu = t ? Math.atan2(t.x1 - t.x0, t.z1 - t.z0) : s ? Math.atan2(-s.nx, -s.nz) : c.cubre ? Math.atan2(c.cubre.nx, c.cubre.nz) : null;
@@ -1231,7 +1242,7 @@ export function vistaDe(e: Arena, ev: Evento[]): Vista {
   const z = e.zona;
   const s = (hasta: number) => r2(Math.max(0, (hasta - e.t) / 1000)), hay = e.areas.length + e.falsas.length + e.telas.length + e.portales.length + e.copias.length + e.muros.length;
   return { ...(e.rotas.length && { ro: e.rotas }), ...(hay && { pr: { a: e.areas.map(a => [a.id, TIPOS_AREA.indexOf(a.k), ...punto3(a), s(a.t), s(a.fin)]), c: e.falsas.map(c => [c.id, ...punto3(c), c.mecha ? 1 : 0, c.o ? 1 : 0]), m: e.muros.map(m => [m.id, ...punto3(m), r2(m.yaw), s(m.fin)]), t: e.telas.map(w => [w.id, ...punto3(w), w.misil === undefined ? 0 : 1]), p: e.portales.map(p => [p.id, ...punto3(p.a), ...punto3(p.b), s(p.fin)]), s: e.copias.map(c => [c.id, e.jugadores.findIndex(j => j.id === c.de), c.n, ...punto3(c), r2(c.vx), r2(c.vz), r2(c.yaw)]) } }), t: Math.round(e.t), fase: e.fase, desde: Math.round(e.desde), ganador: e.ganador, zona: [r2(z.x), r2(z.z), r2(z.r), r2(z.x1), r2(z.z1), z.r1, z.cierra ? 1 : 0, z.hasta === Infinity ? -1 : Math.round(z.hasta)],
-    cofres: e.cofres.map(c => (c.abierto ? 1 : 0)), sueltas: e.sueltas.map(s => [s.id, r2(s.x), r2(s.y), r2(s.z), s.caja ? -1 : LISTA_ARMAS.indexOf(s.arma), Math.ceil(s.usos)]), ruta: e.ruta && (e.ruta.map(r2) as Ruta), ev,
+    cofres: e.cofres.map(c => (c.abierto ? 1 : c.cerrado ? 2 : 0)), su: e.cofres.flatMap((c, i) => (c.tipo === "suministros" ? [[i, r2(c.x), r2(c.y), r2(c.z), r2(Math.max(0, ((c.listo ?? 0) - e.t) / 1000))]] : [])), bo: [e.cofres.findIndex(c => c.tipo === "boveda" && !c.abierto), r2(e.boveda.k)], ...(e.paquetes.length && { pq: e.paquetes.map(p => [p.id, ...punto3(p)]) }), sueltas: e.sueltas.map(s => [s.id, r2(s.x), r2(s.y), r2(s.z), s.caja ? -1 : LISTA_ARMAS.indexOf(s.arma), Math.ceil(s.usos)]), ruta: e.ruta && (e.ruta.map(r2) as Ruta), ev,
     j: e.jugadores.map(j => ({ id: j.id, x: r2(j.x), y: r2(j.y), z: r2(j.z), vx: r2(j.vx), vy: r2(j.vy), vz: r2(j.vz), piso: j.piso, ...poseDe(j), li: j.listo, yaw: Math.round(j.e.yaw * 1000) / 1000, pitch: Math.round(j.e.pitch * 1000) / 1000, mira: j.e.mira,
-      vida: Math.ceil(j.vida), escudo: Math.ceil(j.escudo), vivo: j.vivo, arma: LISTA_ARMAS.indexOf(j.arma), armas: j.armas.map(a => LISTA_ARMAS.indexOf(a)), balas: Math.ceil(j.balas[j.arma]), hf: j.fuera ? Math.max(0.01, r2((j.fuera - e.t) / 1000)) : 0, recarga: Math.round(j.recargaHasta), cura: Math.round(j.curaHasta), bot: j.botiquines, bajas: j.bajas, lugar: j.lugar, no: j.noq ? Math.max(0.1, r2(j.sangra)) : 0, nq: j.noqueos, le: r2(j.levanta / NOQUEO.levanta), ay: j.ayuda, ...(j.prota === "flash" && j.pasado.length > 1 && { re: j.pasado[0]!.slice(1).map(r2) }), ...(j.aviso && { av: r2(j.aviso.r) }), ...(j.oculto && { oc: j.oculto }), ...(j.guarda > 0 && { gu: Math.ceil(j.guarda) }), ...(j.anillos >= 1 && { an: Math.floor(j.anillos) }), ...(j.marcado && { vi: j.marcado.equipo }), ...(j.quieto > RAIZ.espera && { rz: 1 as const }) })) };
+      vida: Math.ceil(j.vida), escudo: Math.ceil(j.escudo), vivo: j.vivo, arma: LISTA_ARMAS.indexOf(j.arma), armas: j.armas.map(a => LISTA_ARMAS.indexOf(a)), balas: Math.ceil(j.balas[j.arma]), hf: j.fuera ? Math.max(0.01, r2((j.fuera - e.t) / 1000)) : 0, recarga: Math.round(j.recargaHasta), cura: Math.round(j.curaHasta), bot: j.botiquines, bajas: j.bajas, lugar: j.lugar, no: j.noq ? Math.max(0.1, r2(j.sangra)) : 0, nq: j.noqueos, le: r2(j.levanta / NOQUEO.levanta), ay: j.ayuda, ...(j.prota === "flash" && j.pasado.length > 1 && { re: j.pasado[0]!.slice(1).map(r2) }), ...(j.aviso && { av: r2(j.aviso.r) }), ...(j.oculto && { oc: j.oculto }), ...(j.guarda > 0 && { gu: Math.ceil(j.guarda) }), ...(j.anillos >= 1 && { an: Math.floor(j.anillos) }), ...(j.marcado && { vi: j.marcado.equipo }), ...(j.quieto > RAIZ.espera && { rz: 1 as const }), ...(j.cable && { cl: 1 as const }), ...(!j.cpu && { mo: { r: CON_CARTUCHO.map(a => (gasta(e, j, a) ? j.reserva[a] : -1)), g: j.guardadas.map(a => LISTA_ARMAS.indexOf(a)), b: LISTA_ARMAS.map(a => Math.ceil(j.balas[a])), q: LISTA_ARMAS.map(a => j.rareza[a] ?? 0) } }) })) };
 }
