@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { crearArena } from "./arena";
-import { CAJAS, elegirMapa } from "./arena-mapa";
-import { balazoObjetos, claseDe, COSAS, golpeaObjetos, sueltos, type Clase } from "./arena-rompe";
+import { CAJAS, elegirMapa, escondido } from "./arena-mapa";
+import { balazoObjetos, claseDe, COSAS, golpeaObjetos, pelar, sueltos, type Clase } from "./arena-rompe";
 
 const nueva = () => crearArena([{ id: "a", nombre: "A", personaje: "x", cpu: false }], 7, 0.4, false);
 const primera = (k: Clase) => CAJAS.findIndex(c => claseDe(c) === k);
@@ -19,6 +19,10 @@ describe("cosas que se rompen", () => {
     const e = nueva(), arbol = CAJAS[primera("arbol")]!, farol = CAJAS[primera("farol")]!;
     expect(balazoObjetos(e, arbol.x, 1, arbol.z, 9999)).toBe(0);
     expect(balazoObjetos(e, farol.x, 1, farol.z, COSAS.farol.vida)).toBeGreaterThan(0);
+  });
+  it("un arbusto roto deja de esconder, y en la partida siguiente vuelve", () => {
+    const i = sueltos().findIndex(s => { const p = { x: s.x, y: 0, z: s.z }; if (s.clase !== "arbusto" || !escondido(p)) return false; pelar([sueltos().indexOf(s)]); const ya = !escondido(p); pelar([]); return ya; });
+    expect(i).toBeGreaterThanOrEqual(0); expect(escondido({ x: sueltos()[i]!.x, y: 0, z: sueltos()[i]!.z })).toBe(true);
   });
   it("no rompe edificios, escaleras ni pisos", () => {
     const e = nueva(); golpeaObjetos(e, 0, 0, 0, 900, 9999);

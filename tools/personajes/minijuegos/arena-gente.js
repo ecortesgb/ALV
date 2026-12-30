@@ -134,7 +134,7 @@ export function crearPaseantes(scene) {
     for (const p of gente) { const k = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2)); if (k > 0.05 && Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k) < 0.6 && ahora - p.caida > 4) { p.caida = ahora; p.susto = ahora + 6; p.de = [a.x, a.z]; } }
   }
   /** `t`: hora de la partida en ms. `cuantos` y `lejos` salen de los gráficos. */
-  function paso(dt, t, ojo, { semilla, cuantos, lejos, jugadores }) {
+  function paso(dt, t, ojo, { semilla, cuantos, lejos, jugadores, autos = [] }) {
     if (cuantos && clave !== semilla) arma(semilla);
     ahora = t / 1000;
     gente.forEach((p, n) => {
@@ -150,6 +150,10 @@ export function crearPaseantes(scene) {
       p.x = a.x + p.ox; p.z = a.z + p.oz;
       // Si alguien lo atropella corriendo, al suelo.
       if (suelo > 4) for (const j of jugadores) if (j.vivo && Math.abs(j.x - p.x) < 1 && Math.abs(j.z - p.z) < 1 && j.y < 1 && Math.hypot(j.vx, j.vz) > 5) { p.caida = ahora; p.susto = ahora + 6; p.de = [j.x, j.z]; }
+      for (const [, , , ax, , az, , vx, vz] of autos) { // de un auto que viene se quitan; si los alcanza, al suelo
+        const dx = p.x - ax, dz = p.z - az, l = Math.hypot(dx, dz), v = Math.hypot(vx, vz); if (l > 8 || v < 3 || dx * vx + dz * vz <= 0) continue;
+        if (l < 2.2 && suelo > 4) { p.caida = ahora; p.susto = ahora + 6; p.de = [ax, az]; } else if (!asustado && Math.abs(dx * vz - dz * vx) / v < 2.2) { p.susto = ahora + 2; p.de = [ax, az]; }
+      }
       const d = Math.hypot(p.x - ojo.x, p.z - ojo.z); p.g.visible = n < cuantos && ojo.y < 45 && d < lejos; p.g.children[0].castShadow = d < 25; // la sombra es otro dibujo: solo de cerca
       if (!p.g.visible) return;
       p.g.position.set(p.x, 0, p.z); p.g.rotation.y = yaw; p.g.pose(pose, seg);

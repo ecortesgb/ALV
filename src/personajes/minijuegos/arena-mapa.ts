@@ -153,6 +153,9 @@ export const calleCerca = (x: number, z: number) => masCercana(CALLES, x, z);
 /** Pasto alto, arbustos, trigo y copas: dónde está cada uno, su radio y hasta qué altura tapa. */
 export interface Escondite { x: number; z: number; radio: number; alto: number; que: "pasto" | "arbusto" | "trigo" | "copa" }
 export let ESCONDITES: readonly Escondite[] = [];
+let tapados = ESCONDITES;
+/** Un arbusto roto ya no esconde: `ya(x, z)` dice cuáles. */
+export function sinEsconder(ya: (x: number, z: number) => boolean) { ESCONDITES = tapados.filter(s => s.que !== "arbusto" || !ya(s.x, s.z)); }
 export const escondido = (p: { x: number; z: number; y: number }) => ESCONDITES.some(s => p.y < s.alto - 1 && Math.hypot(p.x - s.x, p.z - s.z) < s.radio);
 
 // ---------- Cuadrícula: cada quien revisa solo las cajas que tiene cerca ----------
@@ -166,7 +169,7 @@ export function elegirMapa(id: unknown) {
   cajas = cajas.filter(c => !((c.tipo === "auto" || c.tipo === "caja" || c.tipo === "arbol" || c.tipo === "roca" || (c.tipo === "bloque" && c.h === 1.7 && c.color === 6)) && sobreCalle(CALLES, c)));
   CAJAS = cajas; ESCALERAS = escaleras; LUGARES_COFRE = cofres; celdas = Array.from({ length: N * N }, () => []);
   for (const c of CAJAS) for (let i = fila(c.x - c.w / 2 - MARGEN); i <= fila(c.x + c.w / 2 + MARGEN); i++) for (let k = fila(c.z - c.d / 2 - MARGEN); k <= fila(c.z + c.d / 2 + MARGEN); k++) celdas[i * N + k]!.push(c);
-  todas = celdas; rotas = [];
+  todas = celdas; rotas = []; tapados = ESCONDITES;
 }
 elegirMapa("puerto");
 /** Autos y cajas de madera se rompen. Un auto son varias piezas en el mismo punto: se van juntas. */

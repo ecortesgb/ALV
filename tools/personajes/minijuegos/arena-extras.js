@@ -32,7 +32,3 @@ export function crearLiso(scene, { zonaDe, opacos }) {
 export { persona, quien };
 /** La pone en el escenario, quieta. */
 export function ciudadano(pinta, x, y, z, giro, o = {}, k = 1) { for (const [, g, c] of persona({ ...quien(x * 3.7 + z * 1.3), ...o })) pinta(g.scale(k, k, k).rotateY(giro).translate(x, y, z), c, o.metal ? "metal" : "liso", o.grupo ?? "gente"); }
-
-// ---------- Autos ----------
-/** Los autos ya no son parte del escenario: son vehículos de verdad (arena-autos.js). */
-export function auto() {}

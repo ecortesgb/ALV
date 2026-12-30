@@ -1,6 +1,7 @@
 // Los autos en pantalla: tres vehículos de piezas, sus puertas, humo y fuego, quien maneja, la cámara, los pedales y la predicción del que conduces.
 import { BOTON, boton, PASO, PLACA, PLASTICO } from "./arena-ladrillo.js";
-import { persona, quien, redondo } from "./arena-extras.js";
+import { redondo } from "./arena-extras.js";
+import { crearPersona } from "./arena-gente.js";
 import { crearRadio } from "./arena-radio.js";
 import { ASIENTOS, autoCerca, autoDeVista, AUTOS, chocaAutos, enAuto, manejar, velAuto } from "/src/personajes/minijuegos/arena-autos.ts";
 
@@ -57,10 +58,10 @@ function piezas(tipo, color) {
 }
 function llanta(r) { return junta([[new T.CylinderGeometry(r, r, 0.42, 18).rotateZ(PI / 2), "#1b1d21"], [new T.CylinderGeometry(r * 0.55, r * 0.55, 0.46, 14).rotateZ(PI / 2), "#c9ced3"], [boton(8).rotateZ(-PI / 2).translate(0.23, 0, 0), "#8b8f96"], [boton(8).rotateZ(PI / 2).translate(-0.23, 0, 0), "#8b8f96"], [new T.BoxGeometry(0.47, r * 0.95, BOTON.r * 0.7), "#8b8f96"]]); }
 
-/** Quien maneja un auto del tránsito y quien sale corriendo. shortcut: figura simple; al juntar con 2C, usar `crearPersona(semilla)` de arena-gente.js. */
-function conductor(semilla) {
-  const g = new T.Group(), m = junta(persona({ ...quien(semilla), brazos: 2, falda: false }).map(([, q, c]) => [q, c])); m.castShadow = false; g.add(m); return g;
-}
+/** El auto completo en una sola malla, para verlo de lejos. */
+const sencillo = p => junta([...p.c, ...p.v, ...p.z, ...p.puertas.flatMap(d => d.p.map(([q, c]) => [q.clone().translate(d.x, d.y, d.z), c])), ...[-1, 1].flatMap(s => [-1, 1].map(e => [new T.CylinderGeometry(p.r, p.r, 0.42, 12).rotateZ(PI / 2).translate(s * (p.a - 0.12), p.r, e * p.rin), "#1b1d21"]))]);
+/** Desde aquí cerca se ve con puertas, llantas y vidrios aparte. */
+const DETALLE = 38;
 
 export function crearAutosVista({ scene, nube, saltan, truena, audio, quitarCajas }) {
   const autos = new Map(), huyen = [];
@@ -70,9 +71,9 @@ export function crearAutosVista({ scene, nube, saltan, truena, audio, quitarCaja
     cuerpo.add(junta(p.c), junta(p.v, LUZ)); const vid = junta(p.z, VIDRIO); vid.renderOrder = 22; cuerpo.add(vid);
     const puertas = p.puertas.map(d => { const m = junta(d.p); m.position.set(d.x, d.y, d.z); m.castShadow = false; cuerpo.add(m); return { m, s: d.s, abre: 0 }; });
     const ruedas = []; for (const s of [-1, 1]) for (const e of [1, -1]) { const eje = new T.Group(), m = llanta(p.r); m.castShadow = false; eje.position.set(s * (p.a - 0.12), p.r, e * p.rin); eje.add(m); g.add(eje); ruedas.push({ eje, m, delante: e > 0 }); }
-    const chofer = conductor(id * 3.1); chofer.position.set(...ASIENTOS[tipo][0]); cuerpo.add(chofer);
-    scene.add(g);
-    return { id, tipo, g, cuerpo, vid, color: COLORES[color], puertas, ruedas, chofer, x: u[3], y: u[4], z: u[5], yaw: u[6], giro: 0, humo: 0, quemado: false, radio: p.r };
+    const chofer = crearPersona(id * 3.1); chofer.pose("sentada"); chofer.children[0].castShadow = false; chofer.position.set(...ASIENTOS[tipo][0]); cuerpo.add(chofer);
+    const lejano = sencillo(p); lejano.visible = false; g.add(lejano); scene.add(g);
+    return { id, tipo, g, cuerpo, lejano, vid, color: COLORES[color], puertas, ruedas, chofer, x: u[3], y: u[4], z: u[5], yaw: u[6], giro: 0, humo: 0, quemado: false, radio: p.r };
   }
   const quita = o => { scene.remove(o.g); o.g.traverse(m => m.geometry?.dispose()); };
   /** Acomoda cada auto según lo que llegó. `propio`: el que se predice aquí. */
@@ -88,19 +89,19 @@ export function crearAutosVista({ scene, nube, saltan, truena, audio, quitarCaja
       o.cuerpo.rotation.z += (-o.giro * Math.min(1, Math.abs(v) / 12) * 0.09 - o.cuerpo.rotation.z) * Math.min(1, dt * 6);
       for (const r of o.ruedas) { r.m.rotation.x += v * dt / o.radio; r.eje.rotation.y = r.delante ? o.giro : 0; }
       for (const d of o.puertas) { d.abre = Math.max(0, d.abre - dt); d.m.rotation.y = d.s * 1.15 * Math.min(1, d.abre * 3, (0.9 - d.abre) * 5); }
-      o.chofer.visible = !!o.civil && lejos < 70; o.vid.visible = lejos < 45;
+      o.chofer.visible = !!o.civil && lejos < 70; const cerca = lejos < DETALLE; o.cuerpo.visible = cerca; for (const r of o.ruedas) r.eje.visible = cerca; o.lejano.visible = !cerca; o.lejano.castShadow = lejos < 70;
       if (!o.g.visible || lejos > 80) continue;
       o.humo -= dt; if (o.vida < 0.5 && o.humo <= 0) { o.humo = o.vida < 0.25 ? 0.07 : 0.18; const q = enAuto(o, (Math.random() - 0.5) * 0.8, 1.6, AUTOS[o.tipo].largo / 2 - 0.6); nube(q, "humo", { v: { x: 0, y: 2, z: 0 }, a: 0.5, b: 2.2, dura: 1.1, op: 0.45, color: o.vida < 0.25 ? 0x33363a : 0xb8bcc2 }); if (o.vida < 0.25 || o.arde) nube(q, "fuego", { v: { x: 0, y: 1.6, z: 0 }, a: 0.4, b: 1.4, dura: 0.45, op: 0.9 }); }
     }
     for (const [id, o] of autos) if (!vivos.has(id)) { quita(o); autos.delete(id); }
-    for (let i = huyen.length - 1; i >= 0; i--) { const h = huyen[i]; h.t -= dt; if (h.t <= 0) { quita(h); huyen.splice(i, 1); continue; } h.g.position.x += h.vx * dt; h.g.position.z += h.vz * dt; h.g.position.y = h.y + Math.abs(Math.sin(t / 90)) * 0.25; h.g.rotation.z = Math.sin(t / 90) * 0.15; }
+    for (let i = huyen.length - 1; i >= 0; i--) { const h = huyen[i]; h.t -= dt; if (h.t <= 0) { quita(h); huyen.splice(i, 1); continue; } h.g.position.x += h.vx * dt; h.g.position.z += h.vz * dt; h.g.pose("corre", t / 1000); }
   }
   /** Puertas que se abren, quien sale corriendo y la explosión en piezas. */
   function suceso(ev, ojo) {
     const [x, y, z] = ev.a, p = { x, y, z }, lejos = Math.hypot(x - ojo.x, z - ojo.z);
     const cerca = [...autos.values()].find(o => Math.hypot(o.x - x, o.z - z) < 4);
     if ((ev.h === "sube" || ev.h === "roba" || ev.h === "baja") && cerca) { for (const d of cerca.puertas) if (ev.h !== "baja" || d.s > 0) d.abre = 0.9; truena(900, 0.09, 0.2, lejos); }
-    if (ev.h === "roba" && cerca?.civil) { const g = conductor(cerca.id * 3.1), a = Math.atan2(x - cerca.x, z - cerca.z); g.position.set(x, y, z); g.rotation.y = a; scene.add(g); huyen.push({ g, y, t: 5, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6 }); }
+    if (ev.h === "roba" && cerca?.civil) { const g = crearPersona(cerca.id * 3.1), a = Math.atan2(x - cerca.x, z - cerca.z); g.position.set(x, y, z); g.rotation.y = a; scene.add(g); huyen.push({ g, y, t: 5, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6 }); }
     if (ev.h === "choque") { truena(500, 0.3, Math.min(0.7, ev.n / 25), lejos); saltan(p, Math.min(24, Math.round(ev.n)), "#c9ced3", ev.n / 3, 0.6); }
     if (ev.h === "explota") {
       const o = autos.get(ev.n), color = o?.color ?? "#23262b"; truena(180, 1.2, 0.9, lejos);
@@ -156,7 +157,7 @@ body.dedo.auto #pedales{display:grid}body.dedo.auto #pedales.pasajero [data-p]{d
 #pedales button{min-width:56px;min-height:56px;border:0;border-radius:14px;font:800 italic 15px "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fff;background:#3a3f47;box-shadow:inset 0 3px 0 #ffffff40,inset 0 -5px 0 #0006;touch-action:none}
 #pedales [data-p=acelera]{min-width:78px;min-height:104px;background:#2f8f4b}#pedales [data-p=reversa]{min-width:68px;min-height:80px;background:#c0392b}#pedales [data-p=mano]{background:#d99a1e}
 #pedales button.on{filter:brightness(1.35)}
-body.dedo.conduce #tactil [data-t]:not([data-t=usa]){visibility:hidden}
+body.dedo.conduce #tactil [data-t]:not([data-t=usa]){visibility:hidden}body.dedo.conduce #tactil [data-t=usa]{right:268px;bottom:24px}body.dedo.conduce #armas{visibility:hidden}
 #rotulo{left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);padding:5px 14px;border-radius:10px;background:#11141cd9;color:#fff;font:700 15px "Barlow Condensed",sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
 body.auto #rotulo:not(:empty){display:block}body.dedo #rotulo{bottom:auto;top:4px;font-size:13px}`;
   document.head.append(estilo);

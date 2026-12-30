@@ -1,6 +1,6 @@
 // Lo que se rompe en la Arena: árboles, arbustos, faroles, letreros, bancas, puestos, bardas, cajas y carretas. Puro, sin DOM ni 3D.
 // Lo llaman los choques de autos, las explosiones, los golpes y los sables. Edificios, escaleras y pisos no se rompen.
-import { ADORNOS, CAJAS, MAPA, romper, type Caja } from "./arena-mapa";
+import { ADORNOS, CAJAS, MAPA, romper, sinEsconder, type Caja } from "./arena-mapa";
 import type { Arena } from "./arena";
 
 export type Clase = "arbol" | "arbusto" | "farol" | "letrero" | "banca" | "puesto" | "paca" | "carreta" | "barda" | "caja";
@@ -41,6 +41,14 @@ export function sueltos(): readonly Suelto[] {
   const caja = (x: number, z: number, w: number, h: number): Caja => ({ tipo: "oculta", x, z, w, d: w, h, y: 0, color: 0 });
   const l: Suelto[] = MAPA === "mexico" ? FAROLES_MEXICO.map(([x, z]) => ({ clase: "farol", x, z, caja: caja(x, z, 0.5, 5) })) : ADORNOS.filter(a => a.que === "arbusto").map((a, n) => ({ clase: "arbusto", x: a.x, z: a.z, caja: caja(a.x, a.z, 2.4, 2.4), id: "arbusto:" + n }));
   hechos = { de: CAJAS, l }; return l;
+}
+
+let pelado: { de: unknown; l: readonly number[] } = { de: null, l: [] };
+/** Pone al día los escondites según los arbustos ya rotos de esta partida. */
+export function pelar(podadas: readonly number[]) {
+  if (pelado.de === CAJAS && (pelado.l === podadas || (!pelado.l.length && !podadas.length))) return;
+  pelado = { de: CAJAS, l: podadas }; const s = sueltos(), r = podadas.flatMap(i => (s[i]?.clase === "arbusto" ? [s[i]!] : []));
+  sinEsconder((x, z) => r.some(a => Math.hypot(a.x - x, a.z - z) < 0.1));
 }
 
 /** Junta lo golpeado, le resta aguante y rompe lo que ya no aguanta. Regresa cuántas cosas se rompieron. */

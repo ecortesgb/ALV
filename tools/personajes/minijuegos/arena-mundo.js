@@ -8,7 +8,7 @@ import { ADORNOS, CALLES, CAJAS, cajasEn, EDIFICIOS, ESCALERAS, ESCONDITES, gira
 import { juntar } from "./arena-armas.js";
 import { crearVegetacion, plastico } from "./arena-arboles.js";
 import { crearNubes, NUBES_EN_CIELO, RAYOS_SOL } from "./arena-cielo.js";
-import { auto, crearLiso } from "./arena-extras.js";
+import { crearLiso } from "./arena-extras.js";
 import { vestirValle } from "./arena-valle.js";
 import { CLIMAS, crearFocos } from "./arena-clima.js";
 import { crearLluvia, planoMexico, vestirMexico } from "./arena-mexico.js";
@@ -207,7 +207,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
     const { x, y, z, w, d, h } = c, L = { luz: true }; if (c.tipo === "oculta") continue;
     if (c.tipo === "arbol" && c.color === 11) { palma(i, x, y, z); continue; } if (c.tipo === "arbol" && c.color === 14) { jacaranda(i, x, y, z); continue; }
     if (c.tipo === "arbol") { veg.pon(i % 3 ? "pino" : "roble", { id: i, x, y, z, k: 0.85 + azar(i, 3) * 0.3, giro: azar(i, 8) * 6.28 }); continue; }
-    if (c.tipo === "auto") { if (c.color !== 7) auto(liso.pinta, c, i, COLORES[c.color]); continue; }
+    if (c.tipo === "auto") continue; // son vehículos de verdad: arena-autos.js
     if (c.tipo === "contenedor") {
       bloque(MAT.lamina(c.color), x, y + 0.02, z, w - 0.1, h - 0.06, d - 0.1, L); const o = MAT.oscuro(), a = 0.16;
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) bloque(o, x + sx * (w - a) / 2, y, z + sz * (d - a) / 2, a, h, a); for (const yy of [y, y + h - a]) { for (const sz of [-1, 1]) bloque(o, x, yy, z + sz * (d - a) / 2, w, a, a); for (const sx of [-1, 1]) bloque(o, x + sx * (w - a) / 2, yy, z, a, a, d); }
@@ -382,7 +382,7 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   function quitar(cuales) {
     const l = cuales.map(i => (typeof i === "number" ? CAJAS[i] : typeof i === "object" ? i : null)).map((c, n) => c && ({ de: cuales[n], col: [], x0: c.x - c.w / 2 - 0.35, x1: c.x + c.w / 2 + 0.35, y0: c.y - 0.05, y1: c.y + c.h + 0.35, z0: c.z - c.d / 2 - 0.35, z1: c.z + c.d / 2 + 0.35 })), bola = new T.Sphere(), centro = new T.Vector3();
     for (const i of cuales) { const col = []; veg.quitar(i, col, deshacer); if (col.length) colores.set(i, col); }
-    const cajas = l.filter(Boolean); l.length = 0; l.push(...cajas);
+    const cajas = l.filter(Boolean); l.length = 0; l.push(...cajas); for (const b of l) deshacer.push(...luces.apaga(b));
     const nada = new T.Matrix4().makeScale(0, 0, 0); for (const lote of lotes) lote.userData.en.forEach(([x, y, z], i) => { if (l.some(b => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1)) { const antes = new T.Matrix4(); lote.getMatrixAt(i, antes); if (!antes.elements[0] && !antes.elements[5]) return; deshacer.push(() => { lote.setMatrixAt(i, antes); lote.instanceMatrix.needsUpdate = true; }); lote.setMatrixAt(i, nada); lote.instanceMatrix.needsUpdate = true; } });
     scene.traverse(m => {
       if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.userData.mapa) return; const g = m.geometry, p = g.attributes.position; if (!g.boundingSphere) g.computeBoundingSphere(); bola.copy(g.boundingSphere);

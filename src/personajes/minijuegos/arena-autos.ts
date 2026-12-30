@@ -1,7 +1,6 @@
 // Autos de la Arena: manejo, subir, bajar, robar, daño, explosión, tránsito y lo que hace el CPU. Reglas puras.
 import { aventar, herir, RADIO, suelo, type Arena, type Cuerpo, type Entrada, type Jugador, type V3 } from "./arena";
-import { cajasEn, CAJAS, MAPA, MEDIO, romper, type Caja } from "./arena-mapa";
-import { CAMINOS } from "./arena-mapa-valle";
+import { cajasEn, CAJAS, CALLES, MAPA, MEDIO, romper, type Caja } from "./arena-mapa";
 import { golpeaObjetos } from "./arena-rompe";
 
 /** `tope` y `acel` en m/s; `tapa`: hasta dónde es carrocería (lo de arriba deja ver y pegar a quien va). */
@@ -187,12 +186,8 @@ function explotaAuto(e: Arena, a: Auto) {
 
 // ---------- Calles ----------
 export interface Calles { n: [number, number][]; vecinos: number[][] }
-/** De dónde salen las calles. Al juntar con los mapas nuevos, esta es la única función que cambia (usar CALLES). */
-export function lineasDeCalle(): readonly (readonly (readonly [number, number])[])[] {
-  if (MAPA === "valle") return CAMINOS;
-  const l = [-98, -50, 50, 98];
-  return [l.map(x => [x, 50] as const), l.map(x => [x, -50] as const), l.map(z => [50, z] as const), l.map(z => [-50, z] as const)];
-}
+/** De dónde salen las calles. */
+export const lineasDeCalle = () => CALLES.map(c => c.pts);
 let hechas: { de: string; c: Calles } | null = null;
 /** ¿Cabe un auto ahí mirando así? */
 const cabeAuto = (x: number, z: number, yaw: number) => { const a = nuevoAuto(0, 0, 0, x, z, yaw, suelo(x, z, 0)); chocaMapa(a); return Math.hypot(a.x - x, a.z - z) < 0.3; };
@@ -278,7 +273,7 @@ function transito(e: Arena, a: Auto, dt: number): { gas: number; volante: number
   const va = hacia(a, x, z, AUTO.civil);
   // Atorado y sin nadie viendo: regresa a su calle.
   a.parado = !frena && Math.abs(velAuto(a)) < 0.6 ? a.parado + dt : 0;
-  if (a.parado > 4 && !e.jugadores.some(j => j.vivo && Math.hypot(j.x - a.x, j.z - a.z) < 30)) { const p = c.n[a.de]!, q = c.n[a.a]!; Object.assign(a, { x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), y: 0, vx: 0, vz: 0, parado: 0 }); }
+  if (a.parado > 4 && !e.jugadores.some(j => j.vivo && Math.hypot(j.x - a.x, j.z - a.z) < 30)) { const p = c.n[a.de]!, q = c.n[a.a]!; Object.assign(a, { x: (p[0] + q[0]) / 2, z: (p[1] + q[1]) / 2, yaw: Math.atan2(q[0] - p[0], q[1] - p[1]), y: suelo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 0), vx: 0, vz: 0, parado: 0 }); }
   return { ...va, freno: frena };
 }
 /** Dos autos no se enciman; el golpe se reparte. */

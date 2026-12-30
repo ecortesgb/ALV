@@ -231,3 +231,6 @@ body.dedo #mapa{top:10px;right:10px}body.dedo:not(.mando) #forma{left:278px}body
 [data-t=mochila]{--ico:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M8 5V3a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2a5 5 0 0 1 4 5v12H4V10a5 5 0 0 1 4-5Zm2 0h4V3h-4Zm-3 9v5h10v-5Z'/></svg>")}
 [data-t=burla]{--ico:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill-rule='evenodd' d='M12 1a11 11 0 1 1 0 22 11 11 0 0 1 0-22ZM8 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-10 7c1 7 11 7 12 0Z'/></svg>")}
 
+body.auto:not(.dedo) #aviso{top:auto;bottom:140px} /* al volante no tapa el auto */
+body.dedo.aire:not([data-fase=menu]):not(.final):not(.mando) #alto{right:calc(min(40vh,34vw) + 26px)}
+@media(max-height:480px){body.dedo.aire:has(#final-lista:not([hidden])) #aviso{left:70%}}

@@ -9,7 +9,7 @@ import type { EstiloPelea } from "../estilos";
 import { CADENA, CANSADO, FORMA, FUEGO_RECIBE, FURIA, HULK_BALAS, HULK_SALTO, POR_DANO, type Forma } from "./arena-formas";
 import { SABLE } from "./arena-sable";
 import { esHeroe, HEROE, MAZAZO, PEGA_TELA, REBOTE, TRUENA, usosDe, type HeroeId } from "./arena-heroe";
-import { balazoObjetos, golpeaObjetos } from "./arena-rompe";
+import { balazoObjetos, golpeaObjetos, pelar } from "./arena-rompe";
 import { abreCofre, deEntrada, esSuyo, gasta, lugarAbierto, pasoBotin, quedan, RAREZAS, recarga, sueltaCartuchos, tiene, tiposDeCofre, usaMochila, CON_CARTUCHO, type ConCartucho, type Paquete } from "./arena-botin";
 import { CUPO } from "./arena-propio";
 import { PASADA, CALMA, ESQUIVA, ROMPE, ABANICO, ALZA, AREA, ATURDE, BALACERA, BANNER, BARRE, BOLA, BOTAS, BUSTER, CARGA, CARGADO, CARTA, CORTO, ESCUDO_PASA, GIGANTE, HIERRO, HORMIGA, MURO, PLANEA, RAIZ, RELAMPAGO, SALTA, SIN_VISOR, VISOR, CAIDA, CAJA, CAMARA_LENTA, CANSA_VUELO, CAPA_CUBRE, CAZA_VEL, CHAPARRO, COMBO_VEL, COPIA, DESARMA_MS, DEVORA, EGO, EN_LLAMAS, ERIZO, GARRAS, GIRO, GUARDA_MAX, IRA, KRIPTONITA, LAZO, MAZO, NOCHE_VE, OIDO, PATRONUS, PEGA, PORTAL, PROTA, RACHA, RAYOS_X, RECIBE, REGRESA, REGRESO_MS, REPONE_VUELO, RULETA, SACUDE, SANA, SENTIDO, SIGILO, SIGUE, SILBA, SIN_MUSICA, TELA, TICS, TREPA_VEL, VUELVE, ZARPA, type Prota, type TipoArea } from "./arena-protagonistas";
@@ -1139,7 +1139,7 @@ function pasoJugador(e: Arena, j: Jugador, dt: number) {
 
 /** Un paso (PASO segundos). Los eventos se juntan en `eventos`; quien los lea los vacía. */
 export function pasoArena(e: Arena, dt = PASO): void {
-  e.t += dt * 1000; romper(e.rotas); if (e.muros.length || vivas.length) vivas = e.muros.flatMap(m => m.c);
+  e.t += dt * 1000; romper(e.rotas); pelar(e.podadas); if (e.muros.length || vivas.length) vivas = e.muros.flatMap(m => m.c);
   if (e.fase === "cuenta") { for (const j of e.jugadores) { j.previa = { ...j.e }; if (j.cae && e.ruta) { const v = naveEn(e.ruta, e.t); j.x = v.x; j.z = v.z; } } if (e.t >= CUENTA_MS) { e.fase = "juego"; e.desde = e.t; } return; }
   if (e.fase === "fin") return;
   for (const j of e.jugadores) { if (!j.vivo) continue; j.rastro.push([e.t, j.x, j.y, j.z, j.alto]); if (j.rastro.length > 26) j.rastro.shift(); }

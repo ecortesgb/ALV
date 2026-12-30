@@ -24,7 +24,7 @@ function pintaFondo(lado) {
     const img = MAPA === "mexico" ? planoMexico(1024, { nubes: () => 0 })[0].image : planoValle(1024);
     g.save(); g.translate(lado, lado); g.rotate(Math.PI); g.drawImage(img, 0, 0, lado, lado); g.restore();
   }
-  for (const b of [...CAJAS].sort((a, b) => a.y + a.h - b.y - b.h)) {
+  for (const b of CAJAS.filter(b => b.tipo !== "auto").sort((a, b) => a.y + a.h - b.y - b.h)) {
     const alto = b.y + b.h, sombra = Math.min(7, alto * 0.45) * k, arbol = b.tipo === "arbol";
     const x = (MEDIO - b.x - b.w / 2) * k, y = (MEDIO - b.z - b.d / 2) * k, w = b.w * k, d = b.d * k, X = (MEDIO - b.x) * k, Y = (MEDIO - b.z) * k;
     const forma = (dx, color) => { g.fillStyle = color; if (arbol) { g.beginPath(); g.arc(X + dx, Y + dx, 1.9 * k, 0, TAU); g.fill(); } else g.fillRect(x + dx, y + dx, w, d); };
@@ -51,7 +51,7 @@ function enGris(de) {
  */
 export function crearRadar({ scene, camera, panel, graficos, guardado, info, audio, enviar, abre }) {
   const $ = id => document.getElementById(id), nodo = (t, props = {}, ...hijos) => { const el = Object.assign(document.createElement(t), props); el.append(...hijos); return el; };
-  const fondo = pintaFondo(1024); let gris = null, bn = guardado("alv-arena-mapa-bn") === "si";
+  const fondo = pintaFondo(MEDIO > 200 ? 2048 : 1024); let gris = null, bn = guardado("alv-arena-mapa-bn") === "si";
   graficos.propio("mapa-bn", "Mapa", () => (bn ? "Blanco y negro" : "A color"), () => { bn = !bn; guardado("alv-arena-mapa-bn", bn ? "si" : "no"); });
   let vista = null, suministros = [], marcas = sinMarcas();
   const disparos = new Map(), andado = new Map(), pisadas = new Map();
@@ -73,7 +73,7 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
 
   // ---------- Dibujo ----------
   /** Pinta el mapa centrado en (cx, cz) del mundo, a `s` puntos por metro. `u` es el tamaño de los dibujitos. */
-  function dibuja(g, W, H, cx, cz, s, u, todo) {
+  function dibuja(g, W, H, cx, cz, s, u, todo, pocos = 0) {
     const i = info(), v = vista, X = x => W / 2 + (cx - x) * s, Y = z => H / 2 + (cz - z) * s;
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bn ? "#444" : "#2f6f9a"; g.fillRect(0, 0, W, H);
     g.drawImage(bn ? (gris ||= enGris(fondo)) : fondo, X(MEDIO), Y(MEDIO), 2 * MEDIO * s, 2 * MEDIO * s);
@@ -91,11 +91,14 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
       for (let n = 0; n < 10; n++) { const q = -Math.PI / 2 + n * Math.PI / 5, d = n % 2 ? l * 0.45 : l; g.lineTo(ex + Math.cos(q) * d, ey + Math.sin(q) * d); }
       g.closePath(); g.fillStyle = "#8fd0ff"; g.strokeStyle = NOCHE; g.lineWidth = 5 * u; g.stroke(); g.fill();
     }
+    for (const a of v.au || []) if (!a[13] && a.slice(14).every(q => q < 0)) { // autos que puedes tomar
+      g.save(); g.translate(X(a[3]), Y(a[5])); g.rotate(-a[6]); g.fillStyle = "#fff"; g.strokeStyle = NOCHE; g.lineWidth = 2 * u; g.beginPath(); g.rect(-4 * u, -7 * u, 8 * u, 14 * u); g.fill(); g.stroke(); g.fillStyle = NOCHE; g.fillRect(-3 * u, -3 * u, 6 * u, 3 * u); g.restore();
+    }
     // Nombres sin encimarse; en la nave dejan libre la línea de la ruta.
     const ruta = todo && v.ruta, evita = [[W / 2, -H, W * 3, 2 * H], [W / 2, 2 * H, W * 3, 2 * H], [-W, H / 2, 2 * W, H * 3], [2 * W, H / 2, 2 * W, H * 3]].map(([x, y, w, h]) => ({ x, y, w, h })); // lo de fuera del cuadro también estorba
     if (ruta) for (let n = 0; n <= 40; n++) { const [a, b, c, d] = ruta; evita.push({ x: X(a + (c - a) * n / 40), y: Y(b + (d - b) * n / 40), w: 8 * u, h: 8 * u }); }
     g.font = `italic 800 ${Math.round(27 * u)}px 'Barlow Condensed',sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 6 * u; g.strokeStyle = NOCHE;
-    const lista = [...LUGARES.map(l => ({ n: l.n, x: l.x, z: l.z, color: "#fff" })), ...suministros.map(p => ({ n: p.nombre, x: p.x, z: p.z, color: p.color, sube: 26 * u }))].filter(l => X(l.x) > 0 && X(l.x) < W && Y(l.z) > 0 && Y(l.z) < H);
+    const lista = [...LUGARES.map(l => ({ n: l.n, x: l.x, z: l.z, color: "#fff" })), ...suministros.map(p => ({ n: p.nombre, x: p.x, z: p.z, color: p.color, sube: 26 * u }))].filter(l => X(l.x) > 0 && X(l.x) < W && Y(l.z) > 0 && Y(l.z) < H).filter((l, n, t) => !pocos || l.sube || !t.slice(0, n).some(o => !o.fuera && Math.hypot(X(o.x) - X(l.x), (Y(o.z) - Y(l.z)) * 2) < pocos) || (l.fuera = true, false));
     const cajas = acomodaNombres(lista.map(l => { const w = g.measureText(l.n).width + 6 * u, [x, y] = orilla(X(l.x), Y(l.z) - (l.sube || 0), 0); return { x: Math.max(w / 2, Math.min(W - w / 2, x)), y: Math.max(14 * u, Math.min(H - 14 * u, y)), w, h: 28 * u }; }), evita);
     cajas.forEach((c, n) => { g.fillStyle = "rgba(13,14,26,.82)"; g.beginPath(); for (const [a, b] of [[-0.5, -1], [0.5, -1], [0.5, 1], [-0.5, 1]]) g.lineTo(c.x + a * c.w - b * 3 * u, c.y + b * c.h / 2); g.fill(); g.fillStyle = lista[n].color; g.fillText(lista[n].n, c.x, c.y); });
     for (const p of suministros) punto(...orilla(X(p.x), Y(p.z), 10 * u), 10 * u, p.color, "#fff");
@@ -118,7 +121,7 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
   /** El mapa chico: en la nave y al caer, entero; en tierra, solo los alrededores. */
   function mapa(v) {
     vista = v; const { sigue } = info(), todo = !sigue || sigue.ca || !sigue.vivo, L = chico.width;
-    dibuja(gc, L, L, todo ? 0 : sigue.x, todo ? 0 : sigue.z, todo ? L / (2 * MEDIO) : L * 1.05 / 100, todo ? 1.3 : 0.95, todo);
+    dibuja(gc, L, L, todo ? 0 : sigue.x, todo ? 0 : sigue.z, todo ? L / (2 * MEDIO) : L * 1.05 / 100, todo ? 1.3 : 0.95, todo, L * 0.42);
   }
 
   // ---------- Mapa completo (ceja del panel) ----------

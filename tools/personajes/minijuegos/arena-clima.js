@@ -22,5 +22,11 @@ export function crearFocos(scene, focos) {
   focos.forEach(([x, , z, r], i) => charcos.setMatrixAt(i, m4.compose(p.set(x, 0.09, z), q, e.set(r, 1, r)))); charcos.count = focos.length; charcos.frustumCulled = false;
   const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.Float32BufferAttribute(focos.flatMap(f => f.slice(0, 3)), 3));
   const halos = new T.Points(geo, new T.PointsMaterial({ ...suma, size: 2.8 })); halos.frustumCulled = false; charcos.renderOrder = halos.renderOrder = 22; scene.add(charcos, halos);
-  return { pon(f) { charcos.visible = halos.visible = f > 0; charcos.material.opacity = 0.55 * f; halos.material.opacity = 0.9 * f; } };
+  return { /** Apaga los faroles que caen en esa caja. Regresa cómo volver a prenderlos. */ apaga(b) {
+    const vuelve = []; focos.forEach(([x, , z], i) => {
+      if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) return; const y = geo.attributes.position.getY(i), antes = new T.Matrix4(); if (y < -100) return; charcos.getMatrixAt(i, antes);
+      const pon = (m, alto) => { charcos.setMatrixAt(i, m); charcos.instanceMatrix.needsUpdate = true; geo.attributes.position.setY(i, alto); geo.attributes.position.needsUpdate = true; };
+      pon(m4.makeScale(0, 0, 0), -999); vuelve.push(() => pon(antes, y));
+    }); return vuelve;
+  }, pon(f) { charcos.visible = halos.visible = f > 0; charcos.material.opacity = 0.55 * f; halos.material.opacity = 0.9 * f; } };
 }
