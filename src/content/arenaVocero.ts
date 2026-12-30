@@ -136,7 +136,7 @@ export const DURA_MS = 4500, ENTRE_MS = 6000;
 const VIGENCIA_MS = 9000, AVISO_MS = 10000;
 
 interface Partida { t: number; fase: string; ganador: string | null; zona: { fase: number; cierra: boolean; hasta: number }; jugadores: readonly { id: string; vivo: boolean; equipo: number; cae?: number }[] }
-type Suceso = { k: string; j?: string; de?: string | null; que?: string };
+type Suceso = { k: string; j?: string; de?: string | null; que?: string; h?: string };
 
 /** El director: recibe la partida de quien la lleva y devuelve lo que toca decir ahora, o nada. */
 export function crearVocero(azar: () => number = Math.random) {
@@ -160,6 +160,7 @@ export function crearVocero(azar: () => number = Math.random) {
     else if (z.fase >= 0 && z.hasta - e.t <= AVISO_MS) unaVez("aviso" + z.fase, "avisoCierre");
     for (const ev of eventos) {
       if (ev.k === "aviso") pon(ev.que === "boveda" ? "boveda" : "suministros", ev.j ? nombre(ev.j) : "");
+      else if (ev.k === "auto") { if (ev.h === "roba") pon("autoRobado", nombre(ev.j ?? "")); else if (ev.h === "explota") pon("autoExplota"); }
       else if (ev.k === "baja" && ev.j) {
         const n = ev.de ? (bajas.get(ev.de) ?? 0) + 1 : 0;
         if (ev.de) bajas.set(ev.de, n);
