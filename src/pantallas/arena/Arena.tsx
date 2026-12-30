@@ -2,9 +2,9 @@
 // botón en el inicio, su lugar entre las modalidades y esta pantalla. El juego vive en tools/personajes/minijuegos/arena.html.
 // Siempre se entra por el lobby (#/arena → la sala); aquí solo se arma la partida (#/arena/código, desde PaginaParty).
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { FotoFigura, semillaDe } from "../../app/figura3d";
 import { alCambiarJuego, juegoAbierto } from "../../app/marco";
 import { movimientoReducido } from "../../app/preferencias";
+import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
 import { dibujoMapa } from "../../content/arenaDibujos";
@@ -14,6 +14,8 @@ import { ARENA, MAX_JUGADORES_PARTY, type ConfigParty, type ModalidadParty } fro
 import { NIVELES_RIVAL, nivelValido, type NivelRival } from "../../content/rivales";
 import type { FiguraV2 } from "../../content/personaje";
 import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
+import { MedallonNivel } from "../medallon/MedallonNivel";
+import { useRecursos } from "../Recursos";
 import { useAncho } from "../comun";
 import { srcArte } from "../TarjetasConfig";
 import { Tira, type Ajuste } from "../party/Tira";
@@ -44,7 +46,7 @@ export function BotonArena({ alEntrar }: { alEntrar: () => void }) {
 
 /** Arma la partida. Devuelve la configuración con `alComenzar`; `gente`: cuántas personas van a jugar. */
 export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVolver }: { gente: number; /** Los CPU que ya están en el lobby. */ cpuSala?: number; figura?: FiguraV2 | null; nota: string; alComenzar: (c: ConfigParty) => void; alVolver: () => void }) {
-  const ses = useSesion(), ancho = useAncho(), [p, setP] = useState(() => { const x = leer(); return cpuSala ? { ...x, cpu: cpuSala } : x; }), [abierto, setAbierto] = useState(0);
+  const ses = useSesion(), nivelMio = useRecursos().nivel, ancho = useAncho(), [p, setP] = useState(() => { const x = leer(); return cpuSala ? { ...x, cpu: cpuSala } : x; }), [abierto, setAbierto] = useState(0);
   const max = MAX_JUGADORES_PARTY - gente, min = Math.min(max, gente === 1 ? 1 : 0), cpu = Math.max(min, Math.min(max, p.cpu));
   const pon = (x: Partial<Puesto>) => setP(y => ({ ...y, ...x }));
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin almacenamiento */ } }, [p]);
@@ -67,20 +69,27 @@ export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVol
   const [vivo] = useState(() => ancho && !matchMedia("(pointer:coarse)").matches && !movimientoReducido()), [listo, setListo] = useState(false), jugando = useSyncExternalStore(alCambiarJuego, juegoAbierto);
   useEffect(() => { if (!vivo) return; const t = setTimeout(() => setListo(true), 700); return () => clearTimeout(t); }, [vivo]);
   const mapa = MAPAS.find(m => m.id === p.mapa)!;
+  /** Mapa y clima de un jalón, como en los otros minijuegos; la gente y las reglas se quedan. */
+  const sorpresa = () => { const una = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]!;
+    setP(y => ({ ...y, mapa: una(MAPAS).id, reglas: { ...y.reglas, clima: una(OPCIONES.clima).id } as ReglasArena })); sonar("exito"); };
   return <div className="cfg pt pp ar" data-mando>
     <div className="pp-escena" aria-hidden="true"><img src={srcArte("party/arena.webp")} alt="" draggable={false} />{listo && !jugando && <iframe src={`${BASE()}tools/personajes/minijuegos/arena.html?alv=1&solo=1&transmite=1&fondo=1&gente=8&nave=no&mapa=${p.mapa}`} title="Arena de fondo" tabIndex={-1} />}</div>
-    <header className="pp-top"><BotonAtras onClick={alVolver} /><h1>Arena</h1><span /></header>
-    <section className="ar-mapa" aria-label="Mapa"><img key={p.mapa} src={dibujoMapa(p.mapa)} alt="" draggable={false} /><div aria-live="polite"><h2>{mapa.nombre}</h2><p>{ARENA.descripcion}</p></div></section>
-    <div className="ar-estilos" role="group" aria-label="Estilos rápidos" data-tira="">
-      <button type="button" className="ar-g" data-b="l1" aria-label="Estilo anterior" onClick={() => ponEstilo(va_ < 0 ? 0 : va_ - 1)}><Gatillo b="l1" /></button>
-      {ESTILOS.map((e, i) => <button key={e.id} type="button" aria-pressed={e.id === estilo} onClick={() => ponEstilo(i)}>{e.nombre}</button>)}
-      <button type="button" className="ar-g" data-b="r1" aria-label="Estilo siguiente" onClick={() => ponEstilo(va_ + 1)}><Gatillo b="r1" /></button>
-    </div>
+    <header className="pp-top"><BotonAtras onClick={alVolver} /><h1>Arena</h1>
+      <span className="ar-yo"><BotonMando b="t" onClick={sorpresa}>Sorpréndeme</BotonMando>
+        <button type="button" data-b="sel" onClick={() => ir("perfil")} aria-label={`${ses.nombre}. Ver mi perfil`}><MedallonNivel id={ses.uid} figura={figura} nivel={nivelMio} tamano="var(--ar-aro)" /></button></span></header>
+    <section className="pp-juego" aria-label="Mapa y estilo">
+      <img key={p.mapa} src={dibujoMapa(p.mapa)} alt="" draggable={false} />
+      <div aria-live="polite"><h2>{mapa.nombre}</h2><p>{ARENA.descripcion}</p></div>
+      <span className="pp-otros" data-tira="">
+        <button type="button" data-b="l1" aria-label="Estilo anterior" onClick={() => ponEstilo(va_ < 0 ? 0 : va_ - 1)}><Gatillo b="l1" /></button>
+        <b aria-live="polite">{ESTILOS[va_]?.nombre ?? "A tu gusto"}</b>
+        <button type="button" data-b="r1" aria-label="Estilo siguiente" onClick={() => ponEstilo(va_ + 1)}><Gatillo b="r1" /></button>
+      </span>
+    </section>
     <div className="pp-menu" role="tablist" aria-label="Cómo será la partida" data-tira="">
       {ajustes.map((a, i) => <button key={a.titulo} type="button" role="tab" aria-selected={i === va} onClick={() => { setAbierto(i); sonar("clic"); }}><Ico id={a.icono} /><span>{a.titulo}</span><b>{a.items.find(x => x.id === a.puesto)?.nombre}</b></button>)}
       <button type="button" className="pp-flecha" data-ir="arr" tabIndex={-1} aria-label="Ajuste anterior" onClick={() => cambia(-1)} /><button type="button" className="pp-flecha" data-ir="aba" tabIndex={-1} aria-label="Ajuste siguiente" onClick={() => cambia(1)} />
     </div>
-    <div className="ar-tu"><FotoFigura figura={figura} semilla={figura ? undefined : semillaDe(ses.uid)} size={320} nombre={ses.nombre} /></div>
     <Tira ajuste={este} mueve={mueve} />
     <footer className="pp-pie"><p aria-live="polite">{nota}</p><BotonMando b="x" grande autoFocus onClick={comenzar}>¡A la nave!</BotonMando></footer>
   </div>;

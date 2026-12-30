@@ -1,0 +1,32 @@
+/* Tutorial de la carga de Arena: cuatro tarjetas que se van prendiendo, un consejo y Saltar. */
+#carga-tutorial{display:grid;justify-items:center;gap:clamp(4px,1.2vh,10px);width:100%}
+#carga-tutorial ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:100%;margin:0;padding:0;list-style:none}
+#carga-tutorial li{display:grid;justify-items:center;align-content:start;gap:4px;padding:8px 6px;background:#0d0e1ae0;border-radius:9px;border-bottom:4px solid #596080;text-align:center;animation:caPaso 8s calc(var(--i) * 2s) infinite}
+#carga-tutorial img{width:clamp(34px,9vh,64px);aspect-ratio:1}
+#carga-tutorial li b{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;font:italic 800 19px/1 "Barlow Condensed",sans-serif;text-transform:uppercase}
+#carga-tutorial li b i{font-style:normal}
+#carga-tutorial li b i:not(.tecla,.btn){padding:2px 7px;border-radius:99px;background:#e8641b;font-size:13px}
+#carga-tutorial li span{font:800 13px/1.2 "Nunito",sans-serif}
+#carga-tutorial p{margin:0;font:800 13px/1.2 "Nunito",sans-serif;text-align:center}
+#carga-tutorial p b{color:#ffd21a}
+#carga-saltar{min-height:44px;padding:6px 26px}
+#carga-saltar[hidden]{display:none}
+@keyframes caPaso{0%,24%{border-bottom-color:#ff8a2b;background:#2a2f5ce0}25%,100%{border-bottom-color:#596080;background:#0d0e1ae0}}
+@media (max-width:620px) and (orientation:portrait){#carga-tutorial ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:480px){#carga-tutorial li{padding:4px}#carga-tutorial li span{font-size:11px}#carga-tutorial li b{font-size:16px}#carga-tutorial img{width:30px}#carga-saltar{min-height:34px;padding:3px 22px}}
+@media (prefers-reduced-motion:reduce){#carga-tutorial li{animation:none}}
+/* Celular acostado: todo a la vista, sin bajar. */
+@media (max-height:480px) and (orientation:landscape){
+html.alv-carga #menu{gap:3px;padding-block:4px}
+html.alv-carga #carga{gap:4px 14px;max-width:min(780px,100%)}
+#carga h2{font-size:28px;text-shadow:0 3px 0 #0d0e1a}
+#carga figure{width:150px}
+#carga-tutorial{grid-column:2;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#carga-tutorial ol{grid-column:1/-1;gap:6px}
+#carga-tutorial p{text-align:left;font-size:12px}
+#carga dl,#carga ul{gap:4px}
+#carga dl div{padding:2px 7px}#carga dt{font-size:11px}#carga dd{font-size:15px}
+#carga li{padding:2px 8px;font-size:13px}#carga li img{width:22px;height:22px}
+html.alv-carga #estado{margin:0;font-size:13px}
+html.alv-carga #fuera{position:fixed;left:max(8px,env(safe-area-inset-left));bottom:6px;min-height:34px;padding:3px 14px}
+}

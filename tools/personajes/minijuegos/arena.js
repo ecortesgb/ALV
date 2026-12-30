@@ -1,5 +1,8 @@
 // ALV Arena (prototipo): pantalla, cámara, controles y red. Las reglas viven en src/personajes/minijuegos/arena.ts.
 // Quien crea la partida corre las reglas; los demás mandan su mando 30 veces por segundo y reciben el estado 20 veces (12 y 10 por internet).
+import { crearVocero, ponNombres } from "/src/content/arenaVocero.ts";
+import { crearAltavoz } from "./arena-vocero.js";
+import { crearTutorial } from "./arena-carga.js";
 import { romper, duraDe, ALTO, andar, ARMAS, CAJAS, camaraDe, cofreCerca, AUTO_ABRE, crearArena, cuerpoEn, duraNoqueo, empujar, enPrimera, ESCALERAS, LISTA_ARMAS, leerEntrada, leerHola, junto, lugarDe, MAX_ARENA, MEDIO, NAVE, NOQUEO, ojosDe, paredCerca, pasoArena, PASO, PITCH_MAX, ponMuros, poseDe, puedeForma, puedePoder, QUIETO, rayoCuerpo, rayoMapa, RUEDA, rumbo, sueltaCerca, tallaBase, teletransporta, tumbar, vistaDe } from "/src/personajes/minijuegos/arena.ts";
 import { salirDelMarco, enMarco } from "/src/app/marco.ts";
 import { cliente } from "/src/servicios/cliente.ts";
@@ -110,6 +113,8 @@ function pasoEfectos(dt) {
 
 // Sonido: ruido corto hecho aquí mismo.
 let audio = null, ruido = null;
+// Don ALVur por los altavoces: quien lleva la partida decide qué se dice y todos lo leen igual.
+const altavoz = crearAltavoz({ audio: () => audio, foto: () => bajando.then(m => { const n = m.narrador; return n ? new URL("don-alvur-busto.webp", n.base).href : null; }).catch(() => null) }); let vocero = null;
 function despertarAudio() { if (FONDO) return; try { audio ??= new AudioContext(); void audio.resume(); if (!ruido) { ruido = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } } catch { audio = null; } }
 /** En cámara lenta todo suena grave y largo. */ let lentoSon = 1;
 function truena(tono, dura, vol, lejos = 0) { if (!audio || audio.state !== "running") return; tono *= lentoSon; dura /= Math.sqrt(lentoSon); const s = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain(), t = audio.currentTime; s.buffer = ruido; f.type = "lowpass"; f.frequency.setValueAtTime(tono / (1 + lejos / 18), t); f.frequency.exponentialRampToValueAtTime(130, t + dura); g.gain.setValueAtTime(vol / (1 + lejos / 9), t); g.gain.exponentialRampToValueAtTime(0.001, t + dura); s.connect(f).connect(g).connect(audio.destination); s.start(); s.stop(t + dura); }
@@ -471,6 +476,7 @@ function ponModo(n) { if (n >= CUANTOS) n = 1; tam = n; gente.forEach(g => { del
 // ---------- Red ----------
 const llave = (() => { try { const CAJON = "alv-arena-llave" + (q.get("tu") || ""); // ?tu= separa a varios en la misma pestaña (mesa de prueba)
   let k = sessionStorage.getItem(CAJON); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); sessionStorage.setItem(CAJON, k); } return k; } catch { return "0".repeat(32); } })();
+const nombrePersonaje = id => fichas?.get(id)?.ficha.nombre || id;
 const quien = () => ({ ...(q.get("manda") === "1" && { manda: 1 }), nombre: $("nombre").value.trim().slice(0, 14) || "Jugador", personaje: elegido });
 function abrir(rol) {
   const red = redDeUrl(q);
@@ -527,7 +533,7 @@ function cambiaEquipo(id) { const g = gente.find(x => x.id === id); if (!g || fa
 const pintaColores = () => gente.forEach((g, i) => { g.color = colorJugador(tam > 1 ? g.equipo : i).base; });
 /** En ALV empieza sola: con todos adentro, o a los 25 segundos con los que haya. */
 let quedaron = 0; const humanos = () => gente.filter(g => !g.cpu).length;
-function siEstanTodos() { if (!ALV || !manda || fase !== "menu" || quedaron) return; if (SOLO || humanos() >= ESPERA) quedaron = setTimeout(() => { quedaron = 0; if (fase === "menu" && (SOLO || humanos())) empezar(); }, SOLO ? 2200 : 1200); }
+function siEstanTodos() { if (!ALV || !manda || fase !== "menu" || quedaron) return; if (SOLO || humanos() >= ESPERA) { quedaron = setTimeout(() => { quedaron = 0; if (fase === "menu" && (SOLO || humanos())) empezar(); }, Math.max(SOLO ? 2200 : 1200, tutorial?.falta() ?? 0)); tutorial?.ofrece(true); } }
 if (ALV) setTimeout(() => { if (manda && fase === "menu" && humanos()) empezar(); }, 25000);
 /** De qué sala vino este aparato: al salir regresa a su lobby. */
 const VOLVER = /^[A-Z0-9]{4,8}$/.test(q.get("volver") || "") ? "#/sala/" + q.get("volver") : null;
@@ -542,9 +548,10 @@ let empezando = false;
 async function empezar() {
   // Los poderes y rivales salen de la lista de personajes: si todavía baja, se espera.
   if (empezando) return; empezando = true; if (!fichas) { estado("Cargando personajes."); await bajando.catch(() => {}); } empezando = false; if (!manda) return;
-  const pedidos = (q.get("rivales") || "").split(","), sinUsar = l => l.filter(p => fichas?.has(p) && !pedidos.includes(p) && !gente.some(g => g.personaje === p && !g.id.startsWith("cpu"))).sort(() => Math.random() - 0.5), libres = [...sinUsar(PRINCIPALES), ...sinUsar([...(fichas?.keys() || [])].filter(p => !PRINCIPALES.includes(p)))], NOMBRES = ["Tuerca", "Ladrillo", "Bloque", "Placa", "Bisagra", "Perno", "Teja", "Rampa", "Botón", "Clip", "Viga", "Ficha", "Resorte"];
+  const pedidos = (q.get("rivales") || "").split(","), sinUsar = l => l.filter(p => fichas?.has(p) && !pedidos.includes(p) && !gente.some(g => g.personaje === p && !g.id.startsWith("cpu"))).sort(() => Math.random() - 0.5), libres = [...sinUsar(PRINCIPALES), ...sinUsar([...(fichas?.keys() || [])].filter(p => !PRINCIPALES.includes(p)))];
   gente = gente.filter(g => !g.id.startsWith("cpu")); if (ALV) { gente = gente.filter(g => !arena || final.conectado(g.id)); for (const [id, h] of esperan) if (gente.length < MAX_ARENA) gente.push({ id, ...h, cpu: false }); esperan.clear(); if (tam > 1) { gente.forEach(g => { delete g.equipo; }); gente.forEach(g => { g.equipo = conLugar(0, g); }); } }
-  for (let i = 0; gente.length < CUANTOS; i++) gente.push({ ...(tam > 1 && { equipo: conLugar(0) }), id: "cpu" + i, nombre: NOMBRES[i], personaje: pedidos[i] || libres[i] || "iron-man", cpu: true });
+  for (let i = 0; gente.length < CUANTOS; i++) gente.push({ ...(tam > 1 && { equipo: conLugar(0) }), id: "cpu" + i, nombre: "", personaje: pedidos[i] || libres[i] || "iron-man", cpu: true });
+  ponNombres(gente, nombrePersonaje); vocero = crearVocero();
   pintaColores(); gente.forEach(g => { g.poder = poderDeQuien(g.personaje); const a = aireDeQuien(g.personaje); g.forma = a.forma; g.bajada = a.bajada; g.vuelo = a.vuelo; g.vueloVe = a.ve; g.vueloColor = a.color; Object.assign(g, cargaDeQuien(g.personaje)); g.prota = PROTAS ? protaDe(g.personaje) : null; g.estilo = PROTAS ? selloDe(g.personaje)?.estilo ?? null : null;
     if (g.prota) { const p = PROTA[g.prota]; Object.assign(g, { poder: { clase: p.clase, nombre: p.poder, color: p.color }, forma: p.forma, vidaMax: p.vida }); if (p.vuelo !== undefined) { g.vuelo = p.vuelo; if (!p.vuelo && g.prota !== "cazador") g.vueloVe = null; } if (p.baja) g.bajada = p.baja; if (g.prota === "strange") Object.assign(g, { vuelo: null, vueloVe: null, bajada: "capa" }); if (g.prota === "joker" && g.propio) g.propio = { ...g.propio, nombre: "Flor ácida" }; /* su disparo se llamaba igual que su definitiva */ } });
   arena = crearArena(gente, Number(q.get("semilla")) || Math.floor(Math.random() * 1e9), { facil: 0.15, dificil: 0.8 }[q.get("nivel")] ?? 0.4, q.get("nave") !== "no", false, reglas);
@@ -552,6 +559,7 @@ async function empezar() {
   const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, mapa: MAPA, reglas: escribeReglas(reglas), yaw: giros }); iniciar(giros[TV] ?? 0);
 }
 function iniciar(rumboInicial) {
+  altavoz.calla();
   final.limpia(); yo = miId; firmaConduce = ""; burlas.cierra(false);
   if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
@@ -571,7 +579,7 @@ cadaPaso(() => {
   const t = performance.now(); let n = 0;
   for (; reloj + PASO * 1000 <= t && n < 90; n++) {
     reloj += PASO * 1000; const y = arena.jugadores.find(j => j.id === final.cuerpo(TV)); if (y) { if (y.cpu) { y.cpu = false; y.previa = { ...mando }; } y.e = { ...mando, v: arena.t }; }
-    pasoArena(arena); if (arena.eventos.length) { for (const ev of arena.eventos) { paraMandar.push(ev); suceso(ev); } arena.eventos.length = 0; }
+    pasoArena(arena); const voz = vocero?.(arena, arena.eventos, nombreDe); if (voz) arena.eventos.push(voz); if (arena.eventos.length) { for (const ev of arena.eventos) { paraMandar.push(ev); suceso(ev); } arena.eventos.length = 0; }
   }
   if (n === 90) reloj = t;
   for (const j of arena.jugadores) { const n = final.quien(j.id); if (!j.cpu && n !== TV && t - (pings.get(n) || 0) > 4000) j.cpu = true; }
@@ -640,6 +648,7 @@ const nombreDe = id => final.nombre(id);
 const avisos = { texto: "", hasta: 0 }; const avisa = (t, ms = 1800) => { avisos.texto = t; avisos.hasta = performance.now() + ms; };
 function noticia(t) { const p = document.createElement("p"); p.textContent = t; $("bajas").prepend(p); while ($("bajas").children.length > 4) $("bajas").lastChild.remove(); setTimeout(() => p.remove(), 6000); }
 function suceso(ev) {
+  if (ev.k === "voz") { if (!FONDO) altavoz.di(ev); return; }
   radar.suceso(ev);
   if (burlaSuceso(ev)) return;
   const f = figuras.get(ev.j), lejos = f ? f.grupo.position.distanceTo(camera.position) : 0;
@@ -738,7 +747,7 @@ function relanza(el, clase) { el.className = ""; void el.offsetWidth; el.classNa
 
 // ================= Controles =================
 const teclas = new Set(), mouse = { tira: false, mira: false }, dedo = { x: 0, z: 0, tira: false, mira: false }; let conMando = false, pausa = false;
-const usa = si => { if (conMando !== si) { conMando = si; document.body.classList.toggle("mando", si); armasHud = ""; pintaControles(); } };
+const usa = si => { if (conMando !== si) { conMando = si; document.body.classList.toggle("mando", si); armasHud = ""; pintaControles(); tutorial?.pinta(); } };
 const jugando = () => fase !== "menu";
 let sens = Math.max(0.4, Math.min(2.2, Number(guardado("alv-arena-sens")) || 1)), invertido = guardado("alv-arena-invertir") === "si";
 /** Gira la mira. Con acercamiento gira menos, en la misma proporción que se ve más grande. */
@@ -1074,8 +1083,11 @@ function pintaCarga() {
   // Antes de crear la sala de esta partida todavía no hay lista: entra al menos quien está aquí.
   const personas = gente.filter(g => !g.id.startsWith("cpu")), l = personas.length || TRANSMITE ? personas : [{ ...quien() }];
   const cpu = SOLO || q.get("crear") === "si" ? Math.max(0, CUANTOS - Math.max(l.length, ESPERA)) : 0;
-  $("carga-gente").replaceChildren(...l.map((g, i) => { const li = nodo("li"), f = fichas?.get(g.personaje); li.style.setProperty("--c", g.color || colorJugador(i).base); if (f) li.append(Object.assign(new Image(), { alt: "", src: new URL(`${g.personaje}-busto.webp`, f.base).href })); li.append(nodo("span", g.nombre)); return li; }), ...(cpu ? [nodo("li", `${cpu} del CPU`)] : []));
+  $("carga-gente").replaceChildren(...l.map((g, i) => { const li = nodo("li"), f = fichas?.get(g.personaje); li.style.setProperty("--c", g.color || colorJugador(i).base); if (f) li.append(Object.assign(new Image(), { alt: "", src: new URL(`${g.personaje}-busto.webp`, f.base).href })); li.append(nodo("span", g.nombre === "Jugador" && f ? f.ficha.nombre : g.nombre)); return li; }), ...(cpu ? [nodo("li", `${cpu} del CPU`)] : []));
 }
+// El tutorial va dentro de la carga; saltarlo empieza ya (solo lo ve quien lleva la partida).
+const tutorial = ALV && !FONDO && !TRANSMITE ? crearTutorial({ chapa: (b, tecla) => chapa(b, tecla), dedo: DEDO, alSaltar: () => { clearTimeout(quedaron); quedaron = 0; if (fase === "menu") void empezar(); } }) : null;
+if (tutorial) $("carga-reglas").before(tutorial.caja);
 const diPoder = () => { const pr = PROTAS && protaDe(elegido); if (pr) { const d = PROTA[pr]; $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: d.poder }), `${PODER[d.clase].que} · Con el medidor lleno, ${FORMA[d.forma].nombre}: ${(d.que || FORMA[d.forma].que).toLowerCase()} · ${d.rasgo} · ${d.debil}`); return $("su-poder").style.setProperty("--p", d.color); } const p = poderDeQuien(elegido); $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: p.nombre }), PODER[p.clase].que + " · " + (c => `Dispara: ${c.propio?.nombre || "pistola"}${c.mochila ? ", con mochila" : ""}${c.cable ? " · Se columpia" : ""} · `)(cargaDeQuien(elegido)) + (a => comoBaja(a.bajada, a.vuelo) + (a.forma ? ` · Con el medidor lleno: ${FORMA[a.forma].nombre}, ${FORMA[a.forma].dura / 60} min` : ""))(aireDeQuien(elegido))); $("su-poder").style.setProperty("--p", p.color); };
 let elegido = q.get("personaje") || !ALV && guardado("alv-arena-personaje") || ALV && PRINCIPALES[Math.floor(Math.random() * PRINCIPALES.length)] || "iron-man"; $("nombre").value = q.get("nombre") || q.get("yo") || guardado("alv-arena-nombre") || "";
 function pintarSala() {
