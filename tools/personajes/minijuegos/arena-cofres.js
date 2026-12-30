@@ -1,24 +1,30 @@
 // Los contenedores de la Arena: caja básica, cofre especial, caja de suministros y bóveda. Solo lo que se ve y se oye.
 // La geometría se hace una vez por tipo y todas las cajas la comparten: cada una cuesta 3 mallas (cuerpo, tapa y luz).
 import { luces, pila, plastico } from "./arena-nave.js";
+import { BOTON, PASO, PLACA } from "./arena-ladrillo.js";
 const T = window.THREE, V = (x, y, z) => new T.Vector3(x, y, z);
 const MADERA = 0xa8672f, MADERA2 = 0x8b5024, OSCURA = 0x4a2a16, HONDO = 0x1d1410, ORO = 0xf6b91c, ORO2 = 0xc98a0e, ORO3 = 0xffd85a, TURQ = 0x2fc6e8, AZUL = 0x1f6fd6, AZUL2 = 0x1552a8, AMA = 0xffc61a, GRIS = 0x8b949e, GRIS2 = 0x555d68, ACERO = 0xaeb8c2, NEGRO = 0x1b1e24, BLANCO = 0xe9eef2, ROJO = 0xd8362c, MORADO = 0x5b2aa8, MORADO2 = 0x431d80;
 const atras = k => { const c = 1.9; return 1 + (c + 1) * (k - 1) ** 3 + c * (k - 1) ** 2; }; // llega, se pasa y regresa
 const ABRE = -1.95;
 
-/** Hueco con paredes de tablones: piso, cuatro caras en hileras y esquinas. */
+/** Hueco con paredes de ladrillo trabado: hileras con las uniones corridas, esquinas y botones en la orilla. */
 function tablones(p, w, h, d, colores, esquina, filas = 3) {
-  const g = 0.14, alto = (h - 0.08) / filas;
-  p.bloque(esquina, 0, 0.05, 0, w, 0.1, d); p.bloque(HONDO, 0, 0.14, 0, w - 0.2, 0.1, d - 0.2);
+  const g = 2 * BOTON.r, alto = (h - 0.08) / filas;
+  p.bloque(esquina, 0, 0.05, 0, w, 0.1, d); p.bloque(HONDO, 0, 0.14, 0, w - 2 * g, 0.1, d - 2 * g);
+  /** Tramos de un muro de largo `l`, de a dos pasos, corridos medio ladrillo en hileras nones. */
+  const tramos = (l, corre) => { const c = [-l / 2]; for (let x = -l / 2 + (corre ? PASO : 2 * PASO); x < l / 2 - 0.2; x += 2 * PASO) c.push(x); c.push(l / 2); return c.slice(1).map((b, i) => [(c[i] + b) / 2, b - c[i] - 0.016]); };
   for (let f = 0; f < filas; f++) {
-    const y = 0.09 + alto * (f + 0.5), c = colores[f % colores.length], corte = (f % 2 ? 0.18 : -0.18) * w;
+    const y = 0.09 + alto * (f + 0.5), c = colores[f % colores.length];
     for (const s of [-1, 1]) {
-      for (const [a, b] of [[-w / 2, corte], [corte, w / 2]]) p.bloque(c, (a + b) / 2, y, s * (d - g) / 2, b - a - 0.015, alto - 0.015, g, 0.035);
-      p.bloque(c, s * (w - g) / 2, y, 0, g, alto - 0.015, d - 2 * g, 0.035);
+      for (const [x, l] of tramos(w, f % 2)) p.bloque(c, x, y, s * (d - g) / 2, l, alto - 0.016, g, 0.025);
+      for (const [z, l] of tramos(d - 2 * g, !(f % 2))) p.bloque(c, s * (w - g) / 2, y, z, g, alto - 0.016, l, 0.025);
     }
   }
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.bloque(esquina, sx * (w / 2 - 0.06), h / 2, sz * (d / 2 - 0.06), 0.2, h + 0.02, 0.2, 0.05);
+  for (const sz of [-1, 1]) p.botones(esquina, -w / 2, w / 2, sz * (d - g) / 2, sz * (d - g) / 2, h, PASO, BOTON.r);
+  for (const sx of [-1, 1]) p.botones(esquina, sx * (w - g) / 2, sx * (w - g) / 2, -d / 2 + g, d / 2 - g, h, PASO, BOTON.r);
 }
+/** Bisagra a la vista: clips alternados del cuerpo (atrás, a la altura `h`) y de la tapa. */
+function bisagras(c, t, h, d, xs) { for (const x of xs) { c.cil(GRIS2, x - 0.13, h, -d / 2 - 0.07, 0.085, 0.11, "x", 10); c.cil(GRIS2, x + 0.13, h, -d / 2 - 0.07, 0.085, 0.11, "x", 10); c.bloque(GRIS2, x, h - 0.1, -d / 2 - 0.04, 0.38, 0.12, 0.08, 0.02); t.cil(ACERO, x, 0, -0.07, 0.085, 0.14, "x", 10); t.bloque(ACERO, x, 0.05, 0.02, 0.14, 0.08, 0.18, 0.02); } }
 /** Lo que brilla adentro: monedas y gemas. */
 function tesoro(p, w, d) { for (let i = 0; i < 9; i++) { const x = ((i * 37) % 11 / 10 - 0.5) * (w - 0.5), z = ((i * 53) % 7 / 6 - 0.5) * (d - 0.45), y = 0.2 + (i % 3) * 0.07; p.cil(i % 2 ? ORO : ORO3, x, y, z, 0.15, 0.07, "y", 7); if (i % 4 === 0) p.pon(TURQ, new T.OctahedronGeometry(0.14).translate(x, y + 0.14, z)); } }
 
@@ -37,11 +43,10 @@ const MODELOS = {
     tablones(c, w, h, d, [madera, madera2], orilla); tesoro(c, w, d);
     for (const x of [-0.52, 0.52]) for (const s of [-1, 1]) { c.bloque(GRIS2, x, h / 2, s * d / 2, 0.15, h, 0.05, 0.015); for (const y of [0.16, 0.7]) c.cil(ACERO, x, y, s * (d / 2 + 0.035), 0.045, 0.03, "z", 8); }
     c.bloque(orilla, 0, h - 0.04, d / 2, w, 0.11, 0.07, 0.025); c.bloque(ORO, 0, 0.66, d / 2 + 0.04, 0.3, 0.3, 0.07, 0.04); c.cil(NEGRO, 0, 0.66, d / 2 + 0.085, 0.055, 0.03, "z", 8);
-    // Tapa: tablones a lo largo, marco, herrajes y botones. Origen en la bisagra.
-    for (let i = 0; i < 4; i++) t.bloque(i % 2 ? madera : madera2, 0, 0.13, 0.14 + i * 0.285, w - 0.04, 0.24, 0.272, 0.05);
-    for (const x of [-w / 2 + 0.07, w / 2 - 0.07]) t.bloque(orilla, x, 0.14, d / 2, 0.16, 0.3, d + 0.06, 0.04);
-    for (const x of [-0.52, 0.52]) { t.bloque(GRIS2, x, 0.27, d / 2, 0.15, 0.06, d + 0.05, 0.015); t.cil(ACERO, x, 0.05, 0, 0.08, 0.26, "x", 10); }
-    t.botones(madera, -0.4, 0.4, 0.2, d - 0.2, 0.25, 0.36, 0.12); for (const x of [-0.7, 0.7]) t.botones(orilla, x - 0.08, x + 0.08, 0.1, d - 0.1, 0.29, 0.34, 0.07);
+    // Tapa: dos placas con su unión, marco, botones a paso de ladrillo y bisagra. Origen en la bisagra.
+    for (const [z, cl] of [[d / 4, madera], [3 * d / 4, madera2]]) t.bloque(cl, 0, PLACA / 2 + 0.01, z, w - 0.04, PLACA, d / 2 - 0.016, 0.03);
+    for (const x of [-w / 2 + 0.07, w / 2 - 0.07]) t.bloque(orilla, x, 0.12, d / 2, 0.16, 0.24, d + 0.05, 0.03);
+    t.botones(madera, -0.54, 0.54, 0, d, PLACA + 0.01, PASO, BOTON.r); bisagras(c, t, h, d, [-0.5, 0.5]);
     t.bloque(ORO, 0, 0.03, d + 0.03, 0.22, 0.3, 0.06, 0.02);
     return { c, t, bisagra: [0, h, -d / 2], ...ligera(w, h, d, madera, orilla, madera2, 0.25) };
   },
@@ -61,7 +66,7 @@ const MODELOS = {
     }
     for (const s of [-1, 1]) { const tapon = new T.CylinderGeometry(R - 0.08, R - 0.08, 0.1, 16, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).scale(1, 0.82, 1).translate(s * (w / 2 - 0.1), 0, R); t.pon(MORADO2, tapon); t.cil(ORO, s * (w / 2 - 0.02), 0.2, R, 0.15, 0.08, "x", 12); }
     t.bloque(ORO, 0, 0.04, d + 0.02, w + 0.1, 0.11, 0.12, 0.04); t.bloque(ORO, 0, 0.04, 0, w + 0.1, 0.11, 0.12, 0.04); t.bloque(ORO3, 0, 0.02, d + 0.1, 0.3, 0.34, 0.08, 0.05);
-    for (const x of [-0.55, 0.55]) t.cil(ORO2, x, 0, 0, 0.09, 0.3, "x", 10);
+    bisagras(c, t, h, d, [-0.55, 0.55]);
     return { c, t, q, bisagra: [0, h, -d / 2], ...ligera(w, h, d, MORADO, ORO, MORADO2, 0.46) };
   },
   suministros() {
@@ -72,18 +77,18 @@ const MODELOS = {
       for (const giro of [-0.62, 0.62]) { const g = c.bloque(AZUL2, 0, 0, 0, 0.16, 1.55, 0.05, 0.015); g.rotateZ(giro).translate(0, h / 2, s * (d / 2 + 0.025)); }
       c.cil(BLANCO, 0, 0.8, s * (d / 2 + 0.06), 0.3, 0.06, "z", 6); c.cil(AZUL, 0, 0.8, s * (d / 2 + 0.1), 0.22, 0.03, "z", 6); q.pon(0x7df0ff, new T.ConeGeometry(0.13, 0.22, 3).translate(0, 0.82, s * (d / 2 + 0.13))); }
     t.bloque(AZUL2, 0, 0.1, d / 2, w + 0.04, 0.2, d + 0.04, 0.06); for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) t.bloque(AMA, x, 0.13, d / 2, 0.24, 0.24, d + 0.09, 0.04);
-    t.botones(AZUL, -0.5, 0.5, 0.25, d - 0.25, 0.2, 0.42, 0.14); t.bloque(GRIS, 0, 0.04, d + 0.05, 0.3, 0.24, 0.08, 0.02);
+    t.botones(AZUL, -0.54, 0.54, 0.31, d - 0.31, 0.2, PASO, BOTON.r); bisagras(c, t, h, d, [-0.45, 0.45]); t.bloque(GRIS, 0, 0.04, d + 0.05, 0.3, 0.24, 0.08, 0.02);
     return { c, t, q, bisagra: [0, h, -d / 2] };
   },
   boveda() {
     const c = pila(), t = pila(), w = 2.4, h = 2.3, d = 1.5;
     c.bloque(NEGRO, 0, 0.14, 0, w + 0.3, 0.28, d + 0.3, 0.07);
-    c.bloque(GRIS2, 0, h / 2 + 0.2, -d / 2 + 0.15, w, h, 0.3, 0.08); for (const s of [-1, 1]) c.bloque(GRIS2, s * (w / 2 - 0.2), h / 2 + 0.2, 0.05, 0.4, h, d - 0.1, 0.08);
+    c.bloque(GRIS2, 0, h / 2 + 0.2, -d / 2 + 0.15, w, h, 0.3, 0.08); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) c.bloque(i % 2 ? GRIS2 : GRIS, s * (w / 2 - 0.2), 0.2 + h / 8 + i * h / 4, 0.05, 0.4, h / 4 - 0.02, d - 0.1, 0.04);
     c.bloque(GRIS2, 0, h + 0.02, 0.05, w - 0.6, 0.36, d - 0.1, 0.08); c.bloque(GRIS2, 0, 0.42, 0.05, w - 0.6, 0.36, d - 0.1, 0.08); c.bloque(HONDO, 0, h / 2 + 0.2, -d / 2 + 0.34, w - 0.7, h - 0.6, 0.1);
     for (const y of [0.95, 1.5]) c.bloque(GRIS, 0, y, -0.15, w - 0.8, 0.07, 0.8, 0.02);
     for (let i = 0; i < 9; i++) c.bloque(i % 2 ? ORO : ORO3, (i % 3 - 1) * 0.45, 0.72 + Math.floor(i / 3) * 0.55 + 0.02, -0.15, 0.36, 0.2, 0.5, 0.04);
     for (const sx of [-1, 1]) for (const y of [0.5, 1.35, 2.2]) c.cil(ACERO, sx * (w / 2 - 0.16), y, d / 2 + 0.03, 0.08, 0.08, "z", 10);
-    c.bloque(GRIS, 0, h + 0.3, 0.05, w + 0.1, 0.22, d + 0.05, 0.06); c.botones(GRIS, -w / 2 + 0.1, w / 2 - 0.1, -d / 2 + 0.15, d / 2 - 0.05, h + 0.4, 0.55, 0.16);
+    c.bloque(GRIS, 0, h + 0.3, 0.05, w + 0.1, 0.22, d + 0.05, 0.06); c.botones(GRIS, -w / 2 + 0.1, w / 2 - 0.1, -d / 2 + 0.15, d / 2 - 0.05, h + 0.41, PASO, BOTON.r);
     c.bloque(AZUL2, 0, h + 0.02, d / 2 + 0.06, 1.2, 0.3, 0.06, 0.02);
     for (const y of [0.85, 1.85]) c.cil(ACERO, -0.86, y, d / 2 + 0.02, 0.1, 0.4, "y", 10);
     // Puerta: bisagra a la izquierda.
@@ -166,6 +171,7 @@ export function crearCofres({ scene, mundo, saltan, nota, truena, nube, col, hac
     return malla(chicos.get(id));
   }
 
+  const sueltas = new Map(), piecita = color => { if (!sueltas.has(color)) { const p = pila(); p.bloque(color, 0, 0, 0, PASO * 0.7, PLACA * 0.7, PASO * 0.7, 0.03); p.boton(color, 0, PLACA * 0.35, 0, BOTON.r * 0.7, BOTON.h * 0.7); sueltas.set(color, p.geometria()); } return malla(sueltas.get(color)); };
   const P = V(0, 0, 0), lejos = o => (camara ? camara.position.distanceTo(o.g.position) : 0);
   const gira = (o, k) => { if (o.eje === "y") o.tapa.rotation.y = -2.1 * k; else o.tapa.rotation.x = ABRE * k; };
   /** Con `cosas`, se abre a la vista; sin ellas (ya estaba abierto) queda abierto de una vez. */
@@ -173,6 +179,7 @@ export function crearCofres({ scene, mundo, saltan, nota, truena, nube, col, hac
     const o = lista[i]; if (!o || (o.abierto && (!cosas || o.jugado))) return; o.abierto = true;
     if (!cosas) { o.luz.visible = false; gira(o, 1); if (o.rueda) o.rueda.rotation.z = -7; return; }
     o.jugado = true; o.t = 0; o.reventado = false; gira(o, 0);
+    o.brincan?.forEach(x => o.g.remove(x.m)); o.brincan = Array.from({ length: 14 }, (_, i) => { const m = piecita([ORO, ORO3, TURQ, ROJO, BLANCO, AZUL][i % 6]), a = i * 2.4; m.visible = false; o.g.add(m); return { m, v: V(Math.cos(a) * (1 + (i % 3) * 0.7), 4.5 + (i % 4), Math.sin(a) * (1 + (i % 3) * 0.7)), g: 5 + (i % 5) }; });
     o.cosas = cosas.filter(Boolean).map(id => { const m = cosa(id), g = new T.Group(); g.add(m); g.visible = false; o.g.add(g); return g; }); vivos.add(o);
     truena(500, 0.18, 0.5, lejos(o));
   }
@@ -211,12 +218,13 @@ export function crearCofres({ scene, mundo, saltan, nota, truena, nube, col, hac
           const k = Math.min(1, (t - 0.14) / 0.38); gira(o, atras(k)); if (o.rueda) o.rueda.rotation.z = -7 * Math.min(1, t * 2);
           if (o.brillo) { o.brillo.material.opacity = 0.9 * Math.max(0, 1 - (t - 0.14) / 1.4); o.brillo.scale.y = Math.min(1, (t - 0.14) * 6); }
         }
+        o.brincan?.forEach(x => { const u = Math.max(0, t - 0.18), y = 0.8 + x.v.y * u - 7 * u * u; x.m.visible = u > 0 && t < 2.15; if (y > 0.1) { x.m.position.set(x.v.x * u, y, x.v.z * u); x.m.rotation.set(u * x.g, u * x.g * 0.6, 0); } else { x.m.position.y = 0.1; x.m.rotation.x = x.m.rotation.z = 0; } });
         const n = o.cosas.length;
         o.cosas.forEach((g, i) => {
           const u = (t - 0.24 - i * 0.16) / 0.34; if (u <= 0) return; const k = Math.min(1, u), fin = Math.max(0, 1 - Math.max(0, t - 1.9) / 0.25);
           g.visible = fin > 0; g.position.set((i - (n - 1) / 2) * 1.15 * k, 0.7 + (1.15 + (i % 2) * 0.6) * atras(k) + Math.sin(t * 4 + i * 2) * 0.06, (o.tipo === "boveda" ? 1.3 : 0.15) * k); g.rotation.y = Math.PI / 2 + Math.sin(t * 2.4 + i) * 0.5; g.scale.setScalar(Math.max(0.01, atras(k) * fin));
         });
-        if (t > 2.2) { delete o.t; o.cosas.forEach(g => o.g.remove(g)); o.cosas = []; if (o.brillo) { o.g.remove(o.brillo); o.brillo.material.dispose(); o.brillo = null; } }
+        if (t > 2.2) { delete o.t; o.cosas.forEach(g => o.g.remove(g)); o.cosas = []; o.brincan?.forEach(x => o.g.remove(x.m)); o.brincan = null; if (o.brillo) { o.g.remove(o.brillo); o.brillo.material.dispose(); o.brillo = null; } }
       }
       if (!sigue || (o.t === undefined && o.baja === undefined)) vivos.delete(o);
     }
