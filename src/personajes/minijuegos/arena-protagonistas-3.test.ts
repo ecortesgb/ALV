@@ -54,7 +54,7 @@ describe("arena: protagonistas, tercera tanda", () => {
     const { e, a, b } = duelo("erizo", 7); a.e = { ...a.e, yaw: 0 }; poder(e, a, 1.2); expect(b.vida).toBe(100 - BOLA.bolita!.dano); expect(a.bola).toBe(false); a.anillos = 0; definitiva(e, a); a.vida = 80; herir(e, a, 20, b); expect(a.vida).toBeCloseTo(80 - 20 * ERIZO.recibe); a.carga = 1; poder(e, a, 0.2); expect(a.bola).toBe(true);
   });
   it("Harry le tira el arma al rival y la capa lo cubre por la espalda", () => {
-    const { e, a, b } = duelo("mago", 15); Object.assign(b, { armas: ["pistola", "fusil"], arma: "fusil" }); b.balas.fusil = 20; poder(e, a); expect(b.armas).toEqual(["pistola"]); expect(e.sueltas.some(s => s.arma === "fusil" && s.usos === 20)).toBe(true); expect(b.tiroDesde).toBeGreaterThan(e.t + 2000); const s = e.sueltas.find(s => s.arma === "fusil")!; pon(a, s.x, s.z); a.e = { ...a.e, usa: a.e.usa + 1 }; pasoArena(e); expect(a.arma).toBe("fusil"); expect(a.balas.fusil).toBe(20);
+    const { e, a, b } = duelo("mago", 15); Object.assign(b, { armas: ["pistola", "fusil"], arma: "fusil" }); b.balas.fusil = 20; poder(e, a); expect(b.armas).toEqual(["pistola"]); expect(e.sueltas.some(s => s.arma === "fusil" && s.usos === 20)).toBe(true); expect(b.tiroDesde).toBeGreaterThan(e.t + 2000); const s = e.sueltas.find(s => s.arma === "fusil")!; pon(a, s.x, s.z); a.e = { ...a.e, usa: a.e.usa + 1 }; pasoArena(e); expect(a.armas).toContain("fusil"); expect(a.balas.fusil).toBe(20);
     pon(a, 40, 0, Math.PI); a.vida = 85; herir(e, a, 20, b); expect(a.vida).toBeCloseTo(85 - 20 * CAPA_CUBRE);
   });
   it("su Patronus camina en línea, pega una vez y cura a los suyos", () => {

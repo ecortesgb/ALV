@@ -78,6 +78,7 @@ body.final #centro{place-content:space-between;justify-content:stretch;padding:m
 #tabla li{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;text-align:left;min-width:clamp(140px,17vw,220px);background:#0d0e1ae6;border-bottom:5px solid var(--c);padding:10px 14px}#tabla b{grid-row:span 2;font-size:1.9em;color:var(--suave)}#tabla em{font-style:inherit;color:var(--suave);font-size:.85em}#tabla .gana{background:var(--amar);color:#17130a}#tabla .gana :is(b,em){color:#17130a}#tabla .yo:not(.gana){background:#2c3357}#centro .bajo button{margin:0}
 @media(max-height:480px){body.final #centro{font-size:28px;padding:5px 12px 8px}.bajo{gap:7px}#tabla li{padding:6px 10px}.bajo button{padding:8px 16px;font-size:17px}}
 /* Nave, caída y vuelo */
+#impulso{height:9px;background:#0d0e1acc;border:2px solid var(--noche)}#impulso i{display:block;height:100%;background:#ff3a20;transform-origin:left}#impulso.vacio i{opacity:.45}
 #tanque{height:9px;background:#0d0e1acc;border:2px solid var(--noche)}#tanque i{display:block;height:100%;background:#ff9a2e;transform-origin:left}#tanque.vacio i{background:var(--rojo)}
 body.aire #mapa{width:min(40vh,34vw)}body.aire #bajas{top:calc(min(40vh,34vw) + 26px)}body.aire :is(#mira,#armas,#poder){visibility:hidden!important}body.aire #aviso{top:auto;bottom:16%;font-size:28px}
 body.dedo.aire #tactil button:not([data-t=salta]){visibility:hidden}body.dedo.aire #aviso{bottom:22%;font-size:20px}body.dedo:not(.aire) #mapa{width:88px}body.dedo:not(.aire) #bajas{top:180px}

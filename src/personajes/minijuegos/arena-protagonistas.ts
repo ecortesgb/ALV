@@ -53,7 +53,7 @@ export const protaDe = (id: string): Prota | null => { const p = principalDe(id)
 /** Flash: segundos corriendo para llegar al tope, cuánto más rápido va ahí, y a dónde regresa. */
 export const RACHA = { sube: 1.2, baja: 0.5, tope: 0.8 } as const, REGRESO_MS = 3000;
 /** Qué tan lento corre el tiempo para quien queda dentro de la burbuja de Flash. */
-export const CAMARA_LENTA = 0.35;
+export const CAMARA_LENTA = 0.15;
 /** Joker: cuántas cajas puede tener puestas, a qué distancia se activan, segundos que tarda en reventar ya activada, hasta dónde pega y cuánto dura puesta. */
 export const CAJA = { tope: 3, cerca: 1.9, mecha: 0.45, radio: 4.2, dano: 55, dura: 90, frente: 1.05 } as const;
 /** Spider-Man: la bola de telaraña viaja, así que se puede esquivar. */
@@ -123,7 +123,7 @@ export const CARTA = { cada: 3, radio: 3.2, dano: 14 } as const, CORTO = 0.55, C
 /** Ant-Man: chiquito corre más y le duele más; de gigante recibe menos y da zancadas. */
 export const HORMIGA = { vel: 1.35, recibe: 1.25 } as const, GIGANTE = { recibe: 0.5, vel: 1.25 } as const;
 /** Cíclope: qué tan cerrados le salen los tiros, cuánto más rápido gasta y repone el rayo, y sin visor: cada cuánto pega, cuánto, qué tan ancho y hasta dónde. */
-export const VISOR = { firme: 0.5, gasta: 4, repone: 3.5 } as const, SIN_VISOR = { cadaMs: 200, dano: 8, ancho: 1.3, alcance: 48 } as const;
+export const VISOR = { firme: 0.5, gasta: 4, repone: 3.5 } as const, SIN_VISOR = { cadaMs: 200, dano: 8, ancho: 1.3, alcance: 48, /** A quién salpica donde pega: a esta distancia, la mitad del daño. */ salpica: 3.5 } as const;
 /** Hulk: cuánto más lo enoja el daño, qué tan rápido cambia de rumbo (los demás, 13) y cuánto más pega y corre. Thor: a qué distancia salta su tiro y con cuánto; radio de su rayo. */
 /** Hulk: segundos que dura; con cuánta vida queda Banner; de qué tan cerca rompe al correr, al golpear y al caer (y desde qué velocidad). */
 export const CALMA = 60, ROMPE = { corre: 0.6, golpe: 3.4, cae: 3, desde: 12 } as const;

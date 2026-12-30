@@ -42,7 +42,7 @@ export const FORMA: Readonly<Record<Forma, DatosForma>> = {
   domo: { nombre: "Domo de raíces", color: "#c0955a", que: "Siete segundos: lo que venga de afuera no lastima a tu equipo", dura: 1, talla: 1, clase: null, poder: "", recarga: 14, ataque: null, corta: true },
   abanico: { nombre: "Baraja completa", color: "#ff4fd8", que: "Lanza toda la baraja en abanico y cada carta explota", dura: 1.3, talla: 1, clase: null, poder: "", recarga: 9, ataque: null, corta: true },
   gigantesco: { nombre: "Gigante", color: "#ff6a5a", que: "Doce segundos enorme: golpeas lejos y nadie te avienta, pero todos te ven", dura: 12, talla: 1.9, clase: null, poder: "", recarga: 11, ataque: { dano: 30, cadaMs: 750, alcance: 5.6 }, corta: true },
-  sinvisor: { nombre: "Sin visor", color: "#ff1f1f", que: "Cuatro segundos de rayo ancho que atraviesa paredes y deshace muros y trampas", dura: 4, talla: 1, clase: null, poder: "", recarga: 30, ataque: null, corta: true },
+  sinvisor: { nombre: "Sin visor", color: "#ff1f1f", que: "Cinco segundos de rayo ancho que revienta donde pega y deshace muros y trampas", dura: 5, talla: 1, clase: null, poder: "", recarga: 30, ataque: null, corta: true },
 };
 /** El medidor (0 a 1): cuánto sube por segundo, por punto de daño que hace y por punto que recibe. */
 export const FURIA = { seg: 1 / 150, hace: 1 / 140, recibe: 1 / 220 };

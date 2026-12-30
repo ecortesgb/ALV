@@ -54,7 +54,8 @@ export const PODER: Readonly<Record<Clase, DatosPoder>> = {
   llamarada: { recarga: 11, dura: 6, cada: 0, dano: 12, alcance: 6, color: "#ff7a1a", que: "Seis segundos de llamas alrededor: quemas a quien se te acerque" },
 };
 /** El rayo continuo: cada cuántos milisegundos pega, con cuánta carga prende y lo que gasta y sube el mega salto. */
-export const LASER = { cadaMs: 200, minimo: 0.08, salto: 0.1, sube: 28 } as const;
+/** `recarga`: segundos para recargarlo como un arma. `salto`, `frena` y `llena` son del medidor `impulso`, aparte de la carga. */
+export const LASER = { cadaMs: 200, minimo: 0.08, recarga: 2.5, salto: 0.6, sube: 28, frena: 0.5, baja: 6, llena: 9 } as const;
 /** Al que trae escudo o creció, cada punto de daño le quita estos segundos. */
 export const GOLPE_QUITA = 0.3;
 export const TALLA: Partial<Record<Clase, number>> = { chico: 0.5, gigante: 1.35, encoge: 0.36 };

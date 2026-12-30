@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { selloDe } from "../estilos";
+import { REGLAS } from "../../content/arenaReglas";
 import { ARMAS, crearArena, pasoArena, PASO, QUIETO, type Arena, type Jugador } from "./arena";
 import { CAIDA_ESTILO, GOLPE, SORPRESAS } from "./arena-estilos";
 
@@ -7,7 +8,7 @@ const pasos = (e: Arena, s: number) => { for (let i = 0; i < s / PASO; i++) paso
 const pon = (j: Jugador, x: number, z: number, y = 0) => { Object.assign(j, { x, y, z, vx: 0, vz: 0, vy: 0, piso: y === 0 }); j.e = { ...QUIETO, yaw: 0 }; };
 /** `a` pelea con su estilo; `b` está enfrente, `c` atrás. Sin poderes de protagonista: el estilo no depende de ellos. */
 function trio(personaje: string, lejos = 2.5) {
-  const e = crearArena(["a", "b", "c"].map(id => ({ id, nombre: id, personaje, cpu: false, estilo: id === "a" ? selloDe(personaje)!.estilo : null })), 7, 0.4, false, true); while (e.fase === "cuenta") pasoArena(e);
+  const e = crearArena(["a", "b", "c"].map(id => ({ id, nombre: id, personaje, cpu: false, estilo: id === "a" ? selloDe(personaje)!.estilo : null })), 7, 0.4, false, true, { ...REGLAS, recarga: "auto" }); while (e.fase === "cuenta") pasoArena(e);
   const [a, b, c] = e.jugadores as [Jugador, Jugador, Jugador]; pon(a, 40, 0); pon(b, 40, lejos); pon(c, 40, -lejos); e.eventos.length = 0; return { e, a, b, c };
 }
 const vacia = (a: Jugador) => { a.balas.pistola = 0; a.recargaHasta = 0; a.e = { ...a.e, tira: true, tiros: a.e.tiros + 1 }; };
