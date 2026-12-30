@@ -2,6 +2,7 @@
 // Reglas puras, sin DOM ni 3D: las corre el aparato que creó la partida; los demás mandan su mando y reciben el estado.
 // Unidades de la escena de ALV (una minifigura mide 2.7). Rumbo 0 mira a +z; adelante = (sen, cos), derecha = (-cos, sen).
 
+import { REGLAS, type ReglasArena } from "../../content/arenaReglas";
 import { APUNTA, GOLPE_QUITA, LASER, PODER, TALLA, type Clase } from "./arena-poderes";
 import { CAE_CADA_MS, CAE_DESDE, CAIDA_ESTILO, GOLPE, SORPRESAS } from "./arena-estilos";
 import type { EstiloPelea } from "../estilos";
@@ -489,7 +490,7 @@ export type Evento =
   /** Mujer Maravilla sacude el piso; kriptonita en la caja; lo que salió en la ruleta (0 truena, 1 suerte, 2 a bailar); alguien hecho bola o girando golpea; truena un misil. */ | { k: "sacude"; j: string; q: string[] } | { k: "kripto"; j: string } | { k: "ruleta"; j: string; n: number } | { k: "choca"; j: string; q: string[] } | { k: "misil"; j: string; a: [number, number, number]; q: string | null }
   /** El tiro de Thor salta de uno a otro; explota la tercera carta; una tanda de la baraja; Cíclope sin visor, hasta dónde llega. */ | { k: "salta"; j: string; de: [number, number, number]; a: [number, number, number] } | { k: "carta"; j: string; a: [number, number, number]; q: string[] } | { k: "baraja"; j: string; yaw: number; q: string[] } | { k: "rayon"; j: string; a: [number, number, number]; q: string[] };
 export interface Zona { x: number; z: number; r: number; x0: number; z0: number; r0: number; x1: number; z1: number; r1: number; fase: number; cierra: boolean; hasta: number }
-export interface Arena { /** Autos y cajas que ya rompieron: su lugar en CAJAS. */ rotas: readonly number[]; t: number; fase: "cuenta" | "juego" | "fin"; desde: number; jugadores: Jugador[]; cofres: Cofre[]; sueltas: Suelta[]; /** Golpes de armas que todavía van en el aire. */ vuelan: { t: number; de: Jugador; a: Jugador; n: number }[]; /** Qué armas de héroe faltan por salir. */ bolsa: HeroeId[]; cuenta: number; zona: Zona; ganador: string | null; eventos: Evento[]; azar: () => number; dureza: number; /** Por dónde cruza la nave: de (x0, z0) a (x1, z1). */ ruta: Ruta | null; /** Lo que dejaron los protagonistas. */ areas: Area[]; falsas: CajaFalsa[]; telas: Tela[]; portales: Portal[]; copias: Copia[]; muros: Muro[] }
+export interface Arena { /** Lo que se eligió antes de empezar. */ reglas: ReglasArena; /** Autos y cajas que ya rompieron: su lugar en CAJAS. */ rotas: readonly number[]; t: number; fase: "cuenta" | "juego" | "fin"; desde: number; jugadores: Jugador[]; cofres: Cofre[]; sueltas: Suelta[]; /** Golpes de armas que todavía van en el aire. */ vuelan: { t: number; de: Jugador; a: Jugador; n: number }[]; /** Qué armas de héroe faltan por salir. */ bolsa: HeroeId[]; cuenta: number; zona: Zona; ganador: string | null; eventos: Evento[]; azar: () => number; dureza: number; /** Por dónde cruza la nave: de (x0, z0) a (x1, z1). */ ruta: Ruta | null; /** Lo que dejaron los protagonistas. */ areas: Area[]; falsas: CajaFalsa[]; telas: Tela[]; portales: Portal[]; copias: Copia[]; muros: Muro[] }
 export type Ruta = [number, number, number, number];
 export const NAVE = { alto: 78, seg: 14 };
 /** Dónde va la nave a esa hora de la partida. `k`: 0 al abrir la puerta, 1 al terminar. */
@@ -499,7 +500,7 @@ export function naveEn(r: Ruta, t: number) { const k = Math.min(1.6, (t - CUENTA
 export const FASES_ZONA = [{ espera: 150, cierra: 60, r: 62, dano: 2 }, { espera: 90, cierra: 50, r: 33, dano: 3 }, { espera: 60, cierra: 40, r: 16, dano: 6 }, { espera: 40, cierra: 30, r: 6, dano: 9 }, { espera: 20, cierra: 20, r: 0, dano: 14 }] as const;
 const RADIO_MAPA = 142;
 
-export function crearArena(gente: { id: string; nombre: string; personaje: string; cpu: boolean; poder?: { clase: Clase }; bajada?: Bajada; vuelo?: ModoVuelo | null; forma?: Forma | null; equipo?: number; mochila?: boolean; cable?: boolean; prota?: Prota | null; estilo?: EstiloPelea | null }[], semilla: number, dureza = 0.4, conNave = true, /** Empiezan ya con arma (pruebas). */ armados = false): Arena {
+export function crearArena(gente: { id: string; nombre: string; personaje: string; cpu: boolean; poder?: { clase: Clase }; bajada?: Bajada; vuelo?: ModoVuelo | null; forma?: Forma | null; equipo?: number; mochila?: boolean; cable?: boolean; prota?: Prota | null; estilo?: EstiloPelea | null }[], semilla: number, dureza = 0.4, conNave = true, /** Empiezan ya con arma (pruebas). */ armados = false, reglas: ReglasArena = REGLAS): Arena {
   const azar = azarDe(semilla), revuelto = <T,>(l: readonly T[]) => l.map(v => [azar(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1]);
   // La nave cruza todo el mapa por una línea que pasa cerca del centro.
   const a = azar() * Math.PI * 2, lado = (azar() - 0.5) * 50, L = 92, ox = Math.cos(a) * lado, oz = -Math.sin(a) * lado, ruta: Ruta | null = conNave ? [ox - Math.sin(a) * L, oz - Math.cos(a) * L, ox + Math.sin(a) * L, oz + Math.cos(a) * L] : null;
@@ -511,7 +512,7 @@ export function crearArena(gente: { id: string; nombre: string; personaje: strin
       balas: { pistola: ARMAS.pistola.cargador, escopeta: 0, fusil: 0, precision: 0, martillo: 0, hacha: 0, broquel: 0, batarang: 0, pym: 0 }, quiere: null, fuera: 0, marca: null, recargaHasta: 0, tiroDesde: 0, curaHasta: 0, botiquines: 0, bajas: 0, lugar: 0, rastro: [], mente: null, equipo: g.equipo ?? i, noqueos: 0, sangra: 0, levanta: 0, noqDe: null, ayuda: null };
   });
   const cofres = revuelto(LUGARES_COFRE).map(([x, z, y], i): Cofre => ({ x, z, y, arma: (["fusil", "escopeta", "precision"] as const)[i % 3]!, extra: (k => (k < 0.37 ? "botiquin" : k < 0.72 ? "escudo" : k < 0.88 ? "batarang" : "pym"))(azar()), abierto: false }));
-  const e: Arena = { rotas: [], t: 0, fase: "cuenta", desde: 0, jugadores, cofres, sueltas: [], vuelan: [], bolsa: [], cuenta: 0, zona: { x: 0, z: 0, r: RADIO_MAPA, x0: 0, z0: 0, r0: RADIO_MAPA, x1: 0, z1: 0, r1: RADIO_MAPA, fase: -1, cierra: false, hasta: 0 }, ganador: null, eventos: [], azar, dureza, ruta, areas: [], falsas: [], telas: [], portales: [], copias: [], muros: [] };
+  const e: Arena = { reglas, rotas: [], t: 0, fase: "cuenta", desde: 0, jugadores, cofres, sueltas: [], vuelan: [], bolsa: [], cuenta: 0, zona: { x: 0, z: 0, r: RADIO_MAPA, x0: 0, z0: 0, r0: RADIO_MAPA, x1: 0, z1: 0, r1: RADIO_MAPA, fase: -1, cierra: false, hasta: 0 }, ganador: null, eventos: [], azar, dureza, ruta, areas: [], falsas: [], telas: [], portales: [], copias: [], muros: [] };
   siguienteZona(e, CUENTA_MS);
   return e;
 }

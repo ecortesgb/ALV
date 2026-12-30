@@ -12,6 +12,7 @@ import { alCambiarEstilo } from "/src/app/estiloBotones.ts";
 import { crearMundo, COLORES } from "./arena-mundo.js";
 import { crearGraficos } from "./arena-graficos.js";
 import { ZONAS_MEXICO } from "./arena-mexico.js";
+import { escribeReglas, leerReglas } from "/src/content/arenaReglas.ts";
 import { elegirMapa, MAPA } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { hacerArma, PIEZAS } from "./arena-armas.js";
 import { crearPoderes } from "./arena-poderes.js";
@@ -413,6 +414,7 @@ const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.V
 const HACHA = LISTA_ARMAS.indexOf("hacha"), COLOR_CABLE = { red: "#f2f6ff", cable: "#20242c" };
 
 // ================= Estado de esta pantalla =================
+/** Las de quien creó la partida; a los demás les llegan en `inicio`. */ let reglas = leerReglas(q.get("reglas"));
 let yo = TV, manda = false, canal = null, sala = "", arena = null, gente = [], figuras = new Map(), copias = new Map(), fase = "menu";
 let cofres = [], ultima = null, estados = [], desfase = null, mio = null, tMuestra = 0, ultimoCofre = "", finVisto = false;
 const mando = { ...QUIETO }; let yaw = 0, pitch = 0, mira = 0, ojosK = 0, corriendo = false, eraUno = false, primera = guardado("alv-arena-vista") === "primera";
@@ -464,15 +466,15 @@ function recibir(m) {
   if (m.tipo === "cierra") return salirDeAlv();
   if (m.tipo === "pong") { const r = performance.now() - m.d.t0; if (r >= 0 && r < 1000) viaje = viaje === null ? r : viaje + (r - viaje) * 0.25; return; }
   if (m.tipo === "sala") { gente = m.d.gente; tam = m.d.tam || 1; if (fase !== "menu" && m.d.fase === "menu") aMenu(); if (!gente.some(g => g.id === yo)) { if (m.d.para) estado("La partida ya está llena."); else if (fase === "menu" && oido - tHola > 1000) { tHola = oido; canal.enviar("hola", quien()); } } pintarSala(); }
-  else if (m.tipo === "inicio") { if (m.d.mapa && m.d.mapa !== MAPA) { q.set("mapa", m.d.mapa); location.search = q.toString(); return; } /* dos mapas distintos: paredes que no están */ gente = m.d.gente; tam = m.d.tam || 1; cofres = m.d.cofres; if (!m.d.para && !gente.some(g => g.id === yo)) canal.enviar("hola", quien()); /* se perdió el final: se forma para la que sigue */ if (fase !== "menu" && m.d.partida && m.d.partida === partida) return; partida = m.d.partida; iniciar(m.d.yaw?.[yo] ?? 0); }
+  else if (m.tipo === "inicio") { if (m.d.mapa && m.d.mapa !== MAPA) { q.set("mapa", m.d.mapa); location.search = q.toString(); return; } /* dos mapas distintos: paredes que no están */ reglas = leerReglas(m.d.reglas); gente = m.d.gente; tam = m.d.tam || 1; cofres = m.d.cofres; if (!m.d.para && !gente.some(g => g.id === yo)) canal.enviar("hola", quien()); /* se perdió el final: se forma para la que sigue */ if (fase !== "menu" && m.d.partida && m.d.partida === partida) return; partida = m.d.partida; iniciar(m.d.yaw?.[yo] ?? 0); }
   else if (m.tipo === "estado" && fase !== "menu") llega(m.d);
 }
 function entra(id, h) {
   const ya = gente.find(g => g.id === id);
   if (ya) Object.assign(ya, fase === "menu" ? h : {}, { cpu: false });
-  else if (ALV && fase !== "menu") { esperan.set(id, h); canal.enviar("inicio", { para: id, partida, gente, tam, cofres, mapa: MAPA }); return; } // llegó tarde: mira esta y entra a la que sigue
+  else if (ALV && fase !== "menu") { esperan.set(id, h); canal.enviar("inicio", { para: id, partida, gente, tam, cofres, mapa: MAPA, reglas: escribeReglas(reglas) }); return; } // llegó tarde: mira esta y entra a la que sigue
   else { if (fase !== "menu" || gente.length >= MAX_ARENA) { canal.enviar("sala", { para: id, gente, fase, tam }); return; } const g = { id, ...h, cpu: false }; gente.push(g); if (tam > 1) g.equipo = conLugar(0, g); }
-  if (fase !== "menu") canal.enviar("inicio", { para: id, partida, gente, tam, cofres, mapa: MAPA, yaw: { [id]: arena.jugadores.find(j => j.id === id)?.e.yaw ?? 0 } });
+  if (fase !== "menu") canal.enviar("inicio", { para: id, partida, gente, tam, cofres, mapa: MAPA, reglas: escribeReglas(reglas), yaw: { [id]: arena.jugadores.find(j => j.id === id)?.e.yaw ?? 0 } });
   avisarSala();
 }
 /** Se fue: en la sala deja su lugar; en la partida lo sigue el CPU hasta que vuelva. */
@@ -499,9 +501,9 @@ async function empezar() {
   for (let i = 0; gente.length < CUANTOS; i++) gente.push({ ...(tam > 1 && { equipo: conLugar(0) }), id: "cpu" + i, nombre: NOMBRES[i], personaje: pedidos[i] || libres[i] || "iron-man", cpu: true });
   pintaColores(); gente.forEach(g => { g.poder = poderDeQuien(g.personaje); const a = aireDeQuien(g.personaje); g.forma = a.forma; g.bajada = a.bajada; g.vuelo = a.vuelo; g.vueloVe = a.ve; g.vueloColor = a.color; Object.assign(g, cargaDeQuien(g.personaje)); g.prota = PROTAS ? protaDe(g.personaje) : null; g.estilo = PROTAS ? selloDe(g.personaje)?.estilo ?? null : null;
     if (g.prota) { const p = PROTA[g.prota]; Object.assign(g, { poder: { clase: p.clase, nombre: p.poder, color: p.color }, forma: p.forma, vidaMax: p.vida }); if (p.vuelo !== undefined) { g.vuelo = p.vuelo; if (!p.vuelo && g.prota !== "cazador") g.vueloVe = null; } if (p.baja) g.bajada = p.baja; if (g.prota === "strange") Object.assign(g, { vuelo: null, vueloVe: null, bajada: "capa" }); if (g.prota === "joker" && g.propio) g.propio = { ...g.propio, nombre: "Flor ácida" }; /* su disparo se llamaba igual que su definitiva */ } });
-  arena = crearArena(gente, Number(q.get("semilla")) || Math.floor(Math.random() * 1e9), { facil: 0.15, dificil: 0.8 }[q.get("nivel")] ?? 0.4, q.get("nave") !== "no");
+  arena = crearArena(gente, Number(q.get("semilla")) || Math.floor(Math.random() * 1e9), { facil: 0.15, dificil: 0.8 }[q.get("nivel")] ?? 0.4, q.get("nave") !== "no", false, reglas);
   cofres = arena.cofres.map(({ x, y, z }) => ({ x, y, z })); reloj = performance.now(); pings.clear(); arena.jugadores.forEach(j => pings.set(j.id, reloj));
-  const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, mapa: MAPA, yaw: giros }); iniciar(giros[TV] ?? 0);
+  const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, mapa: MAPA, reglas: escribeReglas(reglas), yaw: giros }); iniciar(giros[TV] ?? 0);
 }
 function iniciar(rumboInicial) {
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";

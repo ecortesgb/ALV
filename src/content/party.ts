@@ -5,6 +5,7 @@
 import { LUGARES, type IdEscena } from "./lugares";
 import type { NivelRival } from "./rivales";
 import { mapaValido, type MapaId } from "./arenaMapas";
+import { escribeReglas, leerReglas, type ReglasArena } from "./arenaReglas";
 
 /** Lo que se elige en «Escenario»: cualquier lugar de la lista común. En ALVacío hay además tres plataformas de altura, y varios
  * lugares traen su propia plataforma (las losas, en personajes/minijuegos/escenarios.ts). «mezcla»: al azar; en ALVacío, uno por ronda. */
@@ -146,7 +147,7 @@ export const miniDe = (id: string) => (id === ARENA.id ? ARENA : MINIJUEGOS.find
 
 /** Jugar solo: lo que se eligió en #/solo. Los rivales los pone el juego. */
 export type FormatoParty = "normal" | "mejor3" | "torneo";
-export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; nivel: NivelRival; cpu?: number; formato?: FormatoParty; copa?: IdMini[]; /** Torneo en un solo celular: al terminar se vuelve a la sala. */ tablero?: DesdeTablero; modalidad?: ModalidadParty; lugar?: IdLugar; /** Arena: en qué mapa se juega. */ mapa?: MapaId }
+export interface ConfigSolo { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; nivel: NivelRival; cpu?: number; formato?: FormatoParty; copa?: IdMini[]; /** Torneo en un solo celular: al terminar se vuelve a la sala. */ tablero?: DesdeTablero; modalidad?: ModalidadParty; lugar?: IdLugar; /** Arena: en qué mapa se juega y con qué reglas. */ mapa?: MapaId; reglas?: ReglasArena }
 
 /** Copa ALV: varios minijuegos seguidos (reglas en copa.ts). La lista empieza con el juego que se abre primero. */
 export function copaValida(l: unknown, juego: unknown): l is IdMini[] {
@@ -157,9 +158,9 @@ const paramsCopa = (l: IdMini[] | undefined, juego: IdMini): Record<string, stri
 /** Todos los aparatos de la sala deben abrir el mismo mapa: el puerto es el de siempre y no se escribe. */
 const paramsMapa = (c: { mapa?: MapaId }): Record<string, string> => (mapaValido(c.mapa) && c.mapa !== "puerto" ? { mapa: c.mapa } : {});
 /** Arena: cuántos entran en total y de cuántos es cada equipo. Si no alcanza para dos equipos, completa el CPU. */
-function paramsArena(c: { modalidad?: ModalidadParty; nivel?: NivelRival; mapa?: MapaId }, total: number): Record<string, string> {
+function paramsArena(c: { modalidad?: ModalidadParty; nivel?: NivelRival; mapa?: MapaId; reglas?: ReglasArena }, total: number): Record<string, string> {
   const equipo = c.modalidad === "parejas" ? 2 : c.modalidad === "equipos" ? Math.max(2, Math.min(4, Math.ceil(total / 2))) : 1;
-  return { alv: "1", gente: String(Math.min(MAX_JUGADORES_PARTY, Math.max(total, equipo * 2))), equipo: String(equipo), nivel: c.nivel ?? "normal", ...paramsMapa(c) };
+  return { alv: "1", gente: String(Math.min(MAX_JUGADORES_PARTY, Math.max(total, equipo * 2))), equipo: String(equipo), nivel: c.nivel ?? "normal", ...paramsMapa(c), ...(c.reglas ? { reglas: escribeReglas(c.reglas) } : {}) };
 }
 /** Dirección del minijuego en este aparato contra rivales del juego; `solo` conserva el flujo local y `bots` define cuántos entran. */
 export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?: string | null): string {
@@ -178,7 +179,7 @@ export function urlSolo(c: ConfigSolo, base: string, nombre?: string, personaje?
 /** Portada propia de la Copa ALV. */
 export const PORTADA_COPA = "party/copa.webp";
 
-export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; modalidad?: ModalidadParty; lugar?: IdLugar; /** Arena: en qué mapa se juega. */ mapa?: MapaId; formato?: FormatoParty; cpu?: number; nivel?: NivelRival; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
+export interface ConfigParty { juego: IdMini; ambiente: IdAmbiente; clima?: IdClima; modalidad?: ModalidadParty; lugar?: IdLugar; /** Arena: en qué mapa se juega y con qué reglas. */ mapa?: MapaId; reglas?: ReglasArena; formato?: FormatoParty; cpu?: number; nivel?: NivelRival; tablero?: DesdeTablero; /** Copa ALV: todos sus juegos, en orden. */ copa?: IdMini[] }
 
 /** ALV Tablero: el minijuego cierra una ronda; al terminar, la TV y los mandos vuelven a esta sala de ALV (#/tv o #/sala). */
 export interface DesdeTablero { partida: string; ronda: number; codigo: string }
@@ -255,6 +256,7 @@ export function leerAvisoParty(d: unknown): AvisoParty | null {
     ...(x.modalidad === "solos" || x.modalidad === "equipos" || x.modalidad === "parejas" ? { modalidad: x.modalidad } : {}),
     ...(lugarDe(x.lugar) ? { lugar: lugarDe(x.lugar)! } : {}),
     ...(mapaValido(x.mapa) ? { mapa: x.mapa } : {}),
+    ...(x.reglas && typeof x.reglas === "object" ? { reglas: leerReglas(escribeReglas(x.reglas as ReglasArena)) } : {}),
     ...(x.copa !== undefined ? { copa: x.copa as IdMini[] } : {}),
   };
   if (motivoParty(c)) return null;
