@@ -476,7 +476,7 @@ function ponModo(n) { if (n >= CUANTOS) n = 1; tam = n; gente.forEach(g => { del
 // ---------- Red ----------
 const llave = (() => { try { const CAJON = "alv-arena-llave" + (q.get("tu") || ""); // ?tu= separa a varios en la misma pestaña (mesa de prueba)
   let k = sessionStorage.getItem(CAJON); if (!k) { k = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join(""); sessionStorage.setItem(CAJON, k); } return k; } catch { return "0".repeat(32); } })();
-const nombrePersonaje = id => fichas?.get(id)?.ficha.nombre || id;
+const nombrePersonaje = id => (fichas?.get(id)?.ficha.nombre || id).replace(/\s*\(.*\)$/, ""); // sin «(película)»: es el nombre con el que juega
 const quien = () => ({ ...(q.get("manda") === "1" && { manda: 1 }), nombre: $("nombre").value.trim().slice(0, 14) || "Jugador", personaje: elegido });
 function abrir(rol) {
   const red = redDeUrl(q);
