@@ -147,25 +147,25 @@ export function camaraAuto(camera, o, yaw, pitch, dt, rayo) {
   camera.lookAt(mira);
 }
 
-/** Pedales, botones de bajar y de estación, y el rótulo de la radio. */
-export function crearTablero({ alBajar, alEstacion }) {
+/** Pedales, botón de estación y el rótulo de la radio. Para bajar está el botón de usar de siempre. */
+export function crearTablero({ alEstacion }) {
   const estilo = document.createElement("style");
   estilo.textContent = `#pedales,#rotulo{position:fixed;z-index:6;display:none}
-#pedales{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));grid-template-columns:repeat(3,auto);gap:10px;align-items:end}
-body.dedo.auto #pedales{display:grid}body.dedo.auto #pedales.pasajero [data-p]{display:none}
+#pedales{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));grid-template-columns:repeat(2,auto);justify-items:end;gap:10px;align-items:end}
+body.dedo.auto #pedales{display:grid}body.dedo.auto #pedales.pasajero [data-p]{display:none}#pedales.pasajero{right:auto;left:50%;bottom:8px}
 #pedales button{min-width:56px;min-height:56px;border:0;border-radius:14px;font:800 italic 15px "Barlow Condensed",sans-serif;text-transform:uppercase;color:#fff;background:#3a3f47;box-shadow:inset 0 3px 0 #ffffff40,inset 0 -5px 0 #0006;touch-action:none}
 #pedales [data-p=acelera]{min-width:78px;min-height:104px;background:#2f8f4b}#pedales [data-p=reversa]{min-width:68px;min-height:80px;background:#c0392b}#pedales [data-p=mano]{background:#d99a1e}
 #pedales button.on{filter:brightness(1.35)}
 body.dedo.conduce #tactil [data-t]:not([data-t=usa]){visibility:hidden}
 #rotulo{left:50%;bottom:max(96px,calc(env(safe-area-inset-bottom) + 96px));transform:translateX(-50%);padding:5px 14px;border-radius:10px;background:#11141cd9;color:#fff;font:700 15px "Barlow Condensed",sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
-body.auto #rotulo:not(:empty){display:block}body.dedo #rotulo{bottom:auto;top:104px}`;
+body.auto #rotulo:not(:empty){display:block}body.dedo #rotulo{bottom:auto;top:4px;font-size:13px}`;
   document.head.append(estilo);
   const caja = document.createElement("div"); caja.id = "pedales";
   const pisa = {};
-  for (const [id, texto] of [["radio", "Radio"], ["baja", "Bajar"], ["mano", "Freno"], ["reversa", "Reversa"], ["acelera", "Acelera"]]) {
-    const b = document.createElement("button"); b.type = "button"; b.textContent = texto; if (id !== "radio" && id !== "baja") b.dataset.p = id;
+  for (const [id, texto] of [["radio", "Radio"], ["mano", "Freno"], ["reversa", "Reversa"], ["acelera", "Acelera"]]) {
+    const b = document.createElement("button"); b.type = "button"; b.textContent = texto; if (id !== "radio") b.dataset.p = id;
     const suelta = () => { delete pisa[id]; b.classList.remove("on"); };
-    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); document.body.classList.add("dedo"); if (id === "radio") return alEstacion(); if (id === "baja") return alBajar(); pisa[id] = true; b.classList.add("on"); b.setPointerCapture?.(e.pointerId); });
+    b.addEventListener("pointerdown", e => { e.preventDefault(); e.stopPropagation(); document.body.classList.add("dedo"); if (id === "radio") return alEstacion(); pisa[id] = true; b.classList.add("on"); try { b.setPointerCapture(e.pointerId); } catch { /* el dedo ya se levantó */ } });
     for (const n of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(n, suelta);
     caja.append(b);
   }

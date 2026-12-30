@@ -967,7 +967,7 @@ let tFoco = 0, abreFov = 0, sinCajas = true, sueltaAlcance = null, armaMal = 0; 
 const ojo = new T.Vector3(); window.__arena = { get vista() { return vista; }, get yo() { return yo; }, get arena() { return arena; }, get figuras() { return figuras; }, get gente() { return gente; }, mando, get mio() { return mio; }, fps: 0, mundo, renderer, scene, camera, graficos, mirar: (a, b) => { yaw = a; pitch = b; }, foto: null };
 // ---------- Autos ----------
 const autosVista = crearAutosVista({ scene, nube, saltan, truena, audio: () => audio }), piloto = crearPiloto();
-const tablero = crearTablero({ alBajar: () => mando.usa++, alEstacion: () => mando.radio++ });
+const tablero = crearTablero({ alEstacion: () => mando.radio++ });
 let autoAntes = 0, yawAuto = 0, autoAlcance = null;
 const enAuto = () => !!vista?.j.find(j => j.id === yo)?.vh;
 /** Dibuja los autos, sienta a quien va dentro, hace que la vista siga al volante y pone la radio. */
