@@ -1,8 +1,13 @@
 // Mapa de la Arena (28 dic 2026): el puerto de siempre al centro y ocho lugares alrededor, 200 × 200. Puro, sin DOM ni 3D.
 // Se arma con piezas repetidas (edificio, casa, obra, loma…) que se pueden girar. Lo dibuja tools/personajes/minijuegos/arena-mundo.js.
 import { mapaValido, type MapaId } from "../../content/arenaMapas";
-import { LUGARES_MEXICO, mapaMexico, SALIDAS_MEXICO, type Adorno } from "./arena-mapa-mexico";
-export const MEDIO = 100, /** El puerto: su piso tiene dibujo propio. */ MEDIO_PUERTO = 45;
+import { LUGARES_MEXICO, mapaMexico, SALIDAS_MEXICO, type Adorno as AdornoMexico } from "./arena-mapa-mexico";
+import { LUGARES_VALLE, mapaValle, MEDIO_VALLE, SALIDAS_VALLE, type AdornoValle } from "./arena-mapa-valle";
+type Adorno = AdornoMexico | AdornoValle;
+/** Medio lado del mapa elegido: cada uno trae el suyo (lo pone `elegirMapa`). */
+export let MEDIO = 100;
+/** El puerto: su piso tiene dibujo propio. */
+export const MEDIO_PUERTO = 45;
 /** Escalera de mano pegada a una pared: su pie, hacia dónde ve quien baja de espaldas (nx, nz) y su alto. */
 export interface Escalera { x: number; z: number; nx: number; nz: number; h: number }
 /** Caja del mapa: centro en el piso (x, z), medidas y altura de su base. */
@@ -136,14 +141,18 @@ export type Kit = { sitio: typeof sitio; casa: typeof casa; edificio: typeof edi
 // Se juega en un mapa a la vez: quien importa estos nombres ve siempre el elegido.
 export let MAPA: MapaId = "puerto", CAJAS: readonly Caja[] = [], ESCALERAS: readonly Escalera[] = [], LUGARES_COFRE: readonly (readonly [number, number, number])[] = [], LUGARES = LUGARES_PUERTO, ADORNOS: readonly Adorno[] = [];
 export let SALIDAS: readonly [number, number][] = [];
+/** Pasto alto, arbustos, trigo y copas: dónde está cada uno, su radio y hasta qué altura tapa. */
+export interface Escondite { x: number; z: number; radio: number; alto: number; que: "pasto" | "arbusto" | "trigo" | "copa" }
+export let ESCONDITES: readonly Escondite[] = [];
+export const escondido = (p: { x: number; z: number; y: number }) => ESCONDITES.some(s => p.y < s.alto - 1 && Math.hypot(p.x - s.x, p.z - s.z) < s.radio);
 
 // ---------- Cuadrícula: cada quien revisa solo las cajas que tiene cerca ----------
-const CELDA = 10, N = Math.ceil((2 * MEDIO) / CELDA), MARGEN = 2, fila = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + MEDIO) / CELDA)));
+const CELDA = 10, MARGEN = 2; let N = 20; const fila = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + MEDIO) / CELDA)));
 let celdas: Caja[][] = [], todas: Caja[][] = [], /** Las que ya rompieron. */ rotas: readonly number[] = [];
 /** Cambia de mapa. Se llama antes de armar la partida y el dibujo. Lo que no se conoce es el puerto. */
 export function elegirMapa(id: unknown) {
-  MAPA = mapaValido(id) ? id : "puerto"; cajas = []; escaleras = []; cofres = []; EDIFICIOS = []; TECHOS = []; ADORNOS = [];
-  if (MAPA === "mexico") { ADORNOS = mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, barrera, cofres }); LUGARES = LUGARES_MEXICO; SALIDAS = SALIDAS_MEXICO; } else { mapaPuerto(); LUGARES = LUGARES_PUERTO; SALIDAS = [[40, 40], [-40, -40], [40, -38], [-40, 39]]; }
+  MAPA = mapaValido(id) ? id : "puerto"; MEDIO = MAPA === "valle" ? MEDIO_VALLE : 100; N = Math.ceil((2 * MEDIO) / CELDA); ESCONDITES = []; cajas = []; escaleras = []; cofres = []; EDIFICIOS = []; TECHOS = []; ADORNOS = [];
+  if (MAPA === "valle") { const v = mapaValle({ sitio, arbol, caja, cofres, cajas }); ADORNOS = v.adornos; ESCONDITES = v.escondites; LUGARES = LUGARES_VALLE; SALIDAS = SALIDAS_VALLE; } else if (MAPA === "mexico") { ADORNOS = mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, barrera, cofres }); LUGARES = LUGARES_MEXICO; SALIDAS = SALIDAS_MEXICO; } else { mapaPuerto(); LUGARES = LUGARES_PUERTO; SALIDAS = [[40, 40], [-40, -40], [40, -38], [-40, 39]]; }
   CAJAS = cajas; ESCALERAS = escaleras; LUGARES_COFRE = cofres; celdas = Array.from({ length: N * N }, () => []);
   for (const c of CAJAS) for (let i = fila(c.x - c.w / 2 - MARGEN); i <= fila(c.x + c.w / 2 + MARGEN); i++) for (let k = fila(c.z - c.d / 2 - MARGEN); k <= fila(c.z + c.d / 2 + MARGEN); k++) celdas[i * N + k]!.push(c);
   todas = celdas; rotas = [];
@@ -162,6 +171,6 @@ export const cajasEn = (x: number, z: number): readonly Caja[] => celdas[fila(x)
 export function porRayo(ox: number, oz: number, dx: number, dz: number, max: number, f: (l: readonly Caja[], tope: number) => number): number {
   let tope = max, t = 0; const paso = (o: number, d: number) => (d > 1e-9 ? ((Math.floor((o + MEDIO) / CELDA) + 1) * CELDA - MEDIO - o) / d : d < -1e-9 ? (Math.floor((o + MEDIO) / CELDA) * CELDA - MEDIO - o) / d : Infinity);
   let i = Math.floor((ox + MEDIO) / CELDA), k = Math.floor((oz + MEDIO) / CELDA), tx = paso(ox, dx), tz = paso(oz, dz); const ax = Math.abs(CELDA / (dx || 1e-12)), az = Math.abs(CELDA / (dz || 1e-12)), si = Math.sign(dx), sk = Math.sign(dz);
-  for (let n = 0; n < 120 && t <= tope; n++) { if (i >= 0 && k >= 0 && i < N && k < N) tope = f(celdas[i * N + k]!, tope); if (tx < tz) { t = tx; tx += ax; i += si; } else { t = tz; tz += az; k += sk; } if (t === Infinity) break; }
+  for (let n = 0; n < 4 * N && t <= tope; n++) { if (i >= 0 && k >= 0 && i < N && k < N) tope = f(celdas[i * N + k]!, tope); if (tx < tz) { t = tx; tx += ax; i += si; } else { t = tz; tz += az; k += sk; } if (t === Infinity) break; }
   return tope;
 }
