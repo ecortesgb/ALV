@@ -68,7 +68,7 @@ export function crearHud(o) {
         { id: "toque-tam", texto: () => `Tamaño de botones ${Math.round(toque("tam") * 100)}%`, mueve: (s, v) => mueve("tam", s, v), dedo: true },
         { id: "toque-opac", texto: () => `Opacidad de botones ${Math.round(toque("opac") * 100)}%`, mueve: (s, v) => mueve("opac", s, v), dedo: true }];
       const mueve = (id, s, vuelta) => { const l = PASOS[id], i = l.indexOf(toque(id)) + s; pone("alv-arena-toque-" + id, l[vuelta ? (i + l.length) % l.length : Math.max(0, Math.min(l.length - 1, i))]); aplicaToque(); };
-      const sonido = ["efectos", "voz"].map(id => ({ id: "vol-" + id, texto: () => `${id === "voz" ? "Don ALVur" : "Efectos"} ${Math.round(volumen(id) * 100)}%`,
+      const sonido = ["efectos", "voz", "radio"].map(id => ({ id: "vol-" + id, texto: () => `${{ voz: "Don ALVur", radio: "Radio" }[id] || "Efectos"} ${Math.round(volumen(id) * 100)}%`,
         mueve: (s, vuelta) => { let v = Math.round(volumen(id) * 10) + s; v = vuelta ? (v + 11) % 11 : Math.max(0, Math.min(10, v)); pone("alv-arena-vol-" + id, v / 10); if (id === "efectos") for (const g of maestros) g.gain.value = v / 10; } }));
       const todos = () => [...lista(), ...sonido];
       const boton = a => { const b = nodo("button", { textContent: a.texto(), className: a.dedo ? "solo-dedo" : "" }); b.dataset.ajuste = a.id; b.onclick = () => this.ajusta(b, 1, true); return b; };
