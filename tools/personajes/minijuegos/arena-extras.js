@@ -1,6 +1,7 @@
 // Autos y ciudadanos de la Arena: formas redondeadas hechas con código, propias de ALV. Son adorno: el choque de los autos vive en arena-mapa.ts.
 // Todo lo liso se junta por zona en una sola malla con el color en cada vértice: cien piezas cuestan un solo dibujo.
 import { plastico } from "./arena-arboles.js";
+import { persona, quien } from "./arena-gente.js";
 const T = window.THREE, PI = Math.PI, lin = h => new T.Color(h).convertSRGBToLinear();
 export const forma = pts => { const s = new T.Shape(); pts.forEach(([a, x, y, ...r], i) => (i ? (a === "l" ? s.lineTo(x, y) : a === "q" ? s.quadraticCurveTo(x, y, ...r) : s.absarc(x, y, ...r)) : s.moveTo(x, y))); return s; };
 /** Contorno con grueso y orilla redonda, centrado en z. */
@@ -28,31 +29,7 @@ export function crearLiso(scene, { zonaDe, opacos }) {
 }
 
 // ---------- Ciudadanos ----------
-const PIELES = ["#f2c531", "#f2c531", "#e0a878", "#b9794c", "#f0c6a0"], ROPA = ["#e0457b", "#2b9db0", "#f0b52e", "#3f8f4b", "#d3402f", "#2c6fb5", "#f2efe6", "#7a4bb0", "#e8702a", "#23262b"], PANTALON = ["#31415f", "#5b4636", "#23262b", "#6b7480", "#2f5d50", "#a08a63"], PELO = ["#2a1b12", "#17130f", "#5a3216", "#8a5a2a", "#6e6e72"];
-export const quien = n => { const e = k => { const s = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return s - Math.floor(s); }, de = (l, k) => l[Math.floor(e(k) * l.length)]; return { piel: de(PIELES, 1), torso: de(ROPA, 2), pierna: de(PANTALON, 3), pelo: de(PELO, 4), peinado: Math.floor(e(5) * 6), falda: e(6) > 0.72 }; };
-/** Una persona de 2.7 de alto, de pie en el origen y viendo a +z. Regresa piezas sueltas: [parte, geometría, color]. */
-export function persona({ piel, torso, pierna, pelo, peinado = 0, falda = false, brazos = 0, sentada = false, color = null }) {
-  const l = [], p = (parte, g, c) => l.push([parte, g, color || c]), esf = (r, x, y, z, a = 1, b = 1, c = 1) => new T.SphereGeometry(r, 14, 10).scale(a, b, c).translate(x, y, z);
-  // Piernas: pie largo, rodilla suave y cadera redonda.
-  const pie = forma([["m", -0.2, 0], ["l", 0.3, 0], ["q", 0.4, 0.02, 0.38, 0.16], ["q", 0.34, 0.26, 0.2, 0.28], ["q", 0.17, 0.5, 0.2, 0.84], ["q", 0.2, 1, 0, 1], ["q", -0.2, 1, -0.2, 0.84], ["l", -0.2, 0]]);
-  for (const [n, s] of [["piernaI", -1], ["piernaD", 1]]) { const g = grueso(pie, 0.42, 0.06).rotateY(-PI / 2).translate(s * 0.225, 0, 0); if (sentada) g.translate(0, -0.86, 0).rotateX(-PI / 2).translate(0, 0.86, 0); p(n, g, pierna); }
-  p("cuerpo", new T.CylinderGeometry(0.21, 0.21, 0.84, 14).rotateZ(PI / 2).translate(0, 0.94, 0), pierna); if (falda && !sentada) p("cuerpo", new T.CylinderGeometry(0.5, 0.64, 0.72, 20).scale(1, 1, 0.95).translate(0, 0.86, 0), torso);
-  p("cuerpo", grueso(forma([["m", -0.47, 1], ["l", 0.47, 1], ["l", 0.4, 1.76], ["q", 0.37, 1.95, 0.2, 1.95], ["l", -0.2, 1.95], ["q", -0.37, 1.95, -0.4, 1.76], ["l", -0.47, 1]]), 0.48, 0.09, 3), torso);
-  // Brazos con codo y manos abiertas. `brazos`: 0 abajo, 1 saluda, 2 atiende el mostrador.
-  for (const [n, s] of [["brazoI", -1], ["brazoD", 1]]) { const alza = brazos === 1 && s > 0, frente = brazos === 2, h = [s * 0.44, 1.78, 0], c = alza ? [s * 0.78, 1.98, 0.05] : [s * 0.66, 1.42, frente ? 0.12 : 0], m = alza ? [s * 0.86, 2.42, 0.14] : frente ? [s * 0.5, 1.34, 0.52] : [s * 0.68, 1.1, 0.2];
-    const tubo = (a, b, r, r2) => { const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), g = new T.CylinderGeometry(r2, r, d.length(), 12); g.translate(0, d.length() / 2, 0); g.applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()))); return g.translate(...a); };
-    p(n, esf(0.17, ...h), torso); p(n, tubo(h, c, 0.165, 0.145), torso); p(n, esf(0.145, ...c), torso); p(n, tubo(c, m, 0.14, 0.12), torso); p(n, new T.TorusGeometry(0.115, 0.05, 8, 14, PI * 1.55).rotateZ(-PI * 0.27).rotateX(PI / 2).translate(m[0], m[1] - (alza ? -0.12 : 0.1), m[2] + 0.04), piel); }
-  p("cuerpo", new T.CylinderGeometry(0.17, 0.17, 0.14, 14).translate(0, 2, 0), piel); p("cuerpo", new T.LatheGeometry([[0, 0], [0.24, 0], [0.31, 0.05], [0.335, 0.14], [0.335, 0.42], [0.31, 0.51], [0.24, 0.56], [0, 0.56]].map(q => new T.Vector2(...q)), 24).translate(0, 2.05, 0), piel);
-  if (!color) { for (const s of [-1, 1]) { p("cuerpo", esf(0.042, s * 0.115, 2.38, 0.315, 1, 1.15, 0.5), "#17130f"); p("cuerpo", new T.CylinderGeometry(0.016, 0.016, 0.1, 6).rotateZ(PI / 2 - s * 0.18).translate(s * 0.12, 2.475, 0.32), pelo); } p("cuerpo", new T.TorusGeometry(0.1, 0.016, 6, 12, PI * 0.8).rotateZ(PI * 1.1).translate(0, 2.27, 0.327), "#7a2f22"); }
-  const casco = (k = 1) => new T.SphereGeometry(0.385 * k, 20, 12, 0, PI * 2, 0, PI * 0.56).scale(1, 0.92, 1.02);
-  if (peinado === 0) { p("cuerpo", casco().rotateX(-0.28).translate(0, 2.4, -0.03), pelo); p("cuerpo", esf(0.17, 0.1, 2.66, 0.2, 1.3, 0.6, 0.9), pelo); }
-  else if (peinado === 1) { p("cuerpo", casco(1.03).rotateX(-0.34).translate(0, 2.4, -0.03), pelo); p("cuerpo", redondo(0.7, 0.78, 0.26, 0.1).translate(0, 1.72, -0.28), pelo); }
-  else if (peinado === 2) { p("cuerpo", casco().rotateX(-0.3).translate(0, 2.4, -0.03), pelo); p("cuerpo", esf(0.2, 0, 2.8, -0.16), pelo); }
-  else if (peinado === 3) { p("cuerpo", casco(1.02).translate(0, 2.43, 0), torso); p("cuerpo", new T.CylinderGeometry(0.36, 0.36, 0.05, 18, 1, false, -PI / 2, PI).scale(1, 1, 1.35).translate(0, 2.46, 0.12), torso); }
-  else if (peinado === 4) { p("cuerpo", new T.LatheGeometry([[0, 0.42], [0.2, 0.4], [0.3, 0.06], [0.62, 0], [0.78, 0.13], [0.8, 0.1], [0.62, -0.05], [0.3, -0.03]].reverse().map(q => new T.Vector2(...q)), 26).translate(0, 2.58, 0), "#e2c98f"); p("cuerpo", new T.CylinderGeometry(0.31, 0.32, 0.08, 20).translate(0, 2.66, 0), torso); }
-  else { p("cuerpo", casco(1.01).rotateX(-0.42).translate(0, 2.36, -0.04), pelo); for (const s of [-1, 1]) if (!color) p("cuerpo", esf(0.075, s * 0.07, 2.325, 0.33, 1.3, 0.5, 0.5), pelo); }
-  return l;
-}
+export { persona, quien };
 /** La pone en el escenario, quieta. */
 export function ciudadano(pinta, x, y, z, giro, o = {}, k = 1) { for (const [, g, c] of persona({ ...quien(x * 3.7 + z * 1.3), ...o })) pinta(g.scale(k, k, k).rotateY(giro).translate(x, y, z), c, o.metal ? "metal" : "liso", o.grupo ?? "gente"); }
 
