@@ -121,7 +121,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
             <BotonChat mando={mando} />
           </div>
         </section>
-        {puede && <BotonArena alEntrar={() => ir("arena", sala?.codigo)} />}
+        {puede && <BotonArena alEntrar={() => ir("arena")} />}
       </div>
     </Marco>
   );

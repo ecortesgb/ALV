@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { abrirJuego } from "../../app/marco";
 import { useSesion } from "../../app/sesion";
-import { urlsParty, leerAvisoParty, type AvisoParty } from "../../content/party";
+import { conVuelta, urlsParty, leerAvisoParty, type AvisoParty } from "../../content/party";
 import { personajeDeFigura } from "../../personajes/integracion";
 import { abrirDifusion } from "../../servicios/difusion";
 import "./party.css";
@@ -31,14 +31,14 @@ export function useAvisoParty(salaId: string | undefined): AvisoParty | null {
 }
 
 /** Abre lo que le toca a este aparato: el juego (`tv`) o su mando. */
-export function CargaParty({ aviso, rol, nombre, figura, soloMuestra = false, soyAnfitrion = false }: { aviso: AvisoParty; soyAnfitrion?: boolean; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown }) {
+export function CargaParty({ aviso, rol, nombre, figura, soloMuestra = false, soyAnfitrion = false, volver }: { aviso: AvisoParty; soyAnfitrion?: boolean; /** Sala a la que se regresa al salir. */ volver?: string; /** Es la pantalla de todos: muestra el juego y nadie juega en ella. */ soloMuestra?: boolean; rol: "tv" | "mando"; nombre?: string; figura?: unknown }) {
   // Sin Pantalla, el aparato del anfitrión muestra el juego y además es su mando (botones encima).
-  useEffect(() => abrirJuego(urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !soloMuestra, soyAnfitrion)[rol]), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => abrirJuego(conVuelta(urlsParty(aviso, aviso.sala, BASE(), nombre, personajeDeFigura(figura), rol === "tv" && !soloMuestra, soyAnfitrion)[rol], volver)), []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
 /** Para el lobby (celulares): si el anfitrión empieza un minijuego, abre su mando. */
 export function EscuchaParty({ salaId, figura }: { salaId: string | undefined; figura?: unknown }) {
   const ses = useSesion(), aviso = useAvisoParty(salaId);
-  return aviso ? <CargaParty aviso={aviso} rol="mando" nombre={ses.nombre} figura={figura} /> : null;
+  return aviso ? <CargaParty key={aviso.sala} aviso={aviso} rol="mando" nombre={ses.nombre} figura={figura} /> : null;
 }

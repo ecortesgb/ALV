@@ -223,7 +223,7 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
     // Aquí el celular no es un mando: es el juego completo. `tv` lleva las reglas; sin `tactil` solo transmite.
     const mando = new URL(m.tv, dir), humanos = c.jugadores ?? 1, yo = { ...(nombre ? { nombre: nombre.slice(0, 14) } : {}), ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}) };
     tv.search = new URLSearchParams({ sala, crear: "si", ...paramsArena(c, humanos + (c.cpu ?? 0)), jugadores: String(humanos), ...(tactil ? yo : { transmite: "1" }) }).toString();
-    mando.search = new URLSearchParams({ sala, alv: "1", ...paramsMapa(c), ...yo, ...(anfitrion ? { manda: "1" } : {}) }).toString();
+    mando.search = new URLSearchParams({ sala, alv: "1", ...paramsMapa(c), ...(c.reglas ? { reglas: escribeReglas(c.reglas) } : {}), ...yo, ...(anfitrion ? { manda: "1" } : {}) }).toString();
     return { tv: tv.href, mando: mando.href };
   }
   const formato = c.formato ?? (c.copa ? "torneo" : "normal");
@@ -236,6 +236,12 @@ export function urlsParty(c: ConfigParty & { jugadores?: number }, sala: string,
   mando.search = new URLSearchParams({ sala, ...paramsTablero(c.tablero), ...(nombre ? { nombre: nombre.slice(0, 16) } : {}),
     ...(personaje && /^[a-z0-9-]{1,40}$/.test(personaje) ? { personaje } : {}), ...(anfitrion ? { manda: "1" } : {}), entrar: "1" }).toString();
   return { tv: tv.href, mando: mando.href };
+}
+
+/** Arena: a qué sala regresa este aparato al salir del juego. */
+export function conVuelta(url: string, codigo: string | undefined): string {
+  if (!codigo || !/^[A-Z0-9]{4,8}$/.test(codigo)) return url;
+  const u = new URL(url); u.searchParams.set("volver", codigo); return u.href;
 }
 
 /** Aviso que manda el anfitrión al comenzar: lo oyen la Pantalla y los celulares del lobby. */

@@ -20,3 +20,15 @@ export function leerReglas(t: unknown): ReglasArena {
   const p = typeof t === "string" ? t.split(".") : [];
   return Object.fromEntries(CLAVES.map((k, i) => [k, OPCIONES[k].some(o => o.id === p[i]) ? p[i] : REGLAS[k]])) as ReglasArena;
 }
+/** Estilos rápidos del configurador: un toque pone todas las reglas. El clima y la hora se quedan como estén. */
+export const ESTILOS: { id: string; nombre: string; reglas: Omit<ReglasArena, "clima"> }[] = [
+  { id: "clasica", nombre: "Clásica", reglas: sinClima({}) },
+  { id: "armas", nombre: "Solo armas", reglas: sinClima({ pelea: "armas" }) },
+  { id: "poderes", nombre: "Poderes sin límite", reglas: sinClima({ pelea: "poderes", poder: "infinito", espera: "0", municion: "infinita", recarga: "auto" }) },
+];
+function sinClima(x: Partial<ReglasArena>): Omit<ReglasArena, "clima"> { const { clima: _, ...r } = { ...REGLAS, ...x }; return r; }
+/** Cuál estilo coincide con lo elegido; null si se cambió algo a mano. */
+export const estiloDe = (r: ReglasArena): string | null => ESTILOS.find(e => CLAVES.every(k => k === "clima" || e.reglas[k] === r[k]))?.id ?? null;
+/** Las reglas elegidas, en palabras, para la carga. */
+export const textoReglas = (r: ReglasArena): [string, string][] => CLAVES.map(k => [ROTULOS[k], OPCIONES[k].find(o => o.id === r[k])!.nombre]);
+export const ROTULOS: Record<Regla, string> = { clima: "Clima", pelea: "Se usa", municion: "Munición", recarga: "Recarga", poder: "Poderes", espera: "Poderes tras", relevo: "Relevo" };
