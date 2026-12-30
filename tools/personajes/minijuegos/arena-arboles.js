@@ -113,7 +113,8 @@ const MOLDES = {
   mata: ["fino", () => mata("#5f9c34")], mataSeca: ["fino", () => mata("#b3a638")], verdura: ["pasto", () => mata("#4f9b48")], alta: ["pasto", alta], trigo: ["pasto", trigo],
   flor0: ["fino", () => flor("#f4efe0")], flor1: ["fino", () => flor("#ffd84a")], flor2: ["fino", () => flor("#ef8ab0")], flor3: ["fino", () => flor("#b49cf0")], flor4: ["fino", () => flor("#ff8a5c")], roca: ["fino", roca],
 };
-const ALCANCE = { arbol: [0, 22, 30, 55], fino: [0, 16, 30, 60], pasto: [0, 45, 65, 120] };
+// Se mide desde la orilla de la zona; negativo: hay que estar bien adentro.
+const ALCANCE = { arbol: [0, -25, 30, 55], fino: [0, -15, 30, 60], pasto: [0, 5, 65, 120] }, /** Más allá ya no se dibujan los árboles. */ TOPE = [0, 130, 300, 420];
 
 export function crearVegetacion(scene, { dedo = false } = {}) {
   const ZONA = 80, pedidas = new Map(), lotes = [], porId = new Map(), moldes = {};
@@ -145,8 +146,8 @@ export function crearVegetacion(scene, { dedo = false } = {}) {
   /** Según la distancia y «Detalles»: versión de cerca, de lejos o nada. */
   function paso(ojo, detalles) {
     for (const { grupo, lejos, esfera, mallas } of lotes) {
-      if (lejos) continue; const cerca = ojo.distanceTo(esfera.center) - esfera.radius < ALCANCE[grupo][detalles];
-      mallas[0].visible = cerca; if (mallas[1]) mallas[1].visible = !cerca;
+      if (lejos) continue; const d = ojo.distanceTo(esfera.center) - esfera.radius, cerca = d < ALCANCE[grupo][detalles];
+      mallas[0].visible = cerca; if (mallas[1]) mallas[1].visible = !cerca && d < TOPE[detalles];
     }
   }
   const nada = new T.Matrix4().makeScale(0, 0, 0);
