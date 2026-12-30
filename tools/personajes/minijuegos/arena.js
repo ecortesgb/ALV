@@ -1,6 +1,6 @@
 // ALV Arena (prototipo): pantalla, cámara, controles y red. Las reglas viven en src/personajes/minijuegos/arena.ts.
 // Quien crea la partida corre las reglas; los demás mandan su mando 30 veces por segundo y reciben el estado 20 veces (12 y 10 por internet).
-import { romper, duraDe, ALTO, andar, ARMAS, CAJAS, camaraDe, cofreCerca, AUTO_ABRE, crearArena, cuerpoEn, duraNoqueo, empujar, enPrimera, ESCALERAS, LISTA_ARMAS, leerEntrada, leerHola, LUGARES, junto, lugarDe, MAX_ARENA, MEDIO, NAVE, NOQUEO, naveEn, ojosDe, paredCerca, pasoArena, PASO, PITCH_MAX, ponMuros, poseDe, puedeForma, puedePoder, QUIETO, rayoCuerpo, rayoMapa, RUEDA, rumbo, sueltaCerca, tallaBase, teletransporta, tumbar, vistaDe } from "/src/personajes/minijuegos/arena.ts";
+import { romper, duraDe, ALTO, andar, ARMAS, CAJAS, camaraDe, cofreCerca, AUTO_ABRE, crearArena, cuerpoEn, duraNoqueo, empujar, enPrimera, ESCALERAS, LISTA_ARMAS, leerEntrada, leerHola, junto, lugarDe, MAX_ARENA, MEDIO, NAVE, NOQUEO, ojosDe, paredCerca, pasoArena, PASO, PITCH_MAX, ponMuros, poseDe, puedeForma, puedePoder, QUIETO, rayoCuerpo, rayoMapa, RUEDA, rumbo, sueltaCerca, tallaBase, teletransporta, tumbar, vistaDe } from "/src/personajes/minijuegos/arena.ts";
 import { salirDelMarco, enMarco } from "/src/app/marco.ts";
 import { cliente } from "/src/servicios/cliente.ts";
 import { fuentePrivada } from "/src/servicios/personajesPrivados.ts";
@@ -9,11 +9,10 @@ import { colorJugador } from "/src/app/colorJugador.ts";
 import { enOrden } from "/src/app/controlFisico.ts";
 import { ajustesMando } from "/src/app/mandoAjustes.ts";
 import { alCambiarEstilo } from "/src/app/estiloBotones.ts";
-import { crearMundo, COLORES } from "./arena-mundo.js";
+import { crearMundo } from "./arena-mundo.js";
 import { crearGraficos } from "./arena-graficos.js";
 import { crearPanel } from "./arena-panel.js";
-import { ZONAS_MEXICO } from "./arena-mexico.js";
-import { planoValle } from "./arena-valle.js";
+import { crearRadar } from "./arena-radar.js";
 import { escribeReglas, leerReglas, textoReglas } from "/src/content/arenaReglas.ts";
 import { dibujoMapa } from "/src/content/arenaDibujos.ts";
 import { MAPAS } from "/src/content/arenaMapas.ts";
@@ -464,6 +463,7 @@ function recibir(m) {
     else if (m.tipo === "adios") seFue(m.de);
     else if (m.tipo === "ping") canal.enviar("pong", { para: m.de, t0: m.d.t0 });
     else if (m.tipo === "equipo") cambiaEquipo(m.de);
+    else if (m.tipo === "radar") radar.pide(m.de, m.d);
     else if (m.tipo === "mando") { const e = leerEntrada(m.d), j = arena?.jugadores.find(x => x.id === m.de); pings.set(m.de, performance.now()); if (e && j) { if (j.cpu) { j.cpu = false; j.previa = e; } /* vuelve del CPU: sus cuentas no son toques nuevos */ j.e = e; } }
     return;
   }
@@ -472,6 +472,7 @@ function recibir(m) {
   if (m.tipo === "pong") { const r = performance.now() - m.d.t0; if (r >= 0 && r < 1000) viaje = viaje === null ? r : viaje + (r - viaje) * 0.25; return; }
   if (m.tipo === "sala") { gente = m.d.gente; tam = m.d.tam || 1; if (fase !== "menu" && m.d.fase === "menu") aMenu(); if (!gente.some(g => g.id === yo)) { if (m.d.para) estado("La partida ya está llena."); else if (fase === "menu" && oido - tHola > 1000) { tHola = oido; canal.enviar("hola", quien()); } } pintarSala(); }
   else if (m.tipo === "inicio") { if (m.d.mapa && m.d.mapa !== MAPA) { q.set("mapa", m.d.mapa); location.search = q.toString(); return; } /* dos mapas distintos: paredes que no están */ reglas = leerReglas(m.d.reglas); gente = m.d.gente; tam = m.d.tam || 1; cofres = m.d.cofres; if (!m.d.para && !gente.some(g => g.id === yo)) canal.enviar("hola", quien()); /* se perdió el final: se forma para la que sigue */ if (fase !== "menu" && m.d.partida && m.d.partida === partida) return; partida = m.d.partida; iniciar(m.d.yaw?.[yo] ?? 0); }
+  else if (m.tipo === "radar") radar.llega(m.d);
   else if (m.tipo === "estado" && fase !== "menu") llega(m.d);
 }
 function entra(id, h) {
@@ -516,7 +517,7 @@ function iniciar(rumboInicial) {
   if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
-  panel.cierra(); pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
+  radar.limpia(); panel.cierra(); pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
   if (TRANSMITE) { /* nadie juega aquí */ } else if (!DEDO) try { const p = $("lienzo").requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sin permiso: se mueve igual */ }
   else if (!enMarco()) { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); }
 }
@@ -598,6 +599,7 @@ const nombreDe = id => gente.find(g => g.id === id)?.nombre || "";
 const avisos = { texto: "", hasta: 0 }; const avisa = (t, ms = 1800) => { avisos.texto = t; avisos.hasta = performance.now() + ms; };
 function noticia(t) { const p = document.createElement("p"); p.textContent = t; $("bajas").prepend(p); while ($("bajas").children.length > 4) $("bajas").lastChild.remove(); setTimeout(() => p.remove(), 6000); }
 function suceso(ev) {
+  radar.suceso(ev);
   const f = figuras.get(ev.j), lejos = f ? f.grupo.position.distanceTo(camera.position) : 0;
   if (ev.k === "tiro" && f && (ev.arma === "batarang" || (ev.arma === "pistola" && f.propio))) {
     const p = ev.arma === "batarang" ? BATE : f.propio, mia = ev.j === yo, l = mia ? 0 : lejos; f.tiro = 1.1; f.patea = 0.7;
@@ -764,7 +766,7 @@ function leerControl(dt) {
   if (enMenu) {
     if (nuevos.length) despertarAudio();
     const va = ml < 0.6 ? null : Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "der" : "izq") : my > 0 ? "aba" : "arr", t = performance.now();
-    if (!va) dirMenu = null; else if (va !== dirMenu || t - dirDesde > 330) { dirMenu = va; dirDesde = t; mueveFoco(va); }
+    if (!va) dirMenu = null; else if (va !== dirMenu || t - dirDesde > 330) { dirMenu = va; dirDesde = t; if (panel.cual !== "mapa") mueveFoco(va); }
     for (const b of nuevos) { if (panel.abierto) { if (b === "lb" || b === "rb") { panel.mueve(b === "lb" ? -1 : 1); continue; } if (b === "sel" || b === "start") { panel.cierra(); continue; } if (panel.mando(b)) continue; } const m = delMenu(b, aj.menus); if (["arr", "aba", "izq", "der"].includes(m)) mueveFoco(m); else if (m === "x") foco()?.click(); else if (b === "start") { if (pausa) ponPausa(false); else (visible($("empezar")) || visible($("crear")) || document.querySelector("#centro button"))?.click(); } else if (m === "o" && pausa) ponPausa(false); }
     return null;
   }
@@ -829,6 +831,8 @@ function pintaAjustes() { $("sens").textContent = `Sensibilidad ${Math.round(sen
 /** El panel detiene tu mando como la pausa; con SELECT sostenido o con la tecla de cada ceja. */
 const CEJAS = { KeyM: "mapa", KeyI: "mochila", KeyO: "jugadores" };
 const panel = crearPanel({ caja: $("panel"), alCambiar: si => { pausa = si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) document.exitPointerLock?.(); } });
+const radar = crearRadar({ scene, camera, panel, graficos, guardado, abre: () => abrePanel("mapa"), audio: () => (audio && audio.state === "running" && !FONDO ? { ctx: audio, ruido } : null), enviar: (d, para) => canal?.enviar("radar", para ? { ...d, para } : d),
+  info: () => ({ sigue, yo, yaw, tam, cofres, rival, oculto, manda, gente, equipoDe, enJuego: fase !== "menu" && vista?.fase === "juego" }) });
 function abrePanel(id) { cierraRueda(false); if (!jugando() || finVisto || graficos.abierto) return; panel.abre(id); }
 function ponPausa(si) { if (panel.abierto) return panel.cierra(); if (!si && graficos.abierto) return graficos.cierra(); cierraRueda(false); if (si && (!jugando() || finVisto)) return; pausa = si; $("pausa").hidden = !si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) { document.exitPointerLock?.(); pintaAjustes(); ponFoco($("seguir")); } }
 // La pantalla no se apaga a media partida, ni en el celular ni en la que transmite.
@@ -910,7 +914,7 @@ function cuadro(t) {
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) caidas.puesto(f, j, f.info, j.id === yo, dt, t); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) ponEspalda(scene, f, espaldaDe(f, j), { mochila: f.mochila, ver: j.vivo && !f.roto && f.prota !== "garras" && !(j.tf > 0 && FORMA[f.forma]?.ataque) && f.silueta !== 1, talla: j.ta || 1, lejos: f.grupo.position.distanceTo(camera.position), ...(grande(f.personaje) ? { atras: 0.75, ancho: 1.7 } : null) }); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) efectos.puesto(f, j, poderDeJ(j.id), j.id === yo, dt, t); if (f) formas.puesto(f, j, f.forma, dt); if (f) rayoPuesto(f, j, dt, t); if (f) protas.puesto(f, j, dt, t, j.vivo && !j.ca && rival(j.id) && sigue === y && y?.vivo && !!((y.tf > 0 && ["noche", "caceria"].includes(formaDeJ(yo))) || j.vi === -1 || j.vi === (equipoDe(yo) ?? gente.findIndex(g => g.id === yo)) || (protaDeJ(yo) === "patriota" && Math.hypot(j.x - y.x, j.z - y.z) < RAYOS_X))); }
-  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); panel.paso(dt); formas.paso(dt); protas.paso(dt); heroe.paso(dt); cajitas.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
+  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); panel.paso(dt); radar.paso(dt, vista); formas.paso(dt); protas.paso(dt); heroe.paso(dt); cajitas.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
 }
 /** Rayo continuo de Cíclope: de los ojos a donde apunta, mientras lo tenga prendido. */
 function rayoPuesto(f, j, dt, t) {
@@ -985,7 +989,7 @@ function pintarHud(y, t) {
   if (sinPartida()) ponAviso("Se cortó la conexión. Buscando la partida"); else if (y?.ca === 1 && v.fase === "juego") ponAviso(`Salta sobre ${lugarDe(y).n}`, "a"); else if (v.fase !== "juego") ponAviso(""); else if (!y?.vivo) ponAviso(!y && !TRANSMITE ? `Entras en la siguiente. Miras a ${nombreDe(sigue?.id)}` : sigue === y ? "Te desarmaron" : `Sigues a ${nombreDe(sigue?.id)}`); else if (y.no) ponAviso(y.le ? `Te levantan ${Math.ceil((1 - y.le) * NOQUEO.levanta)}` : `Noqueado ${Math.ceil(y.no)}. Arrástrate hacia tu equipo`); else if (y.ay) ponAviso(`Quieto. Levantas a ${nombreDe(y.ay)} ${Math.ceil((1 - (v.j.find(j => j.id === y.ay)?.le || 0)) * NOQUEO.levanta)}`); else if (caidoCerca) ponAviso(`Levantar a ${nombreDe(caidoCerca.id)}`, "x", "usa"); else if (sueltaAlcance) ponAviso(sueltaAlcance.arma < 0 ? "Abrir caja de héroe" : `Tomar ${ARMAS[LISTA_ARMAS[sueltaAlcance.arma]].nombre}, le quedan ${sueltaAlcance.usos}`, "x", "usa"); else if (cofreAlcance >= 0) ponAviso("Abrir", "x", "usa"); else if (y.curando) ponAviso("Curando"); else if (guardada.hasta > t) ponAviso(guardada.texto, "y", "1-7"); else if (avisos.hasta > t) ponAviso(avisos.texto); else if (y.ca || y.pl) { const m = Math.max(0, Math.round(rayoMapa({ x: y.x, y: y.y + 0.2, z: y.z }, { x: 0, y: -1, z: 0 }, 90))), g = gente.find(x => x.id === yo); if (y.pl) ponAviso(`Dejar de volar · ${m} m`, "a"); else if (g?.vuelo) ponAviso(`Volar · ${m} m`, "a"); else if (BAJADA[g?.bajada || "paracaidas"].abre && m > AUTO_ABRE) ponAviso(`${y.ca === 3 ? "Cerrar" : "Abrir"} · ${m} m`, "a"); else ponAviso(`${m} m`); } else if (afuera) ponAviso("Regresa a la zona"); else if (!y.li) { const l = Math.min(...cofres.map((c, i) => (v.cofres[i] ? Infinity : Math.hypot(c.x - y.x, c.z - y.z)))); ponAviso(`Sin arma. Busca una caja${l < Infinity ? `, la más cercana a ${Math.round(l)} m` : ""}`); } else if (y.vida < 45 && y.bot) ponAviso("Curarte", "abajo", "cura"); else if (poderDeJ(yo)?.clase === "laser" && y.cp && !y.rr && !(y.ac > 0) && y.pc <= LASER.minimo) ponAviso("Recarga el rayo", "x", "R"); else if (!peleaSinArma(y) && ARMAS[LISTA_ARMAS[y.arma]].recargaMs && !y.recargando && y.balas <= ARMAS[LISTA_ARMAS[y.arma]].cargador * 0.25) ponAviso("Recargar", "x"); else if (LISTA_ARMAS[y.arma] === "pym" && !y.py) ponAviso(mando.mira ? "Te hace gigante" : "Te hace chico. Apuntando, gigante", "rt", "Clic"); else if (y.cu === null && !y.tr && !mando.mira && Math.hypot(y.vx, y.vz) < 1.2 && paredCerca(y)) ponAviso("Cubrirte", "rb"); else ponAviso("");
   if (v.fase === "cuenta") { const n = String(Math.max(1, Math.ceil((3000 - v.t) / 1000))); if ($("centro").textContent !== n) { $("centro").textContent = n; nota(520, 0.12); } } else if (v.fase === "juego" && $("centro").childNodes.length) { $("centro").replaceChildren(); nota(1040, 0.3); }
   if (v.fase === "fin" && !finVisto && document.body.classList.contains("final")) pintarFinal(v);
-  pintarMapa(v);
+  radar.mapa(v);
 }
 /** Final: quién ganó y la tabla con el lugar y las bajas de cada quien. */
 function pintarFinal(v) {
@@ -997,21 +1001,6 @@ function pintarFinal(v) {
   $("centro").replaceChildren(nodo("strong", { textContent: !v.ganador ? "Empate" : enGrupo ? (g ? "¡Ganó tu equipo!" : `Gana el ${nombreEquipo(suyo).toLowerCase()}`) : g ? "¡Ganaste!" : `Gana ${nombreDe(v.ganador)}` }), nodo("div", { className: "bajo" }, lista, ...renglon, pie)); if (pie.firstElementChild && conMando) ponFoco(pie.firstElementChild);
   [523, 659, 784].forEach((h, i) => setTimeout(() => nota(g ? h : h / 2, 0.35), i * 130));
 }
-const LM = 520; $("mapa").width = $("mapa").height = LM; const mapa = $("mapa").getContext("2d"), fondoMapa = document.createElement("canvas"); fondoMapa.width = fondoMapa.height = LM; const ESC = LM / (MEDIO * 2), px = x => (MEDIO - x) * ESC, pz = z => (MEDIO - z) * ESC;
-(() => { const g = fondoMapa.getContext("2d"), r = (x, z, w, d, c) => { g.fillStyle = c; g.fillRect(px(x + w), pz(z + d), w * ESC, d * ESC); }; if (MAPA === "mexico") ZONAS_MEXICO.forEach(z => r(...z)); else if (MAPA === "valle") { g.save(); g.translate(LM, LM); g.rotate(Math.PI); g.drawImage(planoValle(LM), 0, 0); g.restore(); } else { r(-100, -100, 200, 200, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b"); } for (const c of [...CAJAS].sort((a, b) => a.y + a.h - b.y - b.h)) { if (c.tipo === "arbol") { g.fillStyle = c.color === 14 ? "#8a55c4" : MAPA === "valle" && c.color === 11 ? "#c98a24" : "#2f7a46"; g.beginPath(); g.arc(px(c.x), pz(c.z), 1.9 * ESC, 0, 7); g.fill(); } else r(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d, COLORES[c.color]); } })();
-function pintarMapa(v) {
-  // En la nave y al caer se ve el mapa entero con nombres; en tierra, solo los alrededores.
-  const g = mapa, todo = !sigue || sigue.ca || !sigue.vivo, zm = todo ? 1 : 2.1 * MEDIO / 100, cx = todo ? LM / 2 : px(sigue.x), cz = todo ? LM / 2 : pz(sigue.z); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#2f6f9a"; g.fillRect(0, 0, LM, LM); g.setTransform(zm, 0, 0, zm, LM / 2 - cx * zm, LM / 2 - cz * zm);
-  const [x, z, r, x1, z1, r1] = v.zona; g.drawImage(fondoMapa, 0, 0); g.fillStyle = "rgba(106,40,220,.5)"; g.beginPath(); g.rect(-LM, -LM, LM * 3, LM * 3); g.moveTo(px(x) + r * ESC, pz(z)); g.arc(px(x), pz(z), Math.max(0, r * ESC), 0, Math.PI * 2, true); g.fill("evenodd"); g.strokeStyle = "#fff"; g.lineWidth = 4 / zm; g.setLineDash([12 / zm, 8 / zm]); g.beginPath(); g.arc(px(x1), pz(z1), Math.max(1, r1 * ESC), 0, 7); g.stroke(); g.setLineDash([]);
-  cofres.forEach((c, i) => { if (!v.cofres[i]) { g.fillStyle = "#ffcf2e"; const l = todo ? 7 : 5.5; g.fillRect(px(c.x) - l / 2, pz(c.z) - l / 2, l, l); } });
-  // Cajas de héroe: estrella azul; fuera del cuadro se quedan en la orilla. Las armas tiradas, un punto.
-  for (const [, x, , z, a] of v.sueltas) { const m = LM / 2 / zm - 10, X = px(x), Y = pz(z); if (a >= 0) { if (Math.abs(X - cx) > m || Math.abs(Y - cz) > m) continue; g.fillStyle = "#8fd0ff"; g.beginPath(); g.arc(X, Y, 8 / zm, 0, 7); g.fill(); continue; } const u = Math.max(cx - m, Math.min(cx + m, X)), w = Math.max(cz - m, Math.min(cz + m, Y)), l = (todo ? 19 : 22) / zm; g.beginPath(); for (let i = 0; i < 10; i++) { const n = -Math.PI / 2 + i * Math.PI / 5, d = i % 2 ? l * 0.45 : l; g.lineTo(u + Math.cos(n) * d, w + Math.sin(n) * d); } g.closePath(); g.fillStyle = "#8fd0ff"; g.strokeStyle = "#0d0e1a"; g.lineWidth = 5 / zm; g.stroke(); g.fill(); }
-  if (todo && v.ruta) { const [a, b, c, d] = v.ruta, n = naveEn(v.ruta, v.t); g.strokeStyle = "#ffcf2e"; g.lineWidth = 5; g.beginPath(); g.moveTo(px(a), pz(b)); g.lineTo(px(c), pz(d)); g.stroke(); if (n.k < 1.1) { g.fillStyle = "#ffcf2e"; g.strokeStyle = "#0d0e1a"; g.beginPath(); g.arc(px(n.x), pz(n.z), 11, 0, 7); g.fill(); g.stroke(); } }
-  if (todo) { g.font = "italic 800 27px 'Barlow Condensed',sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 6; g.strokeStyle = "#0d0e1a"; g.fillStyle = "#fff"; for (const l of LUGARES) { g.strokeText(l.n, px(l.x), pz(l.z)); g.fillText(l.n, px(l.x), pz(l.z)); } }
-  if (tam > 1) for (const j of v.j) if (j.id !== sigue?.id && j.vivo && j.ca !== 1 && !rival(j.id)) { const e = todo ? 1.7 : 0.95, x = Math.max(cx - LM / 2 / zm + 8, Math.min(cx + LM / 2 / zm - 8, px(j.x))), z = Math.max(cz - LM / 2 / zm + 8, Math.min(cz + LM / 2 / zm - 8, pz(j.z))); g.fillStyle = j.no ? "#ff5b52" : "#7df0a0"; g.strokeStyle = "#0d0e1a"; g.lineWidth = 2 * e; g.beginPath(); g.arc(x, z, 6 * e, 0, 7); g.fill(); g.stroke(); } // fuera del cuadro se quedan en la orilla
-  if (sigue) { g.save(); g.translate(px(sigue.x), pz(sigue.z)); g.rotate(-sigue.yaw); const e = todo ? 1.7 : 0.95; g.scale(e, e); g.fillStyle = "#fff"; g.strokeStyle = "#0d0e1a"; g.lineWidth = 2; g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore(); }
-}
-
 // ================= Menú =================
 /** La carga de ALV: mapa, reglas elegidas y quién entra. */
 function pintaCarga() {
