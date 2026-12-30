@@ -2,7 +2,7 @@
 // Reglas puras, sin DOM ni 3D: las corre el aparato que creó la partida; los demás mandan su mando y reciben el estado.
 // Unidades de la escena de ALV (una minifigura mide 2.7). Rumbo 0 mira a +z; adelante = (sen, cos), derecha = (-cos, sen).
 
-import { REGLAS, type ReglasArena } from "../../content/arenaReglas";
+import { REGLAS, type ReglasArena, ritmo } from "../../content/arenaReglas";
 import { APUNTA, GOLPE_QUITA, LASER, PODER, TALLA, type Clase } from "./arena-poderes";
 import { CAE_CADA_MS, CAE_DESDE, CAIDA_ESTILO, GOLPE, SORPRESAS } from "./arena-estilos";
 import type { EstiloPelea } from "../estilos";
@@ -519,19 +519,19 @@ export type Evento =
 export interface Zona { x: number; z: number; r: number; x0: number; z0: number; r0: number; x1: number; z1: number; r1: number; fase: number; cierra: boolean; hasta: number }
 export interface Arena { /** Cartuchos tirados, suministros que ya bajaron y avance de la bóveda. */ paquetes: Paquete[]; lanzados: number; boveda: { equipo: number; k: number }; /** Lo que se eligió antes de empezar. */ reglas: ReglasArena; /** Autos y cajas que ya rompieron: su lugar en CAJAS. */ rotas: readonly number[]; t: number; fase: "cuenta" | "juego" | "fin"; desde: number; jugadores: Jugador[]; cofres: Cofre[]; sueltas: Suelta[]; /** Golpes de armas que todavía van en el aire. */ vuelan: { t: number; de: Jugador; a: Jugador; n: number }[]; /** Qué armas de héroe faltan por salir. */ bolsa: HeroeId[]; cuenta: number; zona: Zona; ganador: string | null; eventos: Evento[]; azar: () => number; dureza: number; /** Por dónde cruza la nave: de (x0, z0) a (x1, z1). */ ruta: Ruta | null; /** Lo que dejaron los protagonistas. */ areas: Area[]; falsas: CajaFalsa[]; telas: Tela[]; portales: Portal[]; copias: Copia[]; muros: Muro[] }
 export type Ruta = [number, number, number, number];
-export const NAVE = { alto: 78, seg: 14 };
+export const NAVE = { alto: 130, seg: 14 };
 /** Agachado y quieto en un escondite, el CPU no lo ve a más de `ve` metros; al tirar se le nota `delata` ms. */
 export const ESCONDIDO = { ve: 8, delata: 2000 };
 /** Dónde va la nave a esa hora de la partida. `k`: 0 al abrir la puerta, 1 al terminar. */
 export function naveEn(r: Ruta, t: number) { const k = Math.min(1.6, (t - CUENTA_MS) / (NAVE.seg * 1000)); return { x: r[0] + (r[2] - r[0]) * k, y: NAVE.alto, z: r[1] + (r[3] - r[1]) * k, yaw: Math.atan2(r[2] - r[0], r[3] - r[1]), k }; }
 
 /** Zona: segundos de espera, segundos cerrando, radio al terminar y daño por segundo afuera. */
-export const FASES_ZONA = [{ espera: 150, cierra: 60, r: 62, dano: 2 }, { espera: 90, cierra: 50, r: 33, dano: 3 }, { espera: 60, cierra: 40, r: 16, dano: 6 }, { espera: 40, cierra: 30, r: 6, dano: 9 }, { espera: 20, cierra: 20, r: 0, dano: 14 }] as const;
 /** El mapa grande abre con un círculo mayor y le da más tiempo a cada fase. */
 export const FASES_GRANDE = [{ espera: 180, cierra: 90, r: 135, dano: 1 }, { espera: 100, cierra: 70, r: 72, dano: 2 }, { espera: 80, cierra: 55, r: 36, dano: 4 }, { espera: 60, cierra: 45, r: 16, dano: 6 }, { espera: 40, cierra: 30, r: 6, dano: 9 }, { espera: 20, cierra: 20, r: 0, dano: 14 }] as const;
-const fasesZona = () => (MEDIO > 100 ? FASES_GRANDE : FASES_ZONA);
+/** Los radios crecen con el mapa y los tiempos, con la duración elegida. */
+export const fasesZona = (reglas: ReglasArena) => { const k = ritmo(reglas), m = MEDIO / 200; return FASES_GRANDE.map(f => ({ espera: f.espera * k, cierra: f.cierra * k, r: f.r * m, dano: f.dano })); };
 /** Círculo del que se parte: tapa las esquinas. */
-const radioMapa = () => (MEDIO > 100 ? 285 : 142);
+const radioMapa = () => Math.round(MEDIO * 1.43);
 
 export function crearArena(gente: { id: string; nombre: string; personaje: string; cpu: boolean; poder?: { clase: Clase }; bajada?: Bajada; vuelo?: ModoVuelo | null; forma?: Forma | null; equipo?: number; mochila?: boolean; cable?: boolean; /** Trae disparo propio (rayos, telaraña): ya cuenta como arma en la mano. */ propio?: unknown; prota?: Prota | null; estilo?: EstiloPelea | null }[], semilla: number, dureza = 0.4, conNave = true, /** Empiezan ya con arma (pruebas). */ armados = false, reglas: ReglasArena = REGLAS): Arena {
   const azar = azarDe(semilla), revuelto = <T,>(l: readonly T[]) => l.map(v => [azar(), v] as const).sort((a, b) => a[0] - b[0]).map(p => p[1]);
@@ -551,7 +551,7 @@ export function crearArena(gente: { id: string; nombre: string; personaje: strin
   return e;
 }
 function siguienteZona(e: Arena, t: number) {
-  const z = e.zona, f = fasesZona()[z.fase + 1];
+  const z = e.zona, f = fasesZona(e.reglas)[z.fase + 1];
   if (!f) { z.hasta = Infinity; z.cierra = false; return; }
   z.fase++; z.cierra = false; z.hasta = t + f.espera * 1000; z.x0 = z.x; z.z0 = z.z; z.r0 = z.r;
   // El círculo nuevo cabe en el de antes, y el primero no se va a una orilla.
@@ -580,7 +580,7 @@ export function sueltaArma(e: Arena, j: Jugador, a: ArmaId, en: { x: number; z: 
 /** Se le cae con lo que le queda. */
 function sueltaHeroe(e: Arena, j: Jugador) { const h = suHeroe(j); if (h && j.balas[h] > 0) sueltaArma(e, j, h, j); quitaHeroe(j); }
 function pasoZona(e: Arena, dt: number) {
-  const z = e.zona, fases = fasesZona(), f = fases[z.fase]!;
+  const z = e.zona, fases = fasesZona(e.reglas), f = fases[z.fase]!;
   if (z.cierra) {
     const k = Math.min(1, 1 - (z.hasta - e.t) / (f.cierra * 1000));
     z.x = z.x0 + (z.x1 - z.x0) * k; z.z = z.z0 + (z.z1 - z.z0) * k; z.r = z.r0 + (z.r1 - z.r0) * k;
@@ -1131,6 +1131,13 @@ const cerca = (a: number, b: number) => { let d = (b - a) % (Math.PI * 2); if (d
 /** Al principio el CPU junta cosas: solo pelea si lo lastiman o si tiene a alguien encima. */
 const TREGUA_MS = 75000;
 const IDEAL: Record<ArmaId, number> = { pistola: 14, escopeta: 6, fusil: 20, precision: 26, martillo: 9, hacha: 18, broquel: 8, telarana: 16, repulsor: 20, sable: 2.5, batarang: 16, pym: 14 };
+/** A dónde cae cada equipo del CPU: repartidos a lo largo de la ruta, en tres carriles, para no toparse al aterrizar. */
+function reparto(e: Arena, j: Jugador): V3 {
+  const equipos = [...new Set(e.jugadores.map(o => o.equipo))], k = equipos.indexOf(j.equipo), tope = MEDIO - 14, dentro = (v: number) => Math.max(-tope, Math.min(tope, v));
+  if (!e.ruta) { const l = LUGARES[Math.floor(e.azar() * LUGARES.length)]!; return { x: l.x, y: 0, z: l.z }; }
+  const [x0, z0, x1, z1] = e.ruta, f = (k + 0.5) / equipos.length, largo = Math.hypot(x1 - x0, z1 - z0), lado = ((k % 3) - 1) * Math.min(115, MEDIO * 0.55);
+  return { x: dentro(x0 + (x1 - x0) * f + ((z1 - z0) / largo) * lado + (e.azar() - 0.5) * 16), y: 0, z: dentro(z0 + (z1 - z0) * f - ((x1 - x0) / largo) * lado + (e.azar() - 0.5) * 16) };
+}
 /** Rumbo libre más parecido al que quiere. shortcut: esquiva con rayos cortos; en un mapa con pasillos en U hará falta buscar camino. */
 function rodear(j: Jugador, ang: number, lado: number): number {
   const o = { x: j.x, y: j.y + ESCALON + 0.2, z: j.z };
@@ -1157,7 +1164,7 @@ function pensar(e: Arena, j: Jugador, dt: number) {
       const a = e.jugadores.indexOf(j) * 2.1, q = sigue.cae && sigue.mente?.meta ? sigue.mente.meta : sigue; if (j.cae === 1 && sigue.cae !== 1 && e.azar() < dt * 2.5) n.salta++; m.meta = { x: q.x + Math.cos(a) * 5, y: 0, z: q.z + Math.sin(a) * 5 };
       const d = lejosDe(m.meta); Object.assign(n, { yaw: rumboA(m.meta), pitch: d < 25 ? -0.8 : -0.2, mx: 0, mz: Math.min(1, d / 8), corre: false }); j.e = n; m.x = j.x; m.z = j.z; m.mide = e.t + 700; return;
     }
-    if (!m.meta) { const l = LUGARES[Math.floor(e.azar() * LUGARES.length)]!, a = e.azar() * 6.28, r = e.azar() * 18; m.meta = { x: l.x + Math.cos(a) * r, y: 0, z: l.z + Math.sin(a) * r }; m.decide = e.t + 600 + e.azar() * 900; }
+    if (!m.meta) { m.meta = reparto(e, j); m.decide = e.t + 600 + e.azar() * 900; }
     const dx = m.meta.x - j.x, dz = m.meta.z - j.z, d = Math.hypot(dx, dz); if (j.cae === 1 && e.t > m.decide && (d > m.dist || d < 26)) n.salta++; m.dist = d;
     Object.assign(n, { yaw: Math.atan2(dx, dz), pitch: d < 25 ? -0.8 : -0.2, mx: 0, mz: Math.min(1, d / 8), corre: false }); j.e = n; m.x = j.x; m.z = j.z; m.mide = e.t + 700; return;
   }

@@ -1,5 +1,7 @@
 // Radar de la Arena: el mapa chico, el mapa completo del panel, las marcas del equipo y los pasos. Las reglas, en arena-radar.ts.
-import { CAJAS, LUGARES, MAPA, MEDIO } from "/src/personajes/minijuegos/arena-mapa.ts";
+import { pintaCalles } from "./arena-calles-dibujo.js";
+import { PISOS_PUERTO } from "/src/personajes/minijuegos/arena-zonas.ts";
+import { CAJAS, CALLES, LUGARES, MAPA, MEDIO } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { naveEn } from "/src/personajes/minijuegos/arena.ts";
 import { acomodaNombres, enRadar, haciaDonde, leeMarcas, oyePaso, pideMarca, RADAR, sinMarcas } from "/src/personajes/minijuegos/arena-radar.ts";
 import { enOrden } from "/src/app/controlFisico.ts";
@@ -14,10 +16,10 @@ function pintaFondo(lado) {
   const c = document.createElement("canvas"); c.width = c.height = lado; const g = c.getContext("2d"), k = lado / (2 * MEDIO);
   const r = (x, z, w, d, color) => { g.fillStyle = color; g.fillRect((MEDIO - x - w) * k, (MEDIO - z - d) * k, w * k, d * k); };
   if (MAPA === "puerto") {
-    r(-100, -100, 200, 200, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b");
+    r(-MEDIO, -MEDIO, 2 * MEDIO, 2 * MEDIO, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b");
     // Las calles: la vuelta alrededor del puerto, la del barrio, la del centro y la pista.
-    for (const s of [1, -1]) { r(-100, s > 0 ? 46 : -53.6, 200, 7.6, "#43484f"); r(s > 0 ? 46 : -53.6, -100, 7.6, 200, "#43484f"); r(-100, s * 50 - 0.3, 200, 0.6, "#d9d6c8"); r(s * 50 - 0.3, -100, 0.6, 200, "#d9d6c8"); }
     r(47, -78, 53, 12, "#43484f"); r(-42, 69.5, 84, 6, "#43484f"); r(-78, -100, 24, 46, "#474c53");
+    g.save(); g.translate(lado, lado); g.rotate(Math.PI); g.scale(k, k); g.translate(MEDIO, MEDIO); for (const [x, z, w, d, color] of PISOS_PUERTO) { g.fillStyle = color; g.fillRect(x, z, w, d); } pintaCalles(g, CALLES, null, "#43484f"); g.restore();
   } else { // México y El valle ya tienen su piso pintado (con calles y caminos): se usa el mismo, volteado.
     const img = MAPA === "mexico" ? planoMexico(1024, { nubes: () => 0 })[0].image : planoValle(1024);
     g.save(); g.translate(lado, lado); g.rotate(Math.PI); g.drawImage(img, 0, 0, lado, lado); g.restore();
@@ -143,7 +145,7 @@ export function crearRadar({ scene, camera, panel, graficos, guardado, info, aud
     return true;
   }
   function entra(cuerpo) {
-    const { sigue } = info(); cx = sigue?.x ?? 0; cz = sigue?.z ?? 0; zoom = MEDIO > 150 ? 2.4 : 1.6; modo = "marca";
+    const { sigue } = info(); cx = sigue?.x ?? 0; cz = sigue?.z ?? 0; zoom = MEDIO / 110; modo = "marca";
     lienzo = nodo("canvas", { id: "radar-lienzo" }); lienzo.setAttribute("aria-label", "Mapa completo"); gl = lienzo.getContext("2d");
     const boton = (t, f, titulo) => nodo("button", { textContent: t, onclick: f, tabIndex: -1, title: titulo || t });
     botonModo = boton("Tocar: marca", cambiaModo, "Cambia lo que hace un toque");

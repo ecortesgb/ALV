@@ -345,7 +345,7 @@ describe("arena: armas de héroe", () => {
   const tira = (e: Arena, a: Jugador, s = PASO, mas: Partial<Entrada> = {}) => { a.e = { ...a.e, ...mas, tiros: a.e.tiros + 1, v: e.t }; pasos(e, s); };
   it("sale una caja por fase, a cielo abierto y dentro del círculo que sigue", () => {
     for (let s = 1; s <= 12; s++) { const e = crearArena(gente(2), s); expect(e.sueltas).toHaveLength(1); for (const j of e.jugadores) j.cae = 1; const armas = new Set<string>(); while (e.zona.r1 > 0) { e.t = Math.max(e.t, e.zona.hasta); const z = e.zona; e.fase = "juego"; for (const j of e.jugadores) Object.assign(j, { vida: 1e9, cae: 0, vuela: false }); pasoArena(e); if (e.sueltas.length > z.fase + 1) break; }
-      expect(e.sueltas).toHaveLength(5); for (const c of e.sueltas) { armas.add(c.arma); expect(CAJAS.some(b => Math.abs(c.x - b.x) < b.w / 2 && Math.abs(c.z - b.z) < b.d / 2)).toBe(false); } expect(armas.size).toBe(5); }
+      expect(e.sueltas).toHaveLength(6); for (const c of e.sueltas) { armas.add(c.arma); expect(CAJAS.some(b => Math.abs(c.x - b.x) < b.w / 2 && Math.abs(c.z - b.z) < b.d / 2)).toBe(false); } expect(armas.size).toBe(6); }
   });
   it("el Mjolnir golpea de cerca; apuntando se lanza, pega al llegar y mientras regresa no hay arma", () => {
     const { e, a, b } = duelo("martillo", 2.5); expect(a.arma).toBe("martillo"); expect(e.sueltas).toHaveLength(0); tira(e, a); expect(b.vida).toBe(100 - MAZAZO.dano); expect(a.balas.martillo).toBe(40);

@@ -8,7 +8,7 @@ const gente = (n: number) => Array.from({ length: n }, (_, i) => ({ id: "c" + i,
 describe("arena: el valle", () => {
   beforeAll(() => elegirMapa("valle")); afterAll(() => elegirMapa("puerto"));
   const dentro = (x: number, y: number, z: number, r: number) => CAJAS.filter(b => y + 1.6 > b.y && y + 0.1 < b.y + b.h && Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r);
-  it("cada mapa trae su tamaño", () => { expect([MAPA, MEDIO]).toEqual(["valle", 200]); elegirMapa("mexico"); expect(MEDIO).toBe(100); elegirMapa("puerto"); expect(MEDIO).toBe(100); elegirMapa("valle"); });
+  it("cada mapa trae su tamaño", () => { expect([MAPA, MEDIO]).toEqual(["valle", 350]); elegirMapa("mexico"); expect(MEDIO).toBe(200); elegirMapa("puerto"); expect(MEDIO).toBe(200); elegirMapa("valle"); });
   it("70 cofres o más, todos apoyados, libres y dentro", () => {
     expect(LUGARES_COFRE.length).toBeGreaterThanOrEqual(70);
     const mal: string[] = []; for (const [x, z, y] of LUGARES_COFRE) { if (dentro(x, y, z, 0.3).length) mal.push("tapado " + [x, z, y]); if (Math.max(Math.abs(x), Math.abs(z)) >= MEDIO - 2) mal.push("orilla " + [x, z]); if (y && !CAJAS.some(b => Math.abs(b.y + b.h - y) < 0.01 && Math.abs(x - b.x) < b.w / 2 + 0.4 && Math.abs(z - b.z) < b.d / 2 + 0.4)) mal.push("en el aire " + [x, z, y]); } expect(mal).toEqual([]);
@@ -27,7 +27,7 @@ describe("arena: el valle", () => {
   it("14 salidas o más y nadie sale dentro de una caja", () => { expect(SALIDAS.length).toBeGreaterThanOrEqual(14); for (const [x, z] of SALIDAS) expect(dentro(x, 0, z, RADIO), `${x},${z}`).toEqual([]); });
   const camina = (x: number, z: number, y: number, yaw: number, s: number) => { const c = cuerpoEn(x, z); c.y = y; let p = QUIETO, top = y; const n = { ...QUIETO, mz: 1, yaw }; for (let i = 0; i < s / PASO; i++) { andar(c, n, p, false, PASO); p = n; top = Math.max(top, c.y); } return top; };
   it("torres y pagoda: cada piso se sube caminando hasta la azotea", () => {
-    expect(TRAMOS.length).toBe(10 + 8 + 7 + 4 + 4);
+    expect(TRAMOS.length).toBe(10 + 8 + 7 + 4 + 4 + 3 + 2);
     const mal = TRAMOS.filter(t => camina(t.x, t.z + 4.6, t.y, Math.PI, 2.2) < t.y + PISO - 0.01).map(t => `${t.x},${t.z} piso ${t.y / PISO}`); expect(mal).toEqual([]);
   });
   it("todas las escaleras de mano llegan arriba", () => {

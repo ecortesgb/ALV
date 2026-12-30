@@ -1,6 +1,9 @@
 // Cómo se ve «El valle»: piso pintado, cajas con aspecto de troncos, piedra, tejas y ladrillo, árboles, pasto alto, río,
 // faroles y el paisaje de fondo. Lo que estorba vive en arena-mapa-valle.ts; aquí todo es dibujo.
 // Cada pieza lleva su color en los vértices y se junta por zona (`pinta`): cien piezas cuestan un solo dibujo.
+import { pintaCalles } from "./arena-calles-dibujo.js";
+import { LAGO } from "/src/personajes/minijuegos/arena-zonas-valle.ts";
+import { CALLES } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { CAMINOS, distVia, MEDIO_VALLE as M, PUENTES_Z, RIO, rioX, VIA } from "/src/personajes/minijuegos/arena-mapa-valle.ts";
 import { boton, BOTON } from "./arena-ladrillo.js";
 import { pendiente } from "./arena-arboles.js";
@@ -27,8 +30,9 @@ export function planoValle(lado) {
   g.fillStyle = "#8a5f36"; g.fillRect(65, 87, 18, 14); for (let x = 66; x < 83; x += 1.8) linea("#6c4526", 0.7, [[x, 87.5], [x, 100.5]]);
   for (const x of [70, 88, 106]) { g.fillStyle = "#c9a23f"; g.fillRect(x - 7.4, 50.6, 14.8, 14.8); for (let z = 51.4; z < 65; z += 1.3) linea("#e6c45a", 0.5, [[x - 7, z], [x + 7, z]]); }
   // Carretera de dos carriles.
-  const vuelta = () => { const m = VIA.medio, r = VIA.curva; g.beginPath(); g.moveTo(-m + r, -m); g.arcTo(m, -m, m, m, r); g.arcTo(m, m, -m, m, r); g.arcTo(-m, m, -m, -m, r); g.arcTo(-m, -m, m, -m, r); g.closePath(); };
-  for (const [color, ancho, raya] of [["#b5a46e", VIA.ancho + 2.4, []], ["#e9e6da", VIA.ancho, []], ["#565b63", VIA.ancho - 0.9, []], ["#f4c53a", 0.35, [3.5, 2.6]]]) { g.strokeStyle = color; g.lineWidth = ancho; g.setLineDash(raya); vuelta(); g.stroke(); g.setLineDash([]); }
+  // El lago y los patios de las zonas nuevas.
+  for (const [x, z, r, color] of [[LAGO.x, LAGO.z, LAGO.r + 3, "#d4ae70"], [LAGO.x, LAGO.z, LAGO.r, "#3f9fd0"], [220, 220, 34, "#a88a62"], [218, -216, 30, "#c49a5c"], [-218, 220, 30, "#b3ab97"], [222, 80, 32, "#b9925c"], [-225, -80, 30, "#9aa0a6"], [130, -225, 22, "#c49a5c"]]) { g.fillStyle = color; g.beginPath(); g.arc(x, z, r, 0, Math.PI * 2); g.fill(); }
+  pintaCalles(g, CALLES, null, "#565b63");
   // Río: arena en las orillas, agua y brillos. Va al final: la carretera lo cruza por los puentes.
   const rio = []; for (let z = -M; z <= M; z += 4) rio.push([rioX(z), z]);
   linea("#d8c181", RIO.ancho + 4, rio); linea("#3f9ec4", RIO.ancho + 0.6, rio); linea("#2b82b4", RIO.ancho - 3, rio); linea("#cfeef4aa", 0.25, rio.map(([x, z]) => [x - 2.4, z]), [5, 9]); linea("#cfeef4aa", 0.25, rio.map(([x, z]) => [x + 2, z]), [3, 11]);

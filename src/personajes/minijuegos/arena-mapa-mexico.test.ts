@@ -12,7 +12,7 @@ describe("arena: mapa de México", () => {
   });
   it("ninguna pieza se sale, y cada ciudad tiene cofres", () => {
     for (const b of CAJAS) expect(Math.max(Math.abs(b.x) + b.w / 2, Math.abs(b.z) + b.d / 2), JSON.stringify(b)).toBeLessThanOrEqual(MEDIO);
-    expect(LUGARES).toHaveLength(9); for (const l of LUGARES) expect(LUGARES_COFRE.filter(([x, z]) => Math.hypot(x - l.x, z - l.z) < 35).length, l.n).toBeGreaterThanOrEqual(5);
+    expect(LUGARES).toHaveLength(17); for (const l of LUGARES) expect(LUGARES_COFRE.filter(([x, z]) => Math.hypot(x - l.x, z - l.z) < 35).length, l.n).toBeGreaterThanOrEqual(5);
   });
   it("autos, árboles, cajas y puestos no se enciman con lo demás", () => {
     const suelto = (b: (typeof CAJAS)[number]) => ["arbol", "auto", "caja"].includes(b.tipo) || (b.tipo === "oculta" && b.y === 0 && b.h < 2), mal: string[] = [];

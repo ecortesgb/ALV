@@ -6,7 +6,6 @@ import type { Caja, Kit, Lugar } from "./arena-mapa";
 export const TIENDAS = { oxxo: "OXXO", coppel: "COPPEL", elektra: "ELEKTRA" } as const;
 export type TiendaId = keyof typeof TIENDAS;
 export const LUGARES_MEXICO: readonly Lugar[] = [{ n: "Ciudad de México", x: 0, z: 0 }, { n: "León", x: 0, z: 74 }, { n: "Guanajuato", x: 74, z: 74 }, { n: "Guadalajara", x: 74, z: 0 }, { n: "Monterrey", x: 74, z: -74 }, { n: "Puebla", x: 0, z: -74 }, { n: "Chichén Itzá", x: -74, z: -74 }, { n: "Querétaro", x: -74, z: 0 }, { n: "Cancún", x: -74, z: 74 }];
-export const SALIDAS_MEXICO: readonly [number, number][] = [[14, 40], [-14, -40], [40, -8], [-40, 8]];
 /** Dónde va cada cosa que el dibujo adorna. `g`: cuartos de vuelta. */
 export interface Adorno { que: "tienda" | "letras" | "angel" | "palacio" | "arco" | "pipila" | "catedral" | "minerva" | "faroComercio" | "horno" | "iglesia" | "piramide" | "acueducto" | "palapa" | "faro" | "puesto" | "fuente" | "banca"; x: number; z: number; g: number; y?: number; marca?: TiendaId; texto?: string; color?: number }
 export const ROSA = 10, AMARILLO = 11, TURQUESA = 12, NARANJA = 13, MORADO = 14, CREMA = 15, CANTERA = 16, CALIZA = 17, BLANCO = 18;
@@ -49,7 +48,7 @@ export function mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, bar
 
   // ---------- Guanajuato: el Pípila y las casas de colores ----------
   cerro(80, 80, 13, 8, 1.35, CANTERA, "piedra"); { const { b, cofre } = sitio(80, 80); pon("pipila", 80, 80, 3, { y: 4 }); b("piedra", -1.5, 1.5, -1.5, 1.5, 4, 2.6, CALIZA); b("oculta", -0.9, 0.9, -0.9, 0.9, 6.6, 5, CANTERA); cofre(-2.6, 0, 4); }
-  casa(60, 60, 0, ROSA); casa(76, 60, 0, AMARILLO); casa(92, 60, 0, TURQUESA); edificio(60, 76, 1, NARANJA); casa(60, 92, 2, MORADO); casa(76, 96 - 1, 2, 3); letras("GUANAJUATO", 72, 52.6 + 1, 2); auto(66, 66, 1, 4); puesto(68.5, 60, 1, 5); puesto(84, 60, 1, 3); caja(96.4, 92); caja(96.4, 67); caja(96, 76, 3); banca(64.5, 84, 1); arboles(8, [[95, 84], [90, 95], [68, 92], [55, 84]]); arboles(MORADO, [[55, 68], [84.4, 66]]);
+  casa(60, 60, 0, ROSA); casa(76, 60, 0, AMARILLO); casa(92, 60, 0, TURQUESA); edificio(60, 76, 1, NARANJA); casa(60, 92, 2, MORADO); casa(76, 96 - 1, 2, 3); letras("GUANAJUATO", 72, 55.4, 2); auto(66, 66, 1, 4); puesto(68.5, 60, 1, 5); puesto(84, 60, 1, 3); caja(96.4, 92); caja(96.4, 67); caja(96, 76, 3); banca(64.5, 84, 1); arboles(8, [[95, 84], [90, 95], [68, 92], [55, 84]]); arboles(MORADO, [[55, 68], [84.4, 66]]);
   cofres.push([60, 76, 8], [70, 66, 0], [96, 96, 0], [60, 60, 4]);
 
   // ---------- Guadalajara: la Catedral y la Minerva ----------
@@ -62,7 +61,7 @@ export function mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, bar
 
   // ---------- Monterrey: el Faro del Comercio y el Horno ----------
   { const { b, cofre } = sitio(62, -72); pon("faroComercio", 62, -72); b("piedra", -2.6, 2.6, -4.4, 4.4, 0, 0.5, CALIZA); b("oculta", -0.8, 0.8, -3, 3, 0.5, 34, NARANJA); cofre(-1.7, 0, 0.5); }
-  obra(84, -66); pon("horno", 84, -66); edificio(64, -92, 1, 9); tienda("oxxo", 84, -89, 0); casa(60, -56, 0, NARANJA); letras("MONTERREY", 60, -82, 0); auto(72, -80, 1, 9); auto(73, -72, 0, 4); auto(94, -78, 1, 3); pesero(74, -92, 1, 4); barrera(70, -62, 1); barrera(95, -55, 0); caja(72, -56); caja(96, -68); caja(96, -70.4, 3); arboles(8, [[55, -64], [55, -96], [96, -96], [72, -98], [96, -84]]);
+  obra(84, -66); pon("horno", 84, -66); edificio(64, -92, 1, 9); tienda("oxxo", 84, -89, 0); casa(60, -59, 0, NARANJA); letras("MONTERREY", 61, -82, 0); auto(72, -80, 1, 9); auto(73, -72, 0, 4); auto(94, -78, 1, 3); pesero(74, -92, 1, 4); barrera(70, -62, 1); barrera(95, -55, 0); caja(72, -56); caja(96, -68); caja(96, -70.4, 3); arboles(8, [[55, -64], [55, -96], [96, -96], [72, -98], [96, -84]]);
   cofres.push([64, -92, 8], [87.4, -69, 8], [56, -78, 0], [92, -58, 0], [84, -80, 0]);
 
   // ---------- Puebla: la iglesia sobre la pirámide de Cholula ----------
@@ -74,10 +73,10 @@ export function mapaMexico({ sitio, casa, edificio, obra, arbol, auto, caja, bar
   // ---------- Chichén Itzá: la pirámide y las columnas ----------
   { const X = -78, Z = -78, { cofre } = sitio(X, Z); pon("piramide", X, Z); for (let i = 0; i < 9; i++) { const r = 14 - i * 1.25; sitio(X, Z).b("piedra", -r, r, -r, r, i, 1, CALIZA); }
     for (let g = 0; g < 4; g++) { const { b } = sitio(X, Z, g); for (let i = 0; i < 18; i++) { const z = 15.6 - i * 0.69; b("piedra", -2, 2, z - 1.4, z, 0, 0.5 * (i + 1), CALIZA); } b("piedra", -2.6, -0.9, 2, 2.6, 9, 3, CALIZA); b("piedra", 0.9, 2.6, 2, 2.6, 9, 3, CALIZA); } sitio(X, Z).b("piedra", -2.9, 2.9, -2.9, 2.9, 12, 0.6, CALIZA); cofre(0, 0, 9); cofre(3.3, -3.3, 9); }
-  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) sitio(-59 + i * 3.4, -60 - k * 4.6).b("piedra", -0.6, 0.6, -0.6, 0.6, 0, i === 3 && k === 1 ? 1.6 : 3.8, CALIZA);
-  { const { b, cofre } = sitio(-90, -56, 1); for (const s of [-1, 1]) { b("piedra", s * 5 - 0.7, s * 5 + 0.7, -7, 7, 0, 5, CALIZA); } b("piedra", -1.2, 1.2, -5, -3.4, 0, 1.2, CALIZA); cofre(0, 0); } // juego de pelota
-  { const { b } = sitio(-55, -90); b("piedra", -4, 4, -4, 4, 0, 0.5, 9); b("bloque", -3.2, 3.2, -3.2, 3.2, 0.5, 0.25, 4); } letras("CHICHÉN ITZÁ", -74, -52.8, 2); puesto(-60, -78, 1, NARANJA); puesto(-60, -83, 1, MORADO); caja(-96, -92); caja(-94, -66); barrera(-68, -58, 0);
-  arboles(8, [[-97, -97], [-97, -76], [-96, -64], [-60, -97], [-68, -97], [-52, -82], [-62, -70], [-84, -97], [-49, -98], [-97, -46], [-82, -58]]); cofres.push([-57.3, -62.3, 0], [-55, -90, 0.75], [-94, -84, 0]);
+  for (let i = 0; i < 4; i++) for (let k = 0; k < 3; k++) sitio(-62 + i * 2.4, -60 - k * 4.6).b("piedra", -0.6, 0.6, -0.6, 0.6, 0, i === 3 && k === 1 ? 1.6 : 3.8, CALIZA);
+  { const { b, cofre } = sitio(-90, -59.3, 1); for (const s of [-1, 1]) { b("piedra", s * 4 - 0.7, s * 4 + 0.7, -7, 7, 0, 5, CALIZA); } b("piedra", -1.2, 1.2, -3.6, -2.4, 0, 1.2, CALIZA); cofre(0, 0); } // juego de pelota
+  { const { b } = sitio(-59, -90); b("piedra", -4, 4, -4, 4, 0, 0.5, 9); b("bloque", -3.2, 3.2, -3.2, 3.2, 0.5, 0.25, 4); } letras("CHICHÉN ITZÁ", -74, -55.4, 2); puesto(-60, -78, 1, NARANJA); puesto(-60, -83, 1, MORADO); caja(-96, -92); caja(-94, -66); barrera(-68, -58, 0);
+  arboles(8, [[-97, -97], [-97, -76], [-95, -71], [-60, -97], [-68, -97], [-52, -82], [-62, -74], [-84, -97], [-49, -98], [-97, -46], [-82, -58]]); cofres.push([-57.3, -62.3, 0], [-59, -90, 0.75], [-94, -84, 0]);
 
   // ---------- Querétaro: el Acueducto ----------
   { const { b, esc, cofre } = sitio(-80, 0); pon("acueducto", -80, 0); for (let i = 0; i < 11; i++) b("piedra", -1.1, 1.1, -41 + i * 8, -39 + i * 8, 0, 9, CANTERA); b("piedra", -1.1, 1.1, -41, 41, 9, 1.2, CANTERA); esc(1.1, 0, 1, 0, 10.2); esc(-1.1, -24, -1, 0, 10.2); esc(-1.1, 24, -1, 0, 10.2); cofre(0, 12, 10.2); cofre(0, -30, 10.2); }

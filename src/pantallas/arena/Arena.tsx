@@ -27,7 +27,7 @@ import "./arena.css";
 
 const BASE = () => new URL(import.meta.env.BASE_URL, location.href).href;
 const EQUIPOS: { id: ModalidadParty; nombre: string }[] = [{ id: "solos", nombre: "Cada quien" }, { id: "parejas", nombre: "Parejas" }, { id: "equipos", nombre: "Equipos" }];
-const ICONO_REGLA: Record<Regla, IcoId> = { clima: "lluvia", pelea: "estallido", municion: "diana", recarga: "cambio", poder: "rayo", espera: "reloj", relevo: "si" };
+const ICONO_REGLA: Record<Regla, IcoId> = { clima: "lluvia", pelea: "estallido", municion: "diana", recarga: "cambio", poder: "rayo", espera: "reloj", relevo: "si", duracion: "reloj" };
 const CLAVE = "alv-arena-ultima";
 interface Puesto { modalidad: ModalidadParty; cpu: number; nivel: NivelRival; mapa: MapaId; reglas: ReglasArena }
 function leer(): Puesto {
@@ -57,12 +57,12 @@ export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVol
     { titulo: "Se juega", icono: "lista", items: EQUIPOS, puesto: p.modalidad, poner: x => pon({ modalidad: x as ModalidadParty }) },
     { titulo: "Rivales CPU", icono: "control", items: Array.from({ length: max - min + 1 }, (_, i) => ({ id: String(min + i), nombre: String(min + i) })), puesto: String(cpu), poner: x => pon({ cpu: Number(x) }) },
     ...(cpu ? [{ titulo: "Nivel", icono: "fuerza" as const, items: NIVELES_RIVAL.map(x => ({ id: x.id, nombre: x.nombre })), puesto: p.nivel, poner: (x: string) => pon({ nivel: x as NivelRival }) }] : []),
-    regla("pelea"), regla("municion"), regla("recarga"), regla("poder"), regla("espera"), regla("relevo"),
+    regla("pelea"), regla("municion"), regla("recarga"), regla("poder"), regla("espera"), regla("relevo"), regla("duracion"),
   ];
   const va = Math.min(abierto, ajustes.length - 1), este = ajustes[va]!;
   const cambia = (d: number) => { setAbierto((va + d + ajustes.length) % ajustes.length); sonar("clic"); };
   const mueve = (d: number) => { const l = este.items, i = l.findIndex(x => x.id === este.puesto); este.poner(l[(i + d + l.length) % l.length]!.id); sonar("clic"); };
-  const estilo = estiloDe(p.reglas), ponEstilo = (i: number) => { pon({ reglas: { ...ESTILOS[(i + ESTILOS.length) % ESTILOS.length]!.reglas, clima: p.reglas.clima } }); sonar("clic"); };
+  const estilo = estiloDe(p.reglas), ponEstilo = (i: number) => { pon({ reglas: { ...ESTILOS[(i + ESTILOS.length) % ESTILOS.length]!.reglas, clima: p.reglas.clima, duracion: p.reglas.duracion } }); sonar("clic"); };
   const va_ = ESTILOS.findIndex(e => e.id === estilo);
   const comenzar = () => { sonar("exito"); alComenzar({ juego: "arena", ambiente: "dia", modalidad: p.modalidad, mapa: p.mapa, reglas: p.reglas, cpu, ...(cpu ? { nivel: p.nivel } : {}) }); };
   // En la computadora se ve de fondo una partida de verdad entre el CPU; el celular guarda la pila para jugar.
