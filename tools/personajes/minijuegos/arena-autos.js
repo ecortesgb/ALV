@@ -69,10 +69,10 @@ export function crearAutosVista({ scene, nube, saltan, truena, audio, quitarCaja
     const [id, tipo, color] = u, p = piezas(tipo, COLORES[color]), g = new T.Group(), cuerpo = new T.Group(); g.add(cuerpo);
     cuerpo.add(junta(p.c), junta(p.v, LUZ)); const vid = junta(p.z, VIDRIO); vid.renderOrder = 22; cuerpo.add(vid);
     const puertas = p.puertas.map(d => { const m = junta(d.p); m.position.set(d.x, d.y, d.z); m.castShadow = false; cuerpo.add(m); return { m, s: d.s, abre: 0 }; });
-    const ruedas = []; for (const s of [-1, 1]) for (const e of [1, -1]) { const eje = new T.Group(), m = llanta(p.r); eje.position.set(s * (p.a - 0.12), p.r, e * p.rin); eje.add(m); g.add(eje); ruedas.push({ eje, m, delante: e > 0 }); }
+    const ruedas = []; for (const s of [-1, 1]) for (const e of [1, -1]) { const eje = new T.Group(), m = llanta(p.r); m.castShadow = false; eje.position.set(s * (p.a - 0.12), p.r, e * p.rin); eje.add(m); g.add(eje); ruedas.push({ eje, m, delante: e > 0 }); }
     const chofer = conductor(id * 3.1); chofer.position.set(...ASIENTOS[tipo][0]); cuerpo.add(chofer);
     scene.add(g);
-    return { id, tipo, g, cuerpo, puertas, ruedas, chofer, x: u[3], y: u[4], z: u[5], yaw: u[6], giro: 0, humo: 0, quemado: false, radio: p.r };
+    return { id, tipo, g, cuerpo, vid, color: COLORES[color], puertas, ruedas, chofer, x: u[3], y: u[4], z: u[5], yaw: u[6], giro: 0, humo: 0, quemado: false, radio: p.r };
   }
   const quita = o => { scene.remove(o.g); o.g.traverse(m => m.geometry?.dispose()); };
   /** Acomoda cada auto según lo que llegó. `propio`: el que se predice aquí. */
@@ -88,7 +88,7 @@ export function crearAutosVista({ scene, nube, saltan, truena, audio, quitarCaja
       o.cuerpo.rotation.z += (-o.giro * Math.min(1, Math.abs(v) / 12) * 0.09 - o.cuerpo.rotation.z) * Math.min(1, dt * 6);
       for (const r of o.ruedas) { r.m.rotation.x += v * dt / o.radio; r.eje.rotation.y = r.delante ? o.giro : 0; }
       for (const d of o.puertas) { d.abre = Math.max(0, d.abre - dt); d.m.rotation.y = d.s * 1.15 * Math.min(1, d.abre * 3, (0.9 - d.abre) * 5); }
-      o.chofer.visible = !!o.civil && lejos < 70;
+      o.chofer.visible = !!o.civil && lejos < 70; o.vid.visible = lejos < 45;
       if (!o.g.visible || lejos > 80) continue;
       o.humo -= dt; if (o.vida < 0.5 && o.humo <= 0) { o.humo = o.vida < 0.25 ? 0.07 : 0.18; const q = enAuto(o, (Math.random() - 0.5) * 0.8, 1.6, AUTOS[o.tipo].largo / 2 - 0.6); nube(q, "humo", { v: { x: 0, y: 2, z: 0 }, a: 0.5, b: 2.2, dura: 1.1, op: 0.45, color: o.vida < 0.25 ? 0x33363a : 0xb8bcc2 }); if (o.vida < 0.25 || o.arde) nube(q, "fuego", { v: { x: 0, y: 1.6, z: 0 }, a: 0.4, b: 1.4, dura: 0.45, op: 0.9 }); }
     }
@@ -103,7 +103,7 @@ export function crearAutosVista({ scene, nube, saltan, truena, audio, quitarCaja
     if (ev.h === "roba" && cerca?.civil) { const g = conductor(cerca.id * 3.1), a = Math.atan2(x - cerca.x, z - cerca.z); g.position.set(x, y, z); g.rotation.y = a; scene.add(g); huyen.push({ g, y, t: 5, vx: Math.sin(a) * 6, vz: Math.cos(a) * 6 }); }
     if (ev.h === "choque") { truena(500, 0.3, Math.min(0.7, ev.n / 25), lejos); saltan(p, Math.min(24, Math.round(ev.n)), "#c9ced3", ev.n / 3, 0.6); }
     if (ev.h === "explota") {
-      const o = autos.get(ev.n), color = o ? COLORES[[...autos.keys()].indexOf(ev.n) % COLORES.length] : "#23262b"; truena(180, 1.2, 0.9, lejos);
+      const o = autos.get(ev.n), color = o?.color ?? "#23262b"; truena(180, 1.2, 0.9, lejos);
       for (const c of [color, "#23262b", "#c9ced3", "#ffb02e"]) saltan({ x, y: y + 1, z }, 24, c, 9, 1.2);
       for (let i = 0; i < 9; i++) nube({ x: x + (Math.random() - 0.5) * 3, y: y + 1 + Math.random() * 1.5, z: z + (Math.random() - 0.5) * 3 }, i < 5 ? "fuego" : "humo", { v: { x: 0, y: 2.5, z: 0 }, a: 1, b: 5, dura: 0.7 + i * 0.12, op: i < 5 ? 1 : 0.5, color: i < 5 ? 0xffffff : 0x2a2c30 });
     }
