@@ -11,6 +11,7 @@ import { ajustesMando } from "/src/app/mandoAjustes.ts";
 import { alCambiarEstilo } from "/src/app/estiloBotones.ts";
 import { crearMundo, COLORES } from "./arena-mundo.js";
 import { crearGraficos } from "./arena-graficos.js";
+import { crearPanel } from "./arena-panel.js";
 import { ZONAS_MEXICO } from "./arena-mexico.js";
 import { planoValle } from "./arena-valle.js";
 import { escribeReglas, leerReglas, textoReglas } from "/src/content/arenaReglas.ts";
@@ -515,7 +516,7 @@ function iniciar(rumboInicial) {
   if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
-  pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
+  panel.cierra(); pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
   if (TRANSMITE) { /* nadie juega aquí */ } else if (!DEDO) try { const p = $("lienzo").requestPointerLock?.(); p?.catch?.(() => {}); } catch { /* sin permiso: se mueve igual */ }
   else if (!enMarco()) { document.documentElement.requestFullscreen?.().then(() => screen.orientation?.lock?.("landscape").catch(() => {})).catch(() => {}); }
 }
@@ -724,7 +725,7 @@ function usaPoder() {
 }
 const HACE = { KeyB: usaPoder, KeyC: agacha, KeyZ: acuesta, KeyX: camina, KeyV: cambiaVista, KeyT: () => buscaRival(), Space: salta };
 const TOQUES = { KeyR: "recarga", KeyE: "usa", KeyQ: "cura", KeyG: "cubre", KeyF: "tiros" };
-addEventListener("keydown", e => { if (!jugando() || e.target.tagName === "INPUT") return; usa(false); if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) return ponPausa(!pausa); if (pausa) { const d = { ArrowUp: "arr", ArrowDown: "aba", ArrowLeft: "izq", ArrowRight: "der" }[e.code]; if (d || e.code === "Enter") e.preventDefault(); if (d) mueveFoco(d); else if (e.code === "Enter" && !e.repeat) foco()?.click(); return; } if (["Space", "ArrowUp", "ArrowDown", "Tab"].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === "Tab") abreRueda(); teclas.add(e.code); if (TOQUES[e.code]) mando[TOQUES[e.code]]++; HACE[e.code]?.(); if (e.code === "ShiftLeft") parate(); const y = vista?.j.find(j => j.id === yo), n = /^Digit[1-9]$/.test(e.code) && y ? misArmas(y)[e.code[5] - 1] : undefined; if (n !== undefined) mando.arma = n; });
+addEventListener("keydown", e => { if (!jugando() || e.target.tagName === "INPUT") return; usa(false); if ((e.code === "KeyP" || e.code === "Escape") && !e.repeat) return ponPausa(!pausa); if (CEJAS[e.code] && !e.repeat && !(pausa && !panel.abierto)) { if (panel.cual === CEJAS[e.code]) panel.cierra(); else abrePanel(CEJAS[e.code]); return; } if (panel.abierto && panel.mando(e.code)) return e.preventDefault(); if (pausa) { const d = { ArrowUp: "arr", ArrowDown: "aba", ArrowLeft: "izq", ArrowRight: "der" }[e.code]; if (d || e.code === "Enter") e.preventDefault(); if (d) mueveFoco(d); else if (e.code === "Enter" && !e.repeat) foco()?.click(); return; } if (["Space", "ArrowUp", "ArrowDown", "Tab"].includes(e.code)) e.preventDefault(); if (e.repeat) return; if (e.code === "Tab") abreRueda(); teclas.add(e.code); if (TOQUES[e.code]) mando[TOQUES[e.code]]++; HACE[e.code]?.(); if (e.code === "ShiftLeft") parate(); const y = vista?.j.find(j => j.id === yo), n = /^Digit[1-9]$/.test(e.code) && y ? misArmas(y)[e.code[5] - 1] : undefined; if (n !== undefined) mando.arma = n; });
 addEventListener("keyup", e => { teclas.delete(e.code); if (e.code === "Tab") cierraRueda(true); }); addEventListener("blur", () => { cierraRueda(false); teclas.clear(); mouse.tira = mouse.mira = false; });
 if (!DEDO) {
   addEventListener("mousemove", e => { if (rueda.si) { const l = Math.max(1, Math.hypot(rueda.x + e.movementX / 70, rueda.y + e.movementY / 70)); rueda.x = (rueda.x + e.movementX / 70) / l; rueda.y = (rueda.y + e.movementY / 70) / l; pintaRueda(); } else if (jugando() && !pausa) { gira(e.movementX * 0.0023, e.movementY * 0.0023); } });
@@ -747,7 +748,7 @@ const sueltaTodo = () => { for (const [id, t] of [...toques]) { clearTimeout(t.l
 //   A salta o trepa · B agacha (sostenido, acuesta) · X abre o recarga · Y cambia de arma · B dos toques rueda · LB busca rival (apuntar) · RB se cubre (cubrirse) · RT dispara · LT mira
 //   L3 corre · R3 poder · cruceta: izquierda y derecha arma, arriba caminar, abajo cura · SELECT primera o tercera persona · START pausa
 const PAD = ["a", "b", "x", "y", "lb", "rb", "lt", "rt", "sel", "start", "l3", "r3", "arriba", "abajo", "izq", "der"];
-let antes = new Set(), aFondo = 0, empujaMira = 0, bDesde = 0, yDesde = 0, dirMenu = null, dirDesde = 0;
+let antes = new Set(), aFondo = 0, empujaMira = 0, bDesde = 0, yDesde = 0, selDesde = 0, dirMenu = null, dirDesde = 0;
 /** Palanca redonda: zona muerta pequeña, fina cerca del centro y completa en la orilla. */
 const palanca = (x, y, curva) => { const l = Math.hypot(x, y), k = Math.max(0, Math.min(1, (l - 0.13) / 0.8)); return l < 1e-3 ? [0, 0, 0] : [x / l * k ** curva, y / l * k ** curva, k]; };
 function vibra(fuerte, ms) { if (!conMando) return; try { controlAhora()?.vibrationActuator?.playEffect?.("dual-rumble", { duration: ms, strongMagnitude: fuerte, weakMagnitude: Math.min(1, fuerte * 1.4) })?.catch?.(() => {}); } catch { /* no vibra */ } }
@@ -764,15 +765,16 @@ function leerControl(dt) {
     if (nuevos.length) despertarAudio();
     const va = ml < 0.6 ? null : Math.abs(mx) > Math.abs(my) ? (mx > 0 ? "der" : "izq") : my > 0 ? "aba" : "arr", t = performance.now();
     if (!va) dirMenu = null; else if (va !== dirMenu || t - dirDesde > 330) { dirMenu = va; dirDesde = t; mueveFoco(va); }
-    for (const b of nuevos) { const m = delMenu(b, aj.menus); if (["arr", "aba", "izq", "der"].includes(m)) mueveFoco(m); else if (m === "x") foco()?.click(); else if (b === "start") { if (pausa) ponPausa(false); else (visible($("empezar")) || visible($("crear")) || document.querySelector("#centro button"))?.click(); } else if (m === "o" && pausa) ponPausa(false); }
+    for (const b of nuevos) { if (panel.abierto) { if (b === "lb" || b === "rb") { panel.mueve(b === "lb" ? -1 : 1); continue; } if (b === "sel" || b === "start") { panel.cierra(); continue; } if (panel.mando(b)) continue; } const m = delMenu(b, aj.menus); if (["arr", "aba", "izq", "der"].includes(m)) mueveFoco(m); else if (m === "x") foco()?.click(); else if (b === "start") { if (pausa) ponPausa(false); else (visible($("empezar")) || visible($("crear")) || document.querySelector("#centro button"))?.click(); } else if (m === "o" && pausa) ponPausa(false); }
     return null;
   }
   const hace = b => enElJuego(b, aj.juego), ap = new Set([...fis].map(hace));
   for (const f of nuevos) {
     const b = hace(f);
     if (b === "a") salta(); else if (b === "b") bDesde = performance.now(); else if (b === "x") { if (cofreAlcance >= 0 || caidoCerca || sueltaAlcance) mando.usa++; else mando.recarga++; } else if (b === "y") yDesde = performance.now(); else if (f === "der") cambiaArma(1); else if (f === "izq") cambiaArma(-1); else if (b === "rb") mando.cubre++; else if (b === "lb") buscaRival(); else if (f === "r3") usaPoder();
-    else if (f === "rt") mando.tiros++; else if (f === "l3") corre(!corriendo); else if (f === "arriba") camina(); else if (f === "abajo") mando.cura++; else if (b === "sel") cambiaVista(); else if (b === "start") { ponPausa(true); return null; }
+    else if (f === "rt") mando.tiros++; else if (f === "l3") corre(!corriendo); else if (f === "arriba") camina(); else if (f === "abajo") mando.cura++; else if (b === "sel") selDesde = performance.now(); else if (b === "start") { ponPausa(true); return null; }
   }
+  if (selDesde && performance.now() - selDesde > 320) { selDesde = 0; abrePanel("mapa"); return null; } if (selDesde && !ap.has("sel")) { selDesde = 0; cambiaVista(); }
   if (bDesde && performance.now() - bDesde > 350) { acuesta(); bDesde = 0; } else if (bDesde && !ap.has("b")) { agacha(); bDesde = 0; }
   if (yDesde && !ap.has("y")) { if (rueda.si) cierraRueda(true); else cambiaArma(1); yDesde = 0; } else if (yDesde && !rueda.si && performance.now() - yDesde > 230) { abreRueda(); if (!rueda.si) yDesde = 0; }
   if (rueda.si) { rueda.x = c.axes[d] || 0; rueda.y = c.axes[d + 1] || 0; pintaRueda(); return { x: mx, z: -my, tira: false, mira: fis.has("lt"), sube: 0 }; }
@@ -811,7 +813,7 @@ function pasoIman(dt) {
 
 // ---------- Menús con el control ----------
 const visible = el => (el && !el.disabled && el.getClientRects().length ? el : null);
-const zona = () => (graficos.abierto ? $("graficos") : pausa ? $("pausa") : fase === "menu" ? $("menu") : $("centro"));
+const zona = () => (panel.abierto ? $("panel") : graficos.abierto ? $("graficos") : pausa ? $("pausa") : fase === "menu" ? $("menu") : $("centro"));
 const opciones = () => [...zona().querySelectorAll("button,input")].filter(visible);
 const foco = () => { const o = opciones(); return o.find(x => x.classList.contains("foco")) || o.find(x => x.id === "empezar" || x.id === "crear") || o[0] || null; };
 function ponFoco(el) { document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); if (!el) return; el.classList.add("foco"); el.scrollIntoView({ block: "nearest", inline: "nearest" }); }
@@ -824,7 +826,11 @@ function mueveFoco(d) {
 function ajusta(el, s) { if (graficos.ajusta(el, s)) return; if (el.dataset.ajuste === "sens") { sens = Math.round(Math.max(0.4, Math.min(2.2, sens + s * 0.1)) * 10) / 10; guardado("alv-arena-sens", String(sens)); } else { invertido = !invertido; guardado("alv-arena-invertir", invertido ? "si" : "no"); } pintaAjustes(); }
 function pintaAjustes() { $("sens").textContent = `Sensibilidad ${Math.round(sens * 10)}`; $("invertir").textContent = `Arriba y abajo: ${invertido ? "al revés" : "normal"}`; }
 /** La partida es de todos y no se detiene: la pausa solo suelta tu control. */
-function ponPausa(si) { if (!si && graficos.abierto) return graficos.cierra(); cierraRueda(false); if (si && (!jugando() || finVisto)) return; pausa = si; $("pausa").hidden = !si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) { document.exitPointerLock?.(); pintaAjustes(); ponFoco($("seguir")); } }
+/** El panel detiene tu mando como la pausa; con SELECT sostenido o con la tecla de cada ceja. */
+const CEJAS = { KeyM: "mapa", KeyI: "mochila", KeyO: "jugadores" };
+const panel = crearPanel({ caja: $("panel"), alCambiar: si => { pausa = si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) document.exitPointerLock?.(); } });
+function abrePanel(id) { cierraRueda(false); if (!jugando() || finVisto || graficos.abierto) return; panel.abre(id); }
+function ponPausa(si) { if (panel.abierto) return panel.cierra(); if (!si && graficos.abierto) return graficos.cierra(); cierraRueda(false); if (si && (!jugando() || finVisto)) return; pausa = si; $("pausa").hidden = !si; teclas.clear(); mouse.tira = mouse.mira = false; if (si) { document.exitPointerLock?.(); pintaAjustes(); ponFoco($("seguir")); } }
 // La pantalla no se apaga a media partida, ni en el celular ni en la que transmite.
 let cerrojo = null; async function despierta() { if (FONDO || document.hidden || cerrojo || !jugando() || !("wakeLock" in navigator)) return; try { cerrojo = await navigator.wakeLock.request("screen"); cerrojo.addEventListener("release", () => { cerrojo = null; }); } catch { cerrojo = null; } }
 document.addEventListener("visibilitychange", () => void despierta()); addEventListener("pointerdown", () => void despierta());
@@ -904,7 +910,7 @@ function cuadro(t) {
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) caidas.puesto(f, j, f.info, j.id === yo, dt, t); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) ponEspalda(scene, f, espaldaDe(f, j), { mochila: f.mochila, ver: j.vivo && !f.roto && f.prota !== "garras" && !(j.tf > 0 && FORMA[f.forma]?.ataque) && f.silueta !== 1, talla: j.ta || 1, lejos: f.grupo.position.distanceTo(camera.position), ...(grande(f.personaje) ? { atras: 0.75, ancho: 1.7 } : null) }); }
   for (const j of vista.j) { const f = figuras.get(j.id); if (f) efectos.puesto(f, j, poderDeJ(j.id), j.id === yo, dt, t); if (f) formas.puesto(f, j, f.forma, dt); if (f) rayoPuesto(f, j, dt, t); if (f) protas.puesto(f, j, dt, t, j.vivo && !j.ca && rival(j.id) && sigue === y && y?.vivo && !!((y.tf > 0 && ["noche", "caceria"].includes(formaDeJ(yo))) || j.vi === -1 || j.vi === (equipoDe(yo) ?? gente.findIndex(g => g.id === yo)) || (protaDeJ(yo) === "patriota" && Math.hypot(j.x - y.x, j.z - y.z) < RAYOS_X))); }
-  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); formas.paso(dt); protas.paso(dt); heroe.paso(dt); cajitas.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
+  pasoEfectos(dt); efectos.paso(dt); caidas.paso(dt); panel.paso(dt); formas.paso(dt); protas.paso(dt); heroe.paso(dt); cajitas.paso(dt); tiros.paso(dt); mundo.dibujar(t); pintarMarcas(t); camera.getWorldDirection(D); pintarAliados(); pintarHud(y, t);
 }
 /** Rayo continuo de Cíclope: de los ojos a donde apunta, mientras lo tenga prendido. */
 function rayoPuesto(f, j, dt, t) {
@@ -951,7 +957,7 @@ const chapa = (b, tecla = b) => { const el = document.createElement("i"); if (co
 let avisoAhora = null;
 /** Aviso con su botón: ponAviso("Abrir", "x", "usa"). En el celular basta el texto. */
 function ponAviso(t, b = "", tecla = b) { const dedos = document.body.classList.contains("dedo") && !conMando, k = t + b + conMando + dedos; if (k === avisoAhora) return; avisoAhora = k; $("aviso").replaceChildren(...(t ? [...(b && !dedos ? [chapa(b, tecla)] : []), t] : [])); }
-const CONTROLES = [["rt", "Dispara", "Clic"], ["lt", "Mira", "Clic der."], ["a", "Salta y trepa · en el aire, otro salto, vuela o se columpia · volando, sostenido sube"], ["l3", "Corre", "Shift"], ["arriba", "Camina", "X"], ["b", "Agacha · volando, sostenido baja", "C"], ["b", "Dos toques: rueda", "C"], ["b", "Sostenido: acuesta", "Z"], ["rb", "Cubrirse", "G"], ["x", "Abre o recarga", "E · R"], ["y", "Cambia de arma", "1 a 7"], ["y", "Sostenido: elige arma", "Tab"], ["lb", "Busca rival", "T"], ["r3", "Poder y transformación", "B"], ["abajo", "Cura", "Q"], ["sel", "1.ª o 3.ª persona", "V"]];
+const CONTROLES = [["rt", "Dispara", "Clic"], ["lt", "Mira", "Clic der."], ["a", "Salta y trepa · en el aire, otro salto, vuela o se columpia · volando, sostenido sube"], ["l3", "Corre", "Shift"], ["arriba", "Camina", "X"], ["b", "Agacha · volando, sostenido baja", "C"], ["b", "Dos toques: rueda", "C"], ["b", "Sostenido: acuesta", "Z"], ["rb", "Cubrirse", "G"], ["x", "Abre o recarga", "E · R"], ["y", "Cambia de arma", "1 a 7"], ["y", "Sostenido: elige arma", "Tab"], ["lb", "Busca rival", "T"], ["r3", "Poder y transformación", "B"], ["abajo", "Cura", "Q"], ["sel", "1.ª o 3.ª persona", "V"], ["sel", "Sostenido: mapa y mochila", "M · I"]];
 function pintaControles() { document.querySelectorAll(".controles").forEach(c => c.replaceChildren(...CONTROLES.map(([b, t, k]) => { const s = document.createElement("span"); s.append(chapa(b, k), t); return s; }))); }
 alCambiarEstilo(() => { avisoAhora = null; pintaControles(); }); addEventListener("gamepadconnected", () => { usa(true); pintaControles(); }); addEventListener("gamepaddisconnected", () => { usa(false); pintaControles(); if (jugando()) ponPausa(true); }); pintaControles();
 function pintarHud(y, t) {

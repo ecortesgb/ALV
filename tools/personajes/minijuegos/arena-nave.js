@@ -150,7 +150,7 @@ export function crearNave({ scene, col, dibujo }) {
   const perfil = new T.SplineCurve(PERFIL).getPoints(22);
   for (let i = 0; i < GAJOS; i++) {
     const a = i / GAJOS * Math.PI * 2 + Math.PI / GAJOS;
-    p.pon(i % 2 ? BLANCO : TURQ, new T.LatheGeometry(perfil, 8, a, Math.PI * 2 / GAJOS).translate(0, 0, Z0));
+    p.pon(i % 2 ? BLANCO : 0x35d3e8, new T.LatheGeometry(perfil, 8, a, Math.PI * 2 / GAJOS).translate(0, 0, Z0));
     p.pon(i % 2 ? 0x1f9ec4 : 0xbfc8d0, new T.TubeGeometry(new T.CatmullRomCurve3(perfil.map(v => V(Math.sin(a) * v.x, v.y, Math.cos(a) * v.x + Z0))), 30, 0.1, 5)); // unión entre gajos
   }
   p.cil(GRIS2, 0, 8.55, Z0, 1.85, 0.35, "y", 24);
