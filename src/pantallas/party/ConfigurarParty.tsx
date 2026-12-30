@@ -17,7 +17,7 @@ import {
 } from "../../content/party";
 import { elegirCopa, tamanosCopa } from "../../content/copa";
 import { NIVELES_RIVAL, RIVALES_SOLO, type NivelRival } from "../../content/rivales";
-import { urlSolo } from "../../content/party";
+import { conVuelta, urlSolo } from "../../content/party";
 import { personajeDeFigura } from "../../personajes/integracion";
 import { useSala } from "../../roles/sala";
 import { useLatido } from "../../app/latido";
@@ -187,8 +187,9 @@ export function PaginaParty({ codigo, arena = false }: { codigo: string; /** La 
   const comenzar = (c: ConfigParty) => {
     if (aquiSolo && c.cpu) {
       sonar("exito");
-      abrirJuego(urlSolo({ ...c, nivel: c.nivel ?? "normal", ...(deSerie && s.sala ? { tablero: { partida: partidaDeSerie(s.sala.id), ronda: serie.hechas.length + 1, codigo: s.sala.codigo } } : {}) },
-        new URL(import.meta.env.BASE_URL, location.href).href, ses.nombre, personajeDeFigura(s.miembros.find(m => m.id === ses.uid)?.figura)));
+      const url = urlSolo({ ...c, nivel: c.nivel ?? "normal", ...(deSerie && s.sala ? { tablero: { partida: partidaDeSerie(s.sala.id), ronda: serie.hechas.length + 1, codigo: s.sala.codigo } } : {}) },
+        new URL(import.meta.env.BASE_URL, location.href).href, ses.nombre, personajeDeFigura(s.miembros.find(m => m.id === ses.uid)?.figura));
+      abrirJuego(arena ? conVuelta(url, s.sala?.codigo) : url);
       return;
     }
     // Mandos que se esperan: cada miembro del lobby (sin Pantalla, este aparato muestra el juego y también es mando).
@@ -203,11 +204,11 @@ export function PaginaParty({ codigo, arena = false }: { codigo: string; /** La 
   else if (!s.sala) cuerpo = <p className="cz-nota a-pulso" role="status">Preparando ALV PARTY…</p>;
   else if (!soyAnfitrion) cuerpo = <><Unirse nombre={ses.nombre} /><EscuchaParty salaId={s.sala.id} figura={s.miembros.find(m => m.id === ses.uid)?.figura} /></>;
   else cuerpo = <>
-    {arena ? <ArmarArena gente={jugadoresHumanos} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alComenzar={comenzar} alVolver={() => ir("sala", codigo)}
+    {arena ? <ArmarArena key={cpuSala} cpuSala={cpuSala} gente={jugadoresHumanos} figura={s.miembros.find(m => m.id === ses.uid)?.figura} alComenzar={comenzar} alVolver={() => ir("sala", codigo)}
       nota={nombresSin ? `Cada quien juega en su aparato. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : aquiSolo ? "Tú contra el CPU, aquí mismo." : `Son ${jugadoresHumanos}. Cada quien juega en su aparato${conPantalla || dePantalla ? " y la pantalla transmite" : ""}; el celular va acostado.`} />
     : <ConfigurarParty key={cpuSala} cpuSala={cpuSala} pedido={pedido} modo={modo} deSerie={deSerie ? { titulo: tituloSerie(serie), cpu: cpuSala } : undefined} jugadoresHumanos={jugadoresHumanos} alComenzar={comenzar} alCancelar={() => ir("sala", codigo)}
       aviso={nombresSin ? `Aquí cada quien juega con su celular. ${nombresSin}: ${sinCelular.length > 1 ? "escaneen" : "escanea"} el QR del lobby para entrar.` : conPantalla ? "Se juega en la pantalla del lobby; tu celular será tu mando." : aquiSolo ? "Se juega aquí contra el CPU." : "Se juega en este aparato; los demás entran con su celular."} />}
-    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} soyAnfitrion figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
+    {carga && <CargaParty aviso={carga} rol={conPantalla ? "mando" : "tv"} nombre={ses.nombre} soloMuestra={dePantalla} soyAnfitrion volver={arena ? codigo : undefined} figura={s.miembros.find(m => m.id === ses.uid)?.figura} />}
   </>;
   return <Marco clase={"az cfg-pagina" + (s.error || !s.sala ? " a-centro" : "")} fondo={<FondoPartida escena="accion" />}>{cuerpo}</Marco>;
 }

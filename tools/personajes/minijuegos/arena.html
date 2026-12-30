@@ -6,6 +6,8 @@
 <title>Arena · ALV</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Nunito:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="arena.css">
+<!-- Antes del primer cuadro: dentro de ALV no asoma el menú de pruebas, sale la carga. -->
+<script>{const q = new URLSearchParams(location.search); if (q.get("alv") === "1") document.documentElement.classList.add(q.get("fondo") === "1" ? "alv-fondo" : "alv-carga");}</script>
 </head>
 <body data-fase="menu">
 <!-- Prototipo de ALV Arena, hasta 14 (28 dic 2026): cada quien en su pantalla. Quien crea la partida lleva las reglas.
@@ -32,6 +34,12 @@
   <button data-t="corre">Corre</button><button data-t="agacha">Agacha</button><button data-t="cubre">Cubre</button><button data-t="vista">Vista</button>
 </div>
 <main id="menu">
+  <section id="carga" aria-label="Preparando la partida">
+    <h2>Arena</h2>
+    <figure><img id="carga-mapa" alt=""><figcaption id="carga-nombre"></figcaption></figure>
+    <dl id="carga-reglas"></dl>
+    <ul id="carga-gente" aria-label="Quién entra"></ul>
+  </section>
   <h1>Arena</h1>
   <p class="lema">Todos saltan de la nave. Gana quien quede en pie.</p>
   <div class="fila"><label>Tu nombre<input id="nombre" maxlength="14" autocomplete="off"></label></div>

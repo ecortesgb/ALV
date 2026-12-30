@@ -12,7 +12,9 @@ import { alCambiarEstilo } from "/src/app/estiloBotones.ts";
 import { crearMundo, COLORES } from "./arena-mundo.js";
 import { crearGraficos } from "./arena-graficos.js";
 import { ZONAS_MEXICO } from "./arena-mexico.js";
-import { escribeReglas, leerReglas } from "/src/content/arenaReglas.ts";
+import { escribeReglas, leerReglas, textoReglas } from "/src/content/arenaReglas.ts";
+import { dibujoMapa } from "/src/content/arenaDibujos.ts";
+import { MAPAS } from "/src/content/arenaMapas.ts";
 import { elegirMapa, MAPA } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { hacerArma, PIEZAS } from "./arena-armas.js";
 import { crearPoderes } from "./arena-poderes.js";
@@ -483,9 +485,11 @@ function cambiaEquipo(id) { const g = gente.find(x => x.id === id); if (!g || fa
 const pintaColores = () => gente.forEach((g, i) => { g.color = colorJugador(tam > 1 ? g.equipo : i).base; });
 /** En ALV empieza sola: con todos adentro, o a los 25 segundos con los que haya. */
 let quedaron = 0; const humanos = () => gente.filter(g => !g.cpu).length;
-function siEstanTodos() { if (!ALV || !manda || fase !== "menu" || quedaron) return; if (SOLO || humanos() >= ESPERA) quedaron = setTimeout(() => { quedaron = 0; if (fase === "menu" && (SOLO || humanos())) empezar(); }, SOLO ? 0 : 1200); }
+function siEstanTodos() { if (!ALV || !manda || fase !== "menu" || quedaron) return; if (SOLO || humanos() >= ESPERA) quedaron = setTimeout(() => { quedaron = 0; if (fase === "menu" && (SOLO || humanos())) empezar(); }, SOLO ? 2200 : 1200); }
 if (ALV) setTimeout(() => { if (manda && fase === "menu" && humanos()) empezar(); }, 25000);
-function salirDeAlv() { if (manda || q.get("manda") === "1") canal?.enviar("cierra"); else canal?.enviar("adios"); setTimeout(() => { if (!salirDelMarco()) location.href = new URL("../../../", location.href).href; }, canal ? 250 : 0); }
+/** De qué sala vino este aparato: al salir regresa a su lobby. */
+const VOLVER = /^[A-Z0-9]{4,8}$/.test(q.get("volver") || "") ? "#/sala/" + q.get("volver") : null;
+function salirDeAlv() { if (manda || q.get("manda") === "1") canal?.enviar("cierra"); else canal?.enviar("adios"); setTimeout(() => { if (!salirDelMarco(VOLVER)) location.href = new URL("../../../" + (VOLVER || ""), location.href).href; }, canal ? 250 : 0); }
 // Si quien lleva la partida desaparece, nadie se queda atorado.
 setInterval(() => { if (!ALV || manda || fase === "menu" || !oido) return; if (performance.now() - oido > 30000) salirDeAlv(); }, 1000);
 const sinPartida = () => !manda && !!oido && performance.now() - oido > 2500;
@@ -996,9 +1000,22 @@ function pintarMapa(v) {
 }
 
 // ================= Menú =================
+/** La carga de ALV: mapa, reglas elegidas y quién entra. */
+function pintaCarga() {
+  if (!ALV || FONDO || fase !== "menu") return;
+  const nodo = (t, texto) => Object.assign(document.createElement(t), { textContent: texto ?? "" });
+  $("carga-mapa").src = dibujoMapa(MAPA); $("carga-nombre").textContent = MAPAS.find(m => m.id === MAPA)?.nombre ?? "";
+  const filas = [["Se juega", MODOS[tam]], ...textoReglas(reglas), ...(q.get("nivel") ? [["CPU", { facil: "Fácil", normal: "Normal", dificil: "Difícil" }[q.get("nivel")] ?? "Normal"]] : [])];
+  $("carga-reglas").replaceChildren(...filas.map(([k, v]) => { const d = nodo("div"); d.append(nodo("dt", k), nodo("dd", v)); return d; }));
+  // Antes de crear la sala de esta partida todavía no hay lista: entra al menos quien está aquí.
+  const personas = gente.filter(g => !g.id.startsWith("cpu")), l = personas.length || TRANSMITE ? personas : [{ ...quien() }];
+  const cpu = SOLO || q.get("crear") === "si" ? Math.max(0, CUANTOS - Math.max(l.length, ESPERA)) : 0;
+  $("carga-gente").replaceChildren(...l.map((g, i) => { const li = nodo("li"), f = fichas?.get(g.personaje); li.style.setProperty("--c", g.color || colorJugador(i).base); if (f) li.append(Object.assign(new Image(), { alt: "", src: new URL(`${g.personaje}-busto.webp`, f.base).href })); li.append(nodo("span", g.nombre)); return li; }), ...(cpu ? [nodo("li", `${cpu} del CPU`)] : []));
+}
 const diPoder = () => { const pr = PROTAS && protaDe(elegido); if (pr) { const d = PROTA[pr]; $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: d.poder }), `${PODER[d.clase].que} · Con el medidor lleno, ${FORMA[d.forma].nombre}: ${(d.que || FORMA[d.forma].que).toLowerCase()} · ${d.rasgo} · ${d.debil}`); return $("su-poder").style.setProperty("--p", d.color); } const p = poderDeQuien(elegido); $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: p.nombre }), PODER[p.clase].que + " · " + (c => `Dispara: ${c.propio?.nombre || "pistola"}${c.mochila ? ", con mochila" : ""}${c.cable ? " · Se columpia" : ""} · `)(cargaDeQuien(elegido)) + (a => comoBaja(a.bajada, a.vuelo) + (a.forma ? ` · Con el medidor lleno: ${FORMA[a.forma].nombre}, ${FORMA[a.forma].dura / 60} min` : ""))(aireDeQuien(elegido))); $("su-poder").style.setProperty("--p", p.color); };
 let elegido = q.get("personaje") || !ALV && guardado("alv-arena-personaje") || ALV && PRINCIPALES[Math.floor(Math.random() * PRINCIPALES.length)] || "iron-man"; $("nombre").value = q.get("nombre") || q.get("yo") || guardado("alv-arena-nombre") || "";
 function pintarSala() {
+  pintaCarga();
   $("sala").hidden = !canal; $("entrar").hidden = !!canal; $("codigo-sala").textContent = sala; $("empezar").hidden = !manda; const li = (t, c) => { const e = document.createElement("li"); e.textContent = t; e.style.setProperty("--c", c); return e; }, l = gente.filter(g => !g.id.startsWith("cpu")), dice = g => g.nombre + (g.id === yo ? " (tú)" : "");
   $("modos").replaceChildren(...(manda ? [1, 2, 3, 4].filter(n => n < CUANTOS) : [tam]).map(n => { const b = document.createElement("button"); b.textContent = MODOS[n]; b.setAttribute("aria-pressed", n === tam); b.disabled = !manda; b.onclick = () => { ponModo(n); if (conMando) ponFoco($("modos").children[n - 1]); }; return b; })); $("cambia").hidden = tam < 2;
   $("gente").replaceChildren(...(tam > 1 ? [...new Set(l.map(g => g.equipo))].sort((a, b) => a - b).map(n => li(`${nombreEquipo(n)}: ${l.filter(g => g.equipo === n).map(dice).join(", ")}`, colorJugador(n).base)) : l.map(g => li(dice(g), g.color))));
@@ -1006,7 +1023,7 @@ function pintarSala() {
   if (ALV) estado(SOLO ? "Preparando la nave." : manda && humanos() < ESPERA ? `Van ${humanos()} de ${ESPERA}. Empieza al llegar todos, o en unos segundos.` : "¡Ya casi! La nave está por salir.");
 }
 bajando.then(m => {
-  if (!m.has(elegido)) elegido = "iron-man"; diPoder(); const ids = [...new Set([elegido, ...PRINCIPALES, ...m.keys()])].filter(i => m.has(i));
+  if (!m.has(elegido)) elegido = "iron-man"; diPoder(); pintaCarga(); const ids = [...new Set([elegido, ...PRINCIPALES, ...m.keys()])].filter(i => m.has(i));
   $("figuras").replaceChildren(...ids.map(id => { const { ficha, base } = m.get(id), b = document.createElement("button"), i = new Image(); i.loading = "lazy"; i.alt = ""; i.src = new URL(`${id}-busto.webp`, base).href; b.append(i, ficha.nombre || id); b.setAttribute("role", "option"); b.setAttribute("aria-selected", id === elegido); b.onclick = () => { elegido = id; guardado("alv-arena-personaje", id); diPoder(); $("figuras").querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x === b)); const y = gente.find(g => g.id === yo); if (y && manda) { y.personaje = id; avisarSala(); } else if (canal) canal.enviar("hola", quien()); }; return b; }));
 }).catch(() => estado("No encuentro a los personajes: falta el servidor 4193. Se juega con figuras de color."));
 $("nombre").onchange = () => { guardado("alv-arena-nombre", $("nombre").value); const y = gente.find(g => g.id === yo); if (y && manda) { y.nombre = quien().nombre; avisarSala(); } else if (canal) canal.enviar("hola", quien()); };
@@ -1016,4 +1033,5 @@ $("unir").onclick = () => { const c = $("codigo").value.trim().toUpperCase(); if
 $("codigo").onkeydown = e => { if (e.key === "Enter") $("unir").click(); }; $("empezar").onclick = empezar;
 $("fuera").onclick = salirDeAlv; $("alto").onclick = () => ponPausa(true); $("gira").querySelector("button").onclick = () => $("salir").click();
 if (SOLO || (ALV && q.get("crear") === "si")) bajando.catch(() => {}).then(() => $("crear").click()); else if (q.get("sala") && q.get("crear") !== "si") { $("codigo").value = q.get("sala"); $("unir").click(); }
+pintaCarga();
 requestAnimationFrame(cuadro);

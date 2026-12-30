@@ -23,8 +23,37 @@
 @media (max-height: 480px) { .D .ej-con-arena { gap: 9px; } .D .ej-cat.arena b { font-size: 30px; } }
 /* ---------- Su pantalla ---------- */
 .D .pp-escena iframe { border: 0; pointer-events: none; animation: ppEntra 1.2s 3s backwards; }
-.D .ar-lema { grid-column: 1; } .D .ar-lema h1 { margin: 0; font: italic 800 clamp(72px, 10.5vw, 150px)/.78 var(--mn-letra); text-transform: uppercase; color: #fff; text-shadow: 0 6px 0 #0d0e1a, 0 0 34px #ff6a1f; } .D .ar-lema p { max-width: 38ch; margin: 16px 0 0; font: 700 16px/1.3 var(--f-texto); text-shadow: 0 1px 4px #000; }
-.D .ar-tu { grid-column: 2; grid-row: 2 / 4; justify-self: end; align-self: end; min-height: 0; pointer-events: none; filter: drop-shadow(0 10px 14px #000a); }
-@media (max-width: 720px) and (orientation: portrait) { .D .ar .pp-top > span, .D .ar.pp .pp-top > span { display: none; } .D .ar-tu { grid-column: 1; grid-row: 3; justify-self: center; align-self: center; height: 100%; display: grid; place-items: center; overflow: hidden; } .D .ar-lema h1 { font-size: 84px; } .D .ar-lema p { font-size: 14px; margin-top: 10px; } }
-@media (max-height: 480px) and (orientation: landscape) { .D .ar-lema h1 { font-size: 64px; } .D .ar-lema p { font-size: 13px; margin-top: 8px; } .D .ar-tu { display: none; } }
+.D .cfg.pp.ar { grid-template: "arriba arriba" auto "mapa tu" auto "estilos tu" auto "menu tu" minmax(0, 1fr) "tira tira" auto "pie pie" auto / minmax(0, 660px) minmax(0, 1fr); gap: 10px; }
+.D .ar .pp-top { grid-area: arriba; } .D .ar .pp-tira { grid-area: tira; } .D .ar .pp-pie { grid-area: pie; }
+.D .ar-mapa { grid-area: mapa; display: flex; align-items: center; gap: 16px; min-width: 0; }
+.D .ar-mapa img { flex: none; width: clamp(150px, 17vw, 240px); height: clamp(84px, 15vh, 140px); object-fit: cover; border-radius: 9px; box-shadow: 0 0 0 3px #ff8a2b, 0 6px 0 3px #05060d; animation: ppEntra .28s var(--mn-sal); }
+.D .ar-mapa h2 { margin: 0 0 4px; font: italic 800 44px/.95 var(--mn-letra); text-transform: uppercase; text-shadow: 0 3px 0 #0d0e1a; } .D .ar-mapa p { margin: 0; max-width: 44ch; font: 600 14px/1.3 var(--f-texto); text-shadow: 0 1px 3px #000; }
+.D .ar-estilos { grid-area: estilos; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.D .ar-estilos button { flex: 1; min-width: 0; min-height: 40px; padding: 4px 6px; border: 0; border-radius: 7px; color: #fff; background: #0d0e1ae6; font: italic 800 19px/1 var(--mn-letra); text-transform: uppercase; cursor: pointer; box-shadow: 0 4px 0 #05060d; }
+.D .ar-estilos .ar-g { flex: none; width: 70px; display: grid; place-items: center; padding: 0; background: none; box-shadow: none; } .D .ar-estilos [aria-pressed=true] { color: #fff; background: #e8641b; outline: 3px solid #fff; outline-offset: -3px; }
+.D .ar-estilos button:focus-visible { outline: 4px solid #fff; outline-offset: 2px; }
+.D .ar .pp-menu { grid-area: menu; justify-self: stretch; width: auto; grid-auto-flow: column; grid-template-rows: repeat(6, auto); grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 4px 20px; }
+.D .ar .pp-menu [role=tab] { grid-template-columns: 22px auto minmax(0, 1fr); min-height: 38px; gap: 9px; } .D .ar .pp-menu b { justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; } .D .ar .pp-menu [aria-selected=true] { translate: 8px 0; }
+.D .ar-tu { grid-area: tu; justify-self: end; align-self: end; min-height: 0; max-height: 100%; overflow: hidden; pointer-events: none; filter: drop-shadow(0 10px 14px #000a); }
+@media (max-width: 1000px) and (orientation: landscape), (max-height: 480px) and (orientation: landscape) { .D .ar-tu { display: none; } .D .cfg.pp.ar { grid-template-columns: minmax(0, 1fr) 0; } }
+@media (max-height: 760px) and (orientation: landscape) { .D .cfg.pp.ar { gap: 7px; padding-block: 10px; } .D .ar .pp-menu [role=tab] { min-height: 32px; } .D .ar-mapa img { height: 76px; } .D .ar-mapa h2 { font-size: 32px; } .D .ar .pp-tira > div button { height: 62px; } .D .ar .pp-tira.letras > div button { height: 46px; } }
+/* Celular acostado: mapa y estilos en una fila, los once ajustes en cuatro columnas de tres. */
+@media (max-height: 480px) and (orientation: landscape) {
+  .D .cfg.pp.ar { grid-template: "arriba arriba" auto "mapa estilos" auto "menu menu" minmax(0, 1fr) "tira tira" auto "pie pie" auto / minmax(0, 210px) minmax(0, 1fr); gap: 6px; padding-block: 6px; }
+  .D .ar .pp-top .mn-atras { min-height: 34px; } .D .ar .pp-top h1 { font-size: 20px; padding: 4px 14px; }
+  .D .ar-mapa { gap: 9px; } .D .ar-mapa img { width: 72px; height: 42px; } .D .ar-mapa h2 { margin: 0; font-size: 24px; } .D .ar-mapa p { display: none; }
+  .D .ar-estilos button { min-height: 34px; font-size: 17px; }
+  .D .ar .pp-menu { grid-template-rows: repeat(3, auto); grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px 10px; }
+  .D .ar .pp-menu [role=tab] { grid-template-columns: minmax(0, 1fr); gap: 1px; min-height: 34px; padding: 2px 10px; align-content: center; } .D .ar .pp-menu svg { display: none; } .D .ar .pp-menu span { font-size: 11px; } .D .ar .pp-menu b { justify-self: start; font-size: 16px; } .D .ar .pp-menu [aria-selected=true] { translate: none; }
+  .D .ar .pp-tira > div { padding-block: 4px; } .D .ar .pp-tira > div button { height: 48px; } .D .ar .pp-tira.letras > div button { height: 36px; } .D .ar .pp-tira.letras > div b { font-size: 20px; } .D .ar .pp-lado { height: 38px; }
+  .D .ar .pp-pie p { font-size: 12px; } .D .ar .pp-pie .mn-b { min-height: 42px; }
+}
+@media (max-width: 720px) and (orientation: portrait) {
+  .D .cfg.pp.ar { grid-template: "arriba" auto "mapa" auto "estilos" auto "menu" minmax(0, 1fr) "tira" auto "pie" auto / minmax(0, 1fr); gap: 8px; }
+  .D .ar-tu { display: none; } .D .ar .pp-top { grid-template-columns: 1fr auto; } .D .ar .pp-top > span { display: none; } .D .ar .pp-top h1 { display: block; font-size: 24px; }
+  .D .ar-mapa img { width: 118px; height: 74px; } .D .ar-mapa h2 { font-size: 30px; } .D .ar-mapa p { font-size: 12px; }
+  .D .ar-estilos { gap: 6px; } .D .ar-estilos .ar-g { display: none; } .D .ar-estilos button { font-size: 16px; }
+  .D .ar .pp-menu { grid-row: auto; grid-template-rows: repeat(6, auto); gap: 5px 8px; align-content: center; } .D .ar .pp-menu [role=tab] { grid-template-columns: 18px minmax(0, 1fr); gap: 1px 7px; min-height: 42px; padding: 2px 8px; } .D .ar .pp-menu svg { width: 18px; height: 18px; } .D .ar .pp-menu span { font-size: 12px; } .D .ar .pp-menu b { justify-self: start; font-size: 17px; } .D .ar .pp-menu [aria-selected=true] { translate: none; }
+  .D .ar .pp-tira { grid-row: auto; } .D .ar .pp-tira > div button { height: 70px; } .D .ar .pp-tira.letras > div button { height: 48px; } .D .ar .pp-pie { grid-row: auto; gap: 6px; }
+}
 .alv-quieto .D .ar-entrada { animation: none; } @media (prefers-reduced-motion: reduce) { .D .ar-entrada, .D .pp-escena iframe { animation: none; } .D .ar-entrada img { transition: none; } }

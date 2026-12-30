@@ -14,6 +14,7 @@ import { NieveTemporada } from "../clima/Nieve";
 import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from "react";
 import { escribirCapsulas, leerCapsulas, apodoDe, useCapsulas, useFoto, N_CAPSULAS, figuraActiva } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
+import { elegirArena, vaAArena } from "../../app/salaArena";
 import { leerUltima } from "../../app/ultimaPartida";
 import { BotonAtras, BotonMando, Ficha, Gatillo } from "../azotea/Mando";
 import { enlace, esLocal, figuraEnSalasSinNube, modoLocal, type Miembro, type SalaV } from "../../servicios/enlace";
@@ -83,6 +84,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
   const ancho = useAncho(), enPantalla = usePantallaMando().activa;
   const p = preparados(miembros);
   const fiesta = useCelebracion(miembros.length ? p.todos : null);
+  const [arena, setArena] = useState(() => vaAArena(sala.codigo));
   // Vida automática de TU figura (etapa 3): solo este aparato la decide y la manda a la sala; las demás llegan por la red.
   // Vida de los jugadores que sostiene este aparato: en Local, todos los de la sala; en línea, el suyo y los que agregó
   // aquí («Ya tengo cuenta», grupo fijo). Cada uno con su personalidad y a su ritmo (Personajes vivos).
@@ -275,7 +277,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           <div className={"lb-banner" + (p.todos ? " todos" : "")} role="status" aria-live="polite">
             {/* El número late cuando entra o sale alguien (LetreroVivo, movimiento.css). */}
             <NumeroLetrero valor={miembros.length}>{miembros.length}/{CUPO_LOBBY}</NumeroLetrero>
-            <span className="lb-banner-t">{p.todos ? "¡Todos listos!" : `${p.listos} listo${p.listos === 1 ? "" : "s"}`}</span>
+            <span className="lb-banner-t">{arena && soyAnfitrion ? "Arena · " : ""}{p.todos ? "¡Todos listos!" : `${p.listos} listo${p.listos === 1 ? "" : "s"}`}</span>
           </div>
           <div className="lb-top-der">
             <BotonCompleta />{!local && <BotonChatSala sala={sala.id} />}{local && <BotonTele />}
@@ -295,7 +297,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
             {conOpciones && <BotonMando b="t" className="lb-b3" onClick={() => setOpciones(true)}>Opciones</BotonMando>}
             {otros.length > 0 && <button type="button" className="mn-b lb-b3 lb-b-gente" data-b="l2" onClick={() => setGente(true)}><Gatillo b="l2" /><b>Jugadores</b></button>}
             {!mio.listo ? <BotonMando b="x" grande className="lb-ya" onClick={() => listo(mio)}>¡Listo!</BotonMando>
-              : soyAnfitrion && p.todos ? <BotonMando b="x" grande className="lb-ya lb-continuar" onClick={() => ir("modos", sala.codigo)}>Continuar</BotonMando>
+              : soyAnfitrion && p.todos ? <BotonMando b="x" grande className="lb-ya lb-continuar" onClick={() => ir(arena ? "arena" : "modos", sala.codigo)}>{arena ? "A la Arena" : "Continuar"}</BotonMando>
               : <p className="lb-espera">{p.todos ? "El administrador arma la partida" : !hayAdmin ? "Esperando al administrador" : esperando}</p>}
           </div>}
         </footer>
@@ -339,6 +341,7 @@ export function Lobby({ sala, miembros, yo, soyAnfitrion, final, finalId = "", s
           <section className="lb-hoja" role="dialog" aria-modal="true" aria-label="Opciones" onClick={e => e.stopPropagation()}>
             <h2 className="lb-res-tit">Opciones</h2>
             {!local && !sinAnfitrion && <button type="button" className="lb-op" onClick={enAparato}><b>Jugar en este aparato</b><small>Todos juegan en este aparato y cada cuenta gana sus puntos.</small></button>}
+            {soyAnfitrion && arena && <button type="button" className="lb-op" onClick={() => { elegirArena(null); setArena(false); setOpciones(false); }}><b>Jugar otra cosa</b><small>Quita Arena y deja elegir modalidad y juego.</small></button>}
             {soyAnfitrion && <button type="button" className="lb-op" disabled={copando} onClick={() => { setOpciones(false); alCopas(); }}><b>{copando ? "Entregando…" : "Entregar copas"}</b><small>Termina la sesión y anuncia a los ganadores de la noche.</small></button>}
             {soyAnfitrion && <button type="button" className="lb-op no" onClick={() => { setOpciones(false); alSalir(); }}><b>{local ? "Terminar sesión" : "Cerrar lobby"}</b><small>Todos salen.</small></button>}
             {/* El celular de mando no tiene gatillos: por aquí también se llega. */}

@@ -48,7 +48,6 @@ const ElegirRapido = lazy(() => import("../pantallas/ElegirRapido").then(m => ({
 const Ajustes = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.Ajustes })));
 const Admin = lazy(() => import("../pantallas/Ajustes").then(m => ({ default: m.Admin })));
 const PaginaConfigurar = lazy(() => import("../pantallas/ConfigurarPartida").then(m => ({ default: m.PaginaConfigurar })));
-const PaginaArena = lazy(() => import("../pantallas/arena/Arena").then(m => ({ default: m.PaginaArena })));
 const PaginaParty = lazy(() => import("../pantallas/party/ConfigurarParty").then(m => ({ default: m.PaginaParty })));
 const EsperaLobby = lazy(() => import("../pantallas/lobby/EsperaLobby").then(m => ({ default: m.EsperaLobby })));
 const PaginaSolo = lazy(() => import("../pantallas/party/Solo").then(m => ({ default: m.PaginaSolo })));
@@ -140,7 +139,7 @@ export function App() {
     : ruta === "sala" && arg ? <Sala key={arg + uid} codigo={arg} />
     : ruta === "tv" && arg ? <PantallaTv key={arg} codigo={arg} />
     : ruta === "configurar" && arg ? <PaginaConfigurar key={arg + pedidoN} codigo={arg} />
-    : ruta === "arena" ? (arg ? <PaginaParty key={"arena" + arg + pedidoN} codigo={arg} arena /> : <PaginaArena />)
+    : ruta === "arena" ? (arg ? <PaginaParty key={"arena" + arg + pedidoN} codigo={arg} arena /> : <ModosJuego key="arena" arena />)
     : ruta === "party" && arg ? <PaginaParty key={arg + pedidoN} codigo={arg} />
     : ruta === "control" && arg ? <ControlTele key={arg} clave={arg} />
     : ruta === "solo" ? <PaginaSolo />

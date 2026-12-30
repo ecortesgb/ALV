@@ -105,6 +105,18 @@ body.dedo:not(.mando) #forma .tecla{display:none}
 body.alv #menu>.fila,body.alv #figuras,body.alv #codigo-sala,body.alv #modos,body.alv #cambia,body.alv #su-poder{display:none}
 body.transmite :is(#mira,#yo,#postura,#armas,#poder,#forma,#tactil,#gira){display:none!important}
 body.fondo>:not(#lienzo){display:none!important}
+/* Dentro de ALV, en vez del menú: la carga, desde el primer cuadro (las clases las pone arena.html en <html>). */
+#carga{display:none}
+html.alv-fondo #menu{display:none}
+html.alv-carga #menu>:not(#carga,#estado,#fuera){display:none}
+html.alv-carga #menu{background:linear-gradient(#0d0e1a66,#0d0e1af2 75%),url(../../../arte/party/arena.webp) center/cover #0d0e1a;gap:clamp(6px,2vh,16px);padding:max(10px,env(safe-area-inset-top)) 14px max(10px,env(safe-area-inset-bottom))}
+html.alv-carga #carga{display:grid;justify-items:center;align-content:center;gap:clamp(6px,1.8vh,16px);min-height:0;max-width:min(820px,100%);grid-template-columns:minmax(0,1fr)}
+#carga h2{margin:0;font:var(--t);font-size:clamp(34px,11vh,96px);text-transform:uppercase;text-shadow:0 5px 0 var(--noche),0 0 30px #ff6a1f}
+#carga figure{margin:0;position:relative;width:min(360px,70vw,56vh)}#carga figure img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;border:3px solid #ff8a2b}#carga figcaption{position:absolute;left:0;bottom:0;padding:5px 12px;background:var(--amar);color:#17130a;font:var(--t);font-size:24px;text-transform:uppercase}
+#carga dl,#carga ul{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:0;padding:0;list-style:none}
+#carga dl div{background:#0d0e1ae0;padding:5px 11px;display:flex;gap:7px;align-items:baseline}#carga dt{font-size:13px;color:var(--suave)}#carga dd{margin:0;font:var(--t);font-size:19px;text-transform:uppercase}
+#carga li{display:flex;align-items:center;gap:6px;background:#1b2040;border-bottom:4px solid var(--c,#596080);padding:4px 11px}#carga li img{width:30px;height:30px;object-fit:cover}
+@media(max-height:480px) and (orientation:landscape){html.alv-carga #carga{grid-template-columns:auto minmax(0,1fr);column-gap:18px}#carga h2{grid-column:1/-1;font-size:36px}#carga figure{grid-row:span 2;width:220px}#carga figcaption{font-size:19px}#carga dd{font-size:16px}#carga dl div{padding:3px 8px}html.alv-carga #fuera{padding:7px 16px;font-size:17px}}
 /* Quien mira (llegó tarde o ya lo desarmaron) no trae controles ni barras */
 body.mirando :is(#mira,#yo,#postura,#armas,#poder,#forma,#tactil){display:none!important}
 /* Celular parado: se puede salir, y el final sí se ve */

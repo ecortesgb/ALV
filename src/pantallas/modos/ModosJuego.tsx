@@ -7,6 +7,7 @@ import { destinoPedido, leerItem, olvidarPedido, pedidoDe, pedirJuego, type Pedi
 import { ponerSerie, serieDe, siguienteJuego, sumar, tituloSerie, useSerie } from "../../app/serie";
 import { useSesion } from "../../app/sesion";
 import { useLatido } from "../../app/latido";
+import { elegirArena } from "../../app/salaArena";
 import { useLobby, useLobbyAbierto } from "../../app/lobby";
 import { hayNube } from "../../servicios/cliente";
 import { leerForma } from "../../app/forma";
@@ -28,12 +29,12 @@ import "../perfil/perfil.css";
 import "./modos.css";
 const FiestaEnVivo = lazy(() => import("../fiesta-vivo/FiestaEnVivo").then(m => ({ default: m.FiestaEnVivo })));
 
-export function ModosJuego({ codigo }: { codigo?: string }) {
-  return codigo ? <ElegirModo codigo={codigo} /> : <EntrarLobby />;
+export function ModosJuego({ codigo, arena = false }: { codigo?: string; /** Sin código: al lobby, con Arena elegida. */ arena?: boolean }) {
+  return codigo ? <ElegirModo codigo={codigo} /> : <EntrarLobby arena={arena} />;
 }
 
 /** Sin sala: «¡Jugar!» lleva directo al lobby. Si hay uno abierto o ya estás en uno, adentro; si no, el administrador lo abre. */
-function EntrarLobby() {
+function EntrarLobby({ arena }: { arena: boolean }) {
   const s = useSesion();
   const lobby = useLobby();
   const info = useLobbyAbierto();
@@ -49,7 +50,7 @@ function EntrarLobby() {
   useEffect(() => {
     if (hecho.current || sala === undefined) return;
     const destino = sala?.codigo ?? info?.codigo ?? lobby;
-    if (destino) { hecho.current = true; ir("sala", destino); return; }
+    if (destino) { hecho.current = true; elegirArena(arena ? destino : null); ir("sala", destino); return; }
     if (espero) return;
     hecho.current = true;
     void (async () => {
@@ -59,6 +60,7 @@ function EntrarLobby() {
       const r = await enlace.abrir("mesa", leerForma() ?? "solo");
       if (!montado.current) return;
       if (typeof r === "string") { aviso(r); ir("inicio"); return; }
+      elegirArena(arena ? r.codigo : null);
       ir("sala", r.codigo);
     })();
   }, [sala, info, lobby, espero]);
@@ -75,7 +77,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
   useEffect(() => olvidarPedido("reto"), []);
   // «Juego rápido» con celulares: ya se sabía a qué iban, el catálogo no se vuelve a preguntar.
   const [directo] = useState(() => pedidoDe(codigo, "juego") ? "configurar" as const : pedidoDe(codigo, "mini") ? (pedidoDe(codigo, "mini") === "arena" ? "arena" as const : "party" as const) : null);
-  useEffect(() => { if (directo) ir(directo, codigo); }, [directo, codigo]);
+  useEffect(() => { if (directo) { if (directo === "arena") elegirArena(codigo); ir(directo, codigo); } }, [directo, codigo]);
   const ses = useSesion(), s = useSala(codigo, ses.uid), sala = s.sala?.anfitrionId === ses.uid ? s.sala : null, serie = useSerie(sala?.id ?? "");
   useLatido(sala && !esLocal(sala.id) ? sala.id : undefined, ses.uid);
   const m = useModalidad(), local = esLocal(sala?.id);
@@ -95,6 +97,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
   };
   const abrirCon = (p: Pedido, ventajas?: Record<string, number>) => {
     if (!sala) return;
+    elegirArena(null);
     const no = motivoSerie(p, s.miembros, ses.uid, local);
     if (no) { aviso(no); return; }
     if (p.modo === "handicap" && !ventajas) { setConVentaja(p); return; }
@@ -131,7 +134,7 @@ function ElegirModo({ codigo }: { codigo: string }) {
     <FiestaEnVivo codigo={codigo} pedido={reto} alSalir={() => { setReto(null); setFiestaVivo(false); if (contado) ir("sala", codigo); }} />
     {contado && <button type="button" className="ej-flota" onClick={() => ir("sala", codigo)}>Ver el marcador</button>}</Suspense>;
   const sigue = serie && siguienteJuego(serie);
-  if (!m.modo && !sigue) return <ElegirModalidad gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={m.poner} alArena={() => ir("arena", codigo)} />;
+  if (!m.modo && !sigue) return <ElegirModalidad gente={s.miembros.length || null} volver="Lobby" alVolver={() => ir("sala", codigo)} alElegir={m.poner} alArena={() => { elegirArena(codigo); ir("arena", codigo); }} />;
   return <ElegirJuego gente={s.miembros.length || null} volver={sigue ? "Lobby" : "Modalidad"} alVolver={() => (sigue ? ir("sala", codigo) : m.poner(null))} sirve={m.sirve} razon={(t, n) => razonCon(t, m.modo ?? "normal", n)} alElegir={t => { const p = m.tocar(t); if (p) abrir(p); }} elegidos={m.eligiendo ? m.lista : undefined}
     pie={serie && sigue ? <div className="ej-pie"><p>{tituloSerie(serie)}. Sigue {nombreItem(sigue)}.</p><BotonMando b="t" onClick={() => seguir(sigue)}>Seguir</BotonMando><BotonMando b="c" onClick={() => ponerSerie(null)}>Dejarlo</BotonMando></div>
       : <Modalidades m={m} gente={s.miembros.length || null} sirve={t => !(local && t.p.tipo === "mini" && s.miembros.some(x => !x.bot && x.id !== ses.uid))} alAbrir={p => abrir(p)} />}
