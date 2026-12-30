@@ -16,7 +16,7 @@ export const BOVEDA = { segundos: 12, alcance: 3 } as const;
 /** Lo que se le puede pedir a la mochila. Objetos: índice en LISTA_ARMAS, 90 el botiquín, 91 a 94 cartuchos. */
 export const HACE = { usar: 0, tirar: 1, rapido: 2 } as const;
 export const BOTIQUIN = 90, CARTUCHOS = 91;
-export interface Paquete extends V3 { id: number; balas: Partial<Record<ConCartucho, number>> }
+export interface Paquete extends V3 { id: number; balas: Partial<Record<ConCartucho, number>>; /** Curación que trae (lo sueltan las cosas rotas). */ cura?: number }
 
 export const conCartucho = (a: string): a is ConCartucho => (CON_CARTUCHO as readonly string[]).includes(a);
 /** El disparo propio (rayos, telaraña) no gasta cartuchos: solo las armas de verdad. */
@@ -113,7 +113,8 @@ export function pasoBotin(e: Arena, dt: number) {
   // Cartuchos: se toman al pasar encima.
   for (let k = e.paquetes.length - 1; k >= 0; k--) {
     const p = e.paquetes[k]!, j = e.jugadores.find(o => o.vivo && !o.noq && !o.cae && Math.hypot(p.x - o.x, p.z - o.z) < 1.6 && Math.abs(p.y - o.y) < 1.6);
-    if (!j) continue;
+    if (!j || (p.cura && j.vida >= j.vidaMax && !Object.keys(p.balas).length)) continue;
+    if (p.cura) j.vida = Math.min(j.vidaMax, j.vida + p.cura);
     for (const [a, n] of Object.entries(p.balas) as [ConCartucho, number][]) suma(j, a, n);
     e.paquetes.splice(k, 1); e.eventos.push({ k: "cartuchos", j: j.id });
   }

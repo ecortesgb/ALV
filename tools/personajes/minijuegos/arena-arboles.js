@@ -152,6 +152,6 @@ export function crearVegetacion(scene, { dedo = false } = {}) {
   }
   const nada = new T.Matrix4().makeScale(0, 0, 0);
   /** Quita del dibujo una planta; regresa si existía. */
-  function quitar(id) { const l = porId.get(id); if (!l) return false; for (const [m, i] of l) { m.setMatrixAt(i, nada); m.instanceMatrix.needsUpdate = true; } porId.delete(id); return true; }
+  function quitar(id, colores, deshacer) { const l = porId.get(id); if (!l) return false; for (const [m, i] of l) { const antes = new T.Matrix4(); m.getMatrixAt(i, antes); deshacer?.push(() => { m.setMatrixAt(i, antes); m.instanceMatrix.needsUpdate = true; porId.set(id, l); }); const c = m.geometry.attributes.color; if (c) for (let k = 0; k < 6; k++) colores?.push([c.getX((k * 97) % c.count), c.getY((k * 97) % c.count), c.getZ((k * 97) % c.count)]); m.setMatrixAt(i, nada); m.instanceMatrix.needsUpdate = true; } porId.delete(id); return true; }
   return { pon, termina, paso, quitar, get ids() { return [...porId.keys()]; } };
 }

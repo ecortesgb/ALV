@@ -377,21 +377,27 @@ export function crearMundo({ renderer, scene, camera, dedo, calidad }) {
   /** «Automática» apaga de una cosa por vez, primero lo que más cuesta. */
   const PASOS = [["reflejos", false], ["nubes", false], ["rayos", false], ["res", 1], ["sombras", 2], ["desenfoque", false], ["lluvia", false], ["sombras", 1], ["detalles", 2], ["res", 0.8], ["brillo", false], ["color", false], ["detalles", 1], ["res", 0.65], ["ciudadanos", false], ["res", 0.5]];
   /** Quita del dibujo esas cajas: aplasta sus triángulos dentro de la malla de su zona. */
+  const deshacer = [], colores = new Map();
+  /** `cuales`: lugares en CAJAS, nombres de planta o cajas sueltas. Guarda los colores de lo quitado y cómo regresarlo. */
   function quitar(cuales) {
-    const l = cuales.map(i => CAJAS[i]).map(c => ({ x0: c.x - c.w / 2 - 0.35, x1: c.x + c.w / 2 + 0.35, y0: c.y - 0.05, y1: c.y + c.h + 0.35, z0: c.z - c.d / 2 - 0.35, z1: c.z + c.d / 2 + 0.35 })), bola = new T.Sphere(), centro = new T.Vector3();
-    cuales.forEach(i => veg.quitar(i));
-    const nada = new T.Matrix4().makeScale(0, 0, 0); for (const lote of lotes) lote.userData.en.forEach(([x, y, z], i) => { if (l.some(b => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1)) { lote.setMatrixAt(i, nada); lote.instanceMatrix.needsUpdate = true; } });
+    const l = cuales.map(i => (typeof i === "number" ? CAJAS[i] : typeof i === "object" ? i : null)).map((c, n) => c && ({ de: cuales[n], col: [], x0: c.x - c.w / 2 - 0.35, x1: c.x + c.w / 2 + 0.35, y0: c.y - 0.05, y1: c.y + c.h + 0.35, z0: c.z - c.d / 2 - 0.35, z1: c.z + c.d / 2 + 0.35 })), bola = new T.Sphere(), centro = new T.Vector3();
+    for (const i of cuales) { const col = []; veg.quitar(i, col, deshacer); if (col.length) colores.set(i, col); }
+    const cajas = l.filter(Boolean); l.length = 0; l.push(...cajas);
+    const nada = new T.Matrix4().makeScale(0, 0, 0); for (const lote of lotes) lote.userData.en.forEach(([x, y, z], i) => { if (l.some(b => x > b.x0 && x < b.x1 && y > b.y0 && y < b.y1 && z > b.z0 && z < b.z1)) { const antes = new T.Matrix4(); lote.getMatrixAt(i, antes); if (!antes.elements[0] && !antes.elements[5]) return; deshacer.push(() => { lote.setMatrixAt(i, antes); lote.instanceMatrix.needsUpdate = true; }); lote.setMatrixAt(i, nada); lote.instanceMatrix.needsUpdate = true; } });
     scene.traverse(m => {
       if (!m.isMesh || m.isInstancedMesh || m.isSkinnedMesh || !m.userData.mapa) return; const g = m.geometry, p = g.attributes.position; if (!g.boundingSphere) g.computeBoundingSphere(); bola.copy(g.boundingSphere);
       const suyas = l.filter(b => bola.distanceToPoint(centro.set((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2)) < 6); if (!suyas.length) return; const a = p.array; let toca = false;
       for (let i = 0; i < a.length; i += 9) for (const b of suyas) {
         let si = Math.max(a[i + 1], a[i + 4], a[i + 7]) > 0.05; for (let k = i; si && k < i + 9; k += 3) si = a[k] > b.x0 && a[k] < b.x1 && a[k + 1] > b.y0 && a[k + 1] < b.y1 && a[k + 2] > b.z0 && a[k + 2] < b.z1;
-        if (si) { for (let k = 3; k < 9; k++) a[i + k] = a[i + k % 3]; toca = true; break; }
+        if (si) { const antes = a.slice(i, i + 9), c = g.attributes.color; deshacer.push(() => { a.set(antes, i); p.needsUpdate = true; }); if (c && b.col.length < 40) b.col.push([c.getX(i / 3), c.getY(i / 3), c.getZ(i / 3)]); for (let k = 3; k < 9; k++) a[i + k] = a[i + k % 3]; toca = true; break; }
       }
       if (toca) p.needsUpdate = true;
     });
+    for (const b of l) if (b.col.length) colores.set(b.de, [...(colores.get(b.de) || []), ...b.col]);
   }
+  /** Para la revancha: regresa todo lo quitado. */
+  function restaura() { while (deshacer.length) deshacer.pop()(); colores.clear(); }
   /** Un árbol o planta suelta (número de caja o nombre), o una caja del mapa: para romperlos. */
   const quitarPieza = id => { if (typeof id === "number" && CAJAS[id]) quitar([id]); else veg.quitar(id); };
-  return { SOL, ponClima, dibujar, quitar, quitarPieza, luzEn, mat, MAT, U, juntar, mapa: MAPA, PRESETS, pon, get op() { return op; }, get calidad() { return nivel; }, ponCalidad, /** Baja un escalón; regresa falso si ya no hay más. */ baja() { const paso = !calidad && PASOS.find(([k, v]) => op[k] > v); if (!paso) return false; pon({ ...op, [paso[0]]: paso[1] }); return true; } };
+  return { SOL, ponClima, dibujar, quitar, quitarPieza, restaura, coloresDe: i => colores.get(i), luzEn, mat, MAT, U, juntar, mapa: MAPA, PRESETS, pon, get op() { return op; }, get calidad() { return nivel; }, ponCalidad, /** Baja un escalón; regresa falso si ya no hay más. */ baja() { const paso = !calidad && PASOS.find(([k, v]) => op[k] > v); if (!paso) return false; pon({ ...op, [paso[0]]: paso[1] }); return true; } };
 }
