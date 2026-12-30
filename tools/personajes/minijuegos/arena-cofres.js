@@ -140,11 +140,12 @@ export function crearCofres({ scene, mundo, saltan, nota, truena, nube, col, hac
   }
 
   function pon(nueva) {
-    quita();
-    for (const c of nueva) {
+    quita(); nueva.forEach(agrega);
+  }
+  /** Uno más a media partida (los suministros). */
+  function agrega(c) {
       const tipo = c.tipo || "basico", o = tipo === "basico" ? arma("basico", () => MODELOS.caja(), 0xffd24a, 5, 0.34) : tipo === "especial" ? arma(tipo, MODELOS.especial, 0xc46bff, 9, 0.5) : tipo === "boveda" ? arma(tipo, MODELOS.boveda, 0x5ff2ff, 8, 0.4) : arma("suministros", MODELOS.suministros, 0x57c8ff, 12, 0.34);
       extras(o, tipo); Object.assign(o, { tipo, x: c.x, y: c.y, z: c.z, cosas: [], abierto: false }); o.g.position.set(c.x, c.y, c.z); o.g.rotation.y = c.giro || 0; scene.add(o.g); lista.push(o);
-    }
   }
   function quita() { for (const o of lista) { scene.remove(o.g); o.brillo?.material.dispose(); } lista.length = 0; vivos.clear(); }
 
@@ -220,5 +221,5 @@ export function crearCofres({ scene, mundo, saltan, nota, truena, nube, col, hac
       if (!sigue || (o.t === undefined && o.baja === undefined)) vivos.delete(o);
     }
   }
-  return { pon, abre, paso, quita, avance, cae, caja, lista };
+  return { pon, agrega, abre, paso, quita, avance, cae, caja, lista };
 }
