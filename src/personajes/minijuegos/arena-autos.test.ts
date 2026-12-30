@@ -34,7 +34,7 @@ describe("autos de la Arena", () => {
     expect(golpe).toBeGreaterThan(AUTO.chocaDesde); expect(lejosDeAuto(a, 9, 14)).toBeGreaterThan(0.9);
   });
   it("se sube, maneja, lleva a otro y se baja", () => {
-    const { e, a, j, o } = pista(); junto(j, a); usa(e, j);
+    const { e, a, j, o } = pista(3); junto(j, a); usa(e, j);
     expect(j.auto).toBe(900); expect(a.lugares[0]).toBe("j0"); expect(a.estacion).toBeGreaterThan(0);
     o.equipo = j.equipo; junto(o, a); usa(e, o); expect(o.asiento).toBe(1);
     j.e = { ...j.e, mz: 1 }; anda(e, 1);
@@ -42,7 +42,7 @@ describe("autos de la Arena", () => {
     j.e = { ...j.e, mz: 0 }; usa(e, j); expect(j.auto).toBe(0); expect(a.lugares[0]).toBeNull(); expect(lejosDeAuto(a, j.x, j.z)).toBeGreaterThan(0.3);
   });
   it("a un rival solo se le quita parado; a un transeúnte, despacio", () => {
-    const { e, a, j, o } = pista(); junto(j, a); usa(e, j);
+    const { e, a, j, o } = pista(3); junto(j, a); usa(e, j);
     a.vx = 8; junto(o, a); usa(e, o); expect(o.auto).toBe(0);
     a.vx = 0; junto(o, a); usa(e, o); expect(o.asiento).toBe(0); expect(o.auto).toBe(900); expect(j.auto).toBe(0);
     usa(e, o); a.civil = true; a.a = 1; junto(j, a); usa(e, j);
