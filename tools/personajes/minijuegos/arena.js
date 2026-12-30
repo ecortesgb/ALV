@@ -12,6 +12,7 @@ import { alCambiarEstilo } from "/src/app/estiloBotones.ts";
 import { crearMundo, COLORES } from "./arena-mundo.js";
 import { crearGraficos } from "./arena-graficos.js";
 import { ZONAS_MEXICO } from "./arena-mexico.js";
+import { planoValle } from "./arena-valle.js";
 import { escribeReglas, leerReglas } from "/src/content/arenaReglas.ts";
 import { elegirMapa, MAPA } from "/src/personajes/minijuegos/arena-mapa.ts";
 import { hacerArma, PIEZAS } from "./arena-armas.js";
@@ -414,7 +415,7 @@ const A = new T.Vector3(), B = new T.Vector3(), C = new T.Vector3(), D = new T.V
 const HACHA = LISTA_ARMAS.indexOf("hacha"), COLOR_CABLE = { red: "#f2f6ff", cable: "#20242c" };
 
 // ================= Estado de esta pantalla =================
-/** Las de quien creó la partida; a los demás les llegan en `inicio`. */ let reglas = leerReglas(q.get("reglas"));
+/** Las de quien creó la partida; a los demás les llegan en `inicio`. */ let reglas = leerReglas(q.get("reglas")); let climaPuesto = "dia"; if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
 let yo = TV, manda = false, canal = null, sala = "", arena = null, gente = [], figuras = new Map(), copias = new Map(), fase = "menu";
 let cofres = [], ultima = null, estados = [], desfase = null, mio = null, tMuestra = 0, ultimoCofre = "", finVisto = false;
 const mando = { ...QUIETO }; let yaw = 0, pitch = 0, mira = 0, ojosK = 0, corriendo = false, eraUno = false, primera = guardado("alv-arena-vista") === "primera";
@@ -506,6 +507,7 @@ async function empezar() {
   const giros = Object.fromEntries(arena.jugadores.map(j => [j.id, j.e.yaw])); partida = Math.floor(Math.random() * 1e9) + 1; canal?.enviar("inicio", { partida, gente, tam, cofres, mapa: MAPA, reglas: escribeReglas(reglas), yaw: giros }); iniciar(giros[TV] ?? 0);
 }
 function iniciar(rumboInicial) {
+  if (reglas.clima !== climaPuesto) mundo.ponClima(climaPuesto = reglas.clima);
   fase = "cuenta"; document.body.dataset.fase = "juego"; estados = []; ultima = null; desfase = null; mio = null; finVisto = false; cayo = -1e9; marcas.forEach(m => m.el.remove()); marcas.clear(); $("aliados").replaceChildren(); aliados.clear(); podio.g.visible = false; document.body.classList.remove("final"); ultimoCofre = "";
   document.querySelectorAll(".foco").forEach(x => x.classList.remove("foco")); yaw = rumboInicial; pitch = 0; mira = 0; eraUno = primera; Object.assign(mando, QUIETO, { yaw, primera }); corriendo = false; anteriores = { ...mando }; dedo.tira = dedo.mira = false; document.querySelectorAll("#tactil .on").forEach(b => b.classList.remove("on")); $("bajas").replaceChildren(); $("centro").replaceChildren(); $("herido").className = "";
   pausa = false; $("pausa").hidden = true; iman = blanco = null; hoyos.forEach(h => { h.visible = false; }); calmaHasta = performance.now() + 8000; lentos = 0; /* al empezar todo tarda: no cuenta para bajar la calidad */ figuras.forEach(f => f.quitar()); figuras = new Map(gente.map(g => [g.id, new Muneco(g)])); copias.forEach(f => f.quitar()); copias.clear(); for (const g of gente) if (g.prota === "engano") for (let n = 0; n < COPIA.tope; n++) copias.set(`${g.id}~${n}`, new Muneco({ ...g, id: `${g.id}-c${n}` })); ponCofres(cofres); heroe.limpia(); protas.limpia(); sinCajas = true; despertarAudio(); void despierta();
@@ -852,7 +854,7 @@ function ponCopias(dt) {
 function cuadro(t) {
   requestAnimationFrame(cuadro); const dt = Math.min(0.1, (t - previo) / 1000); previo = t;
   cuadros++; if (t - tMedida > 2000) { const fps = cuadros * 1000 / (t - tMedida); window.__arena.fps = Math.round(fps); cuadros = 0; tMedida = t; if (jugando() && !document.hidden && fps < 40 && nitidez > 0.7 && t > calmaHasta && ++lentos >= 2) { lentos = 0; if (graficos.auto && !mundo.baja()) { nitidez *= 0.82; medir(); } } }
-  if (fase === "menu") { leerControl(dt); const a = t / 9000; camera.position.set(Math.cos(a) * 62, 26, Math.sin(a) * 62); camera.lookAt(0, 0, 0); pared.visible = false; luzEn(0, 0); mundo.dibujar(t); return; }
+  if (fase === "menu") { leerControl(dt); const a = t / 9000; camera.position.set(Math.cos(a) * 0.62 * MEDIO, 0.26 * MEDIO, Math.sin(a) * 0.62 * MEDIO); camera.lookAt(0, 0, 0); pared.visible = false; luzEn(0, 0); mundo.dibujar(t); return; }
   leerMandos(dt); if (!manda) pasoPropio(dt); vista = vistaAhora(); if (!vista) { mundo.dibujar(t); return; }
   const y = vista.j.find(j => j.id === yo); if (y && !manda && mio && y.vivo && y.ca !== 1 && mio.cae !== 1 && vista.fase === "juego") Object.assign(y, { x: mio.x, y: mio.y, z: mio.z, vx: mio.vx, vy: mio.vy, vz: mio.vz, piso: mio.piso, pa: undefined, ...poseDe(mio), al: mio.alto });
   if (y) { y.yaw = yaw; y.pitch = pitch; y.mira = mando.mira; }
@@ -981,10 +983,10 @@ function pintarFinal(v) {
   [523, 659, 784].forEach((h, i) => setTimeout(() => nota(g ? h : h / 2, 0.35), i * 130));
 }
 const LM = 520; $("mapa").width = $("mapa").height = LM; const mapa = $("mapa").getContext("2d"), fondoMapa = document.createElement("canvas"); fondoMapa.width = fondoMapa.height = LM; const ESC = LM / (MEDIO * 2), px = x => (MEDIO - x) * ESC, pz = z => (MEDIO - z) * ESC;
-(() => { const g = fondoMapa.getContext("2d"), r = (x, z, w, d, c) => { g.fillStyle = c; g.fillRect(px(x + w), pz(z + d), w * ESC, d * ESC); }; if (MAPA === "mexico") ZONAS_MEXICO.forEach(z => r(...z)); else { r(-100, -100, 200, 200, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b"); } for (const c of [...CAJAS].sort((a, b) => a.y + a.h - b.y - b.h)) { if (c.tipo === "arbol") { g.fillStyle = c.color === 14 ? "#8a55c4" : "#2f7a46"; g.beginPath(); g.arc(px(c.x), pz(c.z), 1.9 * ESC, 0, 7); g.fill(); } else r(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d, COLORES[c.color]); } })();
+(() => { const g = fondoMapa.getContext("2d"), r = (x, z, w, d, c) => { g.fillStyle = c; g.fillRect(px(x + w), pz(z + d), w * ESC, d * ESC); }; if (MAPA === "mexico") ZONAS_MEXICO.forEach(z => r(...z)); else if (MAPA === "valle") { g.save(); g.translate(LM, LM); g.rotate(Math.PI); g.drawImage(planoValle(LM), 0, 0); g.restore(); } else { r(-100, -100, 200, 200, "#59626c"); r(54, -44, 46, 92, "#57a04f"); r(-100, -44, 46, 92, "#57a04f"); r(54, -100, 46, 46, "#68ab58"); r(54, 54, 46, 46, "#b08d5b"); r(-42, 56, 84, 44, "#a9a394"); r(-42, -100, 84, 40, "#8b8272"); r(-100, -100, 46, 46, "#7d848b"); } for (const c of [...CAJAS].sort((a, b) => a.y + a.h - b.y - b.h)) { if (c.tipo === "arbol") { g.fillStyle = c.color === 14 ? "#8a55c4" : MAPA === "valle" && c.color === 11 ? "#c98a24" : "#2f7a46"; g.beginPath(); g.arc(px(c.x), pz(c.z), 1.9 * ESC, 0, 7); g.fill(); } else r(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d, COLORES[c.color]); } })();
 function pintarMapa(v) {
   // En la nave y al caer se ve el mapa entero con nombres; en tierra, solo los alrededores.
-  const g = mapa, todo = !sigue || sigue.ca || !sigue.vivo, zm = todo ? 1 : 2.1, cx = todo ? LM / 2 : px(sigue.x), cz = todo ? LM / 2 : pz(sigue.z); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#2f6f9a"; g.fillRect(0, 0, LM, LM); g.setTransform(zm, 0, 0, zm, LM / 2 - cx * zm, LM / 2 - cz * zm);
+  const g = mapa, todo = !sigue || sigue.ca || !sigue.vivo, zm = todo ? 1 : 2.1 * MEDIO / 100, cx = todo ? LM / 2 : px(sigue.x), cz = todo ? LM / 2 : pz(sigue.z); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#2f6f9a"; g.fillRect(0, 0, LM, LM); g.setTransform(zm, 0, 0, zm, LM / 2 - cx * zm, LM / 2 - cz * zm);
   const [x, z, r, x1, z1, r1] = v.zona; g.drawImage(fondoMapa, 0, 0); g.fillStyle = "rgba(106,40,220,.5)"; g.beginPath(); g.rect(-LM, -LM, LM * 3, LM * 3); g.moveTo(px(x) + r * ESC, pz(z)); g.arc(px(x), pz(z), Math.max(0, r * ESC), 0, Math.PI * 2, true); g.fill("evenodd"); g.strokeStyle = "#fff"; g.lineWidth = 4 / zm; g.setLineDash([12 / zm, 8 / zm]); g.beginPath(); g.arc(px(x1), pz(z1), Math.max(1, r1 * ESC), 0, 7); g.stroke(); g.setLineDash([]);
   cofres.forEach((c, i) => { if (!v.cofres[i]) { g.fillStyle = "#ffcf2e"; const l = todo ? 7 : 5.5; g.fillRect(px(c.x) - l / 2, pz(c.z) - l / 2, l, l); } });
   // Cajas de héroe: estrella azul; fuera del cuadro se quedan en la orilla. Las armas tiradas, un punto.
