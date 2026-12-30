@@ -46,6 +46,12 @@ describe("ficha de producción", () => {
     expect(leerFicha(f).ok).toBe(false);
     expect(leerFicha(f, { rutasLibres: true }).ok).toBe(true);
   });
+  it("acabado de plástico (Forge): solo si la ficha lo pide, y con nombres válidos", () => {
+    expect(buena().carga).not.toHaveProperty("acabado");
+    const carga = (x: object) => ficha({ carga: { colores_srgb: false, rugosidad: null, metal: [], ...x } });
+    expect(buena(carga({ acabado: "plastico", satinado: ["ldraw-9103"] })).carga).toEqual({ colores_srgb: false, rugosidad: null, metal: [], acabado: "plastico", satinado: ["ldraw-9103"] });
+    for (const malo of [{ acabado: "cromo" }, { acabado: "plastico", satinado: ["<b>"] }]) expect(leerFicha(carga(malo)).ok, JSON.stringify(malo)).toBe(false);
+  });
   it("dice qué lógicas faltan", () => expect(logicasQueFaltan(buena())).toEqual(["saludo", "victoria", "derrota"]));
 });
 

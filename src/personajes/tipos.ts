@@ -33,7 +33,8 @@ export interface Familia {
 }
 
 /** Ajustes que el cargador hace al abrir un GLB del juego que no pasó por Blender. */
-export interface Carga { colores_srgb: boolean; rugosidad: number | null; metal: string[] }
+/** `acabado: "plastico"` (figuras de Forge): plástico brillante con tope; `satinado`, los materiales más suaves (tela, cabello). */
+export interface Carga { colores_srgb: boolean; rugosidad: number | null; metal: string[]; acabado?: "plastico"; satinado?: string[] }
 
 /** Ficha de un personaje entregado por producción (personajes-privado/CONTRATO-ENTREGA.md, §3). */
 export interface Ficha {

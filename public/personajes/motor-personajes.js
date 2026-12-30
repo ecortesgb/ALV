@@ -18,6 +18,38 @@
   const cache = new Map(); // url → Promise<gltf>
 
   const lineal = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  /* ---- Plástico de Forge (30 dic 2026): solo las figuras cuya ficha dice carga.acabado = "plastico"; las demás no cambian.
+     El ABS refleja poco (4 %) pero nítido. Con el brillo suelto, una pierna plana frente a la luz se veía blanca: por eso el
+     reflejo de las luces lleva tope (nunca pasa de `tope`, por más fuerte que sea la lámpara). */
+  const PLASTICO = { duro: { rugosidad: 0.25, tope: 0.42, entorno: 1.15, estudio: 0.4 }, satinado: { rugosidad: 0.42, tope: 0.17, entorno: 0.8, estudio: 0.28 } };
+  function sombreaPlastico(s) {
+    s.uniforms.alvTope = { value: this.userData.alvPlastico.tope };
+    s.fragmentShader = "uniform float alvTope;\n" + s.fragmentShader
+      // Con el estudio propio (escenas sin reflejos) solo se toma el reflejo: su luz pareja aclararía la figura.
+      .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n#if defined( ALV_ESTUDIO ) && defined( RE_IndirectDiffuse )\n iblIrradiance = vec3( 0.0 );\n#endif")
+      .replace("#include <aomap_fragment>", "{ vec3 d = reflectedLight.directSpecular, a = reflectedLight.indirectSpecular; float t = alvTope * 0.5;\n reflectedLight.directSpecular *= alvTope / ( alvTope + max( d.r, max( d.g, d.b ) ) ); reflectedLight.indirectSpecular *= t / ( t + max( a.r, max( a.g, a.b ) ) ); }\n#include <aomap_fragment>");
+  }
+  function hazPlastico(m, tipo) {
+    m.userData.alvPlastico = tipo; m.onBeforeCompile = sombreaPlastico; m.customProgramCacheKey = () => "alv-plastico";
+    m.clone = function () { return hazPlastico(new this.constructor().copy(this), tipo); }; // en r128 copy() no se lleva el sombreado
+    return m;
+  }
+  function plastificar(m, carga) {
+    if (!m.isMeshStandardMaterial || m.metalness > 0.5) return;
+    const t = (carga.satinado || []).includes(m.name) ? PLASTICO.satinado : PLASTICO.duro;
+    m.roughness = t.rugosidad; m.envMapIntensity = t.entorno;
+    if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; } // estampados nítidos de lado
+    hazPlastico(m, t); m.needsUpdate = true;
+  }
+  /** Antes de dibujar: si la escena no trae reflejos, el plástico usa el estudio del motor (cromar). */
+  function reflejoPropio(renderer, scene, camera, geometry, m) {
+    if (!m || !m.userData.alvPlastico) return;
+    const quiere = scene && scene.environment ? null : estudio;
+    if (m.envMap === quiere) return;
+    m.envMap = quiere; m.envMapIntensity = m.userData.alvPlastico[quiere ? "estudio" : "entorno"]; m.defines = Object.assign({}, m.defines); if (quiere) m.defines.ALV_ESTUDIO = ""; else delete m.defines.ALV_ESTUDIO;
+    m.needsUpdate = true;
+  }
+
   /** Ajustes de un GLB del juego que no pasó por Blender (CONTRATO-ENTREGA.md §4). Una vez por GLB, no por clon. */
   function acabado(scene, carga) {
     const hechos = new Set(), metal = new Set((carga && carga.metal) || []);
@@ -52,6 +84,7 @@
         hechos.add(m);
         if (carga && typeof carga.rugosidad === "number" && "roughness" in m) m.roughness = carga.rugosidad;
         if (metal.has(m.name) && "metalness" in m) { m.metalness = 0.75; m.roughness = Math.min(m.roughness, 0.35); }
+        if (carga && carga.acabado === "plastico") plastificar(m, carga);
       });
     });
   }
@@ -316,15 +349,17 @@
    */
   /** El cromo (casco de Mandalorian) refleja su propio estudio de luz: hay escenas sin reflejos y ahí salía negro. Lo pide una vez
    *  quien tiene el renderer: cromar(renderer). */
-  let estudio = null;
-  function cromar(renderer) {
+  let estudio = null, conMetal = true;
+  /** soloPlastico: la página que nunca reflejó cromo sigue igual; solo toma el reflejo el plástico de Forge. */
+  function cromar(renderer, soloPlastico) {
+    conMetal = !soloPlastico;
     const pm = new T.PMREMGenerator(renderer), s = new T.Scene(), caja = new T.BoxGeometry(1, 1, 1);
     const p = (c, k, pos, esc, lado) => { const m = new T.Mesh(caja, new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: lado || T.FrontSide })); m.position.set(...pos); m.scale.set(...esc); s.add(m); };
     p(0x6d7684, 1, [0, 0, 0], [20, 12, 20], T.BackSide); p(0x15171c, 1, [0, -5.6, 0], [20, 0.4, 20]); p(0xffffff, 4, [0, 5.6, 1], [9, 0.2, 4]);
     p(0xffffff, 3, [-9.6, 1.5, 3], [0.2, 6, 3]); p(0xcfe0ff, 2.4, [9.6, 1.5, -1], [0.2, 6, 4]); p(0xffffff, 2, [2.5, 1.5, 9.6], [3, 4, 0.2]); p(0x20242c, 1, [-3, 0, 9.6], [3, 8, 0.2]);
     estudio = pm.fromScene(s, 0.02).texture; pm.dispose(); caja.dispose();
   }
-  const conCromo = obj => { if (estudio) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.metalness > 0.98 && m.envMap !== estudio) { m.envMap = estudio; m.envMapIntensity = 1.15; m.needsUpdate = true; } }); }); };
+  const conCromo = obj => { if (estudio && conMetal) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.metalness > 0.98 && m.envMap !== estudio) { m.envMap = estudio; m.envMapIntensity = 1.15; m.needsUpdate = true; } }); }); };
   /** Groot de Star-Lord (Elías, 30 dic 2026): va sentado en el hombro, sigue a ese hueso y saluda o baila con sus propios brazos y
    *  cabeza. Solo sale al empezar y al ganar. `fijo`: se queda saludando, para las cartas. */
   function enHombro(obj, c, fijo) {
@@ -386,6 +421,7 @@
     // Todos los que mueven a la figura (este motor, los minijuegos, la escena) pasan por mixer.update.
     const brazos = brazosFuera(obj, plano.familia), avanzar = mixer.update.bind(mixer);
     conCromo(obj);
+    obj.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => m && m.userData.alvPlastico)) o.onBeforeRender = reflejoPropio; });
     const compa = acompanante(obj, !!plano.conCompanero); // conCompanero: en las cartas se queda parado a su lado
     if (brazos) mixer.update = dt => { brazos.soltar(); const r = avanzar(dt); brazos.apartar(dt); return r; };
     if (compa) { const antes = mixer.update; mixer.update = dt => { const r = antes.call(mixer, dt); compa.paso(dt); return r; }; }

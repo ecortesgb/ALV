@@ -14,6 +14,7 @@
   const renderer = new T.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.outputEncoding = T.sRGBEncoding;
   renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+  MotorPersonajes.cromar(renderer, true); // reflejo del plástico de Forge; el cromo de siempre no cambia
   renderer.setPixelRatio(1);
   renderer.setClearColor(0x000000, 0);
   const scene = new T.Scene();
