@@ -148,3 +148,12 @@ body.transmite #aviso{top:auto;bottom:24px}
 [data-ceja=mochila] .ficha button{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}[data-ceja=mochila] kbd{font:inherit;font-size:11px;opacity:.6}body.dedo [data-ceja=mochila] kbd{display:none}
 [data-ceja=mochila] .sale{margin-top:auto;justify-content:center}
 @media(max-height:480px){[data-ceja=mochila] .celda{height:clamp(40px,11vh,60px)}[data-ceja=mochila] .ficha{gap:5px}[data-ceja=mochila] .ficha h3{font-size:17px}[data-ceja=mochila] .ficha p{font-size:13px}[data-ceja=mochila] .ficha button{min-height:36px;padding-block:4px;font-size:16px}#panel-cuerpo[data-ceja=mochila]{padding:8px 12px}}
+/* Radar: el mapa completo del panel, los haces de las marcas y las huellas de los pasos */
+#mapa{pointer-events:auto;cursor:pointer}
+#panel-cuerpo[data-ceja=mapa]{flex:1;min-height:0;display:flex;flex-direction:column}#radar-lienzo{flex:1;min-height:0;width:100%;touch-action:none;cursor:crosshair}
+#radar-barra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:6px}#radar-barra button{font-size:17px;padding:8px 16px;min-width:44px;min-height:40px}#radar-barra span{font-size:13px;color:var(--suave)}
+#radar-barra .con-mando,body.mando #radar-barra .con-teclas,body.dedo:not(.mando) #radar-barra .con-teclas{display:none}body.mando #radar-barra .con-mando{display:inline}
+#radar-mundo b{position:absolute;left:0;top:0;width:max-content;translate:-50% -100%;font:var(--t);font-size:17px;color:#ff9a2e;text-shadow:0 0 3px #000,0 2px 0 #000}#radar-mundo b.reunion{color:#37e0ff}
+#pasos i{position:absolute;left:50%;top:50%;width:26px;height:30px;margin:-15px -13px;transform:rotate(var(--a)) translateY(calc(-1 * min(24vh,170px)));animation:huella .7s forwards;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 30' fill='white' stroke='%230d0e1a' stroke-width='1.6'><ellipse cx='7' cy='13' rx='4.5' ry='6.5'/><ellipse cx='7' cy='25' rx='3.5' ry='3'/><ellipse cx='19' cy='8' rx='4.5' ry='6.5'/><ellipse cx='19' cy='20' rx='3.5' ry='3'/></svg>")}
+@keyframes huella{0%,45%{opacity:var(--o)}100%{opacity:0}}
+body:is(.final,.aire) #pasos,body.final #radar-mundo{display:none}
