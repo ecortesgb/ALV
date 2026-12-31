@@ -245,3 +245,12 @@
 @media (max-width: 899px) { .D .cs-ficha, .D .lb-agregar .mn-g { display: none; } }
 .D .qu-boton { position: relative; } .D .qu-boton .mn-g { --g: 46px; position: absolute; left: 50%; bottom: -12px; translate: -50% 0; } @media (max-width: 899px) { .D .qu-boton .mn-g { display: none; } }
 .D .pl-azar { display: inline-flex; align-items: center; justify-content: center; gap: 8px; } .D .pl-azar .mn-f { font-size: 26px; }
+/* Con «Jugadores» son tres botones: en una sola fila, para no subir el pie sobre «¡Listo!» de la placa. */
+.D:not(.wide) .lb-botones:has(.lb-b-gente) { grid-template-columns: repeat(3, auto); gap: 8px 5px; padding-inline: 0; }
+.D:not(.wide) .lb-botones:has(.lb-b-gente) > .mn-b:not(.ya) { min-width: 0; padding: 0 7px 0 5px; gap: 4px; } .D:not(.wide) .lb-botones:has(.lb-b-gente) > .mn-b:not(.ya) > b { font-size: clamp(14px, 4.3vw, 19px); }
+.D:not(.wide) .lb-botones:has(.lb-b-gente) > .mn-b:not(.ya) > .mn-f { font-size: 24px; } .D:not(.wide) .lb-b-gente .mn-g { display: none; }
+/* Ventana angosta acostada: los cuatro botones caben completos. */
+@media (min-width: 600px) and (max-width: 1000px) {
+  .D.wide .lb-botones:has(.lb-b-gente) { gap: 6px; } .D.wide .lb-botones:has(.lb-b-gente) > .mn-b:not(.ya) { padding-inline: 8px 12px; gap: 6px; } .D.wide .lb-botones:has(.lb-b-gente) > .mn-b:not(.ya) > b { font-size: 18px; }
+  .D.wide .lb-botones:has(.lb-b-gente) > .mn-b:not(.ya) > .mn-f { font-size: 26px; } .D.wide .lb-b-gente .mn-g { display: none; } .D.wide .lb-botones:has(.lb-b-gente) > .lb-ya { padding-inline: 12px 18px; } .D.wide .lb-botones:has(.lb-b-gente) > .lb-ya > b { font-size: 28px; }
+}

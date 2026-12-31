@@ -96,3 +96,5 @@
 @media (orientation: portrait) { .D .ar-lr { display: block; position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; opacity: 0; } .D .ar-mapas { position: relative; } .D .ar-lr:last-child { right: 0; } }
 .alv-quieto .D .ar-entrada { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D .ar-entrada, .D .ar *, .D .ar-ventana { animation: none !important; transition: none !important; } .D .ar-entrada img { transition: none; } }
+/* Ventana angosta acostada: que el nombre del mapa quepa entero. */
+@media (min-aspect-ratio: 1/1) and (max-width: 1000px) { .D .ar-mapa b { font-size: 16px; padding: 4px 6px; } .D .ar-mapas { gap: 7px; } }
