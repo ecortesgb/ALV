@@ -2,15 +2,13 @@
 // parada en la columna de ladrillos de la pared del menú y sus paneles al lado, todo en una pantalla. Solo datos que ya
 // existen; facción, tarjeta compartible y amigos son espacios reservados («Próximamente»), sin lógica.
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { escribirCapsulas, figuraActiva, leerCapsulas, apodoDe, semillaDe, useCapsulas, useFoto, N_CAPSULAS, type Capsula } from "../../app/figura3d";
+import { figuraActiva, apodoDe, semillaDe, useCapsulas, useFoto } from "../../app/figura3d";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { tituloPorNivel } from "../../engine/economia";
 import { sitioMenu } from "../../foro/ForoMenu";
-import { enlace } from "../../servicios/enlace";
 import { miProgresoLogros, type FilaLogro } from "../../servicios/logros";
 import { useTienda } from "../../servicios/tienda";
-import { aviso } from "../comun";
 import { SeccionMenu, SubPestanas } from "../SeccionMenu";
 import { useRecursos } from "../Recursos";
 import { useMovimientos } from "../Social";
@@ -79,7 +77,6 @@ export function Perfil() {
             <ul className="pf-stats" aria-label="Estadísticas">
               <Stat arte="stat-partidas" valor={partidas == null ? "…" : partidas >= 500 ? "500+" : num(partidas)} texto="Partidas" />
               <Stat arte="stat-logros" valor={lista ? `${ganados.length}/${lista.length}` : "…"} texto="Logros" />
-              <Stat arte="stat-figuras" valor={`${caps.slots.filter(Boolean).length}/${N_CAPSULAS}`} texto="Figuras" />
               <Stat arte="stat-comodines" valor={num(comodines)} texto="Comodines" />
             </ul>
             <Bloque titulo="Últimas XP">
@@ -90,9 +87,6 @@ export function Perfil() {
           </>}
 
           {pestana === "coleccion" && <>
-            <Bloque titulo="Tus figuras" extra={<span className="pf-falta">Toca una para jugar con ella</span>}>
-              <div className="pf-favs">{caps.slots.map((c, i) => <Favorito key={i} i={i} c={c} uid={s.uid} activa={caps.activa === i} />)}</div>
-            </Bloque>
             <Bloque titulo="Logros destacados" extra={<button type="button" className="pf-enlace" onClick={() => ir("logros")}>Ver todos</button>}>
               <div className="pf-logros">
                 {[0, 1, 2].map(i => {
@@ -129,26 +123,6 @@ function Stat({ arte, valor, texto }: { arte: string; valor: string; texto: stri
   return <li className="pf-stat"><img decoding="async" src={`${BASE}arte/ui/perfil/${arte}.webp`} alt="" draggable={false} onError={e => { e.currentTarget.onerror = null; e.currentTarget.src = arteHub("icono-logros"); }} /><b>{valor}</b><small>{texto}</small></li>;
 }
 
-/** Una de las 3 figuras guardadas. Tocarla la vuelve la predeterminada (la que juega); vacía, abre el taller. */
-function Favorito({ i, c, uid, activa }: { i: number; c: Capsula | null; uid: string; activa: boolean }) {
-  const foto = useFoto(c?.figura ?? null, undefined, "busto");
-  const nombre = c ? apodoDe(c.figura) ?? (c.nombre || `Figura ${i + 1}`) : "Vacío";
-  const usar = () => {
-    if (!c) { ir("personalizar"); return; }
-    if (activa) return;
-    escribirCapsulas(uid, { ...leerCapsulas(uid), activa: i });
-    void enlace.activarCapsula(i + 1);
-    aviso(`Ahora juegas con ${nombre}`);
-  };
-  return (
-    <button type="button" className={"pf-fav" + (activa ? " activa" : "") + (c ? "" : " vacio")} onClick={usar} aria-pressed={c ? activa : undefined}
-      aria-label={c ? (activa ? `${nombre}, la figura con la que juegas` : `Jugar con ${nombre}`) : `Espacio ${i + 1} vacío. Crear figura`}>
-      <span className="pf-fav-foto">{c ? (foto ? <img decoding="async" src={foto} alt="" draggable={false} /> : <span className="pf-cargando" />) : <span className="pf-mas">+</span>}</span>
-      <small>{c ? nombre : "Crear"}</small>
-      {activa && <em className="pf-sello">En juego</em>}
-    </button>
-  );
-}
 
 /** Vista previa de la tarjeta de jugador. Descargarla y compartirla llega después. */
 function TarjetaVista({ foto, id, nombre, nivel, titulo }: { foto: ReturnType<typeof figuraActiva>; id: string; nombre: string; nivel: number; titulo: string }) {

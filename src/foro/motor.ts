@@ -6,6 +6,7 @@ import { ALTO, ANCHO, DIBUJO as DEL_MENU, K, LUZ as LUZ_MENU, PISO as PISO_MENU,
 import { DIBUJO_PARTIDA, LUZ_PARTIDA, PISO_PARTIDA } from "./dibujosPartida";
 import { columnaEn, escalaFigura, paredLobby, queCambio, type ForoLobby } from "./lobby";
 import type { ParedPartida } from "./partida";
+import { tinte } from "./tinte";
 import { ENCUADRE, type VistaForo } from "./vista";
 
 export type Escena = SeccionMenu | ParedPartida;
@@ -172,7 +173,10 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     const D1 = hoyLobby ?? DIBUJO[sec], D0 = antesLobby ?? DIBUJO[ant]; let i = 0, np = 0;
     for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++, i++) {
       const p = op.quieto || (salon && !cambian[columnaEn((x - ANCHO / 2 + .5) * PX / mitad, salon.lugares.length).i]) ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - ox, y - oy) * .021 - azar(x, y) * .1) / .5));
-      const [c, sale, poste] = p < .5 ? D0(x, y, t) : D1(x, y, t), z = Z0 + sale + (p > 0 && p < 1 ? Math.sin(p * Math.PI) * .75 : 0);
+      let [c, sale, poste] = p < .5 ? D0(x, y, t) : D1(x, y, t);
+      const tono = enMenu ? (p < .5 ? tinte.antes : tinte.hoy) : null;
+      if (tono) c = mezclar(c, mezclar(lineal(tono[0]), lineal(tono[1]), x / (ANCHO - 1)), .55);
+      const z = Z0 + sale + (p > 0 && p < 1 ? Math.sin(p * Math.PI) * .75 : 0);
       E3.set(easeIO(p) * Math.PI, 0, 0); Q.setFromEuler(E3); P.set((x - ANCHO / 2 + .5) * PX, (y + .5) * PX, z); V.set(1, 1, 1); M4.compose(P, Q, V); pared.setMatrixAt(i, M4);
       const l = .9 + azar(y, x) * .2; C.setRGB(c[0] * l, c[1] * l, c[2] * l); pared.setColorAt(i, C);
       if (poste && (p <= 0 || p >= 1)) { P.z += .18; Q.identity(); M4.compose(P, Q, V); postes.setMatrixAt(np, M4); postes.setColorAt(np, C); np++; }
