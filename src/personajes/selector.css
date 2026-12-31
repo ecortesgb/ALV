@@ -57,3 +57,18 @@
 .sp .sp-sombra { filter: brightness(0) drop-shadow(0 0 2px #b9c4e6); }
 .sp.oculto .sp-figura { filter: brightness(0) drop-shadow(0 0 5px #b9c4e6); }
 .D .sp-carta .t-oculta { width: min(100cqw, 100cqh * 5 / 7); box-shadow: 0 7px 0 #05060d; }
+/* Todos los personajes de la saga (△): tapa solo el panel, nunca «Elegir». */
+.D .sp-cab p { margin-left: auto; }
+.D .sp-ver { flex: none; align-self: center; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 7px; cursor: pointer; color: var(--mn-tinta); background: var(--mn-amar); font: italic 800 17px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; touch-action: manipulation; }
+.D .sp-todos { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: inherit; background: #12131f; }
+.D .sp-todos header { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .D .sp-todos h3 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 800 24px/1.1 var(--mn-letra); text-transform: uppercase; }
+.D .sp-todos header .mn-b { flex: none; min-height: 44px; }
+.D .sp-rejilla { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); grid-auto-rows: 80px; gap: 7px; align-content: start; padding: 4px; }
+.D .sp-rejilla .sp-quien { width: auto; height: auto; }
+/* El nombre del traje en una sola línea («Con chamarra»), también con el panel angosto. */
+.D .sp-trajes { container-type: inline-size; } .D .sp-traje span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container (max-width: 200px) { .D .sp-traje { gap: 6px; padding-right: 5px; font-size: 16px; } .D .sp-traje img { width: 36px; } }
+.D .sp-ver .mn-f { font-size: 22px; }
+/* Panel angosto: el nombre va entero arriba; la cuenta y «Ver todos», abajo. */
+.D .sp .sp-panel { container: sp-panel / inline-size; }
+@container sp-panel (max-width: 430px) { .D .sp-cab { flex-wrap: wrap; align-items: center; row-gap: 4px; } .D .sp-cab h2 { flex: 1 0 100%; } .D .sp-cab p { margin-left: 0; } }

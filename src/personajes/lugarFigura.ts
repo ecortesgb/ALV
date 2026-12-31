@@ -6,7 +6,7 @@ import { foroMenu, sitioMenu, vistaMenu } from "../foro/ForoMenu";
 const PIES = .925, AIRE = 1.5;
 
 /** Mide `escena` y para la figura; devuelve dónde va el círculo de animaciones. `pared`: detrás está la pared del menú. */
-export function useLugarFigura(raiz: RefObject<HTMLDivElement>, escena: RefObject<HTMLDivElement>, pared: boolean, cerca: boolean): { x: number; y: number } | null {
+export function useLugarFigura(raiz: RefObject<HTMLDivElement>, escena: RefObject<HTMLDivElement>, pared: boolean, cerca: boolean, espejo?: RefObject<HTMLDivElement>): { x: number; y: number } | null {
   const [fijo, setFijo] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     let punto: { x: number; y: number; alto: number } | null = null;
@@ -18,14 +18,16 @@ export function useLugarFigura(raiz: RefObject<HTMLDivElement>, escena: RefObjec
       setFijo(f => (f && f.x === re.width - borde && f.y === borde ? f : { x: re.width - borde, y: borde }));
       const p = punto ?? { x: re.left + re.width / 2, y: re.bottom - Math.min(70, re.height * .2), alto: re.height };
       const alto = Math.max(90, Math.min(p.alto * AIRE, (p.y - re.top) / PIES));
-      r0.style.setProperty("--fx", `${(p.x - r.left).toFixed(1)}px`); r0.style.setProperty("--fy", `${(p.y - r.top).toFixed(1)}px`); r0.style.setProperty("--fh", `${alto.toFixed(1)}px`);
+      for (const s of [r0.style, espejo?.current?.style]) {
+        s?.setProperty("--fx", `${(p.x - r.left).toFixed(1)}px`); s?.setProperty("--fy", `${(p.y - r.top).toFixed(1)}px`); s?.setProperty("--fh", `${alto.toFixed(1)}px`);
+      }
     };
     medir();
     const soltar = pared ? sitioMenu(p => { punto = p; medir(); }) : undefined;
     const ro = new ResizeObserver(medir); if (escena.current) ro.observe(escena.current);
     addEventListener("resize", medir);
     return () => { soltar?.(); ro.disconnect(); removeEventListener("resize", medir); };
-  }, [pared, raiz, escena]);
+  }, [pared, raiz, escena, espejo]);
   // La columna sube con la figura de cuerpo entero y se hunde al acercarse a la cara.
   useEffect(() => { if (pared) vistaMenu(cerca ? "seccion" : "taller"); }, [pared, cerca]);
   useEffect(() => { if (!pared) return; return () => { vistaMenu("seccion"); foroMenu.current?.ir("personaje"); }; }, [pared]);

@@ -3,3 +3,6 @@
   padding: 10px 12px; border-radius: 12px; background: rgba(10, 16, 48, .88); color: #fff; font: 800 14px/1.2 var(--f-texto, system-ui); text-align: center; }
 .D .v3d-error button { min-height: 44px; padding: 0 16px; border-radius: 12px; border: 2.5px solid #0a1030; cursor: pointer;
   background: linear-gradient(#fff09a, #ffc21a); color: #0a1030; font: italic 800 15px/1 var(--f-titulo, system-ui); text-transform: uppercase; }
+/* Sin destello: la escena aparece desvanecida cuando ya tiene figura; mientras, la foto. */
+.v3d-marco { opacity: 0; background: transparent; color-scheme: normal; } .v3d-marco.armada { opacity: 1; transition: opacity .18s; }
+.v3d-foto { position: absolute; left: 50%; bottom: 1%; translate: -50% 0; height: 82%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 100%; pointer-events: none; }
