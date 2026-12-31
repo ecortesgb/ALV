@@ -47,13 +47,14 @@ export function PestanasMenu({ activa, alAsomar, className = "" }: { activa?: Se
   const paso = (d: number) => cambia(PESTANAS[((n < 0 ? 0 : n) + d + PESTANAS.length) % PESTANAS.length]!.ruta);
   const medir = () => {
     const b = nav.current?.querySelector<HTMLElement>("[aria-current]"), m = marca.current; if (!m) return;
+    if (b && !b.offsetWidth) return; // cabecera escondida: se mide al volver a verse
     m.style.width = b ? `${b.offsetWidth}px` : "0"; if (b) m.style.transform = `translateX(${b.offsetLeft}px)`;
   };
-  useLayoutEffect(medir, [activa]);
+  useLayoutEffect(medir); // en cada pintado: el inicio vuelve a pintarse al salir de estar escondido
   useEffect(() => {
     void document.fonts?.ready.then(medir);
     if (!nav.current || typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(medir); ro.observe(nav.current); return () => ro.disconnect();
+    const ro = new ResizeObserver(medir); ro.observe(nav.current); nav.current.querySelectorAll("button").forEach(b => ro.observe(b)); return () => ro.disconnect();
   }, []);
   const asoma = (id: SeccionForo, e: Element) => alAsomar?.(id === activa ? null : id, e.getBoundingClientRect());
   return (

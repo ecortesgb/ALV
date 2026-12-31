@@ -10,13 +10,13 @@
 @keyframes gdSube { from { opacity: 0; transform: translateY(40px); } }
 @media (max-width: 560px) { .D .gd-caja { flex-direction: column; align-items: stretch; } .D .gd-figura { align-self: center; width: 200px; height: 220px; margin-bottom: -8px; } }
 @media (max-height: 480px) { .D .gd-figura { height: 70vh; } .D .gd-globo { padding: 10px 14px 12px; } }
-/* Visita siguiente: asoma, dice una línea y se va. No estorba el dedo. */
-.D .gd-visita { position: fixed; z-index: 60; right: max(10px, env(safe-area-inset-right)); bottom: max(84px, env(safe-area-inset-bottom)); display: flex; align-items: flex-end; pointer-events: none; animation: gdSube .35s cubic-bezier(.2, 1.3, .4, 1); }
-.D .gd-visita p { max-width: min(260px, 56vw); margin: 0 0 40px; padding: 8px 12px; border-radius: 9px; background: #f6f7fb; color: #0d0e1a; font: 700 15px/1.25 var(--f-texto); } .D .gd-visita b { display: block; font: italic 800 14px/1 var(--mn-letra); text-transform: uppercase; color: #9c1a3c; }
+/* Visita siguiente: asoma en un hueco libre (GuiaDon.tsx), dice una línea y se va. No estorba el dedo. */
+.D .gd-visita { position: fixed; z-index: 60; left: 0; top: 0; visibility: hidden; display: flex; align-items: flex-end; pointer-events: none; animation: gdSube .35s cubic-bezier(.2, 1.3, .4, 1); }
+.D .gd-visita p { width: max-content; max-width: 260px; margin: 0; padding: 8px 12px; border-radius: 9px; background: #f6f7fb; color: #0d0e1a; font: 700 15px/1.25 var(--f-texto); } .D .gd-visita b { display: block; font: italic 800 14px/1 var(--mn-letra); text-transform: uppercase; color: #9c1a3c; }
 .D .gd-cara { order: 2; width: 110px; height: 160px; }
+.D .gd-visita[data-talla="chica"] .gd-cara { width: 56px; height: 82px; } .D .gd-visita[data-talla="chica"] p { max-width: 200px; font-size: 13px; }
+.D .gd-visita[data-talla="mini"] .gd-cara, .D .gd-visita[data-talla="mini"] b { display: none; } .D .gd-visita[data-talla="mini"] p { max-width: 170px; padding: 5px 8px; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .D .gd-caja, .D .gd-visita { animation: none; } }
 /* En el mando acostado manda la forma del mando, no la de la ventana. */
 .D .mc.hor .gd-velo { padding: 8px 14px 12px; } .D .mc.hor .gd-caja { flex-direction: row; align-items: flex-end; width: min(100%, 700px); } .D .mc.hor .gd-figura { align-self: flex-end; width: 150px; height: 230px; margin: 0; } .D .mc.hor .gd-globo { padding: 10px 14px 14px; }
 .D .mc .gd-botones .mn-b.ya { min-height: 56px; } .D .mc .gd-botones .mn-b.ya b { font-size: 26px; } .D .mc .gd-botones .mn-b.ya .mn-f { width: 40px; height: 40px; }
-/* En la tienda la visita asoma a la izquierda: a la derecha tapaba «Comprar» y el precio. */
-@media (min-width: 700px) { .D .gd-visita.v-tienda { right: auto; left: 14px; bottom: 10px; } .D .gd-visita.v-tienda .gd-cara { order: 0; } }

@@ -22,7 +22,6 @@ import { CabeceraJugador, RecursosAzotea } from "./Cabecera";
 import { EscenaAzotea, type AccionFigura, type MandoAzotea } from "./EscenaAzotea";
 import { BotonMando, PestanasMenu } from "./Mando";
 import { BotonArena } from "../arena/Arena";
-import { useSostener } from "./sostener";
 import { AMBIENTE_FORO, escenarioActual, type MomentoAzotea } from "./paquetes";
 import "./azotea.css";
 import "./hub.css";
@@ -78,7 +77,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   };
   useEffect(() => { if (!oculto) volver(); return () => clearTimeout(regreso.current); }, [oculto]);
 
-  // «¡Jugar!» siempre abre Modos de juego (Elías, 22 nov). Las piezas brincan mientras el botón se llena.
+  // «¡Jugar!» siempre abre Modos de juego (Elías, 22 nov). Entra con un solo toque; las piezas brincan al salir.
   const [sale, setSale] = useState(false);
   const salida = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
@@ -91,7 +90,6 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     setSale(true); foroMenu.current?.fiesta(); mando.current?.accion("listo");
     salida.current = setTimeout(() => { setSale(false); ir("modos"); }, 430);
   };
-  const sosten = useSostener(jugar, jugar);
   const hayLobby = Boolean(sala || lobby);
   const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : !puede ? "Entras cuando el administrador abra su sala" : "Juegos de mesa, minijuegos y retos";
   const accion = sala ? "Volver al lobby" : lobby ? "Unirme al lobby" : "¡Jugar!";
@@ -114,7 +112,7 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
         <section className="hub-jugar" aria-label="Jugar">
           <h1>Arma la fiesta</h1>
           <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
-          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} disabled={sale} aria-busy={sale} {...sosten}>{accion}</BotonMando>
+          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} disabled={sale} aria-busy={sale} onClick={jugar}>{accion}</BotonMando>
           <div className="hub-fila">
             {puede && <><BotonMando b="t" className="hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}>Cambiar modo</BotonMando></>}
             <button type="button" className="mn-b hub-animar" data-gestos="" onClick={abrirGestos}><i className="mn-cruz" aria-hidden="true" /><b>Animar</b></button>
