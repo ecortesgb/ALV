@@ -24,9 +24,10 @@
 .D .mn-b.ya.carga::after { transform: skewX(var(--mn-inc)) scaleX(1); transition: transform .42s linear; }
 /* Dejar presionado (sostener.ts): el cuadro se llena; al soltar antes, se vacía. Sin movimiento también se llena, porque avisa cuánto falta. */
 .D button[data-sostener] { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.D button[data-sostener][type]::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #46e07f; transform: skewX(var(--mn-inc)) scaleX(0); transform-origin: left; transition: transform .18s; }
-.D button[data-sostener][data-llenando][type]::after { transform: skewX(var(--mn-inc)) scaleX(1); transition: transform .9s linear; }
+.D button[data-sostener][type]::after { content: ""; position: absolute; inset: 0; z-index: -1; background: #46e07f; transform: skewX(var(--mn-inc)) scaleX(0); transform-origin: left; transition: transform .35s ease-out; }
+.D button[data-sostener][data-llenando][type]::after { transform: skewX(var(--mn-inc)) scaleX(1); transition: transform .9s linear(0, .09 1%, 1); }
 .D .mn-b[data-llenando] { color: var(--mn-tinta); }
+.D .mn-corto { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; padding: 0 6px; background: var(--mn-tinta); color: #fff; font: italic 800 clamp(15px, 4.2vw, 21px)/1 var(--mn-letra); text-transform: uppercase; text-align: center; pointer-events: none; }
 .D .mn-b.ya > b { font-size: 52px; } .D .mn-b.ya > .mn-f { font-size: 60px; }
 .D .mn-atras { min-height: 48px; padding: 0 20px 0 10px; gap: 9px; } .D .mn-atras > b { font-size: 21px; } .D .mn-atras > .mn-f { font-size: 32px; }
 
@@ -98,3 +99,14 @@
 @media (max-width: 899px) { .D .hj > .mn-f, .D .sl .sl-ajustes > .mn-f { display: none; } }
 /* Botones sueltos (fuera de BotonMando) que llevan su ficha. */
 .D .fv-wrap button > .mn-f, .D .a-tv-respaldo .mn-f, .D .fv-acciones .mn-f { font-size: 24px; vertical-align: middle; margin-right: 6px; } .D .fv-wrap button > .mn-g { --g: 48px; display: inline-block; vertical-align: middle; margin-right: 6px; }
+
+/* Cabecera del inicio y de las secciones: las pestañas nunca quedan detrás del saldo (30 dic 2026). */
+.D .sm-top .mn-menu.en-cab { flex: 0 1 auto; }
+@media (max-width: 1439px) { .D .hub-top .mn-tabs button { padding: 0 12px; font-size: 21px; } .D .sm-top .mn-menu.en-cab .mn-tabs button { padding: 0 9px; font-size: 19px; } .D .sm-top .mn-menu.en-cab { --g: 46px; } }
+/* Angosta: el saldo pasa a su propio renglón, debajo de las pestañas. */
+@media (max-width: 1179px) and (min-height: 481px) and (min-aspect-ratio: 1/1) {
+  .D .hub-top { flex-wrap: wrap; row-gap: 12px; }
+  .D .hub-top .mn-menu { flex: 0 0 100%; justify-content: space-between; }
+}
+/* Celular con tele y pantalla completa: «Atrás» queda solo con su ficha para que Ajustes no se salga. */
+@media (max-width: 480px) and (orientation: portrait) { .D .sm-top:has(.sl-pant) .mn-atras { padding: 0 10px; min-width: 48px; justify-content: center; } .D .sm-top:has(.sl-pant) .mn-atras > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }

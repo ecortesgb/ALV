@@ -28,7 +28,7 @@ export interface MandoRueda {
 }
 
 export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: FiguraV2 | null;
-  /** Selector de lo que se toca (tu figura): el aviso de primera vez sale sobre su parte de abajo. Sin él, no hay aviso. */
+  /** Selector de lo que se toca (tu figura): el aviso de primera vez sale arriba de ella, sin pisar textos. Sin él, no hay aviso. */
   pistaSobre?: string; /** Sale justo en ese punto, sin acomodarse a la ventana (el mando del celular, que puede ir girado). */ fija?: boolean; alCambiar?: (abierta: boolean) => void }>(function RuedaFigura({ jugador, figura, pistaSobre, fija, alCambiar }, mando) {
   const [pos, setPos] = useState<{ x: number; y: number; en?: Categoria } | null>(null);
   const [pista, setPista] = useState<{ x: number; y: number } | null>(null);
@@ -40,7 +40,7 @@ export const RuedaFigura = forwardRef<MandoRueda, { jugador: string; figura?: Fi
       const r = document.querySelector(pistaSobre)?.getBoundingClientRect();
       // En el celular se desliza a otros jugadores: el aviso es solo sobre tu figura.
       const seVe = !!r && r.left + r.width / 2 > 0 && r.left + r.width / 2 < innerWidth;
-      setPista(r && seVe && r.width > 20 && r.height > 20 ? { x: Math.max(130, Math.min(innerWidth - 130, r.left + r.width / 2)), y: r.top + r.height * 0.72 } : null);
+      setPista(r && seVe && r.width > 20 && r.height > 20 ? { x: Math.max(130, Math.min(innerWidth - 130, r.left + r.width / 2)), y: Math.max(24, r.top - 8) } : null);
     };
     // Se mide otra vez un rato: la figura del HUB se acomoda en el pedestal cuando su escena carga.
     const t0 = setTimeout(medir, 1200), t1 = setInterval(medir, 1500);

@@ -10,11 +10,13 @@
 .D .ar-entrada:active { translate: 0 5px; } .D .ar-entrada:focus-visible { outline: 5px solid #fff; outline-offset: 5px; }
 @media (hover: hover) and (pointer: fine) { .D .ar-entrada:hover { translate: 0 -5px; } .D .ar-entrada:hover img { scale: 1.07; } }
 @keyframes arLlega { from { opacity: 0; translate: 80px 0; } }
+/* Ventana angosta acostada: más chica para que «Chat» no quede detrás. */
+@media (max-width: 899px) and (min-height: 481px) and (min-aspect-ratio: 1/1) { .D .ar-entrada { width: 204px; } .D .ar-entrada b { font-size: 44px; } }
 @media (max-height: 640px) and (min-aspect-ratio: 1/1) { .D .ar-entrada { bottom: 28px; width: clamp(210px, 25vw, 300px); } }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .D .ar-entrada { bottom: 20px; width: 204px; aspect-ratio: 16 / 11; } .D .ar-entrada b { font-size: 42px; } .D .ar-entrada small { display: none; } .D .ar-entrada > :last-child { display: none; } }
 @media (max-aspect-ratio: 1/1) {
-  .D .ar-entrada { left: calc(var(--lado) + 8px); right: calc(var(--der) + 8px); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 268px); width: auto; height: clamp(84px, 14vh, 128px); aspect-ratio: auto; } .D .ar-entrada img { object-position: 50% 45%; }
-  .D .ar-entrada > span:not(.mn-g) { padding: 10px 24px 10px; } .D .ar-entrada b { font-size: 46px; } .D .ar-entrada small { font-size: 13px; } .D .ar-entrada i { left: auto; right: 24px; font-size: 16px; } .D .ar-entrada > :last-child { display: none; }
+  .D .ar-entrada { left: calc(var(--lado) + 8px); right: calc(var(--der) + 8px); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 262px); width: auto; height: clamp(74px, 9vh, 128px); aspect-ratio: auto; } .D .ar-entrada img { object-position: 50% 45%; }
+  .D .ar-entrada > span:not(.mn-g) { padding: 10px 24px 10px; } .D .ar-entrada b { font-size: clamp(36px, 5vh, 46px); } .D .ar-entrada small { font-size: 13px; } .D .ar-entrada i { left: auto; right: 24px; font-size: 16px; } .D .ar-entrada > :last-child { display: none; }
 }
 /* ---------- Arena primero entre las modalidades ---------- */
 .D .ej-con-arena { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); gap: 14px; width: min(100%, 1360px); height: 100%; margin-inline: auto; }
