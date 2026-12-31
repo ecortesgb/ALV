@@ -1,15 +1,17 @@
-/* Estilo y rango del personaje. En la carta va en el borde izquierdo, a media altura: ahí nunca hay nombre ni logo. */
+/* Insignia de clase y nivel. En la carta va en el borde izquierdo, a media altura: ahí nunca hay nombre ni logo. */
 .t-carta-personaje { container-type: inline-size; }
-.sello-carta { position: absolute; z-index: 3; left: 0; top: 40%; display: grid; justify-items: center; gap: 1.5cqw; padding: 2.5cqw 2cqw; border-radius: 0 4cqw 4cqw 0; color: #fff; background: #0b0d1ae6; border: max(1px, 1cqw) solid var(--rango); line-height: 1; pointer-events: none; }
-.sello-carta svg, .sello-ficha h3 svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.sello-carta svg { width: 11cqw; height: 11cqw; }
-.sello-carta b { color: var(--rango); font: 900 11cqw/1 var(--f-texto, sans-serif); }
+.sello-carta { position: absolute; z-index: 3; left: 1cqw; top: 38%; width: 30cqw; height: 30cqw; object-fit: contain; filter: drop-shadow(0 0 1.5cqw #0b0d1a) drop-shadow(0 1cqw 1.5cqw #0b0d1acc); pointer-events: none; }
+.sello-ficha h3 svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .D .sello-ficha { margin: 0; padding: 8px 12px; border-left: 4px solid var(--rango, #8a93ab); border-radius: 4px; background: #0e1324; color: #e3e6f0; font: 600 14px/1.3 var(--f-texto); }
 .D .sello-ficha h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; color: #fff; font: 800 17px/1.1 var(--mn-letra, var(--f-texto)); }
-.D .sello-ficha h3 svg { width: 22px; height: 22px; flex: none; color: var(--rango); }
-.D .sello-ficha h3 b { margin-left: auto; color: var(--rango); }
+.D .sello-ficha h3 svg { width: 17px; height: 17px; flex: none; color: #ffe08a; }
+.D .sello-ficha h3 img { width: 64px; height: 64px; flex: none; margin: -4px 0; }
+.D .sello-ficha h3 > span { display: grid; gap: 3px; min-width: 0; }
+.D .sello-ficha h3 b { color: var(--rango); font-weight: inherit; }
+.D .sello-ficha h3 small { display: flex; align-items: center; gap: 5px; font: 700 14px/1.1 var(--f-texto); color: #e3e6f0; }
+.D .sello-ficha > p { margin: 0; }
 .D .sello-ficha dl { display: grid; gap: 3px; margin: 0; }
 .D .sello-ficha dl > div { display: block; }
 .D .sello-ficha dt { display: inline; color: #ffe08a; font-weight: 800; } .D .sello-ficha dt::after { content: ": "; }
 .D .sello-ficha dd { display: inline; margin: 0; }
-@media (max-width: 899px), (max-height: 480px) and (orientation: landscape) { .D .sello-ficha { padding: 3px 9px 0; font-size: 13px; line-height: 1.2; } .D .sello-ficha h3 { margin: 0; font-size: 15px; } .D .sello-ficha dl { gap: 0; } .D .ap-vitrina-info .sello-ficha dl > div { padding-block: 2px; } }
+@media (max-width: 899px), (max-height: 480px) and (orientation: landscape) { .D .sello-ficha { padding: 3px 9px 0; font-size: 13px; line-height: 1.2; } .D .sello-ficha h3 { margin: 0; font-size: 16px; } .D .sello-ficha h3 img { width: 48px; height: 48px; } .D .sello-ficha dl { gap: 0; } .D .ap-vitrina-info .sello-ficha dl > div { padding-block: 2px; } }
