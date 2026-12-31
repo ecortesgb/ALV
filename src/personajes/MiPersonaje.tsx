@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { RaizDS } from "../ds";
 import { Selector, urlVisor, type EstadoVisor, type VisorAfuera } from "./Selector";
+import { SelectorNiveles } from "./niveles/SelectorNiveles";
+import { selectorNuevo } from "../app/selectorNuevo";
 import { Vista3D } from "./Vista3D";
 import { figuraInicial } from "./constructorDatos";
 import { destinoGuardado } from "./espacios";
@@ -47,7 +49,7 @@ const TEXTO: Record<ResultadoGuardar, (n: string) => string> = {
   error: () => "No se pudo guardar. Intenta otra vez.",
 };
 
-export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "cargando", onReintentar, espacios, activa, onGuardar, onSalir, puedeUsar, alComprar, barra }: MiPersonajeProps) {
+export function MiPersonaje({ jugador, catalogo, estadoCatalogo = catalogo ? "listo" : "cargando", onReintentar, espacios, activa, onGuardar, onSalir, puedeUsar, alComprar, barra }: MiPersonajeProps) {
   const [ancho, setAncho] = useState(() => innerWidth >= 860);
   const [aviso, setAviso] = useState<string | null>(null);
   // Un solo visor 3D, puesto aquí para que no se recargue.
@@ -81,6 +83,12 @@ export function MiPersonaje({ catalogo, estadoCatalogo = catalogo ? "listo" : "c
   };
 
   const figura = catalogo ? inicial.current : null;
+  if (catalogo && figura && selectorNuevo()) return (
+    <RaizDS ancho={ancho} className="mp" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
+      <SelectorNiveles catalogo={catalogo} inicial={figura} pared jugador={jugador} puedeUsar={puedeUsar} alComprar={alComprar} onGuardar={f => void guardar(f)} onSalir={onSalir} />
+      {aviso && <div role="status" className="mp-aviso">{aviso}</div>}
+    </RaizDS>
+  );
   return (
     <RaizDS ancho={ancho} className="mp az sm" style={{ position: "fixed", inset: 0, overflow: "hidden" }}>
       {/* Va antes que el editor (queda detrás) y nunca cambia de padre: un iframe que se mueve se recarga. */}
@@ -124,7 +132,8 @@ export function TallerTrajes({ catalogo, inicial, puedeUsar, alComprar, onGuarda
     <RaizDS ancho={ancho} className="az sm" style={{ position: "fixed", inset: 0, overflow: "hidden", zIndex: 80 }}>
       {/* Es una ventana sobre el lobby: así Esc y el ○ del control la cierran a ella y no al lobby de atrás. */}
       <div role="dialog" aria-modal="true" aria-label="Elegir personaje" style={{ position: "absolute", inset: 0 }}>
-        <Selector catalogo={catalogo} inicial={inicial} escenaUrl={ESCENA} puedeUsar={puedeUsar} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
+        {selectorNuevo() ? <SelectorNiveles catalogo={catalogo} inicial={inicial} puedeUsar={puedeUsar} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />
+          : <Selector catalogo={catalogo} inicial={inicial} escenaUrl={ESCENA} puedeUsar={puedeUsar} alComprar={alComprar} onGuardar={onGuardar} onSalir={onSalir} />}
       </div>
     </RaizDS>
   );

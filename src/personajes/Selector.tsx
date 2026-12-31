@@ -19,6 +19,7 @@ import { figurasDe, lugarDe, porPrincipal, type Principal } from "./variantes";
 import { ir } from "../app/rutas";
 import { esOtroEstilo, resolverFigura, type CatalogoV3 } from "./integracion";
 import { useLugarFigura } from "./lugarFigura";
+import { anotarReciente, leerRecientes } from "./recientes";
 import { sinMovimientos } from "./movimientos";
 import type { FiguraV3, Id, Plano } from "./tipos";
 import { Vista3D } from "./Vista3D";
@@ -44,13 +45,6 @@ export interface EstadoVisor {
 export interface VisorAfuera { espejo: RefObject<HTMLDivElement>; poner: (e: EstadoVisor | null) => void }
 /** La escena del editor: cuadro de cerca y de frente. */
 export const urlVisor = (escenaUrl: string) => escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + "cerca=1&frente=10";
-/** Los últimos personajes usados en este aparato. */
-const RECIENTES = "alv-personajes-recientes";
-const leerRecientes = (): Id[] => {
-  try { const x = JSON.parse(localStorage.getItem(RECIENTES) ?? "[]"); return Array.isArray(x) ? x.filter((i): i is string => typeof i === "string" && /^[a-z0-9][a-z0-9-]{1,59}$/.test(i)).slice(0, 5) : []; } catch { return []; }
-};
-const anotarReciente = (id: Id) => { try { localStorage.setItem(RECIENTES, JSON.stringify([id, ...leerRecientes().filter(x => x !== id)].slice(0, 5))); } catch { /* sin almacenamiento */ } };
-
 export interface SelectorProps {
   visor?: VisorAfuera;
   catalogo: CatalogoV3;
