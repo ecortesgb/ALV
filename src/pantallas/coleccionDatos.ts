@@ -5,7 +5,7 @@ import { rarezaPersonaje } from "../content/personajesTienda";
 import type { Rareza } from "../content/rarezas";
 import { COMODINES, rarezaComodin, type ComodinTienda } from "../content/tienda";
 import { claveCarta, nivelRareza } from "../engine/sobresTienda";
-import { nombreSaga, type Tarjeta } from "../personajes/integracion";
+import { estilosDe, nombreSaga, type Tarjeta } from "../personajes/integracion";
 import type { Descarte } from "../servicios/tienda";
 
 /** Los comodines no son de ninguna saga: van en la suya. */
@@ -20,7 +20,9 @@ const ORDEN_TIPO: readonly TipoAlbum[] = ["coleccionable", "personaje", "comodin
 export function armarAlbum(personajes: readonly Tarjeta[], cartas: Readonly<Record<string, number>>, comodines: Readonly<Record<string, number>>): CartaAlbum[] {
   return [
     ...CARTAS_ESPECIALES.filter(c => fotoEspecial(c.id)).map((c): CartaAlbum => ({ tipo: "coleccionable", clave: claveCarta("coleccionable", c.id), id: c.id, nombre: c.titulo, rareza: c.rareza, saga: c.saga, cuantas: cartas[claveCarta("coleccionable", c.id)] ?? 0, especial: c })),
-    ...personajes.map((t): CartaAlbum => ({ tipo: "personaje", clave: claveCarta("personaje", t.id), id: t.id, nombre: t.nombre, rareza: rarezaPersonaje(t.id), saga: t.saga, cuantas: cartas[claveCarta("personaje", t.id)] ?? 0, tarjeta: t })),
+    ...personajes.map((t): CartaAlbum => ({ tipo: "personaje", clave: claveCarta("personaje", t.id), id: t.id, nombre: t.nombre, rareza: rarezaPersonaje(t.id), saga: t.saga, tarjeta: t,
+      // Quien tenía la carta de una figura que ahora es estilo (Gwen Stacy) conserva el personaje.
+      cuantas: cartas[claveCarta("personaje", t.id)] || (estilosDe(t.id).some(e => cartas[claveCarta("personaje", e)]) ? 1 : 0) })),
     ...COMODINES.map((c): CartaAlbum => ({ tipo: "comodin", clave: "comodin:" + c.id, id: c.id, nombre: c.nombre, rareza: rarezaComodin(c), saga: SAGA_COMODINES, cuantas: comodines[c.id] ?? 0, comodin: c })),
   ].sort((a, b) => nivelRareza(b.rareza) - nivelRareza(a.rareza) || ORDEN_TIPO.indexOf(a.tipo) - ORDEN_TIPO.indexOf(b.tipo));
 }

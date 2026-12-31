@@ -29,12 +29,15 @@ const C = cat(
 );
 
 describe("colección simple (077)", () => {
-  it("los retirados coinciden con la migración y nova, menos la Mark 6, que volvió con figura nueva", () => {
+  it("los retirados coinciden con las migraciones 077 y 090 y nova, menos los que volvieron", () => {
     const sql = readFileSync(new URL("../../supabase/migrations/077_coleccion_simple.sql", import.meta.url), "utf8");
     const bloque = sql.match(/where id in \(([^;]+)\);/)![1]!;
     const ids = [...bloque.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]!);
     expect(ids).toHaveLength(56);
-    expect([...PERSONAJES_OCULTOS].sort()).toEqual(["nova", ...ids.filter(id => id !== "iron-man-mk6")].sort());
+    const sql090 = readFileSync(new URL("../../supabase/migrations/090_roster_final.sql", import.meta.url), "utf8");
+    const nuevos = [...sql090.match(/where tipo = 'personaje' and id in \(([^)]+)\)/)![1]!.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]!);
+    const volvieron = ["iron-man-mk6", "rescue", "pepper-potts"]; // Gwen Stacy no se oculta: es estilo de Spider-Gwen
+    expect([...PERSONAJES_OCULTOS].sort()).toEqual(["nova", ...ids.filter(id => !volvieron.includes(id)), ...nuevos.filter(id => id !== "gwen-stacy")].sort());
   });
   it("galería, álbum, tienda y selector comparten el catálogo visible", () => {
     const catalogo = cat(...[...PERSONAJES_OCULTOS, "batman", "batman-returns", "capitan-america"].map(id => ficha(id)));

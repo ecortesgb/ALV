@@ -54,6 +54,7 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "bruce-wayne" }, { p: "batman" }],
   [{ p: "bruce-pattinson" }, { p: "batman-pattinson" }], // The Batman (30 dic 2026)
   [{ p: "gwen-stacy" }, { p: "spider-gwen" }],
+  [{ p: "pepper-potts" }, { p: "rescue" }], // Rescue se quita el casco (31 dic 2026)
   [{ p: "ciclope-chamarra" }, { p: "ciclope" }], // se quita la chamarra para pelear (28 dic 2026)
   [{ p: "steve-rogers" }, { p: "capitan-america" }], // de civil a uniforme (29 dic 2026)
   // Los 4 Fantásticos (28 nov): Johnny en llamas, Sue invisible y Reed estirado, hasta volver a tocar «Transformar».
@@ -83,7 +84,8 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["bruce-banner", "Banner"], ["hulk", "Hulk"]],
   [["tony-stark", "Tony"], ["iron-man-mk1", "Mark 1"], ["iron-man-mk6", "Mark 6"], ["iron-man-mk7", "Mark 7"], ["iron-man", "Heartbreaker"], ["iron-man-mk42", "Mark 42"], ["hulkbuster", "Hulkbuster"]],
   [["peter-parker", "Peter"], ["spider-man", "Spider-Man"], ["spider-man-negro", "Traje negro"]],
-  [["gwen-stacy", "Gwen"], ["spider-gwen", "Spider-Gwen"]],
+  [["spider-gwen", "Spider-Gwen"], ["gwen-stacy", "Gwen Stacy"]],
+  [["rescue", "Rescue"], ["pepper-potts", "Sin casco"]],
   [["bruce-wayne", "Bruce"], ["batman", "Batman"], ["batman-excalibur", "Blanco"]],
   [["ciclope", "Cíclope"], ["ciclope-chamarra", "Con chamarra"]],
   [["batman-pattinson", "The Batman"], ["bruce-pattinson", "Sin máscara"]],
@@ -103,10 +105,13 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
 ];
 /** Personajes con estilos (Elías, 30 dic 2026: «la misma carta y personaje, solo estilo A, B, C»). A diferencia de los trajes,
  *  todos son la misma carta: un número, una rareza y un candado. La clave es la carta; el jugador guarda el estilo que eligió. */
-const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["star-lord-pelicula-casco", "star-lord-pelicula-abierto", "star-lord-pelicula"] };
+const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["star-lord-pelicula-casco", "star-lord-pelicula-abierto", "star-lord-pelicula"],
+  "spider-gwen": ["spider-gwen", "gwen-stacy"], rescue: ["rescue", "pepper-potts"] };
 const CARTA = new Map(Object.entries(ESTILOS).flatMap(([carta, l]) => l.map(id => [id, carta] as const)));
 /** La carta de una figura: la suya, o la de su personaje si es uno de sus estilos. */
 export const cartaDe = (id: Id): Id => CARTA.get(id) ?? id;
+/** Las figuras que comparten una carta: tener cualquiera de ellas de antes cuenta como tenerla. */
+export const estilosDe = (carta: Id): readonly Id[] => ESTILOS[carta] ?? [];
 export const trajesDe = (id: Id): readonly (readonly [Id, string])[] => GUARDARROPA.find(g => g.some(([x]) => x === id)) ?? [];
 
 /** Transformación que eligió el jugador en el personalizador (Elías, 27 nov: «cualquiera que la elija se pueda

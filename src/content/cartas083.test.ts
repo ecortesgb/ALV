@@ -9,12 +9,14 @@ import { MONEDAS_SI_TOPE, PAGO_REPETIDA, SOBRES_ALV, TOPE_COMODIN } from "./tien
 
 const sql = readFileSync(new URL("../../supabase/migrations/083_sobres_cartas.sql", import.meta.url), "utf8");
 const sql088 = readFileSync(new URL("../../supabase/migrations/088_cartas_personajes_nuevos.sql", import.meta.url), "utf8");
-const cartas = [...(sql + sql088).matchAll(/\('(personaje|coleccionable)', '([a-z0-9-]+)', '(comun|rara|epica|legendaria)'\)/g)].map(m => ({ tipo: m[1], id: m[2]!, rareza: m[3] }));
+const sql090 = readFileSync(new URL("../../supabase/migrations/090_roster_final.sql", import.meta.url), "utf8");
+const apagadas = new Set([...sql090.match(/catalogo_cartas set activo = false[^(]*\(([^)]+)\)/)![1]!.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]!));
+const cartas = [...(sql + sql088 + sql090).matchAll(/\('(personaje|coleccionable)', '([a-z0-9-]+)', '(comun|rara|epica|legendaria)'\)/g)].map(m => ({ tipo: m[1], id: m[2]!, rareza: m[3] }));
 
 describe("083 igual a content/", () => {
   it("las mismas cartas con la misma rareza", () => {
     expect(cartas.filter(c => c.tipo === "coleccionable").map(c => [c.id, c.rareza])).toEqual(CARTAS_ESPECIALES.map(c => [c.id, c.rareza]));
-    const pj = cartas.filter(c => c.tipo === "personaje");
+    const pj = cartas.filter(c => c.tipo === "personaje" && !apagadas.has(c.id));
     expect(pj.length).toBeGreaterThan(150);
     for (const c of pj) { expect(c.rareza, c.id).toBe(rarezaPersonaje(c.id)); expect(PERSONAJES_OCULTOS.has(c.id), c.id).toBe(false); }
     for (const id of TRAJES_SECUNDARIOS) expect(pj.some(c => c.id === id), id).toBe(true);

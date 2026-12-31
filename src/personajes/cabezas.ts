@@ -32,11 +32,17 @@ export const PERSONAJES_OCULTOS: ReadonlySet<Id> = new Set([
   "spider-man-minifig", "spider-man-simbionte", "soldado-del-invierno-minifig", "iron-man-mk42-minifig",
   "fenix-oscura", "capitan-america-clasico", "arnim-zola", "whiplash", "viper",
   "sif", "malekith", "maria-hill", "coulson", "jane-foster",
-  "pepper-potts", "tia-may", "hombre-absorbente", "shocker", "union-jack",
+  "tia-may", "hombre-absorbente", "shocker", "union-jack",
   "capitan-britania", "sapo", "pyro", "polaris", "havok",
-  "el-lider", "super-skrull", "rescue", "howard-el-pato", "chica-ardilla",
+  "el-lider", "super-skrull", "howard-el-pato", "chica-ardilla",
   "heimdall", "mandarin", "ronan", "bullseye", "iron-spider",
   "bruja-malvada", "vampiro",
+  // 31 dic 2026 (Elías, roster final): 090_roster_final.sql los saca de los sobres.
+  "mary-jane", "elektra", "blade", "nick-fury", "gata-negra",
+  "kingpin", "kraven", "taskmaster", "baymax", "craneo-rojo",
+  "spider-woman", "iceman", "arcangel", "dientes-de-sable", "ms-marvel",
+  "emma-frost", "psylocke", "modok", "iron-fist", "bellatrix-lestrange",
+  "emperador-palpatine", "odin",
 ]);
 
 /** Personajes cuyas piezas no se ofrecen: MODOK (su cabeza gigante va en el torso y se encima con la normal) y los ocultos. */
