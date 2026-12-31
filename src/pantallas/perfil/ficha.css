@@ -22,12 +22,7 @@
 .D .pf-movs { list-style: none; margin: 0; padding: 0; } .D .pf-movs li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 2px; border-top: 2px solid var(--sm-alta); font: 700 15px/1.25 var(--f-texto); color: var(--sm-suave); } .D .pf-movs li:first-child { border-top: 0; padding-top: 0; }
 .D .pf-movs li span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .D .pf-movs b { flex: none; font: italic 800 20px/1 var(--mn-letra); } .D .pf-movs b.mas { color: #5fe88a; } .D .pf-movs b.menos { color: #ff8b84; }
 
-.D .pf-favs, .D .pf-logros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
-.D .pf-fav { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 7px 7px 9px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: var(--sm-alta); box-shadow: 0 4px 0 #05060d; transition: transform .08s, background .15s; }
-.D .pf-fav:active { transform: translateY(4px); box-shadow: none; } .D .pf-fav.activa { color: var(--mn-tinta); background: var(--mn-amar); box-shadow: 0 4px 0 #a87400; }
-.D .pf-fav-foto { width: 100%; height: clamp(76px, 15vh, 128px); border-radius: 5px; overflow: hidden; display: grid; place-items: center; background: #3a4068; } .D .pf-fav-foto img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
-.D .pf-fav.vacio .pf-fav-foto { background: var(--mn-tinta); } .D .pf-mas { font: 800 44px/1 var(--mn-letra); color: var(--sm-suave); }
-.D .pf-fav small { max-width: 100%; font: 800 18px/1.05 var(--mn-letra); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.D .pf-logros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .D .pf-sello { position: absolute; top: 3px; left: 3px; padding: 3px 7px; font: 800 14px/1 var(--mn-letra); font-style: normal; text-transform: uppercase; color: var(--mn-papel); background: var(--mn-tinta); }
 .D .pf-cargando { width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--sm-alta); border-top-color: var(--mn-amar); animation: pfGira .9s linear infinite; } @keyframes pfGira { to { transform: rotate(1turn); } }
 .D .pf-logro { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 9px 5px; border-radius: 6px; text-align: center; background: var(--sm-alta); } .D .pf-logro .lg-insignia, .D .pf-hueco { width: 66px; height: 66px; }

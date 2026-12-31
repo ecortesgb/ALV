@@ -16,47 +16,78 @@
 .D .sp-cab { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .D .sp-cab h2 { margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; font: italic 800 clamp(26px, 2.9vw, 40px)/1.05 var(--mn-letra); text-transform: uppercase; text-shadow: 0 2px 0 #0d0e1a; }
 .D .sp-cab p { flex: none; margin: 0; font: 800 17px/1 var(--mn-letra); color: #d6daf0; font-variant-numeric: tabular-nums; }
-.D .sp .sp-ficha { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-.D .sp-carta { min-width: 0; min-height: 0; display: grid; place-items: center; container-type: size; animation: spCarta .3s var(--mn-sal) backwards; }
-.D .sp-carta .t-carta { position: relative; box-sizing: border-box; width: min(100cqw, 100cqh * 5 / 7); height: auto; max-height: none; aspect-ratio: 5 / 7; overflow: hidden; text-align: start; box-shadow: 0 7px 0 #05060d; }
-@keyframes spCarta { from { opacity: 0; transform: perspective(700px) rotateY(-50deg); } }
-.D .sp-trajes { min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 7px; overflow-y: auto; }
-.D .sp-traje { position: relative; flex: 0 1 74px; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 0; overflow: hidden; border: 0; border-radius: 7px; background: rgba(13, 14, 26, .72); color: #fff; cursor: pointer; text-align: left; touch-action: manipulation; font: 800 20px/1.05 var(--mn-letra); }
-.D .sp-traje img { flex: none; align-self: stretch; width: 66px; height: 100%; object-fit: cover; object-position: 50% 12%; background: rgba(255, 255, 255, .1); }
-.D .sp-traje span { min-width: 0; overflow-wrap: anywhere; } .D .sp-traje > i { margin-left: auto; }
-.D .sp-traje[aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); }
+/* Subsagas: etiquetas de su color dentro de la misma tira, bajo su saga. */
+.D .sp-sub { flex: none; min-height: 32px; margin-left: 12px; padding: 4px 8px; border: 0; border-left: 6px solid var(--sg2); border-radius: 5px; cursor: pointer; color: #fff; background: color-mix(in srgb, var(--sg), #0d0e1a 45%); font: italic 800 16px/1 var(--mn-letra); text-transform: uppercase; text-align: left; text-shadow: 0 1px 2px #05060d; touch-action: manipulation; animation: spSub .2s var(--mn-sal) backwards; }
+.D .sp-sub[aria-pressed="true"] { background: var(--sg); box-shadow: inset 0 0 0 3px var(--mn-amar); }
+@keyframes spSub { from { opacity: 0; translate: -12px 0; } }
+.D .sp-nombre-lugar { position: absolute; left: 0; right: 0; top: 14%; z-index: 4; pointer-events: none; text-align: center; font: italic 800 clamp(34px, 5vw, 68px)/1 var(--mn-letra); text-transform: uppercase; text-shadow: 0 4px 0 #05060d, 0 0 14px var(--sg); animation: spLugar .25s ease-out forwards; }
+@keyframes spLugar { from { opacity: 0; scale: 1.5; } 30%, 75% { opacity: 1; scale: 1; } to { opacity: 0; } }
 
-.D .sp-equipos { display: flex; gap: 6px; overflow-x: auto; }
-.D .sp-equipos button { flex: none; height: 38px; display: grid; place-items: center; padding: 0 11px; border: 0; border-radius: 6px; background: rgba(13, 14, 26, .72); color: #fff; cursor: pointer; font: 800 17px/1 var(--mn-letra); }
-.D .sp-equipos img { display: block; width: auto; height: 21px; max-width: 86px; object-fit: contain; }
-.D .sp-equipos [aria-pressed="true"] { background: #0d0e1a; box-shadow: inset 0 0 0 3px var(--mn-amar); }
+/* Las versiones: cartas del mismo personaje en abanico, la elegida al frente. --d: lugar respecto a la elegida. */
+.D .sp-abanico { flex: 1 1 0; min-height: 0; position: relative; container-type: size; }
+.D .sp-version { --w: min(58cqw, (100cqh - 20px) * 5 / 7); --paso: min(var(--w) * .66, (100cqw - var(--w) - 12px) / 2 / var(--m)); --jala: 0px; position: absolute; left: 50%; bottom: 6px; z-index: var(--z); width: var(--w); aspect-ratio: 5 / 7; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; perspective: 900px;
+  transform-origin: 50% 130%; transform: translateX(calc(-50% + var(--d) * var(--paso))) rotate(calc(var(--d) * 2.5deg)) scale(.9); transition: transform .22s var(--mn-sal); }
+.D .sp-version[aria-pressed="true"] { transform: translateX(calc(-50% + var(--jala))) rotate(calc(var(--jala) / 14px * 1deg)); cursor: grab; }
+.D .sp-version[style*="--jala: -"], .D .sp-version[style*="--jala: 1"], .D .sp-version[style*="--jala: 2"] { transition: none; }
+.D .sp-giro { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .25s var(--mn-sal); }
+.D .sp-version.volteada .sp-giro { transform: rotateY(180deg); }
+.D .sp-cara, .D .sp-dorso { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border: 3px solid var(--sg2); border-radius: 9px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 5px 0 #05060d;
+  background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--sg), #fff 30%), color-mix(in srgb, var(--sg), #0d0e1a 62%)); }
+.D .sp-version[aria-pressed="true"] .sp-cara, .D .sp-version[aria-pressed="true"] .sp-dorso { border-color: var(--mn-amar); }
+.D .sp-dorso { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; }
+.D .sp-dorso b { font: italic 800 clamp(16px, 2vw, 24px)/1 var(--mn-letra); text-transform: uppercase; } .D .sp-dorso small { font: 800 14px/1.1 var(--mn-letra); color: #e4e7f8; }
+.D .sp-dorso-marca { display: grid; place-items: center; width: 100%; } .D .sp-dorso-marca img { max-width: 90%; max-height: 64px; width: auto; height: auto; object-fit: contain; }
+.D .sp-cara > .sp-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; }
+.D .sp-cara .t-carta, .D .sp-cara .t-oculta { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-height: none; overflow: hidden; }
+.D .sp-placa { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 5px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(13, 14, 26, .9); font: italic 800 clamp(14px, 1.5vw, 19px)/1 var(--mn-letra); text-transform: uppercase; text-align: center; }
+.D .sp-version[aria-pressed="true"] .sp-placa { color: var(--mn-tinta); background: var(--mn-amar); }
+/* Mientras se deja apretada, la placa se llena en verde. */
+.D .sp-version[data-llenando] .sp-placa { background: linear-gradient(#46e07f, #46e07f) left / 0% 100% no-repeat var(--mn-amar); animation: spLlena .9s linear forwards; }
+@keyframes spLlena { to { background-size: 100% 100%; } }
+/* Con muchas versiones, las de atrás llevan el nombre de pie en la orilla que se ve. */
+.D .sp-version.muchas:not([aria-pressed="true"]) .sp-placa { top: 0; right: auto; writing-mode: vertical-rl; padding: 6px 3px; font-size: 14px; }
+.D .sp-version.muchas:not([aria-pressed="true"]):not([style*="--d: -"]) .sp-placa { left: auto; right: 0; }
+.D .sp-cara > i { position: absolute; top: 5px; right: 5px; z-index: 3; }
+.D .sp-voltear { flex: none; min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: rgba(13, 14, 26, .72); font: 800 16px/1 var(--mn-letra); touch-action: manipulation; }
+.D .sp-voltear[aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); }
+@container sp-panel (max-width: 430px) { .D .sp-voltear span { display: none; } }
+/* Logos de subsaga en su etiqueta. */
+.D .sp-sub img.sp-marca { display: block; width: auto; height: auto; max-width: 100%; max-height: 28px; object-fit: contain; }
+.D .sp-sub { display: grid; place-items: center start; }
+.D .sp-nombre-lugar img { max-width: 70%; max-height: 110px; filter: drop-shadow(0 3px 4px #05060d); }
+.D .sp-pista .sp-mando { gap: 5px; }
+.D .sp-medio { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.D .sp-medio p { flex: none; margin: 0; font: 800 17px/1 var(--mn-letra); color: #d6daf0; }
+.D .sp-recientes { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.D .sp-recientes small { font: 800 14px/1 var(--mn-letra); text-transform: uppercase; color: #d6daf0; }
+.D .sp-recientes button { flex: 0 1 44px; min-width: 30px; height: 44px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; cursor: pointer; background: rgba(13, 14, 26, .72); touch-action: manipulation; }
+.D .sp-recientes img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+@container sp-panel (max-width: 380px) { .D .sp-recientes small { display: none; } }
+
 .D .sp-tira { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px; }
 .D .sp-quien { position: relative; flex: none; width: 82px; height: 96px; padding: 0; overflow: hidden; border: 0; border-radius: 7px; cursor: pointer; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--sg), #fff 26%), color-mix(in srgb, var(--sg), #0d0e1a 55%)); touch-action: manipulation; opacity: .78; transition: opacity .15s, translate .2s var(--mn-sal); }
 .D .sp-quien img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 .D .sp-quien[aria-pressed="true"] { opacity: 1; translate: 0 -3px; box-shadow: inset 0 0 0 4px var(--mn-amar); } .D .sp-quien[aria-pressed="true"] img { position: relative; z-index: -1; }
 .D .sp-quien b { position: absolute; right: 5px; bottom: 5px; min-width: 22px; padding: 3px 5px; border-radius: 4px; background: #0d0e1a; color: #fff; font: 800 15px/1 var(--mn-letra); }
-.D .sp-traje > i, .D .sp-quien > i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: #0d0e1a; color: #fff; } .D .sp-quien > i { position: absolute; left: 5px; top: 5px; } .D .sp i svg { width: 15px; height: 15px; }
+.D .sp-cara > i, .D .sp-quien > i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: #0d0e1a; color: #fff; } .D .sp-quien > i { position: absolute; left: 5px; top: 5px; } .D .sp i svg { width: 15px; height: 15px; }
 
 .D .sp-pista { display: flex; gap: 16px; margin: 0; } .D .sp-pista span { display: flex; align-items: center; gap: 6px; font: 800 19px/1 var(--mn-letra); text-shadow: 0 1px 3px #05060d; }
 
 /* De pie: sagas en tira; tarjeta y trajes lado a lado. */
 @media (max-aspect-ratio: 1/1) {
   .D .sp-sagas { flex-direction: row; overflow: auto hidden; padding: 0 calc(var(--sm-x) + 4px); }
-  .D .sp-saga { flex: none; height: 44px; padding: 5px 14px; } .D .sp-saga img { max-width: 92px; } .D .sp-saga[aria-pressed="true"] { translate: none; }
+  .D .sp-saga { flex: none; height: 44px; padding: 5px 14px; } .D .sp-sub { min-height: 44px; margin-left: 0; white-space: nowrap; } .D .sp-saga img { max-width: 92px; } .D .sp-sub img.sp-marca { max-width: 110px; } .D .sp-saga[aria-pressed="true"] { translate: none; }
 }
 @media (max-width: 699px) {
   .D .sp-pista { display: none; } .D .sp .sp-panel { gap: 7px; } .D .sp-traje { min-height: 44px; font-size: 17px; gap: 8px; } .D .sp-traje img { width: 48px; } .D .sp-quien { width: 62px; height: 72px; }
-  .D .sp-equipos button { height: 36px; }
 }
 /* Acostado: la tira de personajes manda; la tarjeta va chica. */
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   .D .sp-pista { display: none; } .D .sp-sagas { display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(38px, 1fr); height: 100%; padding: 0; } .D .sp-saga { max-height: none; padding: 3px 6px; place-items: center; font-size: 15px; } .D .sp-saga[aria-pressed="true"] { translate: none; }
-  .D .sp .sp-panel { gap: 6px; } .D .sp-cab h2 { font-size: 22px; } .D .sp-traje { flex-basis: 44px; min-height: 40px; font-size: 16px; } .D .sp-traje img { width: 44px; } .D .sp-equipos { display: none; } .D .sp-quien { width: 52px; height: 58px; }
 }
 /* Lo bloqueado, en sombra (Elías, 27 dic 2026): ni la figura ni su foto se ven. */
 .sp .sp-sombra { filter: brightness(0) drop-shadow(0 0 2px #b9c4e6); }
 .sp.oculto .sp-figura { filter: brightness(0) drop-shadow(0 0 5px #b9c4e6); }
-.D .sp-carta .t-oculta { width: min(100cqw, 100cqh * 5 / 7); box-shadow: 0 7px 0 #05060d; }
 /* Todos los personajes de la saga (△): tapa solo el panel, nunca «Elegir». */
 .D .sp-cab p { margin-left: auto; }
 .D .sp-ver { flex: none; align-self: center; display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 7px; cursor: pointer; color: var(--mn-tinta); background: var(--mn-amar); font: italic 800 17px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; touch-action: manipulation; }
@@ -65,10 +96,18 @@
 .D .sp-todos header .mn-b { flex: none; min-height: 44px; }
 .D .sp-rejilla { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); grid-auto-rows: 80px; gap: 7px; align-content: start; padding: 4px; }
 .D .sp-rejilla .sp-quien { width: auto; height: auto; }
-/* El nombre del traje en una sola línea («Con chamarra»), también con el panel angosto. */
-.D .sp-trajes { container-type: inline-size; } .D .sp-traje span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@container (max-width: 200px) { .D .sp-traje { gap: 6px; padding-right: 5px; font-size: 16px; } .D .sp-traje img { width: 36px; } }
 .D .sp-ver .mn-f { font-size: 22px; }
 /* Panel angosto: el nombre va entero arriba; la cuenta y «Ver todos», abajo. */
 .D .sp .sp-panel { container: sp-panel / inline-size; }
 @container sp-panel (max-width: 430px) { .D .sp-cab { flex-wrap: wrap; align-items: center; row-gap: 4px; } .D .sp-cab h2 { flex: 1 0 100%; } .D .sp-cab p { margin-left: 0; } }
+
+/* Celular: el nombre y «Ver todos» en un renglón, para que las cartas crezcan. */
+@media (max-width: 699px) {
+  @container sp-panel (max-width: 430px) { .D .sp-cab { flex-wrap: nowrap; } .D .sp-cab h2 { flex: 0 1 auto; } .D .sp-cab p { display: none; } .D .sp-ver { margin-left: auto; } }
+}
+/* Sin movimiento no hay nombre grande (se quedaría fijo sobre la figura). */
+.alv-quieto .D .sp-nombre-lugar { display: none; }
+@media (prefers-reduced-motion: reduce) { .D .sp-nombre-lugar { display: none; } }
+
+.D .sp > nav { grid-template-rows: auto auto minmax(0, 1fr); }
+@media (prefers-reduced-motion: reduce) { .D .sp-giro { transition: none; } }

@@ -5,10 +5,16 @@ import { useEffect, useRef } from "react";
 import { useHubVivo } from "../app/hubVivo";
 import type { Ruta } from "../app/rutas";
 import { Foro, type MandoForo } from "./Foro";
+import { tinte } from "./tinte";
 import { foroDeRuta, type VistaForo } from "./vista";
 
 /** La pared montada ahora (null si no hay). El inicio la voltea al asomarse a una pestaña. */
 export const foroMenu: { current: MandoForo | null } = { current: null };
+
+/** Tiñe la pared con dos colores (null: como siempre) y le da su ola. */
+export function tenirPared(c: readonly [string, string] | null) {
+  tinte.antes = tinte.hoy; tinte.hoy = c; foroMenu.current?.ola();
+}
 
 export function ForoMenu({ ruta }: { ruta: Ruta }) {
   const chat = useHubVivo().abierto, destino = foroDeRuta(ruta), toque = useRef({ x: 0, y: 0, t: -9999 });
