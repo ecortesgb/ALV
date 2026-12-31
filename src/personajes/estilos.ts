@@ -51,7 +51,7 @@ export const VERSION_DE: Readonly<Record<Id, Id>> = {
   "ant-man-pelicula": "ant-man", "batman-excalibur": "batman", "batman-returns": "batman", "batman-pattinson": "batman", "bruce-pattinson": "batman", "ciclope-chamarra": "ciclope", "doctor-strange": "doctor-strange-pelicula",
   "harry-potter-quidditch": "harry-potter", "iron-man-clasico": "iron-man", "iron-man-mk1": "iron-man", "iron-man-mk6": "iron-man", "iron-man-mk7": "iron-man", "iron-man-mk42": "iron-man",
   "joker-caballero-oscuro": "joker", "joker-clasico": "joker", "loki-minifig": "loki", "mujer-maravilla-clasica": "mujer-maravilla", "spider-man-negro": "spider-man",
-  "star-lord": "star-lord-pelicula", "steve-rogers": "capitan-america", "superman-ojos-rojos": "superman", "thor-minifig": "thor", "venom-grande": "venom", "wolverine-mascara": "wolverine",
+  "star-lord": "star-lord-pelicula", "star-lord-pelicula-casco": "star-lord-pelicula", "star-lord-pelicula-abierto": "star-lord-pelicula", "steve-rogers": "capitan-america", "superman-ojos-rojos": "superman", "thor-minifig": "thor", "venom-grande": "venom", "wolverine-mascara": "wolverine",
 };
 export const principalDe = (id: Id): Id => (Object.hasOwn(VERSION_DE, id) ? VERSION_DE[id]! : id);
 

@@ -394,7 +394,7 @@ function eventos(evs) {
       if (!ev.ids.length) { letrero("¡Cayeron todos!", true); tv.narrador.decir("todosCaen", null, 2600); }
       else if (ev.equipo !== null) letrero(`¡Gana el equipo ${EQUIPOS[ev.equipo].nombre}!`, true);
       else letrero(`¡${tv.jugadores.get(ev.ids[0])?.nombre || "Jugador"} queda en pie!`, true);
-      ev.ids.forEach(id => { const j = tv.jugadores.get(id); if (j && j.figura && cuarto.cuerpos.get(id)?.enPiso) { j.figura.anim("festejo"); j.figura.companero(2.5); } });
+      ev.ids.forEach(id => { const j = tv.jugadores.get(id); if (j && j.figura && cuarto.cuerpos.get(id)?.enPiso) { j.figura.anim("festejo"); if (!j.figura.enHombro) j.figura.companero(2.5); } });
       if (ev.ids.length === 1 && partida.ronda < partida.cfg.rondas) tv.mirar(tv.jugadores.get(ev.ids[0]), { entra: 0.45, dura: 1.6, sale: 0.5, rodeo: 0.3, aire: 1.2 });
     } else if (ev.tipo === "fin") {
       ranking = ev.ranking; tv.fase = "fin"; formar(ev.ranking); tv.celebrar(ev.ranking, { tras: 0.35 });

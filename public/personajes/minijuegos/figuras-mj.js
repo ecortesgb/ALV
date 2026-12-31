@@ -122,8 +122,10 @@
      * Toca una animación. op: { mezcla (s), vel, desde (s ya transcurridos: para alcanzar un salto que llegó tarde por la
      * red), dura (s: estira o encoge el clip para que dure eso), luego (función al terminar) }.
      */
+    let alFinal = false; // terminó la partida: el del hombro (Groot) sale solo con quien gana
     function anim(nombre, op2) {
       const q = op2 || {};
+      if (alFinal && p.enHombro) { if (nombre === "festejo") p.companero(1e9, true); else if (nombre === "derrota" || nombre === "saludo") p.companero(0); }
       const clip = elegido[nombre] || (nombre === "patada" ? elegido.golpe : null) || (nombre === "eliminado" ? elegido.ko : null) || elegido.reposo;
       if (!clip) return false;
       const bucle = q.bucle != null ? !!q.bucle : !!EN_BUCLE[nombre];
@@ -191,7 +193,8 @@
     p.obj.userData.figura = true; // quien se para en el piso (escena-mj.js le pone su sombra de contacto)
     const escala0 = p.obj.scale.x;
     return {
-      obj: p.obj, ficha, anim, companero: p.companero,
+      obj: p.obj, ficha, anim, companero: p.companero, enHombro: p.enHombro,
+      final: si => { if (alFinal === si) return; alFinal = si; if (p.enHombro) p.companero(si && nombreActual === "festejo" ? 1e9 : 0, true); },
       tiene: nombre => !!elegido[nombre],
       clipDe: nombre => (elegido[nombre] ? elegido[nombre].name : null),
       duracion: nombre => (elegido[nombre] ? elegido[nombre].duration : 0),

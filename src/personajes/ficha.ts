@@ -60,6 +60,9 @@ export function leerFicha(x: unknown, opciones: { rutasLibres?: boolean } = {}):
   if (rug !== null && (typeof rug !== "number" || rug < 0 || rug > 1)) e.push("carga.rugosidad");
   const metal = Array.isArray(carga.metal) ? carga.metal : [];
   if (!metal.every(clip)) e.push("carga.metal");
+  if (carga.acabado != null && carga.acabado !== "plastico") e.push("carga.acabado");
+  const satinado = Array.isArray(carga.satinado) ? carga.satinado : [];
+  if (satinado.length > 40 || !satinado.every(clip)) e.push("carga.satinado");
 
   const origen = (f.origen ?? {}) as Record<string, unknown>;
   if (!["juego", "ldraw", "propia"].includes(origen.fuente as string)) e.push("origen.fuente");
@@ -126,7 +129,7 @@ export function leerFicha(x: unknown, opciones: { rutasLibres?: boolean } = {}):
       fotos: { tarjeta: fotos.tarjeta as string, busto: fotos.busto as string },
       huesos, animaciones: { mapa, respaldo, vida: vida as string[], sentado: sentado as string | null },
       medidas: { altura: med.altura as number, pies_en_cero: med.pies_en_cero !== false, frente: "+Z" },
-      carga: { colores_srgb: carga.colores_srgb as boolean, rugosidad: rug as number | null, metal: metal as string[] },
+      carga: { colores_srgb: carga.colores_srgb as boolean, rugosidad: rug as number | null, metal: metal as string[], ...(carga.acabado === "plastico" ? { acabado: "plastico" as const, satinado: satinado as string[] } : {}) },
       origen: { fuente: origen.fuente as Ficha["origen"]["fuente"], juego: origen.juego as string | undefined,
         personaje_juego: origen.personaje_juego as string | undefined, herramienta: origen.herramienta as string | undefined },
       publica: f.publica as boolean,

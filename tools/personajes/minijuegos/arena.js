@@ -243,6 +243,7 @@ class Muneco {
     const modo = `${e.vh ? "v" : sube || 0}${cubierto ? 1 : 0}${suelta ? suelta + 1 : e.curando ? 1 : 0}${e.recargando ? 1 : 0}${enAire || (e.ru > 0 || this.voltea > 0 ? 1 : sprint ? "c" : !e.li ? "n" : e.mira || this.tiro > 0 ? "a" : 0)}${e.arma}`; const reves = anda && this.atras; if (modo !== this.modo || reves !== this.reves) { this.reves = reves; if (this.modo) { this.cambio = 1; if (this.modo.slice(5) !== modo.slice(5)) this.saca = 1; for (const x of this.mios) (x.de ??= new T.Quaternion()).copy(x.fin || x.base); } this.modo = modo; } this.cambio = Math.max(0, this.cambio - dt / 0.2); this.saca *= Math.exp(-dt * 9);
     if (f) {
       for (const x of this.mios) x.b.quaternion.copy(x.q);
+      if (gana && f.enHombro) f.final(true);
       if (gana) { const n = e.gesto || "festejo"; if (this.clip !== n) { this.clip = n; f.anim(n, { bucle: true }); } f.update(dt); }
       else {
         // El tiempo del mezclador nunca corre al revés (las transiciones no acabarían): se voltea el clip.

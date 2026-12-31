@@ -496,7 +496,7 @@ export function crearTV({ juego, escena, alUnirse, alMensaje, alSalir, alDescone
   }
   function cambioDeFase(f) {
     document.body.dataset.fase = f;
-    jugadores.forEach(j => { if (j.figura) j.figura.companero(f === "fin" ? 1e9 : f === "lobby" ? 5 : 3); }); // Grogu saluda al empezar y al final; en la batalla no está
+    jugadores.forEach(j => { if (!j.figura) return; if (j.figura.enHombro) { j.figura.final(f === "fin"); if (f !== "fin") j.figura.companero(f === "lobby" ? 5 : f === "cuenta" ? 3 : 0); } else j.figura.companero(f === "fin" ? 1e9 : f === "lobby" ? 5 : 3); }); // Grogu saluda al empezar y al final; en la batalla no está
     if (f === "fin") finDesde = Date.now();
     if (f === "lobby") transformar(false);
     { const b = document.getElementById("empezar"); if (b) { if (f === "fin") b.dataset.f = "x"; else delete b.dataset.f; } }

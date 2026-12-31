@@ -73,7 +73,7 @@ Compatibilidad con las migraciones 017 y 018 sin aplicar: `crearPartida` prueba 
 
 ## Base de datos
 
-Migraciones en `supabase/migrations/`: 001 a 016 (base anterior), 017 a 020 y 026. No existen 021 a 025. Estado de aplicación en `docs/ALV_EXECUTION_STATE.md`. Reglas de RLS en `CLAUDE.md` de este repo. La prueba de permisos está en `supabase/pruebas/017-026_prueba.sql`. La migración 027 de limpieza está en `supabase/pendientes/` y no se aplica sin Elías.
+Migraciones en `supabase/migrations/`: 001 a 016 (base anterior), 017 a 020 y 026. No existen 021 a 025. El estado de aplicación lo lleva Elías fuera del repo. Reglas de RLS en `CLAUDE.md` de este repo. La prueba de permisos está en `supabase/pruebas/017-026_prueba.sql`. La migración 027 de limpieza está en `supabase/pendientes/` y no se aplica sin Elías.
 
 Dos puntos del modelo que conviene tener presentes:
 

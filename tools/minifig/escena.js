@@ -2157,7 +2157,8 @@
   }
   function cerrarTransformacion(e) { const tf = e.tf; if (!tf) return; soltarPiezas(tf); soltarCuerpo(tf); if (tf.inst && e.v3 !== tf.inst) tf.inst.quitar(); e.tf = null; }
   // ---------- Transformarse por piezas (los tiempos están en logicas.js: pasoPiezas, pasoCapullo, pasoSalida) ----------
-  const MODOS_TF = new Set(["armadura", "quitar-armadura", "capullo", "simbionte"]);
+  const MODOS_TF = new Set(["armadura", "quitar-armadura", "casco", "quitar-casco", "capullo", "simbionte"]);
+  const CASCO = /^ldraw[ _]casco/i; // la pieza suelta que se pone y se quita Star-Lord
   const sonarTf = cual => enviar({ tipo: "sonido", cual });
   const grupoMalla = (o, raiz) => { const n = []; for (let x = o; x && x !== raiz; x = x.parent) n.push(x.name || ""); return window.LogicasALV.grupoDePieza(n); };
   const seVe = (o, raiz) => { for (let x = o; x; x = x.parent) { if (!x.visible) return false; if (x === raiz) return true; } return true; };
@@ -2165,14 +2166,14 @@
    * Copia quieta de cada parte del cuerpo (la malla ya con la pose puesta), para poder moverla suelta: una malla con huesos
    * siempre se dibuja donde dicen sus huesos. `marco`: objeto en cuyas coordenadas quedan (null = el mundo).
    */
-  function hornear(obj, marco) {
+  function hornear(obj, marco, solo) {
     obj.updateMatrixWorld(true); if (marco) marco.updateMatrixWorld(true);
     const inv = marco ? marco.matrixWorld.clone().invert() : new THREE.Matrix4(), mats = new Map(), geos = [];
     const caja = new THREE.Group(), grupos = {};
     const copiaMat = m => { let c = mats.get(m); if (!c) { c = m.clone(); c.skinning = false; mats.set(m, c); } return c; };
     const sueltas = [];
     obj.traverse(o => {
-      if (!o.isMesh || !seVe(o, obj)) return;
+      if (!o.isMesh || !seVe(o, obj) || solo && !solo.test(o.name) && !solo.test(o.parent.name)) return;
       const material = Array.isArray(o.material) ? o.material.map(copiaMat) : copiaMat(o.material);
       let m;
       if (o.isSkinnedMesh) {
@@ -2204,6 +2205,7 @@
       g.caja.getCenter(g.centro); g.obj.children.forEach(m => m.position.sub(g.centro)); g.obj.position.copy(g.centro);
       const lado = g.nombre === "brazoI" ? 1 : g.nombre === "brazoD" ? -1 : i % 2 ? 1 : -1, alto = { piernas: 0.4, cuerpo: 1.6, cabeza: 3.2 }[g.nombre] || 1.2;
       g.desde = new THREE.Vector3(lado * (2.6 + 0.5 * i), alto, g.nombre === "cuerpo" ? 2.2 : 0.6); g.vuelta = new THREE.Vector3(1.6, lado * 3.4, lado * 1.2);
+      if (solo) { g.desde.set(0, 0.5, 3.4); g.vuelta.set(-0.5, 0.35, 0); } // el casco entra y sale de frente, sin dar vueltas
       caja.add(g.obj);
     });
     return { caja, grupos, mats: [...mats.values()], geos };
@@ -2225,18 +2227,18 @@
       const x = L.pasoCapullo(tf.t); tf.capullo.tejer(x.teje);
       return { alto: tf.a, ancho: 1, giro: x.giro, brillo: 0, tiembla: x.tiembla, listo: x.listo && !!tf.inst };
     }
-    if (tf.modo === "quitar-armadura") return { alto: tf.a, ancho: 1, giro: 0, brillo: Math.min(0.6, tf.t * 4), tiembla: 0.006, listo: tf.t >= 0.15 && !!tf.inst };
+    if (tf.modo.startsWith("quitar-")) return { alto: tf.a, ancho: 1, giro: 0, brillo: Math.min(0.6, tf.t * 4), tiembla: 0.006, listo: tf.t >= 0.15 && !!tf.inst };
     const P = L.PZ[tf.modo], bigArmadura = tf.modo === "armadura" && tf.p3.familia === "bigfig";
     if (!tf.piezas && tf.inst && tf.t >= P.prologo * 0.6) {
       tf.b = tf.bReal; tf.inst.tocar("reposo", { mezcla: 0 }); tf.inst.update(0);
-      tf.piezas = hornear(tf.inst.obj, null); tf.t0 = Math.max(tf.t, P.prologo); e.obj.add(tf.piezas.caja);
+      tf.piezas = hornear(tf.inst.obj, null, tf.modo === "casco" ? CASCO : null); tf.t0 = Math.max(tf.t, P.prologo); e.obj.add(tf.piezas.caja);
       const hueso = (raiz, n) => raiz.getObjectByName(n);
       [["brazoD", "RightArm"], ["brazoI", "LeftArm"]].forEach(([g, n]) => { // el hombro nuevo sigue al viejo hasta que cambia el torso
         const nuevo = hueso(tf.inst.obj, n), viejo = hueso(e.v3.obj, n), G = tf.piezas.grupos[g];
         if (tf.modo === "partes" && G && nuevo && viejo) { G.hombro = nuevo.getWorldPosition(new THREE.Vector3()); G.viejo = viejo; }
       });
     }
-    const grupos = tf.piezas ? Object.keys(tf.piezas.grupos) : ["cuerpo"], x = L.pasoPiezas(tf.modo, grupos, tf.a, tf.b, tf.t, tf.piezas ? tf.t0 : null);
+    const grupos = tf.piezas ? Object.keys(tf.piezas.grupos) : [tf.modo === "casco" ? "cabeza" : "cuerpo"], x = L.pasoPiezas(tf.modo, grupos, tf.a, tf.b, tf.t, tf.piezas ? tf.t0 : null);
     if (tf.piezas) {
       const k = bigArmadura ? 1 : x.alto / tf.bReal, torso = x.piezas.cuerpo ? x.piezas.cuerpo.u : 0, v = new THREE.Vector3();
       tf.piezas.caja.scale.setScalar(k);
@@ -2262,7 +2264,7 @@
     if (tf.cambio == null) return;
     const t = tf.t - tf.cambio;
     if (tf.capullo) tf.capullo.abrir(t);
-    if (tf.modo === "quitar-armadura" && tf.piezas) Object.values(tf.piezas.grupos).forEach((G, i) => {
+    if (tf.modo && tf.modo.startsWith("quitar-") && tf.piezas) Object.values(tf.piezas.grupos).forEach((G, i) => {
       const q = L.pasoSalida(i, t);
       G.obj.position.copy(G.centro).addScaledVector(G.desde, q.lejos); G.obj.scale.setScalar(Math.max(0.001, q.escala));
       G.obj.rotation.set(G.vuelta.x * q.lejos, G.vuelta.y * q.lejos, G.vuelta.z * q.lejos);
@@ -2326,7 +2328,7 @@
   /** Sale el cuerpo viejo y entra el nuevo, a la misma altura. */
   function cambiarCuerpo(e) {
     const tf = e.tf, { inst, p3, h } = tf, t = reloj.getElapsedTime(), viejo = e.obj;
-    if (tf.modo === "quitar-armadura") { tf.piezas = hornear(e.v3.obj, e.obj); }
+    if (tf.modo && tf.modo.startsWith("quitar-")) { tf.piezas = hornear(e.v3.obj, e.obj, tf.modo === "quitar-casco" ? CASCO : null); }
     else if (tf.piezas) soltarPiezas(tf, true);
     soltarCuerpo(tf); tf.cambio = tf.t;
     const grupo = new THREE.Group();
@@ -2344,7 +2346,7 @@
     tomarCuerpo(tf, inst, tf.bReal); if (tf.cuerpo) tf.b = tf.bReal;
     aplicarCareta(e); aplicarAura(e);
     const fx = window.EfectosALV;
-    if (tf.modo) sonarTf(tf.modo === "partes" ? "golpe-fuerte" : tf.modo === "armadura" ? "escudo" : "zas");
+    if (tf.modo) sonarTf(tf.modo === "partes" ? "golpe-fuerte" : tf.modo === "armadura" || tf.modo === "casco" ? "escudo" : "zas");
     if (!MENOS_MOVIMIENTO && (!tf.modo || tf.modo === "partes")) {
       if (fx) fx.lanzar(scene, { obj: grupo, hueso: () => null }, { tipo: "puf", color: tf.color });
       else nube(t, grupo.position.x, grupo.position.z, tf.bReal * grupo.scale.y, p3.familia === "bigfig" ? [0.55, 0.95, 0.35] : [1, 0.85, 0.3]);

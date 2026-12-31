@@ -18,6 +18,38 @@
   const cache = new Map(); // url → Promise<gltf>
 
   const lineal = v => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+  /* ---- Plástico de Forge (30 dic 2026): solo las figuras cuya ficha dice carga.acabado = "plastico"; las demás no cambian.
+     El ABS refleja poco (4 %) pero nítido. Con el brillo suelto, una pierna plana frente a la luz se veía blanca: por eso el
+     reflejo de las luces lleva tope (nunca pasa de `tope`, por más fuerte que sea la lámpara). */
+  const PLASTICO = { duro: { rugosidad: 0.25, tope: 0.42, entorno: 1.15, estudio: 0.4 }, satinado: { rugosidad: 0.42, tope: 0.17, entorno: 0.8, estudio: 0.28 } };
+  function sombreaPlastico(s) {
+    s.uniforms.alvTope = { value: this.userData.alvPlastico.tope };
+    s.fragmentShader = "uniform float alvTope;\n" + s.fragmentShader
+      // Con el estudio propio (escenas sin reflejos) solo se toma el reflejo: su luz pareja aclararía la figura.
+      .replace("#include <lights_fragment_maps>", "#include <lights_fragment_maps>\n#if defined( ALV_ESTUDIO ) && defined( RE_IndirectDiffuse )\n iblIrradiance = vec3( 0.0 );\n#endif")
+      .replace("#include <aomap_fragment>", "{ vec3 d = reflectedLight.directSpecular, a = reflectedLight.indirectSpecular; float t = alvTope * 0.5;\n reflectedLight.directSpecular *= alvTope / ( alvTope + max( d.r, max( d.g, d.b ) ) ); reflectedLight.indirectSpecular *= t / ( t + max( a.r, max( a.g, a.b ) ) ); }\n#include <aomap_fragment>");
+  }
+  function hazPlastico(m, tipo) {
+    m.userData.alvPlastico = tipo; m.onBeforeCompile = sombreaPlastico; m.customProgramCacheKey = () => "alv-plastico";
+    m.clone = function () { return hazPlastico(new this.constructor().copy(this), tipo); }; // en r128 copy() no se lleva el sombreado
+    return m;
+  }
+  function plastificar(m, carga) {
+    if (!m.isMeshStandardMaterial || m.metalness > 0.5) return;
+    const t = (carga.satinado || []).includes(m.name) ? PLASTICO.satinado : PLASTICO.duro;
+    m.roughness = t.rugosidad; m.envMapIntensity = t.entorno;
+    if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; } // estampados nítidos de lado
+    hazPlastico(m, t); m.needsUpdate = true;
+  }
+  /** Antes de dibujar: si la escena no trae reflejos, el plástico usa el estudio del motor (cromar). */
+  function reflejoPropio(renderer, scene, camera, geometry, m) {
+    if (!m || !m.userData.alvPlastico) return;
+    const quiere = scene && scene.environment ? null : estudio;
+    if (m.envMap === quiere) return;
+    m.envMap = quiere; m.envMapIntensity = m.userData.alvPlastico[quiere ? "estudio" : "entorno"]; m.defines = Object.assign({}, m.defines); if (quiere) m.defines.ALV_ESTUDIO = ""; else delete m.defines.ALV_ESTUDIO;
+    m.needsUpdate = true;
+  }
+
   /** Ajustes de un GLB del juego que no pasó por Blender (CONTRATO-ENTREGA.md §4). Una vez por GLB, no por clon. */
   function acabado(scene, carga) {
     const hechos = new Set(), metal = new Set((carga && carga.metal) || []);
@@ -52,6 +84,7 @@
         hechos.add(m);
         if (carga && typeof carga.rugosidad === "number" && "roughness" in m) m.roughness = carga.rugosidad;
         if (metal.has(m.name) && "metalness" in m) { m.metalness = 0.75; m.roughness = Math.min(m.roughness, 0.35); }
+        if (carga && carga.acabado === "plastico") plastificar(m, carga);
       });
     });
   }
@@ -316,19 +349,50 @@
    */
   /** El cromo (casco de Mandalorian) refleja su propio estudio de luz: hay escenas sin reflejos y ahí salía negro. Lo pide una vez
    *  quien tiene el renderer: cromar(renderer). */
-  let estudio = null;
-  function cromar(renderer) {
+  let estudio = null, conMetal = true;
+  /** soloPlastico: la página que nunca reflejó cromo sigue igual; solo toma el reflejo el plástico de Forge. */
+  function cromar(renderer, soloPlastico) {
+    conMetal = !soloPlastico;
     const pm = new T.PMREMGenerator(renderer), s = new T.Scene(), caja = new T.BoxGeometry(1, 1, 1);
     const p = (c, k, pos, esc, lado) => { const m = new T.Mesh(caja, new T.MeshBasicMaterial({ color: new T.Color(c).multiplyScalar(k), side: lado || T.FrontSide })); m.position.set(...pos); m.scale.set(...esc); s.add(m); };
     p(0x6d7684, 1, [0, 0, 0], [20, 12, 20], T.BackSide); p(0x15171c, 1, [0, -5.6, 0], [20, 0.4, 20]); p(0xffffff, 4, [0, 5.6, 1], [9, 0.2, 4]);
     p(0xffffff, 3, [-9.6, 1.5, 3], [0.2, 6, 3]); p(0xcfe0ff, 2.4, [9.6, 1.5, -1], [0.2, 6, 4]); p(0xffffff, 2, [2.5, 1.5, 9.6], [3, 4, 0.2]); p(0x20242c, 1, [-3, 0, 9.6], [3, 8, 0.2]);
     estudio = pm.fromScene(s, 0.02).texture; pm.dispose(); caja.dispose();
   }
-  const conCromo = obj => { if (estudio) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.metalness > 0.98 && m.envMap !== estudio) { m.envMap = estudio; m.envMapIntensity = 1.15; m.needsUpdate = true; } }); }); };
-  function acompanante(obj) {
+  const conCromo = obj => { if (estudio && conMetal) obj.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m && m.metalness > 0.98 && m.envMap !== estudio) { m.envMap = estudio; m.envMapIntensity = 1.15; m.needsUpdate = true; } }); }); };
+  /** Groot de Star-Lord (Elías, 30 dic 2026): va sentado en el hombro, sigue a ese hueso y saluda o baila con sus propios brazos y
+   *  cabeza. Solo sale al empezar y al ganar. `fijo`: se queda saludando, para las cartas. */
+  function enHombro(obj, c, fijo) {
+    let sk = null; obj.traverse(o => { if (!sk && o.isSkinnedMesh) sk = o; });
+    const i = sk ? sk.skeleton.bones.findIndex(b => b.name === c.userData.hueso) : -1; if (i < 0) return null;
+    const hueso = sk.skeleton.bones[i], base = new T.Group(), g = new T.Group(), asiento = new T.Vector3().fromArray(c.userData.asiento), nada = new T.Object3D(), p = {};
+    base.matrixAutoUpdate = false; base.matrix.copy(sk.skeleton.boneInverses[i]); base.add(g); g.position.copy(asiento);
+    for (const n of [...c.children]) {
+      const eje = new T.Vector3().fromArray(n.userData.pivote), q = new T.Group();
+      q.position.copy(eje).sub(asiento); n.position.sub(eje); q.add(n); g.add(q); p[n.userData.parte] = q;
+    }
+    const cabeza = p.cabeza || nada, D = p.brazoD || nada, I = p.brazoI || nada, alto = cabeza.position.y || 0.05;
+    let hasta = 0, t = 0, k = 0, baila = false;
+    const posa = () => {
+      const s = Math.sin(t * 7), b = baila ? 1 : 0;
+      g.rotation.z = b * 0.2 * s; g.position.y = asiento.y + b * Math.abs(s) * alto * 0.22;
+      D.rotation.set(baila ? -1.3 - 0.9 * s : -1.9, 0, baila ? 0 : 0.4 * Math.sin(t * 10)); I.rotation.set(baila ? -1.3 + 0.9 * s : 0, 0, 0);
+      cabeza.rotation.set(0, baila ? 0.3 * Math.sin(t * 3.5) : 0.2 * Math.sin(t * 2), baila ? -0.28 * s : 0.14 * Math.sin(t * 5));
+    };
+    if (fijo) { t = 0.05; posa(); hueso.add(base); return null; }
+    const paso = dt => {
+      k = Math.max(0, Math.min(1, k + (performance.now() < hasta ? dt : -dt) * 4));
+      if (!k) { if (base.parent) hueso.remove(base); t = 0; return; }
+      if (!base.parent) hueso.add(base);
+      t += dt; posa(); g.scale.setScalar(k * (1 + 0.25 * Math.sin(k * Math.PI)));
+    };
+    return { paso, hombro: true, pedir: (s, ganando) => { hasta = performance.now() + s * 1000; if (s > 0) baila = !!ganando; } };
+  }
+  function acompanante(obj, fijo) {
     const c = obj.getObjectByName("companero");
-    if (!c) return null;
+    if (!c || (fijo && !c.userData.hueso)) return null; // el que va parado al lado, en las cartas se queda como viene
     c.parent.remove(c);
+    if (c.userData.hueso) { c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } }); return enHombro(obj, c, fijo); }
     c.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     const caja = new T.Box3().setFromObject(c), g = new T.Group(), x = (caja.min.x + caja.max.x) / 2, z = (caja.min.z + caja.max.z) / 2, y = caja.min.y;
     c.position.set(-x, -y, -z); g.add(c);
@@ -357,7 +421,8 @@
     // Todos los que mueven a la figura (este motor, los minijuegos, la escena) pasan por mixer.update.
     const brazos = brazosFuera(obj, plano.familia), avanzar = mixer.update.bind(mixer);
     conCromo(obj);
-    const compa = plano.conCompanero ? null : acompanante(obj); // conCompanero: en las cartas se queda parado a su lado
+    obj.traverse(o => { if (o.isMesh && [].concat(o.material).some(m => m && m.userData.alvPlastico)) o.onBeforeRender = reflejoPropio; });
+    const compa = acompanante(obj, !!plano.conCompanero); // conCompanero: en las cartas se queda parado a su lado
     if (brazos) mixer.update = dt => { brazos.soltar(); const r = avanzar(dt); brazos.apartar(dt); return r; };
     if (compa) { const antes = mixer.update; mixer.update = dt => { const r = antes.call(mixer, dt); compa.paso(dt); return r; }; }
     const porNombre = new Map(g.animations.map(c => [c.name, c]));
@@ -457,7 +522,7 @@
       if (a === actual && l === logica && !L.EN_BUCLE[l] && a.isRunning() && !o.otra) return true; // `otra`: el jugador lo volvió a pedir, empieza de nuevo
       iniciar(a, !!L.EN_BUCLE[l], mezcla, o.vel);
       logica = l; clipActual = nombre;
-      if (compa && l === "victoria") compa.pedir(a.getClip().duration + 1.5);
+      if (compa && l === "victoria") compa.pedir(a.getClip().duration + (compa.hombro ? 0.4 : 1.5), true);
       return true;
     }
     // Al terminar algo que no es bucle, vuelve solo a reposo.
@@ -475,7 +540,7 @@
     const ancho0 = isFinite(caja.max.x) ? caja.max.x - caja.min.x : 1;
 
     return {
-      obj, mixer, tocar, companero: s => { if (compa) compa.pedir(s); },
+      obj, mixer, tocar, companero: (s, ganando) => { if (compa) compa.pedir(s, ganando); }, enHombro: !!(compa && compa.hombro),
       /** Cambia el clip de reposo (al que se vuelve tras cada gesto) por otro del GLB, p. ej. «sentado» en la nave. false si
        *  el GLB no lo trae (se queda el de siempre). Si estaba en reposo, cambia ya. */
       reposoEn: nombre => {

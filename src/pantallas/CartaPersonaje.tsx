@@ -4,7 +4,7 @@ import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
 import { rarezaPersonaje as rareza } from "../content/personajesTienda";
 import { Icono } from "../ds";
-import { nombreSaga, type Tarjeta } from "../personajes/integracion";
+import { cartaDe, nombreSaga, type Tarjeta } from "../personajes/integracion";
 import { NOMBRE_PARTE, type ParteAccesorio } from "../content/accesoriosTienda";
 import { BrilloRareza } from "./BrilloRareza";
 import { SelloCarta } from "../personajes/Sello";
@@ -55,15 +55,15 @@ export const CartaOculta = ({ nombre, nivel = "comun", figura, arte }: { nombre:
   <i aria-hidden="true"><Icono id="lock" /></i><b>{nombre}</b>
 </span>;
 
-export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false, nivel = rareza(tarjeta.id), conseguida = false, precio, accesorio }: {
+export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false, nivel = rareza(cartaDe(tarjeta.id)), conseguida = false, precio, accesorio }: {
   tarjeta: Tarjeta; foto?: string | null; revelada?: boolean; nivel?: Rareza; conseguida?: boolean; precio?: number;
   /** Carta de accesorio (tienda v2): la pieza suelta de ese traje. La foto se acerca a la pieza y el nombre dice cuál es. */
   accesorio?: ParteAccesorio;
 }) {
-  const tema = temaDe(tarjeta), arte = accesorio ? null : artePersonaje(tarjeta.id);
+  const carta = cartaDe(tarjeta.id), tema = temaDe(tarjeta), arte = accesorio ? null : artePersonaje(carta);
   const emblema = tarjeta.saga === "dc" ? EMBLEMAS[tarjeta.id] : undefined;
   const archivo = tema === "villanos-marvel" ? "villanos" : tema;
-  const numero = NUMEROS_PERSONAJES[tarjeta.id];
+  const numero = NUMEROS_PERSONAJES[carta];
   const bigfig = tarjeta.tamano === "grande";
   const efecto = nivel === "legendaria" ? nivel : nivel === "epica" || bigfig ? "epica" : undefined;
   // La tarjeta ilustrada ya trae el marco de su saga, el nombre y el logo: solo se le pone el brillo de su rareza.

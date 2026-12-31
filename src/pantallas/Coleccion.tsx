@@ -11,7 +11,7 @@ import { FichaPelea } from "../personajes/Sello";
 import { esLibre, ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
 import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
-import { banderaV3, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3, type CatalogoV3 } from "../personajes/integracion";
+import { banderaV3, cartasUnicas, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3, type CatalogoV3 } from "../personajes/integracion";
 import { cargarTienda, comprarPersonajes, descartarRepetidas, marcarVistas, pagoDescarte, reponerComodin, useTienda, type Descarte } from "../servicios/tienda";
 import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
 import { BIOS } from "../content/bios";
@@ -39,7 +39,7 @@ const monedas = (n: number) => `${n.toLocaleString("es-MX")} ${n === 1 ? "moneda
 export function Coleccion() {
   const t = useTienda();
   const { catalogo, estado: carga, reintentar } = useEstadoCatalogoV3();
-  const personajes = useMemo(() => catalogo ? tarjetas(catalogo.catalogo) : [], [catalogo]);
+  const personajes = useMemo(() => catalogo ? cartasUnicas(tarjetas(catalogo.catalogo)) : [], [catalogo]);
   const [vista, setVista] = useState<Vista>("rareza");
   const [rareza, setRareza] = useState<Rareza>("legendaria");
   const [saga, setSaga] = useState<string>("marvel");

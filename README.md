@@ -31,4 +31,4 @@ Copia `.env.example` como `.env.local` con la URL de Supabase y la llave **publi
 
 ## Avance
 
-Ver `docs/BITACORA.md`. La definición del producto está en `docs/DOCUMENTO_MAESTRO.md`.
+La definición del producto está en `docs/DOCUMENTO_MAESTRO.md`; la arquitectura, en `docs/ALV_ARCHITECTURE_MAP.md`, y las convenciones de código, en `docs/ALV_CODING_STANDARDS.md`.
