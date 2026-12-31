@@ -1,6 +1,6 @@
 // Selector por niveles (maqueta aprobada por Elías el 31 dic 2026): sagas → personajes → versiones → personalizar, una decisión por
-// pantalla. Aquí van la página, los datos y lo que se guarda; el movimiento está en nucleo.ts. Mientras se prueba se abre con
-// ?selector=nuevo; sin eso sale el selector de siempre (Selector.tsx).
+// pantalla. Aquí van la página, los datos y lo que se guarda; el movimiento está en nucleo.ts. El anterior (Selector.tsx)
+// queda de respaldo con ?selector=viejo.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ir } from "../../app/rutas";

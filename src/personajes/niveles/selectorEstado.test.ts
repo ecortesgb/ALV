@@ -51,5 +51,5 @@ describe("selector por niveles", () => {
   it("el pie de la figura cae dentro de la pantalla en los dos tamaños", () => {
     for (const [w, h, m] of [[1366, 768, { x: .02, y: -.075, z: 1.12 }], [375, 812, { x: 0, y: -.015, z: 1.42 }]] as const) { const y = sueloEn(m, 2.7, 1.8, w, h); expect(y).toBeGreaterThan(h * .5); expect(y).toBeLessThan(h); }
   });
-  it("solo se abre con ?selector=nuevo", () => { expect(selectorNuevo("?yo=Ana")).toBe(false); expect(selectorNuevo("?yo=Ana&selector=nuevo")).toBe(true); });
+  it("es el selector normal; el anterior queda con ?selector=viejo", () => { expect(selectorNuevo("?yo=Ana")).toBe(true); expect(selectorNuevo("?yo=Ana&selector=viejo")).toBe(false); });
 });
