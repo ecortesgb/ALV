@@ -33,6 +33,8 @@ export function CartaVersion({ frente, dorso, alFrente, volteada, puedeElegir, e
     const x = inicio.current; inicio.current = null; parar(); arrastre(e.currentTarget, 0);
     if (x == null || hecho.current || e.type === "pointercancel") return;
     const dx = e.clientX - x;
+    // El navegador manda además un clic a esta misma carta, que ya no está al frente: sin esto se regresaba sola.
+    if (movida.current) window.setTimeout(() => { movida.current = false; });
     if (Math.abs(dx) > 40) alPasar(dx < 0 ? 1 : -1);
     else if (!movida.current) { sonar("voltear"); alVoltear(); }
   };
@@ -43,7 +45,7 @@ export function CartaVersion({ frente, dorso, alFrente, volteada, puedeElegir, e
       data-sostener={alFrente && puedeElegir ? "" : undefined} data-llenando={va ? "" : undefined} onKeyDown={tecla}
       onPointerDown={baja} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={sube} onContextMenu={e => e.preventDefault()}
       // Sin puntero (cruceta o lector de pantalla): la de atrás pasa al frente; la del frente se elige.
-      onClick={e => { if (!alFrente) alVer(); else if (e.detail === 0 && puedeElegir) alElegir(); }}>
+      onClick={e => { if (movida.current) return; if (!alFrente) alVer(); else if (e.detail === 0 && puedeElegir) alElegir(); }}>
       <span className="sp-giro"><span className="sp-cara">{frente}</span><span className="sp-dorso" aria-hidden={!volteada}>{dorso}</span></span>
     </button>
   );

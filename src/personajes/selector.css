@@ -71,7 +71,7 @@
 .D .sp-quien b { position: absolute; right: 5px; bottom: 5px; min-width: 22px; padding: 3px 5px; border-radius: 4px; background: #0d0e1a; color: #fff; font: 800 15px/1 var(--mn-letra); }
 .D .sp-cara > i, .D .sp-quien > i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: #0d0e1a; color: #fff; } .D .sp-quien > i { position: absolute; left: 5px; top: 5px; } .D .sp i svg { width: 15px; height: 15px; }
 
-.D .sp-pista { display: flex; gap: 16px; margin: 0; } .D .sp-pista span { display: flex; align-items: center; gap: 6px; font: 800 19px/1 var(--mn-letra); text-shadow: 0 1px 3px #05060d; }
+.D .sp-pista { display: flex; gap: 16px; margin: 0; } .D .sp-pista > span { display: flex; align-items: center; gap: 6px; font: 800 19px/1 var(--mn-letra); text-shadow: 0 1px 3px #05060d; }
 
 /* De pie: sagas en tira; tarjeta y trajes lado a lado. */
 @media (max-aspect-ratio: 1/1) {
@@ -111,3 +111,7 @@
 
 .D .sp > nav { grid-template-rows: auto auto minmax(0, 1fr); }
 @media (prefers-reduced-motion: reduce) { .D .sp-giro { transition: none; } }
+/* Carta bloqueada en el abanico: el nombre ya va en la placa y el candado en la esquina. */
+.D .sp-cara .t-oculta b, .D .sp-cara .t-oculta i { display: none; }
+/* En ventana angosta no caben la guía y los dos botones. */
+@media (max-width: 1099px) { .D .sp-pista { display: none; } }
