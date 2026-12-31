@@ -22,16 +22,25 @@ export function leerReglas(t: unknown): ReglasArena {
   return Object.fromEntries(CLAVES.map((k, i) => [k, OPCIONES[k].some(o => o.id === p[i]) ? p[i] : REGLAS[k]])) as ReglasArena;
 }
 /** Estilos rápidos del configurador: un toque pone todas las reglas. El clima y la hora se quedan como estén. */
-export const ESTILOS: { id: string; nombre: string; reglas: Omit<ReglasArena, "clima" | "duracion"> }[] = [
+export const ESTILOS: { id: string; nombre: string; reglas: Omit<ReglasArena, "clima" | "duracion"> & { duracion?: ReglasArena["duracion"] } }[] = [
   { id: "clasica", nombre: "Clásica", reglas: sinClima({}) },
   { id: "armas", nombre: "Solo armas", reglas: sinClima({ pelea: "armas" }) },
   { id: "poderes", nombre: "Poderes sin límite", reglas: sinClima({ pelea: "poderes", poder: "infinito", espera: "0", municion: "infinita", recarga: "auto" }) },
+  { id: "relampago", nombre: "Relámpago", reglas: { ...sinClima({ poder: "rapido", espera: "30" }), duracion: "corta" } },
 ];
 function sinClima(x: Partial<ReglasArena>): Omit<ReglasArena, "clima" | "duracion"> { const { clima: _, duracion: __, ...r } = { ...REGLAS, ...x }; return r; }
-/** Cuál estilo coincide con lo elegido; null si se cambió algo a mano. */
-export const estiloDe = (r: ReglasArena): string | null => ESTILOS.find(e => CLAVES.every(k => k === "clima" || k === "duracion" || e.reglas[k] === r[k]))?.id ?? null;
+/** Cuál estilo coincide con lo elegido; null si se cambió algo a mano. La duración solo cuenta en el estilo que la fija (Relámpago). */
+export const estiloDe = (r: ReglasArena): string | null => ESTILOS.find(e => CLAVES.every(k => k === "clima" || (k === "duracion" && !e.reglas.duracion) || e.reglas[k as Exclude<Regla, "clima">] === r[k]))?.id ?? null;
 /** Las reglas elegidas, en palabras, para la carga. */
 export const textoReglas = (r: ReglasArena): [string, string][] => CLAVES.map(k => [ROTULOS[k], OPCIONES[k].find(o => o.id === r[k])!.nombre]);
 export const ROTULOS: Record<Regla, string> = { clima: "Clima", pelea: "Se usa", municion: "Munición", recarga: "Recarga", poder: "Poderes", espera: "Poderes tras", relevo: "Relevo", duracion: "Duración" };
 /** Cuánto se estiran los tiempos de zona, suministros y bóveda (1 = los 790 s de las fases del mapa grande). */
 export const ritmo = (r: ReglasArena) => ({ corta: 300, normal: 540, larga: 840 })[r.duracion] / 790;
+/** La partida en una frase: «México de noche, en parejas, contra 9 rivales difíciles. 5 minutos.» */
+export function resumenArena(lugar: string, r: ReglasArena, modalidad: "solos" | "parejas" | "equipos", cpu: number, nivel: string): string {
+  const cuando = { dia: "de día", tarde: "al atardecer", noche: "de noche", lluvia: "con lluvia", niebla: "con niebla" }[r.clima];
+  const juntos = { solos: "cada quien por su lado", parejas: "en parejas", equipos: "por equipos" }[modalidad];
+  const [uno, varios] = ({ facil: ["fácil", "fáciles"], dificil: ["difícil", "difíciles"] } as Record<string, [string, string]>)[nivel] ?? ["normal", "normales"];
+  const rivales = cpu <= 0 ? "sin rivales CPU" : cpu === 1 ? `contra 1 rival ${uno}` : `contra ${cpu} rivales ${varios}`;
+  return `${lugar} ${cuando}, ${juntos}, ${rivales}. ${{ corta: 5, normal: 9, larga: 14 }[r.duracion]} minutos.`;
+}

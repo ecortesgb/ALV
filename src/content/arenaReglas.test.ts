@@ -1,6 +1,22 @@
+import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { escribeReglas, leerReglas, REGLAS } from "./arenaReglas";
-import { leerAvisoParty, urlSolo, urlsParty } from "./party";
+import { escribeReglas, ESTILOS, estiloDe, leerReglas, REGLAS, resumenArena } from "./arenaReglas";
+import { ARENA, leerAvisoParty, urlSolo, urlsParty } from "./party";
+it("Relámpago se reconoce solo con su duración corta, y los demás la ignoran", () => {
+  const r = { ...REGLAS, ...ESTILOS.find(e => e.id === "relampago")!.reglas, clima: "noche" as const };
+  expect(estiloDe(r)).toBe("relampago");
+  expect(estiloDe({ ...r, duracion: "larga" })).toBeNull();
+  expect(estiloDe({ ...REGLAS, duracion: "corta" })).toBe("clasica");
+});
+it("la frase resume la partida", () => {
+  expect(resumenArena("México", { ...REGLAS, clima: "noche", duracion: "corta" }, "parejas", 9, "dificil")).toBe("México de noche, en parejas, contra 9 rivales difíciles. 5 minutos.");
+  expect(resumenArena("El valle", REGLAS, "solos", 1, "facil")).toBe("El valle de día, cada quien por su lado, contra 1 rival fácil. 9 minutos.");
+  expect(resumenArena("El puerto", REGLAS, "equipos", 0, "normal")).toContain("sin rivales CPU");
+});
+it("las reglas escritas en la carga son las del tutorial", () => {
+  const html = readFileSync("tools/personajes/minijuegos/arena.html", "utf8");
+  for (const t of ARENA.tutorial) expect(html).toContain(t);
+});
 it("las reglas de Arena van y vienen, y lo raro queda en lo de siempre", () => {
   const r = { ...REGLAS, clima: "noche", municion: "infinita", espera: "0" } as const;
   expect(leerReglas(escribeReglas(r))).toEqual(r);

@@ -22,7 +22,7 @@ import { crearFinal } from "./arena-final.js";
 import { BURLAS, crearBurlas, SEGUNDOS } from "./arena-burlas.js";
 import { crearRadar } from "./arena-radar.js";
 import { autoJunto, camaraAuto, chocaVistos, crearAutosVista, crearPiloto, crearTablero, lugarEn } from "./arena-autos.js";
-import { escribeReglas, leerReglas, textoReglas } from "/src/content/arenaReglas.ts";
+import { escribeReglas, leerReglas, resumenArena } from "/src/content/arenaReglas.ts";
 import { dibujoMapa } from "/src/content/arenaDibujos.ts";
 import { MAPAS } from "/src/content/arenaMapas.ts";
 import { elegirMapa, MAPA } from "/src/personajes/minijuegos/arena-mapa.ts";
@@ -1156,17 +1156,16 @@ function pintarFinal(v) {
 function pintaCarga() {
   if (!ALV || FONDO || fase !== "menu") return;
   const nodo = (t, texto) => Object.assign(document.createElement(t), { textContent: texto ?? "" });
-  $("carga-mapa").src = dibujoMapa(MAPA); $("carga-nombre").textContent = MAPAS.find(m => m.id === MAPA)?.nombre ?? "";
-  const filas = [["Se juega", MODOS[tam]], ...textoReglas(reglas), ...(q.get("nivel") ? [["CPU", { facil: "Fácil", normal: "Normal", dificil: "Difícil" }[q.get("nivel")] ?? "Normal"]] : [])];
-  $("carga-reglas").replaceChildren(...filas.map(([k, v]) => { const d = nodo("div"); d.append(nodo("dt", k), nodo("dd", v)); return d; }));
+  const lugar = MAPAS.find(m => m.id === MAPA)?.nombre ?? "";
+  $("carga-mapa").src = dibujoMapa(MAPA); $("carga-nombre").textContent = lugar;
   // Antes de crear la sala de esta partida todavía no hay lista: entra al menos quien está aquí.
   const personas = gente.filter(g => !g.id.startsWith("cpu")), l = personas.length || TRANSMITE ? personas : [{ ...quien() }];
   const cpu = SOLO || q.get("crear") === "si" ? Math.max(0, CUANTOS - Math.max(l.length, ESPERA)) : 0;
+  $("carga-resumen").textContent = resumenArena(lugar, reglas, ["solos", "solos", "parejas", "equipos", "equipos"][tam], SOLO || q.get("crear") === "si" ? cpu : 0, q.get("nivel") || "normal");
   $("carga-gente").replaceChildren(...l.map((g, i) => { const li = nodo("li"), f = fichas?.get(g.personaje); li.style.setProperty("--c", g.color || colorJugador(i).base); if (f) li.append(Object.assign(new Image(), { alt: "", src: new URL(`${g.personaje}-busto.webp`, f.base).href })); li.append(nodo("span", g.nombre === "Jugador" && f ? f.ficha.nombre : g.nombre)); return li; }), ...(cpu ? [nodo("li", `${cpu} del CPU`)] : []));
 }
-// El tutorial va dentro de la carga; saltarlo empieza ya (solo lo ve quien lleva la partida).
-const tutorial = ALV && !FONDO && !TRANSMITE ? crearTutorial({ chapa: (b, tecla) => chapa(b, tecla), dedo: DEDO, alSaltar: () => { clearTimeout(quedaron); quedaron = 0; if (fase === "menu") void empezar(); } }) : null;
-if (tutorial) $("carga-reglas").before(tutorial.caja);
+// Los botones de la carga; saltar la lectura empieza ya (solo lo ve quien lleva la partida).
+const tutorial = ALV && !FONDO && !TRANSMITE ? crearTutorial({ chapa: (b, tecla) => chapa(b, tecla), dedo: () => DEDO && !conMando, alSaltar: () => { clearTimeout(quedaron); quedaron = 0; if (fase === "menu") void empezar(); } }) : null;
 const diPoder = () => { const pr = PROTAS && protaDe(elegido); if (pr) { const d = PROTA[pr]; $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: d.poder }), `${PODER[d.clase].que} · Con el medidor lleno, ${FORMA[d.forma].nombre}: ${(d.que || FORMA[d.forma].que).toLowerCase()} · ${d.rasgo} · ${d.debil}`); return $("su-poder").style.setProperty("--p", d.color); } const p = poderDeQuien(elegido); $("su-poder").replaceChildren(Object.assign(document.createElement("b"), { textContent: p.nombre }), PODER[p.clase].que + " · " + (c => `Dispara: ${c.propio?.nombre || "pistola"}${c.mochila ? ", con mochila" : ""}${c.cable ? " · Se columpia" : ""} · `)(cargaDeQuien(elegido)) + (a => comoBaja(a.bajada, a.vuelo) + (a.forma ? ` · Con el medidor lleno: ${FORMA[a.forma].nombre}, ${FORMA[a.forma].dura / 60} min` : ""))(aireDeQuien(elegido))); $("su-poder").style.setProperty("--p", p.color); };
 let elegido = q.get("personaje") || !ALV && guardado("alv-arena-personaje") || ALV && PRINCIPALES[Math.floor(Math.random() * PRINCIPALES.length)] || "iron-man"; $("nombre").value = q.get("nombre") || q.get("yo") || guardado("alv-arena-nombre") || "";
 function pintarSala() {
@@ -1188,6 +1187,6 @@ $("unir").onclick = () => { const c = $("codigo").value.trim().toUpperCase(); if
 $("codigo").onkeydown = e => { if (e.key === "Enter") $("unir").click(); }; $("empezar").onclick = empezar;
 $("fuera").onclick = salirDeAlv; $("alto").onclick = () => ponPausa(true); $("gira").querySelector("button").onclick = () => $("salir").click();
 if (SOLO || (ALV && q.get("crear") === "si")) bajando.catch(() => {}).then(() => $("crear").click()); else if (q.get("sala") && q.get("crear") !== "si") { $("codigo").value = q.get("sala"); $("unir").click(); }
-pintaCarga();
+pintaCarga(); tutorial?.pinta();
 requestAnimationFrame(cuadro);
 

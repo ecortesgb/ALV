@@ -1,33 +1,47 @@
 // ALV Arena (Elías, 29 dic 2026: «debe ser una sección especial, lo más resaltante de ALV»). No es un minijuego más: tiene su
 // botón en el inicio, su lugar entre las modalidades y esta pantalla. El juego vive en tools/personajes/minijuegos/arena.html.
 // Siempre se entra por el lobby (#/arena → la sala); aquí solo se arma la partida (#/arena/código, desde PaginaParty).
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { alCambiarJuego, juegoAbierto } from "../../app/marco";
-import { movimientoReducido } from "../../app/preferencias";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
-import { dibujoMapa } from "../../content/arenaDibujos";
 import { MAPAS, mapaValido, type MapaId } from "../../content/arenaMapas";
-import { escribeReglas, ESTILOS, estiloDe, leerReglas, OPCIONES, REGLAS, ROTULOS, type Regla, type ReglasArena } from "../../content/arenaReglas";
-import { ARENA, MAX_JUGADORES_PARTY, type ConfigParty, type ModalidadParty } from "../../content/party";
+import { escribeReglas, ESTILOS, estiloDe, leerReglas, OPCIONES, REGLAS, resumenArena, ROTULOS, type Regla, type ReglasArena } from "../../content/arenaReglas";
+import { MAX_JUGADORES_PARTY, type ConfigParty, type ModalidadParty } from "../../content/party";
 import { NIVELES_RIVAL, nivelValido, type NivelRival } from "../../content/rivales";
 import type { FiguraV2 } from "../../content/personaje";
-import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
+import { BotonAtras, BotonMando, Ficha, Gatillo } from "../azotea/Mando";
 import { MedallonNivel } from "../medallon/MedallonNivel";
 import { useRecursos } from "../Recursos";
-import { useAncho } from "../comun";
 import { srcArte } from "../TarjetasConfig";
-import { Tira, type Ajuste } from "../party/Tira";
 import { Ico, type IcoId } from "../../ds/Ico";
 import "../azotea/azotea.css";
-import "../configurar.css";
-import "../party/party.css";
 import "./arena.css";
 
-const BASE = () => new URL(import.meta.env.BASE_URL, location.href).href;
 const EQUIPOS: { id: ModalidadParty; nombre: string }[] = [{ id: "solos", nombre: "Cada quien" }, { id: "parejas", nombre: "Parejas" }, { id: "equipos", nombre: "Equipos" }];
-const ICONO_REGLA: Record<Regla, IcoId> = { clima: "lluvia", pelea: "estallido", municion: "diana", recarga: "cambio", poder: "rayo", espera: "reloj", relevo: "si", duracion: "reloj" };
+const FOTO = (m: MapaId) => srcArte(`party/arena-${m}.webp`);
+const ESTILO: Record<string, { icono: IcoId; linea: string }> = {
+  clasica: { icono: "lista", linea: "Armas, poderes y cartuchos" },
+  armas: { icono: "diana", linea: "Nada de poderes: pura puntería" },
+  poderes: { icono: "rayo", linea: "Desde el salto y sin límite" },
+  relampago: { icono: "reloj", linea: "5 minutos y poder rápido" },
+};
+/** Lo que se lee en cada placa: solo el valor, en palabras que se entienden sin rótulo. */
+const PALABRAS: Record<Regla, Record<string, string>> = {
+  clima: { dia: "Día", tarde: "Atardecer", noche: "Noche", lluvia: "Lluvia", niebla: "Niebla" },
+  pelea: { todo: "Armas y poderes", armas: "Solo armas", poderes: "Solo poderes" },
+  municion: { cartuchos: "Con cartuchos", infinita: "Balas sin fin" },
+  poder: { normal: "Poder normal", rapido: "Poder rápido", infinito: "Poder sin límite" },
+  recarga: { manual: "Recarga a mano", auto: "Recarga sola" },
+  espera: { "60": "Poder al minuto", "30": "Poder a los 30 s", "0": "Poder al saltar" },
+  relevo: { si: "Con relevo", no: "Sin relevo" },
+  duracion: { normal: "9 min", corta: "5 min", larga: "14 min" },
+};
+const MAS: { k: Exclude<Regla, "clima" | "duracion">; icono: IcoId; color: string }[] = [
+  { k: "pelea", icono: "estallido", color: "#c8332b" }, { k: "municion", icono: "diana", color: "#1f6fd0" }, { k: "recarga", icono: "cambio", color: "#23864a" },
+  { k: "espera", icono: "reloj", color: "#7a3fc4" }, { k: "poder", icono: "rayo", color: "#c45f12" }, { k: "relevo", icono: "si", color: "#0f7c86" },
+];
+interface Placa { id: string; titulo: string; icono: IcoId; color: string; items: { id: string; nombre: string }[]; puesto: string; poner: (x: string) => void; cuenta?: boolean }
 const CLAVE = "alv-arena-ultima";
 interface Puesto { modalidad: ModalidadParty; cpu: number; nivel: NivelRival; mapa: MapaId; reglas: ReglasArena }
 function leer(): Puesto {
@@ -46,51 +60,96 @@ export function BotonArena({ alEntrar }: { alEntrar: () => void }) {
 
 /** Arma la partida. Devuelve la configuración con `alComenzar`; `gente`: cuántas personas van a jugar. */
 export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVolver }: { gente: number; /** Los CPU que ya están en el lobby. */ cpuSala?: number; figura?: FiguraV2 | null; nota: string; alComenzar: (c: ConfigParty) => void; alVolver: () => void }) {
-  const ses = useSesion(), nivelMio = useRecursos().nivel, ancho = useAncho(), [p, setP] = useState(() => { const x = leer(); return cpuSala ? { ...x, cpu: cpuSala } : x; }), [abierto, setAbierto] = useState(0);
+  const ses = useSesion(), nivelMio = useRecursos().nivel, [p, setP] = useState(() => { const x = leer(); return cpuSala ? { ...x, cpu: cpuSala } : x; });
   const max = MAX_JUGADORES_PARTY - gente, min = Math.min(max, gente === 1 ? 1 : 0), cpu = Math.max(min, Math.min(max, p.cpu));
   const pon = (x: Partial<Puesto>) => setP(y => ({ ...y, ...x }));
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin almacenamiento */ } }, [p]);
-  const regla = (k: Regla): Ajuste => ({ titulo: ROTULOS[k], icono: ICONO_REGLA[k], items: [...OPCIONES[k]], puesto: p.reglas[k], poner: x => setP(y => ({ ...y, reglas: { ...y.reglas, [k]: x } as ReglasArena })) });
-  const ajustes: Ajuste[] = [
-    { titulo: "Mapa", icono: "foco", items: MAPAS.map(m => ({ id: m.id, nombre: m.nombre, fotos: [dibujoMapa(m.id)] })), puesto: p.mapa, poner: x => pon({ mapa: x as MapaId }) },
-    regla("clima"),
-    { titulo: "Se juega", icono: "lista", items: EQUIPOS, puesto: p.modalidad, poner: x => pon({ modalidad: x as ModalidadParty }) },
-    { titulo: "Rivales CPU", icono: "control", items: Array.from({ length: max - min + 1 }, (_, i) => ({ id: String(min + i), nombre: String(min + i) })), puesto: String(cpu), poner: x => pon({ cpu: Number(x) }) },
-    ...(cpu ? [{ titulo: "Nivel", icono: "fuerza" as const, items: NIVELES_RIVAL.map(x => ({ id: x.id, nombre: x.nombre })), puesto: p.nivel, poner: (x: string) => pon({ nivel: x as NivelRival }) }] : []),
-    regla("pelea"), regla("municion"), regla("recarga"), regla("poder"), regla("espera"), regla("relevo"), regla("duracion"),
+  const [mas, setMas] = useState(false), [abre, setAbre] = useState<string | null>(null), [fila, setFila] = useState(0), [masFila, setMasFila] = useState(0), [flechas, setFlechas] = useState(false), [sorprendido, setSorprendido] = useState(0);
+  const ya = useRef<HTMLDivElement>(null);
+  const alBoton = () => ya.current?.querySelector("button")?.focus({ preventScroll: true });
+  useEffect(() => { if (!mas && !abre) alBoton(); }, [mas, abre]);
+  // Las fotos de los otros mapas se bajan cuando la pantalla ya está puesta.
+  const [precarga, setPrecarga] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setPrecarga(true), 600); return () => clearTimeout(t); }, []);
+
+  const regla = (k: Regla, icono: IcoId, color: string): Placa => ({ id: k, titulo: ROTULOS[k], icono, color, puesto: p.reglas[k], items: OPCIONES[k].map(o => ({ id: o.id, nombre: PALABRAS[k][o.id]! })), poner: x => setP(y => ({ ...y, reglas: { ...y.reglas, [k]: x } as ReglasArena })) });
+  const placas: Placa[] = [
+    regla("clima", "lluvia", "#1f6fd0"),
+    { id: "equipos", titulo: "Se juega", icono: "lista", color: "#23864a", items: EQUIPOS, puesto: p.modalidad, poner: x => pon({ modalidad: x as ModalidadParty }) },
+    { id: "rivales", titulo: "Rivales CPU", icono: "control", color: "#c8332b", cuenta: true, items: Array.from({ length: max - min + 1 }, (_, i) => ({ id: String(min + i), nombre: min + i === 1 ? "1 rival" : `${min + i} rivales` })), puesto: String(cpu), poner: x => pon({ cpu: Number(x) }) },
+    ...(cpu ? [{ id: "nivel", titulo: "Nivel de los rivales", icono: "fuerza" as const, color: "#7a3fc4", items: NIVELES_RIVAL.map(x => ({ id: x.id, nombre: x.nombre })), puesto: p.nivel, poner: (x: string) => pon({ nivel: x as NivelRival }) }] : []),
+    regla("duracion", "reloj", "#c45f12"),
   ];
-  const va = Math.min(abierto, ajustes.length - 1), este = ajustes[va]!;
-  const cambia = (d: number) => { setAbierto((va + d + ajustes.length) % ajustes.length); sonar("clic"); };
-  const mueve = (d: number) => { const l = este.items, i = l.findIndex(x => x.id === este.puesto); este.poner(l[(i + d + l.length) % l.length]!.id); sonar("clic"); };
-  const estilo = estiloDe(p.reglas), ponEstilo = (i: number) => { pon({ reglas: { ...ESTILOS[(i + ESTILOS.length) % ESTILOS.length]!.reglas, clima: p.reglas.clima, duracion: p.reglas.duracion } }); sonar("clic"); };
-  const va_ = ESTILOS.findIndex(e => e.id === estilo);
+  const otras = MAS.map(m => regla(m.k, m.icono, m.color)), cambiados = MAS.filter(m => p.reglas[m.k] !== REGLAS[m.k]).length;
+  const paso = (a: Placa, d: number) => { const i = a.items.findIndex(x => x.id === a.puesto); a.poner(a.items[(i + d + a.items.length) % a.items.length]!.id); sonar("clic"); };
+
+  const estilo = estiloDe(p.reglas), va = ESTILOS.findIndex(e => e.id === estilo);
+  const reglasEstilo = (i: number, y: ReglasArena): ReglasArena => { const e = ESTILOS[i]!; return { ...y, ...e.reglas, duracion: e.reglas.duracion ?? (estiloDe(y) === "relampago" ? "normal" : y.duracion) }; };
+  const ponEstilo = (i: number) => { setP(y => ({ ...y, reglas: reglasEstilo((i + ESTILOS.length) % ESTILOS.length, y.reglas) })); sonar("clic"); };
+  const ponMapa = (d: number) => { setP(y => ({ ...y, mapa: MAPAS[(MAPAS.findIndex(m => m.id === y.mapa) + d + MAPAS.length) % MAPAS.length]!.id })); sonar("clic"); };
   const comenzar = () => { sonar("exito"); alComenzar({ juego: "arena", ambiente: "dia", modalidad: p.modalidad, mapa: p.mapa, reglas: p.reglas, cpu, ...(cpu ? { nivel: p.nivel } : {}) }); };
-  // En la computadora se ve de fondo una partida de verdad entre el CPU; el celular guarda la pila para jugar.
-  const [vivo] = useState(() => ancho && !matchMedia("(pointer:coarse)").matches && !movimientoReducido()), [listo, setListo] = useState(false), jugando = useSyncExternalStore(alCambiarJuego, juegoAbierto);
-  useEffect(() => { if (!vivo) return; const t = setTimeout(() => setListo(true), 700); return () => clearTimeout(t); }, [vivo]);
-  const mapa = MAPAS.find(m => m.id === p.mapa)!;
-  /** Mapa y clima de un jalón, como en los otros minijuegos; la gente y las reglas se quedan. */
+  /** Mapa, clima y estilo de un jalón; la gente se queda. */
   const sorpresa = () => { const una = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]!;
-    setP(y => ({ ...y, mapa: una(MAPAS).id, reglas: { ...y.reglas, clima: una(OPCIONES.clima).id } as ReglasArena })); sonar("exito"); };
-  return <div className="cfg pt pp ar" data-mando>
-    <div className="pp-escena" aria-hidden="true"><img src={srcArte("party/arena.webp")} alt="" draggable={false} />{listo && !jugando && <iframe src={`${BASE()}tools/personajes/minijuegos/arena.html?alv=1&solo=1&transmite=1&fondo=1&gente=8&nave=no&mapa=${p.mapa}`} title="Arena de fondo" tabIndex={-1} />}</div>
-    <header className="pp-top"><BotonAtras onClick={alVolver} /><h1>Arena</h1>
-      <span className="ar-yo"><BotonMando b="t" onClick={sorpresa}>Sorpréndeme</BotonMando>
+    setP(y => ({ ...y, mapa: una(MAPAS.filter(m => m.id !== y.mapa)).id, reglas: reglasEstilo(Math.floor(Math.random() * ESTILOS.length), { ...y.reglas, clima: una(OPCIONES.clima).id }) })); setSorprendido(n => n + 1); sonar("exito"); };
+
+  // Filas que recorre el mando: el estilo y cada placa. El mapa va con LB y RB.
+  const filas = ["estilo", ...placas.map(a => a.id)], f = Math.min(fila, filas.length - 1), aqui = flechas ? filas[f] : null;
+  const cambiaFila = (d: number) => { setFlechas(true); setFila((f + d + filas.length) % filas.length); sonar("clic"); };
+  const elige = (d: number) => { setFlechas(true); if (f === 0) ponEstilo(va < 0 ? 0 : va + d); else paso(placas[f - 1]!, d); };
+  const lugar = MAPAS.find(m => m.id === p.mapa)!.nombre, abierta = [...placas, ...otras].find(a => a.id === abre);
+
+  return <div className={"ar" + (sorprendido ? (sorprendido % 2 ? " gira-a" : " gira-b") : "")} data-mando onPointerDown={() => setFlechas(false)}>
+    <div className="ar-fondo" aria-hidden="true">{MAPAS.map(m => (precarga || m.id === p.mapa) && <img key={m.id} src={FOTO(m.id)} alt="" draggable={false} decoding="async" className={m.id === p.mapa ? "on" : ""} />)}<i data-clima={p.reglas.clima} /></div>
+    <header className="ar-top"><BotonAtras onClick={alVolver} /><h1>Arena</h1>
+      <span className="ar-yo"><BotonMando b="t" onClick={() => { sorpresa(); alBoton(); }}>Sorpréndeme</BotonMando>
         <button type="button" data-b="sel" onClick={() => ir("perfil")} aria-label={`${ses.nombre}. Ver mi perfil`}><MedallonNivel id={ses.uid} figura={figura} nivel={nivelMio} tamano="var(--ar-aro)" /></button></span></header>
-    <section className="pp-juego" aria-label="Mapa y estilo">
-      <img key={p.mapa} src={dibujoMapa(p.mapa)} alt="" draggable={false} />
-      <div aria-live="polite"><h2>{mapa.nombre}</h2><p>{ARENA.descripcion}</p></div>
-      <span className="pp-otros" data-tira="">
-        <button type="button" data-b="l1" aria-label="Estilo anterior" onClick={() => ponEstilo(va_ < 0 ? 0 : va_ - 1)}><Gatillo b="l1" /></button>
-        <b aria-live="polite">{ESTILOS[va_]?.nombre ?? "A tu gusto"}</b>
-        <button type="button" data-b="r1" aria-label="Estilo siguiente" onClick={() => ponEstilo(va_ + 1)}><Gatillo b="r1" /></button>
-      </span>
+    <section className="ar-mapas" aria-label="Mapa" data-tira="">
+      <button type="button" className="ar-lr" data-b="l1" aria-label="Mapa anterior" onClick={() => ponMapa(-1)}><Gatillo b="l1" /></button>
+      {MAPAS.map(m => <button key={m.id} type="button" className="ar-mapa" aria-pressed={m.id === p.mapa} onClick={() => { pon({ mapa: m.id }); sonar("clic"); alBoton(); }}><img src={FOTO(m.id)} alt="" draggable={false} decoding="async" /><b>{m.nombre}</b></button>)}
+      <button type="button" className="ar-lr" data-b="r1" aria-label="Mapa siguiente" onClick={() => ponMapa(1)}><Gatillo b="r1" /></button>
     </section>
-    <div className="pp-menu" role="tablist" aria-label="Cómo será la partida" data-tira="">
-      {ajustes.map((a, i) => <button key={a.titulo} type="button" role="tab" aria-selected={i === va} onClick={() => { setAbierto(i); sonar("clic"); }}><Ico id={a.icono} /><span>{a.titulo}</span><b>{a.items.find(x => x.id === a.puesto)?.nombre}</b></button>)}
-      <button type="button" className="pp-flecha" data-ir="arr" tabIndex={-1} aria-label="Ajuste anterior" onClick={() => cambia(-1)} /><button type="button" className="pp-flecha" data-ir="aba" tabIndex={-1} aria-label="Ajuste siguiente" onClick={() => cambia(1)} />
-    </div>
-    <Tira ajuste={este} mueve={mueve} />
-    <footer className="pp-pie"><p aria-live="polite">{nota}</p><BotonMando b="x" grande autoFocus onClick={comenzar}>¡A la nave!</BotonMando></footer>
+    <section className={"ar-estilos" + (aqui === "estilo" ? " fila" : "")} aria-label="Estilo de partida" data-tira="">
+      {ESTILOS.map((e, i) => <button key={e.id} type="button" aria-pressed={e.id === estilo} onClick={() => { ponEstilo(i); alBoton(); }}><Ico id={ESTILO[e.id]!.icono} /><b>{e.nombre}</b><small>{ESTILO[e.id]!.linea}</small></button>)}
+    </section>
+    <section className="ar-placas" aria-label="Ajustes de la partida" data-tira="">
+      {placas.map(a => <PlacaLadrillo key={a.id} a={a} foco={aqui === a.id} paso={d => { paso(a, d); alBoton(); }} todas={() => setAbre(a.id)} />)}
+      <button type="button" data-b="c" className="ar-mas" onClick={() => { setMas(true); setMasFila(0); sonar("clic"); }}><Ficha b="c" /><b>Más ajustes</b>{cambiados > 0 && <i>{cambiados} {cambiados === 1 ? "cambio" : "cambios"}</i>}</button>
+    </section>
+    <footer className="ar-pie"><p className="ar-frase" aria-live="polite">{resumenArena(lugar, p.reglas, p.modalidad, cpu, p.nivel)}</p>{nota && <p className="ar-nota">{nota}</p>}
+      <div ref={ya}><BotonMando b="x" grande autoFocus onClick={comenzar}>¡A la nave!</BotonMando></div></footer>
+    <Flechas fila={cambiaFila} elige={elige} />
+    {abierta ? <Ventana titulo={abierta.titulo} cerrar={() => setAbre(null)}>
+      <div className="ar-opciones">{abierta.items.map(x => <button key={x.id} type="button" autoFocus={x.id === abierta.puesto} aria-pressed={x.id === abierta.puesto} onClick={() => { abierta.poner(x.id); sonar("clic"); setAbre(null); }}>{x.nombre}</button>)}</div>
+    </Ventana> : mas && <Ventana titulo="Más ajustes" cerrar={() => setMas(false)} listo>
+      <div className="ar-rejilla" data-tira="">{otras.map((a, i) => <PlacaLadrillo key={a.id} a={a} foco={flechas && i === masFila} paso={d => paso(a, d)} todas={() => setAbre(a.id)} />)}</div>
+      <Flechas fila={d => { setFlechas(true); setMasFila((masFila + d + otras.length) % otras.length); sonar("clic"); }} elige={d => { setFlechas(true); paso(otras[masFila]!, d); }} />
+    </Ventana>}
+  </div>;
+}
+
+/** Lo que aprietan las flechas del mando y del teclado. */
+const Flechas = ({ fila, elige }: { fila: (d: number) => void; elige: (d: number) => void }) => <span className="ar-flechas">
+  {([["arr", () => fila(-1)], ["aba", () => fila(1)], ["izq", () => elige(-1)], ["der", () => elige(1)]] as const).map(([d, f]) => <button key={d} type="button" data-ir={d} tabIndex={-1} aria-hidden="true" onClick={f} />)}
+</span>;
+
+/** Un ajuste como ladrillo: un toque pasa al siguiente valor; dejarlo apretado, o la flechita, enseña todos. */
+function PlacaLadrillo({ a, foco, paso, todas }: { a: Placa; foco: boolean; paso: (d: number) => void; todas: () => void }) {
+  const reloj = useRef(0), largo = useRef(false), suelta = () => clearTimeout(reloj.current);
+  useEffect(() => suelta, []);
+  const i = a.items.findIndex(x => x.id === a.puesto), nombre = a.items[i]?.nombre ?? "";
+  return <div className={"ar-placa" + (foco ? " fila" : "")} style={{ "--c": a.color } as CSSProperties} data-ajuste={a.id}>
+    {a.cuenta && <button type="button" className="ar-cuenta" aria-label="Un rival menos" disabled={i <= 0} onClick={() => paso(-1)}>−</button>}
+    <button type="button" className="ar-valor" aria-label={`${a.titulo}: ${nombre}. Toca para cambiar`} onContextMenu={e => e.preventDefault()}
+      onPointerDown={() => { largo.current = false; suelta(); reloj.current = window.setTimeout(() => { largo.current = true; todas(); }, 450); }} onPointerUp={suelta} onPointerLeave={suelta} onPointerCancel={suelta}
+      onClick={() => { if (largo.current) { largo.current = false; return; } paso(1); }}><Ico id={a.icono} /><b key={a.puesto}>{nombre}</b></button>
+    {a.cuenta ? <button type="button" className="ar-cuenta" aria-label="Un rival más" disabled={i >= a.items.length - 1} onClick={() => paso(1)}>+</button>
+      : <button type="button" className="ar-todas" aria-label={`${a.titulo}: ver todas`} onClick={todas}>▾</button>}
+  </div>;
+}
+
+function Ventana({ titulo, cerrar, listo, children }: { titulo: string; cerrar: () => void; listo?: boolean; children: ReactNode }) {
+  return <div className="ar-velo-v" data-mando onClick={e => { if (e.target === e.currentTarget) cerrar(); }}>
+    <div className="ar-ventana" role="dialog" aria-modal="true" aria-label={titulo}><h2>{titulo}</h2>{children}
+      <footer><BotonMando b="o" onClick={cerrar}>Atrás</BotonMando>{listo && <BotonMando b="x" autoFocus onClick={cerrar}>Listo</BotonMando>}</footer></div>
   </div>;
 }

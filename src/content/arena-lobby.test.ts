@@ -6,7 +6,7 @@ import { conVuelta, urlsParty } from "./party";
 
 it("cada estilo pone reglas válidas, respeta el clima y se reconoce", () => {
   for (const e of ESTILOS) {
-    const r = { ...e.reglas, clima: "noche" as const, duracion: "normal" as const };
+    const r = { duracion: "normal" as const, ...e.reglas, clima: "noche" as const };
     expect(estiloDe(r)).toBe(e.id);
     expect(leerReglas(Object.keys(REGLAS).map(k => r[k as keyof typeof r]).join("."))).toEqual(r);
   }

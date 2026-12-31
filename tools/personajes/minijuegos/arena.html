@@ -4,8 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Arena · ALV</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Nunito:wght@700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800&family=Barlow:wght@700&family=Nunito:wght@700;800;900&display=swap">
 <link rel="stylesheet" href="arena.css">
+<link rel="stylesheet" href="como.css">
+<link rel="stylesheet" href="arena-carga.css">
 <!-- Antes del primer cuadro: dentro de ALV no asoma el menú de pruebas, sale la carga. -->
 <script>{const q = new URLSearchParams(location.search); if (q.get("alv") === "1") document.documentElement.classList.add(q.get("fondo") === "1" ? "alv-fondo" : "alv-carga");}</script>
 </head>
@@ -36,9 +38,20 @@
 </div>
 <main id="menu">
   <section id="carga" aria-label="Preparando la partida">
-    <h2>Arena</h2>
     <figure><img id="carga-mapa" alt=""><figcaption id="carga-nombre"></figcaption></figure>
-    <dl id="carga-reglas"></dl>
+    <script>{const m = new URLSearchParams(location.search).get("mapa"), id = ["mexico", "valle"].includes(m) ? m : "puerto"; document.getElementById("carga-mapa").src = "../../../arte/party/arena-" + id + ".webp"; document.getElementById("carga-nombre").textContent = { puerto: "El puerto", mexico: "México", valle: "El valle" }[id];}</script>
+    <div id="carga-lado">
+      <h2>Arena</h2>
+      <p id="carga-resumen"></p>
+      <ol class="cj-reglas">
+        <li><span>Salta de la nave donde quieras caer y abre cofres para armarte.</span></li>
+        <li><span>Tu personaje trae su propio disparo y su poder. Cúbrete, trepa, vuela o colúmpiate.</span></li>
+        <li><span>La zona se cierra: quédate adentro. Gana quien quede en pie, o su equipo.</span></li>
+      </ol>
+      <div id="carga-botones" class="cj-botones"></div>
+      <p id="carga-alvur"></p>
+      <button id="carga-saltar" type="button" hidden>Saltar</button>
+    </div>
     <ul id="carga-gente" aria-label="Quién entra"></ul>
   </section>
   <h1>Arena</h1>
