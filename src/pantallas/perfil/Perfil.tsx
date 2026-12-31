@@ -22,6 +22,7 @@ import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { Insignia } from "../logros/Logros";
 import "../logros/logros.css";
 import "./ficha.css";
+import { motivoXp } from "./motivoXp";
 
 const num = (n: number) => Math.max(0, Math.round(n)).toLocaleString("es-MX");
 const BASE = import.meta.env.BASE_URL;
@@ -81,7 +82,7 @@ export function Perfil() {
             </ul>
             <Bloque titulo="Últimas XP">
               {movs && movs.length > 0 ? <ul className="pf-movs">{movs.slice(0, 5).map((m, i) => (
-                <li key={i}><span>{m.motivo.replace("partida:", "Partida · ")}</span><b className={m.tipo === "ganada" ? "mas" : "menos"}>{m.tipo === "ganada" ? "+" : "−"}{num(m.xp)}</b></li>
+                <li key={i}><span>{motivoXp(m.motivo)}</span><b className={m.tipo === "ganada" ? "mas" : "menos"}>{m.tipo === "ganada" ? "+" : "−"}{num(m.xp)}</b></li>
               ))}</ul> : <p className="pf-suave">{movs ? "Tu primera XP llega al terminar tu primera partida." : "Leyendo…"}</p>}
             </Bloque>
           </>}

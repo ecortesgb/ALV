@@ -6,6 +6,7 @@ import { atras as regresar } from "../app/rutas";
 import type { SeccionForo } from "../foro/dibujos";
 import { Marco } from "./comun";
 import { useRecursos } from "./Recursos";
+import { useHayMas } from "./useHayMas";
 import { RecursosAzotea } from "./azotea/Cabecera";
 import { BotonAtras, Ficha, Gatillo, PestanasMenu, PistaEje, type Simbolo } from "./azotea/Mando";
 import "./azotea/azotea.css";
@@ -51,6 +52,7 @@ export function SubPestanas<T extends string>({ opciones, valor, alElegir, etiqu
     const c = caja.current, b = c?.querySelector<HTMLElement>("[aria-pressed=true]"); if (!c || !b) return;
     c.scrollTo({ left: b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2, behavior: "smooth" });
   }, [valor]);
+  useHayMas(caja, opciones);
   const n = opciones.length, i = opciones.findIndex(o => o.id === valor), otra = (k: number, d: number) => n > 1 && i >= 0 && k === (i + d + n) % n;
   const tira = (
     <div ref={caja} data-tira={flechas || boton || hombros ? "" : undefined} className={"sm-subs" + (chico ? " chico" : "")} role="group" aria-label={etiqueta}>

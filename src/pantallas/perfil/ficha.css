@@ -46,3 +46,9 @@
 @media (max-height: 480px) { .D .pf-yo { gap: 10px; padding: 6px 12px 7px 14px; } .D .pf-nombres b { font-size: 23px; } .D .pf-nombres small { font-size: 13px; } .D .pf-nivel b { font-size: 26px; } .D .pf-stat { padding: 5px 4px 6px; } .D .pf-stat img { width: 34px; height: 34px; } }
 .alv-quieto .D.pfj * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D.pfj * { animation: none; } }
+/* En ventanas angostas «Cambiar» baja de renglón: nombre y @usuario se leen completos. */
+@media (max-width: 1099px) and (min-height: 481px) {
+  .D .pf-yo { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 10px; }
+  .D .pf-yo > .mn-b { grid-column: 1 / -1; justify-self: center; }
+  .D .pf-yo .pf-nombres small { white-space: normal; max-width: none; overflow-wrap: anywhere; }
+}
