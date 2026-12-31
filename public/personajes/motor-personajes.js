@@ -41,6 +41,23 @@
     if (m.map) { m.map.anisotropy = 8; m.map.needsUpdate = true; } // estampados nítidos de lado
     hazPlastico(m, t); m.needsUpdate = true;
   }
+  /* ---- Grano metálico (Forge, 31 dic 2026; COPIA de trabajo, sin publicar): solo los metales que la ficha nombra en
+     carga.grano = {material: fuerza}. Hojuelas de un quinto de LDU pegadas a la pieza (se calculan antes de que el hueso la mueva);
+     a lo lejos, cuando una hojuela mide menos que un punto de la pantalla, se apagan para que no parpadee. */
+  function sombreaGrano(s) {
+    s.uniforms.alvGrano = { value: this.userData.alvGrano };
+    s.vertexShader = "varying vec3 vGrano;\n" + s.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vGrano = position * 1000.0;");
+    s.fragmentShader = "varying vec3 vGrano;\nuniform float alvGrano;\nfloat alvH( vec3 p ) { p = fract( p * 0.3183099 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }\n"
+      + "float alvR( vec3 x ) { vec3 i = floor( x ), f = fract( x ); f = f * f * ( 3.0 - 2.0 * f ); return mix( mix( mix( alvH( i ), alvH( i + vec3( 1, 0, 0 ) ), f.x ), mix( alvH( i + vec3( 0, 1, 0 ) ), alvH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( alvH( i + vec3( 0, 0, 1 ) ), alvH( i + vec3( 1, 0, 1 ) ), f.x ), mix( alvH( i + vec3( 0, 1, 1 ) ), alvH( i + vec3( 1, 1, 1 ) ), f.x ), f.y ), f.z ); }\n"
+      + s.fragmentShader
+        .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n vec3 gP = vGrano + 40.0; float gK = alvGrano * ( 1.0 - smoothstep( 0.7, 2.6, length( fwidth( vGrano ) ) ) ); vec3 gN = vec3( alvR( gP ), alvR( gP.zxy * 1.31 ), alvR( gP.yzx * 2.1 ) ) - 0.5; float gG = gN.x * 0.6 + gN.z * 0.7;\n roughnessFactor = clamp( roughnessFactor + gK * 0.16 * gG, 0.12, 1.0 ); diffuseColor.rgb *= 1.0 + gK * 0.26 * gG;")
+        .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n normal = normalize( normal + gK * 0.17 * gN );");
+  }
+  function hazGrano(m, fuerza) {
+    m.userData.alvGrano = fuerza; m.onBeforeCompile = sombreaGrano; m.customProgramCacheKey = () => "alv-grano";
+    m.clone = function () { return hazGrano(new this.constructor().copy(this), fuerza); };
+    m.needsUpdate = true; return m;
+  }
   /** Antes de dibujar: si la escena no trae reflejos, el plástico usa el estudio del motor (cromar). */
   function reflejoPropio(renderer, scene, camera, geometry, m) {
     if (!m || !m.userData.alvPlastico) return;
@@ -85,6 +102,7 @@
         if (carga && typeof carga.rugosidad === "number" && "roughness" in m) m.roughness = carga.rugosidad;
         if (metal.has(m.name) && "metalness" in m) { m.metalness = 0.75; m.roughness = Math.min(m.roughness, 0.35); }
         if (carga && carga.acabado === "plastico") plastificar(m, carga);
+        if (carga && carga.grano && carga.grano[m.name] && m.isMeshStandardMaterial && m.metalness > 0.5) hazGrano(m, carga.grano[m.name]);
       });
     });
   }

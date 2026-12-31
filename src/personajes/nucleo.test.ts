@@ -50,7 +50,8 @@ describe("ficha de producción", () => {
     expect(buena().carga).not.toHaveProperty("acabado");
     const carga = (x: object) => ficha({ carga: { colores_srgb: false, rugosidad: null, metal: [], ...x } });
     expect(buena(carga({ acabado: "plastico", satinado: ["ldraw-9103"] })).carga).toEqual({ colores_srgb: false, rugosidad: null, metal: [], acabado: "plastico", satinado: ["ldraw-9103"] });
-    for (const malo of [{ acabado: "cromo" }, { acabado: "plastico", satinado: ["<b>"] }]) expect(leerFicha(carga(malo)).ok, JSON.stringify(malo)).toBe(false);
+    expect(buena(carga({ grano: { "ldraw-9104": 0.7 } })).carga.grano).toEqual({ "ldraw-9104": 0.7 });
+    for (const malo of [{ grano: { "ldraw-9104": 5 } }, { grano: ["ldraw-9104"] }, { grano: { "<b>": 1 } }, { acabado: "cromo" }, { acabado: "plastico", satinado: ["<b>"] }]) expect(leerFicha(carga(malo)).ok, JSON.stringify(malo)).toBe(false);
   });
   it("dice qué lógicas faltan", () => expect(logicasQueFaltan(buena())).toEqual(["saludo", "victoria", "derrota"]));
 });
