@@ -14,7 +14,7 @@
 .D .lg-repisa { display: flex; flex-direction: column; gap: 11px; }
 .D.az.sm .lg-repisa > .pf-tit { width: fit-content; padding: 7px 14px 8px; background: var(--mn-tinta); font: italic 800 24px/1 var(--mn-letra); }
 .D .lg-rejilla { list-style: none; margin: 0; padding: 0 0 6px; display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 14px 11px; }
-.D .lg-rejilla li { animation: smSube .4s var(--mn-sal) calc(min(var(--i, 0), 12) * 28ms) backwards; }
+.D .lg-rejilla li { animation: smSube .18s var(--mn-sal) calc(min(var(--i, 0), 12) * 5ms) backwards; }
 .D .lg-carta { position: relative; width: 100%; height: 100%; min-height: 168px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding: 12px 10px 11px; border: 0; border-radius: 8px; cursor: pointer; text-align: center;
   color: #fff; background: #12142a; box-shadow: 0 6px 0 #05060d; transition: transform .12s var(--mn-sal), background .15s; }
 .D .lg-carta.ganado { background: radial-gradient(90% 62% at 50% 26%, color-mix(in srgb, var(--lg-c) 46%, #171931), #171931 78%); box-shadow: 0 6px 0 var(--lg-c); }

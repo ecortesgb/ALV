@@ -1,0 +1,2 @@
+.D .pf-mientras { position: fixed; left: 0; top: 0; height: 0; pointer-events: none; }
+.D .az-figura.listo ~ .pf-mientras { opacity: 0; visibility: hidden; transition: opacity .15s .1s, visibility 0s .25s; }

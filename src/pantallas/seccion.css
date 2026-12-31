@@ -7,7 +7,7 @@
 .D .sm-top { flex: none; display: flex; align-items: center; gap: 12px; }
 .D .sm-cab { flex: none; display: flex; align-items: center; gap: 10px clamp(14px, 2.4vw, 34px); min-width: 0; }
 .D .sm-titulo, .D .sm-tit-top { margin: 0; font: italic 800 clamp(34px, 6.4vh, 52px)/.92 var(--mn-letra); text-transform: uppercase; white-space: nowrap; color: var(--mn-papel);
-  text-shadow: 0 3px 0 rgba(13, 14, 26, .9), 0 0 20px rgba(13, 14, 26, .5); animation: smLado .42s var(--mn-sal) backwards; }
+  text-shadow: 0 3px 0 rgba(13, 14, 26, .9), 0 0 20px rgba(13, 14, 26, .5); animation: smLado .22s var(--mn-sal) backwards; }
 .D .sm-tit-top { display: none; font-size: 30px; }
 @keyframes smLado { from { opacity: 0; translate: -36px 0; } }
 @keyframes smEntraDer { from { opacity: 0; translate: 50px 0; } }

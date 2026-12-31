@@ -40,6 +40,7 @@ import { TemaMusical } from "./TemaMusical";
 import { ForoMenu } from "../foro/ForoMenu";
 import { foroDeRuta } from "../foro/vista";
 import { precargarHub } from "./precarga";
+import { adelantar } from "./adelanto";
 
 /** Página interna del Design System (sin enlace en la app): se carga aparte. */
 const PaginaDS = lazy(() => import("../pantallas/ds"));
@@ -64,6 +65,14 @@ const PanelChat = lazy(() => import("../pantallas/chat/PanelChat").then(m => ({ 
 const Tienda = lazy(() => import("../pantallas/Tienda").then(m => ({ default: m.Tienda })));
 const Coleccion = lazy(() => import("../pantallas/Coleccion").then(m => ({ default: m.Coleccion })));
 const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ default: m.PantallaTv })));
+
+/** Código de las pantallas de menú que se adelanta en ratos libres con el HUB a la vista (30 dic 2026). */
+const ADELANTO = [
+  () => import("../pantallas/Tienda"), () => import("../pantallas/ranking/Ranking"), () => import("../pantallas/logros/Logros"),
+  () => import("../pantallas/Coleccion"), () => import("../pantallas/perfil/Perfil"), () => import("../pantallas/Ajustes"),
+  () => import("../pantallas/modos/ModosJuego"), () => import("../pantallas/formas/FormasJuego"), () => import("../pantallas/chat/PanelChat"),
+  () => import("../personajes/MiPersonaje"),
+];
 
 /** Pantallas del menú detrás de las cuales el HUB se queda montado (escondido y en pausa): al volver no se arma de nuevo
  *  la escena 3D (velocidad, 28 nov). Salas, Pantalla y partidas no: ahí se libera para dejar memoria al juego. */
@@ -156,6 +165,7 @@ export function App() {
     // HUB «La Azotea».
     : null;
   const enHub = pantalla === null;
+  useEffect(() => { if (enHub && fase === "dentro") adelantar(ADELANTO); }, [enHub, fase]);
   // El HUB se monta la primera vez que se ve y se queda (escondido) mientras se navega por el menú.
   const [hubVivo, setHubVivo] = useState(false);
   const conservarHub = enHub || (hubVivo && !cerrada && fase === "dentro" && !inicio && !sinFigura && MENU_CON_HUB.has(ruta));

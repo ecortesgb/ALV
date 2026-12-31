@@ -20,6 +20,25 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 <script src="gestos.js"></script>
 <script src="biblioteca-anim.js"></script>
 <script src="escena-base.js"></script>
+<!-- Los JSON de la biblioteca se piden una sola vez por página: las demás escenas reusan la misma descarga (30 dic). -->
+<script>
+(() => {
+  let casa = window;
+  try { if (parent.location.origin === location.origin) casa = parent; } catch { /* sin página madre legible */ }
+  const pedir = window.fetch.bind(window);
+  window.fetch = (u, o) => {
+    if (typeof u !== "string" || !/^biblioteca\/(piezas|estampados|personajes|colecciones)\.json$/.test(u)) return pedir(u, o);
+    const url = new URL(u, location.href).href, hechas = casa.__alvBiblioteca ??= new Map();
+    let p = hechas.get(url);
+    if (!p) {
+      p = casa.fetch(url, o && { cache: o.cache }).then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); });
+      p.catch(() => hechas.delete(url));
+      hechas.set(url, p);
+    }
+    return p.then(t => new Response(t, { headers: { "Content-Type": "application/json" } }));
+  };
+})();
+</script>
 <script src="js/00-biblioteca.js"></script>
 <script src="js/01-catalogo.js"></script>
 <script src="js/04-materiales.js"></script>

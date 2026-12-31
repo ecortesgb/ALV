@@ -22,6 +22,7 @@ import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
 import { Insignia } from "../logros/Logros";
 import "../logros/logros.css";
 import "./ficha.css";
+import { FotoMientras } from "./FotoMientras";
 
 const num = (n: number) => Math.max(0, Math.round(n)).toLocaleString("es-MX");
 const BASE = import.meta.env.BASE_URL;
@@ -52,6 +53,7 @@ export function Perfil() {
     <SeccionMenu clase="pfj" titulo="Tu perfil" subs={<SubPestanas hombros etiqueta="Secciones del perfil" opciones={PESTANAS} valor={pestana} alElegir={setPestana} />}
       detras={<>
         <EscenaAzotea id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={AZOTEA.plataforma} llegada={false} tope={innerHeight > innerWidth ? 2.8 : undefined /* en celular las pestañas le tapaban la cara a Hulk */} sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
+        <FotoMientras id={s.uid} figura={f} />
         <RuedaFigura ref={rueda} jugador={s.uid} figura={f} pistaSobre=".pfj .az-figura" />
       </>}>
       <div className="pf-dos">

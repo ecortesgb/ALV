@@ -1,8 +1,8 @@
 /* Perfil (Perfil.tsx): la figura en la columna de la pared, a la izquierda, y sus paneles a la derecha. La raíz lleva «az sm pfj». */
 .D.pfj .sm-caja { position: relative; z-index: 2; pointer-events: none; } .D.pfj :is(.sm-top, .sm-subs, .pf-yo, .pf-lado) { pointer-events: auto; }
 .D .pf-dos { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, .92fr) minmax(0, 1fr); gap: clamp(14px, 3vw, 44px); }
-.D .pf-lado { min-height: 0; animation: smEntraDer .42s var(--mn-sal) backwards; padding-right: 4px; }
-.D .pf-yo { align-self: end; justify-self: center; position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 8px 20px 10px 22px; animation: smSube .45s .1s var(--mn-sal) backwards; }
+.D .pf-lado { min-height: 0; animation: smEntraDer .22s var(--mn-sal) backwards; padding-right: 4px; }
+.D .pf-yo { align-self: end; justify-self: center; position: relative; isolation: isolate; display: flex; align-items: center; gap: 14px; max-width: 100%; padding: 8px 20px 10px 22px; animation: smSube .2s .03s var(--mn-sal) backwards; }
 .D .pf-yo::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); box-shadow: 0 5px 0 #05060d; }
 .D .pf-nivel { flex: none; display: grid; justify-items: center; gap: 1px; padding: 5px 12px 6px; color: var(--mn-tinta); background: var(--mn-amar); transform: skewX(var(--mn-inc)); font-family: var(--mn-letra); }
 .D .pf-nivel > * { transform: skewX(calc(var(--mn-inc) * -1)); } .D .pf-nivel small { font: 800 13px/1 var(--mn-letra); text-transform: uppercase; } .D .pf-nivel b { font: italic 800 34px/.85 var(--mn-letra); }
@@ -12,7 +12,7 @@
 
 .D.az.sm.pfj .pf-tit { justify-content: space-between; } .D.az.sm.pfj .pf-tit > span:first-child { flex: 0 1 auto; }
 .D .pf-falta { font: 700 14px/1.2 var(--f-texto); font-style: normal; text-transform: none; color: var(--sm-suave); text-align: right; } .D .pf-falta b { color: #fff; }
-.D .pf-barra { display: block; height: 22px; overflow: hidden; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); margin-inline: 3px; } .D .pf-barra i { display: block; height: 100%; min-width: 6px; background: var(--mn-amar); transform-origin: 0 50%; animation: pfLlena .8s .2s var(--mn-sal) backwards; }
+.D .pf-barra { display: block; height: 22px; overflow: hidden; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); margin-inline: 3px; } .D .pf-barra i { display: block; height: 100%; min-width: 6px; background: var(--mn-amar); transform-origin: 0 50%; animation: pfLlena .2s .04s var(--mn-sal) backwards; }
 @keyframes pfLlena { from { transform: scaleX(0); } }
 .D .pf-cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .D .pf-cifras span { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; padding: 9px 13px; border-radius: 6px; background: var(--sm-alta); }
 .D .pf-cifras b { font: italic 800 28px/1 var(--mn-letra); } .D .pf-cifras small { font: 700 14px/1.2 var(--f-texto); color: var(--sm-suave); }

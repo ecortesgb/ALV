@@ -205,8 +205,21 @@ function leerIndice(texto) {
   return { huellas };
 }
 
-/** Bytes de un archivo inmutable: caché del aparato o bucket. Devuelve Response o un código de error. */
+/** Descargas en curso por dirección (y generación): quien pide lo mismo mientras baja, espera esa y no abre otra. */
+const bajando = new Map();
 async function inmutable(llave, rutaRemota, tipo, g, comprobar) {
+  const clave = `${g} ${llave}`;
+  let p = bajando.get(clave);
+  if (!p) {
+    p = bajar(llave, rutaRemota, tipo, g, comprobar).finally(() => bajando.delete(clave));
+    bajando.set(clave, p);
+  }
+  const r = await p;
+  return typeof r === "number" ? r : r.clone(); // cada quien lee su copia
+}
+
+/** Bytes de un archivo inmutable: caché del aparato o bucket. Devuelve Response o un código de error. */
+async function bajar(llave, rutaRemota, tipo, g, comprobar) {
   const c = await caches.open(CACHE);
   const visto = await c.match(llave);
   if (g !== gen) return 403; // salió o cambió de cuenta mientras se leía la caché (Codex r3, O2)

@@ -45,11 +45,18 @@ function EntrarLobby({ arena }: { arena: boolean }) {
   const montado = useRef(true);
   useEffect(() => { montado.current = true; return () => { montado.current = false; }; }, []);
   useEffect(() => { let v = true; void enlace.miSala(leerForma()).then(x => { if (v) setSala(x); }); return () => { v = false; }; }, [s.uid]);
-  // El aviso del lobby abierto llega por la red: se le da un momento antes de concluir que no hay ninguno.
-  useEffect(() => { const t = setTimeout(() => setEspero(false), 1500); return () => clearTimeout(t); }, []);
+  // Antes de concluir que no hay lobby se pregunta a la red y se sigue en cuanto contesta (sin espera fija, 30 dic 2026).
+  // Si no puede contestar, queda el tope de siempre.
+  const [abierto, setAbierto] = useState<string | null>(null);
+  useEffect(() => {
+    let v = true;
+    const t = setTimeout(() => setEspero(false), 1500);
+    void enlace.lobbyAbierto().then(x => { if (!v || x === undefined) return; setAbierto(x?.codigo ?? null); setEspero(false); });
+    return () => { v = false; clearTimeout(t); };
+  }, []);
   useEffect(() => {
     if (hecho.current || sala === undefined) return;
-    const destino = sala?.codigo ?? info?.codigo ?? lobby;
+    const destino = sala?.codigo ?? info?.codigo ?? abierto ?? lobby;
     if (destino) { hecho.current = true; elegirArena(arena ? destino : null); ir("sala", destino); return; }
     if (espero) return;
     hecho.current = true;
@@ -63,7 +70,7 @@ function EntrarLobby({ arena }: { arena: boolean }) {
       elegirArena(arena ? r.codigo : null);
       ir("sala", r.codigo);
     })();
-  }, [sala, info, lobby, espero]);
+  }, [sala, info, lobby, espero, abierto]);
   return (
     <Marco clase="az mj a-centro" fondo={<FondoPartida escena="duelo" />}>
       <p className="mj-entrando a-pulso" role="status">Entrando al lobby…</p>

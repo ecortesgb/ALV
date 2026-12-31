@@ -95,6 +95,22 @@ const sesion = (token: string, cuenta = CUENTA_A) => ({ tipo: "sesion", url: SUP
 const P = `privado/${SELLO}/`;
 
 describe("service worker de personajes privados", () => {
+  it("dos pedidos a la vez del mismo archivo bajan una sola vez y los dos reciben sus bytes", async () => {
+    let soltar = () => {};
+    const srv = { permitidos: new Set(["bueno"]), objetos: objetos(), indice, retraso: new Promise<void>(r => { soltar = r; }) };
+    const sw = montar(srv);
+    await sw.mensaje(sesion("bueno"));
+    const a = sw.pedirSinEsperar(P + "catalogo/hulk/hulk.glb"), b = sw.pedirSinEsperar(P + "catalogo/hulk/hulk.glb");
+    await new Promise(r => setTimeout(r, 20));
+    soltar();
+    const [ra, rb] = [(await a)!, (await b)!];
+    expect([ra.status, rb.status]).toEqual([200, 200]);
+    expect(await ra.text()).toBe("glTF-falso-hulk");
+    expect(await rb.text()).toBe("glTF-falso-hulk");
+    expect(sw.pedidos.filter(p => p.url.includes("objetos/")).length).toBe(1);
+    expect(sw.pedidos.filter(p => p.url.includes("indices/")).length).toBe(1);
+  });
+
   it("sin sesión no sirve nada y no atiende rutas fuera de privado/", async () => {
     const sw = montar({ permitidos: new Set(["bueno"]), objetos: objetos(), indice });
     expect((await sw.pedir(P + "indice.json"))!.status).toBe(403);
