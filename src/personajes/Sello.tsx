@@ -4,7 +4,8 @@ import { insigniaDe } from "./insignias";
 import { PODER } from "./minijuegos/arena-poderes";
 import { FORMA } from "./minijuegos/arena-formas";
 import { PROTA, protaDe } from "./minijuegos/arena-protagonistas";
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
+import { LOGO_SUBSAGA } from "./subsagas";
 import "./sello.css";
 
 const colorDe = (c: string) => ({ "--rango": c }) as CSSProperties;
@@ -28,4 +29,10 @@ export function FichaPelea({ id }: { id: string }) {
       <div><dt>Punto débil</dt><dd>{p ? p.debil : e.debil}</dd></div>
     </dl> : <p>Se elige en todos los juegos, con golpes y disparo genéricos.</p>}
   </section>;
+}
+
+/** El logo de la subsaga y, si no carga o no tiene, su nombre. */
+export function Marca({ id, nombre }: { id: string; nombre: string }) {
+  const [fallo, setFallo] = useState(false), logo = LOGO_SUBSAGA[id];
+  return logo && !fallo ? <img className="sp-marca" src={`${import.meta.env.BASE_URL}arte/tienda/sagas/${logo}.webp`} alt="" draggable={false} onError={() => setFallo(true)} /> : <>{nombre}</>;
 }

@@ -224,7 +224,7 @@ export function MandoCelular({ nota, pantalla, alcance, miembros, yo, enLobby, a
             {boton("sel")}{boton("start")}
             <p className="pad-dice" role="status">{juego && !cargando ? <RespondeMando {...juego} alCambiar={setTurno}><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></RespondeMando> : <><b>{cargando || manda ? pantalla.titulo.replace(/^Cargando /, "") || "ALV" : "Mira la pantalla"}</b><small>{cargando ? manda ? "START para iniciar" : nota ?? "Mira la pantalla" : mio?.nombre ?? "Jugador"}</small></>}</p>
             {conTexto ? <button type="button" className="pad-pild ya" onClick={() => setEscribe(true)}>Escribir</button>
-              : cuantas > 0 ? <button type="button" className="pad-pild ya" aria-label={`Comodines (${cuantas}). También con SELECT sostenido`} {...pulsacion("cartas", verCartas)}><Ico id="rayo" /> Comodines</button>
+              : cuantas > 0 ? <button type="button" className="pad-pild ya" aria-label={`Tácticas (${cuantas}). También con SELECT sostenido`} {...pulsacion("cartas", verCartas)}><Ico id="rayo" /> Tácticas</button>
               : completa.sirve && <button type="button" className="pad-pild pad-completa" data-completa onClick={completa.tocar}>{completa.activa ? "Ver barras" : "Pantalla completa"}</button>}
           </div>
           <div className="pad-lado der">

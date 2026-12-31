@@ -571,11 +571,11 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
               ))}</div>
               <p className="a-nota">{votoSecreto ? "Al revelar solo se ve cuántos votos tuvo cada quien. Nadie sabe por quién votaste." : "Al revelar se ve quién votó por quién."}</p>
             </section>}
-            {conComodines && <section className="a-pila"><span className="cfg-sub dsp ol">Comodines</span>
-              <div data-una="" className="a-fila a-envuelve">{([[true, "Se pueden usar"], [false, "Sin comodines"]] as const).map(([x, t]) => (
+            {conComodines && <section className="a-pila"><span className="cfg-sub dsp ol">Tácticas</span>
+              <div data-una="" className="a-fila a-envuelve">{([[true, "Se pueden usar"], [false, "Sin tácticas"]] as const).map(([x, t]) => (
                 <button key={t} type="button" className={"cfg-tiempo" + (comodines === x ? " on" : "")} aria-pressed={comodines === x} onClick={() => setComodines(x)}>{t}</button>
               ))}</div>
-              <p className="a-nota">{comodines ? "Cada quien puede usar los comodines de su colección que sirven en este juego, uno por turno. Si no tiene, puede comprarlo ahí mismo." : "En esta partida nadie usa comodines."}</p>
+              <p className="a-nota">{comodines ? "Cada quien puede usar las tácticas de su colección que sirven en este juego, una por turno. Si no tiene, puede comprarla ahí mismo." : "En esta partida nadie usa tácticas."}</p>
             </section>}
             {j?.motor === "votacion" && <section className="a-pila"><span className="cfg-sub dsp ol">La minoría</span>
               <div data-una="" className="a-fila a-envuelve">{([[false, "Sin castigo"], [true, "Bebe algo"]] as const).map(([x, t]) => (
@@ -640,7 +640,7 @@ export function ConfigurarPartida({ miembros, alIniciar, alCancelar, iniciando, 
       : j?.motor === "mejor" ? <Casilla key="opc" titulo="Preguntas" valor="Todos los temas" detalle={`${rondas} preguntas`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : j?.motor === "verdadera" ? <Casilla key="opc" titulo="Datos" valor="Todos los temas" detalle={`${rondas} datos`} ico={<ArteCfg nombre="herr-cartas" alterno={arteHub("ajustes")} />} alTocar={() => editar("opciones")} />
       : <Casilla key="opc" titulo={conOpcionesPropias(j) ? "Opciones" : "Herramienta"} valor={esAldeanos(j) ? `${pap.asesinos} ${pap.asesinos === 1 ? "asesino" : "asesinos"}` : esImpostor(j) ? `${Math.min(impostores, maxImp)} ${Math.min(impostores, maxImp) === 1 ? "impostor" : "impostores"}` : inst?.nombre ?? (RISA[j?.id ?? ""] ? `Cronómetro ${RISA[j!.id]!.segundos} s` : "—")}
-        detalle={esAldeanos(j) ? `${pap.papeles.length ? pap.papeles.join(", ") : "Solo asesinos y aldeanos"} · votos ${votosAld === "visibles" ? "a la vista" : "secretos"}${revelarAld ? "" : " · sin revelar"}${castigoAld ? " · con castigo" : ""}` : esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · reloj de ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin comodines" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
+        detalle={esAldeanos(j) ? `${pap.papeles.length ? pap.papeles.join(", ") : "Solo asesinos y aldeanos"} · votos ${votosAld === "visibles" ? "a la vista" : "secretos"}${revelarAld ? "" : " · sin revelar"}${castigoAld ? " · con castigo" : ""}` : esImpostor(j) ? `${nombreCategoria(tema)} · votos ${votosNave === "visibles" ? "a la vista" : "secretos"}${revelarNave ? "" : " · sin revelar"}${pistaNave ? " · con pista" : ""}${castigoNave ? " · con castigo" : ""}` : `${rondasReales} rondas${temporizador && conTemporizador ? ` · reloj de ${temporizador} s` : ""}${votoSecreto && j?.motor === "senalar" ? " · votos secretos" : ""}${minoriaBebe && j?.motor === "votacion" ? " · la minoría bebe" : ""}${conComodines && !comodines ? " · sin tácticas" : ""}${conMazo && soloNuevas ? " · cartas nuevas" : ""}`}
         ico={<ArteCfg nombre={conOpcionesPropias(j) ? "sec-herramienta" : `herr-${inst?.id ?? "cartas"}`} alterno={arteHub("ajustes")} />} alTocar={() => editar(conOpcionesPropias(j) ? "tipo" : "opciones")} />,
       // Herramientas de El impostor (Elías, 25 nov): se ve aunque no se use el temporizador.
       ...(conOpcionesPropias(j) && conTemporizador ? [

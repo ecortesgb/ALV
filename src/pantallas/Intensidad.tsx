@@ -124,7 +124,7 @@ export function SeccionIntensidad({ juego, valor, alCambiar, cuenta, sinCastigo 
   const fijar = (eje: Eje) => (n: NivelEje) => alCambiar({ ...valor, [eje]: n });
   return (
     <div className="in-seccion">
-      <p className="in-lead">El nivel es para toda la partida. Nadie está obligado: quien no quiera, usa un comodín o, con Drunk, toma algo.</p>
+      <p className="in-lead">El nivel es para toda la partida. Nadie está obligado: quien no quiera, usa una táctica o, con Drunk, toma algo.</p>
       <div className="in-medidores">
         <Medidor eje="temperatura" nivel={valor.temperatura} alCambiar={fijar("temperatura")} apagado={!usa.includes("temperatura")} minimo={nivelMinimo(juego, "temperatura")} impostor={impostor}
           sinUso={trivia ? "Las preguntas son las mismas en cualquier nivel." : undefined} />
@@ -132,7 +132,7 @@ export function SeccionIntensidad({ juego, valor, alCambiar, cuenta, sinCastigo 
           sinUso={impostor ? "Sin «Castigo al que pierde»: el voltaje no se usa. Enciéndelo en Opciones del juego." : trivia ? "Sin castigo: el voltaje no se usa. Enciéndelo en el paso anterior." : undefined} />
       </div>
       <Interruptor titulo="Modo Drunk" icono="drunk" encendido={valor.drunk} alCambiar={drunk => alCambiar({ ...valor, drunk })}
-        texto={valor.drunk ? "Hay cartas con trago y quien no quiera hacer algo puede tomar. Agua o refresco cuentan." : "Sin cartas de trago. Quien no quiera hacer algo usa un comodín."} />
+        texto={valor.drunk ? "Hay cartas con trago y quien no quiera hacer algo puede tomar. Agua o refresco cuentan." : "Sin cartas de trago. Quien no quiera hacer algo usa una táctica."} />
       {cuenta && usa.length > 0 && !impostor && !trivia && (
         <p className="in-cuenta" aria-live="polite">
           Hay {usa.includes("temperatura") ? `${cuenta.preguntas} preguntas` : ""}{usa.length === 2 ? " y " : ""}{usa.includes("voltaje") ? `${cuenta.retos} retos` : ""} para esta partida.

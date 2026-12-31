@@ -152,6 +152,9 @@
     return new T.Matrix4().copy(raiz.matrixWorld).invert().multiply(n.matrixWorld).invert();
   }
 
+  /** Una pieza con varias mallas (varios materiales) trae la ranura en su grupo, no en cada malla: el casco de Jango no se quitaba. */
+  const ranuraDe = m => m.userData.slot || (m.parent && !m.parent.isBone && m.parent.userData.slot) || "";
+
   /**
    * Piezas del constructor (CONTRATO-ENTREGA.md §6): por cada pieza se esconden las mallas del cuerpo base de esas
    * ranuras (extras.slot) y se pegan las del GLB de la pieza, unidas a los huesos del base por nombre.
@@ -215,7 +218,7 @@
     // 2) Todo es válido: esconder las del base y pegar las nuevas.
     const propios = [];
     for (const { ran, mallas, tintes, glb } of listas) {
-      mallasBase.forEach(m => { if (ran.has(m.userData.slot)) { m.visible = false; m.userData.alvFuera = true; } }); // alvFuera: el estudio no la vuelve a mostrar
+      mallasBase.forEach(m => { if (ran.has(ranuraDe(m))) { m.visible = false; m.userData.alvFuera = true; } }); // alvFuera: el estudio no la vuelve a mostrar
       for (const { c, padre } of mallas) { padre.add(c); c.visible = !c.userData.alvFuera; c.userData.pieza = true; c.userData.alvDonante = glb; propios.push(...teñir(c, tintes)); }
     }
     propios.push(...alisarCabezas(obj, plano.glb));

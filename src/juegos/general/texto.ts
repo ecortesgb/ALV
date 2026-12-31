@@ -25,7 +25,7 @@ export function instruccion(v: Publico): string {
         if (vr.etapa === "elegir") return `${r}: ¿verdad o reto?`;
         if (vr.etapa === "fuente") return `${p}: ¿${vr.eleccion === "reto" ? "pones tú el reto" : "haces tú la pregunta"} o quieres una idea?`;
         if (vr.etapa === "calificar") return `${r}: ${vr.eleccion === "reto" ? "haz el reto" : "responde"} o toma. ${p} dice cómo te fue`;
-        return `${r} pasó con un comodín`;
+        return `${r} pasó con una táctica`;
       }
       return `Turno de ${turno}: ${v.carta?.tipo === "reto" ? "reto" : "verdad"}`;
     }
@@ -88,7 +88,7 @@ function desenlaceBase(v: Publico): { titular: string; detalle?: string } {
         if (r.resultado === "tomo") return { titular: `${quien} tomó`, detalle: `+${VR_PUNTOS.tomar} ${VR_PUNTOS.tomar === 1 ? "punto" : "puntos"}` };
         if (r.resultado === "no") return { titular: reto ? `${quien} no cumplió el reto` : `${quien} respondió mal`, detalle: "Sin puntos esta vez." };
         if (r.resultado === "tiempo") return { titular: `Se le acabó el tiempo a ${quien}`, detalle: "Pierde el turno: sin puntos." };
-        return { titular: `${quien} pasó con un comodín`, detalle: "Sin puntos esta vez." };
+        return { titular: `${quien} pasó con una táctica`, detalle: "Sin puntos esta vez." };
       }
       // Dados HOT (Maestro v1.72): decir que no resta 1; con Drunk se toma algo y queda en 0; con comodín no resta.
       if (v.motor === "dados" && typeof r.resultado === "string") {
@@ -96,7 +96,7 @@ function desenlaceBase(v: Publico): { titular: string; detalle?: string } {
         if (r.resultado === "cumplio") return { titular: `¡${quien} cumplió!`, detalle: v.efectos?.duplica ? "+2 puntos (doble)" : "+1 punto" };
         if (r.resultado === "tomo") return { titular: `${quien} tomó algo`, detalle: "Sin puntos esta vez." };
         if (v.efectos?.congelado) return { titular: `${quien} perdió su turno`, detalle: "Sin puntos esta vez." };
-        if (r.resultado === "comodin") return { titular: `${quien} pasó con un comodín`, detalle: "Sin puntos esta vez." };
+        if (r.resultado === "comodin") return { titular: `${quien} pasó con una táctica`, detalle: "Sin puntos esta vez." };
         return { titular: `${quien} no lo hizo`, detalle: "−1 punto" };
       }
       if (v.efectos?.congelado) return { titular: `${nombreDe(v, r.jugador as string)} perdió su turno`, detalle: "Sin puntos esta vez." };

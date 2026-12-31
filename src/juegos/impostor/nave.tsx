@@ -231,7 +231,7 @@ export function CastigosNave({ v, miembros, modo, yo }: { v: Publico; miembros: 
                   <Burbuja p={p} tamano={modo === "tv" ? "3.4em" : "2.6em"} />
                   {/* Comodines (Maestro v1.74): cancelado, pasado con Relevo o doble. */}
                   <span><b className="dsp">{p.nombre}</b><small style={anulado ? { textDecoration: "line-through", opacity: .6 } : undefined}>{texto}</small>
-                    {(anulado || doble || mitad || de) && <small>{anulado ? "◉ Cancelado con un comodín" : [de && `⇢ Era de ${nombreDe(v, de)}`, doble && "×2 Va dos veces", mitad && "½ Va a la mitad"].filter(Boolean).join(" · ")}</small>}</span>
+                    {(anulado || doble || mitad || de) && <small>{anulado ? "◉ Cancelado con una táctica" : [de && `⇢ Era de ${nombreDe(v, de)}`, doble && "×2 Va dos veces", mitad && "½ Va a la mitad"].filter(Boolean).join(" · ")}</small>}</span>
                   <span className="nv-castigo-ico" style={{ "--arte": arteNave(trago ? "castigo-trago" : "castigo-leve") } as CSSProperties} aria-hidden="true" />
                 </li>
               );

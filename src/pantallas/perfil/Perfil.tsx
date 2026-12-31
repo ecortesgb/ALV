@@ -77,7 +77,7 @@ export function Perfil() {
             <ul className="pf-stats" aria-label="Estadísticas">
               <Stat arte="stat-partidas" valor={partidas == null ? "…" : partidas >= 500 ? "500+" : num(partidas)} texto="Partidas" />
               <Stat arte="stat-logros" valor={lista ? `${ganados.length}/${lista.length}` : "…"} texto="Logros" />
-              <Stat arte="stat-comodines" valor={num(comodines)} texto="Comodines" />
+              <Stat arte="stat-comodines" valor={num(comodines)} texto="Tácticas" />
             </ul>
             <Bloque titulo="Últimas XP">
               {movs && movs.length > 0 ? <ul className="pf-movs">{movs.slice(0, 5).map((m, i) => (

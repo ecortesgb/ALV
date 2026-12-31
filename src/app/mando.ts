@@ -164,8 +164,13 @@ const leTocaX = (raiz: ParentNode, e: HTMLElement) => { const x = conBoton(raiz,
 const GIRO = .5;
 /** Lo que cada quien puso en ese botón para los menús; las palancas y las flechas no se cambian. */
 export const traducir = (b: BotonMando): BotonMando => (ajustesMando().menus[b as BotonFisico] as BotonMando | undefined) ?? b;
+/** Una pantalla que maneja sola el control (el selector de personajes, que repite al dejar apretado). Devuelven false para que siga lo de siempre. */
+export interface DuenoMando { /** Lo que tiene el control ahora, ya en orden. */ control: (g: { buttons: readonly { pressed: boolean }[]; axes: readonly number[] }) => boolean; /** Un botón del celular. */ boton: (b: BotonMando) => boolean }
+let dueno: DuenoMando | null = null;
+export const tomarMando = (d: DuenoMando) => { dueno = d; return () => { if (dueno === d) dueno = null; }; };
 /** Aprieta un botón del control en la pantalla de ahora. Devuelve si hizo algo. */
 export function pulsar(b: BotonMando, /** Solo dentro de esta parte (quien no es anfitrión, en su turno). */ dentro?: ParentNode, /** Quién lo apretó: la palanca derecha gira primero a su personaje. */ de: string | null = null): boolean {
+  if (!dentro && dueno?.boton(b)) return true;
   if (b === "sigue") { if (sostenido) caducar(); return !!sostenido; }
   const caja = dialogo(), raiz: ParentNode = dentro ?? caja ?? document;
   if (esPalanca(b) && !(dentro && caja) && irDirecto(raiz, b)) return true;
@@ -233,7 +238,8 @@ export function instalarMando() {
   const leer = () => {
     const g = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
     if (!g) return;
-    const ahora = apretados(enOrden(g));
+    const orden = enOrden(g), ahora = apretados(orden);
+    if (!document.hidden && !juegoAbierto() && dueno?.control(orden)) { antes = ahora; return; }
     const conX = [...ahora].some(b => traducir(b) === "x");
     // Con un minijuego encima, el control es del juego: aquí atrás no se aprieta nada.
     if (!document.hidden && !juegoAbierto()) for (const b of ahora) {

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { Escena3D, enEscena, escribirCapsulas, figuraActiva, leerCapsulas, useCapsulas } from "../app/figura3d";
 import { ir } from "../app/rutas";
 import { artePersonaje, reintentarFoto } from "../app/portadas";
+import { edicionDe } from "../content/cartasV2";
 import { rarezaPersonaje } from "../content/personajesTienda";
 import { BrilloRareza } from "./BrilloRareza";
 import { useSesion } from "../app/sesion";
@@ -22,6 +23,7 @@ import { BotonMando } from "./azotea/Mando";
 import { usePuedeUsar } from "./lobby/ElegirTraje";
 import { guardarFiguraNueva, irTrasElegir } from "./Personalizar";
 import { CartaOculta } from "./CartaPersonaje";
+import { CartaV2, hayCartaV2 } from "./CartaV2";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { LogoSeccion, RejillaSagas } from "./Sagas";
 import "./elegirRapido.css";
@@ -140,10 +142,10 @@ export function ElegirRapido() {
                 {vista.map((p, i) => {
                   const on = p === quien, abre = libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id; // nada libre: se compra ahí mismo
                   // De lo bloqueado solo se ve el nombre.
-                  const t = (on ? elegida : p.trajes.find(x => x.t.id === abre)?.t) ?? p.cara, arte = abre ? artePersonaje(cartaDe(t.id)) : null, foto = arte ?? t.foto;
-                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "") + (arte ? " con-arte br-carta" : abre ? "" : " con-arte")} data-rareza={arte ? rarezaPersonaje(t.id) : undefined}
+                  const t = (on ? elegida : p.trajes.find(x => x.t.id === abre)?.t) ?? p.cara, v2 = !!abre && hayCartaV2(t.id), arte = abre && !v2 ? artePersonaje(cartaDe(t.id)) : null, foto = arte ?? t.foto;
+                  return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "") + (v2 ? " con-arte" : arte ? " con-arte br-carta" : abre ? "" : " con-arte")} data-rareza={arte ? rarezaPersonaje(t.id) : undefined}
                     style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => { if (!abre) comprar(p.id, p.nombre); else if (!on) elegir(abre); }} title={p.nombre} aria-label={p.nombre + (abre ? "" : ", por conseguir")}>
-                    {!abre ? <CartaOculta nombre={p.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} /> : foto ? <img src={foto} alt="" loading="lazy" decoding="async" onError={reintentarFoto} /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
+                    {!abre ? <CartaOculta nombre={p.nombre} nivel={edicionDe(t.id)} figura={t.foto} /> : v2 ? <CartaV2 tarjeta={t} /> : foto ? <img src={foto} alt="" loading="lazy" decoding="async" onError={reintentarFoto} /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
                     {arte && <BrilloRareza id={t.id} nivel={rarezaPersonaje(t.id)} />}
                     <span className="er-ficha-n">{p.nombre}</span>
                     {p.trajes.length > 1 && <span className="er-cuantos" aria-label={`${p.trajes.length} trajes`}>{p.trajes.length}</span>}

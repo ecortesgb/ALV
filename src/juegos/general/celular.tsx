@@ -321,5 +321,5 @@ function HerramientaGeneral({ v, mi, miembros, mandar }: { v: Publico; mi: MiVis
       cuerpo = <></>;
       break;
   }
-  return <section className="a-herr cr-zona" aria-label="Tu turno">{cuerpo}{cartas}{comodines}{v.cartaUsada && v.cartaUsada.ronda === v.ronda && <Chip texto={`${nombreDe(v, v.cartaUsada.jugador)} usó ${comodinPorId(v.cartaUsada.carta)?.nombre ?? CARTAS_PODER.find(c => c.id === v.cartaUsada!.carta)?.nombre ?? "un comodín"}`} icono="bolt" />}</section>;
+  return <section className="a-herr cr-zona" aria-label="Tu turno">{cuerpo}{cartas}{comodines}{v.cartaUsada && v.cartaUsada.ronda === v.ronda && <Chip texto={`${nombreDe(v, v.cartaUsada.jugador)} usó ${comodinPorId(v.cartaUsada.carta)?.nombre ?? CARTAS_PODER.find(c => c.id === v.cartaUsada!.carta)?.nombre ?? "una táctica"}`} icono="bolt" />}</section>;
 }

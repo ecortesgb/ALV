@@ -10,6 +10,7 @@ import { movimientoReducido, vibrar } from "../app/preferencias";
 import { sonar } from "../app/sonido";
 import { useGiroLibre } from "../app/giroLibre";
 import { RaizDS } from "../ds";
+import { cartaV2, edicionDe, NOMBRE_EDICION } from "../content/cartasV2";
 import { NOMBRE_RAREZA } from "../content/rarezas";
 import { comodinPorId, DORSO_SOBRE, rarezaComodin, type SobreVisual } from "../content/tienda";
 import type { Apertura as Resultado, Carta } from "../engine/sobresTienda";
@@ -24,9 +25,10 @@ import { foroMenu } from "../foro/ForoMenu";
 import { arteComodin, brilloComodin, reintentarFoto } from "../app/portadas";
 import { BrilloRareza } from "./BrilloRareza";
 import { CartaPersonaje, REVERSO } from "./CartaPersonaje";
-import { PERSONAJES_OCULTOS, type Tarjeta } from "../personajes/integracion";
+import { PERSONAJES_OCULTOS, useCatalogoV3, type Tarjeta } from "../personajes/integracion";
 import { cartaEspecial, fotoEspecial } from "../content/cartasEspeciales";
 import { FotoEspecial } from "./CartaEspecial";
+import { Descubrir } from "./Descubrir";
 import { accesorioPorId, NOMBRE_PARTE } from "../content/accesoriosTienda";
 import { archivoAro, esSaga, NOMBRE_SAGA } from "../app/medallon";
 
@@ -52,8 +54,6 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
   const deslizoCarta = useRef(false);
   const dialogo = useRef<HTMLDivElement>(null);
   const n = apertura.cartas.length, mejor = apertura.mejor;
-  // El ✕ queda listo en cada paso; Enter y el control lo aprietan.
-  useEffect(() => { (dialogo.current?.querySelector<HTMLElement>("[data-b=x]:not(:disabled)") ?? dialogo.current)?.focus(); }, [fase]);
 
   // El sello se separa primero. El mazo sale por detrás del cuerpo del sobre.
   useEffect(() => {
@@ -77,9 +77,14 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
   const giroDe = (k: number) => giros[k] ?? (sobreDeEspaldas ? 0 : 180), deFrente = (k: number) => Math.abs(giroDe(k) / 180) % 2 === 1;
   const revelada = deFrente(vistas), todas = masLejos >= n - 1;
   const voltear = (medias: number) => { sonar("voltear"); setGiros(g => ({ ...g, [vistas]: giroDe(vistas) + medias * 180 })); };
+  /** Un personaje nuevo se descubre antes de enseñar su carta (edición, figura en 3D y datos). Con movimiento reducido sale directo la carta. */
+  const catalogo = useCatalogoV3(), [descubiertas, setDescubiertas] = useState<ReadonlySet<number>>(new Set());
+  const descubre = fase === "cartas" && !!catalogo && !quieto() && !descubiertas.has(vistas) && carta?.tipo === "personaje" && carta.cantidad === 1 && !!cartaV2(carta.id) && !!personaje;
+  // El ✕ queda listo en cada paso; Enter y el control lo aprietan. Al descubrir, el de encima.
+  useEffect(() => { (dialogo.current?.querySelector<HTMLElement>(descubre ? ".ds-descubre [data-b=x]" : "[data-b=x]:not(:disabled)") ?? dialogo.current)?.focus(); }, [fase, descubre]);
   const voltearSobre = (medias: number) => { sonar("tic"); setGiroSobre(g => g + medias * 180); };
   useGiroLibre(carasSobre, voltearSobre, fase === "rasgar" && !corte);
-  useGiroLibre(carasCarta, voltear, fase === "cartas");
+  useGiroLibre(carasCarta, voltear, fase === "cartas" && !descubre);
   /** Manda la de arriba al fondo y descubre la de abajo; o regresa la última. Da la vuelta solo cuando ya se vieron todas. */
   const pasar = (d: 1 | -1) => {
     if (n < 2) return;
@@ -88,8 +93,8 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
     const a = (vistas + d + n) % n;
     sonar("tic"); setMueve({ k: d > 0 ? vistas : a, como: d > 0 ? "sale" : "vuelve" }); setVistas(a); setMasLejos(m => Math.max(m, a));
   };
-  const siguiente = () => { if (!revelada) voltear(1); else if (vistas + 1 >= n) setFase("resumen"); else pasar(1); };
-  const destello = fase === "cartas" && carta && revelada ? destelloDe(carta, personaje) : undefined;
+  const siguiente = () => { if (descubre) return; if (!revelada) voltear(1); else if (vistas + 1 >= n) setFase("resumen"); else pasar(1); };
+  const destello = fase === "cartas" && carta && revelada && !descubre ? destelloDe(carta, personaje) : undefined;
   // Una épica o legendaria se festeja al descubrirla: gira y se ilumina el fondo.
   useEffect(() => { if (destello) { sonar(destello); vibrar(40); } }, [destello, vistas]);
   const frenteSobre = sobre.src;
@@ -147,7 +152,7 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
 
       {fase === "cartas" && carta && (
         <div className="t-ap-mesa">
-          <p className="t-ap-progreso" aria-live="polite">Carta {vistas + 1} de {n}{revelada ? " · " + nombreCarta(carta, personaje) + ("rareza" in carta ? " · " + NOMBRE_RAREZA[carta.rareza] : "") : ""}</p>
+          <p className="t-ap-progreso" aria-live="polite">Carta {vistas + 1} de {n}{revelada ? " · " + nombreCarta(carta, personaje) + ("rareza" in carta ? " · " + (carta.tipo === "personaje" ? NOMBRE_EDICION[edicionDe(carta.id)] : NOMBRE_RAREZA[carta.rareza]) : "") : ""}</p>
           <div className="t-mesa-mazo">
           {n > 1 && <button type="button" className="t-flecha t-izq" data-ir="izq" disabled={!vistas && !todas} onClick={() => pasar(-1)} aria-label="Carta anterior"><i /></button>}
           <button type="button" className="t-mazo"
@@ -183,6 +188,8 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
         </div>
       )}
 
+      {descubre && personaje && catalogo && <Descubrir key={vistas} tarjeta={personaje} catalogo={catalogo}
+        alTerminar={() => { setDescubiertas(s => new Set([...s, vistas])); if (!revelada) voltear(1); }} />}
       {fase === "resumen" && <Resumen apertura={apertura} personajes={personajes} alOtro={alOtro} alColeccion={alColeccion} />}
     </div>
     </RaizDS>,
@@ -243,7 +250,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     if (x?.arte) return (
       <span className="t-carta t-carta-comodin ilustrada" data-comodin={c.id}>
         <span className="t-comodin-cab">
-          <span className="t-comodin-sello">{x.trampa ? "Trampa" : c.especial ? "Especial" : "Comodín"}</span>
+          <span className="t-comodin-sello">{x.trampa ? "Trampa" : c.especial ? "Especial" : "Táctica"}</span>
           <span className="t-carta-nombre">{x.nombre}</span>
           <span className="t-comodin-glifo"><ComodinIcono id={c.id} alterno={x.icono} /></span>
         </span>
@@ -253,7 +260,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     );
     return (
       <span className={"t-carta t-carta-comodin" + (c.especial ? " t-especial" : "")}>
-        <span className="t-carta-banda">{c.especial ? "Comodín especial" : "Comodín"}</span>
+        <span className="t-carta-banda">{c.especial ? "Táctica especial" : "Táctica"}</span>
         <span className="t-carta-arte"><ComodinIcono id={c.id} alterno={x?.icono} /></span>
         <span className="t-carta-nombre">{x?.nombre ?? c.id}</span>
         <span className="t-carta-efecto">{x?.efecto}</span>

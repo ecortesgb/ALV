@@ -1,0 +1,68 @@
+/* Carta v2: letras, sellos y luz sobre la imagen. Medidas en cqw = 1 % del ancho de la carta. */
+@property --x { syntax: "<number>"; inherits: true; initial-value: .2; }
+@property --y { syntax: "<number>"; inherits: true; initial-value: -.2; }
+.t-carta.t-carta-personaje.cv { position: relative; display: block; width: 100%; height: auto; aspect-ratio: 5 / 7; padding: 0; border: 0; border-radius: 3% / 2.2%; overflow: visible; background: none; box-shadow: none; color: #fff; text-align: left; user-select: none; content-visibility: auto; transition: --x .22s ease-out, --y .22s ease-out; }
+.cv > * { position: absolute; }
+.cv-arte { inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.cv.comun { --mt: linear-gradient(130deg, #6d737c, #f2f4f7 35%, #8b919b 60%, #e6e9ee); --bl: #ffffff66; }
+.cv.poco { --mt: linear-gradient(130deg, #17603c, #d9c48a 35%, #2f9e4a 60%, #e9dcae); --bl: #c9ffe299; }
+.cv.rara { --mt: linear-gradient(130deg, #0e2f9a, #dfe9f8 32%, #2f6dff 55%, #bcd6ff); --bl: #cfe6ffbb; }
+.cv.epica { --mt: linear-gradient(calc(130deg + var(--x) * 60deg), #5a20c8, #f3d6ff 28%, #a14dff 45%, #e9c2ff 62%, #4a16a8); --bl: #e6b0ffbb; }
+.cv:is(.legendaria, .unica) { --mt: linear-gradient(calc(130deg + var(--x) * 60deg), #7a4a10, #ffedb8 28%, #c98a35 45%, #fff3cf 62%, #6b3c0a); --bl: #fff2c4bb; }
+
+/* La luz: solo en el escenario o en el marco, nunca sobre la figura ni las letras. */
+.cv-luz { inset: 0; pointer-events: none; mix-blend-mode: screen; }
+.cv-luz.fondo { -webkit-mask: var(--mf) center / 100% 100%; mask: var(--mf) center / 100% 100%; }
+.cv-luz.marco { background: linear-gradient(115deg, #0000 42%, var(--bl) 50%, #0000 58%) calc(50% + var(--x) * 55%) 0 / 260% 100%; -webkit-mask: var(--mm) center / 100% 100%; mask: var(--mm) center / 100% 100%; }
+.cv-luz.hielo { opacity: .6; background: conic-gradient(from calc(20deg + var(--x) * 40deg) at 22% 30%, #9fd0ff66, #0000 12%, #dff0ff55 21%, #0000 30%, #6aa8ff55 46%, #0000 58%, #fff5 72%, #0000 80%), conic-gradient(from calc(200deg - var(--y) * 50deg) at 78% 64%, #0000, #bfe0ff66 9%, #0000 18%, #7fb4ff55 33%, #0000 47%, #eaf5ff55 66%, #0000 78%); }
+.cv-luz.prisma { opacity: .75; background: linear-gradient(calc(110deg + var(--x) * 40deg), #ff6bf088, #8f5bff55 30%, #4fd8ff88 52%, #8f5bff44 74%, #ff9df588) calc(50% + var(--x) * 40%) 0 / 200% 100%;
+  mask: var(--mf) center / 100% 100%, repeating-linear-gradient(45deg, #000 0 3.2cqw, #0004 3.2cqw 6.4cqw), repeating-linear-gradient(-45deg, #000 0 3.2cqw, #0004 3.2cqw 6.4cqw); mask-composite: intersect; }
+.cv-luz.anillos { opacity: .6; background: conic-gradient(from calc(var(--x) * 70deg + var(--y) * 50deg) at 50% 40%, #ffcf7a, #7a3a0844 12%, #fff3c8 25%, #8a421044 38%, #ffcf7a 50%, #7a3a0844 62%, #fff3c8 75%, #8a421044 88%, #ffcf7a);
+  mask: var(--mf) center / 100% 100%, repeating-radial-gradient(circle at 50% 40%, #000 0 .35cqw, #0000 .7cqw 1.5cqw); mask-composite: intersect; }
+.cv-luz.holo { opacity: .32; background: repeating-linear-gradient(calc(115deg + var(--x) * 30deg), #ff5fa2 0, #ffd35c 9%, #6dffb8 18%, #55b8ff 27%, #c07bff 36%, #ff5fa2 45%) calc(50% + var(--x) * 60%) calc(50% + var(--y) * 60%) / 220% 220%; }
+
+.cv-logo { left: 9.5%; top: 7%; width: 22cqw; height: 13cqw; object-fit: contain; object-position: 0 0; filter: drop-shadow(0 .5cqw .7cqw #000c); }
+.cv-num { right: 7.5%; top: 6.4%; z-index: 1; padding: 1.1cqw 1.7cqw .9cqw; border-radius: 1cqw; color: #f2f4f8; background: #0c0e15e0; box-shadow: inset 0 0 0 .3cqw #ffffff66, 0 .5cqw 1cqw #0009; font: 700 5.2cqw/1 "Barlow Condensed", sans-serif; letter-spacing: .05em; }
+.cv-cat { left: 3.2%; bottom: .9%; width: 20cqw; aspect-ratio: 1; display: grid; place-items: center; filter: drop-shadow(0 .8cqw 1cqw #000c); }
+.cv-cat::before { content: ""; position: absolute; inset: 0; clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%); background: var(--mt); }
+.cv-cat img { position: relative; width: 100%; }
+.cv-nom { left: 23.5%; width: 47cqw; top: 88.1%; height: 9.6%; display: grid; align-content: center; gap: .5cqw; white-space: nowrap; font: 400 var(--fs)/1 "Russo One", sans-serif; text-transform: uppercase; text-shadow: 0 .35cqw 0 #0009; }
+.cv-nom > span { display: block; }
+.cv-nom small { font: 700 max(2.7cqw, min(3.3cqw, var(--fs) * .72))/1 "Barlow Condensed", sans-serif; letter-spacing: .05em; text-transform: none; opacity: .88; }
+.cv-nom.chico { display: none; }
+.cv-niv { right: 22.5%; top: 88.1%; height: 9.6%; display: grid; place-items: center; color: var(--nv); font: 700 4cqw/1 "Barlow Condensed", sans-serif; letter-spacing: .06em; text-transform: uppercase; text-shadow: 0 .3cqw 0 #000b; }
+.cv-ovr { right: 3.4%; bottom: 1.3%; width: 18cqw; aspect-ratio: 1; display: grid; place-items: center; border-radius: 50%; background: var(--mt); filter: drop-shadow(0 .8cqw 1cqw #000c); }
+.cv-ovr::before { content: ""; position: absolute; inset: 7%; padding: 1.3cqw; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #2b3042, #0a0c13 72%) content-box, conic-gradient(var(--nv) calc(var(--p) * 1%), #2a2e3b 0); }
+.cv-ovr b { position: relative; color: #fff; font: 400 8cqw/1 "Russo One", sans-serif; letter-spacing: -.04em; text-shadow: 0 .4cqw 0 #000b; }
+.cv:is(.rara, .epica) > .cv-num { right: 10.5%; top: 8.6%; } .cv:is(.rara, .epica) > .cv-logo { left: 12%; top: 9.5%; }
+.cv.legendaria > .cv-num { right: 6.5%; top: 4.8%; } .cv.legendaria > .cv-logo { left: 7%; top: 5%; }
+.cv.epica > .cv-nom { color: #fbefff; text-shadow: 0 0 1.8cqw #c65cff; } .cv.legendaria > .cv-nom { color: #ffe9b0; }
+
+/* En chico: nombre, número y overall, nada más. Tampoco baja las máscaras. */
+@container (max-width: 210px) {
+  .cv > :is(.cv-luz, .cv-logo, .cv-cat, .cv-niv, .cv-nom:not(.chico)) { display: none; }
+  .cv > .cv-nom.chico { left: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: .3em; font-size: var(--fc); } .cv > .cv-nom.chico.dos { flex-direction: column; gap: 0; }
+  .cv > .cv-ovr { left: 3%; right: auto; top: 2.2%; bottom: auto; width: 27cqw; } .cv > .cv-ovr b { font-size: 12cqw; } .cv > .cv-ovr::before { padding: 2cqw; }
+  .cv > .cv-num { right: 4%; top: 3%; padding: 1.4cqw 2cqw 1.1cqw; border-radius: 1.6cqw; font-size: 8.6cqw; }
+}
+
+/* Las seis habilidades, en la ficha. */
+.cv-habs { display: grid; grid-template-columns: auto 1fr 1fr; gap: 7px 18px; align-items: center; margin: 0; color: #fff; }
+.cv-habs .tot { grid-row: 1 / 4; display: grid; place-content: center; justify-items: center; width: 78px; height: 78px; border-radius: 50%; background: #0c0e15; box-shadow: inset 0 0 0 5px var(--nv); font: 400 28px/1 "Russo One", sans-serif; }
+.cv-habs .tot small { font: 700 12px/1.2 "Barlow Condensed", sans-serif; opacity: .85; }
+.cv-habs span { position: relative; display: flex; justify-content: space-between; gap: 6px; padding-bottom: 6px; font-size: 14px; box-shadow: inset 0 -3px #ffffff1c; }
+.cv-habs i { position: absolute; left: 0; bottom: 0; height: 3px; background: var(--nv); }
+@media (max-width: 899px) { .cv-habs { gap: 4px 12px; } .cv-habs .tot { width: 64px; height: 64px; font-size: 23px; } .cv-habs span { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .t-carta.t-carta-personaje.cv { transition: none; } }
+
+/* Los letreros («2 variantes», «¡Nueva!», «×3») suben para no tapar el nombre. */
+.D :is(.ab-bolsa > button, .co-carta, .t-ap-item):has(.cv) > :is(.ab-marca, .t-cuantas, .t-album-copias) { bottom: 16%; }
+.D .ab-bolsa > button:has(.cv):has(> .ab-marca) > .t-cuantas { bottom: calc(16% + 30px); }
+.D.t-ap-raiz .t-ap-item:has(.cv) > .t-cuantas { bottom: 16%; }
+.D.t-ap-raiz .t-frente:has(.cv) > .t-cuantas { bottom: 13%; }
+/* En celular la ficha enseña las habilidades y deja fuera el dato curioso, para que quepa sin bajar. */
+@media (max-width: 699px) and (orientation: portrait) {
+  .D .ab-texto > .cv-habs { padding-right: 10px; }
+  .D .ap-vitrina-info > .cv-habs + .ce-ficha > .ce-dato { display: none; } .D .ce-vitrina:has(.cv-habs) .ap-vitrina-info { gap: 6px; }
+}
+@media (min-width: 700px) and (max-height: 800px) { .D .ce-vitrina:has(.cv-habs) .ap-vitrina-info { gap: 8px; } .D .ce-vitrina:has(.cv-habs) .ce-ficha div { padding: 4px 0; } }

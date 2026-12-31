@@ -63,13 +63,13 @@ const Ranking = lazy(() => import("../pantallas/ranking/Ranking").then(m => ({ d
 const Perfil = lazy(() => import("../pantallas/perfil/Perfil").then(m => ({ default: m.Perfil })));
 const PanelChat = lazy(() => import("../pantallas/chat/PanelChat").then(m => ({ default: m.PanelChat })));
 const Tienda = lazy(() => import("../pantallas/Tienda").then(m => ({ default: m.Tienda })));
-const Coleccion = lazy(() => import("../pantallas/Coleccion").then(m => ({ default: m.Coleccion })));
+const Album = lazy(() => import("../pantallas/Album").then(m => ({ default: m.Album })));
 const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ default: m.PantallaTv })));
 
 /** Código de las pantallas de menú que se adelanta en ratos libres con el HUB a la vista (30 dic 2026). */
 const ADELANTO = [
   () => import("../pantallas/Tienda"), () => import("../pantallas/ranking/Ranking"), () => import("../pantallas/logros/Logros"),
-  () => import("../pantallas/Coleccion"), () => import("../pantallas/perfil/Perfil"), () => import("../pantallas/Ajustes"),
+  () => import("../pantallas/Album"), () => import("../pantallas/perfil/Perfil"), () => import("../pantallas/Ajustes"),
   () => import("../pantallas/modos/ModosJuego"), () => import("../pantallas/formas/FormasJuego"), () => import("../pantallas/chat/PanelChat"),
   () => import("../personajes/MiPersonaje"),
 ];
@@ -158,7 +158,7 @@ export function App() {
     : ruta === "ranking" ? <Ranking />
     : ruta === "logros" ? <Logros />
     : ruta === "tienda" ? <Tienda />
-    : ruta === "coleccion" ? <Coleccion />
+    : ruta === "coleccion" ? <Album arg={arg} />
     : ruta === "perfil" ? <Perfil />
     : ruta === "ajustes" ? <Ajustes />
     : ruta === "admin" ? <Admin />

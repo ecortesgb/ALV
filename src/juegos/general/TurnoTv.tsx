@@ -46,7 +46,7 @@ export function TurnoTv({ v }: { v: Publico }) {
       </article>
       <div className="tn-franja">
         {!!v.sugeridos?.length && !caminos && <div className="tn-sug">{cartas.map(x => <img key={x} src={x} alt="" decoding="async" />)}
-          <p>{nombreDe(v, hace)} puede usar un comodín<small>Lo usa desde su celular</small></p></div>}
+          <p>{nombreDe(v, hace)} puede usar una táctica<small>La usa desde su celular</small></p></div>}
         <BotonesTv v={v} quien={quienContesta(v)} chicas />
       </div>
     </div>;

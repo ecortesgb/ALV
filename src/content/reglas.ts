@@ -7,7 +7,7 @@ export interface Reglas { objetivo: string; puntos: string[]; gana: string }
 export const REGLAS: Record<Motor, Reglas> = {
   "turnos-cartas": {
     objetivo: "Una herramienta elige quién pregunta y quién responde. Quien responde elige Verdad (solo una vez) o Reto; quien pregunta la saca de ALV o la dice en voz alta y califica.",
-    puntos: ["Verdad cumplida: +1 punto", "Reto cumplido: +2 puntos (y cuenta como reto para tu XP)", "Tomar en vez de cumplir: +1 punto", "Pasar con comodín: 0"],
+    puntos: ["Verdad cumplida: +1 punto", "Reto cumplido: +2 puntos (y cuenta como reto para tu XP)", "Tomar en vez de cumplir: +1 punto", "Pasar con una táctica: 0"],
     gana: "Quien junte más puntos al terminar las rondas.",
   },
   botella: {
@@ -22,7 +22,7 @@ export const REGLAS: Record<Motor, Reglas> = {
   },
   dados: {
     objetivo: "Por turnos, cada quien tira los dados con su pareja: acción, zona y tiempo.",
-    puntos: ["Cumplir: +1 punto", "No hacerlo: −1 punto (con Drunk, toma algo y queda en 0)", "Pasar gratis solo con un comodín"],
+    puntos: ["Cumplir: +1 punto", "No hacerlo: −1 punto (con Drunk, toma algo y queda en 0)", "Pasar gratis solo con una táctica"],
     gana: "Quien junte más puntos al terminar las rondas.",
   },
   votacion: {
