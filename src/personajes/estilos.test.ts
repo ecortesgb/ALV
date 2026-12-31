@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
 import { ESTILOS, principalDe, RANGOS, selloDe, SELLOS, SIN_FIGURA, VERSION_DE } from "./estilos";
+import { cartaDe } from "./formas";
 import { protaDe } from "./minijuegos/arena-protagonistas";
 import { PRINCIPALES } from "./principales";
 
@@ -11,7 +12,7 @@ describe("estilos y rangos", () => {
     for (const s of Object.values(SELLOS)) { expect(ESTILOS[s.estilo]).toBeDefined(); expect(RANGOS[s.rango]).toBeDefined(); }
   });
   it("todo id existe, salvo los que aún no tienen figura", () => {
-    const faltan = [...Object.keys(SELLOS), ...Object.keys(VERSION_DE)].filter(id => !(id in FICHAS_PERSONAJES));
+    const faltan = [...Object.keys(SELLOS), ...Object.keys(VERSION_DE)].filter(id => !(cartaDe(id) in FICHAS_PERSONAJES)); // los estilos comparten la ficha de su carta;
     expect(faltan.filter(id => !SIN_FIGURA.includes(id))).toEqual([]);
   });
   it("las otras versiones heredan el sello y el poder; las de colección, nada", () => {

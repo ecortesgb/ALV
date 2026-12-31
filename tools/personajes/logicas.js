@@ -109,12 +109,13 @@
   }
   // ---------- Transformaciones propias, como en el videojuego (Elías, 24 dic 2026) ----------
   // «partes»: Banner tiembla y cada parte del cuerpo se vuelve la de Hulk. «armadura»: las piezas del traje llegan volando y se
-  // le ponen a Tony («quitar-armadura»: salen volando). «capullo»: a Peter lo envuelve la telaraña y sale Spider-Man
+  // le ponen a Tony («quitar-armadura»: salen volando). «casco» y «quitar-casco»: lo mismo, solo con la cabeza (Star-Lord). «capullo»: a Peter lo envuelve la telaraña y sale Spider-Man
   // («simbionte»: lo mismo, en negro). Todo se arma con las piezas de los dos modelos; no usa clips nuevos.
-  const SALE = { "quitar-armadura": 0.8, capullo: 0.5, simbionte: 0.5 };
+  const SALE = { "quitar-armadura": 0.8, "quitar-casco": 0.6, capullo: 0.5, simbionte: 0.5 };
   const PZ = {
     partes: { prologo: 0.4, paso: 0.28, dura: 0.24, turno: { brazoD: 0, brazoI: 1, piernas: 2, cuerpo: 2, cabeza: 2.5 } },
     armadura: { prologo: 0.1, paso: 0.17, dura: 0.42, turno: { piernas: 0, cuerpo: 1, brazoI: 2, brazoD: 3, cabeza: 4 } },
+    casco: { prologo: 0.1, paso: 0, dura: 0.55, turno: { cabeza: 0 } },
   };
   const CAPULLO = { teje: 0.7, abre: 0.95 };
   /** Grupo del cuerpo al que pertenece una malla, por su nombre y los de sus padres (malla primero). */
@@ -123,7 +124,7 @@
       if (/^(Left(Hand|Arm|ForeArm|Weapon|Sleeve|Shoulder)|(Arm|Hand)Left)/i.test(n)) return "brazoI";
       if (/^(Right(Hand|Arm|ForeArm|Weapon|Sleeve|Shoulder)|(Arm|Hand)Right)/i.test(n)) return "brazoD";
       if (/^(Hips|(Left|Right)(Leg|UpLeg|Foot))[ _]\d|^(Left|Right)(Leg|UpLeg|Foot)/i.test(n)) return "piernas";
-      if (/^(Head|Hat|Hair|Glasses|Neck)/i.test(n)) return "cabeza";
+      if (/^(Head|Hat|Hair|Glasses|Neck)|^ldraw[ _]casco/i.test(n)) return "cabeza";
       if (/^(Body|Backplate|Spine|Hips|Pelvis|Attach)/i.test(n)) return "cuerpo";
     }
     return "cuerpo";

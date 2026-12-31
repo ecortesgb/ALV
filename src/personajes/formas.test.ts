@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { PiezaCons, Piezas } from "./constructorDatos";
 import { deCatalogo } from "./figura";
-import { auraEn, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, trajesDe } from "./formas";
+import { auraEn, cartaDe, caretaEn, conEspecialAlSalir, cuantasFormas, figuraEnForma, formaEnJuego, modoEn, trajesDe } from "./formas";
 import type { Catalogo } from "./plano";
 import type { Ficha, FiguraV3 } from "./tipos";
 
 const ficha = (id: string, familia = "minifig") => ({ id, nombre: id, familia, glb: id + ".glb", fotos: { tarjeta: "", busto: "" } }) as unknown as Ficha;
-const IDS = ["bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
+const IDS = ["star-lord-pelicula", "star-lord-pelicula-casco", "star-lord-pelicula-abierto", "bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
 const catalogo: Catalogo = new Map(IDS.map(id => [id, { ficha: ficha(id, id === "hulk" ? "bigfig" : "minifig"), base: "https://x/" + id + "/" }]));
 const pieza = (id: string, parte: string, donante: string | null): PiezaCons =>
   ({ id, nombre: id, parte, glb: donante ? donante + ".glb" : "", ranuras: [parte], foto: null, donante, familia: donante ? "minifig" : null, origen: donante ? "original" : "ninguna", grupo: "" }) as PiezaCons;
@@ -94,5 +94,22 @@ describe("trajes de un personaje", () => {
     // Otro universo es otro personaje, no un traje.
     for (const id of ["ant-man", "ant-man-pelicula", "batman-returns", "joker-caballero-oscuro", "iron-man-clasico"]) expect(trajesDe(id), id).toEqual([]);
     expect(trajesDe("yoda")).toEqual([]);
+  });
+});
+
+describe("estilos de un personaje (Star-Lord)", () => {
+  const A = "star-lord-pelicula-casco", B = "star-lord-pelicula-abierto", C = "star-lord-pelicula";
+  it("los tres son la misma carta y salen A, B y C", () => {
+    expect([A, B, C].map(cartaDe)).toEqual([C, C, C]);
+    expect(cartaDe("hulk")).toBe("hulk");
+    expect(trajesDe(B).map(([id, t]) => id + t[0])).toEqual([A + "A", B + "B", C + "C"]);
+  });
+  it("Transformar pone la parte que falta y regresa al estilo elegido", () => {
+    const pasa = (id: string) => [0, 1, 2].map(k => { const o = figuraEnForma(de(id), k, catalogo, piezas).origen; return o.tipo === "catalogo" ? o.personaje : ""; });
+    expect(pasa(C)).toEqual([C, A, C]);
+    expect(pasa(B)).toEqual([B, A, B]);
+    expect(pasa(A)).toEqual([A, B, A]);
+    expect([modoEn(de(C), 1), modoEn(de(C), 2), modoEn(de(B), 1), modoEn(de(A), 1), modoEn(de(A), 2)]).toEqual(["casco", "quitar-casco", "casco", "quitar-casco", "casco"]);
+    expect([A, B, C].map(formaEnJuego)).toEqual([null, A, A]);
   });
 });

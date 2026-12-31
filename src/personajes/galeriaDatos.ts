@@ -3,7 +3,7 @@
 import type { Catalogo } from "./plano";
 import type { Bando, Id } from "./tipos";
 import { PERSONAJES_OCULTOS } from "./cabezas";
-import { trajesDe } from "./formas";
+import { cartaDe, trajesDe } from "./formas";
 
 export interface Tarjeta {
   id: Id; nombre: string; saga: Id; grupo: Id; bando: Bando; familia: Id;
@@ -40,6 +40,7 @@ const NOMBRES_VISIBLES: Record<string, string> = {
   thor: "Thor", "thor-minifig": "Thor con rayos", loki: "Loki", "loki-minifig": "Loki con traje",
   wolverine: "Wolverine", "wolverine-mascara": "Wolverine con máscara",
   superman: "Superman", "superman-ojos-rojos": "Superman clásico",
+  "star-lord-pelicula-casco": "Star-Lord (película)", "star-lord-pelicula-abierto": "Star-Lord (película)", // estilos de la misma carta
 };
 export const nombreVisible = (id: string, nombre: string) => NOMBRES_VISIBLES[id] ?? nombre.replace(/\s*\((?:minifig|Dimensions)\)/gi, "").trim();
 
@@ -60,6 +61,9 @@ export function tarjetas(catalogo: Catalogo, opciones: { conBorradores?: boolean
   const orden = (s: string) => { const i = ORDEN_SAGA.indexOf(s); return i < 0 ? ORDEN_SAGA.length : i; };
   return fuera.sort((a, b) => orden(a.saga) - orden(b.saga) || a.saga.localeCompare(b.saga) || a.nombre.localeCompare(b.nombre, "es"));
 }
+
+/** Una por carta: los estilos de un personaje no son cartas aparte. */
+export const cartasUnicas = (l: readonly Tarjeta[]): Tarjeta[] => l.filter(t => cartaDe(t.id) === t.id);
 
 /** Un personaje con todos sus trajes y transformaciones (Elías, 27 dic 2026: saga → personaje → traje). */
 export interface PersonajeConTrajes { id: Id; nombre: string; /** El traje que lo representa en la lista. */ cara: Tarjeta; trajes: { t: Tarjeta; texto: string }[] }

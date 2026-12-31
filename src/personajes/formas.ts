@@ -65,12 +65,15 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "ghost-rider" }, { p: "ghost-rider", aura: "craneo" }],
   [{ p: "loki-minifig" }, { p: "loki" }],
   [{ p: "mysterio-pelicula" }, { p: "mysterio-pelicula-casco" }],
-  [{ p: "star-lord-pelicula" }, { p: "star-lord-pelicula-casco" }], // se pone el casco (30 dic 2026)
+  // Star-Lord (Elías, 30 dic 2026): un solo personaje con tres estilos; Transformar pone la parte que falta. El completo se abre.
+  [{ p: "star-lord-pelicula" }, { p: "star-lord-pelicula-casco", disfraz: true }],
+  [{ p: "star-lord-pelicula-abierto" }, { p: "star-lord-pelicula-casco", disfraz: true }],
+  [{ p: "star-lord-pelicula-casco" }, { p: "star-lord-pelicula-abierto", disfraz: true }],
   [{ p: "duende-verde-pelicula" }, { p: "duende-verde" }],
 ];
 
 /** En los minijuegos se transforma quien entra sin su traje: ida y vuelta entre estas dos figuras. */
-const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "star-lord-pelicula", "duende-verde-pelicula"]);
+const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "star-lord-pelicula", "star-lord-pelicula-abierto", "duende-verde-pelicula"]);
 export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** El mismo personaje con sus trajes: base, transformación, cómic y película (Elías, 27 dic 2026: «dejar elegir al personaje
@@ -88,7 +91,7 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
   [["loki-minifig", "TVA"], ["loki", "Dios del engaño"]],
   [["mysterio-pelicula", "Quentin Beck"], ["mysterio-pelicula-casco", "Mysterio"]],
-  [["star-lord-pelicula", "Star-Lord"], ["star-lord-pelicula-casco", "Con casco"]],
+  [["star-lord-pelicula-casco", "A · Casco completo"], ["star-lord-pelicula-abierto", "B · Casco abierto"], ["star-lord-pelicula", "C · Sin casco"]],
   [["thor", "Thor"], ["thor-minifig", "Con rayos"]],
   [["wolverine", "Logan"], ["wolverine-mascara", "Con máscara"]],
   [["war-machine", "War Machine"], ["iron-patriot", "Iron Patriot"]],
@@ -98,6 +101,12 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["harry-potter", "Escuela"], ["harry-potter-quidditch", "Quidditch"]],
   [["cristiano-ronaldo", "Portugal"], ["cristiano-ronaldo-madrid-2018", "Madrid 2018"], ["cristiano-ronaldo-united-2008", "United 2008"]],
 ];
+/** Personajes con estilos (Elías, 30 dic 2026: «la misma carta y personaje, solo estilo A, B, C»). A diferencia de los trajes,
+ *  todos son la misma carta: un número, una rareza y un candado. La clave es la carta; el jugador guarda el estilo que eligió. */
+const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["star-lord-pelicula-casco", "star-lord-pelicula-abierto", "star-lord-pelicula"] };
+const CARTA = new Map(Object.entries(ESTILOS).flatMap(([carta, l]) => l.map(id => [id, carta] as const)));
+/** La carta de una figura: la suya, o la de su personaje si es uno de sus estilos. */
+export const cartaDe = (id: Id): Id => CARTA.get(id) ?? id;
 export const trajesDe = (id: Id): readonly (readonly [Id, string])[] => GUARDARROPA.find(g => g.some(([x]) => x === id)) ?? [];
 
 /** Transformación que eligió el jugador en el personalizador (Elías, 27 nov: «cualquiera que la elija se pueda
@@ -164,18 +173,19 @@ export function figuraEnForma(v3: FiguraV3, paso: number, catalogo: Catalogo, pi
 }
 
 /** Luz con que brilla la transformación, según quién sale o entra (el verde es de Hulk; Venom y las armaduras, la suya). */
-const LUZ: Readonly<Record<Id, string>> = { hulk: "#4fe03a", "venom-grande": "#8a5cff", "spider-man-negro": "#8a5cff", mistica: "#3f8cff", hulkbuster: "#ffb13a", "iron-man": "#ffb13a", loki: "#3cff7a", "mysterio-pelicula-casco": "#62ff6e", "star-lord-pelicula-casco": "#ff5a4a", "duende-verde": "#62ff6e", "ghost-rider": "#ff6a1a" };
+const LUZ: Readonly<Record<Id, string>> = { hulk: "#4fe03a", "venom-grande": "#8a5cff", "spider-man-negro": "#8a5cff", mistica: "#3f8cff", hulkbuster: "#ffb13a", "iron-man": "#ffb13a", loki: "#3cff7a", "mysterio-pelicula-casco": "#62ff6e", "star-lord-pelicula-casco": "#ff5a4a", "star-lord-pelicula-abierto": "#ff5a4a", "duende-verde": "#62ff6e", "ghost-rider": "#ff6a1a" };
 export const luzEn = (v3: FiguraV3, paso: number): string => LUZ[formaEn(v3, paso)?.p ?? ""] ?? LUZ[formaEn(v3, paso - 1)?.p ?? ""] ?? "#ffe9a0";
 
 /** Cómo se ve la transformación que llega a ese paso (Elías, 24 dic: como en el videojuego; ver logicas.js). undefined: la
  *  escena decide (por partes si alguna de las dos es figura grande; si no, giro con destello). */
-export type ModoTransformar = "armadura" | "quitar-armadura" | "capullo" | "simbionte";
+export type ModoTransformar = "armadura" | "quitar-armadura" | "casco" | "quitar-casco" | "capullo" | "simbionte";
 const TRAJES = new Set<Id>(["iron-man", "iron-man-mk1", "iron-man-mk6", "iron-man-mk7", "iron-man-mk42", "hulkbuster"]), ARANAS = new Set<Id>(["peter-parker", "spider-man", "spider-man-negro"]);
 export function modoEn(v3: FiguraV3, paso: number): ModoTransformar | undefined {
   const a = formaEn(v3, paso)?.p, de = formaEn(v3, paso - 1)?.p;
   if (!a || !de || a === de) return undefined;
   if (a === "hulkbuster" || (TRAJES.has(a) && !TRAJES.has(de))) return "armadura";
   if (TRAJES.has(de)) return "quitar-armadura";
+  if (cartaDe(a) === cartaDe(de) && cartaDe(a) === "star-lord-pelicula") return a === "star-lord-pelicula-casco" ? "casco" : "quitar-casco"; // solo se mueve el casco
   if (ARANAS.has(a) && ARANAS.has(de)) return a === "spider-man-negro" || de === "spider-man-negro" ? "simbionte" : "capullo";
   return undefined;
 }

@@ -308,6 +308,7 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
   "electro-pelicula": { rayo: p("tormenta", "rayo", { nombre: "Descarga", efecto: { color: "#5ab4ff", cielo: false } }), levitar: FLOTA("#5ab4ff") },
   "star-lord-pelicula": { blaster: BLASTER, volar: JETPACK },
   "star-lord-pelicula-casco": { blaster: BLASTER, volar: JETPACK },
+  "star-lord-pelicula-abierto": { blaster: BLASTER, volar: JETPACK },
   "gamora-pelicula": { espada: PUNO("Godslayer", "#c8ff8a"), velocidad: CORRE("Asalto", VERDE) },
   "drax-pelicula": { furia: PUNO("Furia de Drax", ROJO) },
   "hawkeye-pelicula": { flecha: TIRO("Flecha explosiva", "flecha", FUEGO), gancho: GANCHO },

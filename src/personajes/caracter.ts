@@ -17,7 +17,7 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
     daredevil iron-fist punisher blade silver-surfer profesor-x harry-potter`),
   // Inquietos y contentos.
   ...grupo("alegre", `spider-man iron-spider superior-spider-man spider-woman ms-marvel chica-ardilla flash robin
-    robin-lego-batman antorcha-humana iceman ant-man avispa star-lord star-lord-pelicula star-lord-pelicula-casco peter-parker gwen-stacy mary-jane rescue
+    robin-lego-batman antorcha-humana iceman ant-man avispa star-lord star-lord-pelicula star-lord-pelicula-abierto star-lord-pelicula-casco peter-parker gwen-stacy mary-jane rescue
     hermione-granger ron-weasley stan-lee tia-may coloso fenix jean-grey groot`),
   // Exagerados y bromistas.
   ...grupo("comico", `deadpool howard-el-pato rocket joker joker-caballero-oscuro mysterio sapo arnim-zola modok

@@ -15,7 +15,7 @@ import { sonar } from "../app/sonido";
 import type { FiguraV2 } from "../content/personaje";
 import { Icono, RaizDS } from "../ds";
 import { sitioMenu } from "../foro/ForoMenu";
-import { leerV3, nombreSaga, personajeTalCual, personajesElegibles, porPersonaje, tarjetas, trajeDe, useEstadoCatalogoV3 } from "../personajes/integracion";
+import { cartaDe, leerV3, nombreSaga, personajeTalCual, personajesElegibles, porPersonaje, tarjetas, trajeDe, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { enlace } from "../servicios/enlace";
 import { dondeGuardar } from "./elegirRapidoDatos";
 import { BotonMando } from "./azotea/Mando";
@@ -140,7 +140,7 @@ export function ElegirRapido() {
                 {vista.map((p, i) => {
                   const on = p === quien, abre = libre.has(p.id) ? p.id : p.trajes.find(x => libre.has(x.t.id))?.t.id; // nada libre: se compra ahí mismo
                   // De lo bloqueado solo se ve el nombre.
-                  const t = (on ? elegida : p.trajes.find(x => x.t.id === abre)?.t) ?? p.cara, arte = abre ? artePersonaje(t.id) : null, foto = arte ?? t.foto;
+                  const t = (on ? elegida : p.trajes.find(x => x.t.id === abre)?.t) ?? p.cara, arte = abre ? artePersonaje(cartaDe(t.id)) : null, foto = arte ?? t.foto;
                   return <button key={p.id} type="button" role="option" aria-selected={on} className={"er-ficha" + (on ? " on" : "") + (arte ? " con-arte br-carta" : abre ? "" : " con-arte")} data-rareza={arte ? rarezaPersonaje(t.id) : undefined}
                     style={{ "--k": Math.min(i, 20) } as CSSProperties} onClick={() => { if (!abre) comprar(p.id, p.nombre); else if (!on) elegir(abre); }} title={p.nombre} aria-label={p.nombre + (abre ? "" : ", por conseguir")}>
                     {!abre ? <CartaOculta nombre={p.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} /> : foto ? <img src={foto} alt="" loading="lazy" decoding="async" onError={reintentarFoto} /> : <span className="er-sinfoto" aria-hidden="true">?</span>}
