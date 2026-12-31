@@ -7,7 +7,7 @@ import "./vista-3d.css";
 const quieto = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 import type { Plano } from "./tipos";
 
-export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vista", momento, onArmado, onToque, correr, onPresion, giro, orden, onMensaje }: { url: string; plano: Plano | null; alLlegar?: string | null; className?: string;
+export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vista", momento, onArmado, onToque, correr, onPresion, giro, orden, onMensaje, foto }: { url: string; plano: Plano | null; alLlegar?: string | null; className?: string;
   /** Cada vez que cambia `n`, la figura hace `cual` (gestos Saludar, Ganar, Perder, Especial). */
   momento?: { cual: string; n: number } | null;
   /** Resultado de armar el ÚLTIMO plano mandado: ok, o los errores (pieza que no encaja). La escena conserva la figura
@@ -24,10 +24,14 @@ export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vist
   /** Orden suelta para la escena (enfocar, cara, restablecer…): se manda cada vez que cambia `n`. */
   orden?: { n: number; msg: Record<string, unknown> } | null;
   /** Respuestas de la escena que este componente no maneja (p. ej. {tipo:"caras", n}). */
-  onMensaje?: (d: Record<string, unknown>) => void }) {
+  onMensaje?: (d: Record<string, unknown>) => void;
+  /** Foto del personaje que se ve mientras la figura todavía no está armada. */
+  foto?: string | null }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [listo, setListo] = useState(false);
   const [cargando, setCargando] = useState(false);
+  /** Hasta que hay figura armada el iframe es invisible: así nunca sale su primer cuadro en blanco. */
+  const [armada, setArmada] = useState(false);
   const llegar = useRef(alLlegar);
   llegar.current = alLlegar;
   const avisar = useRef(onArmado);
@@ -47,7 +51,7 @@ export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vist
     const t = setTimeout(() => setError("La escena no cargó."), 12000);
     return () => clearTimeout(t);
   }, [listo, intento]);
-  const reintentar = () => { setError(null); setListo(false); setIntento(n => n + 1); };
+  const reintentar = () => { setError(null); setListo(false); setArmada(false); setIntento(n => n + 1); };
   const rev = useRef(0);
   const enviar = (m: object) => ref.current?.contentWindow?.postMessage({ origen: "alv", ...m }, location.origin);
   useEffect(() => {
@@ -63,6 +67,7 @@ export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vist
         // Solo cuenta la respuesta al último plano mandado (Codex O2): una vieja no confirma la figura de ahora.
         if (e.data.rev !== rev.current) return;
         setCargando(false);
+        if (Array.isArray(e.data.ids) && e.data.ids.length) setArmada(true);
         const errores = Array.isArray(e.data.errores) ? e.data.errores.filter((x: unknown): x is string => typeof x === "string") : [];
         avisar.current?.(errores.length === 0, errores);
         // Una respuesta vigente sin errores limpia el aviso de un personaje anterior que falló (Codex, cierre-verif).
@@ -76,9 +81,14 @@ export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vist
     return () => removeEventListener("message", f);
   }, []);
   const firma = plano ? JSON.stringify(plano) : "";
+  const hayPlano = useRef(false);
+  hayPlano.current = !!plano;
   useEffect(() => {
+    if (!plano) setArmada(false);
     if (!listo) return;
     setCargando(!!plano);
+    // Sin figura (visor escondido) la escena vuelve a como empieza: de frente y de cuerpo entero.
+    if (!plano) enviar({ tipo: "restablecer" });
     rev.current += 1;
     enviar({ tipo: "planos", lista: plano ? [plano] : [], rev: rev.current });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -90,11 +100,12 @@ export function Vista3D({ url, plano, alLlegar = "saludo", className = "gal-vist
   useEffect(() => { if (listo && orden && orden.n > 0) enviar(orden.msg); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, orden?.n]);
   useEffect(() => { if (listo && giro && giro.n > 0) enviar({ tipo: "girar", cuanto: giro.cuanto }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, giro?.n]);
   // Palanca derecha del mando.
-  useEffect(() => (listo ? alPedirGiro((_, cuanto) => { if (!ref.current?.getClientRects().length) return false; enviar({ tipo: "girar", cuanto }); return true; }) : undefined), [listo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => (listo ? alPedirGiro((_, cuanto) => { if (!hayPlano.current || !ref.current?.getClientRects().length) return false; enviar({ tipo: "girar", cuanto }); return true; }) : undefined), [listo]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (listo && correr) enviar({ tipo: "correr", x: correr.x, ms: correr.ms }); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [listo, correr?.x, correr?.ms]);
   return (
     <div className={className}>
-      <iframe key={intento} ref={ref} src={url} title="Personaje en 3D: arrastra para girarlo" />
+      {foto && !armada && !error && <img className="v3d-foto" src={foto} alt="" draggable={false} />}
+      <iframe key={intento} ref={ref} className={"v3d-marco" + (armada ? " armada" : "")} src={url} title="Personaje en 3D: arrastra para girarlo" />
       {cargando && !error && <span className="gal-cargando" aria-live="polite">Cargando…</span>}
       {error && (
         <div className="v3d-error" role="alert">

@@ -13,7 +13,7 @@
 .D .rk-escalon.p2 { --c: var(--rk-plata); --alto: 34%; } .D .rk-escalon.p3 { --c: var(--rk-bronce); --alto: 27%; }
 .D .rk-escalon.vacio { visibility: hidden; }
 .D .rk-cuerpo { flex: 1 1 0; min-height: 0; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -5px; z-index: 1; animation: rkCae .55s var(--mn-sal) backwards; }
-.D .rk-cuerpo img { display: block; max-width: 118%; height: 100%; max-height: 330px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 6px 5px rgba(5, 6, 13, .55)); }
+.D .rk-cuerpo img { display: block; max-width: 118%; height: 100%; max-height: 330px; object-fit: contain; object-position: 50% 100%; translate: 0 4.5%; filter: drop-shadow(0 6px 5px rgba(5, 6, 13, .55)); }
 .D .rk-cuerpo .rk-sin-foto { width: 46%; height: 60%; border-radius: 10px 10px 0 0; background: rgba(13, 14, 26, .5); }
 .D .p1 .rk-cuerpo { animation-delay: .34s; } .D .p2 .rk-cuerpo { animation-delay: .22s; } .D .p3 .rk-cuerpo { animation-delay: .1s; }
 @keyframes rkCae { from { opacity: 0; translate: 0 -46px; } }
@@ -129,3 +129,4 @@
 @media (max-width: 699px) and (max-height: 700px) { .D .rk-dos { grid-template-rows: minmax(122px, 27vh) minmax(0, 1fr); } .D .rk-dos .pf-tit { display: none; } .D .rk-dos .rk-puesto { display: none; } .D .rk-dos .rk-placa { min-height: 46px; } }
 .alv-quieto .D.rk * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D.rk * { animation: none; } }
+

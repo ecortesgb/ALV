@@ -2,12 +2,12 @@
 // Una sola pantalla: sagas a la izquierda, la figura al centro y a la derecha su tarjeta con sus trajes adentro. Nada mueve
 // un cursor: ◄ ► pasan de personaje, ▲ ▼ de traje, L1/R1 de saga, □ de equipo y ✕ lo elige. Sin gestos: cada personaje
 // trae los suyos. El taller por piezas (Constructor.tsx) queda archivado.
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { reintentarFoto } from "../app/portadas";
 import { sonar } from "../app/sonido";
 import { Icono } from "../ds";
 import { foroMenu } from "../foro/ForoMenu";
-import { BotonAtras, BotonMando, Gatillo } from "../pantallas/azotea/Mando";
+import { BotonAtras, BotonMando, Ficha, Gatillo } from "../pantallas/azotea/Mando";
 import { CartaOculta, CartaPersonaje } from "../pantallas/CartaPersonaje";
 import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { LogoSeccion } from "../pantallas/Sagas";
@@ -17,14 +17,25 @@ import { ASPECTO_SAGA, nombreSaga, porEquipo, porPersonaje, tarjetas } from "./g
 import { resolverFigura, type CatalogoV3 } from "./integracion";
 import { useLugarFigura } from "./lugarFigura";
 import { sinMovimientos } from "./movimientos";
-import type { FiguraV3, Id } from "./tipos";
+import type { FiguraV3, Id, Plano } from "./tipos";
 import { Vista3D } from "./Vista3D";
 import "../pantallas/azotea/azotea.css";
 import "../pantallas/seccion.css";
 import "./constructor.css";
 import "./selector.css";
 
+/** Lo que el visor 3D tiene que enseñar; null = el editor está cerrado. */
+export interface EstadoVisor {
+  plano: Plano | null; foto: string | null; cerca: boolean; oculto: boolean;
+  momento: { cual: string; n: number } | null; giro: { n: number; cuanto: number } | null; orden: { n: number; msg: Record<string, unknown> } | null;
+}
+/** Visor puesto por quien usa el Selector (así el 3D no se vuelve a cargar al entrar y salir). `espejo` recibe --fx, --fy, --fh. */
+export interface VisorAfuera { espejo: RefObject<HTMLDivElement>; poner: (e: EstadoVisor | null) => void }
+/** La escena del editor: cuadro de cerca y de frente. */
+export const urlVisor = (escenaUrl: string) => escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + "cerca=1&frente=10";
+
 export interface SelectorProps {
+  visor?: VisorAfuera;
   catalogo: CatalogoV3;
   inicial: FiguraV3;
   escenaUrl: string;
@@ -40,7 +51,7 @@ export interface SelectorProps {
 const Trazo = ({ d }: { d: string }) => <svg className="pz-trazo" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 const en = <T,>(l: readonly T[], i: number) => l[(i + l.length) % l.length]!;
 
-export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsar = () => true, alComprar, onGuardar, onSalir }: SelectorProps) {
+export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsar = () => true, alComprar, onGuardar, onSalir, visor }: SelectorProps) {
   const gente = useMemo(() => porPersonaje(tarjetas(catalogo.catalogo).filter(t => (t.familia === "minifig" || t.familia === "bigfig") && !DONANTES_FUERA.has(t.id))), [catalogo]);
   const sagas = useMemo(() => [...new Set(gente.map(p => p.cara.saga))], [gente]);
   const deInicio = inicial.origen.tipo === "catalogo" ? inicial.origen.personaje : null;
@@ -72,7 +83,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
 
   const raiz = useRef<HTMLDivElement>(null), escena = useRef<HTMLDivElement>(null);
   const [cerca, setCerca] = useState(false);
-  const fijo = useLugarFigura(raiz, escena, pared, cerca);
+  const fijo = useLugarFigura(raiz, escena, pared, cerca, visor?.espejo);
   const [momento, setMomento] = useState<{ cual: string; n: number } | null>(null);
   const [orden, setOrden] = useState<{ n: number; msg: Record<string, unknown> } | null>(null);
   const [giro, setGiro] = useState<{ n: number; cuanto: number } | null>(null);
@@ -84,6 +95,14 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
     else if (a.tipo === "poder" && plano) mandar({ tipo: "poder", id: plano.id, poder: a.id });
   };
   const nada = useCallback(() => {}, []);
+
+  const oculto = !puedeUsar(armado);
+  const foto = gente.flatMap(p => p.trajes).find(x => x.t.id === armado)?.t.foto ?? null;
+  const poner = visor?.poner;
+  useLayoutEffect(() => { poner?.({ plano, foto, cerca, oculto, momento, giro, orden }); }, [poner, plano, foto, cerca, oculto, momento, giro, orden]);
+  useLayoutEffect(() => () => poner?.(null), [poner]);
+  /** La cuadrícula con todos los personajes de la saga (△). */
+  const [todos, setTodos] = useState(false);
 
   // Lo elegido siempre queda a la vista en su tira.
   useEffect(() => { raiz.current?.querySelectorAll<HTMLElement>(".sp-corre [aria-pressed=true]").forEach(e => {
@@ -97,11 +116,11 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
     [n === (actual - 1 + de) % de && antes, n === (actual + 1) % de && despues].filter(Boolean).join(" ") || undefined;
 
   return (
-    <div ref={raiz} className={"pz sp" + (pared ? "" : " sola") + (cerca ? " cerca" : "") + (puedeUsar(armado) ? "" : " oculto")} style={{ "--sg": ASPECTO_SAGA[saga]?.color ?? "#6a49b8" } as CSSProperties} data-mando>
+    <div ref={raiz} className={"pz sp" + (pared ? "" : " sola") + (cerca ? " cerca" : "") + (oculto ? " oculto" : "") + (visor ? " fuera" : "")} style={{ "--sg": ASPECTO_SAGA[saga]?.color ?? "#6a49b8" } as CSSProperties} data-mando>
       {!pared && <><div className="pz-fondo fr-foro" aria-hidden="true" /><span className="pz-base" aria-hidden="true" /></>}
-      <div className="pz-toca">
-        <Vista3D url={escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + "cerca=1&frente=10"} plano={plano} alLlegar="entrada" className="pz-vista sp-figura" momento={momento} giro={giro} orden={orden} />
-      </div>
+      {!visor && <div className="pz-toca">
+        <Vista3D url={urlVisor(escenaUrl)} plano={plano} foto={foto} alLlegar="entrada" className="pz-vista sp-figura" momento={momento} giro={giro} orden={orden} />
+      </div>}
 
       <header className="pz-top">
         <BotonAtras onClick={() => (id === deInicio ? onSalir() : setSalir(true))} />
@@ -127,7 +146,8 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
       </div>
 
       <section className="pz-panel sp-panel" aria-label={quien.nombre}>
-        <header className="sp-cab"><h2 aria-live="polite">{quien.nombre}</h2><p>{i + 1} de {lista.length}</p></header>
+        <header className="sp-cab"><h2 aria-live="polite">{quien.nombre}</h2><p>{i + 1} de {lista.length}</p>
+          <button type="button" className="sp-ver" data-b="t" onClick={() => setTodos(true)}><Ficha b="t" />Ver todos</button></header>
         <div className="sp-ficha">
           <span key={id} className="sp-carta">{libre ? <CartaPersonaje tarjeta={traje.t} conseguida revelada /> : <CartaOculta nombre={traje.t.nombre} nivel={rarezaPersonaje(id)} figura={traje.t.foto} />}</span>
           <div className="sp-trajes sp-corre" role="group" aria-label={`Trajes de ${quien.nombre}`}>
@@ -148,6 +168,16 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
             {!p.trajes.some(x => puedeUsar(x.t.id)) && <i aria-hidden="true"><Icono id="lock" /></i>}
           </button>; })}
         </div>
+        {todos && <div className="sp-todos" role="dialog" aria-modal="true" aria-label={`Todos los personajes de ${nombreSaga(saga)}`}>
+          <header><h3>{nombreSaga(saga)}</h3><BotonMando b="o" onClick={() => setTodos(false)}>Cerrar</BotonMando></header>
+          <div className="sp-rejilla">
+            {lista.map(p => <button key={p.id} type="button" className="sp-quien" aria-pressed={p === quien} autoFocus={p === quien}
+              title={p.nombre} aria-label={p.nombre} onClick={() => { if (p !== quien) verA(p); setTodos(false); }}>
+              {p.cara.foto && <img className={puedeUsar(p.cara.id) ? undefined : "sp-sombra"} src={p.cara.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
+              {!p.trajes.some(x => puedeUsar(x.t.id)) && <i aria-hidden="true"><Icono id="lock" /></i>}
+            </button>)}
+          </div>
+        </div>}
       </section>
 
       <footer className="pz-pie">

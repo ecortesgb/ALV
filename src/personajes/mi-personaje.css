@@ -8,9 +8,22 @@
 .D .mp-lugar.on { --c: #ffcf12; --alto: 34%; } .D .mp-lugar.vacio { --c: #3a4170; --t: #fff; --alto: 22%; }
 .D .mp-figura { container-type: size; position: relative; z-index: 1; flex: 1 1 0; min-height: 0; margin-bottom: -4px; padding: 0; border: 0; background: none; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; animation: mpCae .5s calc(.12s + var(--i) * 80ms) var(--mn-sal) backwards; }
 @keyframes mpCae { from { opacity: 0; translate: 0 -40px; } }
-.D .mp-figura img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: calc(var(--s, 1) * min(100cqh, 185cqw)); width: auto; max-width: none; max-height: none; pointer-events: none; filter: drop-shadow(0 7px 6px rgba(5, 6, 13, .55)); transform-origin: 50% 100%; transition: transform .22s var(--mn-sal); }
+.D .mp-figura img { position: absolute; left: 50%; bottom: 0; translate: -50% 0; height: min(100cqh, 185cqw); width: auto; max-width: none; max-height: none; pointer-events: none; filter: drop-shadow(0 7px 6px rgba(5, 6, 13, .55)); transform-origin: 50% 100%; transition: transform .22s var(--mn-sal); }
 /* Foto de tarjeta (figuras LDraw): a la escala de una minifigura del estudio. */
-.D .mp-figura img.mp-foto-tarjeta { height: calc(.88 * min(100cqh, 185cqw)); }
+.D .mp-figura img.mp-foto-tarjeta { height: calc(.88 * min(100cqh, 185cqw)); translate: -50% 5.5%; }
+/* Los pies sobre los bloques: se baja el margen vacío que trae cada tipo de foto. */
+.D .mp-figura img.mp-foto-estudio { translate: -50% 6.5%; } .D .mp-figura img.mp-foto-respaldo { translate: -50% 8%; }
+/* Con una figura grande en la fila, las minifiguras ceden ancho para que ella se vea mayor sin tocar al vecino ni la cabecera. */
+.D .mp-fila.con-grande .mp-figura img { height: min(100cqh, 125cqw); } .D .mp-fila.con-grande .mp-figura img.mp-foto-tarjeta { height: calc(.88 * min(100cqh, 125cqw)); }
+.D .mp-fila.con-grande .mp-figura img.mp-grande { height: min(122cqh, 156cqw); }
+/* En las orillas, lo ancho de la figura grande se carga hacia dentro para no cortarse. */
+.D .mp-lugar:first-child img.mp-grande { left: calc(50% + 7cqw); } .D .mp-lugar:last-child img.mp-grande { left: calc(50% - 7cqw); }
+/* El visor 3D del editor: siempre montado, escondido fuera de él. La misma caja que la figura del editor (constructor.css). */
+.D .mp-visor { position: absolute; inset: 0; z-index: 1; visibility: hidden; pointer-events: none; } .D .mp-visor.on { visibility: visible; }
+.D .mp-toca { position: absolute; left: calc(var(--fx, 40%) - var(--fh, 300px) * .7); top: calc(var(--fy, 70%) - var(--fh, 300px) * .925); width: calc(var(--fh, 300px) * 1.4); height: var(--fh, 300px); pointer-events: auto; }
+.D .mp-visor:not(.on) .mp-toca { pointer-events: none; }
+.D .mp-visor.cerca .sp-figura { -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.D .mp-visor.oculto .sp-figura { filter: brightness(0) drop-shadow(0 0 5px #b9c4e6); }
 .D .mp-figura:active img { transform: scale(.97); } .D .mp-figura:focus-visible { outline: 3px solid #fff; outline-offset: -2px; border-radius: 8px; }
 @media (hover: hover) and (pointer: fine) { .D .mp-figura:hover img { transform: scale(1.04); } .D .mp-figura:hover .mp-mas { background: var(--sm-alta); } }
 .D .mp-mas { position: absolute; left: 50%; bottom: 14%; translate: -50% 0; width: clamp(64px, 9vw, 104px); height: clamp(64px, 9vw, 104px); padding: 20px; border-radius: 12px; background: var(--mn-tinta); box-shadow: 0 5px 0 #05060d; fill: none; stroke: var(--mn-amar); stroke-width: 3.4; stroke-linecap: round; transition: background .15s; }
@@ -29,3 +42,5 @@
   .D .mp-pedestal { min-height: 92px; gap: 6px; padding-top: 9px; } .D .mp-pedestal > b { font-size: 19px; -webkit-line-clamp: 1; } .D .mp-pie .mn-b.ya { min-height: 56px; padding: 0 26px 0 14px; } .D .mp-pie .mn-b.ya > b { font-size: 29px; } .D .mp-pie .mn-b.ya > .mn-f { font-size: 36px; } }
 .alv-quieto .D.mp * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D.mp * { animation: none; transition: none; } }
+
+

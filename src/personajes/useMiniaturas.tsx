@@ -22,11 +22,19 @@ export function useMiniaturas(url: string | null, catalogo: Catalogo, opciones?:
   const [listo, setListo] = useState(false);
   const [, setVersion] = useState(0);
   const pedidas = useRef(new Set<string>());
+  /** Fotos de figura pedidas en este montaje del estudio y aún sin llegar. */
+  const enCurso = useRef(new Set<string>());
+  const uso = useRef(false);
   const [falta, setFalta] = useState(!opciones?.aDemanda);
   const montar = !!url && falta;
   // Si el estudio no dice «listo» en 10 s, o una foto no llega en 8 s, se usa la foto del donante (Codex, cierre-r1):
   // nada se queda esperando para siempre.
   const [caido, setCaido] = useState(false);
+  // Al desmontarse el estudio deja de estar listo, y lo que no llegó se puede volver a pedir.
+  useEffect(() => { if (montar) return; setListo(false); uso.current = false; enCurso.current.forEach(c => pedidas.current.delete(c)); enCurso.current.clear(); }, [montar]);
+  // A demanda: con todas las fotos en la mano el estudio (un 3D completo) se quita.
+  const [llegadas, setVersionLlegada] = useState(0);
+  useEffect(() => { if (opciones?.aDemanda && uso.current && !enCurso.current.size) setFalta(false); }, [llegadas, opciones?.aDemanda]);
   useEffect(() => { if (!montar || listo) return; const t = setTimeout(() => setCaido(true), 10000); return () => clearTimeout(t); }, [montar, listo]);
   useEffect(() => {
     const f = (e: MessageEvent) => {
@@ -38,6 +46,7 @@ export function useMiniaturas(url: string | null, catalogo: Catalogo, opciones?:
         fotos.set(e.data.clave, u);
         if (typeof e.data.escala === "number" && isFinite(e.data.escala) && e.data.escala >= 1 && e.data.escala < 10) escalas.set(e.data.clave, e.data.escala);
         setVersion(v => v + 1);
+        if (enCurso.current.delete(e.data.clave)) setVersionLlegada(v => v + 1);
       }
     };
     addEventListener("message", f);
@@ -56,8 +65,8 @@ export function useMiniaturas(url: string | null, catalogo: Catalogo, opciones?:
   const pedirFigura = (clave: string, plano: Plano, pose: "especial" | "reposo" = "especial") => {
     if (url && !fotos.has(clave) && !falta) setFalta(true);
     if (!url || !listo || fotos.has(clave) || pedidas.current.has(clave)) return;
-    pedidas.current.add(clave);
-    setTimeout(() => { if (!fotos.has(clave)) { fotos.set(clave, null); setVersion(v => v + 1); } }, 12000);
+    pedidas.current.add(clave); enCurso.current.add(clave); uso.current = true;
+    setTimeout(() => { if (!fotos.has(clave)) { fotos.set(clave, null); enCurso.current.delete(clave); setVersion(v => v + 1); setVersionLlegada(v => v + 1); } }, 12000);
     ref.current?.contentWindow?.postMessage({ origen: "alv", tipo: "foto", clave, plano, ver: RANURAS_FIGURA, tam: 384, pose }, location.origin);
   };
   const fotoDe = (clave: string): string | null | undefined => (!url || (caido && !listo) ? fotos.get(clave) ?? null : fotos.get(clave));
