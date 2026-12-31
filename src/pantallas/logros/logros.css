@@ -69,3 +69,5 @@
 @media (max-height: 480px) { .D .lg-carta { min-height: 132px; padding: 8px 8px 9px; } .D .lg-carta .lg-insignia { width: 62px; height: 62px; } .D .lg-carta b { font-size: 18px; } .D .lg-detalle { padding: 12px 18px 14px; gap: 6px; } .D .lg-detalle h2 { font-size: 28px; } }
 .alv-quieto .D:is(.lg, .lg-capa) *, .alv-quieto .D.lg-capa { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D.lg *, .D.lg-capa, .D.lg-capa * { animation: none; } .D .lg-barra i { transition: none; } }
+/* En ventanas medianas el avance baja de renglón para que quepan las seis pestañas. */
+@media (min-width: 700px) and (max-width: 1023px) and (min-height: 481px) { .D.lg .sm-cab { flex-wrap: wrap; } }

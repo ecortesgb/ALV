@@ -141,7 +141,7 @@ function PanelCuenta() {
         <>
           {!s.rapida && <Bloque titulo="Datos de la cuenta">
             <Fila titulo="Nombre de usuario" ayuda="Con este nombre entras a ALV. Lo cambias abajo." control={<span className="cf-dato">@{nombreDeUsuario() ?? s.nombre}</span>} />
-            <Fila titulo="Correo" ayuda={s.admin ? "Tu cuenta no usa correo. Si olvidas tu contraseña, se cambia desde el panel de Supabase." : "Tu cuenta no usa correo. Si olvidas tu contraseña, pídele una nueva al administrador."}
+            <Fila titulo="Correo" ayuda={s.admin ? "Tu cuenta no usa correo. Si olvidas tu contraseña, se cambia desde la administración de cuentas." : "Tu cuenta no usa correo. Si olvidas tu contraseña, pídele ayuda al administrador."}
               control={<span className="cf-dato suave">Sin correo</span>} />
           </Bloque>}
           <FormNombre />

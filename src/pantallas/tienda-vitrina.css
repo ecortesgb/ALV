@@ -8,12 +8,12 @@
 .D .t-escaparate { position: fixed; z-index: 1; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
 .D .t-sobre-zona { position: absolute; left: 0; bottom: 0; height: var(--alto, 40vh); aspect-ratio: 2 / 3; translate: -50% 4%; }
 .D .t-sobre-elige:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 8px; }
-.D .t-flecha { position: absolute; top: 42%; width: 48px; height: 56px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; isolation: isolate; touch-action: manipulation; }
-.D .t-flecha::before { content: ""; position: absolute; inset: 4px 2px; z-index: -1; background: var(--mn-tinta); transform: skewX(var(--mn-inc)); transition: background .15s; }
-.D .t-flecha i { display: block; width: 15px; height: 15px; margin: auto; border: solid var(--mn-papel); border-width: 5px 5px 0 0; transform: translateX(-3px) rotate(45deg); } .D .t-izq i { transform: translateX(3px) rotate(225deg); }
+.D .t-flecha { position: absolute; top: 40%; width: 60px; height: 72px; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; isolation: isolate; touch-action: manipulation; }
+.D .t-flecha::before { content: ""; position: absolute; inset: 4px 2px; z-index: -1; background: var(--mn-amar); transform: skewX(var(--mn-inc)); box-shadow: 0 5px 0 #05060d; transition: background .15s; }
+.D .t-flecha i { display: block; width: 20px; height: 20px; margin: auto; border: solid var(--mn-tinta); border-width: 7px 7px 0 0; transform: translateX(-3px) rotate(45deg); } .D .t-izq i { transform: translateX(3px) rotate(225deg); }
 .D .t-izq { right: calc(100% + 6px); } .D .t-der { left: calc(100% + 6px); }
 .D .t-flecha:active { scale: .92; } .D .t-flecha:focus-visible { outline: 3px solid #fff; }
-@media (hover: hover) and (pointer: fine) { .D .t-flecha:hover::before { background: var(--sm-hover); } }
+@media (hover: hover) and (pointer: fine) { .D .t-flecha:hover::before { background: #ffdd4d; } }
 
 /* ---------- Ficha del sobre ---------- */
 .D.az.sm .t-lado { position: relative; z-index: 2; grid-column: 2; align-self: center; justify-self: end; width: 100%; max-width: 620px; max-height: 100%; min-height: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; animation: smEntraDer .42s var(--mn-sal) backwards; }

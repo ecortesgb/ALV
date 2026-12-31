@@ -104,7 +104,7 @@ const MODOS: Record<string, ModoSala> = { "ALV con pantalla": "tv", "ALV sin pan
 const NOMBRE_MODO: Record<ModoSala, string> = { tv: "ALV con pantalla", mesa: "ALV sin pantalla" };
 /** Cómo se llama en la base la sala de cada forma de jugar. */
 export const NOMBRE_FORMA: Record<Forma, string> = { mando: "ALV pantalla", solo: NOMBRE_MODO.mesa, rapido: "ALV juego rápido" };
-const log = (donde: string, e: unknown) => console.error(donde, e instanceof Error ? e.message : e);
+const log = (donde: string, e: unknown) => console.error(donde, (e as { message?: string } | null)?.message ?? String(e));
 /** El servidor todavía no tiene la función o el tipo nuevo (migraciones 017 y 018 sin aplicar). */
 const esFalta = (e: { code?: string; message?: string } | null) => !!e && (e.code === "PGRST202" || e.code === "42883" || e.code === "23514" || /check constraint|Could not find the function/.test(e.message ?? ""));
 
@@ -127,11 +127,13 @@ const nube: Enlace = {
     try {
       const { data, error } = await cliente!.rpc("unirse_evento", { p_codigo: c });
       if (error) {
-        log("unirse", error);
+        // Una sala que no existe o ya cerró es un caso normal: no es un error de la consola.
+        if (!error.message.includes("código no válido")) log("unirse", error);
         return error.message.includes("llena") ? `La sala está llena (${CUPO_LOBBY}).` : error.message.includes("mayores") ? "ALV es solo para mayores de 18." : "No encontramos esa sala o ya se cerró.";
       }
       const ev = await cliente!.from("eventos").select("id, codigo, nombre, anfitrion, cerrado").eq("id", data as string).maybeSingle();
-      if (ev.error || !ev.data || ev.data.cerrado) return "No se pudo entrar a la sala.";
+      if (ev.data?.cerrado) return "No encontramos esa sala o ya se cerró.";
+      if (ev.error || !ev.data) return "No se pudo entrar a la sala.";
       return { id: ev.data.id, codigo: ev.data.codigo, modo: MODOS[ev.data.nombre as string] ?? "mesa", anfitrionId: ev.data.anfitrion };
     } catch (e) { log("unirse", e); return "No se pudo entrar a la sala."; }
   },

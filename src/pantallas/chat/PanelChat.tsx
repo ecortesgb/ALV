@@ -15,6 +15,7 @@ import { enlace, modoLocal } from "../../servicios/enlace";
 import { BotonAtras, BotonMando, Gatillo } from "../azotea/Mando";
 import { Retrato, aviso, confirmar } from "../comun";
 import { SubPestanas } from "../SeccionMenu";
+import { useHayMas } from "../useHayMas";
 import { hace, nombreGrupo } from "./textos";
 import "../azotea/mando.css";
 import "../seccion.css";
@@ -42,6 +43,8 @@ export function PanelChat() {
   const conVoz = canal ? canal.tipo !== "general" : !!persona && !cortado;
   const pestanas = [{ id: "chats", texto: "Chats" }, { id: "amigos", texto: "Amigos", punto: mePiden > 0, largo: mePiden ? `Amigos, ${mePiden} por contestar` : "Amigos" }, { id: "todos", texto: "Todos", largo: "Todos los perfiles" }] as const;
 
+  const tiraRapidos = useRef<HTMLDivElement>(null);
+  useHayMas(tiraRapidos, `${v.viendo}|${v.persona}|${escribe}|${cortado}`);
   useEffect(() => { caja.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => { baja.current.alFinal = true; fin.current?.scrollTo({ top: fin.current.scrollHeight }); }, [mensajes.length, v.viendo, v.persona]);
   // Al girar el celular o abrir el teclado cambia el alto: quien veía el último mensaje lo sigue viendo. Solo se
@@ -148,7 +151,7 @@ export function PanelChat() {
           </ol>
           {cortado ? null : escribe
             ? <form className="ch-escribir" onSubmit={e => void enviar(texto, e)}><input ref={campo} value={texto} onChange={e => setTexto(e.target.value)} maxLength={MAX_TEXTO} placeholder="Escribe un mensaje…" aria-label="Mensaje" autoComplete="off" enterKeyHint="send" /></form>
-            : <div className="ch-rapidos" role="group" aria-label="Mensajes rápidos">
+            : <div ref={tiraRapidos} className="ch-rapidos" role="group" aria-label="Mensajes rápidos">
               {RAPIDOS.map((_, k) => (rapido + k) % RAPIDOS.length).map(k => <button key={k} type="button" tabIndex={-1} aria-pressed={k === rapido} data-ir={flecha(k, RAPIDOS.length, rapido, "izq", "der")} onClick={e => { setRapido(k); if (e.isTrusted) void mandarRapido(k); }}>{RAPIDOS[k]}</button>)}
             </div>}
         </section>
