@@ -1,7 +1,7 @@
 # ALV — Amigos Legendarios Verdaderos
 ## Documento Maestro del Producto
-**Versión:** 1.79  
-**Última actualización:** 27 de diciembre de 2026  
+**Versión:** 1.80  
+**Última actualización:** 31 de diciembre de 2026  
 **Estado:** Documento vivo de producto; decisiones y propuestas identificadas por separado.
 
 ---
@@ -1875,6 +1875,10 @@ Decisiones del usuario del 12 de noviembre de 2026:
 
 ## v1.6
 - Primeros logros (14.2), con ámbito de sesión o histórico (ver DECISIÓN v1.6 en 14.2).
+
+## v1.80
+- **DECISIÓN (Elías, 31 de diciembre):** los comodines se llaman **Tácticas** en todo lo que ve el jugador. Donde este documento dice «comodín», léase «táctica»; reglas, efectos y datos guardados no cambian. El «Comodín ALV» de ALV Tablero es otra carta y conserva su nombre.
+- **DECISIÓN (Elías, 31 de diciembre):** sección, personaje, variante y estilo. Spider-Man, Miles Morales y Spider-Gwen son tres personajes de una sección, cada uno con su hoja; igual Hulk, She-Hulk y Hulk Rojo. El selector es un mazo de cartas con segmentos y buscador, conectado al álbum.
 
 ## v1.79
 - Amigos (se piden y se aceptan) y bloqueos en el chat. Cambia D5 de v1.54; el ranking y el filtro «Amigos Legendarios Verdaderos» siguen igual.

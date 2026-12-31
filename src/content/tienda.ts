@@ -38,10 +38,10 @@ export const SOBRES: Sobre[] = [
   { id: "accesorios", nombre: "Sobre de accesorios", precio: 120, piezas: 3, comodines: 0,
     pesos: { rara: 65, epica: 28, legendaria: 7 }, secciones: ["casco", "detalle", "cuello", "objeto"], color: "#2ee6c5",
     frase: "Cascos, lentes, cuellos, capas y objetos." },
-  { id: "comodines", nombre: "Sobre de comodines", precio: 150, piezas: 0, comodines: 3,
-    pesos: { rara: 0, epica: 0, legendaria: 0 }, color: "#ff3fb4", frase: "Tres comodines para salvarte en la partida." },
+  { id: "comodines", nombre: "Sobre de tácticas", precio: 150, piezas: 0, comodines: 3,
+    pesos: { rara: 0, epica: 0, legendaria: 0 }, color: "#ff3fb4", frase: "Tres tácticas para salvarte en la partida." },
   { id: "mixto", nombre: "Sobre mixto", precio: 180, piezas: 2, comodines: 2,
-    pesos: { rara: 60, epica: 32, legendaria: 8 }, color: "#b06bff", frase: "Dos piezas y dos comodines." },
+    pesos: { rara: 60, epica: 32, legendaria: 8 }, color: "#b06bff", frase: "Dos piezas y dos tácticas." },
   { id: "epico", nombre: "Sobre épico", precio: 200, piezas: 3, comodines: 0,
     pesos: { rara: 40, epica: 45, legendaria: 15 }, minimo: "epica", color: "#ffb21f", frase: "Tres piezas, mínimo una épica." },
 ];

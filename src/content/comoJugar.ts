@@ -14,8 +14,8 @@ const PROPIAS: Record<string, Lamina[]> = {
     { titulo: "Quién pregunta", texto: "La herramienta (en orden, reloj, dados, cartas de póker o ruleta) decide quién pregunta y quién responde.", icono: "🎲" },
     { titulo: "Verdad o reto", texto: "Quien responde elige: Verdad (contestar una pregunta) o Reto (hacer una actividad). Verdad solo se puede elegir una vez en toda la partida.", icono: "🔥" },
     { titulo: "La pregunta", texto: "Quien pregunta decide: que ALV la dé en la pantalla o decirla en voz alta, de su cabeza.", icono: "💡" },
-    { titulo: "Responder, hacerlo o tomar", texto: "Si no quieres, toma algo (lo que tú quieras). También da puntos, aunque menos. Con un comodín puedes pasar sin tomar.", icono: "🥤" },
-    { titulo: "Puntos", texto: `Verdad cumplida: +${VR_PUNTOS.verdad}. Reto cumplido: +${VR_PUNTOS.reto}. Tomar: +${VR_PUNTOS.tomar}. Pasar con comodín: 0. Quien pregunta califica.`, icono: "⭐" },
+    { titulo: "Responder, hacerlo o tomar", texto: "Si no quieres, toma algo (lo que tú quieras). También da puntos, aunque menos. Con una táctica puedes pasar sin tomar.", icono: "🥤" },
+    { titulo: "Puntos", texto: `Verdad cumplida: +${VR_PUNTOS.verdad}. Reto cumplido: +${VR_PUNTOS.reto}. Tomar: +${VR_PUNTOS.tomar}. Pasar con una táctica: 0. Quien pregunta califica.`, icono: "⭐" },
   ],
   impostor: [
     { titulo: "La palabra secreta", texto: "Todos reciben la misma palabra en su celular… menos los impostores. Mantén el dedo en el lector para verla.", icono: "🤫" },

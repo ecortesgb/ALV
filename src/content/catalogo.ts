@@ -130,7 +130,7 @@ export const TEMAS_TRIVIA: { id: string; nombre: string; emoji: string }[] = [
 export const JUEGOS: DefinicionJuego[] = [
   { id: "bienvenida", seccion: "mix", nombre: "Ronda de bienvenida", descripcion: "30 segundos para decir todo lo que puedas de una lista.",
     mecanicas: ["temporizador", "turnos"], motor: "conteo", segundos: 30, minJugadores: 2, maxJugadores: 14, lugares: [], intensidadMin: 1, intensidadMax: 3, mazo: "lista" },
-  { id: "verdad-reto", seccion: "hdspm", nombre: "Verdad o reto", sigla: "HDSPM", descripcion: "Verdad +1, reto +2, tomar +1. Pasar solo con comodín.",
+  { id: "verdad-reto", seccion: "hdspm", nombre: "Verdad o reto", sigla: "HDSPM", descripcion: "Verdad +1, reto +2, tomar +1. Pasar solo con una táctica.",
     mecanicas: ["cartas", "turnos"], motor: "turnos-cartas", minJugadores: 2, maxJugadores: 14, lugares: [], intensidadMin: 1, intensidadMax: 4, mazo: "verdad+reto" },
   { id: "conoces", seccion: "parejas", nombre: "¿Cuánto conoces a tu pareja?", sigla: "TQM", descripcion: "Los dos escriben su respuesta en secreto y luego marcan si coinciden.",
     mecanicas: ["cartas", "votacion"], motor: "pareja", minJugadores: 2, maxJugadores: 14, soloParejas: true, lugares: [], intensidadMin: 1, intensidadMax: 4, mazo: "conoces" },

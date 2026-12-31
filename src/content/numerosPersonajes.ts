@@ -241,4 +241,6 @@ export const NUMEROS_PERSONAJES: Readonly<Partial<Record<string, number>>> = {
   "batman-pattinson": 239,
   "bruce-pattinson": 240,
   "star-lord-pelicula": 241,
+  "electro-pelicula": 242,
+  "mysterio-pelicula": 243,
 };

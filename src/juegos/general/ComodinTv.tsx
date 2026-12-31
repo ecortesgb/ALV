@@ -37,7 +37,7 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
   const d = v.fase === "terminada" ? undefined : v.duraderos, reto = d?.reto;
   const mesero = (d?.mesero || d?.regla || d?.anillo || reto) && <div className="cm-tv-tiras">
     {reto && <p className="cm-tv-mesero cm-tv-reto dsp"><span>{comodinPorId(reto.tipo)?.nombre} · {reto.tipo === "penitencia" ? nombreDe(v, reto.para[0]) : "todos"}</span> <b>{reto.texto}</b>
-      {reto.tipo !== "kraken" && <small>{reto.para.filter(j => j in reto.hechos).length} de {reto.para.length} ya contestaron en Comodines</small>}</p>}
+      {reto.tipo !== "kraken" && <small>{reto.para.filter(j => j in reto.hechos).length} de {reto.para.length} ya contestaron en Tácticas</small>}</p>}
     {d?.regla && <p className="cm-tv-mesero dsp">Regla: <b>{destino(v, d.regla.id)}</b></p>}
     {d?.anillo && <p className="cm-tv-mesero dsp">El Anillo Único: <b>{nombreDe(v, d.anillo.de)}</b></p>}
     {d?.mesero && <p className="cm-tv-mesero dsp"><Ico id="vaso" color /> Mesero: <b>{nombreDe(v, d.mesero.jugador)}</b></p>}
@@ -53,7 +53,7 @@ export function ComodinTv({ v, miembros }: { v: Publico; miembros: Miembro[] }) 
         {suya || c?.arte ? <img decoding="async" src={suya ?? `${import.meta.env.BASE_URL}arte/tienda/${c!.arte}`} alt="" /> : <span className="cm-tv-ico" aria-hidden="true"><Ico id="rayo" color /></span>}
         {c && suya && <BrilloRareza id={c.id} nivel={rarezaComodin(c)} mascara={brilloComodin(c.id)} />}
       </div>
-      <p className="cm-tv-texto dsp ol"><b>{nombreDe(v, activo.jugador)}</b> usó {c?.nombre ?? (activo.carta === "secreto" ? "un comodín secreto" : "un comodín")}{activo.a && !regla ? <> {ayuda ? "con" : "contra"} <b>{nombreDe(v, activo.a)}</b></> : null}</p>
+      <p className="cm-tv-texto dsp ol"><b>{nombreDe(v, activo.jugador)}</b> usó {c?.nombre ?? (activo.carta === "secreto" ? "una táctica secreta" : "una táctica")}{activo.a && !regla ? <> {ayuda ? "con" : "contra"} <b>{nombreDe(v, activo.a)}</b></> : null}</p>
       {v.efectos?.bloqueo && v.efectos.bloqueo.de === activo.jugador && <p className="cm-tv-suerte dsp">¡El Campo de fuerza de {nombreDe(v, v.efectos.bloqueo.a)} lo paró!</p>}
       {activo.nota && <p className="cm-tv-suerte dsp">{activo.nota}</p>}
       {activo.carta === "duelo-dados" && v.efectos?.duelo && <p className="cm-tv-suerte dsp">{v.efectos.duelo.dados[0]} contra {v.efectos.duelo.dados[1]}: lo cumple {nombreDe(v, v.efectos.duelo.pierde)}</p>}

@@ -4,7 +4,7 @@ import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
 import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
 import { rarezaPersonaje as rareza } from "../content/personajesTienda";
 import { Icono } from "../ds";
-import { cartaDe, nombreSaga, type Tarjeta } from "../personajes/integracion";
+import { cartaDe, esOtroEstilo, nombreSaga, type Tarjeta } from "../personajes/integracion";
 import { NOMBRE_PARTE, type ParteAccesorio } from "../content/accesoriosTienda";
 import { BrilloRareza } from "./BrilloRareza";
 import { SelloCarta } from "../personajes/Sello";
@@ -55,12 +55,14 @@ export const CartaOculta = ({ nombre, nivel = "comun", figura, arte }: { nombre:
   <i aria-hidden="true"><Icono id="lock" /></i><b>{nombre}</b>
 </span>;
 
-export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false, nivel = rareza(cartaDe(tarjeta.id)), conseguida = false, precio, accesorio }: {
+export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false, nivel = rareza(cartaDe(tarjeta.id)), conseguida = false, precio, accesorio, estilo = false }: {
   tarjeta: Tarjeta; foto?: string | null; revelada?: boolean; nivel?: Rareza; conseguida?: boolean; precio?: number;
   /** Carta de accesorio (tienda v2): la pieza suelta de ese traje. La foto se acerca a la pieza y el nombre dice cuál es. */
   accesorio?: ParteAccesorio;
+  /** Enseña esta figura y no la carta en general: si la ilustración es de otro estilo, sale su foto y dice de qué carta es. */
+  estilo?: boolean;
 }) {
-  const carta = cartaDe(tarjeta.id), tema = temaDe(tarjeta), arte = accesorio ? null : artePersonaje(carta);
+  const carta = cartaDe(tarjeta.id), tema = temaDe(tarjeta), otro = estilo && esOtroEstilo(tarjeta.id), arte = accesorio || otro ? null : artePersonaje(carta);
   const emblema = tarjeta.saga === "dc" ? EMBLEMAS[tarjeta.id] : undefined;
   const archivo = tema === "villanos-marvel" ? "villanos" : tema;
   const numero = NUMEROS_PERSONAJES[carta];
@@ -73,7 +75,7 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
     <SelloCarta id={tarjeta.id} />
     {precio ? <span className="t-arte-precio">{precio} monedas</span> : null}
   </span>;
-  return <span className="t-carta t-carta-personaje" data-tema={tema} data-rareza={nivel} data-accesorio={accesorio}
+  return <span className="t-carta t-carta-personaje" data-tema={tema} data-rareza={nivel} data-accesorio={accesorio} data-estilo={otro || undefined}
     data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
     <span className="t-personaje-cab">
       {LOGOS[tema] ? <img decoding="async" className="t-personaje-logo" src={logo(archivo)} alt={LOGOS[tema]} draggable={false} />
@@ -88,8 +90,8 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
     <span className="t-personaje-pie">
       <span className="t-personaje-nombre" title={tarjeta.nombre}>{accesorio ? NOMBRE_PARTE[accesorio] : tarjeta.nombre}</span>
       <span className="t-personaje-edicion">
-        <span>{precio ? `${precio} monedas` : accesorio ? tarjeta.nombre : bigfig ? "Bigfig" : nombreSaga(tarjeta.saga)}</span>
-        {numero && !accesorio && <b className="t-personaje-numero">#{numero}</b>}
+        <span>{precio ? `${precio} monedas` : accesorio ? tarjeta.nombre : otro ? `Estilo de la carta${numero ? ` N.º ${numero}` : ""}` : bigfig ? "Bigfig" : nombreSaga(tarjeta.saga)}</span>
+        {numero && !accesorio && !otro && <b className="t-personaje-numero">#{numero}</b>}
         {nivel !== "comun" && !conseguida && <Icono id="lock" />}
       </span>
     </span>

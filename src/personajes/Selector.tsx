@@ -1,10 +1,10 @@
 // Elegir personaje (Elías, 27 dic 2026: «deberían salir dentro del mismo sus trajes o variaciones y su vista previa o tarjeta»).
-// Una sola pantalla: sagas (con sus subsagas) a la izquierda, la figura al centro y a la derecha sus versiones como cartas en
-// abanico. Nada mueve un cursor, cada cosa tiene su botón: ◄ ► personaje, ▲ ▼ versión, L1/R1 subsaga (seguidas), L2/R2 saga,
-// palanca derecha gira la figura (de lado) o voltea la carta (arriba y abajo), □ un reciente, △ todos, ✕ sostenido elige. Sin gestos: cada personaje
-// trae los suyos. El taller por piezas (Constructor.tsx) queda archivado.
+// Una sola pantalla: sagas (con sus subsagas) a la izquierda, la figura al centro y a la derecha el mazo: una carta por personaje,
+// una sobre otra, y abajo sus variantes y estilos (31 dic 2026). Cada cosa tiene su botón: ◄ ► personaje, ▲ ▼ variante o estilo, L1/R1
+// subsaga (seguidas), L2/R2 saga, palanca derecha gira la figura (de lado) o voltea la carta (arriba y abajo), □ un reciente, △ buscar,
+// ✕ sostenido elige. Sin gestos: cada personaje trae los suyos. El taller por piezas (Constructor.tsx) queda archivado.
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
-import { artePersonaje, reintentarFoto } from "../app/portadas";
+import { reintentarFoto } from "../app/portadas";
 import { sonar } from "../app/sonido";
 import { Icono } from "../ds";
 import { foroMenu, tenirPared } from "../foro/ForoMenu";
@@ -15,19 +15,22 @@ import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { LogoSeccion } from "../pantallas/Sagas";
 import { rarezaPersonaje } from "../content/personajesTienda";
 import { DONANTES_FUERA } from "./cabezas";
-import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas, type PersonajeConTrajes } from "./galeriaDatos";
-import { porPrincipal, type Principal } from "./variantes";
+import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas, type Tarjeta } from "./galeriaDatos";
+import { figurasDe, lugarDe, porPrincipal, type Principal } from "./variantes";
 import { ir } from "../app/rutas";
-import { cartaDe, resolverFigura, type CatalogoV3 } from "./integracion";
+import { cartaDe, esOtroEstilo, resolverFigura, type CatalogoV3 } from "./integracion";
 import { useLugarFigura } from "./lugarFigura";
 import { sinMovimientos } from "./movimientos";
 import type { FiguraV3, Id, Plano } from "./tipos";
 import { Vista3D } from "./Vista3D";
 import { useSostener } from "../pantallas/azotea/sostener";
-import { CartaVersion } from "./CartaVersion";
-import { Marca, SelloCarta } from "./Sello";
+import { BuscarMazo, ROLES } from "./BuscarMazo";
+import { Mazo, type CartaMazo } from "./Mazo";
+import { CATEGORIAS } from "../content/categoriasPersonajes";
+import { NOMBRE_RAREZA } from "../content/rarezas";
+import { conSegmentos, cuantos, cumple, figuraPara, filtrarMazo, sinSegmentos, type FiltroMazo } from "./mazoDatos";
+import { Marca } from "./Sello";
 import { COLOR2_SAGA, subsagaDe, subsagasCon } from "./subsagas";
-import { useMiniaturas } from "./useMiniaturas";
 import "../pantallas/azotea/azotea.css";
 import "../pantallas/seccion.css";
 import "./constructor.css";
@@ -42,7 +45,6 @@ export interface EstadoVisor {
 export interface VisorAfuera { espejo: RefObject<HTMLDivElement>; poner: (e: EstadoVisor | null) => void }
 /** La escena del editor: cuadro de cerca y de frente. */
 export const urlVisor = (escenaUrl: string) => escenaUrl + (escenaUrl.includes("?") ? "&" : "?") + "cerca=1&frente=10";
-const ESTUDIO = `${import.meta.env.BASE_URL}personajes/estudio.html`;
 /** Los últimos personajes usados en este aparato. */
 const RECIENTES = "alv-personajes-recientes";
 const leerRecientes = (): Id[] => {
@@ -73,45 +75,59 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   const deInicio = inicial.origen.tipo === "catalogo" ? inicial.origen.personaje : null;
   /** El traje que se está viendo: de él salen el personaje, el equipo y la saga. */
   const [id, setId] = useState<Id>(() => (gente.some(p => p.trajes.some(x => x.t.id === deInicio)) ? deInicio! : gente[0]!.id));
-  const quien = gente.find(p => p.trajes.some(x => x.t.id === id))!, saga = quien.cara.saga;
-  const subDe = (p: typeof quien) => subsagaDe(p.cara.id, p.cara.saga);
-  /** Los de la saga, en el orden de sus subsagas. Las variantes de un mismo personaje van juntas, como en el álbum. */
-  const { lista, subs } = useMemo(() => {
-    const suyos = porPrincipal(gente.filter(p => p.cara.saga === saga)), s = subsagasCon(saga, gente.filter(p => p.cara.saga === saga).map(p => p.cara.id));
-    const orden = (p: Principal) => s.findIndex(x => x.id === subsagaDe(p.cara.id, saga)?.id);
-    return { lista: [...suyos].sort((a, b) => orden(a) - orden(b)), subs: s };
-  }, [gente, saga]);
-  const i = lista.findIndex(p => p.variantes.some(v => v.id === quien.id)), principal = lista[i]!, variantes = principal.variantes, kv = variantes.findIndex(v => v.id === quien.id);
-  const trajes = quien.trajes, k = trajes.findIndex(x => x.t.id === id), traje = trajes[k]!;
-  const libre = puedeUsar(id), sub = subDe(quien);
+  /** Todos los personajes, saga por saga y en el orden de sus subsagas: los mismos del álbum. */
+  const todos = useMemo(() => sagas.flatMap(s => {
+    const suyos = porPrincipal(gente.filter(p => p.cara.saga === s)), subs = subsagasCon(s, suyos.map(p => p.cara.id)), orden = (p: Principal) => subs.findIndex(x => x.id === subsagaDe(p.cara.id, s)?.id);
+    return [...suyos].sort((a, b) => orden(a) - orden(b));
+  }), [gente, sagas]);
+  const { principal, variante, estilo: traje } = lugarDe(todos, id)!, saga = principal.cara.saga;
+  const subDe = (p: Principal) => subsagaDe(p.cara.id, p.cara.saga);
+  const subs = useMemo(() => subsagasCon(saga, todos.filter(p => p.cara.saga === saga).map(p => p.cara.id)), [todos, saga]);
+  /** Los segmentos elegidos y las cartas que dejan en el mazo. */
+  const [filtro, setFiltro] = useState<FiltroMazo>(() => sinSegmentos(saga));
+  const lista = useMemo(() => filtrarMazo(todos, filtro), [todos, filtro]), i = Math.max(0, lista.indexOf(principal));
+  const variantes = principal.variantes, kv = variantes.indexOf(variante);
+  /** Todas sus formas seguidas: ▲ ▼ pasan de un estilo al siguiente y de una variante a la de al lado. */
+  const formas = variantes.flatMap(v => v.trajes), k = formas.indexOf(traje);
+  const libre = puedeUsar(id), sub = subDe(principal);
   /** El lugar (saga o subsaga): da el color del panel y de la pared. */
   const donde = saga + "/" + (sub?.id ?? ""), nombreDonde = sub?.nombre ?? nombreSaga(saga);
   const color = sub?.color ?? ASPECTO_SAGA[saga]?.color ?? "#6a49b8", color2 = sub?.color2 ?? COLOR2_SAGA[saga] ?? "#1f9ad6";
 
-  const lugarDe = (p: typeof quien) => p.cara.saga + "/" + (subDe(p)?.id ?? "");
-  const ver = (otro: Id) => {
-    if (otro === id) return;
-    const p = gente.find(x => x.trajes.some(y => y.t.id === otro))!;
-    sonar(lugarDe(p) === donde ? "tic" : "paso"); setId(otro);
+  const claveLugar = (p: Principal) => p.cara.saga + "/" + (subDe(p)?.id ?? "");
+  /** La última figura que se vio de cada personaje: al regresar por el mazo sigue igual. */
+  const vistas = useRef(new Map<Id, Tarjeta>()); vistas.current.set(principal.id, traje.t);
+  const figuraDeMazo = (p: Principal, f = filtro) => { const v = vistas.current.get(p.id); return v && cumple(p, v, f) ? v : figuraPara(p, f, puedeUsar); };
+  const ver = (otro: Id, f: FiltroMazo = filtro) => {
+    const p = lugarDe(todos, otro)!.principal;
+    // Quien se pide directo (una saga, un reciente) siempre entra: si los segmentos lo dejan fuera, se quitan.
+    const g = filtrarMazo(todos, f).includes(p) ? f : sinSegmentos(f.saga && p.cara.saga);
+    if (g !== filtro) setFiltro(g);
+    if (otro !== id) { sonar(claveLugar(p) === donde ? "tic" : "paso"); setId(otro); }
   };
-  /** Se abre con el traje que lo representa; si no lo tiene, con el primero que sí. */
-  const verA = (p: PersonajeConTrajes) => ver((puedeUsar(p.id) ? undefined : p.trajes.find(x => puedeUsar(x.t.id))?.t.id) ?? p.id);
-  const caraDe = (s: string) => gente.find(p => p.trajes.some(x => x.t.id === ASPECTO_SAGA[s]?.cara)) ?? gente.find(p => p.cara.saga === s)!;
-  const verSaga = (s: string) => { if (s !== saga) verA(caraDe(s)); };
-  const verSub = (s: string, g: string) => verA(gente.find(p => p.cara.saga === s && subDe(p)?.id === g)!);
+  const verA = (p: Principal, f = filtro) => ver(figuraDeMazo(p, f).id, f);
+  const pasoMazo = (d: number) => verA(en(lista, i + d));
+  /** Cambia los segmentos: si el que se ve ya no entra, sale el primero que sí. */
+  const segmentar = (f: FiltroMazo, quiere?: Principal) => {
+    const l = filtrarMazo(todos, f); if (!l.length) return;
+    sonar("carta"); setFiltro(f);
+    const p = quiere ?? (l.includes(principal) ? principal : l[0]!);
+    if (p !== principal || !cumple(principal, traje.t, f)) verA(p, f);
+  };
+  /** A una saga o a un grupo, con los segmentos puestos; si ahí nadie los cumple, sin ellos. */
+  const irALugar = (s: string, g?: string) => {
+    const aqui = todos.filter(p => p.cara.saga === s && (!g || subDe(p)?.id === g)), f = { ...filtro, saga: s, texto: "" }, l = conSegmentos(f) ? filtrarMazo(aqui, f) : [];
+    if (l.length) return verA(l[0]!, f);
+    verA((!g && aqui.find(p => figurasDe(p).some(t => t.id === ASPECTO_SAGA[s]?.cara))) || aqui[0]!, sinSegmentos(s));
+  };
+  const verSaga = (s: string) => { if (s !== saga || filtro.saga !== s) { if (s === saga) segmentar({ ...filtro, saga: s, texto: "" }); else irALugar(s); } };
   /** LB/RB recorren todo seguido: cada subsaga de cada saga. */
   const lugares = useMemo(() => sagas.flatMap(s => {
-    const l = subsagasCon(s, gente.filter(p => p.cara.saga === s).map(p => p.cara.id));
+    const l = subsagasCon(s, todos.filter(p => p.cara.saga === s).map(p => p.cara.id));
     return l.length ? l.map(x => ({ saga: s, sub: x.id as string })) : [{ saga: s, sub: "" }];
-  }), [gente, sagas]);
-  const pasoLugar = (d: number) => {
-    const n = en(lugares, lugares.findIndex(l => l.saga === saga && l.sub === (sub?.id ?? "")) + d);
-    if (n.sub) verSub(n.saga, n.sub); else verA(caraDe(n.saga));
-  };
-
-  const pasoSaga = (d: number) => verSaga(en(sagas, sagas.indexOf(saga) + d));
-  /** Al acabarse los estilos de una variante sigue la de al lado. */
-  const pasoVersion = (d: number) => { const l = variantes.flatMap(v => v.trajes); ver(en(l, l.findIndex(x => x.t.id === id) + d).t.id); };
+  }), [todos, sagas]);
+  const pasoLugar = (d: number) => { const l = en(lugares, lugares.findIndex(x => x.saga === saga && x.sub === (sub?.id ?? "")) + d); irALugar(l.saga, l.sub || undefined); };
+  const pasoSaga = (d: number) => irALugar(en(sagas, sagas.indexOf(saga) + d));
   const [volteada, setVolteada] = useState<Id | null>(null);
   useEffect(() => setVolteada(null), [id]);
   const voltear = () => { sonar("voltear"); setVolteada(v => (v === id ? null : id)); };
@@ -125,7 +141,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   useEffect(() => { if (pared) tenirPared([color, color2]); if (donde !== inicio.current) setCambio(true); }, [donde, color, color2, pared]);
   useEffect(() => { if (!pared) return; return () => tenirPared(null); }, [pared]);
   // Las fotos de los vecinos, listas antes de pasar.
-  useEffect(() => { [-1, 1].forEach(d => { const f = en(lista, i + d).cara.foto; if (f) new Image().src = f; }); }, [lista, i]);
+  useEffect(() => { [-1, 1].forEach(d => { const f = lista.length ? en(lista, i + d).cara.foto : null; if (f) new Image().src = f; }); }, [lista, i]);
   const figuraDe = useCallback((x: Id): FiguraV3 => {
     const f = sinMovimientos(inicial);
     if (x === deInicio) return f; // la suya tal cual, con las piezas que le haya puesto antes
@@ -135,19 +151,6 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   const armada = useMemo(() => resolverFigura("yo", figura, catalogo.catalogo, catalogo.piezas, catalogo.base ?? null), [figura, catalogo]);
   const plano = armado === id ? armada : null; // al pasar se quita la figura anterior y sale la foto del nuevo
 
-  // Cartas de las versiones: la foto de siempre y, cuando llega, la de su pose (una a una, solo del personaje a la vista).
-  const aLaVista = useMemo(() => gente.find(p => p.trajes.some(x => x.t.id === armado))!, [gente, armado]);
-  const poses = useMemo(() => new Map(aLaVista.trajes.flatMap(({ t }, n) => {
-    if (artePersonaje(cartaDe(t.id))) return [];
-    const p = resolverFigura("v" + n, figuraDe(t.id), catalogo.catalogo, catalogo.piezas, catalogo.base ?? null);
-    const pose = n % 2 || t.familia === "bigfig" ? "reposo" as const : "especial" as const;
-    return p ? [[t.id, { p, pose, clave: `carta:${pose}:${JSON.stringify(p)}` }]] : [];
-  })), [aLaVista, figuraDe, catalogo]);
-  const [conEstudio, setConEstudio] = useState(false);
-  useEffect(() => { if (poses.size && aLaVista.trajes.length > 1) setConEstudio(true); }, [poses, aLaVista]);
-  const mini = useMiniaturas(conEstudio ? ESTUDIO : null, catalogo.catalogo);
-  const falta = aLaVista.trajes.length > 1 ? [...poses.values()].find(x => mini.fotoDe(x.clave) === undefined) : undefined;
-  useEffect(() => { if (falta) mini.pedirFigura(falta.clave, falta.p, falta.pose); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [mini.listo, falta?.clave]);
   const puente = useMemo(() => ({ extensiones: { alv: { v3: figura } } }), [figura]);
 
   const raiz = useRef<HTMLDivElement>(null), escena = useRef<HTMLDivElement>(null);
@@ -170,8 +173,8 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   const poner = visor?.poner;
   useLayoutEffect(() => { poner?.({ plano, foto, cerca, oculto, momento, giro, orden }); }, [poner, plano, foto, cerca, oculto, momento, giro, orden]);
   useLayoutEffect(() => () => poner?.(null), [poner]);
-  /** La cuadrícula con todos los personajes de la saga (△). */
-  const [todos, setTodos] = useState(false);
+  /** Buscar por nombre o característica (△). */
+  const [buscando, setBuscando] = useState(false);
 
   // Lo elegido siempre queda a la vista en su tira.
   useEffect(() => { raiz.current?.querySelectorAll<HTMLElement>(".sp-corre [aria-pressed=true]").forEach(e => {
@@ -187,8 +190,21 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   const sostener = useSostener(() => guardar(), () => guardar());
   const [salir, setSalir] = useState(false);
   const guardar = () => poner5(id);
-  const flecha = (n: number, actual: number, de: number, antes: string, despues: string) =>
-    [n === (actual - 1 + de) % de && antes, n === (actual + 1) % de && despues].filter(Boolean).join(" ") || undefined;
+  /** Una carta del mazo. La del centro enseña la figura elegida; las demás, la última que se vio de cada quien. */
+  const carta = (j: number, alFrente: boolean): CartaMazo => {
+    const p = lista[j] ?? principal, t = alFrente ? traje.t : figuraDeMazo(p), { variante: v, estilo: x } = lugarDe([p], t.id)!, tiene = puedeUsar(t.id), nivel = rarezaPersonaje(cartaDe(t.id)), numero = NUMEROS_PERSONAJES[cartaDe(t.id)];
+    const forma = v.trajes.length > 1 ? x.texto : p.variantes.length > 1 ? v.corto : "", g = subDe(p);
+    return { clave: p.id, figura: t.id, puedeElegir: tiene, etiqueta: `${p.nombre}${forma ? `, ${forma}` : ""}${tiene ? "" : ", por conseguir"}`,
+      frente: tiene ? <CartaPersonaje tarjeta={t} conseguida revelada={alFrente} estilo /> : <CartaOculta nombre={t.nombre} nivel={nivel} figura={t.foto} />,
+      dorso: alFrente && <>
+        <b className="sp-dorso-marca">{g ? <Marca id={g.id} nombre={g.nombre} /> : <LogoSeccion id={t.saga} nombre={nombreSaga(t.saga)} />}</b>
+        <b>{p.nombre}</b>{forma && <small>{forma}</small>}
+        <small>{etiquetaRareza(t, nivel)}{numero ? ` · ${esOtroEstilo(t.id) ? "Estilo de la carta " : ""}N.º ${numero}` : ""}</small>
+        <small>{tiene ? "Deja apretado para elegir" : "Por conseguir"}</small>
+      </> };
+  };
+  const haciaForma = (n: number) => formas.length < 2 ? undefined : [n === (k - 1 + formas.length) % formas.length && "arr", n === (k + 1) % formas.length && "aba"].filter(Boolean).join(" ") || undefined;
+  const puestos = [filtro.categoria && CATEGORIAS.find(c => c.id === filtro.categoria)!.nombre, filtro.rareza && NOMBRE_RAREZA[filtro.rareza], filtro.texto.trim() && `«${filtro.texto.trim()}»`].filter(Boolean);
 
   return (
     <div ref={raiz} className={"pz sp" + (pared ? "" : " sola") + (cerca ? " cerca" : "") + (oculto ? " oculto" : "") + (visor ? " fuera" : "")} style={{ "--sg": color, "--sg2": color2 } as CSSProperties} data-mando>
@@ -208,10 +224,11 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
         <button type="button" className="mn-lr" data-b="l2" onClick={() => pasoSaga(-1)} aria-label="Saga anterior"><Gatillo b="l2" /></button>
         <button type="button" className="mn-lr" data-b="r2" onClick={() => pasoSaga(1)} aria-label="Saga siguiente"><Gatillo b="r2" /></button>
         <div className="sp-sagas sp-corre">
+          <button type="button" className="sp-saga" aria-pressed={!filtro.saga} onClick={() => { if (filtro.saga) segmentar({ ...filtro, saga: null }); }}>Todo ALV</button>
           {sagas.map(s => <Fragment key={s}>
-            <button type="button" className="sp-saga" aria-pressed={s === saga} aria-label={nombreSaga(s)} style={{ "--sg": ASPECTO_SAGA[s]?.color ?? "#6a49b8" } as CSSProperties} onClick={() => verSaga(s)}>
+            <button type="button" className="sp-saga" aria-pressed={!!filtro.saga && s === saga} aria-label={nombreSaga(s)} style={{ "--sg": ASPECTO_SAGA[s]?.color ?? "#6a49b8" } as CSSProperties} onClick={() => verSaga(s)}>
               <LogoSeccion id={s} nombre={nombreSaga(s)} /></button>
-            {s === saga && subs.map(g => <button key={g.id} type="button" className="sp-sub" aria-pressed={g.id === sub?.id} style={{ "--sg": g.color, "--sg2": g.color2 } as CSSProperties} aria-label={g.nombre} onClick={() => { if (g.id !== sub?.id) verSub(s, g.id); }}><Marca id={g.id} nombre={g.nombre} /></button>)}
+            {s === saga && subs.map(g => <button key={g.id} type="button" className="sp-sub" aria-pressed={g.id === sub?.id} style={{ "--sg": g.color, "--sg2": g.color2 } as CSSProperties} aria-label={g.nombre} onClick={() => { if (g.id !== sub?.id) irALugar(s, g.id); }}><Marca id={g.id} nombre={g.nombre} /></button>)}
           </Fragment>)}
         </div>
       </nav>
@@ -228,37 +245,23 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
 
       <section className="pz-panel sp-panel" aria-label={principal.nombre}>
         <header className="sp-cab"><h2 aria-live="polite">{principal.nombre}</h2><p>{i + 1} de {lista.length}</p>
-          <button type="button" className="sp-ver" data-b="t" onClick={() => setTodos(true)}><Ficha b="t" />Ver todos</button></header>
-        {variantes.length > 1 && <div className="sp-variantes sp-corre" role="group" aria-label={`Variantes de ${principal.nombre}`}>
-          {/* Desde el primer o el último estilo, ▲ ▼ siguen en la variante de al lado. */}
-          {variantes.map((v, n) => <button key={v.id} type="button" aria-pressed={n === kv}
-            data-ir={[k === 0 && n === (kv - 1 + variantes.length) % variantes.length && "arr", k === trajes.length - 1 && n === (kv + 1) % variantes.length && "aba"].filter(Boolean).join(" ") || undefined}
-            onClick={() => { if (n !== kv) verA(v); }}>{v.corto}</button>)}
-        </div>}
-        <div className="sp-abanico" role="group" aria-label={`Versiones de ${quien.nombre}`} style={{ "--m": Math.max(1, k, trajes.length - 1 - k) } as CSSProperties}>
-          {/* Estilos de una misma carta (Star-Lord): el primero lleva la carta ilustrada; los demás, su propia foto. */}
-          {trajes.map(({ t, texto }, n) => {
-            const tiene = puedeUsar(t.id), arte = artePersonaje(cartaDe(t.id)) && trajes.findIndex(x => cartaDe(x.t.id) === cartaDe(t.id)) === n, pose = poses.get(t.id), img = (pose && mini.fotoDe(pose.clave)) || t.foto;
-            const nombre = trajes.length > 1 ? texto : variantes[kv]!.corto, numero = NUMEROS_PERSONAJES[t.id];
-            return <CartaVersion key={t.id} clase={trajes.length > 3 ? "muchas" : ""} alFrente={n === k} volteada={volteada === t.id} puedeElegir={tiene}
-              ir={variantes.length > 1 ? (n === k - 1 ? "arr" : n === k + 1 ? "aba" : undefined) : flecha(n, k, trajes.length, "arr", "aba")} estilo={{ "--d": n - k, "--z": 20 - Math.abs(n - k) } as CSSProperties}
-              etiqueta={texto + (tiene ? "" : ", por conseguir")} alVer={() => ver(t.id)} alPasar={pasoVersion} alVoltear={voltear} alElegir={() => poner5(t.id)}
-              frente={<>
-                {arte ? (tiene ? <CartaPersonaje tarjeta={t} conseguida revelada /> : <CartaOculta nombre={t.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} />)
-                  : img && <img className={"sp-foto" + (tiene ? "" : " sp-sombra")} src={img} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}
-                {!arte && <SelloCarta id={t.id} />}
-                <span className="sp-placa">{nombre}</span>{!tiene && <i aria-hidden="true"><Icono id="lock" /></i>}
-              </>}
-              dorso={<>
-                <b className="sp-dorso-marca">{sub ? <Marca id={sub.id} nombre={sub.nombre} /> : <LogoSeccion id={saga} nombre={nombreSaga(saga)} />}</b>
-                <b>{nombre}</b><small>{quien.nombre}</small>
-                <small>{etiquetaRareza(t, rarezaPersonaje(t.id))}{numero ? ` · N.º ${numero}` : ""}</small>
-                <small>{tiene ? "Deja apretado para elegir" : "Por conseguir"}</small>
-              </>} />;
-          })}
+          <button type="button" className="sp-ver" data-b="t" onClick={() => setBuscando(true)}><Ficha b="t" />Buscar</button></header>
+        <div className="sp-segs sp-corre" role="group" aria-label="Rol">
+          {[{ id: null, nombre: "Todos" }, ...ROLES].map(o => { const si = filtro.rol === o.id; return <button key={o.nombre} type="button" aria-pressed={si} disabled={!si && !cuantos(todos, filtro, { rol: o.id })} onClick={() => { if (!si) segmentar({ ...filtro, rol: o.id }); }}>{o.nombre}</button>; })}
+          {puestos.length > 0 && <button type="button" className="puesto" aria-label={`Quitar filtro: ${puestos.join(", ")}`} onClick={() => segmentar({ ...sinSegmentos(filtro.saga), rol: filtro.rol })}>{puestos.join(" · ")} ✕</button>}
         </div>
+        <Mazo n={lista.length} i={i} baraja={JSON.stringify(filtro)} carta={carta} volteada={volteada === id} alPasar={pasoMazo} alVoltear={voltear} alElegir={() => poner5(id)} />
+        {formas.length > 1 && <div className="sp-formas sp-corre" role="group" aria-label={`Variantes y estilos de ${principal.nombre}`}>
+          {variantes.map((v, n) => { const suya = n === kv, desde = formas.indexOf(v.trajes[0]!); return <Fragment key={v.id}>
+            {variantes.length > 1 && <button type="button" className="sp-variante" aria-pressed={suya} data-ir={suya ? undefined : v.trajes.map((_, m) => haciaForma(desde + m)).filter(Boolean).join(" ") || undefined}
+              onClick={() => { if (!suya) ver((v.trajes.find(x => x.t === v.cara && puedeUsar(x.t.id)) ?? v.trajes.find(x => puedeUsar(x.t.id)) ?? v.trajes[0]!).t.id); }}>{v.corto}</button>}
+            {suya && v.trajes.length > 1 && v.trajes.map(x => { const tiene = puedeUsar(x.t.id); return <button key={x.t.id} type="button" className="sp-quien sp-estilo" aria-pressed={x === traje} data-ir={haciaForma(formas.indexOf(x))}
+              title={x.texto} aria-label={x.texto + (tiene ? "" : ", por conseguir")} onClick={() => ver(x.t.id)}>
+              {x.t.foto && <img className={tiene ? undefined : "sp-sombra"} src={x.t.foto} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}
+              {!tiene && <i aria-hidden="true"><Icono id="lock" /></i>}<span>{x.texto}</span></button>; })}
+          </Fragment>; })}
+        </div>}
         <div className="sp-medio">
-          <p>{trajes.filter(x => puedeUsar(x.t.id)).length} de {trajes.length} {trajes.length === 1 ? "estilo" : "estilos"}</p>
           <button type="button" className="sp-voltear" data-ir="varr vaba" onClick={voltear} aria-pressed={volteada === id} title="Voltear la carta">↻<span> Voltear</span></button>
           {pared && <button type="button" className="sp-voltear" onClick={() => ir("coleccion", "p." + id)}>Ver en el álbum</button>}
           {recientes.length > 0 && <div className="sp-recientes" role="group" aria-label="Recientes">
@@ -267,29 +270,14 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
               {t.foto && <img src={t.foto} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}</button>; })}
           </div>}
         </div>
-        <div className="sp-tira sp-corre" role="group" aria-label={`Personajes de ${nombreSaga(saga)}`}>
-          {lista.map((p, n) => { const suyo = p === principal, t = suyo ? traje.t : p.cara, tiene = p.variantes.some(v => v.trajes.some(x => puedeUsar(x.t.id))), nv = p.variantes.length, ne = p.variantes[0]!.trajes.length; return <button key={p.id} type="button" className="sp-quien" aria-pressed={suyo} data-ir={flecha(n, i, lista.length, "izq", "der")}
-            title={p.nombre} aria-label={p.nombre + (nv > 1 ? `, ${nv} variantes` : ne > 1 ? `, ${ne} estilos` : "")} onClick={() => { if (!suyo) verA(p.variantes[0]!); }}>
-            {t.foto && <img className={puedeUsar(t.id) ? undefined : "sp-sombra"} src={t.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
-            {(nv > 1 || ne > 1) && <b aria-hidden="true">{nv > 1 ? nv : ne}</b>}
-            {!tiene && <i aria-hidden="true"><Icono id="lock" /></i>}
-          </button>; })}
-        </div>
-        {todos && <div className="sp-todos" role="dialog" aria-modal="true" aria-label={`Todos los personajes de ${nombreSaga(saga)}`}>
-          <header><h3>{nombreSaga(saga)}</h3><BotonMando b="o" onClick={() => setTodos(false)}>Cerrar</BotonMando></header>
-          <div className="sp-rejilla">
-            {lista.map(p => <button key={p.id} type="button" className="sp-quien" aria-pressed={p === principal} autoFocus={p === principal}
-              title={p.nombre} aria-label={p.nombre} onClick={() => { if (p !== principal) verA(p.variantes[0]!); setTodos(false); }}>
-              {p.cara.foto && <img className={puedeUsar(p.cara.id) ? undefined : "sp-sombra"} src={p.cara.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
-              {!p.variantes.some(v => v.trajes.some(x => puedeUsar(x.t.id))) && <i aria-hidden="true"><Icono id="lock" /></i>}
-            </button>)}
-          </div>
-        </div>}
+        {buscando && <BuscarMazo todos={todos} inicial={filtro} saga={saga} actual={principal} puedeUsar={puedeUsar} alCerrar={(f, p) => {
+          setBuscando(false);
+          if (p && p !== principal) vistas.current.delete(p.id); // sale con la figura que cumple lo que se buscó
+          if (p || JSON.stringify(f) !== JSON.stringify(filtro)) segmentar(f, p); }} />}
       </section>
-      {mini.marco}
 
       <footer className="pz-pie">
-        <p className="sp-pista" aria-hidden="true"><span className="sp-mando"><Gatillo b="l1" />Grupo</span><span className="sp-mando"><Gatillo b="l2" />Saga</span><span><Trazo d="M8 7 3 12l5 5M16 7l5 5-5 5" />Personaje</span>{(trajes.length > 1 || variantes.length > 1) && <span><Trazo d="M7 8l5-5 5 5M7 16l5 5 5-5" />Estilo</span>}</p>
+        <p className="sp-pista" aria-hidden="true"><span className="sp-mando"><Gatillo b="l1" />Grupo</span><span className="sp-mando"><Gatillo b="l2" />Saga</span><span><Trazo d="M8 7 3 12l5 5M16 7l5 5-5 5" />Personaje</span>{formas.length > 1 && <span><Trazo d="M7 8l5-5 5 5M7 16l5 5 5-5" />Estilo</span>}</p>
         {recientes.some(x => x !== id) && <BotonMando b="c" onClick={() => ver(en(recientes, recientes.indexOf(id) + 1))}>Reciente</BotonMando>}
         {libre ? <BotonMando b="x" grande className="pz-guardar" {...sostener}>Elegir</BotonMando>
           : <BotonMando b="x" grande className="pz-guardar" disabled={!alComprar} onClick={() => alComprar?.(id, traje.t.nombre)}>{alComprar ? "Comprar" : "Por conseguir"}</BotonMando>}
@@ -299,7 +287,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
           <div className="pz-confirma-caja">
             <h3 id="sp-confirma-t">¿Salir sin elegir?</h3>
             <p>Te quedas con el personaje que ya tenías.</p>
-            {libre && <BotonMando b="x" className="si" autoFocus onClick={guardar}>Elegir a {quien.nombre}</BotonMando>}
+            {libre && <BotonMando b="x" className="si" autoFocus onClick={guardar}>Elegir a {principal.nombre}</BotonMando>}
             <BotonMando b="c" onClick={onSalir}>Salir</BotonMando>
             <BotonMando b="o" onClick={() => setSalir(false)} autoFocus={!libre}>Seguir viendo</BotonMando>
           </div>

@@ -71,7 +71,7 @@ export function MesaJuego({ v, miembros, yo, modo, children }: { v: Publico; mie
           {r && r.delta !== 0 && <span className={"ms-delta" + (r.delta < 0 ? " menos" : "")} aria-hidden="true">{r.delta > 0 ? "+" : "−"}{Math.abs(r.delta)}</span>}
         </span>
         <span className="ms-nom">{nombre}</span>
-        <b className="ms-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small className="ms-cartas" title="Comodines"><Ico id="rayo" />{v.cartasEnMano[id]}</small>}</b>
+        <b className="ms-pts">{v.puntos[id] ?? 0}{(v.cartasEnMano[id] ?? 0) > 0 && <small className="ms-cartas" title="Tácticas"><Ico id="rayo" />{v.cartasEnMano[id]}</small>}</b>
       </li>
     );
   };

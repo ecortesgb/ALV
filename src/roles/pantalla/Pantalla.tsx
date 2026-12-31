@@ -217,7 +217,7 @@ export function PantallaTv({ codigo, conMandos = false, alTerminar }: { codigo: 
       {conMandos && tengoControl && !copas && !v.pausada && v.impostor?.etapa !== "papeles" && v.aldeanos?.etapa !== "papeles" && <>
         <div className="tv-pistas">
           {v.motor !== "fisico" && v.motor !== "tablero" && !tocaExplicar(v) && <PistaMando b="l1" onClick={() => setHerr(true)}>Herramientas</PistaMando>}
-          {v.comodines && traeCelular && <PistaMando b="r1">Comodines</PistaMando>}
+          {v.comodines && traeCelular && <PistaMando b="r1">Tácticas</PistaMando>}
           <button type="button" className="tv-start" data-b="start" tabIndex={-1} aria-label="Pausa y opciones" onClick={() => { setMenu(true); void control(pid, "pausar"); }} />
         </div>
         {!v.tablero && !v.navidad && v.fase === "revelada" && !ultimaOportunidad(v) && <BotonMando b="x" grande className="tv-sig" onClick={() => void control(pid, "siguiente")}>{siguiente}</BotonMando>}

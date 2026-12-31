@@ -110,6 +110,10 @@ const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["s
 const CARTA = new Map(Object.entries(ESTILOS).flatMap(([carta, l]) => l.map(id => [id, carta] as const)));
 /** La carta de una figura: la suya, o la de su personaje si es uno de sus estilos. */
 export const cartaDe = (id: Id): Id => CARTA.get(id) ?? id;
+/** Qué figura sale dibujada en la carta, cuando no es la que le da nombre: la de Star-Lord trae el casco completo. */
+const DIBUJADA: Readonly<Record<Id, Id>> = { "star-lord-pelicula": "star-lord-pelicula-casco" };
+/** La ilustración de su carta es de otra figura (Gwen Stacy en la de Spider-Gwen): hay que enseñar la suya y decir de qué carta es. */
+export const esOtroEstilo = (id: Id): boolean => { const c = cartaDe(id); return c in ESTILOS && (DIBUJADA[c] ?? c) !== id; };
 /** Las figuras que comparten una carta: tener cualquiera de ellas de antes cuenta como tenerla. */
 export const estilosDe = (carta: Id): readonly Id[] => ESTILOS[carta] ?? [];
 export const trajesDe = (id: Id): readonly (readonly [Id, string])[] => GUARDARROPA.find(g => g.some(([x]) => x === id)) ?? [];

@@ -115,7 +115,7 @@ export function CelularVerdadReto({ v, mi, miembros, mandar }: { v: Publico; mi:
       </section>
     );
   } else {
-    cuerpo = <Panel className="vr-espera"><p className="a-suave"><b>{nombreDe(v, vr.responde)}</b> pasó con un comodín.</p></Panel>;
+    cuerpo = <Panel className="vr-espera"><p className="a-suave"><b>{nombreDe(v, vr.responde)}</b> pasó con una táctica.</p></Panel>;
   }
 
   return (

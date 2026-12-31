@@ -23,32 +23,9 @@
 .D .sp-nombre-lugar { position: absolute; left: 0; right: 0; top: 14%; z-index: 4; pointer-events: none; text-align: center; font: italic 800 clamp(34px, 5vw, 68px)/1 var(--mn-letra); text-transform: uppercase; text-shadow: 0 4px 0 #05060d, 0 0 14px var(--sg); animation: spLugar .25s ease-out forwards; }
 @keyframes spLugar { from { opacity: 0; scale: 1.5; } 30%, 75% { opacity: 1; scale: 1; } to { opacity: 0; } }
 
-/* Las versiones: cartas del mismo personaje en abanico, la elegida al frente. --d: lugar respecto a la elegida. */
-.D .sp-abanico { flex: 1 1 0; min-height: 0; position: relative; container-type: size; }
-.D .sp-version { --w: min(58cqw, (100cqh - 20px) * 5 / 7); --paso: min(var(--w) * .66, (100cqw - var(--w) - 12px) / 2 / var(--m)); --jala: 0px; position: absolute; left: 50%; bottom: 6px; z-index: var(--z); width: var(--w); aspect-ratio: 5 / 7; padding: 0; border: 0; background: none; cursor: pointer; color: #fff; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; perspective: 900px;
-  transform-origin: 50% 130%; transform: translateX(calc(-50% + var(--d) * var(--paso))) rotate(calc(var(--d) * 2.5deg)) scale(.9); transition: transform .22s var(--mn-sal); }
-.D .sp-version[aria-pressed="true"] { transform: translateX(calc(-50% + var(--jala))) rotate(calc(var(--jala) / 14px * 1deg)); cursor: grab; }
-.D .sp-version[style*="--jala: -"], .D .sp-version[style*="--jala: 1"], .D .sp-version[style*="--jala: 2"] { transition: none; }
-.D .sp-giro { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .25s var(--mn-sal); }
-.D .sp-version.volteada .sp-giro { transform: rotateY(180deg); }
-.D .sp-cara, .D .sp-dorso { position: absolute; inset: 0; box-sizing: border-box; overflow: hidden; border: 3px solid var(--sg2); border-radius: 9px; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 5px 0 #05060d;
-  background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--sg), #fff 30%), color-mix(in srgb, var(--sg), #0d0e1a 62%)); }
-.D .sp-version[aria-pressed="true"] .sp-cara, .D .sp-version[aria-pressed="true"] .sp-dorso { border-color: var(--mn-amar); }
-.D .sp-dorso { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; }
-.D .sp-dorso b { font: italic 800 clamp(16px, 2vw, 24px)/1 var(--mn-letra); text-transform: uppercase; } .D .sp-dorso small { font: 800 14px/1.1 var(--mn-letra); color: #e4e7f8; }
+
+.D .mz-dorso b { font: italic 800 clamp(16px, 2vw, 24px)/1 var(--mn-letra); text-transform: uppercase; } .D .mz-dorso small { font: 800 14px/1.1 var(--mn-letra); color: #e4e7f8; }
 .D .sp-dorso-marca { display: grid; place-items: center; width: 100%; } .D .sp-dorso-marca img { max-width: 90%; max-height: 64px; width: auto; height: auto; object-fit: contain; }
-.D .sp-cara > .sello-carta { left: 1%; width: 30%; height: auto; }
-.D .sp-cara > .sp-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; }
-.D .sp-cara .t-carta, .D .sp-cara .t-oculta { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-height: none; overflow: hidden; }
-.D .sp-placa { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 5px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(13, 14, 26, .9); font: italic 800 clamp(14px, 1.5vw, 19px)/1 var(--mn-letra); text-transform: uppercase; text-align: center; }
-.D .sp-version[aria-pressed="true"] .sp-placa { color: var(--mn-tinta); background: var(--mn-amar); }
-/* Mientras se deja apretada, la placa se llena en verde. */
-.D .sp-version[data-llenando] .sp-placa { background: linear-gradient(#46e07f, #46e07f) left / 0% 100% no-repeat var(--mn-amar); animation: spLlena .9s linear forwards; }
-@keyframes spLlena { to { background-size: 100% 100%; } }
-/* Con muchas versiones, las de atrás llevan el nombre de pie en la orilla que se ve. */
-.D .sp-version.muchas:not([aria-pressed="true"]) .sp-placa { top: 0; right: auto; writing-mode: vertical-rl; padding: 6px 3px; font-size: 14px; }
-.D .sp-version.muchas:not([aria-pressed="true"]):not([style*="--d: -"]) .sp-placa { left: auto; right: 0; }
-.D .sp-cara > i { position: absolute; top: 5px; right: 5px; z-index: 3; }
 .D .sp-voltear { flex: none; min-width: 36px; height: 36px; padding: 0 9px; border: 0; border-radius: 7px; cursor: pointer; color: #fff; background: rgba(13, 14, 26, .72); font: 800 16px/1 var(--mn-letra); touch-action: manipulation; }
 .D .sp-voltear[aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); }
 @container sp-panel (max-width: 430px) { .D .sp-voltear span { display: none; } }
@@ -65,12 +42,11 @@
 .D .sp-recientes img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 @container sp-panel (max-width: 380px) { .D .sp-recientes small { display: none; } }
 
-.D .sp-tira { display: flex; gap: 7px; overflow-x: auto; padding: 4px 2px; }
 .D .sp-quien { position: relative; flex: none; width: 82px; height: 96px; padding: 0; overflow: hidden; border: 0; border-radius: 7px; cursor: pointer; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--sg), #fff 26%), color-mix(in srgb, var(--sg), #0d0e1a 55%)); touch-action: manipulation; opacity: .78; transition: opacity .15s, translate .2s var(--mn-sal); }
 .D .sp-quien img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
 .D .sp-quien[aria-pressed="true"] { opacity: 1; translate: 0 -3px; box-shadow: inset 0 0 0 4px var(--mn-amar); } .D .sp-quien[aria-pressed="true"] img { position: relative; z-index: -1; }
 .D .sp-quien b { position: absolute; right: 5px; bottom: 5px; min-width: 22px; padding: 3px 5px; border-radius: 4px; background: #0d0e1a; color: #fff; font: 800 15px/1 var(--mn-letra); }
-.D .sp-cara > i, .D .sp-quien > i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: #0d0e1a; color: #fff; } .D .sp-quien > i { position: absolute; left: 5px; top: 5px; } .D .sp i svg { width: 15px; height: 15px; }
+.D .sp-quien > i { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: #0d0e1a; color: #fff; } .D .sp-quien > i { position: absolute; left: 5px; top: 5px; } .D .sp i svg { width: 15px; height: 15px; }
 
 .D .sp-pista { display: flex; gap: 16px; margin: 0; } .D .sp-pista > span { display: flex; align-items: center; gap: 6px; font: 800 19px/1 var(--mn-letra); text-shadow: 0 1px 3px #05060d; }
 
@@ -111,12 +87,51 @@
 @media (prefers-reduced-motion: reduce) { .D .sp-nombre-lugar { display: none; } }
 
 .D .sp > nav { grid-template-rows: auto auto minmax(0, 1fr); }
-@media (prefers-reduced-motion: reduce) { .D .sp-giro { transition: none; } }
-/* Carta bloqueada en el abanico: el nombre ya va en la placa y el candado en la esquina. */
-.D .sp-cara .t-oculta b, .D .sp-cara .t-oculta i { display: none; }
 /* En ventana angosta no caben la guía y los dos botones. */
 @media (max-width: 1099px) { .D .sp-pista { display: none; } }
-/* Variantes del mismo personaje (Spider-Man: Peter, Miles, Gwen): una fila sobre el abanico de sus estilos. */
-.sp-variantes { flex: none; position: relative; z-index: 45; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
-.sp-variantes button { flex: none; min-height: 44px; padding: 0 13px; border: 0; border-radius: 5px; cursor: pointer; color: #fff; background: #262943; font: italic 800 18px/1 var(--mn-letra); white-space: nowrap; }
-.sp-variantes [aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); } .sp-variantes button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
+/* ---------- El mazo: una carta por personaje, encimadas; el lugar de cada una lo pone Mazo.tsx ---------- */
+.D .mz { flex: 1 1 0; min-height: 0; position: relative; isolation: isolate; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; } .D .mz:active { cursor: grabbing; }
+.D .mz-carta { position: absolute; left: 50%; top: 50%; aspect-ratio: 5 / 7; padding: 0; border: 0; background: none; color: #fff; cursor: inherit; border-radius: 5%; perspective: 1400px; touch-action: pan-y; -webkit-touch-callout: none; transition: transform .28s var(--mn-sal), opacity .2s; }
+.D .mz-giro { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .25s var(--mn-sal); animation: mzForma .25s var(--mn-sal); }
+@keyframes mzForma { from { transform: rotateY(-55deg); } }
+.D .mz-carta.volteada .mz-giro { transform: rotateY(180deg); }
+.D .mz-cara { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 5px 5px #05060d99); }
+.D .mz-cara :is(.t-carta, .t-oculta) { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-height: none; overflow: hidden; }
+.D .mz-carta:not([aria-pressed="true"]) .mz-cara::after { content: ""; position: absolute; inset: 0; z-index: 4; border-radius: 11px; background: #0a0b1a5c; }
+.D .mz-carta[aria-pressed="true"] .mz-cara { outline: 4px solid var(--mn-amar); border-radius: 11px; }
+.D .mz-dorso { transform: rotateY(180deg); box-sizing: border-box; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; text-align: center; border-radius: 11px;
+  background: radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--sg), #fff 30%), color-mix(in srgb, var(--sg), #0d0e1a 62%)); }
+/* Mientras se deja apretada, sube el verde por la orilla de abajo. */
+.D .mz-carta[data-llenando]::after { content: ""; position: absolute; left: 0; bottom: -4px; z-index: 5; width: 100%; height: 10px; border-radius: 5px; background: #46e07f; transform-origin: 0 50%; animation: mzLlena .9s linear forwards; }
+@keyframes mzLlena { from { transform: scaleX(0); } }
+
+/* Segmentos a la mano: rol y lo que se haya puesto en Buscar. */
+.D .sp-segs { display: flex; gap: 5px; overflow-x: auto; }
+.D :is(.sp-segs, .bm-fila > div) button { flex: none; min-height: 40px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer; color: #fff; background: rgba(13, 14, 26, .72); font: italic 800 17px/1 var(--mn-letra); white-space: nowrap; touch-action: manipulation; }
+.D :is(.sp-segs, .bm-fila > div) button[aria-pressed="true"], .D .sp-segs .puesto { color: var(--mn-tinta); background: var(--mn-amar); } .D :is(.sp-segs, .bm-fila > div) button:disabled { opacity: .35; cursor: default; }
+
+/* Variantes y estilos en una sola tira; la variante elegida abre los suyos. */
+.D .sp-formas { display: flex; align-items: stretch; gap: 6px; overflow-x: auto; }
+.D .sp-variante { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 6px; cursor: pointer; color: #fff; background: rgba(13, 14, 26, .72); font: italic 800 17px/1 var(--mn-letra); white-space: nowrap; }
+.D .sp-variante[aria-pressed="true"] { box-shadow: inset 0 -4px 0 var(--mn-amar); }
+.D .sp-quien.sp-estilo { width: 88px; height: 78px; } .D .sp-quien.sp-estilo[aria-pressed="true"] { translate: none; } .D .sp-estilo img { height: 100%; object-fit: contain; object-position: 50% 0; padding-bottom: 20px; box-sizing: border-box; }
+.D .sp-quien.sp-estilo { isolation: isolate; } .D .sp-estilo span { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: #0d0e1ae0; color: #fff; font: 800 14px/1 var(--mn-letra); }
+.D .sp-estilo[aria-pressed="true"] span { color: var(--mn-tinta); background: var(--mn-amar); }
+
+/* Buscar. */
+.D .bm header input { flex: 1 1 0; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; border: 2px solid #ffffff38; border-radius: 7px; color: #fff; background: #1d2038; font: 700 17px/1 var(--f-texto); }
+.D .bm header input:focus-visible { outline: 3px solid #fff; outline-offset: -1px; } .D .bm header input::placeholder { color: #b4bad6; }
+.D .bm-fila { display: flex; align-items: center; gap: 8px; min-width: 0; } .D .bm-fila small { flex: 0 0 54px; font: 800 15px/1 var(--mn-letra); color: #d6daf0; } .D .bm-fila > div { min-width: 0; display: flex; gap: 5px; overflow-x: auto; }
+.D .bm-fila > div button { background: #262943; } .D .bm-fila button b { margin-left: 7px; font-size: 14px; opacity: .75; font-variant-numeric: tabular-nums; }
+.D .bm-cuenta { display: flex; align-items: center; justify-content: space-between; min-height: 36px; } .D .bm-cuenta p, .D .bm-nada { margin: 0; font: 800 17px/1.2 var(--mn-letra); color: #d6daf0; } .D .bm-nada { flex: 1 1 0; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; } .D .bm-nada .sp-voltear { min-height: 44px; background: #262943; }
+
+@media (max-width: 699px) {
+  .D :is(.sp-segs, .bm-fila > div) button { min-height: 36px; padding: 0 10px; font-size: 15px; } .D .sp-quien.sp-estilo { width: 66px; height: 56px; } .D .sp-estilo span { font-size: 12px; padding: 3px 2px; } .D .sp-estilo img { padding-bottom: 15px; }
+}
+.alv-quieto .D .mz-carta, .alv-quieto .D .mz-giro { transition: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .D .mz-carta, .D .mz-giro { transition: none; animation: none; } }
+/* Buscar en celular: que se vean más resultados. */
+@media (max-width: 699px) {
+  .D .bm { gap: 6px; } .D .bm header .mn-b { padding: 0 8px; } .D .bm header .mn-b > b { display: none; } .D .bm-fila small { display: none; } .D .bm-cuenta { min-height: 30px; } .D .bm-cuenta .sp-voltear { height: 30px; } .D .bm .sp-rejilla { grid-auto-rows: 70px; }
+}

@@ -97,3 +97,15 @@
   .D .ab-3d { position: absolute; right: 8px; bottom: 8px; min-height: 46px; padding: 0 12px 0 8px; gap: 6px; } .D .ab-3d > b { font-size: 17px; } .D .ab-3d .mn-f { font-size: 24px; }
   .D .ab-ficha .ab-vitrina > .ab-carta { margin-right: 90px; }
 }
+
+/* ---------- Sección: personajes distintos que van juntos (Spider-Man, Miles, Spider-Gwen), cada uno con su separador ---------- */
+.D .ab-hermanos { flex: 0 1 auto; min-width: 0; display: flex; align-self: flex-end; gap: 5px; margin-bottom: -10px; overflow-x: auto; scrollbar-width: none; }
+.D .ab-hermanos button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 48px; padding: 4px 14px 4px 8px; border: 0; border-radius: 10px 10px 0 0; color: #fff; background: color-mix(in srgb, var(--sg) 40%, #12152a); cursor: pointer; }
+.D .ab-hermanos button[aria-pressed="true"] { background: color-mix(in srgb, var(--sg) 85%, #fff 5%); box-shadow: inset 0 4px 0 var(--mn-amar); }
+.D .ab-hermanos img { width: 34px; height: 40px; object-fit: contain; } .D .ab-hermanos b { font: italic 800 17px/1 var(--mn-letra); text-transform: uppercase; white-space: nowrap; }
+.D .ab-hermanos button:focus-visible { outline: 4px solid #fff; outline-offset: -4px; }
+@media (max-width: 899px) { .D .ab-hermanos { flex: 1 1 100%; order: 3; margin-bottom: -4px; } .D .ab-hermanos button { flex: 1 1 0; justify-content: center; min-height: 44px; padding: 3px 6px; } }
+@media (max-width: 699px) { .D .ab-hermanos img { width: 24px; height: 32px; } .D .ab-hermanos b { font-size: 14px; } }
+
+/* Estilo que comparte carta: la franja de abajo dice de cuál es. */
+.t-carta-personaje[data-estilo] .t-personaje-edicion > span { white-space: normal; }

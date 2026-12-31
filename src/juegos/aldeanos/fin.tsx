@@ -56,7 +56,7 @@ export function CastigosAldeanos({ v, miembros, modo, yo }: { v: Publico; miembr
             <li key={id} className={id === yo ? "yo" : ""} style={varsColor(p.color)}>
               <Burbuja p={p} tamano={modo === "tv" ? "3.4em" : "2.6em"} />
               <span><b className="dsp">{p.nombre}</b><small style={c.anulado ? { textDecoration: "line-through", opacity: .6 } : undefined}>{c.texto}</small>
-                {(c.anulado || c.doble || c.de) && <small>{c.anulado ? "◉ Cancelado con un comodín" : [c.de && `⇢ Era de ${nombreDe(v, c.de)}`, c.doble && "×2 Va dos veces"].filter(Boolean).join(" · ")}</small>}</span>
+                {(c.anulado || c.doble || c.de) && <small>{c.anulado ? "◉ Cancelado con una táctica" : [c.de && `⇢ Era de ${nombreDe(v, c.de)}`, c.doble && "×2 Va dos veces"].filter(Boolean).join(" · ")}</small>}</span>
               <span className="nv-castigo-ico" style={{ "--arte": arteNave(c.trago ? "castigo-trago" : "castigo-leve") } as CSSProperties} aria-hidden="true" />
             </li>
           );

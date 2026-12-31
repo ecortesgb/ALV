@@ -22,7 +22,7 @@ export function CastigosTv({ v, titulo, detalle, castigos = {} }: { v: Publico; 
   return <article className="tn-carta td lm-fin">
     <CentroAjustado><div className="td-cuerpo"><p className="td-fin">{titulo}</p>{detalle && <p className="td-detalle">{detalle}</p>}
       {l.length > 0 && <ul className="lm-castigos">{l.map(([id, c]) => <li key={id} className={c.anulado ? "anulado" : ""}><b>{nombreDe(v, id)}</b> <span>{c.texto}</span>
-        {(c.anulado || c.doble || c.mitad || c.de) && <small>{c.anulado ? "Cancelado con un comodín" : [c.de && `Era de ${nombreDe(v, c.de)}`, c.doble && "Va dos veces", c.mitad && "Va a la mitad"].filter(Boolean).join(" · ")}</small>}</li>)}</ul>}
+        {(c.anulado || c.doble || c.mitad || c.de) && <small>{c.anulado ? "Cancelado con una táctica" : [c.de && `Era de ${nombreDe(v, c.de)}`, c.doble && "Va dos veces", c.mitad && "Va a la mitad"].filter(Boolean).join(" · ")}</small>}</li>)}</ul>}
       {l.length > 0 && <p className="lm-nota">Quien no quiera hacerlo, no lo hace.</p>}
     </div></CentroAjustado>
   </article>;

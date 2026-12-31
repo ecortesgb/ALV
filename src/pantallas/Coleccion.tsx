@@ -22,10 +22,10 @@ import "./coleccion.css";
 
 type Vista = "rareza" | "saga" | "repetidas";
 const VISTAS: { id: Vista; texto: string }[] = [{ id: "rareza", texto: "Rarezas" }, { id: "saga", texto: "Sagas" }, { id: "repetidas", texto: "Repetidas" }];
-const TIPOS: { id: TipoAlbum | "todo"; texto: string }[] = [{ id: "todo", texto: "Todo" }, { id: "personaje", texto: "Personajes" }, { id: "coleccionable", texto: "Coleccionables" }, { id: "comodin", texto: "Comodines" }];
+const TIPOS: { id: TipoAlbum | "todo"; texto: string }[] = [{ id: "todo", texto: "Todo" }, { id: "personaje", texto: "Personajes" }, { id: "coleccionable", texto: "Coleccionables" }, { id: "comodin", texto: "Tácticas" }];
 const ESTADOS: readonly EstadoAlbum[] = ["todas", "mias", "faltan"];
 const NOMBRE_ESTADO: Record<EstadoAlbum, string> = { todas: "Todas", mias: "Las que tengo", faltan: "Las que faltan" };
-const NOMBRE_TIPO: Record<TipoAlbum, string> = { personaje: "Personaje", coleccionable: "Coleccionable", comodin: "Comodín" };
+const NOMBRE_TIPO: Record<TipoAlbum, string> = { personaje: "Personaje", coleccionable: "Coleccionable", comodin: "Táctica" };
 const monedas = (n: number) => `${n.toLocaleString("es-MX")} ${n === 1 ? "moneda" : "monedas"}`;
 
 /** La biblioteca: todas las cartas sueltas, con buscador, rarezas y repetidas. El álbum está en Album.tsx. */
@@ -88,11 +88,11 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
           <h2>{sobran.length ? `${sobran.reduce((s, x) => s + x.cuantas, 0)} repetidas` : "Sin repetidas"}</h2>
           <ul>{RAREZAS.map(r => <li key={r} data-rareza={r}><b>{NOMBRE_RAREZA[r]}</b><span>{monedas(PAGO_REPETIDA[r])} c/u</span></li>)}</ul>
           <BotonMando b="c" disabled={!sobran.length || ocupado} onClick={() => void descartar(sobran, "¿Descartar todas tus repetidas?")}>{sobran.length ? `Descartar todas · ${pago}` : "Nada que descartar"}</BotonMando>
-          <p>Los comodines repetidos se guardan para jugar. Puedes descartarlos uno por uno.</p>
+          <p>Las tácticas repetidas se guardan para jugar. Puedes descartarlas una por una.</p>
         </aside>
           : <nav ref={lado} className="pf-bloque co-lado sm-desliza" aria-label={vista === "rareza" ? "Rarezas" : "Sagas"}>
             {vista === "rareza" ? [...RAREZAS].reverse().map(r => <Apartado key={r} hacia={haciaApartado(r)} rareza={r} activo={!buscando && r === rareza} a={avance(filtrarAlbum(todas, { rareza: r }))} nombre={NOMBRE_RAREZA[r]} alElegir={() => { setRareza(r); setTexto(""); }} />)
-              : sagas.map(id => <Apartado key={id} hacia={haciaApartado(id)} saga={id} activo={!buscando && id === enSaga} a={avance(filtrarAlbum(todas, { saga: id }))} nombre={id === SAGA_COMODINES ? "Comodines" : nombreSaga(id)} alElegir={() => { setSaga(id); setTexto(""); }} />)}
+              : sagas.map(id => <Apartado key={id} hacia={haciaApartado(id)} saga={id} activo={!buscando && id === enSaga} a={avance(filtrarAlbum(todas, { saga: id }))} nombre={id === SAGA_COMODINES ? "Tácticas" : nombreSaga(id)} alElegir={() => { setSaga(id); setTexto(""); }} />)}
           </nav>}
         {vista !== "repetidas" && <PistaEje con="palanca" eje="v" />}
         <section className="pf-bloque co-hoja" aria-label="Cartas">

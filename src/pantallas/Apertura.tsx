@@ -243,7 +243,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     if (x?.arte) return (
       <span className="t-carta t-carta-comodin ilustrada" data-comodin={c.id}>
         <span className="t-comodin-cab">
-          <span className="t-comodin-sello">{x.trampa ? "Trampa" : c.especial ? "Especial" : "Comodín"}</span>
+          <span className="t-comodin-sello">{x.trampa ? "Trampa" : c.especial ? "Especial" : "Táctica"}</span>
           <span className="t-carta-nombre">{x.nombre}</span>
           <span className="t-comodin-glifo"><ComodinIcono id={c.id} alterno={x.icono} /></span>
         </span>
@@ -253,7 +253,7 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
     );
     return (
       <span className={"t-carta t-carta-comodin" + (c.especial ? " t-especial" : "")}>
-        <span className="t-carta-banda">{c.especial ? "Comodín especial" : "Comodín"}</span>
+        <span className="t-carta-banda">{c.especial ? "Táctica especial" : "Táctica"}</span>
         <span className="t-carta-arte"><ComodinIcono id={c.id} alterno={x?.icono} /></span>
         <span className="t-carta-nombre">{x?.nombre ?? c.id}</span>
         <span className="t-carta-efecto">{x?.efecto}</span>

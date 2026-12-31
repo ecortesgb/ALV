@@ -183,7 +183,7 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
         </div>}
         <div className="t-ficha sm-desliza" key={s.id}>
           <h2>{s.nombre}</h2>
-          <p className="t-cartas"><span>1 comodín</span><span>1 coleccionable</span><span>1 personaje</span>{sorpresas > 0 && <span className="t-sorpresa">+{sorpresas} {sorpresas > 1 ? "sorpresas" : "sorpresa"}</span>}</p>
+          <p className="t-cartas"><span>1 táctica</span><span>1 coleccionable</span><span>1 personaje</span>{sorpresas > 0 && <span className="t-sorpresa">+{sorpresas} {sorpresas > 1 ? "sorpresas" : "sorpresa"}</span>}</p>
           <p className="t-frase">{s.frase}</p>
           <ul className="t-odds" aria-label="Probabilidad de cada carta">
             {RAREZAS.map(r => <li key={r} data-rareza={r}><b>{NOMBRE_RAREZA[r]}</b><strong>{porcentaje(s.pesos[r] / 100)}</strong></li>)}
@@ -192,7 +192,7 @@ function Sobres({ ids, alAbrir }: { ids: readonly string[]; alAbrir: (s: SobreVi
             <summary data-b="c"><Ficha b="c" />Cómo salen las cartas</summary>
             <p className="t-tasas-nota">Los porcentajes son de cada carta.{s.asegura && ` Si ningún personaje o coleccionable sale ${NOMBRE_RAREZA[s.asegura].toLowerCase()}${s.asegura === "epica" ? " o mejor" : ""}, una se cambia por una así.`}{sorpresas > 0 && " Una sorpresa es mitad de las veces personaje y mitad coleccionable."}</p>
             <p className="t-tasas-nota">Pueden salir repetidas y también personajes que ya usas, pero nunca dos iguales en el mismo sobre. En Colección ves cuántas tienes y las cambias por {PAGO_REPETIDA.comun}, {PAGO_REPETIDA.rara}, {PAGO_REPETIDA.epica} o {PAGO_REPETIDA.legendaria} monedas, según su rareza.</p>
-            <p className="t-tasas-nota">Comodines: hay {COMODINES.length}. Con {TOPE_COMODIN} copias, otro igual se cambia por {MONEDAS_SI_TOPE} monedas.</p>
+            <p className="t-tasas-nota">Tácticas: hay {COMODINES.length}. Con {TOPE_COMODIN} copias, otra igual se cambia por {MONEDAS_SI_TOPE} monedas.</p>
           </details>
         </div>
         <div className="t-pagar">
