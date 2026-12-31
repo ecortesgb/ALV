@@ -16,13 +16,14 @@ import { LogoSeccion } from "../pantallas/Sagas";
 import { rarezaPersonaje } from "../content/personajesTienda";
 import { DONANTES_FUERA } from "./cabezas";
 import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas } from "./galeriaDatos";
-import { resolverFigura, type CatalogoV3 } from "./integracion";
+import { cartaDe, resolverFigura, type CatalogoV3 } from "./integracion";
 import { useLugarFigura } from "./lugarFigura";
 import { sinMovimientos } from "./movimientos";
 import type { FiguraV3, Id, Plano } from "./tipos";
 import { Vista3D } from "./Vista3D";
 import { useSostener } from "../pantallas/azotea/sostener";
 import { CartaVersion } from "./CartaVersion";
+import { SelloCarta } from "./Sello";
 import { COLOR2_SAGA, LOGO_SUBSAGA, subsagaDe, subsagasCon } from "./subsagas";
 import { useMiniaturas } from "./useMiniaturas";
 import "../pantallas/azotea/azotea.css";
@@ -138,7 +139,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   // Cartas de las versiones: la foto de siempre y, cuando llega, la de su pose (una a una, solo del personaje a la vista).
   const aLaVista = useMemo(() => gente.find(p => p.trajes.some(x => x.t.id === armado))!, [gente, armado]);
   const poses = useMemo(() => new Map(aLaVista.trajes.flatMap(({ t }, n) => {
-    if (artePersonaje(t.id)) return [];
+    if (artePersonaje(cartaDe(t.id))) return [];
     const p = resolverFigura("v" + n, figuraDe(t.id), catalogo.catalogo, catalogo.piezas, catalogo.base ?? null);
     const pose = n % 2 || t.familia === "bigfig" ? "reposo" as const : "especial" as const;
     return p ? [[t.id, { p, pose, clave: `carta:${pose}:${JSON.stringify(p)}` }]] : [];
@@ -230,8 +231,9 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
         <header className="sp-cab"><h2 aria-live="polite">{quien.nombre}</h2><p>{i + 1} de {lista.length}</p>
           <button type="button" className="sp-ver" data-b="t" onClick={() => setTodos(true)}><Ficha b="t" />Ver todos</button></header>
         <div className="sp-abanico" role="group" aria-label={`Versiones de ${quien.nombre}`} style={{ "--m": Math.max(1, k, trajes.length - 1 - k) } as CSSProperties}>
+          {/* Estilos de una misma carta (Star-Lord): el primero lleva la carta ilustrada; los demás, su propia foto. */}
           {trajes.map(({ t, texto }, n) => {
-            const tiene = puedeUsar(t.id), arte = artePersonaje(t.id), pose = poses.get(t.id), img = (pose && mini.fotoDe(pose.clave)) || t.foto;
+            const tiene = puedeUsar(t.id), arte = artePersonaje(cartaDe(t.id)) && trajes.findIndex(x => cartaDe(x.t.id) === cartaDe(t.id)) === n, pose = poses.get(t.id), img = (pose && mini.fotoDe(pose.clave)) || t.foto;
             const nombre = trajes.length > 1 ? texto : "Única", numero = NUMEROS_PERSONAJES[t.id];
             return <CartaVersion key={t.id} clase={trajes.length > 3 ? "muchas" : ""} alFrente={n === k} volteada={volteada === t.id} puedeElegir={tiene}
               ir={flecha(n, k, trajes.length, "arr", "aba")} estilo={{ "--d": n - k, "--z": 20 - Math.abs(n - k) } as CSSProperties}
@@ -239,6 +241,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
               frente={<>
                 {arte ? (tiene ? <CartaPersonaje tarjeta={t} conseguida revelada /> : <CartaOculta nombre={t.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} />)
                   : img && <img className={"sp-foto" + (tiene ? "" : " sp-sombra")} src={img} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}
+                {!arte && <SelloCarta id={t.id} />}
                 <span className="sp-placa">{nombre}</span>{!tiene && <i aria-hidden="true"><Icono id="lock" /></i>}
               </>}
               dorso={<>

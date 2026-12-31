@@ -37,6 +37,7 @@
 .D .sp-dorso { transform: rotateY(180deg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 8px; text-align: center; }
 .D .sp-dorso b { font: italic 800 clamp(16px, 2vw, 24px)/1 var(--mn-letra); text-transform: uppercase; } .D .sp-dorso small { font: 800 14px/1.1 var(--mn-letra); color: #e4e7f8; }
 .D .sp-dorso-marca { display: grid; place-items: center; width: 100%; } .D .sp-dorso-marca img { max-width: 90%; max-height: 64px; width: auto; height: auto; object-fit: contain; }
+.D .sp-cara > .sello-carta { left: 1%; width: 30%; height: auto; }
 .D .sp-cara > .sp-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 30%; }
 .D .sp-cara .t-carta, .D .sp-cara .t-oculta { position: absolute; inset: 0; box-sizing: border-box; width: 100%; height: 100%; max-height: none; overflow: hidden; }
 .D .sp-placa { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 5px 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: rgba(13, 14, 26, .9); font: italic 800 clamp(14px, 1.5vw, 19px)/1 var(--mn-letra); text-transform: uppercase; text-align: center; }
