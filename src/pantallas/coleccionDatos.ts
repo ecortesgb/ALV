@@ -10,20 +10,22 @@ import type { Descarte } from "../servicios/tienda";
 
 /** Los comodines no son de ninguna saga: van en la suya. */
 export const SAGA_COMODINES = "comodines";
-type Base = { clave: string; id: string; nombre: string; rareza: Rareza; saga: string; cuantas: number };
+type Base = { clave: string; id: string; nombre: string; rareza: Rareza; saga: string; cuantas: number;
+  /** Se ve descubierta: hay carta o el personaje ya se puede usar (Elías, 31 dic 2026: por ahora todo desbloqueado). */ mia: boolean };
 export type CartaAlbum = Base & ({ tipo: "personaje"; tarjeta: Tarjeta } | { tipo: "coleccionable"; especial: CartaEspecial } | { tipo: "comodin"; comodin: ComodinTienda });
 export type TipoAlbum = CartaAlbum["tipo"];
 export type EstadoAlbum = "todas" | "mias" | "faltan";
 
 /** Lo mejor primero; dentro de cada rareza, coleccionables, personajes y comodines. */
 const ORDEN_TIPO: readonly TipoAlbum[] = ["coleccionable", "personaje", "comodin"];
-export function armarAlbum(personajes: readonly Tarjeta[], cartas: Readonly<Record<string, number>>, comodines: Readonly<Record<string, number>>): CartaAlbum[] {
+export function armarAlbum(personajes: readonly Tarjeta[], cartas: Readonly<Record<string, number>>, comodines: Readonly<Record<string, number>>, puedeUsar: (id: string) => boolean = () => false): CartaAlbum[] {
+  const con = <T extends { cuantas: number; id: string }>(c: T, libre = false) => ({ ...c, mia: c.cuantas > 0 || libre });
   return [
-    ...CARTAS_ESPECIALES.filter(c => fotoEspecial(c.id)).map((c): CartaAlbum => ({ tipo: "coleccionable", clave: claveCarta("coleccionable", c.id), id: c.id, nombre: c.titulo, rareza: c.rareza, saga: c.saga, cuantas: cartas[claveCarta("coleccionable", c.id)] ?? 0, especial: c })),
-    ...personajes.map((t): CartaAlbum => ({ tipo: "personaje", clave: claveCarta("personaje", t.id), id: t.id, nombre: t.nombre, rareza: rarezaPersonaje(t.id), saga: t.saga, tarjeta: t,
+    ...CARTAS_ESPECIALES.filter(c => fotoEspecial(c.id)).map((c): CartaAlbum => con({ tipo: "coleccionable" as const, clave: claveCarta("coleccionable", c.id), id: c.id, nombre: c.titulo, rareza: c.rareza, saga: c.saga, cuantas: cartas[claveCarta("coleccionable", c.id)] ?? 0, especial: c })),
+    ...personajes.map((t): CartaAlbum => con({ tipo: "personaje" as const, clave: claveCarta("personaje", t.id), id: t.id, nombre: t.nombre, rareza: rarezaPersonaje(t.id), saga: t.saga, tarjeta: t,
       // Quien tenía la carta de una figura que ahora es estilo (Gwen Stacy) conserva el personaje.
-      cuantas: cartas[claveCarta("personaje", t.id)] || (estilosDe(t.id).some(e => cartas[claveCarta("personaje", e)]) ? 1 : 0) })),
-    ...COMODINES.map((c): CartaAlbum => ({ tipo: "comodin", clave: "comodin:" + c.id, id: c.id, nombre: c.nombre, rareza: rarezaComodin(c), saga: SAGA_COMODINES, cuantas: comodines[c.id] ?? 0, comodin: c })),
+      cuantas: cartas[claveCarta("personaje", t.id)] || (estilosDe(t.id).some(e => cartas[claveCarta("personaje", e)]) ? 1 : 0) }, puedeUsar(t.id))),
+    ...COMODINES.map((c): CartaAlbum => con({ tipo: "comodin" as const, clave: "comodin:" + c.id, id: c.id, nombre: c.nombre, rareza: rarezaComodin(c), saga: SAGA_COMODINES, cuantas: comodines[c.id] ?? 0, comodin: c })),
   ].sort((a, b) => nivelRareza(b.rareza) - nivelRareza(a.rareza) || ORDEN_TIPO.indexOf(a.tipo) - ORDEN_TIPO.indexOf(b.tipo));
 }
 
@@ -34,7 +36,7 @@ export function filtrarAlbum(todas: readonly CartaAlbum[], f: FiltroAlbum): Cart
   const q = (f.texto ?? "").trim(), n = /^#?\s*\d+$/.test(q) ? Number(q.replace(/\D/g, "")) : null, terminos = plano(q).split(" ").filter(Boolean);
   return todas.filter(c => {
     if (f.rareza && c.rareza !== f.rareza || f.saga && c.saga !== f.saga || f.tipo && c.tipo !== f.tipo) return false;
-    if (f.estado === "mias" && !c.cuantas || f.estado === "faltan" && c.cuantas) return false;
+    if (f.estado === "mias" && !c.mia || f.estado === "faltan" && c.mia) return false;
     if (n !== null) return c.tipo === "personaje" && NUMEROS_PERSONAJES[c.id] === n;
     if (!q) return true;
     if (!terminos.length) return false;
@@ -43,7 +45,7 @@ export function filtrarAlbum(todas: readonly CartaAlbum[], f: FiltroAlbum): Cart
   });
 }
 
-export const avance = (l: readonly CartaAlbum[]) => ({ mias: l.filter(c => c.cuantas > 0).length, total: l.length });
+export const avance = (l: readonly CartaAlbum[]) => ({ mias: l.filter(c => c.mia).length, total: l.length });
 /** Las repetidas que se pueden cambiar de una vez. Los comodines no entran: varias copias sirven para jugar. */
 export const repetidas = (l: readonly CartaAlbum[]): Descarte[] => l.flatMap(c => c.tipo !== "comodin" && c.cuantas > 1 ? [{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: c.cuantas - 1 }] : []);
 

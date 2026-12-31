@@ -15,7 +15,9 @@ import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { LogoSeccion } from "../pantallas/Sagas";
 import { rarezaPersonaje } from "../content/personajesTienda";
 import { DONANTES_FUERA } from "./cabezas";
-import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas } from "./galeriaDatos";
+import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas, type PersonajeConTrajes } from "./galeriaDatos";
+import { porPrincipal, type Principal } from "./variantes";
+import { ir } from "../app/rutas";
 import { cartaDe, resolverFigura, type CatalogoV3 } from "./integracion";
 import { useLugarFigura } from "./lugarFigura";
 import { sinMovimientos } from "./movimientos";
@@ -23,8 +25,8 @@ import type { FiguraV3, Id, Plano } from "./tipos";
 import { Vista3D } from "./Vista3D";
 import { useSostener } from "../pantallas/azotea/sostener";
 import { CartaVersion } from "./CartaVersion";
-import { SelloCarta } from "./Sello";
-import { COLOR2_SAGA, LOGO_SUBSAGA, subsagaDe, subsagasCon } from "./subsagas";
+import { Marca, SelloCarta } from "./Sello";
+import { COLOR2_SAGA, subsagaDe, subsagasCon } from "./subsagas";
 import { useMiniaturas } from "./useMiniaturas";
 import "../pantallas/azotea/azotea.css";
 import "../pantallas/seccion.css";
@@ -63,11 +65,6 @@ export interface SelectorProps {
 }
 
 const Trazo = ({ d }: { d: string }) => <svg className="pz-trazo" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
-/** El logo de la subsaga y, si no carga o no tiene, su nombre. */
-function Marca({ id, nombre }: { id: string; nombre: string }) {
-  const [fallo, setFallo] = useState(false), logo = LOGO_SUBSAGA[id];
-  return logo && !fallo ? <img className="sp-marca" src={`${import.meta.env.BASE_URL}arte/tienda/sagas/${logo}.webp`} alt="" draggable={false} onError={() => setFallo(true)} /> : <>{nombre}</>;
-}
 const en = <T,>(l: readonly T[], i: number) => l[(i + l.length) % l.length]!;
 
 export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsar = () => true, alComprar, onGuardar, onSalir, visor }: SelectorProps) {
@@ -78,13 +75,14 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   const [id, setId] = useState<Id>(() => (gente.some(p => p.trajes.some(x => x.t.id === deInicio)) ? deInicio! : gente[0]!.id));
   const quien = gente.find(p => p.trajes.some(x => x.t.id === id))!, saga = quien.cara.saga;
   const subDe = (p: typeof quien) => subsagaDe(p.cara.id, p.cara.saga);
-  /** Los de la saga, en el orden de sus subsagas. */
+  /** Los de la saga, en el orden de sus subsagas. Las variantes de un mismo personaje van juntas, como en el álbum. */
   const { lista, subs } = useMemo(() => {
-    const suyos = gente.filter(p => p.cara.saga === saga), s = subsagasCon(saga, suyos.map(p => p.cara.id));
-    const orden = (p: typeof quien) => s.findIndex(x => x.id === subsagaDe(p.cara.id, saga)?.id);
+    const suyos = porPrincipal(gente.filter(p => p.cara.saga === saga)), s = subsagasCon(saga, gente.filter(p => p.cara.saga === saga).map(p => p.cara.id));
+    const orden = (p: Principal) => s.findIndex(x => x.id === subsagaDe(p.cara.id, saga)?.id);
     return { lista: [...suyos].sort((a, b) => orden(a) - orden(b)), subs: s };
   }, [gente, saga]);
-  const i = lista.indexOf(quien), trajes = quien.trajes, k = trajes.findIndex(x => x.t.id === id), traje = trajes[k]!;
+  const i = lista.findIndex(p => p.variantes.some(v => v.id === quien.id)), principal = lista[i]!, variantes = principal.variantes, kv = variantes.findIndex(v => v.id === quien.id);
+  const trajes = quien.trajes, k = trajes.findIndex(x => x.t.id === id), traje = trajes[k]!;
   const libre = puedeUsar(id), sub = subDe(quien);
   /** El lugar (saga o subsaga): da el color del panel y de la pared. */
   const donde = saga + "/" + (sub?.id ?? ""), nombreDonde = sub?.nombre ?? nombreSaga(saga);
@@ -97,7 +95,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
     sonar(lugarDe(p) === donde ? "tic" : "paso"); setId(otro);
   };
   /** Se abre con el traje que lo representa; si no lo tiene, con el primero que sí. */
-  const verA = (p: typeof quien) => ver((puedeUsar(p.id) ? undefined : p.trajes.find(x => puedeUsar(x.t.id))?.t.id) ?? p.id);
+  const verA = (p: PersonajeConTrajes) => ver((puedeUsar(p.id) ? undefined : p.trajes.find(x => puedeUsar(x.t.id))?.t.id) ?? p.id);
   const caraDe = (s: string) => gente.find(p => p.trajes.some(x => x.t.id === ASPECTO_SAGA[s]?.cara)) ?? gente.find(p => p.cara.saga === s)!;
   const verSaga = (s: string) => { if (s !== saga) verA(caraDe(s)); };
   const verSub = (s: string, g: string) => verA(gente.find(p => p.cara.saga === s && subDe(p)?.id === g)!);
@@ -112,7 +110,8 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   };
 
   const pasoSaga = (d: number) => verSaga(en(sagas, sagas.indexOf(saga) + d));
-  const pasoVersion = (d: number) => ver(en(trajes, k + d).t.id);
+  /** Al acabarse los estilos de una variante sigue la de al lado. */
+  const pasoVersion = (d: number) => { const l = variantes.flatMap(v => v.trajes); ver(en(l, l.findIndex(x => x.t.id === id) + d).t.id); };
   const [volteada, setVolteada] = useState<Id | null>(null);
   useEffect(() => setVolteada(null), [id]);
   const voltear = () => { sonar("voltear"); setVolteada(v => (v === id ? null : id)); };
@@ -227,16 +226,22 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
         {fijo && libre && <RuedaAnimaciones figura={puente} jugador="yo" x={fijo.x} y={fijo.y} fija sinTransformar onAccion={animar} onCerrar={nada} />}
       </div>
 
-      <section className="pz-panel sp-panel" aria-label={quien.nombre}>
-        <header className="sp-cab"><h2 aria-live="polite">{quien.nombre}</h2><p>{i + 1} de {lista.length}</p>
+      <section className="pz-panel sp-panel" aria-label={principal.nombre}>
+        <header className="sp-cab"><h2 aria-live="polite">{principal.nombre}</h2><p>{i + 1} de {lista.length}</p>
           <button type="button" className="sp-ver" data-b="t" onClick={() => setTodos(true)}><Ficha b="t" />Ver todos</button></header>
+        {variantes.length > 1 && <div className="sp-variantes sp-corre" role="group" aria-label={`Variantes de ${principal.nombre}`}>
+          {/* Desde el primer o el último estilo, ▲ ▼ siguen en la variante de al lado. */}
+          {variantes.map((v, n) => <button key={v.id} type="button" aria-pressed={n === kv}
+            data-ir={[k === 0 && n === (kv - 1 + variantes.length) % variantes.length && "arr", k === trajes.length - 1 && n === (kv + 1) % variantes.length && "aba"].filter(Boolean).join(" ") || undefined}
+            onClick={() => { if (n !== kv) verA(v); }}>{v.corto}</button>)}
+        </div>}
         <div className="sp-abanico" role="group" aria-label={`Versiones de ${quien.nombre}`} style={{ "--m": Math.max(1, k, trajes.length - 1 - k) } as CSSProperties}>
           {/* Estilos de una misma carta (Star-Lord): el primero lleva la carta ilustrada; los demás, su propia foto. */}
           {trajes.map(({ t, texto }, n) => {
             const tiene = puedeUsar(t.id), arte = artePersonaje(cartaDe(t.id)) && trajes.findIndex(x => cartaDe(x.t.id) === cartaDe(t.id)) === n, pose = poses.get(t.id), img = (pose && mini.fotoDe(pose.clave)) || t.foto;
-            const nombre = trajes.length > 1 ? texto : "Única", numero = NUMEROS_PERSONAJES[t.id];
+            const nombre = trajes.length > 1 ? texto : variantes[kv]!.corto, numero = NUMEROS_PERSONAJES[t.id];
             return <CartaVersion key={t.id} clase={trajes.length > 3 ? "muchas" : ""} alFrente={n === k} volteada={volteada === t.id} puedeElegir={tiene}
-              ir={flecha(n, k, trajes.length, "arr", "aba")} estilo={{ "--d": n - k, "--z": 20 - Math.abs(n - k) } as CSSProperties}
+              ir={variantes.length > 1 ? (n === k - 1 ? "arr" : n === k + 1 ? "aba" : undefined) : flecha(n, k, trajes.length, "arr", "aba")} estilo={{ "--d": n - k, "--z": 20 - Math.abs(n - k) } as CSSProperties}
               etiqueta={texto + (tiene ? "" : ", por conseguir")} alVer={() => ver(t.id)} alPasar={pasoVersion} alVoltear={voltear} alElegir={() => poner5(t.id)}
               frente={<>
                 {arte ? (tiene ? <CartaPersonaje tarjeta={t} conseguida revelada /> : <CartaOculta nombre={t.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} />)
@@ -253,8 +258,9 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
           })}
         </div>
         <div className="sp-medio">
-          <p>{trajes.filter(x => puedeUsar(x.t.id)).length} de {trajes.length} {trajes.length === 1 ? "versión" : "versiones"}</p>
+          <p>{trajes.filter(x => puedeUsar(x.t.id)).length} de {trajes.length} {trajes.length === 1 ? "estilo" : "estilos"}</p>
           <button type="button" className="sp-voltear" data-ir="varr vaba" onClick={voltear} aria-pressed={volteada === id} title="Voltear la carta">↻<span> Voltear</span></button>
+          {pared && <button type="button" className="sp-voltear" onClick={() => ir("coleccion", "p." + id)}>Ver en el álbum</button>}
           {recientes.length > 0 && <div className="sp-recientes" role="group" aria-label="Recientes">
             <small aria-hidden="true">Recientes</small>
             {recientes.map(x => { const t = versiones.get(x)!; return <button key={x} type="button" aria-label={`Ponerme a ${t.nombre}`} title={t.nombre} onClick={() => poner5(x)}>
@@ -262,20 +268,20 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
           </div>}
         </div>
         <div className="sp-tira sp-corre" role="group" aria-label={`Personajes de ${nombreSaga(saga)}`}>
-          {lista.map((p, n) => { const t = p === quien ? traje.t : p.cara; return <button key={p.id} type="button" className="sp-quien" aria-pressed={p === quien} data-ir={flecha(n, i, lista.length, "izq", "der")}
-            title={p.nombre} aria-label={p.nombre + (p.trajes.length > 1 ? `, ${p.trajes.length} trajes` : "")} onClick={() => { if (p !== quien) verA(p); }}>
+          {lista.map((p, n) => { const suyo = p === principal, t = suyo ? traje.t : p.cara, tiene = p.variantes.some(v => v.trajes.some(x => puedeUsar(x.t.id))), nv = p.variantes.length, ne = p.variantes[0]!.trajes.length; return <button key={p.id} type="button" className="sp-quien" aria-pressed={suyo} data-ir={flecha(n, i, lista.length, "izq", "der")}
+            title={p.nombre} aria-label={p.nombre + (nv > 1 ? `, ${nv} variantes` : ne > 1 ? `, ${ne} estilos` : "")} onClick={() => { if (!suyo) verA(p.variantes[0]!); }}>
             {t.foto && <img className={puedeUsar(t.id) ? undefined : "sp-sombra"} src={t.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
-            {p.trajes.length > 1 && <b aria-hidden="true">{p.trajes.length}</b>}
-            {!p.trajes.some(x => puedeUsar(x.t.id)) && <i aria-hidden="true"><Icono id="lock" /></i>}
+            {(nv > 1 || ne > 1) && <b aria-hidden="true">{nv > 1 ? nv : ne}</b>}
+            {!tiene && <i aria-hidden="true"><Icono id="lock" /></i>}
           </button>; })}
         </div>
         {todos && <div className="sp-todos" role="dialog" aria-modal="true" aria-label={`Todos los personajes de ${nombreSaga(saga)}`}>
           <header><h3>{nombreSaga(saga)}</h3><BotonMando b="o" onClick={() => setTodos(false)}>Cerrar</BotonMando></header>
           <div className="sp-rejilla">
-            {lista.map(p => <button key={p.id} type="button" className="sp-quien" aria-pressed={p === quien} autoFocus={p === quien}
-              title={p.nombre} aria-label={p.nombre} onClick={() => { if (p !== quien) verA(p); setTodos(false); }}>
+            {lista.map(p => <button key={p.id} type="button" className="sp-quien" aria-pressed={p === principal} autoFocus={p === principal}
+              title={p.nombre} aria-label={p.nombre} onClick={() => { if (p !== principal) verA(p.variantes[0]!); setTodos(false); }}>
               {p.cara.foto && <img className={puedeUsar(p.cara.id) ? undefined : "sp-sombra"} src={p.cara.foto} alt="" loading="lazy" decoding="async" draggable={false} onError={reintentarFoto} />}
-              {!p.trajes.some(x => puedeUsar(x.t.id)) && <i aria-hidden="true"><Icono id="lock" /></i>}
+              {!p.variantes.some(v => v.trajes.some(x => puedeUsar(x.t.id))) && <i aria-hidden="true"><Icono id="lock" /></i>}
             </button>)}
           </div>
         </div>}
@@ -283,7 +289,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
       {mini.marco}
 
       <footer className="pz-pie">
-        <p className="sp-pista" aria-hidden="true"><span className="sp-mando"><Gatillo b="l1" />Grupo</span><span className="sp-mando"><Gatillo b="l2" />Saga</span><span><Trazo d="M8 7 3 12l5 5M16 7l5 5-5 5" />Personaje</span>{trajes.length > 1 && <span><Trazo d="M7 8l5-5 5 5M7 16l5 5 5-5" />Versión</span>}</p>
+        <p className="sp-pista" aria-hidden="true"><span className="sp-mando"><Gatillo b="l1" />Grupo</span><span className="sp-mando"><Gatillo b="l2" />Saga</span><span><Trazo d="M8 7 3 12l5 5M16 7l5 5-5 5" />Personaje</span>{(trajes.length > 1 || variantes.length > 1) && <span><Trazo d="M7 8l5-5 5 5M7 16l5 5 5-5" />Estilo</span>}</p>
         {recientes.some(x => x !== id) && <BotonMando b="c" onClick={() => ver(en(recientes, recientes.indexOf(id) + 1))}>Reciente</BotonMando>}
         {libre ? <BotonMando b="x" grande className="pz-guardar" {...sostener}>Elegir</BotonMando>
           : <BotonMando b="x" grande className="pz-guardar" disabled={!alComprar} onClick={() => alComprar?.(id, traje.t.nombre)}>{alComprar ? "Comprar" : "Por conseguir"}</BotonMando>}

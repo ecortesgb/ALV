@@ -2,29 +2,21 @@
 // rarezas, sagas, etc»). A la izquierda, los apartados con su avance; a la derecha, hojas de cartas que caben sin bajar.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { sonar } from "../app/sonido";
-import { arteComodin, versionPortadas } from "../app/portadas";
-import { fotoEspecial } from "../content/cartasEspeciales";
+import { versionPortadas } from "../app/portadas";
 import { ir } from "../app/rutas";
 import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
-import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
-import { FichaPelea } from "../personajes/Sello";
-import { esLibre, ofertasPersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
-import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
+import { ofertasPersonajes } from "../content/personajesTienda";
+import { PAGO_REPETIDA } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
-import { banderaV3, cartasUnicas, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3, type CatalogoV3 } from "../personajes/integracion";
-import { cargarTienda, comprarPersonajes, descartarRepetidas, marcarVistas, pagoDescarte, reponerComodin, useTienda, type Descarte } from "../servicios/tienda";
-import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
-import { BIOS } from "../content/bios";
-import { CartaFrente } from "./Apertura";
-import { BioPersonaje, FiguraBio } from "./BioPersonaje";
-import { CartaOculta, REVERSO } from "./CartaPersonaje";
+import { banderaV3, cartasUnicas, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3 } from "../personajes/integracion";
+import { cargarTienda, marcarVistas, pagoDescarte, useTienda } from "../servicios/tienda";
 import { acomodo, armarAlbum, avance, filtrarAlbum, repetidas, SAGA_COMODINES, type CartaAlbum, type EstadoAlbum, type TipoAlbum } from "./coleccionDatos";
-import { aviso, confirmar } from "./comun";
+import { aviso } from "./comun";
+import { Detalle, Frente, precioDe, useAccionesCarta } from "./DetalleCarta";
+import { usePuedeUsar } from "./lobby/ElegirTraje";
 import { LogoSeccion } from "./Sagas";
 import { SeccionMenu, SubPestanas } from "./SeccionMenu";
 import { BotonMando, PistaEje } from "./azotea/Mando";
-import { useSostener } from "./azotea/sostener";
-import { useGiroLibre } from "../app/giroLibre";
 import "./tienda.css";
 import "./coleccion.css";
 
@@ -36,8 +28,9 @@ const NOMBRE_ESTADO: Record<EstadoAlbum, string> = { todas: "Todas", mias: "Las 
 const NOMBRE_TIPO: Record<TipoAlbum, string> = { personaje: "Personaje", coleccionable: "Coleccionable", comodin: "Comodín" };
 const monedas = (n: number) => `${n.toLocaleString("es-MX")} ${n === 1 ? "moneda" : "monedas"}`;
 
-export function Coleccion() {
-  const t = useTienda();
+/** La biblioteca: todas las cartas sueltas, con buscador, rarezas y repetidas. El álbum está en Album.tsx. */
+export function Biblioteca({ alAtras }: { alAtras: () => void }) {
+  const t = useTienda(), puedeUsar = usePuedeUsar(true);
   const { catalogo, estado: carga, reintentar } = useEstadoCatalogoV3();
   const personajes = useMemo(() => catalogo ? cartasUnicas(tarjetas(catalogo.catalogo)) : [], [catalogo]);
   const [vista, setVista] = useState<Vista>("rareza");
@@ -47,11 +40,10 @@ export function Coleccion() {
   const [estado, setEstado] = useState<EstadoAlbum>("todas");
   const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState<string | null>(null);
-  const [ocupado, setOcupado] = useState(false);
   useEffect(() => { void cargarTienda(); return marcarVistas; }, []);
 
   const portadas = versionPortadas(); // los coleccionables solo salen cuando ya llegó su foto
-  const todas = useMemo(() => armarAlbum(personajes, t.cartas ?? {}, t.comodines), [personajes, t.cartas, t.comodines, portadas]);
+  const todas = useMemo(() => armarAlbum(personajes, t.cartas ?? {}, t.comodines, puedeUsar), [personajes, t.cartas, t.comodines, t.personajes, t.catalogoPersonajes, portadas]);
   const sagas = useMemo(() => {
     const hay = new Set(todas.map(c => c.saga)), orden = categorias(personajes, new Set()).map(s => s.id).filter(id => hay.delete(id));
     hay.delete(SAGA_COMODINES);
@@ -64,7 +56,7 @@ export function Coleccion() {
     : filtrarAlbum(todas, buscando ? { tipo: deTipo, estado, texto } : { tipo: deTipo, estado, ...(vista === "rareza" ? { rareza } : { saga: enSaga }) });
   const total = avance(todas), sobran = repetidas(todas), pago = pagoDescarte(sobran);
   const carta = todas.find(c => c.clave === abierta), aqui = lista.findIndex(c => c.clave === abierta);
-  const mias = lista.filter(c => c.cuantas), otraCarta = (d: number) => { sonar("tic"); setAbierta(mias[(mias.findIndex(c => c.clave === abierta) + d + mias.length) % mias.length]!.clave); };
+  const mias = lista.filter(c => c.mia), otraCarta = (d: number) => { sonar("tic"); setAbierta(mias[(mias.findIndex(c => c.clave === abierta) + d + mias.length) % mias.length]!.clave); };
   const ofertas = useMemo(() => t.demo ? ofertasPersonajes(personajes) : t.catalogoPersonajes ?? [], [t.demo, t.catalogoPersonajes, personajes]);
 
   // La palanca derecha pasa de rareza o de saga sin salir de las cartas (Elías, 27 dic 2026).
@@ -77,38 +69,20 @@ export function Coleccion() {
     c.scrollBy({ top: b.top + b.height / 2 - a.top - a.height / 2, left: b.left + b.width / 2 - a.left - a.width / 2, behavior: "smooth" });
   }, [vista, rareza, enSaga]);
 
-  const hacer = async (f: () => Promise<void>) => {
-    if (ocupado) return;
-    setOcupado(true);
-    try { await f(); } catch { sonar("error"); aviso("No se pudo completar. Revisa tu conexión."); } finally { setOcupado(false); }
-  };
-  const descartar = (l: Descarte[], pregunta: string) => hacer(async () => {
-    const n = l.reduce((s, x) => s + x.cuantas, 0);
-    if (!await confirmar({ titulo: pregunta, texto: `Recibes ${monedas(pagoDescarte(l))} por ${n === 1 ? "una carta repetida" : `${n} cartas repetidas`}. Siempre te quedas con una de cada una.`, si: "Descartar", no: "Ahora no" })) return;
-    const r = await descartarRepetidas(l);
-    if (typeof r === "string") { sonar("error"); aviso(r); return; }
-    sonar("exito"); aviso(`Ganaste ${monedas(r)}.`);
-  });
-  const comprar = (c: CartaAlbum, precio: number, pregunta: boolean) => hacer(async () => {
-    if (t.monedas < precio) { sonar("error"); aviso(`Te faltan ${monedas(precio - t.monedas)}.`); return; }
-    if (pregunta && !await confirmar({ titulo: `¿Comprar ${c.nombre}?`, texto: `Cuesta ${monedas(precio)}.`, si: "Comprar", no: "Ahora no" })) return;
-    const r = c.tipo === "comodin" ? await reponerComodin(c.id) : await comprarPersonajes("carta", c.id, precio, ofertas);
-    if (typeof r === "string") { sonar("error"); aviso(r); return; }
-    sonar("exito"); aviso(`${c.nombre} ya es tuyo.`);
-  });
+  const { ocupado, descartar, comprar } = useAccionesCarta(ofertas);
 
   // La que falta no se abre (Elías, 27 dic 2026): si se vende suelta, se ofrece; si no, sale en los sobres.
   const abrir = (c: CartaAlbum) => {
-    if (c.cuantas) { sonar("voltear"); setAbierta(c.clave); return; }
+    if (c.mia) { sonar("voltear"); setAbierta(c.clave); return; }
     const precio = precioDe(c, t.preciosReposicion, ofertas, t.personajes);
     if (precio) void comprar(c, precio, true); else { sonar("tic"); aviso("Esta carta sale en los sobres."); }
   };
 
   return (
-    <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Colección"
+    <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Biblioteca" alAtras={alAtras}
       subs={<SubPestanas hombros etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
       extra={<p className="co-total" aria-label={`Tienes ${total.mias} de ${total.total} cartas`}><strong>{total.mias}<small> / {total.total}</small></strong><progress value={total.mias} max={total.total} /></p>}
-      fijo={carta && carta.cuantas > 0 && <Detalle c={carta} catalogo={catalogo} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} />}>
+      fijo={carta && carta.mia && <Detalle c={carta} catalogo={catalogo} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} alVerPagina={carta.tipo === "personaje" ? () => ir("coleccion", "p." + carta.id) : undefined} />}>
       <div className="co-cuerpo" data-vista={vista}>
         {vista === "repetidas" ? <aside className="pf-bloque co-lado co-cambio" aria-label="Cambiar repetidas">
           <h2>{sobran.length ? `${sobran.reduce((s, x) => s + x.cuantas, 0)} repetidas` : "Sin repetidas"}</h2>
@@ -170,7 +144,7 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
       {m.carta > 0 && <ul key={hoja} style={{ "--cw": `${m.carta}px`, "--cc": m.columnas } as CSSProperties}>
         {lista.slice(hoja * porHoja, (hoja + 1) * porHoja).map((c, k) => <li key={c.clave}>
           <button type="button" data-primero={k ? undefined : ""} className="co-carta" data-rareza={c.rareza} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
-            aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_RAREZA[c.rareza]}, ${c.cuantas ? `tienes ${c.cuantas}` : "te falta"}${c.cuantas ? ". Ver carta" : ""}`}>
+            aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_RAREZA[c.rareza]}, ${c.cuantas ? `tienes ${c.cuantas}` : c.mia ? "desbloqueada" : "te falta"}${c.mia ? ". Ver carta" : ""}`}>
             <Frente c={c} />
             {c.cuantas > 1 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}
             {nuevas.has(c.clave) && <span className="t-cuantas nueva" aria-hidden="true">¡Nueva!</span>}
@@ -185,61 +159,4 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
       <button type="button" className="sm-b" data-orilla="der" disabled={hoja === hojas - 1} onClick={() => pasar(1)}>Siguiente</button>
     </nav>
   </>;
-}
-
-const Frente = ({ c }: { c: CartaAlbum }) => !c.cuantas ? <CartaOculta nombre={c.nombre} nivel={c.rareza} figura={c.tipo === "personaje" ? c.tarjeta.foto : null} arte={c.tipo === "coleccionable" ? fotoEspecial(c.id) : c.tipo === "comodin" ? arteComodin(c.id) ?? `${import.meta.env.BASE_URL}arte/tienda/${c.comodin.arte}` : null} /> : c.tipo === "personaje" ? <CartaFrente c={{ tipo: "personaje", id: c.id, rareza: c.rareza }} personaje={c.tarjeta} />
-  : c.tipo === "coleccionable" ? <CartaFrente c={{ tipo: "coleccionable", id: c.id, rareza: c.rareza }} /> : <CartaFrente c={{ tipo: "comodin", id: c.id, especial: c.comodin.especial }} />;
-
-/** Lo único que se compra suelto: comodines y los trajes secundarios que no tienes. */
-function precioDe(c: CartaAlbum, reposicion: Readonly<Record<string, number>>, ofertas: readonly PersonajeEnVenta[], tengo: ReadonlySet<string>): number | undefined {
-  if (c.tipo === "comodin") return c.cuantas < TOPE_COMODIN ? reposicion[c.id] : undefined;
-  return c.tipo === "personaje" && !esLibre(c.id) && !tengo.has(c.id) ? ofertas.find(o => o.id === c.id)?.precio : undefined;
-}
-
-const AUTORES = { "Cómic": "Autores", "Película": "Dirección", "Serie": "Creada por" } as const;
-function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDescartar, alCerrar }: { c: CartaAlbum; catalogo: CatalogoV3 | null; precio?: number; ocupado: boolean;
-  /** Ver la anterior o la siguiente sin cerrar. */ alPasar?: (d: number) => void; alComprar: (c: CartaAlbum, precio: number, pregunta: boolean) => void; alDescartar: (l: Descarte[], pregunta: string) => void; alCerrar: () => void }) {
-  const dialogo = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialogo.current?.showModal(); }, []);
-  const giro = useRef<HTMLSpanElement>(null), [medias, setMedias] = useState(0);
-  useEffect(() => setMedias(0), [c.clave]);
-  useGiroLibre(giro, n => { sonar("voltear"); setMedias(x => x + n); });
-  const conBio = c.tipo === "personaje" && !!BIOS[c.id] && !!catalogo, [vista, setVista] = useState<"datos" | "pelea" | "bio">("datos"), bio = conBio && vista === "bio", pelea = c.tipo === "personaje" && vista === "pelea";
-  // La pregunta va encima: primero se cierra la vitrina.
-  const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
-  const sostener = useSostener(() => { if (precio) cerrarY(() => alComprar(c, precio, false)); }, () => { if (precio) cerrarY(() => alComprar(c, precio, true)); });
-  const e = c.tipo === "coleccionable" ? c.especial : null, h = c.tipo === "personaje" ? FICHAS_PERSONAJES[c.id] : undefined, numero = c.tipo === "personaje" ? NUMEROS_PERSONAJES[c.id] : undefined;
-  return <dialog ref={dialogo} className="t-album-detalle ap-vitrina ce-vitrina" role="dialog" aria-modal="true" aria-label={c.nombre}
-    onClose={alCerrar} onClick={ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
-    <div className="ap-vitrina-arte">{bio ? <FiguraBio key={c.id} id={c.id} catalogo={catalogo!} /> : <div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div>}</div>
-    <div className="ap-vitrina-info">
-      {c.tipo !== "comodin" && <div className="ap-vitrina-saga"><LogoSeccion id={c.saga} nombre={nombreSaga(c.saga)} /></div>}
-      <h2>{c.nombre}</h2>
-      <p className="co-ficha" data-rareza={c.rareza}><b>{NOMBRE_RAREZA[c.rareza]}</b><span>{c.cuantas ? c.cuantas === 1 ? "Tienes 1" : `Tienes ${c.cuantas}` : "Te falta"}</span>{numero && <span>#{numero}</span>}</p>
-      {c.tipo === "personaje" && <SubPestanas chico boton="t" etiqueta="Qué ver" valor={bio || pelea ? vista : "datos"} opciones={[{ id: "datos", texto: "Datos" }, { id: "pelea", texto: "Pelea" }, ...(conBio ? [{ id: "bio" as const, texto: "Bio" }] : [])]} alElegir={v => { sonar("tic"); setVista(v); }} />}
-      {pelea && <FichaPelea id={c.id} />}
-      {bio && <BioPersonaje id={c.id} catalogo={catalogo!} />}
-      {e && <dl className="ce-ficha">
-        <div><dt>{e.tipo}</dt><dd>{e.numero ?? e.titulo}</dd></div>
-        <div><dt>{e.tipo === "Cómic" ? "Publicado" : "Estreno"}</dt><dd>{e.fecha}</dd></div>
-        <div><dt>{AUTORES[e.tipo]}</dt><dd>{e.autores}</dd></div>
-        <div><dt>Salen</dt><dd>{e.personajes}</dd></div>
-        {e.primera && <div><dt>Primera aparición</dt><dd>{e.primera}</dd></div>}
-        <div className="ce-dato"><dt>Dato curioso</dt><dd>{e.dato}</dd></div>
-      </dl>}
-      {h && !bio && !pelea && <dl className="ce-ficha">
-        <div><dt>Quién es</dt><dd>{h.descripcion}</dd></div>
-        <div><dt>Primera aparición</dt><dd>{h.primera}</dd></div>
-        {h.autores && <div><dt>Creado por</dt><dd>{h.autores}</dd></div>}
-        <div className="ce-dato"><dt>Dato curioso</dt><dd>{h.dato}</dd></div>
-      </dl>}
-      {c.tipo === "comodin" && <p className="co-texto">{c.comodin.efecto}</p>}
-      <div className="co-botones">
-        {c.cuantas > 1 && <BotonMando b="c" disabled={ocupado} onClick={() => cerrarY(() => alDescartar([{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: 1 }], "¿Descartar una repetida?"))}>Descartar una · +{PAGO_REPETIDA[c.rareza]}</BotonMando>}
-        {precio && <BotonMando b="x" disabled={ocupado} {...sostener}>{`Comprar · ${precio}`}</BotonMando>}
-        {alPasar && <div className="co-pasar"><button type="button" className="sm-b" data-ir="izq" onClick={() => alPasar(-1)}>Anterior</button><button type="button" className="sm-b" data-ir="der" onClick={() => alPasar(1)}>Siguiente</button></div>}
-        <BotonMando b="o" onClick={() => dialogo.current?.close()}>Cerrar</BotonMando>
-      </div>
-    </div>
-  </dialog>;
 }

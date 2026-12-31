@@ -410,3 +410,5 @@ export function personajeDeFigura(f: unknown): string | null {
   const v3 = (f as { version?: unknown } | null)?.version === 3 ? leerFigura(f) : leerV3(f);
   return v3 && v3.origen.tipo === "catalogo" && /^[a-z0-9-]{1,40}$/.test(v3.origen.personaje) ? v3.origen.personaje : null;
 }
+export { figurasDe, principalDeFigura, principales, type Principal, type Variante } from "./variantes";
+export { subsagaDe, subsagasCon } from "./subsagas";

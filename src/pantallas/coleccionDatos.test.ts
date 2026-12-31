@@ -30,6 +30,10 @@ describe("colección", () => {
     expect(filtrarAlbum(l, { texto: "#99999" })).toHaveLength(0);
   });
   it("las repetidas dejan una y no tocan los comodines", () => expect(repetidas(todas())).toEqual([{ tipo: "personaje", id: "thor", rareza: "comun", cuantas: 2 }]));
+  it("un personaje que se puede usar cuenta como tuyo aunque no haya salido su carta", () => {
+    const l = armarAlbum(gente, {}, {}, id => id === "thor"), thor = l.find(c => c.clave === "personaje:thor")!;
+    expect(thor).toMatchObject({ mia: true, cuantas: 0 }); expect(avance(l).mias).toBe(1); expect(repetidas(l)).toEqual([]);
+  });
   it("las cartas siempre caben sin bajar", () => {
     for (const [w, h, m] of [[340, 330, 92], [900, 560, 128], [1500, 800, 150], [560, 190, 84], [200, 90, 92]] as const) {
       const a = acomodo(w, h, m, 10);

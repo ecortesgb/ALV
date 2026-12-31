@@ -116,3 +116,7 @@
 .D .sp-cara .t-oculta b, .D .sp-cara .t-oculta i { display: none; }
 /* En ventana angosta no caben la guía y los dos botones. */
 @media (max-width: 1099px) { .D .sp-pista { display: none; } }
+/* Variantes del mismo personaje (Spider-Man: Peter, Miles, Gwen): una fila sobre el abanico de sus estilos. */
+.sp-variantes { flex: none; position: relative; z-index: 45; display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.sp-variantes button { flex: none; min-height: 44px; padding: 0 13px; border: 0; border-radius: 5px; cursor: pointer; color: #fff; background: #262943; font: italic 800 18px/1 var(--mn-letra); white-space: nowrap; }
+.sp-variantes [aria-pressed="true"] { color: var(--mn-tinta); background: var(--mn-amar); } .sp-variantes button:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
