@@ -11,16 +11,16 @@ import { useSesion } from "../app/sesion";
 import { sonar } from "../app/sonido";
 import { BIOS } from "../content/bios";
 import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
-import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
-import { ofertasPersonajes, rarezaPersonaje } from "../content/personajesTienda";
-import { NOMBRE_RAREZA } from "../content/rarezas";
+import { cartaV2, edicionDe, NOMBRE_EDICION } from "../content/cartasV2";
+import { ofertasPersonajes } from "../content/personajesTienda";
 import { Icono } from "../ds";
-import { ASPECTO_SAGA, banderaV3, cartaDe, cartasUnicas, esOtroEstilo, figurasDe, hermanosDe, leerV3, lugarDe, nombreSaga, personajeTalCual, principalDeFigura, principales, subsagaDe, subsagasCon, tarjetas, trajeDe, useEstadoCatalogoV3, type CatalogoV3, type Principal } from "../personajes/integracion";
+import { ASPECTO_SAGA, banderaV3, cartaDe, cartasUnicas, esOtroEstilo, figurasDe, hermanosDe, leerV3, lugarDe, nombreSaga, numeroAlbum, ordenAlbum, personajeTalCual, principalDeFigura, principales, subsagaDe, subsagasCon, tarjetas, totalAlbum, trajeDe, useEstadoCatalogoV3, type CatalogoV3, type Principal } from "../personajes/integracion";
 import { FichaPelea, Marca } from "../personajes/Sello";
 import { cargarTienda, marcarVistas, useTienda } from "../servicios/tienda";
 import { BioPersonaje, FiguraBio } from "./BioPersonaje";
 import { CartaOculta, CartaPersonaje, REVERSO } from "./CartaPersonaje";
 import { Biblioteca } from "./Coleccion";
+import { Habilidades } from "./CartaV2";
 import { acomodo, armarAlbum, avance, type CartaAlbum } from "./coleccionDatos";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { aviso } from "./comun";
@@ -181,12 +181,6 @@ function Bolsas({ lista, vacio, clave }: { lista: readonly Bolsa[]; vacio: strin
   </>;
 }
 
-/** Los de una saga, grupo por grupo. */
-function enOrden(gente: readonly Principal[], saga: string): Principal[] {
-  const subs = subsagasCon(saga, gente.map(p => p.cara.id)), orden = (p: Principal) => subs.findIndex(s => s.id === subsagaDe(p.cara.id, saga)?.id);
-  return [...gente].sort((a, b) => orden(a) - orden(b));
-}
-
 type Rol = "todos" | "heroe" | "villano" | "otro";
 const ROLES: readonly Rol[] = ["todos", "heroe", "villano", "otro"];
 const NOMBRE_ROL: Record<Rol, string> = { todos: "Todos", heroe: "Héroes", villano: "Villanos", otro: "Otros" };
@@ -195,7 +189,7 @@ function PaginaSaga({ saga, sub, gente, puedeUsar, nuevas, alAtras }: { saga: st
   const [rol, setRol] = useState<Rol>("todos");
   const subs = useMemo(() => subsagasCon(saga, gente.map(p => p.cara.id)), [gente, saga]), aqui = subs.find(s => s.id === sub);
   const roles = ROLES.filter(r => r === "todos" || gente.some(p => p.cara.bando === r));
-  const lista = enOrden(gente, saga).filter(p => (!aqui || subsagaDe(p.cara.id, saga)?.id === aqui.id) && (rol === "todos" || p.cara.bando === rol));
+  const lista = ordenAlbum(gente).filter(p => (!aqui || subsagaDe(p.cara.id, saga)?.id === aqui.id) && (rol === "todos" || p.cara.bando === rol));
   const lenguetas = [{ id: "", nombre: "Todos", color: ASPECTO_SAGA[saga]?.color ?? "#6a49b8" }, ...subs], en = Math.max(0, lenguetas.findIndex(l => l.id === (aqui?.id ?? "")));
   const irSub = (id: string) => { sonar("tic"); cambiarA("s." + saga + (id ? "." + id : "")); };
   const pasoSub = (d: number) => irSub(lenguetas[(en + d + lenguetas.length) % lenguetas.length]!.id);
@@ -203,9 +197,9 @@ function PaginaSaga({ saga, sub, gente, puedeUsar, nuevas, alAtras }: { saga: st
   useEffect(() => { const c = tira.current, e = c?.querySelector<HTMLElement>("[aria-pressed=true]"); if (c && e) c.scrollTo({ left: e.offsetLeft - (c.clientWidth - e.offsetWidth) / 2, behavior: "smooth" }); }, [en]);
   const bolsas = lista.map((p): Bolsa => {
     const f = figurasDe(p), t = puedeUsar(p.cara.id) ? p.cara : f.find(x => puedeUsar(x.id)) ?? p.cara, mia = puedeUsar(t.id), v = p.variantes.length;
-    return { clave: p.id, rareza: rarezaPersonaje(cartaDe(t.id)), pila: f.length, nueva: f.some(x => nuevas.has("personaje:" + cartaDe(x.id))), marca: v > 1 ? plural(v, "variante", "variantes") : f.length > 1 ? plural(f.length, "estilo", "estilos") : undefined,
+    return { clave: p.id, rareza: edicionDe(t.id), pila: f.length, nueva: f.some(x => nuevas.has("personaje:" + cartaDe(x.id))), marca: v > 1 ? plural(v, "variante", "variantes") : f.length > 1 ? plural(f.length, "estilo", "estilos") : undefined,
       etiqueta: `${p.nombre}${v > 1 ? `, ${v} variantes` : ""}${mia ? "" : ", te falta"}. Ver su página`,
-      cara: mia ? <CartaPersonaje tarjeta={t} conseguida estilo /> : <CartaOculta nombre={p.nombre} nivel={rarezaPersonaje(t.id)} figura={t.foto} />, abrir: () => { sonar("voltear"); alAlbum("p." + t.id); } };
+      cara: mia ? <CartaPersonaje tarjeta={t} conseguida estilo /> : <CartaOculta nombre={p.nombre} nivel={edicionDe(t.id)} figura={t.foto} />, abrir: () => { sonar("voltear"); alAlbum("p." + t.id); } };
   });
   return <SeccionMenu clase="t-coleccionador ab" activa="coleccion" titulo={nombreSaga(saga)} alAtras={alAtras}
     subs={subs.length > 1 ? <nav className="ab-lenguetas" aria-label="Grupos">
@@ -225,7 +219,7 @@ function PaginaCartas({ tipo, cartas, catalogo, alAtras }: { tipo: "artes" | "co
   const ofertas = useMemo(() => ofertasPersonajes([]), []), { ocupado, comprar, descartar } = useAccionesCarta(ofertas);
   const carta = cartas.find(c => c.clave === abierta), mias = cartas.filter(c => c.mia), a = avance(cartas), titulo = tipo === "artes" ? "Artes" : "Tácticas";
   const precio = (c: CartaAlbum) => precioDe(c, t.preciosReposicion, ofertas, t.personajes);
-  const bolsas = cartas.map((c): Bolsa => ({ clave: c.clave, rareza: c.rareza, cara: <Frente c={c} />, marca: c.cuantas > 1 ? "×" + c.cuantas : undefined, nueva: t.nuevas.has(c.clave), etiqueta: `${c.nombre}, ${NOMBRE_RAREZA[c.rareza]}, ${c.mia ? "ver carta" : "te falta"}`,
+  const bolsas = cartas.map((c): Bolsa => ({ clave: c.clave, rareza: c.edicion, cara: <Frente c={c} />, marca: c.cuantas > 1 ? "×" + c.cuantas : undefined, nueva: t.nuevas.has(c.clave), etiqueta: `${c.nombre}, ${NOMBRE_EDICION[c.edicion]}, ${c.mia ? "ver carta" : "te falta"}`,
     abrir: () => { if (c.mia) { sonar("voltear"); setAbierta(c.clave); return; } const p = precio(c); if (p) void comprar(c, p, true); else { sonar("tic"); aviso("Esta carta sale en los sobres."); } } }));
   return <SeccionMenu clase="t-coleccionador ab" activa="coleccion" titulo={titulo} alAtras={alAtras} extra={<div className="ab-extra"><Avance {...a} nombre={titulo} /></div>}
     fijo={carta?.mia && <Detalle c={carta} catalogo={catalogo} ocupado={ocupado} precio={precio(carta)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)}
@@ -238,7 +232,7 @@ function PaginaCartas({ tipo, cartas, catalogo, alAtras }: { tipo: "artes" | "co
 function PaginaPersonaje({ quien, id, gente, catalogo, puedeUsar, subir }: { quien: Principal; id: string; gente: readonly Principal[]; catalogo: CatalogoV3; puedeUsar: Usar; subir: (padre: string | undefined) => void }) {
   const { uid } = useSesion(), caps = useCapsulas(uid), comprar = useComprarEnTaller();
   const { variante, estilo } = lugarDe([quien], id)!, t = estilo.t, carta = cartaDe(id), saga = t.saga, sub = subsagaDe(quien.cara.id, saga);
-  const libre = puedeUsar(id), enJuego = personajeTalCual(figuraActiva(caps)) === id, nivel = rarezaPersonaje(carta), numero = NUMEROS_PERSONAJES[carta], h = FICHAS_PERSONAJES[carta], conBio = !!BIOS[carta];
+  const libre = puedeUsar(id), enJuego = personajeTalCual(figuraActiva(caps)) === id, nivel = edicionDe(id), numero = numeroAlbum(carta), v2 = cartaV2(id), h = FICHAS_PERSONAJES[carta], conBio = !!BIOS[carta];
   useEffect(() => { try { localStorage.setItem(ULTIMO, id); } catch { /* sin almacenamiento */ } }, [id]);
   const [en3d, setEn3d] = useState(false), [vista, setVista] = useState<"datos" | "pelea" | "bio">("datos"), [medias, setMedias] = useState(0), giro = useRef<HTMLSpanElement>(null);
   useEffect(() => setMedias(0), [id]);
@@ -248,7 +242,7 @@ function PaginaPersonaje({ quien, id, gente, catalogo, puedeUsar, subir }: { qui
   const ver = (x: string) => { if (x !== id) { sonar("tic"); cambiarA("p." + x); } };
   /** De cada variante, el estilo que se puede usar; si ninguno, el que la representa. */
   const caraDe = (v: typeof variante) => puedeUsar(v.cara.id) ? v.cara.id : v.trajes.find(x => puedeUsar(x.t.id))?.t.id ?? v.cara.id;
-  const vecinos = useMemo(() => enOrden(gente.filter(p => p.cara.saga === saga), saga), [gente, saga]), n = vecinos.indexOf(quien), hermanos = hermanosDe(vecinos, quien);
+  const vecinos = useMemo(() => ordenAlbum(gente.filter(p => p.cara.saga === saga)), [gente, saga]), n = vecinos.indexOf(quien), hermanos = hermanosDe(vecinos, quien);
   const pasoVecino = (d: number) => { const p = vecinos[(n + d + vecinos.length) % vecinos.length]!; setVista("datos"); ver(caraDe(p.variantes[0]!)); };
   const k = variante.trajes.indexOf(estilo), kv = quien.variantes.indexOf(variante), nt = variante.trajes.length, nv = quien.variantes.length;
   const guardando = useRef(false);
@@ -289,15 +283,16 @@ function PaginaPersonaje({ quien, id, gente, catalogo, puedeUsar, subir }: { qui
           {variante.trajes.map((x, i) => <button key={x.t.id} type="button" className="ab-ficha-v estilo" aria-pressed={x === estilo} data-ir={[i === (k - 1 + nt) % nt && "arr", i === (k + 1) % nt && "aba"].filter(Boolean).join(" ") || undefined} aria-label={x.texto + (puedeUsar(x.t.id) ? "" : ", te falta")} onClick={() => ver(x.t.id)}>
             {x.t.foto && <img className={puedeUsar(x.t.id) ? undefined : "sombra"} src={x.t.foto} alt="" decoding="async" draggable={false} onError={reintentarFoto} />}{!puedeUsar(x.t.id) && <i aria-hidden="true"><Icono id="lock" /></i>}<b>{x.texto}</b></button>)}
         </div></div>}
-        <div className="ab-renglon"><p className="co-ficha" data-rareza={nivel}><b>{NOMBRE_RAREZA[nivel]}</b><span>{t.nombre}</span>{numero && <span>{esOtroEstilo(id) ? "Estilo de la carta " : ""}N.º {numero}</span>}</p>
+        <div className="ab-renglon"><p className="co-ficha" data-rareza={nivel}><b>{NOMBRE_EDICION[nivel]}</b><span>{t.nombre}</span>{numero && <span>{esOtroEstilo(id) ? "Estilo de la carta " : ""}N.º {numero} de {totalAlbum()}</span>}</p>
         <SubPestanas chico etiqueta="Qué ver" valor={vista === "bio" && !conBio ? "datos" : vista} opciones={[{ id: "datos", texto: "Datos" }, { id: "pelea", texto: "Pelea" }, ...(conBio ? [{ id: "bio" as const, texto: "Bio" }] : [])]} alElegir={v => { sonar("tic"); setVista(v); if (v === "bio" && libre) setEn3d(true); }} /></div>
         <div className="ab-texto sm-desliza ap-vitrina-info">
-          {vista === "pelea" ? <FichaPelea id={carta} /> : bio ? <BioPersonaje id={carta} catalogo={catalogo} /> : h && <dl className="ce-ficha">
+          {vista === "pelea" ? <FichaPelea id={carta} /> : bio ? <BioPersonaje id={carta} catalogo={catalogo} /> : <><Habilidades id={id} />{h && <dl className="ce-ficha">
+            {v2?.real && <div><dt>Nombre real</dt><dd>{v2.real}</dd></div>}
             <div><dt>Quién es</dt><dd>{h.descripcion}</dd></div>
             <div><dt>Primera aparición</dt><dd>{h.primera}</dd></div>
             {h.autores && <div><dt>Creado por</dt><dd>{h.autores}</dd></div>}
             <div className="ce-dato"><dt>Dato curioso</dt><dd>{h.dato}</dd></div>
-          </dl>}
+          </dl>}</>}
         </div>
         <div className="ab-acciones">{libre ? <BotonMando b="x" className="ab-jugar" disabled={enJuego} onClick={() => void jugar()}>{enJuego ? "Es tu personaje" : "Jugar con este"}</BotonMando>
           : <BotonMando b="x" className="ab-jugar" onClick={() => comprar(id, t.nombre)}>Conseguir</BotonMando>}</div>

@@ -1,17 +1,16 @@
 // Carta de personaje (álbum, apertura de sobres y trajes del personalizador). Estilo en carta-personaje.css.
 import { artePersonaje, reintentarFoto } from "../app/portadas";
 import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
-import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
+import { edicionDe, NOMBRE_EDICION, type Edicion } from "../content/cartasV2";
 import { rarezaPersonaje as rareza } from "../content/personajesTienda";
 import { Icono } from "../ds";
-import { cartaDe, esOtroEstilo, nombreSaga, type Tarjeta } from "../personajes/integracion";
+import { cartaDe, esOtroEstilo, nombreSaga, numeroAlbum, type Tarjeta } from "../personajes/integracion";
 import { NOMBRE_PARTE, type ParteAccesorio } from "../content/accesoriosTienda";
 import { BrilloRareza } from "./BrilloRareza";
+import { CartaV2, hayCartaV2 } from "./CartaV2";
 import { SelloCarta } from "../personajes/Sello";
 import "./carta-personaje.css";
 
-export const etiquetaRareza = (t: Tarjeta, nivel: Rareza) => t.tamano === "grande" && (nivel === "comun" || nivel === "rara")
-  ? "Especial" : nivel === "comun" ? "Inicial" : NOMBRE_RAREZA[nivel];
 export const LOGOS: Record<string, string> = {
   marvel: "Marvel", avengers: "Avengers", "x-men": "X-Men",
   batman: "LEGO Batman", dc: "DC", "liga-justicia": "Liga de la Justicia",
@@ -49,7 +48,7 @@ export function temaDe(t: Tarjeta) {
 export const REVERSO = `${import.meta.env.BASE_URL}arte/tienda/carta-reverso-alv-v2.webp`;
 /** Lo que todavía no es tuyo (Elías, 27 dic 2026): la carta en sombra, con su nombre y candado, sin nada más.
  *  `figura` es una foto sin fondo y sale como silueta; `arte`, una carta completa y sale borrosa y oscura. */
-export const CartaOculta = ({ nombre, nivel = "comun", figura, arte }: { nombre: string; nivel?: Rareza; figura?: string | null; arte?: string | null }) => <span className="t-oculta" data-rareza={nivel}>
+export const CartaOculta = ({ nombre, nivel = "comun", figura, arte }: { nombre: string; nivel?: Edicion; figura?: string | null; arte?: string | null }) => <span className="t-oculta" data-rareza={nivel}>
   {figura ? <img className="t-oculta-figura" decoding="async" src={figura} alt="" loading="lazy" draggable={false} />
     : arte ? <img className="t-oculta-arte" decoding="async" src={arte} alt="" loading="lazy" draggable={false} /> : null}
   <i aria-hidden="true"><Icono id="lock" /></i><b>{nombre}</b>
@@ -65,9 +64,12 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
   const carta = cartaDe(tarjeta.id), tema = temaDe(tarjeta), otro = estilo && esOtroEstilo(tarjeta.id), arte = accesorio || otro ? null : artePersonaje(carta);
   const emblema = tarjeta.saga === "dc" ? EMBLEMAS[tarjeta.id] : undefined;
   const archivo = tema === "villanos-marvel" ? "villanos" : tema;
-  const numero = NUMEROS_PERSONAJES[carta];
+  const numero = numeroAlbum(carta);
   const bigfig = tarjeta.tamano === "grande";
   const efecto = nivel === "legendaria" ? nivel : nivel === "epica" || bigfig ? "epica" : undefined;
+  // La carta v2 de esta figura; en la colección (sin `estilo`), la de su carta.
+  const suya = estilo || tarjeta.id === carta ? tarjeta : { ...tarjeta, id: carta };
+  if (!accesorio && hayCartaV2(suya.id)) return <CartaV2 tarjeta={suya} revelada={revelada} revelado={revelada ? efecto : undefined} precio={precio} />;
   // La tarjeta ilustrada ya trae el marco de su saga, el nombre y el logo: solo se le pone el brillo de su rareza.
   if (arte) return <span className="t-carta t-carta-personaje t-con-arte br-carta" data-rareza={nivel} data-bigfig={bigfig || undefined} data-revelado={revelada ? efecto : undefined}>
     <img decoding="async" className="t-personaje-arte" src={arte} onError={reintentarFoto} alt={tarjeta.nombre} loading={revelada ? "eager" : "lazy"} draggable={false} />
@@ -83,7 +85,7 @@ export function CartaPersonaje({ tarjeta, foto = tarjeta.foto, revelada = false,
       {(emblema || tarjeta.saga === "marvel") && <img decoding="async" className="t-personaje-emblema" src={logo(emblema ?? "lego")} alt="" draggable={false} />}
     </span>
     <span className="t-personaje-escena">
-      <span className="t-personaje-rareza">{accesorio ? "Accesorio · " + NOMBRE_RAREZA[nivel] : etiquetaRareza(tarjeta, nivel)}</span>
+      <span className="t-personaje-rareza">{accesorio ? "Accesorio · " + NOMBRE_RAREZA[nivel] : NOMBRE_EDICION[edicionDe(suya.id)]}</span>
       {foto ? <img decoding="async" className="t-personaje-foto" src={foto} alt="" loading={revelada ? "eager" : "lazy"} draggable={false} /> : <Icono id="lock" />}
       {!accesorio && <SelloCarta id={tarjeta.id} />}
     </span>

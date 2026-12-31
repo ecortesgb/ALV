@@ -9,16 +9,15 @@ import { sonar } from "../app/sonido";
 import { Icono } from "../ds";
 import { foroMenu, tenirPared } from "../foro/ForoMenu";
 import { BotonAtras, BotonMando, Ficha, Gatillo } from "../pantallas/azotea/Mando";
-import { CartaOculta, CartaPersonaje, etiquetaRareza } from "../pantallas/CartaPersonaje";
-import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
+import { CartaOculta, CartaPersonaje } from "../pantallas/CartaPersonaje";
+import { edicionDe, NOMBRE_EDICION } from "../content/cartasV2";
 import { RuedaAnimaciones, type Accion } from "../pantallas/gestos/RuedaFigura";
 import { LogoSeccion } from "../pantallas/Sagas";
-import { rarezaPersonaje } from "../content/personajesTienda";
 import { DONANTES_FUERA } from "./cabezas";
 import { ASPECTO_SAGA, nombreSaga, porPersonaje, tarjetas, type Tarjeta } from "./galeriaDatos";
 import { figurasDe, lugarDe, porPrincipal, type Principal } from "./variantes";
 import { ir } from "../app/rutas";
-import { cartaDe, esOtroEstilo, resolverFigura, type CatalogoV3 } from "./integracion";
+import { esOtroEstilo, resolverFigura, type CatalogoV3 } from "./integracion";
 import { useLugarFigura } from "./lugarFigura";
 import { sinMovimientos } from "./movimientos";
 import type { FiguraV3, Id, Plano } from "./tipos";
@@ -27,8 +26,8 @@ import { useSostener } from "../pantallas/azotea/sostener";
 import { BuscarMazo, ROLES } from "./BuscarMazo";
 import { Mazo, type CartaMazo } from "./Mazo";
 import { CATEGORIAS } from "../content/categoriasPersonajes";
-import { NOMBRE_RAREZA } from "../content/rarezas";
 import { conSegmentos, cuantos, cumple, figuraPara, filtrarMazo, sinSegmentos, type FiltroMazo } from "./mazoDatos";
+import { numeroAlbum, ordenAlbum } from "./numeroAlbum";
 import { Marca } from "./Sello";
 import { COLOR2_SAGA, subsagaDe, subsagasCon } from "./subsagas";
 import "../pantallas/azotea/azotea.css";
@@ -76,10 +75,7 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   /** El traje que se está viendo: de él salen el personaje, el equipo y la saga. */
   const [id, setId] = useState<Id>(() => (gente.some(p => p.trajes.some(x => x.t.id === deInicio)) ? deInicio! : gente[0]!.id));
   /** Todos los personajes, saga por saga y en el orden de sus subsagas: los mismos del álbum. */
-  const todos = useMemo(() => sagas.flatMap(s => {
-    const suyos = porPrincipal(gente.filter(p => p.cara.saga === s)), subs = subsagasCon(s, suyos.map(p => p.cara.id)), orden = (p: Principal) => subs.findIndex(x => x.id === subsagaDe(p.cara.id, s)?.id);
-    return [...suyos].sort((a, b) => orden(a) - orden(b));
-  }), [gente, sagas]);
+  const todos = useMemo(() => ordenAlbum(porPrincipal(gente)), [gente]);
   const { principal, variante, estilo: traje } = lugarDe(todos, id)!, saga = principal.cara.saga;
   const subDe = (p: Principal) => subsagaDe(p.cara.id, p.cara.saga);
   const subs = useMemo(() => subsagasCon(saga, todos.filter(p => p.cara.saga === saga).map(p => p.cara.id)), [todos, saga]);
@@ -192,19 +188,19 @@ export function Selector({ catalogo, inicial, escenaUrl, pared = false, puedeUsa
   const guardar = () => poner5(id);
   /** Una carta del mazo. La del centro enseña la figura elegida; las demás, la última que se vio de cada quien. */
   const carta = (j: number, alFrente: boolean): CartaMazo => {
-    const p = lista[j] ?? principal, t = alFrente ? traje.t : figuraDeMazo(p), { variante: v, estilo: x } = lugarDe([p], t.id)!, tiene = puedeUsar(t.id), nivel = rarezaPersonaje(cartaDe(t.id)), numero = NUMEROS_PERSONAJES[cartaDe(t.id)];
+    const p = lista[j] ?? principal, t = alFrente ? traje.t : figuraDeMazo(p), { variante: v, estilo: x } = lugarDe([p], t.id)!, tiene = puedeUsar(t.id), nivel = edicionDe(t.id), numero = numeroAlbum(t.id);
     const forma = v.trajes.length > 1 ? x.texto : p.variantes.length > 1 ? v.corto : "", g = subDe(p);
     return { clave: p.id, figura: t.id, puedeElegir: tiene, etiqueta: `${p.nombre}${forma ? `, ${forma}` : ""}${tiene ? "" : ", por conseguir"}`,
       frente: tiene ? <CartaPersonaje tarjeta={t} conseguida revelada={alFrente} estilo /> : <CartaOculta nombre={t.nombre} nivel={nivel} figura={t.foto} />,
       dorso: alFrente && <>
         <b className="sp-dorso-marca">{g ? <Marca id={g.id} nombre={g.nombre} /> : <LogoSeccion id={t.saga} nombre={nombreSaga(t.saga)} />}</b>
         <b>{p.nombre}</b>{forma && <small>{forma}</small>}
-        <small>{etiquetaRareza(t, nivel)}{numero ? ` · ${esOtroEstilo(t.id) ? "Estilo de la carta " : ""}N.º ${numero}` : ""}</small>
+        <small>{NOMBRE_EDICION[nivel]}{numero ? ` · ${esOtroEstilo(t.id) ? "Estilo de la carta " : ""}N.º ${numero}` : ""}</small>
         <small>{tiene ? "Deja apretado para elegir" : "Por conseguir"}</small>
       </> };
   };
   const haciaForma = (n: number) => formas.length < 2 ? undefined : [n === (k - 1 + formas.length) % formas.length && "arr", n === (k + 1) % formas.length && "aba"].filter(Boolean).join(" ") || undefined;
-  const puestos = [filtro.categoria && CATEGORIAS.find(c => c.id === filtro.categoria)!.nombre, filtro.rareza && NOMBRE_RAREZA[filtro.rareza], filtro.texto.trim() && `«${filtro.texto.trim()}»`].filter(Boolean);
+  const puestos = [filtro.categoria && CATEGORIAS.find(c => c.id === filtro.categoria)!.nombre, filtro.rareza && NOMBRE_EDICION[filtro.rareza], filtro.texto.trim() && `«${filtro.texto.trim()}»`].filter(Boolean);
 
   return (
     <div ref={raiz} className={"pz sp" + (pared ? "" : " sola") + (cerca ? " cerca" : "") + (oculto ? " oculto" : "") + (visor ? " fuera" : "")} style={{ "--sg": color, "--sg2": color2 } as CSSProperties} data-mando>

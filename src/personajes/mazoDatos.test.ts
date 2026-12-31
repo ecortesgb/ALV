@@ -4,7 +4,8 @@ import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
 import { PERSONAJES_OCULTOS } from "./cabezas";
 import type { Tarjeta } from "./galeriaDatos";
 import { cercanas, cuantos, cumple, distancia, figuraPara, filtrarMazo, LADO, lugarEnMazo, pasosArrastre, sinSegmentos } from "./mazoDatos";
-import { principales } from "./variantes";
+import { fijarNumeros, numeroAlbum } from "./numeroAlbum";
+import { figurasDe, principales } from "./variantes";
 
 const t = (id: string, bando: Tarjeta["bando"] = "heroe", saga = "marvel"): Tarjeta => ({ id, nombre: id.replace(/-/g, " "), saga, grupo: saga, bando, familia: "minifig", tamano: "normal", foto: null, prueba: false });
 const todos = principales([t("peter-parker"), t("spider-man"), t("spider-man-negro"), t("miles-morales"), t("magneto", "villano"), t("gwen-stacy"), t("spider-gwen"), t("batman", "heroe", "dc"), t("joker", "villano", "dc")]);
@@ -20,7 +21,8 @@ describe("segmentos y búsqueda del mazo", () => {
   it("busca por nombre, acentos, número, sección, grupo y tipo", () => {
     expect(ids({ ...libre, texto: "SPIDER man" })).toEqual(["spider-man", "miles-morales", "spider-gwen"]);
     expect(ids({ ...libre, texto: "gwen stacy" })).toEqual(["spider-gwen"]);
-    expect(ids({ ...libre, texto: "#221" })).toEqual(["spider-gwen"]);
+    fijarNumeros(todos.flatMap(figurasDe));
+    expect(ids({ ...libre, texto: "#" + numeroAlbum("spider-gwen") })).toEqual(["spider-gwen"]);
     expect(ids({ ...libre, texto: "arácnido" })).toEqual(ids({ ...libre, texto: "aracnido" }));
     expect(ids({ ...libre, texto: "mutante" })).toEqual(["magneto"]);
     expect(ids({ ...libre, texto: "zzz" })).toEqual([]);

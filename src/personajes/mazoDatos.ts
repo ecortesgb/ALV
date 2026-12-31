@@ -1,16 +1,14 @@
 // El mazo del selector (Elías, 31 dic 2026: «las cartas pasan una sobre otra, con segmentos y buscador»). Lógica pura: qué cartas
 // entran según los segmentos y dónde va cada una. Se pinta en Mazo.tsx.
 import { CATEGORIAS, categoriaDe, type Categoria } from "../content/categoriasPersonajes";
-import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
-import { rarezaPersonaje } from "../content/personajesTienda";
-import type { Rareza } from "../content/rarezas";
-import { cartaDe } from "./formas";
+import { edicionDe, type Edicion } from "../content/cartasV2";
 import { nombreSaga, type Tarjeta } from "./galeriaDatos";
+import { numeroAlbum } from "./numeroAlbum";
 import { subsagaDe } from "./subsagas";
 import type { Bando, Id } from "./tipos";
 import { figurasDe, type Principal } from "./variantes";
 
-export interface FiltroMazo { /** null = todas las sagas juntas. */ saga: Id | null; rol: Bando | null; categoria: Categoria | null; rareza: Rareza | null; texto: string }
+export interface FiltroMazo { /** null = todas las sagas juntas. */ saga: Id | null; rol: Bando | null; categoria: Categoria | null; rareza: Edicion | null; texto: string }
 export const sinSegmentos = (saga: Id | null): FiltroMazo => ({ saga, rol: null, categoria: null, rareza: null, texto: "" });
 export const conSegmentos = (f: FiltroMazo) => !!(f.rol || f.categoria || f.rareza || f.texto.trim());
 
@@ -23,9 +21,9 @@ function palabras(p: Principal, t: Tarjeta): string {
 }
 /** ¿Esta figura entra con estos segmentos? */
 export function cumple(p: Principal, t: Tarjeta, f: FiltroMazo): boolean {
-  if (f.saga && p.cara.saga !== f.saga || f.rol && t.bando !== f.rol || f.categoria && categoriaDe(t.id) !== f.categoria || f.rareza && rarezaPersonaje(cartaDe(t.id)) !== f.rareza) return false;
+  if (f.saga && p.cara.saga !== f.saga || f.rol && t.bando !== f.rol || f.categoria && categoriaDe(t.id) !== f.categoria || f.rareza && edicionDe(t.id) !== f.rareza) return false;
   const q = f.texto.trim(); if (!q) return true;
-  if (/^#?\s*\d+$/.test(q)) return NUMEROS_PERSONAJES[cartaDe(t.id)] === Number(q.replace(/\D/g, ""));
+  if (/^#?\s*\d+$/.test(q)) return numeroAlbum(t.id) === Number(q.replace(/\D/g, ""));
   const terminos = plano(q).split(" ").filter(Boolean), texto = palabras(p, t), junto = texto.replace(/ /g, "");
   return terminos.length > 0 && terminos.every(x => texto.includes(x) || junto.includes(x));
 }

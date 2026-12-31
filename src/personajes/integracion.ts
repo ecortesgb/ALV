@@ -19,6 +19,8 @@ import { cargarIndice, type Indice } from "./indice";
 import { movimientosDeFicha, poderesDeFicha, resolver, type Catalogo, type EnCatalogo } from "./plano";
 import { SETS } from "./sets";
 import { DONANTES_FUERA } from "./cabezas";
+import { tarjetas as tarjetasDe } from "./galeriaDatos";
+import { fijarNumeros } from "./numeroAlbum";
 import { PERFIL_PERSONAJE, type PerfilPersonaje } from "./caracter";
 import type { FiguraV3, Plano } from "./tipos";
 export type { FiguraV3 } from "./tipos";
@@ -207,7 +209,7 @@ export function catalogoParaEscena(): Promise<CatalogoV3 | null> {
     const p: Promise<CatalogoV3 | null> = fuenteDePersonajes()
       .then(f => (f ? cargarIndice(f).then(ind => ({ catalogo: ind.catalogo, piezas: todasLasPiezas(ind), base: baseDelIndice(ind), narrador: ind.narrador, portadas: ind.portadas })) : null))
       .catch(err => { console.warn("personajes nuevos: no cargó el catálogo; se usan las figuras de respaldo", err); return null; })
-      .then(c => { if (cargaCatalogo === p) ultimaCarga = c ? "listo" : "nulo"; return c; });
+      .then(c => { if (c) fijarNumeros(tarjetasDe(c.catalogo)); if (cargaCatalogo === p) ultimaCarga = c ? "listo" : "nulo"; return c; });
     cargaCatalogo = p;
   }
   return cargaCatalogo;
@@ -411,4 +413,6 @@ export function personajeDeFigura(f: unknown): string | null {
   return v3 && v3.origen.tipo === "catalogo" && /^[a-z0-9-]{1,40}$/.test(v3.origen.personaje) ? v3.origen.personaje : null;
 }
 export { figurasDe, hermanosDe, lugarDe, principalDeFigura, principales, type Principal, type Variante } from "./variantes";
-export { subsagaDe, subsagasCon } from "./subsagas";
+export { LOGO_SUBSAGA, subsagaDe, subsagasCon } from "./subsagas";
+export { insigniaDe } from "./insignias";
+export { numeroAlbum, ordenAlbum, totalAlbum, tresCifras } from "./numeroAlbum";

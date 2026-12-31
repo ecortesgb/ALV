@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { sonar } from "../app/sonido";
 import { versionPortadas } from "../app/portadas";
 import { ir } from "../app/rutas";
-import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
+import { EDICIONES, NOMBRE_EDICION, type Edicion } from "../content/cartasV2";
+import { NOMBRE_RAREZA } from "../content/rarezas";
 import { ofertasPersonajes } from "../content/personajesTienda";
 import { PAGO_REPETIDA } from "../content/tienda";
 import { RAREZAS } from "../engine/sobresTienda";
@@ -34,7 +35,7 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
   const { catalogo, estado: carga, reintentar } = useEstadoCatalogoV3();
   const personajes = useMemo(() => catalogo ? cartasUnicas(tarjetas(catalogo.catalogo)) : [], [catalogo]);
   const [vista, setVista] = useState<Vista>("rareza");
-  const [rareza, setRareza] = useState<Rareza>("legendaria");
+  const [rareza, setRareza] = useState<Edicion>("legendaria");
   const [saga, setSaga] = useState<string>("marvel");
   const [tipo, setTipo] = useState<TipoAlbum | "todo">("todo");
   const [estado, setEstado] = useState<EstadoAlbum>("todas");
@@ -60,7 +61,8 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
   const ofertas = useMemo(() => t.demo ? ofertasPersonajes(personajes) : t.catalogoPersonajes ?? [], [t.demo, t.catalogoPersonajes, personajes]);
 
   // La palanca derecha pasa de rareza o de saga sin salir de las cartas (Elías, 27 dic 2026).
-  const apartados: readonly string[] = vista === "rareza" ? [...RAREZAS].reverse() : vista === "saga" ? sagas : [], en = apartados.indexOf(vista === "rareza" ? rareza : enSaga);
+  const ediciones = EDICIONES.filter(e => todas.some(c => c.edicion === e)).reverse();
+  const apartados: readonly string[] = vista === "rareza" ? ediciones : vista === "saga" ? sagas : [], en = apartados.indexOf(vista === "rareza" ? rareza : enSaga);
   const haciaApartado = (id: string) => { const n = apartados.length, k = apartados.indexOf(id); return n < 2 ? undefined : [k === (en - 1 + n) % n && "varr", k === (en + 1) % n && "vaba"].filter(Boolean).join(" ") || undefined; };
   const lado = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -91,7 +93,7 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
           <p>Las tácticas repetidas se guardan para jugar. Puedes descartarlas una por una.</p>
         </aside>
           : <nav ref={lado} className="pf-bloque co-lado sm-desliza" aria-label={vista === "rareza" ? "Rarezas" : "Sagas"}>
-            {vista === "rareza" ? [...RAREZAS].reverse().map(r => <Apartado key={r} hacia={haciaApartado(r)} rareza={r} activo={!buscando && r === rareza} a={avance(filtrarAlbum(todas, { rareza: r }))} nombre={NOMBRE_RAREZA[r]} alElegir={() => { setRareza(r); setTexto(""); }} />)
+            {vista === "rareza" ? ediciones.map(r => <Apartado key={r} hacia={haciaApartado(r)} rareza={r} activo={!buscando && r === rareza} a={avance(filtrarAlbum(todas, { rareza: r }))} nombre={NOMBRE_EDICION[r]} alElegir={() => { setRareza(r); setTexto(""); }} />)
               : sagas.map(id => <Apartado key={id} hacia={haciaApartado(id)} saga={id} activo={!buscando && id === enSaga} a={avance(filtrarAlbum(todas, { saga: id }))} nombre={id === SAGA_COMODINES ? "Tácticas" : nombreSaga(id)} alElegir={() => { setSaga(id); setTexto(""); }} />)}
           </nav>}
         {vista !== "repetidas" && <PistaEje con="palanca" eje="v" />}
@@ -114,7 +116,7 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
   );
 }
 
-function Apartado({ nombre, rareza, saga, activo, a, hacia, alElegir }: { nombre: string; /** Palanca derecha: cuál lo elige. */ hacia?: string; rareza?: Rareza; saga?: string; activo: boolean; a: { mias: number; total: number }; alElegir: () => void }) {
+function Apartado({ nombre, rareza, saga, activo, a, hacia, alElegir }: { nombre: string; /** Palanca derecha: cuál lo elige. */ hacia?: string; rareza?: Edicion; saga?: string; activo: boolean; a: { mias: number; total: number }; alElegir: () => void }) {
   return <button type="button" className="co-apartado" data-ir={hacia} data-rareza={rareza} aria-pressed={activo} onClick={() => { sonar("tic"); alElegir(); }}>
     <span className="co-nombre">{saga && saga !== SAGA_COMODINES ? <LogoSeccion id={saga} nombre={nombre} /> : nombre}</span>
     <span className="co-cuenta">{a.mias} / {a.total}</span>
@@ -143,8 +145,8 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
       onPointerUp={e => { const d = toque.current === null ? 0 : e.clientX - toque.current; toque.current = null; if (Math.abs(d) > 45) { deslizo.current = true; pasar(d < 0 ? 1 : -1); } }} onPointerCancel={() => { toque.current = null; }}>
       {m.carta > 0 && <ul key={hoja} style={{ "--cw": `${m.carta}px`, "--cc": m.columnas } as CSSProperties}>
         {lista.slice(hoja * porHoja, (hoja + 1) * porHoja).map((c, k) => <li key={c.clave}>
-          <button type="button" data-primero={k ? undefined : ""} className="co-carta" data-rareza={c.rareza} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
-            aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_RAREZA[c.rareza]}, ${c.cuantas ? `tienes ${c.cuantas}` : c.mia ? "desbloqueada" : "te falta"}${c.mia ? ". Ver carta" : ""}`}>
+          <button type="button" data-primero={k ? undefined : ""} className="co-carta" data-rareza={c.edicion} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
+            aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_EDICION[c.edicion]}, ${c.cuantas ? `tienes ${c.cuantas}` : c.mia ? "desbloqueada" : "te falta"}${c.mia ? ". Ver carta" : ""}`}>
             <Frente c={c} />
             {c.cuantas > 1 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}
             {nuevas.has(c.clave) && <span className="t-cuantas nueva" aria-hidden="true">¡Nueva!</span>}

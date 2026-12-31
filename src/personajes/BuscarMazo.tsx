@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { reintentarFoto } from "../app/portadas";
 import { sonar } from "../app/sonido";
 import { CATEGORIAS } from "../content/categoriasPersonajes";
-import { NOMBRE_RAREZA, type Rareza } from "../content/rarezas";
+import { EDICIONES, NOMBRE_EDICION } from "../content/cartasV2";
 import { Icono } from "../ds";
 import { BotonMando } from "../pantallas/azotea/Mando";
 import { nombreSaga } from "./galeriaDatos";
@@ -12,7 +12,6 @@ import type { Bando, Id } from "./tipos";
 import type { Principal } from "./variantes";
 
 export const ROLES: readonly { id: Bando; nombre: string }[] = [{ id: "heroe", nombre: "Héroes" }, { id: "villano", nombre: "Villanos" }, { id: "otro", nombre: "Otros" }];
-const RAREZAS = Object.keys(NOMBRE_RAREZA) as Rareza[];
 
 export function BuscarMazo({ todos, inicial, saga, actual, puedeUsar, alCerrar }: {
   todos: readonly Principal[]; inicial: FiltroMazo; saga: Id; actual: Principal; puedeUsar: (id: Id) => boolean; /** Con quién se queda, si tocó a uno. */ alCerrar: (f: FiltroMazo, quien?: Principal) => void;
@@ -34,7 +33,7 @@ export function BuscarMazo({ todos, inicial, saga, actual, puedeUsar, alCerrar }
     {fila("Dónde", "saga", [{ id: null, nombre: "Todo ALV" }, { id: saga, nombre: nombreSaga(saga) }])}
     {fila("Rol", "rol", ROLES)}
     {fila("Tipo", "categoria", CATEGORIAS)}
-    {fila("Rareza", "rareza", RAREZAS.map(id => ({ id, nombre: NOMBRE_RAREZA[id] })))}
+    {fila("Rareza", "rareza", EDICIONES.filter(id => id !== "unica").map(id => ({ id, nombre: NOMBRE_EDICION[id] })))}
     <div className="bm-cuenta"><p role="status">{l.length === 1 ? "1 personaje" : `${l.length} personajes`}</p>
       {conSegmentos(f) && <button type="button" className="sp-voltear" onClick={() => { sonar("tic"); setF(sinSegmentos(f.saga)); }}>Quitar filtros</button>}</div>
     {l.length ? <div className="sp-rejilla">

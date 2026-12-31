@@ -1,5 +1,5 @@
 /* Colección (Coleccion.tsx): apartados a un lado y hojas de cartas que caben en la pantalla. */
-.D :is([data-rareza]) { --co: #b9c4e6; } .D [data-rareza="rara"] { --co: #3fb6ff; } .D [data-rareza="epica"] { --co: #c08bff; } .D [data-rareza="legendaria"] { --co: #ffb21f; }
+.D :is([data-rareza]) { --co: #b9c4e6; } .D [data-rareza="poco"] { --co: #3fd98a; } .D [data-rareza="unica"] { --co: #ff8fb8; } .D [data-rareza="rara"] { --co: #3fb6ff; } .D [data-rareza="epica"] { --co: #c08bff; } .D [data-rareza="legendaria"] { --co: #ffb21f; }
 .D .co-total { flex: none; display: grid; gap: 5px; margin: 0 0 0 auto; padding: 7px 14px; background: var(--mn-tinta); } .D .co-total strong { font: italic 800 26px/1 var(--mn-letra); color: var(--mn-amar); text-align: right; } .D .co-total small { font-size: 18px; color: var(--sm-suave); }
 .D .t-coleccionador progress, .D.t-coleccionador progress { display: block; appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: #070914; color: var(--co, #43dfad); }
 .D.t-coleccionador progress::-webkit-progress-bar { background: #070914; } .D.t-coleccionador progress::-webkit-progress-value { background: var(--co, #43dfad); } .D.t-coleccionador progress::-moz-progress-bar { background: var(--co, #43dfad); }

@@ -6,16 +6,16 @@ import { sonar } from "../app/sonido";
 import { BIOS } from "../content/bios";
 import { fotoEspecial } from "../content/cartasEspeciales";
 import { FICHAS_PERSONAJES } from "../content/fichasPersonajes";
-import { NUMEROS_PERSONAJES } from "../content/numerosPersonajes";
+import { cartaV2, NOMBRE_EDICION } from "../content/cartasV2";
 import { esLibre, type PersonajeEnVenta } from "../content/personajesTienda";
-import { NOMBRE_RAREZA } from "../content/rarezas";
 import { PAGO_REPETIDA, TOPE_COMODIN } from "../content/tienda";
-import { nombreSaga, type CatalogoV3 } from "../personajes/integracion";
+import { nombreSaga, numeroAlbum, totalAlbum, type CatalogoV3 } from "../personajes/integracion";
 import { FichaPelea } from "../personajes/Sello";
 import { comprarPersonajes, descartarRepetidas, pagoDescarte, reponerComodin, useTienda, type Descarte } from "../servicios/tienda";
 import { CartaFrente } from "./Apertura";
 import { BioPersonaje, FiguraBio } from "./BioPersonaje";
 import { CartaOculta, REVERSO } from "./CartaPersonaje";
+import { Habilidades } from "./CartaV2";
 import type { CartaAlbum } from "./coleccionDatos";
 import { aviso, confirmar } from "./comun";
 import { LogoSeccion } from "./Sagas";
@@ -52,7 +52,7 @@ export function useAccionesCarta(ofertas: readonly PersonajeEnVenta[]) {
   return { ocupado, descartar, comprar };
 }
 
-export const Frente = ({ c }: { c: CartaAlbum }) => !c.mia ? <CartaOculta nombre={c.nombre} nivel={c.rareza} figura={c.tipo === "personaje" ? c.tarjeta.foto : null} arte={c.tipo === "coleccionable" ? fotoEspecial(c.id) : c.tipo === "comodin" ? arteComodin(c.id) ?? `${import.meta.env.BASE_URL}arte/tienda/${c.comodin.arte}` : null} /> : c.tipo === "personaje" ? <CartaFrente c={{ tipo: "personaje", id: c.id, rareza: c.rareza }} personaje={c.tarjeta} />
+export const Frente = ({ c }: { c: CartaAlbum }) => !c.mia ? <CartaOculta nombre={c.nombre} nivel={c.edicion} figura={c.tipo === "personaje" ? c.tarjeta.foto : null} arte={c.tipo === "coleccionable" ? fotoEspecial(c.id) : c.tipo === "comodin" ? arteComodin(c.id) ?? `${import.meta.env.BASE_URL}arte/tienda/${c.comodin.arte}` : null} /> : c.tipo === "personaje" ? <CartaFrente c={{ tipo: "personaje", id: c.id, rareza: c.rareza }} personaje={c.tarjeta} />
   : c.tipo === "coleccionable" ? <CartaFrente c={{ tipo: "coleccionable", id: c.id, rareza: c.rareza }} /> : <CartaFrente c={{ tipo: "comodin", id: c.id, especial: c.comodin.especial }} />;
 
 /** Lo único que se compra suelto: comodines y los trajes secundarios que no tienes. */
@@ -73,14 +73,14 @@ export function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDe
   // La pregunta va encima: primero se cierra la vitrina.
   const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
   const sostener = useSostener(() => { if (precio) cerrarY(() => alComprar(c, precio, false)); }, () => { if (precio) cerrarY(() => alComprar(c, precio, true)); });
-  const e = c.tipo === "coleccionable" ? c.especial : null, h = c.tipo === "personaje" ? FICHAS_PERSONAJES[c.id] : undefined, numero = c.tipo === "personaje" ? NUMEROS_PERSONAJES[c.id] : undefined;
+  const e = c.tipo === "coleccionable" ? c.especial : null, h = c.tipo === "personaje" ? FICHAS_PERSONAJES[c.id] : undefined, numero = c.tipo === "personaje" ? numeroAlbum(c.id) : undefined, v2 = c.tipo === "personaje" ? cartaV2(c.id) : undefined;
   return <dialog ref={dialogo} className="t-album-detalle ap-vitrina ce-vitrina" role="dialog" aria-modal="true" aria-label={c.nombre}
     onClose={alCerrar} onClick={ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
     <div className="ap-vitrina-arte">{bio ? <FiguraBio key={c.id} id={c.id} catalogo={catalogo!} /> : <div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div>}</div>
     <div className="ap-vitrina-info">
       {c.tipo !== "comodin" && <div className="ap-vitrina-saga"><LogoSeccion id={c.saga} nombre={nombreSaga(c.saga)} /></div>}
       <h2>{c.nombre}</h2>
-      <p className="co-ficha" data-rareza={c.rareza}><b>{NOMBRE_RAREZA[c.rareza]}</b><span>{c.cuantas ? c.cuantas === 1 ? "Tienes 1" : `Tienes ${c.cuantas}` : c.mia ? "Desbloqueado" : "Te falta"}</span>{numero && <span>#{numero}</span>}</p>
+      <p className="co-ficha" data-rareza={c.edicion}><b>{NOMBRE_EDICION[c.edicion]}</b><span>{c.cuantas ? c.cuantas === 1 ? "Tienes 1" : `Tienes ${c.cuantas}` : c.mia ? "Desbloqueado" : "Te falta"}</span>{numero && <span>N.º {numero} de {totalAlbum()}</span>}</p>
       {c.tipo === "personaje" && <SubPestanas chico boton="t" etiqueta="Qué ver" valor={bio || pelea ? vista : "datos"} opciones={[{ id: "datos", texto: "Datos" }, { id: "pelea", texto: "Pelea" }, ...(conBio ? [{ id: "bio" as const, texto: "Bio" }] : [])]} alElegir={v => { sonar("tic"); setVista(v); }} />}
       {pelea && <FichaPelea id={c.id} />}
       {bio && <BioPersonaje id={c.id} catalogo={catalogo!} />}
@@ -92,7 +92,9 @@ export function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDe
         {e.primera && <div><dt>Primera aparición</dt><dd>{e.primera}</dd></div>}
         <div className="ce-dato"><dt>Dato curioso</dt><dd>{e.dato}</dd></div>
       </dl>}
+      {v2 && !bio && !pelea && <Habilidades id={c.id} />}
       {h && !bio && !pelea && <dl className="ce-ficha">
+        {v2?.real && <div><dt>Nombre real</dt><dd>{v2.real}</dd></div>}
         <div><dt>Quién es</dt><dd>{h.descripcion}</dd></div>
         <div><dt>Primera aparición</dt><dd>{h.primera}</dd></div>
         {h.autores && <div><dt>Creado por</dt><dd>{h.autores}</dd></div>}
