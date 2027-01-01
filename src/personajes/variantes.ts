@@ -10,7 +10,7 @@ interface Grupo { id: Id; nombre: string; /** [figura cualquiera de la variante,
   /** Variantes que ya se sabe que vienen y todavía no tienen figura: salen en sombra. */ proximas?: readonly string[] }
 
 const GRUPOS: readonly Grupo[] = [
-  { id: "spider-man", nombre: "Spider-Man", variantes: [["spider-man", "Cómic"]], proximas: ["Tobey Maguire", "Andrew Garfield", "Tom Holland"] },
+  { id: "spider-man", nombre: "Spider-Man", variantes: [["spider-man", "Cómic"], ["spider-man-maguire", "Tobey Maguire"]], proximas: ["Andrew Garfield", "Tom Holland"] },
   { id: "iron-man", nombre: "Iron Man", variantes: [["iron-man", "Tony Stark"], ["iron-man-clasico", "Clásico"]] },
   { id: "ant-man", nombre: "Ant-Man", variantes: [["ant-man", "Cómic"], ["ant-man-pelicula", "Película"]] },
   { id: "avispa", nombre: "Avispa", variantes: [["avispa", "Cómic"], ["avispa-pelicula", "Película"]] },
@@ -22,6 +22,7 @@ const GRUPOS: readonly Grupo[] = [
   { id: "electro", nombre: "Electro", variantes: [["electro", "Cómic"], ["electro-pelicula", "Película"]] },
   { id: "mysterio", nombre: "Mysterio", variantes: [["mysterio", "Cómic"], ["mysterio-pelicula", "Película"]] },
   { id: "duende-verde", nombre: "Duende Verde", variantes: [["duende-verde", "Cómic"], ["duende-verde-pelicula", "Película"], ["duende-verde-ultimate", "Ultimate"]] },
+  { id: "ciclope", nombre: "Cíclope", variantes: [["ciclope", "X-Men 97"], ["ciclope-doomsday", "Doomsday"]] },
   { id: "batman", nombre: "Batman", variantes: [["batman", "Cómic"], ["batman-pattinson", "The Batman"], ["batman-returns", "Batman Returns"]] },
   { id: "joker", nombre: "Joker", variantes: [["joker", "Cómic"], ["joker-caballero-oscuro", "El Caballero Oscuro"], ["joker-arthur", "Arthur Fleck"], ["joker-leto", "Escuadrón Suicida"]] },
   { id: "mujer-maravilla", nombre: "Mujer Maravilla", variantes: [["mujer-maravilla", "Moderna"], ["mujer-maravilla-clasica", "Clásica"]] },

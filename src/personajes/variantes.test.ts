@@ -41,8 +41,8 @@ describe("sección, personaje, variante y estilo", () => {
       const i = todos.indexOf(l[0]!); expect(todos.slice(i, i + l.length)).toEqual(l);
       expect(new Set(l.map(p => subsagaDe(p.cara.id, p.cara.saga)?.id)).size, s.id).toBe(1);
     }
-    expect(nombres("spider-man")).toMatchObject({ nombre: "Spider-Man", proximas: ["Tobey Maguire", "Andrew Garfield", "Tom Holland"] });
-    expect(figurasDe(nombres("spider-man")).map(x => x.id)).toEqual(["peter-parker", "spider-man", "spider-man-negro"]);
+    expect(nombres("spider-man")).toMatchObject({ nombre: "Spider-Man", proximas: ["Andrew Garfield", "Tom Holland"] });
+    expect(figurasDe(nombres("spider-man")).map(x => x.id)).toEqual(["peter-parker", "spider-man", "spider-man-negro", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"]);
     expect(nombres("gwen-stacy").id).toBe("spider-gwen");
     expect(hermanosDe(todos, nombres("thor"))).toEqual([]);
   });
@@ -61,7 +61,7 @@ describe("sección, personaje, variante y estilo", () => {
   });
   it("solo una figura es la dibujada en cada carta compartida; las demás avisan", () => {
     const con = TODAS.filter(id => estilosDe(cartaDe(id)).length);
-    expect(con.filter(id => !esOtroEstilo(id)).sort()).toEqual(["rescue", "spider-gwen", "star-lord-pelicula-casco"]);
-    expect(TODAS.filter(id => esOtroEstilo(id)).sort()).toEqual(["gwen-stacy", "pepper-potts", "star-lord-pelicula", "star-lord-pelicula-abierto"]);
+    expect(con.filter(id => !esOtroEstilo(id)).sort()).toEqual(["ciclope", "ciclope-doomsday", "rescue", "spider-gwen", "spider-man-maguire", "star-lord-pelicula-casco"]);
+    expect(TODAS.filter(id => esOtroEstilo(id)).sort()).toEqual(["ciclope-chamarra", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos", "ciclope-ojos-rojos", "gwen-stacy", "pepper-potts", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "star-lord-pelicula", "star-lord-pelicula-abierto"]);
   });
 });

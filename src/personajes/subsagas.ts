@@ -16,10 +16,10 @@ const g = (id: string, nombre: string, color: string, color2: string, ids: strin
 export const SUBSAGAS: Readonly<Record<string, readonly Grupo[]>> = {
   marvel: [
     g("avengers", "Avengers", "#1d4fb8", "#d9a514", "ant-man ant-man-pelicula avispa avispa-pelicula black-panther black-widow bruce-banner hulk hulk-rojo bruja-escarlata capitan-america steve-rogers capitana-marvel doctor-strange doctor-strange-pelicula falcon hawkeye hawkeye-pelicula hulkbuster iron-man iron-man-clasico iron-man-mk1 iron-man-mk42 iron-man-mk6 iron-man-mk7 tony-stark iron-patriot war-machine ms-marvel nick-fury rescue she-hulk spider-woman thor thor-minifig vision"),
-    g("x-men", "X-Men", "#d9b40f", "#1b2f6b", "arcangel bestia ciclope ciclope-chamarra coloso emma-frost fenix gambito iceman jean-grey profesor-x psylocke tormenta wolverine wolverine-mascara"),
+    g("x-men", "X-Men", "#d9b40f", "#1b2f6b", "arcangel bestia ciclope ciclope-chamarra ciclope-ojos-rojos ciclope-doomsday ciclope-doomsday-chaqueta ciclope-doomsday-ojos coloso emma-frost fenix gambito iceman jean-grey profesor-x psylocke tormenta wolverine wolverine-mascara"),
     g("guardianes", "Guardianes", "#7a35b8", "#e0701d", "star-lord star-lord-pelicula star-lord-pelicula-casco gamora gamora-pelicula drax drax-pelicula groot rocket nova"),
     g("cuatro-fantasticos", "Cuatro Fantásticos", "#1789d6", "#e8eef7", "mr-fantastico mujer-invisible antorcha-humana la-mole"),
-    g("mundo-aracnido", "Mundo arácnido", "#c4161c", "#1c3f94", "spider-man spider-man-negro peter-parker spider-gwen gwen-stacy miles-morales mary-jane gata-negra"),
+    g("mundo-aracnido", "Mundo arácnido", "#c4161c", "#1c3f94", "spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-negro peter-parker spider-gwen gwen-stacy miles-morales mary-jane gata-negra"),
     g("villanos-marvel", "Villanos", "#5b1f8a", "#3fbf4a", "abominacion buitre carnage centinela craneo-rojo dientes-de-sable doctor-doom doctor-octopus duende-verde duende-verde-pelicula duende-verde-ultimate electro electro-pelicula hombre-de-arena juggernaut kingpin kraven lagarto loki loki-minifig magneto mistica modok mysterio mysterio-pelicula mysterio-pelicula-casco rino taskmaster thanos venom venom-grande"),
     g("otros", "Otros", "#6b7186", "#b3121d", ""),
   ],

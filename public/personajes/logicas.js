@@ -85,6 +85,7 @@
   const cargaTransformacion = (a, b) => (mismaTalla(a, b) ? TF.cargaIgual : TF.carga);
   const rebote = (x, k) => 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2);
   function transformacion(a, b, t, cambio, modo) {
+    if (cambio != null && modo === "gesto") return { alto: b, ancho: 1, giro: 0, brillo: 0, tiembla: 0, fin: true }; // la propia figura hace el cambio con la mano
     // Armadura y capullo: la nueva ya está en su lugar y a su tamaño; solo se asienta.
     if (cambio != null && modo && modo !== "partes") {
       const v = Math.min(1, Math.max(0, (t - cambio) / (SALE[modo] || TF.sale))), s = Math.sin(Math.min(1, v * 2) * Math.PI);

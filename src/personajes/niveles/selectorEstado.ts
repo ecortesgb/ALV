@@ -18,11 +18,13 @@ export interface Grupo { clave: string; lista: Persona[]; /** Dónde te quedaste
 // ---------- Trajes de una variante ----------
 /** Figuras que son la misma variante: con máscara, sin ella, su otra identidad. */
 export const JUNTOS: readonly (readonly Id[])[] = [["spider-man", "peter-parker"], ["batman", "bruce-wayne"], ["batman-pattinson", "bruce-pattinson"], ["star-lord-pelicula-casco", "star-lord-pelicula-abierto", "star-lord-pelicula"],
-  ["mysterio-pelicula-casco", "mysterio-pelicula"], ["rescue", "pepper-potts"], ["spider-gwen", "gwen-stacy"], ["hulk", "bruce-banner"], ["wolverine", "wolverine-mascara"], ["ciclope", "ciclope-chamarra"]];
+  ["mysterio-pelicula-casco", "mysterio-pelicula"], ["rescue", "pepper-potts"], ["spider-gwen", "gwen-stacy"], ["hulk", "bruce-banner"], ["wolverine", "wolverine-mascara"], ["ciclope", "ciclope-chamarra", "ciclope-ojos-rojos"],
+  ["ciclope-doomsday", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos"], ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"]];
 const TRAJE: Readonly<Record<Id, string>> = { "spider-man": "Con máscara", "peter-parker": "Peter Parker", batman: "Con máscara", "bruce-wayne": "Bruce Wayne", "batman-pattinson": "Con máscara", "bruce-pattinson": "Bruce Wayne",
   "star-lord-pelicula-casco": "Con casco", "star-lord-pelicula-abierto": "Casco abierto", "star-lord-pelicula": "Peter Quill", "mysterio-pelicula-casco": "Con casco", "mysterio-pelicula": "Quentin Beck",
-  rescue: "Con casco", "pepper-potts": "Pepper Potts", "spider-gwen": "Con máscara", "gwen-stacy": "Gwen Stacy", "bruce-banner": "Bruce Banner" };
-const VARIANTE: Readonly<Record<Id, string>> = { "spider-man": "Clásico", batman: "Cómic", "star-lord-pelicula-casco": "Película", "mysterio-pelicula-casco": "Película" };
+  rescue: "Con casco", "pepper-potts": "Pepper Potts", "spider-gwen": "Con máscara", "gwen-stacy": "Gwen Stacy", "bruce-banner": "Bruce Banner",
+  "spider-man-maguire": "Con máscara", "spider-man-maguire-rota": "Máscara rota", "spider-man-maguire-sin-mascara": "Peter Parker" };
+const VARIANTE: Readonly<Record<Id, string>> = { "spider-man": "Clásico", batman: "Cómic", "star-lord-pelicula-casco": "Película", "mysterio-pelicula-casco": "Película", ciclope: "X-Men 97", "ciclope-doomsday": "Doomsday", "spider-man-maguire": "Tobey Maguire" };
 /** Casco o máscara que se quita sin dejar a la figura pelona (revisado a la vista en la maqueta). `cabeza`: de quién toma cara y pelo. */
 const CASCO: Readonly<Record<Id, { con: string; sin: string; cabeza?: Id }>> = {
   "iron-man-mk1": { con: "Con casco", sin: "Sin casco", cabeza: "tony-stark" }, "iron-man-mk6": { con: "Con casco", sin: "Sin casco", cabeza: "tony-stark" }, "iron-man-mk7": { con: "Con casco", sin: "Sin casco", cabeza: "tony-stark" },
@@ -125,7 +127,8 @@ export const colorDe = (p: Persona) => (p.sub && p.sub.id !== "otros" ? p.sub.co
 export const color2De = (p: Persona) => p.sub?.color2 ?? COLOR2_SAGA[p.saga] ?? colorSaga(p.saga);
 
 // ---------- Datos de la carta ----------
-const HERMANA: Readonly<Record<Id, Id>> = { "star-lord-pelicula-casco": "star-lord-pelicula", "star-lord-pelicula-abierto": "star-lord-pelicula" };
+const HERMANA: Readonly<Record<Id, Id>> = { "star-lord-pelicula-casco": "star-lord-pelicula", "star-lord-pelicula-abierto": "star-lord-pelicula",
+  "ciclope-doomsday-chaqueta": "ciclope-doomsday", "ciclope-doomsday-ojos": "ciclope-doomsday", "spider-man-maguire-rota": "spider-man-maguire", "spider-man-maguire-sin-mascara": "spider-man-maguire" };
 export const fichaDe = (id: Id): FichaPersonaje | undefined => FICHAS_PERSONAJES[id] ?? FICHAS_PERSONAJES[HERMANA[id] ?? ""];
 /** ¿La figura es de cómic o de pantalla? Lo dice su primera aparición; estas la corrigen. */
 const MEDIO: Readonly<Record<Id, "comic" | "pantalla">> = { "tony-stark": "pantalla", "iron-man": "pantalla", "steve-rogers": "pantalla", "duende-verde-ultimate": "comic" };

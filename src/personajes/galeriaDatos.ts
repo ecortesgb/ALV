@@ -41,6 +41,8 @@ const NOMBRES_VISIBLES: Record<string, string> = {
   wolverine: "Wolverine", "wolverine-mascara": "Wolverine con máscara",
   superman: "Superman", "superman-ojos-rojos": "Superman clásico",
   "star-lord-pelicula-casco": "Star-Lord (película)", "star-lord-pelicula-abierto": "Star-Lord (película)", // estilos de la misma carta
+  "ciclope-chamarra": "Cíclope", "ciclope-ojos-rojos": "Cíclope", "ciclope-doomsday-chaqueta": "Cíclope (Doomsday)", "ciclope-doomsday-ojos": "Cíclope (Doomsday)",
+  "spider-man-maguire-rota": "Spider-Man (Tobey Maguire)", "spider-man-maguire-sin-mascara": "Spider-Man (Tobey Maguire)",
 };
 export const nombreVisible = (id: string, nombre: string) => NOMBRES_VISIBLES[id] ?? nombre.replace(/\s*\((?:minifig|Dimensions)\)/gi, "").trim();
 

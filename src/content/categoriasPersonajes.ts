@@ -22,8 +22,8 @@ const DE: Readonly<Record<Categoria, string>> = {
     mysterio-pelicula mysterio-pelicula-casco pepper-potts rescue rino soldado-del-invierno tony-stark vision war-machine whiplash`,
   experimental: `abominacion bruce-banner capitan-america chico-bestia craneo-rojo deadpool duende-verde duende-verde-pelicula duende-verde-ultimate flash
     gwen-stacy homelander hulk hulk-rojo la-mole lagarto miles-morales mr-fantastico mujer-invisible peter-parker she-hulk spider-gwen
-    spider-man spider-man-negro spider-woman steve-rogers superior-spider-man`,
-  mutante: `arcangel bestia ciclope ciclope-chamarra coloso dientes-de-sable emma-frost fenix gambito iceman jean-grey magneto mistica modok ms-marvel
+    spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-negro spider-woman steve-rogers superior-spider-man`,
+  mutante: `arcangel bestia ciclope ciclope-chamarra ciclope-ojos-rojos ciclope-doomsday ciclope-doomsday-chaqueta ciclope-doomsday-ojos coloso dientes-de-sable emma-frost fenix gambito iceman jean-grey magneto mistica modok ms-marvel
     profesor-x psylocke sheldon-cooper tormenta wolverine wolverine-mascara`,
   mistico: `anakin-skywalker bellatrix-lestrange black-panther bruja-escarlata darth-maul darth-vader doctor-strange doctor-strange-pelicula
     emperador-palpatine ghost-rider harry-potter harry-potter-quidditch hermione-granger iron-fist juggernaut luke-skywalker mace-windu

@@ -12,11 +12,11 @@ const grupo = (perfil: PerfilPersonaje, ids: string): Record<Id, PerfilPersonaje
 export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   // Firmes y seguros: líderes y soldados.
   ...grupo("heroico", `capitan-america steve-rogers capitan-america-clasico capitan-britania thor jane-foster superman mujer-maravilla
-    aquaman batman batman-returns batman-pattinson bruce-pattinson ciclope ciclope-chamarra falcon war-machine iron-patriot black-panther nick-fury maria-hill coulson
+    aquaman batman batman-returns batman-pattinson bruce-pattinson ciclope ciclope-chamarra ciclope-ojos-rojos ciclope-doomsday ciclope-doomsday-chaqueta ciclope-doomsday-ojos falcon war-machine iron-patriot black-panther nick-fury maria-hill coulson
     hawkeye heimdall odin sif nova luke-skywalker anakin-skywalker mandaloriano jango-fett union-jack moon-knight
     daredevil iron-fist punisher blade silver-surfer profesor-x harry-potter`),
   // Inquietos y contentos.
-  ...grupo("alegre", `spider-man iron-spider superior-spider-man spider-woman ms-marvel chica-ardilla flash robin
+  ...grupo("alegre", `spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara iron-spider superior-spider-man spider-woman ms-marvel chica-ardilla flash robin
     robin-lego-batman antorcha-humana iceman ant-man avispa star-lord star-lord-pelicula star-lord-pelicula-abierto star-lord-pelicula-casco peter-parker gwen-stacy mary-jane rescue
     hermione-granger ron-weasley stan-lee tia-may coloso fenix jean-grey groot`),
   // Exagerados y bromistas.

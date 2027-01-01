@@ -6,7 +6,7 @@ import type { Catalogo } from "./plano";
 import type { Ficha, FiguraV3 } from "./tipos";
 
 const ficha = (id: string, familia = "minifig") => ({ id, nombre: id, familia, glb: id + ".glb", fotos: { tarjeta: "", busto: "" } }) as unknown as Ficha;
-const IDS = ["star-lord-pelicula", "star-lord-pelicula-casco", "star-lord-pelicula-abierto", "bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
+const IDS = ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "ciclope", "ciclope-chamarra", "ciclope-ojos-rojos", "star-lord-pelicula", "star-lord-pelicula-casco", "star-lord-pelicula-abierto", "bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
 const catalogo: Catalogo = new Map(IDS.map(id => [id, { ficha: ficha(id, id === "hulk" ? "bigfig" : "minifig"), base: "https://x/" + id + "/" }]));
 const pieza = (id: string, parte: string, donante: string | null): PiezaCons =>
   ({ id, nombre: id, parte, glb: donante ? donante + ".glb" : "", ranuras: [parte], foto: null, donante, familia: donante ? "minifig" : null, origen: donante ? "original" : "ninguna", grupo: "" }) as PiezaCons;
@@ -111,5 +111,22 @@ describe("estilos de un personaje (Star-Lord)", () => {
     expect(pasa(A)).toEqual([A, B, A]);
     expect([modoEn(de(C), 1), modoEn(de(C), 2), modoEn(de(B), 1), modoEn(de(A), 1), modoEn(de(A), 2)]).toEqual(["casco", "quitar-casco", "casco", "quitar-casco", "casco"]);
     expect([A, B, C].map(formaEnJuego)).toEqual([null, A, A]);
+  });
+});
+
+describe("Cíclope y el Spider-Man de Tobey Maguire (31 dic 2026)", () => {
+  const pasa = (id: string, n: number) => Array.from({ length: n }, (_, k) => quien(figuraEnForma(de(id), k, catalogo, piezas)));
+  it("tres trajes, una sola carta", () => {
+    for (const c of ["ciclope", "ciclope-doomsday", "spider-man-maguire"]) expect(trajesDe(c).map(([id]) => cartaDe(id))).toEqual([c, c, c]);
+  });
+  it("Cíclope se quita la chaqueta y luego el visor", () => {
+    expect(pasa("ciclope-chamarra", 4)).toEqual(["ciclope-chamarra", "ciclope", "ciclope-ojos-rojos", "ciclope-chamarra"]);
+    expect(formaEnJuego("ciclope-doomsday-chaqueta")).toBe("ciclope-doomsday");
+  });
+  it("Tobey se quita y se pone la máscara con la mano", () => {
+    const M = "spider-man-maguire", S = "spider-man-maguire-sin-mascara";
+    expect(pasa(M, 3)).toEqual([M, S, M]); expect(pasa(S, 2)).toEqual([S, M]);
+    expect([modoEn(de(M), 1), modoEn(de(M), 2), modoEn(de(S), 1)]).toEqual(["gesto", "gesto", "gesto"]);
+    expect(cuantasFormas(de("spider-man-maguire-rota"))).toBe(0);
   });
 });

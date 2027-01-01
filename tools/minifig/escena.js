@@ -2131,9 +2131,15 @@
     e.prio = 9; e.cual = "transformar"; e.hasta = reloj.getElapsedTime() + 20; // nadie la interrumpe
     e.trHuella = h; e.accion = null;
     e.altoMeta = Math.max(a, tf.b); acomodar(); // la cámara hace lugar antes de crecer: Hulk salía con la cabeza cortada
-    if (tf.modo && tf.modo !== "partes") e.v3.tocar("reposo", { mezcla: 0.12 }); // quieto mientras le llegan las piezas
+    const sale = tf.modo === "gesto" && ((e.v3.obj.userData.plano || {}).transformar || {}).salir;
+    if (sale) { tf.sale = Infinity; e.v3.tocarExt(sale.glb, sale.clip, { fijo: true, mezcla: 0.12 }).then(d => { tf.sale = tf.t + Math.max(0, Math.min(6, Number(d) || 0) - 0.06); }, () => { tf.sale = 0; }); } // se pone la máscara
+    else if (tf.modo && tf.modo !== "partes") e.v3.tocar("reposo", { mezcla: 0.12 }); // quieto mientras le llegan las piezas
     else if (conEspecial) e.v3.tocar("victoria", { mezcla: 0.12, otra: true }); // el clip de transformarse del juego esconde piezas: se ve roto
-    motorV3().then(M => M.crear(p3)).then(inst => {
+    motorV3().then(M => M.crear(p3)).then(async inst => {
+      const ll = tf.modo === "gesto" && p3.transformar && p3.transformar.llegar; // ya con el gesto puesto: si no, un cuadro se ve sin máscara
+      if (ll) { try { tf.dura = Number(await inst.tocarExt(ll.glb, ll.clip, { fijo: true, mezcla: 0 })) || 0; inst.update(0); } catch { tf.dura = 0; } }
+      return inst;
+    }).then(inst => {
       if (figuras.get(e.id) !== e || e.gen3 !== gen || e.tf !== tf) { inst.quitar(); return; } // llegó otra cosa mientras
       tf.bReal = toparAlto(inst); tf.inst = inst;
       if (tf.t < 0.15) tf.b = tf.bReal;
@@ -2157,7 +2163,7 @@
   }
   function cerrarTransformacion(e) { const tf = e.tf; if (!tf) return; soltarPiezas(tf); soltarCuerpo(tf); if (tf.inst && e.v3 !== tf.inst) tf.inst.quitar(); e.tf = null; }
   // ---------- Transformarse por piezas (los tiempos están en logicas.js: pasoPiezas, pasoCapullo, pasoSalida) ----------
-  const MODOS_TF = new Set(["armadura", "quitar-armadura", "casco", "quitar-casco", "capullo", "simbionte"]);
+  const MODOS_TF = new Set(["armadura", "quitar-armadura", "casco", "quitar-casco", "capullo", "simbionte", "gesto"]);
   const CASCO = /^ldraw[ _]casco/i; // la pieza suelta que se pone y se quita Star-Lord
   const sonarTf = cual => enviar({ tipo: "sonido", cual });
   const grupoMalla = (o, raiz) => { const n = []; for (let x = o; x && x !== raiz; x = x.parent) n.push(x.name || ""); return window.LogicasALV.grupoDePieza(n); };
@@ -2223,6 +2229,7 @@
   }
   /** Mientras el cuerpo viejo sigue ahí: temblor, piezas que llegan o tela que sube. Devuelve lo mismo que `transformacion`. */
   function antesDelCambio(e, tf, L) {
+    if (tf.modo === "gesto") return { alto: tf.a, ancho: 1, giro: 0, brillo: 0, tiembla: 0, listo: !!tf.inst && tf.t >= (tf.sale || 0) };
     if (tf.capullo) {
       const x = L.pasoCapullo(tf.t); tf.capullo.tejer(x.teje);
       return { alto: tf.a, ancho: 1, giro: x.giro, brillo: 0, tiembla: x.tiembla, listo: x.listo && !!tf.inst };
@@ -2341,19 +2348,20 @@
     scene.add(grupo);
     if (tf.piezas) grupo.add(tf.piezas.caja);
     if (tf.capullo) grupo.add(tf.capullo.g);
-    inst.tocar("reposo", { mezcla: 0 });
+    if (!tf.dura) inst.tocar("reposo", { mezcla: 0 });
     // La nueva parte de la altura en que iba la otra (la suya de verdad puede variar un poco de la que se calculó).
     tomarCuerpo(tf, inst, tf.bReal); if (tf.cuerpo) tf.b = tf.bReal;
     aplicarCareta(e); aplicarAura(e);
     const fx = window.EfectosALV;
-    if (tf.modo) sonarTf(tf.modo === "partes" ? "golpe-fuerte" : tf.modo === "armadura" || tf.modo === "casco" ? "escudo" : "zas");
+    if (tf.modo && tf.modo !== "gesto") sonarTf(tf.modo === "partes" ? "golpe-fuerte" : tf.modo === "armadura" || tf.modo === "casco" ? "escudo" : "zas");
     if (!MENOS_MOVIMIENTO && (!tf.modo || tf.modo === "partes")) {
       if (fx) fx.lanzar(scene, { obj: grupo, hueso: () => null }, { tipo: "puf", color: tf.color });
       else nube(t, grupo.position.x, grupo.position.z, tf.bReal * grupo.scale.y, p3.familia === "bigfig" ? [0.55, 0.95, 0.35] : [1, 0.85, 0.3]);
     }
     // Llegada de la nueva forma (Hulk aplaude, el Hulkbuster se enciende, Iron Man despega).
     const tr1 = p3.transformar;
-    if (tr1 && tr1.llegar) {
+    if (tf.dura) { tf.llega = true; e.prio = 2; e.cual = "poder"; e.ultG = t; e.hasta = t + Math.min(6, tf.dura); }
+    else if (tr1 && tr1.llegar) {
       tf.llega = true;
       inst.tocarExt(tr1.llegar.glb, tr1.llegar.clip, { fijo: true, mezcla: 0 }).then(d => {
         if (e.v3 !== inst || e.cual !== "transformar") return;

@@ -55,7 +55,10 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "bruce-pattinson" }, { p: "batman-pattinson" }], // The Batman (30 dic 2026)
   [{ p: "gwen-stacy" }, { p: "spider-gwen" }],
   [{ p: "pepper-potts" }, { p: "rescue" }], // Rescue se quita el casco (31 dic 2026)
-  [{ p: "ciclope-chamarra" }, { p: "ciclope" }], // se quita la chamarra para pelear (28 dic 2026)
+  // Se quita la chaqueta para pelear (28 dic 2026) y luego el visor, cuando ya no puede más (31 dic 2026).
+  [{ p: "ciclope-chamarra" }, { p: "ciclope" }, { p: "ciclope-ojos-rojos" }],
+  [{ p: "ciclope-doomsday-chaqueta" }, { p: "ciclope-doomsday" }, { p: "ciclope-doomsday-ojos" }],
+  [{ p: "spider-man-maguire" }, { p: "spider-man-maguire-sin-mascara" }], // se levanta la máscara con la mano (31 dic 2026)
   [{ p: "steve-rogers" }, { p: "capitan-america" }], // de civil a uniforme (29 dic 2026)
   // Los 4 Fantásticos (28 nov): Johnny en llamas, Sue invisible y Reed estirado, hasta volver a tocar «Transformar».
   [{ p: "antorcha-humana" }, { p: "antorcha-humana", aura: "llamas" }],
@@ -74,7 +77,7 @@ export const CICLOS: readonly (readonly Forma[])[] = [
 ];
 
 /** En los minijuegos se transforma quien entra sin su traje: ida y vuelta entre estas dos figuras. */
-const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "steve-rogers", "loki-minifig", "mysterio-pelicula", "star-lord-pelicula", "star-lord-pelicula-abierto", "duende-verde-pelicula"]);
+const EN_JUEGO: ReadonlySet<Id> = new Set(["bruce-banner", "tony-stark", "peter-parker", "venom", "stan-lee", "bruce-wayne", "bruce-pattinson", "gwen-stacy", "ciclope-chamarra", "ciclope-doomsday-chaqueta", "steve-rogers", "loki-minifig", "mysterio-pelicula", "star-lord-pelicula", "star-lord-pelicula-abierto", "duende-verde-pelicula"]);
 export const formaEnJuego = (id: Id): Id | null => (EN_JUEGO.has(id) ? CICLOS.find(c => c[0]!.p === id)?.[1]?.p ?? null : null);
 
 /** El mismo personaje con sus trajes: base, transformación, cómic y película (Elías, 27 dic 2026: «dejar elegir al personaje
@@ -87,7 +90,9 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["spider-gwen", "Spider-Gwen"], ["gwen-stacy", "Gwen Stacy"]],
   [["rescue", "Rescue"], ["pepper-potts", "Sin casco"]],
   [["bruce-wayne", "Bruce"], ["batman", "Batman"], ["batman-excalibur", "Blanco"]],
-  [["ciclope", "Cíclope"], ["ciclope-chamarra", "Con chamarra"]],
+  [["ciclope", "Con visor"], ["ciclope-chamarra", "Con chaqueta"], ["ciclope-ojos-rojos", "Sin visor"]],
+  [["ciclope-doomsday", "Con visor"], ["ciclope-doomsday-chaqueta", "Con chaqueta"], ["ciclope-doomsday-ojos", "Sin visor"]],
+  [["spider-man-maguire", "Con máscara"], ["spider-man-maguire-rota", "Máscara rota"], ["spider-man-maguire-sin-mascara", "Sin máscara"]],
   [["batman-pattinson", "The Batman"], ["bruce-pattinson", "Sin máscara"]],
   [["capitan-america", "Capitán América"], ["steve-rogers", "Steve (Doomsday)"]],
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
@@ -106,7 +111,9 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
 /** Personajes con estilos (Elías, 30 dic 2026: «la misma carta y personaje, solo estilo A, B, C»). A diferencia de los trajes,
  *  todos son la misma carta: un número, una rareza y un candado. La clave es la carta; el jugador guarda el estilo que eligió. */
 const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["star-lord-pelicula-casco", "star-lord-pelicula-abierto", "star-lord-pelicula"],
-  "spider-gwen": ["spider-gwen", "gwen-stacy"], rescue: ["rescue", "pepper-potts"] };
+  "spider-gwen": ["spider-gwen", "gwen-stacy"], rescue: ["rescue", "pepper-potts"],
+  ciclope: ["ciclope", "ciclope-chamarra", "ciclope-ojos-rojos"], "ciclope-doomsday": ["ciclope-doomsday", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos"],
+  "spider-man-maguire": ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"] };
 const CARTA = new Map(Object.entries(ESTILOS).flatMap(([carta, l]) => l.map(id => [id, carta] as const)));
 /** La carta de una figura: la suya, o la de su personaje si es uno de sus estilos. */
 export const cartaDe = (id: Id): Id => CARTA.get(id) ?? id;
@@ -187,7 +194,7 @@ export const luzEn = (v3: FiguraV3, paso: number): string => LUZ[formaEn(v3, pas
 
 /** Cómo se ve la transformación que llega a ese paso (Elías, 24 dic: como en el videojuego; ver logicas.js). undefined: la
  *  escena decide (por partes si alguna de las dos es figura grande; si no, giro con destello). */
-export type ModoTransformar = "armadura" | "quitar-armadura" | "casco" | "quitar-casco" | "capullo" | "simbionte";
+export type ModoTransformar = "armadura" | "quitar-armadura" | "casco" | "quitar-casco" | "capullo" | "simbionte" | "gesto";
 const TRAJES = new Set<Id>(["iron-man", "iron-man-mk1", "iron-man-mk6", "iron-man-mk7", "iron-man-mk42", "hulkbuster"]), ARANAS = new Set<Id>(["peter-parker", "spider-man", "spider-man-negro"]);
 export function modoEn(v3: FiguraV3, paso: number): ModoTransformar | undefined {
   const a = formaEn(v3, paso)?.p, de = formaEn(v3, paso - 1)?.p;
@@ -195,6 +202,7 @@ export function modoEn(v3: FiguraV3, paso: number): ModoTransformar | undefined 
   if (a === "hulkbuster" || (TRAJES.has(a) && !TRAJES.has(de))) return "armadura";
   if (TRAJES.has(de)) return "quitar-armadura";
   if (cartaDe(a) === cartaDe(de) && cartaDe(a) === "star-lord-pelicula") return a === "star-lord-pelicula-casco" ? "casco" : "quitar-casco"; // solo se mueve el casco
+  if (cartaDe(a) === cartaDe(de) && cartaDe(a) === "spider-man-maguire") return "gesto"; // se levanta o se baja la máscara con la mano
   if (ARANAS.has(a) && ARANAS.has(de)) return a === "spider-man-negro" || de === "spider-man-negro" ? "simbionte" : "capullo";
   return undefined;
 }
