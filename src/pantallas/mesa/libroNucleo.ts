@@ -5,8 +5,8 @@ import { sonar } from "../../app/sonido";
 import { movimientoReducido } from "../../app/preferencias";
 import type { CartaAlbum } from "../coleccionDatos";
 import type { Escena, Puesto } from "./escena";
-import { Tomo, type Fila, type Lado } from "./libro3d";
-import { arriba, caraDeAtras, caraDeFrente, caras, hojasQueGiran, leePalanca, PAGINA, paginas, pliegoDeCara, porColocar, primeraCara, puntos, SAGA_LIBRO, separadores, sigueSola, subsecciones, ultimoPliego, vecinoDe, type Cara, type Eje, type Seccion, type Separador } from "./libroDatos";
+import { FILAS_LIBRO, Tomo, type Fila, type Lado } from "./libro3d";
+import { arriba, caraDeAtras, caraDeFrente, caras, hojasQueGiran, leePalanca, madreDe, PAGINA, paginas, personajeDe, personajesDe, pliegoDeCara, porColocar, primeraCara, puntos, SAGA_LIBRO, separadores, sigueSola, subsecciones, ultimoPliego, vecinoDe, type Cara, type Eje, type Seccion, type Separador } from "./libroDatos";
 import { pinta, pintaLamina, pintaMetal, PX, zonas, type Zona } from "./libroPintar";
 import type { Mazo } from "./mesaDatos";
 import type { Accion, Estado, Tecla } from "./nucleoMesa";
@@ -61,13 +61,14 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
   }
   const hojaDe = (i: number): [string, string | null] => [pintaCara(caraDeFrente(i, dos)) ?? pintaCara(hojas.length - 1)!, pintaCara(caraDeAtras(i, dos))];
   // ---------- Separadores ----------
-  let filas: Record<Fila, Separador[]> = { sagas: separadores(hojas), subs: [] }, medida = { asoma: { sagas: .5, subs: .6 }, paso: .9, pasoSub: 1, largo: 7 };
+  let filas: Record<Fila, Separador[]> = { sagas: separadores(hojas), subs: [], pers: [] }, medida = { asoma: { sagas: .5, subs: .6 }, paso: .9, pasoSub: 1, largo: 7, estiraPers: 1 };
   const saga = () => hojas[visibles().at(-1) ?? 0]!.saga;
-  const elegida = (f: Fila) => f === "sagas" ? saga() : seccion();
+  const elegida = (f: Fila) => f === "sagas" ? saga() : f === "subs" ? madreDe(seccion()) : seccion();
   function cintas() {
-    filas = { sagas: separadores(hojas), subs: subsecciones(hojas, saga()) }; const n = Math.max(1, filas.subs.length), pasoSub = Math.min(medida.pasoSub, PAGINA.alto / n);
-    tomo.ponFila("sagas", filas.sagas, { asoma: medida.asoma.sagas, paso: medida.paso, largo: medida.largo }); tomo.ponFila("subs", filas.subs, { asoma: medida.asoma.subs, paso: pasoSub, largo: pasoSub * n });
-    for (const f of ["sagas", "subs"] as const) tomo.activa(f, Math.max(0, filas[f].findIndex(x => x.clave === elegida(f))));
+    filas = { sagas: separadores(hojas), subs: subsecciones(hojas, saga()), pers: personajesDe(hojas, seccion()) };
+    tomo.ponFila("sagas", filas.sagas, { asoma: medida.asoma.sagas, paso: medida.paso, largo: medida.largo });
+    for (const f of ["subs", "pers"] as const) { const n = Math.max(1, filas[f].length), paso = Math.min(medida.pasoSub, PAGINA.alto * (f === "pers" ? medida.estiraPers : 1) / n); tomo.ponFila(f, filas[f], { asoma: medida.asoma.subs, paso, largo: paso * n }); }
+    for (const f of FILAS_LIBRO) tomo.activa(f, Math.max(0, filas[f].findIndex(x => x.clave === elegida(f))));
   }
   /** Al separador elegido: su primera página. Suena a cartón y giran varias hojas. */
   function aSeparador(x: Separador | undefined) { if (!x) return sonar("roce"); const a = pliegoDeCara(x.cara, dos); if (a !== pliego) sonar("separador"); va(a, true); }
@@ -100,7 +101,7 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
   const enMapa = () => visibles().includes(primeraCara(hojas, seccion()));
   /** «Mapa»: al de esta sección; si ya está en él, al de arriba. */
   function alMapa() { const s = seccion(), a = enMapa() ? arriba(s) : s; if (a) { sonar("separador"); aSeccion(a); } }
-  function nivel(k: number) { const s = seccion(); if (k === 0) aSeparador(filas.sagas[0]); else if (k === 1) aSeparador(filas.sagas.find(x => x.clave === saga())); else aSeccion(k === 2 && s === "iron-man" ? "avengers" : s); }
+  function nivel(k: number) { const s = seccion(); if (k === 0) aSeparador(filas.sagas[0]); else if (k === 1) aSeparador(filas.sagas.find(x => x.clave === saga())); else aSeccion(k === 2 ? madreDe(s) : s); }
 
   // ---------- Bolsas y renglones ----------
   const sitios = (): Sitio[] => { const c = caras(pliego, hojas.length, dos); return ([["izq", c.izq], ["der", c.der]] as const).flatMap(([lado, i]) => i < 0 || cerrado ? [] : zonas(hojas[i]!).map(z => ({ lado, z, cara: i }))); };
@@ -156,12 +157,12 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
     }
     const bajo = E.alto < 500, chico = E.ancho < 760, cab = bajo ? 54 : chico ? 106 : 84, pie = bajo ? 56 : chico ? 80 : 78, lado = chico ? 6 : 20;
     const pend = pendientes(), tira = pend.length && !cerrado ? (bajo ? 0 : chico ? 74 : 96) : 0, costado = pend.length && !cerrado && bajo ? 96 : 0;
-    // Arriba y a la derecha siempre queda lugar para los separadores: el libro no brinca al cambiar de saga.
+    // Arriba y a los dos lados siempre queda lugar para los separadores: el libro no brinca al cambiar de saga ni de sección.
     const saca1 = bajo ? 36 : chico ? 46 : 54, saca2 = bajo ? 64 : chico ? 46 : E.ancho < 1000 ? 76 : 96, a = h.franja(cab, E.alto - pie - tira, lado + costado), u = E.campoAlto / E.alto;
-    const ancho = dos ? PAGINA.ancho * 2 + .16 : PAGINA.ancho + .12, s = Math.min((a.x1 - a.x0 - saca2 * u) / ancho, (a.y1 - a.y0 - saca1 * u) / (PAGINA.alto + .14)) * .97, k = u / s;
-    if (!saliendo) tomo.pose.va({ x: (a.x0 + a.x1 - saca2 * u) / 2, y: (a.y0 + a.y1 - saca1 * u) / 2, z: .3, s });
-    const largo = (dos ? PAGINA.ancho * 2 : PAGINA.ancho) - .1 + (chico ? saca2 * k * .9 : 0);
-    medida = { asoma: { sagas: saca1 * k, subs: saca2 * k }, paso: Math.max((bajo ? 72 : chico || !dos ? 88 : 54) * k, Math.min(132 * k, largo / filas.sagas.length)), pasoSub: 118 * k, largo }; cintas();
+    const ancho = dos ? PAGINA.ancho * 2 + .16 : PAGINA.ancho + .12, s = Math.min((a.x1 - a.x0 - 2 * saca2 * u) / ancho, (a.y1 - a.y0 - saca1 * u) / (PAGINA.alto + .14)) * .97, k = u / s;
+    if (!saliendo) tomo.pose.va({ x: (a.x0 + a.x1) / 2, y: (a.y0 + a.y1 - saca1 * u) / 2, z: .3, s });
+    const largo = (dos ? PAGINA.ancho * 2 : PAGINA.ancho) - .1 + (chico ? saca2 * k * 1.8 : 0);
+    medida = { asoma: { sagas: saca1 * k, subs: saca2 * k }, paso: Math.max((bajo ? 72 : chico || !dos ? 88 : 54) * k, Math.min(132 * k, largo / filas.sagas.length)), pasoSub: 118 * k, largo, estiraPers: bajo ? 1.15 : 1 /* acostado, cada personaje necesita su alto para el dedo */ }; cintas();
     // la orilla: lo que falta por meter
     const v = pend.slice(0, bajo ? 4 : chico ? 6 : 10), quiere = new Set(v.map(c => c.clave));
     if (v.length && !cerrado && !saliendo) {
@@ -178,7 +179,7 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
     const l = cerrado ? [] : sitios();
     const textos: { texto: string; hace: () => void; caja: () => Caja; foco: boolean }[] = l.map((s, i) => ({ texto: s.z.hueco?.carta ? `${s.z.texto}, ${!s.z.hueco.carta.mia ? "no la tienes" : puesta(s.z.hueco.carta) ? "ver de cerca" : "meter en su bolsa"}` : s.z.texto, hace: () => activa(s), caja: () => cajaDe(s), foco: i === foco && focoPuesto && zona === "paginas" }));
     if (cerrado && !saliendo) textos.push({ texto: "Abrir el libro", hace: abre, caja: () => { const a = tomo.enPantalla("der", 0, 0), b = tomo.enPantalla("der", PAGINA.ancho * PX, PAGINA.alto * PX); return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y }; }, foco: false });
-    if (!cerrado) for (const f of ["sagas", "subs"] as const) filas[f].forEach((x, i) => textos.push({ texto: `${f === "sagas" ? "Saga" : "Sección"} ${x.nombre}${x.clave === elegida(f) ? ", abierta" : ""}`, hace: () => aSeparador(x), caja: () => tomo.cajaCinta(f, i) ?? { left: -9, top: -9, width: 1, height: 1 }, foco: zona === f && focoPuesto && x.clave === elegida(f) }));
+    if (!cerrado) for (const f of FILAS_LIBRO) filas[f].forEach((x, i) => textos.push({ texto: `${f === "sagas" ? "Saga" : f === "subs" ? "Sección" : "Personaje"} ${x.nombre}${x.clave === elegida(f) ? ", abierta" : ""}`, hace: () => aSeparador(x), caja: () => tomo.cajaCinta(f, i) ?? { left: -9, top: -9, width: 1, height: 1 }, foco: zona === f && focoPuesto && x.clave === elegida(f) }));
     for (const c of pendientes()) if (!cerrado) textos.push({ texto: `Meter ${c.nombre}`, hace: () => mete(c), caja: () => { const f = E.fichas.get(c.clave), p = f ? E.enPantalla(f.p[0]!, f.p[1]!, f.p[2]!) : { x: -9, y: -9 }; return { left: p.x - 20, top: p.y - 28, width: 40, height: 56 }; }, foco: false });
     const activo = botones.indexOf(document.activeElement as HTMLButtonElement);
     while (botones.length > textos.length) botones.pop()!.remove();
@@ -201,7 +202,8 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
       if (pliego > 0) pon("l1", "Hoja atrás"); if (pliego < ultimo()) pon("r1", "Hoja adelante"); if (!enMapa() || arriba(s)) pon("x", "Mapa"); if (n) pon("y", `Colocar todas (${n})`);
     }
     pon("b", "A la mesa");
-    const ruta = cerrado ? ["Álbum"] : ["Álbum", ...(s === "iron-man" ? ["Marvel", "Avengers", "Iron Man"] : primera.saga === SAGA_LIBRO && s !== "marvel" ? ["Marvel", primera.nombre] : [primera.nombre])];
+    const suyo = personajeDe(s), madre = suyo && hojas[primeraCara(hojas, suyo.madre)]!.nombre;
+    const ruta = cerrado ? ["Álbum"] : ["Álbum", ...(madre ? ["Marvel", madre, suyo!.nombre] : primera.saga === SAGA_LIBRO && s !== "marvel" ? ["Marvel", primera.nombre] : [primera.nombre])];
     return { libro: { entera: cerrado, seccion: s, nombre: primera.nombre, color: primera.color, ...total, porColocar: n, puntos: cerrado ? [] : puntos(hojas, s, dos).map(p => ({ titulo: p.titulo, aqui: p.pliego === pliego, hace: () => va(p.pliego, Math.abs(p.pliego - pliego) > 1) })) }, ruta, acciones };
   }
 
@@ -210,8 +212,9 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
     if (cerrado) { if (f === "izq") abre(); return; }
     const aPaginas = () => { zona = "paginas"; sonar("roce"); actualiza(); }, aFila = (q: Fila) => { zona = q; focoPuesto = true; sonar("roce"); actualiza(); };
     if (zona === "sagas") { if (f === "izq" || f === "der") pasaSeparador("sagas", f === "der" ? 1 : -1); else if (f === "aba") aPaginas(); return; }
-    if (zona === "subs") { if (!filas.subs.length || f === "izq") return aPaginas(); if (f === "arr" && filas.subs[0]!.clave === seccion()) return aFila("sagas"); if (f !== "der") pasaSeparador("subs", f === "aba" ? 1 : -1); return; }
-    const l = sitios(), orilla = () => { if (f === "arr") aFila("sagas"); else if (f === "der" && filas.subs.length) aFila("subs"); else if (f !== "aba") va(pliego + (f === "der" ? 1 : -1)); };
+    // en una columna: arriba y abajo la recorren y hacia el libro se vuelve a las cartas
+    if (zona !== "paginas") { if (!filas[zona].length || f === (zona === "subs" ? "izq" : "der")) return aPaginas(); if (f === "arr" && filas[zona][0]!.clave === elegida(zona)) return aFila("sagas"); if (f === "arr" || f === "aba") pasaSeparador(zona, f === "aba" ? 1 : -1); return; }
+    const l = sitios(), orilla = () => { if (f === "arr") aFila("sagas"); else if (f === "der" && filas.subs.length) aFila("subs"); else if (f === "izq" && filas.pers.length) aFila("pers"); else if (f !== "aba") va(pliego + (f === "der" ? 1 : -1)); };
     if (!l.length) return orilla();
     if (!focoPuesto) { focoPuesto = true; foco = 0; return actualiza(); }
     const ya = l[entre(foco, 0, l.length - 1)]!, aqui = cajaDe(ya), cy = (c: Caja) => c.top + c.height / 2, lados = f === "izq" || f === "der";
@@ -245,10 +248,10 @@ export function creaLibro(E: Escena, letreros: HTMLElement, d: EnchufesLibro, h:
     j.suelta(pasa, () => { if (!fin) { quietas(); aligera(); actualiza(); } }); actualiza();
   }
   let eje: Eje = { eje: null, dado: false };
-  /** Palanca derecha: a los lados jala la hoja; arriba y abajo, otra subsección. Un solo eje a la vez, hasta que vuelve al centro. */
+  /** Palanca derecha: a los lados jala la hoja; arriba y abajo, otro personaje si hay, y si no, otra subsección. Un solo eje a la vez, hasta que vuelve al centro. */
   function palanca(x: number, y: number) {
     if (cerrado) { if (x < -.5) abre(); return; }
-    const p = leePalanca(eje, x, y); eje = p.eje; if (p.paso) pasaSeparador("subs", p.paso);
+    const p = leePalanca(eje, x, y); eje = p.eje; if (p.paso) pasaSeparador(filas.pers.length ? "pers" : "subs", p.paso);
     if (p.hoja) { if (!jalada) jala(x > 0, -.4); if (jalada) lleva(jalada.adelante ? Math.max(0, x) : 1 - Math.max(0, -x)); } else if (jalada) sueltaHoja();
   }
 

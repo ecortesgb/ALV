@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
 import type { CartaAlbum } from "../coleccionDatos";
-import { arriba, caras, correFila, hojasQueGiran, leePalanca, leerColocadas, paginas, pliegoDeCara, porColocar, primeraCara, primeraVez, puntos, separadores, sigueSola, subsecciones, totalHojas, ultimoPliego, vecinoDe } from "./libroDatos";
+import { arriba, caras, correFila, hojasQueGiran, leePalanca, leerColocadas, madreDe, paginas, personajesDe, pliegoDeCara, porColocar, primeraCara, primeraVez, puntos, separadores, sigueSola, subsecciones, totalHojas, ultimoPliego, vecinoDe } from "./libroDatos";
 import type { Mazo } from "./mesaDatos";
 
 const carta = (clave: string, mia = true) => ({ clave, mia, cuantas: mia ? 2 : 0, tipo: "personaje" }) as unknown as CartaAlbum;
 const mazo = (clave: string, cartas: CartaAlbum[], hijos: Mazo[] = []): Mazo => ({ clave, nombre: clave, color: "#000", color2: "#fff", lugar: "x", cartas, hijos });
 const persona = (id: string, ids: string[]) => mazo("p." + id, ids.map(i => carta("personaje:" + i)));
 const marvel = () => {
-  const armaduras = persona("iron-man", ["iron-man", "tony-stark", "iron-man-mk1", "otra-armadura"]), av = [persona("capitan-america", ["capitan-america"]), armaduras], x = [persona("wolverine", ["wolverine"])];
+  const armaduras = persona("iron-man", ["iron-man", "tony-stark", "iron-man-mk1", "otra-armadura"]), av = [persona("hulk", ["hulk"]), persona("capitan-america", ["capitan-america"]), armaduras, persona("thor", ["thor", "thor-capa-roja"]), persona("hawkeye", ["hawkeye"])], x = [persona("wolverine", ["wolverine"])];
   const seccion = (id: string, h: Mazo[]) => mazo("s.marvel." + id, h.flatMap(m => [...m.cartas]), h);
   const h = [seccion("avengers", av), seccion("x-men", x)];
   return [mazo("s.marvel", h.flatMap(m => [...m.cartas]), h), mazo("s.dc", [carta("personaje:batman")])];
 };
 
 describe("las páginas del libro", () => {
-  it("van por secciones: Marvel, Avengers, Iron Man, X-Men y luego las demás sagas", () => {
+  it("van por secciones: Marvel, Avengers, sus personajes, X-Men y luego las demás sagas", () => {
     const l = paginas(marvel(), false);
-    expect([...new Set(l.map(c => c.seccion))]).toEqual(["marvel", "avengers", "iron-man", "x-men", "s.dc"]);
+    expect([...new Set(l.map(c => c.seccion))]).toEqual(["marvel", "avengers", "iron-man", "capitan-america", "thor", "hulk", "x-men", "s.dc"]);
     expect(l.filter(c => c.seccion === "s.dc").map(c => c.tipo)).toEqual(["portada"]);
   });
   it("con dos páginas a la vista, cada sección empieza en su propia vista", () => {
@@ -30,11 +30,27 @@ describe("las páginas del libro", () => {
     expect(hojas[1]!.huecos.map(h => h.carta?.clave ?? h.pronto![1])).toEqual(["personaje:otra-armadura", "Portada de cine", "Cómic clásico"]);
     expect(l.flatMap(c => c.seccion === "avengers" && c.tipo === "bolsas" ? c.huecos : []).some(h => h.carta!.clave.includes("iron"))).toBe(false);
   });
+  it("cada carta de Avengers está una sola vez: en Equipo o en su personaje", () => {
+    const l = paginas(marvel(), false), en = (s: string) => l.flatMap(c => c.seccion === s && c.tipo === "bolsas" ? c.huecos.flatMap(h => h.carta ? [h.carta.clave] : []) : []);
+    const todas = ["avengers", "iron-man", "capitan-america", "thor", "hulk"].flatMap(en);
+    expect(en("avengers")).toEqual(["personaje:hawkeye"]);
+    expect(new Set(todas).size).toBe(todas.length);
+    expect(new Set(todas)).toEqual(new Set(marvel()[0]!.hijos[0]!.cartas.map(c => c.clave)));
+  });
+  it("un personaje con pocas cartas completa su renglón con «próximamente»", () => {
+    const l = paginas(marvel(), false), hojas = l.flatMap(c => c.seccion === "thor" && c.tipo === "bolsas" ? [c] : []);
+    expect(hojas.map(h => [h.titulo, h.huecos.length])).toEqual([["Hijo del trueno", 3], ["Especiales", 3]]);
+    for (const h of hojas[1]!.huecos) expect(h.pronto).toBeDefined();
+  });
+  it("el mapa de Avengers lleva a los cuatro", () => {
+    const m = paginas(marvel(), false).find(c => c.seccion === "avengers" && c.tipo === "mapa")!;
+    expect(m.tipo === "mapa" && m.personajes.map(a => a.seccion)).toEqual(["iron-man", "capitan-america", "thor", "hulk"]);
+  });
   it("el mapa lleva a la página donde está cada quien y a cada hoja de la sección", () => {
     for (const dos of [true, false]) {
       const l = paginas(marvel(), dos);
       for (const m of l) if (m.tipo === "mapa") {
-        for (const r of [...m.gente, ...m.apartados.flatMap(a => a.gente)]) { const c = l[r.cara]!; expect(c.tipo === "bolsas" && c.huecos.some(h => h.carta?.clave === r.carta.clave)).toBe(true); }
+        for (const r of [...m.gente, ...[...m.apartados, ...m.personajes].flatMap(a => a.gente).filter(g => !g.seccion)]) { const c = l[r.cara]!; expect(c.tipo === "bolsas" && c.huecos.some(h => h.carta?.clave === r.carta.clave)).toBe(true); }
         for (const x of m.minis) expect(l[x.cara]!.seccion).toBe(m.seccion);
       }
     }
@@ -45,7 +61,11 @@ describe("los separadores", () => {
   it("arriba van las sagas en el orden de la mesa; a la derecha, las subsecciones de la abierta", () => {
     const l = paginas(marvel(), true);
     expect(separadores(l).map(x => x.clave)).toEqual(["s.marvel", "s.dc"]);
-    expect(subsecciones(l, "s.marvel").map(x => x.nombre)).toEqual(["Portada", "s.marvel.avengers", "Iron Man", "s.marvel.x-men"]);
+    expect(subsecciones(l, "s.marvel").map(x => x.nombre)).toEqual(["Portada", "s.marvel.avengers", "s.marvel.x-men"]);
+    expect(personajesDe(l, "avengers").map(x => x.nombre)).toEqual(["Equipo", "Iron Man", "Capitán América", "Thor", "Hulk"]);
+    expect(personajesDe(l, "thor").map(x => x.clave)).toEqual(personajesDe(l, "avengers").map(x => x.clave));
+    for (const s of ["marvel", "x-men", "s.dc"]) expect(personajesDe(l, s)).toEqual([]);
+    expect(["thor", "avengers", "x-men"].map(madreDe)).toEqual(["avengers", "avengers", "x-men"]);
     expect(subsecciones(l, "s.dc")).toEqual([]);
     expect(vecinoDe(separadores(l), "s.marvel", 1)!.clave).toBe("s.dc");
     expect(vecinoDe(separadores(l), "s.dc", 1)).toBeUndefined();
@@ -106,7 +126,7 @@ describe("las hojas", () => {
     expect(sigueSola(.3, 2)).toBe(true);
   });
   it("«Mapa» estando en el mapa sube al de arriba", () => {
-    expect(["iron-man", "avengers", "x-men", "marvel", "s.dc"].map(arriba)).toEqual(["avengers", "marvel", "marvel", null, null]);
+    expect(["iron-man", "thor", "avengers", "x-men", "marvel", "s.dc"].map(arriba)).toEqual(["avengers", "avengers", "marvel", "marvel", null, null]);
   });
 });
 

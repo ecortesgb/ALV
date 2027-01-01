@@ -10,8 +10,9 @@ export type Lado = "izq" | "der";
 /** Una hoja en el aire. `p`: 0 acostada a la derecha, 1 a la izquierda. */
 interface Vuelo { malla: T3; frente: T3; dorso: T3; p: number; meta: number; espera: number; vel: number; alFin?: () => void; manual: boolean; esquina: number }
 export interface Golpe { lado: Lado; px: number; py: number }
-/** Arriba van las sagas; a la derecha, las subsecciones. */
-export type Fila = "sagas" | "subs";
+/** Arriba van las sagas; a la derecha, las subsecciones; a la izquierda, los personajes de la abierta. */
+export type Fila = "sagas" | "subs" | "pers";
+export const FILAS_LIBRO: readonly Fila[] = ["sagas", "subs", "pers"];
 /** Medidas de una fila de separadores, en cartas: cuánto asoman, lo que ocupa cada uno y el largo disponible. */
 export interface MedidaFila { asoma: number; paso: number; largo: number }
 interface Cinta { s: Separador; dibuja: () => void; g: T3; cara: T3; cuerpo: T3; p: [x: number, y: number, z: number, s: number]; meta: [number, number, number, number] }
@@ -20,7 +21,7 @@ const METIDO = .3;
 export class Tomo {
   readonly grupo: T3; readonly pose: Pieza; /** 0 cerrado, 1 abierto. */ abre = 0; abreMeta = 0; dos = true;
   private hojas: Record<Lado, T3>; private pilas: Record<Lado, T3>; private tapa: T3; private porDentro: T3; private contratapa: T3; private lomo: T3; /** El lado izquierdo: sube con la tapa al abrir. */ private ala: T3;
-  private cintas: Record<Fila, Cinta[]> = { sagas: [], subs: [] }; private filas: Record<Fila, MedidaFila> = { sagas: { asoma: .5, paso: .9, largo: 7 }, subs: { asoma: .6, paso: 1, largo: 5 } }; private activas: Record<Fila, number> = { sagas: 0, subs: 0 }; /** Cuánto lleva corrida la fila de sagas con el dedo (null: la elegida al centro). */ private corrida: number | null = null;
+  private cintas: Record<Fila, Cinta[]> = { sagas: [], subs: [], pers: [] }; private filas: Record<Fila, MedidaFila> = { sagas: { asoma: .5, paso: .9, largo: 7 }, subs: { asoma: .6, paso: 1, largo: 5 }, pers: { asoma: .6, paso: 1, largo: 5 } }; private activas: Record<Fila, number> = { sagas: 0, subs: 0, pers: 0 }; /** Cuánto lleva corrida la fila de sagas con el dedo (null: la elegida al centro). */ private corrida: number | null = null;
   private metales = new Map<string, T3>(); private reflejo: T3 = null;
   private vuelos: Vuelo[] = []; private frac = { izq: 0, der: 1 }; private texturas = new Map<string, T3>(); private lienzos = new Map<string, HTMLCanvasElement>();
   private dura: T3; private canto: T3;
@@ -72,7 +73,7 @@ export class Tomo {
   /** Qué se ve quieto a cada lado y cuánto grosor queda a cada uno (de 0 a 1). */
   ponHojas(izq: string | null, der: string | null, fracIzq: number) {
     for (const [lado, id] of [["izq", izq], ["der", der]] as const) { const m = this.hojas[lado]; m.userData.hay = !!id; if (id) { const t = this.texturas.get(id)!; if (m.material.map !== t) { m.material.map = t; m.material.needsUpdate = true; } this.acaba(m.material, id); } }
-    this.frac = { izq: fracIzq, der: 1 - fracIzq }; this.acomodaFila("sagas"); this.acomodaFila("subs");
+    this.frac = { izq: fracIzq, der: 1 - fracIzq }; for (const f of FILAS_LIBRO) this.acomodaFila(f);
   }
   private alturaDe(lado: Lado) { return BASE + .1 + GRUESO_HOJAS * this.frac[lado]; }
 
@@ -90,20 +91,20 @@ export class Tomo {
       const uv = cara.geometry.attributes.uv, pos = cara.geometry.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / w + .5, pos.getY(i) / h + .5);
       cara.position.z = .066; cuerpo.castShadow = true; g.add(cuerpo, cara); this.grupo.add(g); return { s, dibuja, g, cara, cuerpo, p: [0, 0, 0, 0], meta: [0, 0, 0, 1] };
     });
-    this.acomodaFila(fila); for (const c of this.cintas[fila]) c.p = [fila === "sagas" ? c.meta[0] : c.meta[0] - medida.asoma, fila === "sagas" ? c.meta[1] - medida.asoma : c.meta[1], c.meta[2], c.meta[3]];
+    this.acomodaFila(fila); for (const c of this.cintas[fila]) c.p = [fila === "sagas" ? c.meta[0] : c.meta[0] + (fila === "subs" ? -1 : 1) * medida.asoma, fila === "sagas" ? c.meta[1] - medida.asoma : c.meta[1], c.meta[2], c.meta[3]];
   }
   private caraCinta(c: HTMLCanvasElement, s: Separador, fila: Fila, k: number, llego: () => void) {
     const x = c.getContext("2d")!, W = c.width, H = c.height, g = x.createLinearGradient(0, 0, 0, H), m = (METIDO + this.filas[fila].asoma * .14) * k; x.clearRect(0, 0, W, H); x.fillStyle = s.color; x.fillRect(0, 0, W, H);
     g.addColorStop(0, "#ffffff38"); g.addColorStop(.18, "#ffffff08"); g.addColorStop(.6, "#00000018"); g.addColorStop(1, "#00000060"); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = s.color2; if (fila === "sagas") x.fillRect(0, 0, W, 9); else x.fillRect(W - 9, 0, 9, H);
-    const [cx, cy, w, h] = fila === "sagas" ? [W / 2, (H - m) / 2 + 5, W - 26, H - m - 22] : [(W + m) / 2 - 4, H / 2, W - m - 26, H - 24], grande = h > 100 && fila === "subs", alto = grande ? h - 34 : h;
+    x.fillStyle = s.color2; if (fila === "sagas") x.fillRect(0, 0, W, 9); else x.fillRect(fila === "subs" ? W - 9 : 0, 0, 9, H);
+    const [cx, cy, w, h] = fila === "sagas" ? [W / 2, (H - m) / 2 + 5, W - 26, H - m - 22] : [fila === "subs" ? (W + m) / 2 - 4 : (W - m) / 2 + 4, H / 2, W - m - 26, H - 24], grande = h > 100 && fila !== "sagas", alto = grande ? h - 34 : h;
     const nombre = (t: string, y: number, px: number) => { x.font = `italic 800 ${px}px "Barlow Condensed", sans-serif`; const a = x.measureText(t).width; if (a > w) x.font = `italic 800 ${Math.floor(px * w / a)}px "Barlow Condensed", sans-serif`; x.textAlign = "center"; x.textBaseline = "middle"; x.lineWidth = 7; x.lineJoin = "round"; x.strokeStyle = "#000b"; x.strokeText(t, cx, y); x.fillStyle = "#fff"; x.fillText(t, cx, y); };
     const i = s.logo ? calcomania(s.logo, llego) : null;
     if (i) { x.save(); x.shadowColor = "#0009"; x.shadowBlur = 7; x.shadowOffsetY = 3; cabe(x, i, cx, cy - (grande ? 16 : 0), w, alto); x.restore(); if (grande) nombre(s.nombre.toUpperCase(), cy + h / 2 - 12, 32); }
     else if (!s.logo) { const t = s.nombre.toUpperCase().split(" "), dos = t.length > 1 && h > 60; if (dos) { const q = Math.ceil(t.length / 2); nombre(t.slice(0, q).join(" "), cy - h * .22, h * .44); nombre(t.slice(q).join(" "), cy + h * .24, h * .44); } else nombre(t.join(" "), cy, h * .62); }
   }
   /** Con la letra del juego ya cargada. */
-  repintaFilas() { for (const c of [...this.cintas.sagas, ...this.cintas.subs]) c.dibuja(); }
+  repintaFilas() { for (const f of FILAS_LIBRO) for (const c of this.cintas[f]) c.dibuja(); }
   activa(fila: Fila, i: number) { this.activas[fila] = i; if (fila === "sagas") this.corrida = null; this.acomodaFila(fila); }
   /** La fila de sagas corrida con el dedo: `dx` desde donde se tomó, en cartas. */
   correSagas(dx: number | null, desde?: number) { if (dx === null) return; const { paso, largo } = this.filas.sagas, n = this.cintas.sagas.length, sobra = Math.max(0, n * paso - largo); if (!sobra) return; this.corrida = Math.min(-largo / 2 + paso / 2, Math.max(largo / 2 - paso / 2 - (n - 1) * paso, (desde ?? 0) + dx)); this.acomodaFila("sagas"); this.E.pide(); }
@@ -116,6 +117,8 @@ export class Tomo {
       const vacio = (en: number) => this.dos && (en < paso / 2 && this.frac.izq < .001 || en > -paso / 2 && this.frac.der < .001);
       const z = (en: number) => vacio(en) ? -.085 : (this.dos ? hi + (hd - hi) * (en > paso / 2 ? 1 : en < -paso / 2 || hi < hd ? 0 : 1) : hd) - .088 - (es ? 0 : .012 + Math.min(8, Math.abs(i - this.activas[fila])) * .002);
       if (fila === "subs") { c.meta = [W + (asoma - METIDO) / 2 - asoma * .14 + sube, x0 - i * paso + (H - largo) / 2, z(W), 1]; return; }
+      // en espejo: del otro canto (con una sola página, del lomo) y pegados arriba igual que los de la derecha
+      if (fila === "pers") { const canto = this.dos ? -W : 0; c.meta = [canto - (asoma - METIDO) / 2 + asoma * .14 - sube, x0 - i * paso + (H - largo) / 2 + Math.max(0, l.length * paso - H), /* si no caben a lo alto, crece hacia arriba */ this.dos ? z(-W) : this.alturaDe("der") - .088 - (es ? 0 : .012 + i * .002), 1]; return; }
       const x = x0 + i * paso, v = Math.min(1, Math.max(0, (largo / 2 + paso * .5 - Math.abs(x)) / (paso * .5))); c.meta = [cx + x, H / 2 + (asoma - METIDO) / 2 - asoma * .14 + sube + (vacio(x) ? .17 : 0), z(x), v];
     });
     this.E.pide();
@@ -124,7 +127,7 @@ export class Tomo {
   cajaCinta(fila: Fila, i: number): { left: number; top: number; width: number; height: number } | null {
     const c = this.cintas[fila][i]; if (!c || c.meta[3] < .6 || this.abreMeta < 1) return null; const { asoma, paso } = this.filas[fila], [x, y, z] = c.meta, w = fila === "sagas" ? paso * .94 : asoma + METIDO, h = fila === "sagas" ? asoma + METIDO : paso * .94;
     this.grupo.updateMatrixWorld(); const en = (px: number, py: number) => { const v = new this.T.Vector3(px, py, z + .06).applyMatrix4(this.grupo.matrixWorld); return this.E.enPantalla(v.x, v.y, v.z); };
-    const a = en(x - w / 2 + (fila === "subs" ? METIDO * .7 : 0), y + h / 2), b = en(x + w / 2, y - h / 2 + (fila === "sagas" ? METIDO * .7 : 0)); return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
+    const a = en(x - w / 2 + (fila === "subs" ? METIDO * .7 : 0), y + h / 2), b = en(x + w / 2 - (fila === "pers" ? METIDO * .7 : 0), y - h / 2 + (fila === "sagas" ? METIDO * .7 : 0)); return { left: a.x, top: a.y, width: b.x - a.x, height: b.y - a.y };
   }
 
   // ---------- Hojas que se doblan ----------
@@ -174,7 +177,7 @@ export class Tomo {
     if (this.abre < .5) return r.intersectObjects([this.tapa.children[0]], false).length ? { tapa: true } : null;
     const h = r.intersectObjects((["izq", "der"] as const).map(l => this.hojas[l]).filter(m => m.visible), false)[0];
     // los separadores se tocan por su caja, un poco más grande que lo que asoma: en celular caben bien en el dedo, y acostado bajan hasta el margen de la página
-    for (const fila of ["sagas", "subs"] as const) for (let i = 0; i < this.cintas[fila].length; i++) { const c = this.cajaCinta(fila, i); if (c && x >= c.left - 1 && x <= c.left + c.width + 1 && y >= c.top - 4 && y <= c.top + (fila === "sagas" ? Math.max(40, c.height) : c.height)) return { fila, i }; }
+    for (const fila of FILAS_LIBRO) for (let i = 0; i < this.cintas[fila].length; i++) { const c = this.cajaCinta(fila, i); if (c && x >= c.left - 1 && x <= c.left + c.width + 1 && y >= c.top - 4 && y <= c.top + (fila === "sagas" ? Math.max(40, c.height) : c.height)) return { fila, i }; }
     if (!h) return null;
     return { lado: h.object === this.hojas.izq ? "izq" : "der", px: h.uv.x * ANCHO, py: (1 - h.uv.y) * ALTO };
   }
@@ -195,10 +198,10 @@ export class Tomo {
       m.visible = !cerrado && !!m.userData.hay && this.abre > .05; m.position.z = BASE + alto + .002;
     }
     const sale = Math.min(1, Math.max(0, (this.abre - .55) / .4)), cerca = ya ? 1 : 1 - Math.exp(-t * 15);
-    for (const fila of ["sagas", "subs"] as const) this.cintas[fila].forEach((c, i) => {
+    for (const fila of FILAS_LIBRO) this.cintas[fila].forEach((c, i) => {
       for (let k = 0; k < 4; k++) { const falta = c.meta[k]! - c.p[k]!; if (Math.abs(falta) > .002) { c.p[k]! += falta * cerca; vivo = true; } else c.p[k] = c.meta[k]!; }
       const es = i === this.activas[fila], v = c.p[3] * sale, m = c.cara.material, o = es ? 1 : .68; c.g.visible = v > .02; const esconde = (1 - sale) * this.filas[fila].asoma;
-      c.g.position.set(c.p[0] - (fila === "subs" ? esconde : 0), c.p[1] - (fila === "sagas" ? esconde + (1 - c.p[3]) * .2 : 0), c.p[2]); m.opacity = c.cuerpo.material.opacity = v; m.color.setScalar(m.color.r + (o - m.color.r) * cerca); m.emissiveIntensity += ((es ? .42 : 0) - m.emissiveIntensity) * cerca;
+      c.g.position.set(c.p[0] + (fila === "subs" ? -esconde : fila === "pers" ? esconde : 0), c.p[1] - (fila === "sagas" ? esconde + (1 - c.p[3]) * .2 : 0), c.p[2]); m.opacity = c.cuerpo.material.opacity = v; m.color.setScalar(m.color.r + (o - m.color.r) * cerca); m.emissiveIntensity += ((es ? .42 : 0) - m.emissiveIntensity) * cerca;
     });
     for (const v of [...this.vuelos]) {
       if (v.manual) continue; vivo = true; if (v.espera > 0) { v.espera -= t; continue; }
@@ -207,7 +210,7 @@ export class Tomo {
     return vivo;
   }
   cierra() {
-    for (const v of [...this.vuelos]) { v.alFin = undefined; this.quitaVuelo(v); } this.tira("sagas"); this.tira("subs"); this.E.S.remove(this.grupo); this.reflejo?.dispose(); this.metales.forEach(t => t?.dispose()); this.metales.clear();
+    for (const v of [...this.vuelos]) { v.alFin = undefined; this.quitaVuelo(v); } FILAS_LIBRO.forEach(f => this.tira(f)); this.E.S.remove(this.grupo); this.reflejo?.dispose(); this.metales.forEach(t => t?.dispose()); this.metales.clear();
     this.grupo.traverse((m: T3) => { m.geometry?.dispose(); for (const k of [m.material].flat()) { k?.map?.dispose(); k?.dispose?.(); } }); this.texturas.forEach(t => t.dispose()); this.texturas.clear(); this.lienzos.clear(); this.E.pide();
   }
 }
