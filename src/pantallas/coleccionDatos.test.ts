@@ -13,7 +13,7 @@ afterEach(() => ponerPortadas(null));
 describe("colección", () => {
   it("junta los tres tipos, lo mejor primero, y cuenta las que tienes", () => {
     const l = todas();
-    expect(l).toHaveLength(3 + 20 + COMODINES.length);
+    expect(l).toHaveLength(3 + 21 + COMODINES.length);
     expect(l[0]!.rareza).toBe("legendaria"); expect(l.at(-1)!.rareza).toBe("comun");
     expect(avance(l)).toEqual({ mias: 3, total: l.length });
     ponerPortadas(null);

@@ -41,8 +41,8 @@ describe("sección, personaje, variante y estilo", () => {
       const i = todos.indexOf(l[0]!); expect(todos.slice(i, i + l.length)).toEqual(l);
       expect(new Set(l.map(p => subsagaDe(p.cara.id, p.cara.saga)?.id)).size, s.id).toBe(1);
     }
-    expect(nombres("spider-man")).toMatchObject({ nombre: "Spider-Man", proximas: ["Andrew Garfield", "Tom Holland"] });
-    expect(figurasDe(nombres("spider-man")).map(x => x.id)).toEqual(["peter-parker", "spider-man", "spider-man-negro", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"]);
+    expect(nombres("spider-man")).toMatchObject({ nombre: "Spider-Man", proximas: [] });
+    expect(figurasDe(nombres("spider-man")).map(x => x.id)).toEqual(["peter-parker", "spider-man", "spider-man-negro", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", ...estilosDe("spider-man-cientifico"), ...estilosDe("spider-man-holland")]);
     expect(nombres("gwen-stacy").id).toBe("spider-gwen");
     expect(hermanosDe(todos, nombres("thor"))).toEqual([]);
   });
@@ -61,7 +61,7 @@ describe("sección, personaje, variante y estilo", () => {
   });
   it("solo una figura es la dibujada en cada carta compartida; las demás avisan", () => {
     const con = TODAS.filter(id => estilosDe(cartaDe(id)).length);
-    expect(con.filter(id => !esOtroEstilo(id)).sort()).toEqual(["ciclope", "ciclope-doomsday", "rescue", "spider-gwen", "spider-man-maguire", "star-lord-pelicula-casco"]);
-    expect(TODAS.filter(id => esOtroEstilo(id)).sort()).toEqual(["ciclope-chamarra", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos", "ciclope-ojos-rojos", "gwen-stacy", "pepper-potts", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "star-lord-pelicula", "star-lord-pelicula-abierto"]);
+    expect(con.filter(id => !esOtroEstilo(id)).sort()).toEqual(["ciclope", "ciclope-doomsday", "rescue", "spider-gwen", "spider-man-cientifico", "spider-man-holland", "spider-man-maguire", "star-lord-pelicula-casco"]);
+    expect(TODAS.filter(id => esOtroEstilo(id)).sort()).toEqual(["ciclope-chamarra", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos", "ciclope-ojos-rojos", "gwen-stacy", "pepper-potts", "spider-man-cientifico-mascara", "spider-man-cientifico-traje", "spider-man-holland-arana", "spider-man-holland-arana-rostro", "spider-man-holland-clasico", "spider-man-holland-clasico-rostro", "spider-man-holland-golpeado", "spider-man-holland-golpeado-lentes", "spider-man-holland-golpeado-mascara", "spider-man-holland-rojo-azul-rostro", "spider-man-holland-rojo-negro", "spider-man-holland-rojo-negro-lentes", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "star-lord-pelicula", "star-lord-pelicula-abierto"]);
   });
 });

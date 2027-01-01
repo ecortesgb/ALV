@@ -10,7 +10,7 @@ interface Grupo { id: Id; nombre: string; /** [figura cualquiera de la variante,
   /** Variantes que ya se sabe que vienen y todavía no tienen figura: salen en sombra. */ proximas?: readonly string[] }
 
 const GRUPOS: readonly Grupo[] = [
-  { id: "spider-man", nombre: "Spider-Man", variantes: [["spider-man", "Cómic"], ["spider-man-maguire", "Tobey Maguire"]], proximas: ["Andrew Garfield", "Tom Holland"] },
+  { id: "spider-man", nombre: "Spider-Man", variantes: [["spider-man", "Cómic"], ["spider-man-maguire", "Tobey Maguire"], ["spider-man-cientifico", "Andrew Garfield"], ["spider-man-holland", "Tom Holland"]] },
   { id: "iron-man", nombre: "Iron Man", variantes: [["iron-man", "Tony Stark"], ["iron-man-clasico", "Clásico"]] },
   { id: "ant-man", nombre: "Ant-Man", variantes: [["ant-man", "Cómic"], ["ant-man-pelicula", "Película"]] },
   { id: "avispa", nombre: "Avispa", variantes: [["avispa", "Cómic"], ["avispa-pelicula", "Película"]] },

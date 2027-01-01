@@ -22,7 +22,7 @@ const DE: Readonly<Record<Categoria, string>> = {
     mysterio-pelicula mysterio-pelicula-casco pepper-potts rescue rino soldado-del-invierno tony-stark vision war-machine whiplash`,
   experimental: `abominacion bruce-banner capitan-america chico-bestia craneo-rojo deadpool duende-verde duende-verde-pelicula duende-verde-ultimate flash
     gwen-stacy homelander hulk hulk-rojo la-mole lagarto miles-morales mr-fantastico mujer-invisible peter-parker she-hulk spider-gwen
-    spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-negro spider-woman steve-rogers superior-spider-man`,
+    spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-holland spider-man-holland-rojo-azul-rostro spider-man-holland-clasico spider-man-holland-clasico-rostro spider-man-holland-golpeado-mascara spider-man-holland-golpeado-lentes spider-man-holland-arana spider-man-holland-arana-rostro spider-man-holland-rojo-negro spider-man-holland-rojo-negro-lentes spider-man-holland-golpeado spider-man-cientifico spider-man-cientifico-mascara spider-man-cientifico-traje spider-man-negro spider-woman steve-rogers superior-spider-man`,
   mutante: `arcangel bestia ciclope ciclope-chamarra ciclope-ojos-rojos ciclope-doomsday ciclope-doomsday-chaqueta ciclope-doomsday-ojos coloso dientes-de-sable emma-frost fenix gambito iceman jean-grey magneto mistica modok ms-marvel
     profesor-x psylocke sheldon-cooper tormenta wolverine wolverine-mascara`,
   mistico: `anakin-skywalker bellatrix-lestrange black-panther bruja-escarlata darth-maul darth-vader doctor-strange doctor-strange-pelicula

@@ -6,7 +6,7 @@ import type { Catalogo } from "./plano";
 import type { Ficha, FiguraV3 } from "./tipos";
 
 const ficha = (id: string, familia = "minifig") => ({ id, nombre: id, familia, glb: id + ".glb", fotos: { tarjeta: "", busto: "" } }) as unknown as Ficha;
-const IDS = ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "ciclope", "ciclope-chamarra", "ciclope-ojos-rojos", "star-lord-pelicula", "star-lord-pelicula-casco", "star-lord-pelicula-abierto", "bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
+const IDS = ["spider-man-holland", "spider-man-holland-rojo-azul-rostro", "spider-man-holland-clasico", "spider-man-holland-clasico-rostro", "spider-man-holland-golpeado-mascara", "spider-man-holland-golpeado-lentes", "spider-man-holland-arana", "spider-man-holland-arana-rostro", "spider-man-holland-rojo-negro", "spider-man-holland-rojo-negro-lentes", "spider-man-holland-golpeado", "spider-man-cientifico", "spider-man-cientifico-mascara", "spider-man-cientifico-traje", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "ciclope", "ciclope-chamarra", "ciclope-ojos-rojos", "star-lord-pelicula", "star-lord-pelicula-casco", "star-lord-pelicula-abierto", "bruce-banner", "hulk", "tony-stark", "iron-man", "peter-parker", "spider-man", "batman", "hulkbuster", "mistica", "gwen-stacy", "pepper-potts", "antorcha-humana", "mujer-invisible", "mr-fantastico", "ghost-rider"];
 const catalogo: Catalogo = new Map(IDS.map(id => [id, { ficha: ficha(id, id === "hulk" ? "bigfig" : "minifig"), base: "https://x/" + id + "/" }]));
 const pieza = (id: string, parte: string, donante: string | null): PiezaCons =>
   ({ id, nombre: id, parte, glb: donante ? donante + ".glb" : "", ranuras: [parte], foto: null, donante, familia: donante ? "minifig" : null, origen: donante ? "original" : "ninguna", grupo: "" }) as PiezaCons;
@@ -128,5 +128,16 @@ describe("Cíclope y el Spider-Man de Tobey Maguire (31 dic 2026)", () => {
     expect(pasa(M, 3)).toEqual([M, S, M]); expect(pasa(S, 2)).toEqual([S, M]);
     expect([modoEn(de(M), 1), modoEn(de(M), 2), modoEn(de(S), 1)]).toEqual(["gesto", "gesto", "gesto"]);
     expect(cuantasFormas(de("spider-man-maguire-rota"))).toBe(0);
+  });
+  it("Tom Holland: cuatro trajes con su gesto, y el golpeado usa la misma máscara dañada", () => {
+    const H = "spider-man-holland";
+    for (const [con, sin] of [[H, H + "-rojo-azul-rostro"], [H + "-clasico", H + "-clasico-rostro"], [H + "-golpeado-mascara", H + "-golpeado-lentes"], [H + "-arana", H + "-arana-rostro"]] as const) {
+      expect(pasa(con, 3)).toEqual([con, sin, con]); expect(pasa(sin, 2)).toEqual([sin, con]);
+      expect([modoEn(de(con), 1), modoEn(de(con), 2), modoEn(de(sin), 1)]).toEqual(["gesto", "gesto", "gesto"]);
+    }
+    expect(pasa(H + "-golpeado", 3)).toEqual([H + "-golpeado", H + "-golpeado-mascara", H + "-golpeado"]);
+    expect(modoEn(de(H + "-golpeado"), 1)).toBe("gesto");
+    for (const id of [H + "-rojo-negro", H + "-rojo-negro-lentes", "spider-man-cientifico", "spider-man-cientifico-mascara", "spider-man-cientifico-traje"]) expect(cuantasFormas(de(id)), id).toBe(0);
+    expect(trajesDe(H).map(([id]) => cartaDe(id))).toEqual(Array(11).fill(H));
   });
 });

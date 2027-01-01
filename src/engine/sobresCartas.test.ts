@@ -10,8 +10,8 @@ const nada = { cartas: {}, comodines: {} };
 const conRareza = (c: CartaSobre) => c.tipo === "personaje" || c.tipo === "coleccionable" ? [c.rareza] : [];
 
 describe("los tres sobres", () => {
-  it("20 coleccionables: 6 comunes, 6 raras, 5 épicas y 3 legendarias", () => {
-    expect((["comun", "rara", "epica", "legendaria"] as const).map(r => CARTAS_ESPECIALES.filter(c => c.rareza === r).length)).toEqual([6, 6, 5, 3]);
+  it("21 coleccionables: 6 comunes, 6 raras, 6 épicas y 3 legendarias", () => {
+    expect((["comun", "rara", "epica", "legendaria"] as const).map(r => CARTAS_ESPECIALES.filter(c => c.rareza === r).length)).toEqual([6, 6, 6, 3]);
   });
   it.each(SOBRES_ALV.map((s, i) => [s.id, s, i] as const))("%s: siempre un comodín, un personaje y un coleccionable, sin repetir dentro del sobre", (_, s, i) => {
     const az = azar(7); let vuelve = 0, n = 4000, leg = 0;

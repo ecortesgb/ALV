@@ -32,7 +32,7 @@ const EPICOS = new Set([
   "jango-fett", "joker-clasico", "juggernaut", "kingpin", "krusty", "kylian-mbappe", "la-mole", "lagarto", "loki",
   "loki-minifig", "mandaloriano", "marceline", "marty-mcfly", "marvin-marciano", "miles-morales",
   "monstruo-galletas", "mr-increible", "mujer-maravilla-clasica", "rino", "robin-dimensions", "rocket",
-  "sheldon-cooper", "soldado-del-invierno-minifig", "spider-gwen", "spider-man-minifig", "spider-man-negro",
+  "sheldon-cooper", "soldado-del-invierno-minifig", "spider-gwen", "spider-man-cientifico", "spider-man-minifig", "spider-man-negro",
   "spider-man-simbionte", "star-lord", "taz", "thor-minifig", "tormenta-minifig", "vampiro", "venom",
   "vinicius-junior", "voldemort-dimensions", "wolverine-mascara",
 ]);

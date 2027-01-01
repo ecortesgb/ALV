@@ -59,6 +59,11 @@ export const CICLOS: readonly (readonly Forma[])[] = [
   [{ p: "ciclope-chamarra" }, { p: "ciclope" }, { p: "ciclope-ojos-rojos" }],
   [{ p: "ciclope-doomsday-chaqueta" }, { p: "ciclope-doomsday" }, { p: "ciclope-doomsday-ojos" }],
   [{ p: "spider-man-maguire" }, { p: "spider-man-maguire-sin-mascara" }], // se levanta la máscara con la mano (31 dic 2026)
+  [{ p: "spider-man-holland" }, { p: "spider-man-holland-rojo-azul-rostro" }],
+  [{ p: "spider-man-holland-clasico" }, { p: "spider-man-holland-clasico-rostro" }],
+  [{ p: "spider-man-holland-golpeado-mascara" }, { p: "spider-man-holland-golpeado-lentes" }],
+  [{ p: "spider-man-holland-arana" }, { p: "spider-man-holland-arana-rostro" }],
+  [{ p: "spider-man-holland-golpeado" }, { p: "spider-man-holland-golpeado-mascara", disfraz: true }], // se pone la misma máscara dañada
   [{ p: "steve-rogers" }, { p: "capitan-america" }], // de civil a uniforme (29 dic 2026)
   // Los 4 Fantásticos (28 nov): Johnny en llamas, Sue invisible y Reed estirado, hasta volver a tocar «Transformar».
   [{ p: "antorcha-humana" }, { p: "antorcha-humana", aura: "llamas" }],
@@ -93,6 +98,8 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["ciclope", "Con visor"], ["ciclope-chamarra", "Con chaqueta"], ["ciclope-ojos-rojos", "Sin visor"]],
   [["ciclope-doomsday", "Con visor"], ["ciclope-doomsday-chaqueta", "Con chaqueta"], ["ciclope-doomsday-ojos", "Sin visor"]],
   [["spider-man-maguire", "Con máscara"], ["spider-man-maguire-rota", "Máscara rota"], ["spider-man-maguire-sin-mascara", "Sin máscara"]],
+  [["spider-man-holland", "Brand New Day"], ["spider-man-holland-rojo-azul-rostro", "Brand New Day sin máscara"], ["spider-man-holland-clasico", "Homecoming"], ["spider-man-holland-clasico-rostro", "Homecoming sin máscara"], ["spider-man-holland-golpeado-mascara", "Far From Home"], ["spider-man-holland-golpeado-lentes", "Far From Home sin máscara"], ["spider-man-holland-arana", "No Way Home"], ["spider-man-holland-arana-rostro", "No Way Home sin máscara"], ["spider-man-holland-rojo-negro", "Rojo y negro"], ["spider-man-holland-rojo-negro-lentes", "Rojo y negro, lentes"], ["spider-man-holland-golpeado", "Golpeado"]],
+  [["spider-man-cientifico", "Científico"], ["spider-man-cientifico-mascara", "Con máscara"], ["spider-man-cientifico-traje", "Sin máscara ni barba"]],
   [["batman-pattinson", "The Batman"], ["bruce-pattinson", "Sin máscara"]],
   [["capitan-america", "Capitán América"], ["steve-rogers", "Steve (Doomsday)"]],
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
@@ -113,7 +120,9 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
 const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["star-lord-pelicula-casco", "star-lord-pelicula-abierto", "star-lord-pelicula"],
   "spider-gwen": ["spider-gwen", "gwen-stacy"], rescue: ["rescue", "pepper-potts"],
   ciclope: ["ciclope", "ciclope-chamarra", "ciclope-ojos-rojos"], "ciclope-doomsday": ["ciclope-doomsday", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos"],
-  "spider-man-maguire": ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"] };
+  "spider-man-maguire": ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"],
+  "spider-man-holland": ["spider-man-holland", "spider-man-holland-rojo-azul-rostro", "spider-man-holland-clasico", "spider-man-holland-clasico-rostro", "spider-man-holland-golpeado-mascara", "spider-man-holland-golpeado-lentes", "spider-man-holland-arana", "spider-man-holland-arana-rostro", "spider-man-holland-rojo-negro", "spider-man-holland-rojo-negro-lentes", "spider-man-holland-golpeado"],
+  "spider-man-cientifico": ["spider-man-cientifico", "spider-man-cientifico-mascara", "spider-man-cientifico-traje"] };
 const CARTA = new Map(Object.entries(ESTILOS).flatMap(([carta, l]) => l.map(id => [id, carta] as const)));
 /** La carta de una figura: la suya, o la de su personaje si es uno de sus estilos. */
 export const cartaDe = (id: Id): Id => CARTA.get(id) ?? id;
@@ -202,7 +211,7 @@ export function modoEn(v3: FiguraV3, paso: number): ModoTransformar | undefined 
   if (a === "hulkbuster" || (TRAJES.has(a) && !TRAJES.has(de))) return "armadura";
   if (TRAJES.has(de)) return "quitar-armadura";
   if (cartaDe(a) === cartaDe(de) && cartaDe(a) === "star-lord-pelicula") return a === "star-lord-pelicula-casco" ? "casco" : "quitar-casco"; // solo se mueve el casco
-  if (cartaDe(a) === cartaDe(de) && cartaDe(a) === "spider-man-maguire") return "gesto"; // se levanta o se baja la máscara con la mano
+  if (cartaDe(a) === cartaDe(de) && (cartaDe(a) === "spider-man-maguire" || cartaDe(a) === "spider-man-holland")) return "gesto"; // se levanta o se baja la máscara con la mano
   if (ARANAS.has(a) && ARANAS.has(de)) return a === "spider-man-negro" || de === "spider-man-negro" ? "simbionte" : "capullo";
   return undefined;
 }

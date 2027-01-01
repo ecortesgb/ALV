@@ -9,7 +9,7 @@ export const CABEZAS_CON_CARA: ReadonlySet<Id> = new Set([
   "capitan-america-clasico", "carnage", "ciclope", "ciclope-chamarra", "ciclope-ojos-rojos", "ciclope-doomsday", "ciclope-doomsday-chaqueta", "ciclope-doomsday-ojos", "steve-rogers", "star-lord-pelicula", "star-lord-pelicula-casco", "star-lord-pelicula-abierto", "coulson", "darth-maul", "darth-vader", "dientes-de-sable",
   "doctor-doom", "thor", "flash", "gambito", "harry-potter", "havok", "hermione-granger", "iron-fist", "iron-man-clasico",
   "jango-fett", "jean-grey", "joker", "joker-caballero-oscuro", "loki", "luke-skywalker", "magneto", "malekith", "mandaloriano",
-  "mujer-maravilla", "nick-fury", "robin", "robin-lego-batman", "ron-weasley", "ronan", "shocker", "spider-man", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara",
+  "mujer-maravilla", "nick-fury", "robin", "robin-lego-batman", "ron-weasley", "ronan", "shocker", "spider-man", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "spider-man-holland", "spider-man-holland-rojo-azul-rostro", "spider-man-holland-clasico", "spider-man-holland-clasico-rostro", "spider-man-holland-golpeado-mascara", "spider-man-holland-golpeado-lentes", "spider-man-holland-arana", "spider-man-holland-arana-rostro", "spider-man-holland-rojo-negro", "spider-man-holland-rojo-negro-lentes", "spider-man-holland-golpeado", "spider-man-cientifico", "spider-man-cientifico-mascara", "spider-man-cientifico-traje",
   "superior-spider-man", "superman", "taskmaster", "voldemort", "yoda",
   // Tanda 2 (27 nov 2026): todas armadas con LDraw y cara impresa.
   "mickey-mouse", "minnie-mouse", "c-3po", "wolverine-mascara", "soldado-del-invierno-minifig", "harry-potter-quidditch",

@@ -16,7 +16,7 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
     hawkeye heimdall odin sif nova luke-skywalker anakin-skywalker mandaloriano jango-fett union-jack moon-knight
     daredevil iron-fist punisher blade silver-surfer profesor-x harry-potter`),
   // Inquietos y contentos.
-  ...grupo("alegre", `spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara iron-spider superior-spider-man spider-woman ms-marvel chica-ardilla flash robin
+  ...grupo("alegre", `spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-holland spider-man-holland-rojo-azul-rostro spider-man-holland-clasico spider-man-holland-clasico-rostro spider-man-holland-golpeado-mascara spider-man-holland-golpeado-lentes spider-man-holland-arana spider-man-holland-arana-rostro spider-man-holland-rojo-negro spider-man-holland-rojo-negro-lentes spider-man-holland-golpeado spider-man-cientifico spider-man-cientifico-mascara spider-man-cientifico-traje iron-spider superior-spider-man spider-woman ms-marvel chica-ardilla flash robin
     robin-lego-batman antorcha-humana iceman ant-man avispa star-lord star-lord-pelicula star-lord-pelicula-abierto star-lord-pelicula-casco peter-parker gwen-stacy mary-jane rescue
     hermione-granger ron-weasley stan-lee tia-may coloso fenix jean-grey groot`),
   // Exagerados y bromistas.

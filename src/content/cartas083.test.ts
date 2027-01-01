@@ -10,8 +10,9 @@ import { MONEDAS_SI_TOPE, PAGO_REPETIDA, SOBRES_ALV, TOPE_COMODIN } from "./tien
 const sql = readFileSync(new URL("../../supabase/migrations/083_sobres_cartas.sql", import.meta.url), "utf8");
 const sql088 = readFileSync(new URL("../../supabase/migrations/088_cartas_personajes_nuevos.sql", import.meta.url), "utf8");
 const sql090 = readFileSync(new URL("../../supabase/migrations/090_roster_final.sql", import.meta.url), "utf8");
+const sql093 = readFileSync(new URL("../../supabase/migrations/093_spider_man_holland_y_cientifico.sql", import.meta.url), "utf8");
 const apagadas = new Set([...sql090.match(/catalogo_cartas set activo = false[^(]*\(([^)]+)\)/)![1]!.matchAll(/'([a-z0-9-]+)'/g)].map(m => m[1]!));
-const cartas = [...(sql + sql088 + sql090).matchAll(/\('(personaje|coleccionable)', '([a-z0-9-]+)', '(comun|rara|epica|legendaria)'\)/g)].map(m => ({ tipo: m[1], id: m[2]!, rareza: m[3] }));
+const cartas = [...(sql + sql088 + sql090 + sql093).matchAll(/\('(personaje|coleccionable)', '([a-z0-9-]+)', '(comun|rara|epica|legendaria)'\)/g)].map(m => ({ tipo: m[1], id: m[2]!, rareza: m[3] }));
 
 describe("083 igual a content/", () => {
   it("las mismas cartas con la misma rareza", () => {

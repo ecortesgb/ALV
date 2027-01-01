@@ -245,4 +245,6 @@ export const NUMEROS_PERSONAJES: Readonly<Partial<Record<string, number>>> = {
   "mysterio-pelicula": 243,
   "ciclope-doomsday": 244,
   "spider-man-maguire": 245,
+  "spider-man-holland": 246,
+  "spider-man-cientifico": 247,
 };

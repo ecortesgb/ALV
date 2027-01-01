@@ -24,7 +24,7 @@ export function rasgosDe(poderes: readonly PoderFicha[] | undefined, grande: boo
 }
 
 /** Los que brincan dando una vuelta en el aire. */
-const PIRUETA = new Set(["spider-man", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "spider-man-negro", "superior-spider-man", "spider-gwen", "spider-woman", "miles-morales", "deadpool", "black-widow", "daredevil", "elektra",
+const PIRUETA = new Set(["spider-man", "spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara", "spider-man-holland", "spider-man-holland-rojo-azul-rostro", "spider-man-holland-clasico", "spider-man-holland-clasico-rostro", "spider-man-holland-golpeado-mascara", "spider-man-holland-golpeado-lentes", "spider-man-holland-arana", "spider-man-holland-arana-rostro", "spider-man-holland-rojo-negro", "spider-man-holland-rojo-negro-lentes", "spider-man-holland-golpeado", "spider-man-cientifico", "spider-man-cientifico-mascara", "spider-man-cientifico-traje", "spider-man-negro", "superior-spider-man", "spider-gwen", "spider-woman", "miles-morales", "deadpool", "black-widow", "daredevil", "elektra",
   "gata-negra", "gambito", "psylocke", "black-panther", "robin", "robin-dimensions", "batgirl", "harley-quinn", "yoda", "darth-maul", "sonic", "taskmaster", "moon-knight"]);
 /** Estos sí son de saltar, aunque sean enormes. */
 const GIGANTE_SALTA = new Set(["hulk", "hulk-rojo", "bestia"]);

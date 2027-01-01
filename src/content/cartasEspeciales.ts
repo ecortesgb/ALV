@@ -47,6 +47,8 @@ export const CARTAS_ESPECIALES: readonly CartaEspecial[] = [
     primera: "La familia salió antes, en cortos de The Tracey Ullman Show (19 de abril de 1987).", dato: "Homero, Marge, Lisa y Maggie se llaman como la familia de su creador. Bart no: es «brat», malcriado, revuelto." },
   { id: "volver-al-futuro", rareza: "rara", saga: "otros", titulo: "Back to the Future", tipo: "Película", fecha: "3 de julio de 1985", autores: "Robert Zemeckis", personajes: "Marty McFly y Doc Brown",
     dato: "En los primeros guiones la máquina del tiempo era un refrigerador, no un DeLorean." },
+  { id: "amazing-spider-man", rareza: "epica", saga: "marvel", titulo: "The Amazing Spider-Man", tipo: "Película", fecha: "3 de julio de 2012", autores: "Marc Webb", personajes: "Spider-Man",
+    dato: "Se filmó en 3D con cámaras RED Epic. Andrew Garfield volvió al papel en Spider-Man: No Way Home." },
 ];
 export const fotoEspecial = (id: string) => portadaPrivada(`cartas/${id}.webp`);
 export const cartaEspecial = (id: string) => CARTAS_ESPECIALES.find(c => c.id === id) ?? null;

@@ -16,7 +16,7 @@ export function leerFicha(x: unknown, opciones: { rutasLibres?: boolean } = {}):
   const f = (x ?? {}) as Record<string, unknown>;
   const okRuta = (r: unknown) => ruta(r) || (opciones.rutasLibres === true && typeof r === "string" && /^(\.\.\/)*[\w./-]+$/.test(r));
   if (!esId(f.id)) e.push("id");
-  if (!texto(f.nombre, 40)) e.push("nombre");
+  if (!texto(f.nombre, 60)) e.push("nombre"); // «Spider-Man (Tom Holland) Far From Home sin máscara» pasa de 40
   if (!esId(f.saga)) e.push("saga");
   if (!esId(f.grupo)) e.push("grupo");
   if (!["heroe", "villano", "otro"].includes(f.bando as string)) e.push("bando");
