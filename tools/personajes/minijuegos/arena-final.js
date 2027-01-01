@@ -16,7 +16,7 @@ export function crearFinal(o) {
   const nombre = id => ficha(quien(id))?.nombre || "";
   const conectado = id => id === o.TV || performance.now() - (o.pings.get(id) || 0) < 4000;
   const personas = () => o.gente.filter(g => !esCpu(g.id) && conectado(g.id)).map(g => g.id);
-  const equipo = id => (o.tam > 1 ? ficha(id)?.equipo : id);
+  const defensa = () => o.reglas.modo === "defensa", equipo = id => defensa() ? 0 : (o.tam > 1 ? ficha(id)?.equipo : id);
   const yoEnVista = () => o.vista?.j.find(j => j.id === o.yo);
   const aliado = j => o.tam > 1 && !!yoEnVista() && equipo(j.id) === equipo(o.yo);
   /** ¿Puedo pasarme al cuerpo de `j`? Sin contar la espera: para eso está `falta`. */
@@ -74,7 +74,7 @@ export function crearFinal(o) {
   const total = () => { const n = o.vista.j.filter(j => !esCpu(quien(j.id))).length, c = o.vista.j.length - n; return `${o.vista.j.length} en la partida · ${n} ${n === 1 ? "persona" : "personas"} · ${c} CPU`; };
   const ordenados = () => [...o.vista.j].sort((a, b) => (o.tam > 1 ? equipo(a.id) - equipo(b.id) : 0) || esCpu(quien(a.id)) - esCpu(quien(b.id)));
   function renglon(j) {
-    const li = nodo("li", { className: j.vivo ? "" : "fuera" }, o.retrato(j.id), nodo("span", { textContent: nombre(j.id) + (j.id === o.yo ? " (tú)" : "") }), nodo("em", { textContent: (esCpu(quien(j.id)) ? "CPU" : "Persona") + (o.tam > 1 ? ` · ${o.nombreEquipo(equipo(j.id))}` : "") }));
+    const li = nodo("li", { className: j.vivo ? "" : "fuera" }, o.retrato(j.id), nodo("span", { textContent: nombre(j.id) + (j.id === o.yo ? " (tú)" : "") }), nodo("em", { textContent: (esCpu(quien(j.id)) ? "CPU" : "Persona") + (o.tam > 1 && !defensa() ? ` · ${o.nombreEquipo(equipo(j.id))}` : "") }));
     li.style.setProperty("--c", ficha(j.id)?.color || "#fff"); return li;
   }
   const firma = () => `${o.vista.j.map(j => `${j.id}:${quien(j.id)}:${+j.vivo}:${+relevable(j, -1)}`).join()}|${o.yo}|${o.gente.length}`;

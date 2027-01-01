@@ -227,3 +227,14 @@ body.dedo #mapa{top:10px;right:10px}body.dedo:not(.mando) #forma{left:278px}body
 body.auto:not(.dedo) #aviso{top:auto;bottom:140px} /* al volante no tapa el auto */
 body.dedo.aire:not([data-fase=menu]):not(.final):not(.mando) #alto{right:calc(min(40vh,34vw) + 26px)}
 @media(max-height:480px){body.dedo.aire:has(#final-lista:not([hidden])) #aviso{left:70%}}
+/* Defensa: la vida del Centinela, arriba al centro */
+#jefe{--k:1;position:absolute;top:12px;left:50%;translate:-50% 0;width:min(440px,calc(100vw - 560px));min-width:230px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px 10px;font:var(--t);text-transform:uppercase;text-shadow:0 2px 0 #0d0e1a}
+#jefe[hidden]{display:none}#jefe b{font-size:21px}#jefe span{display:flex;gap:5px}
+#jefe s{--k:1;width:34px;height:13px;border:2px solid #0d0e1a;background:linear-gradient(90deg,#6fe06a calc(var(--k)*100%),#0d0e1ad9 0);transform:skewX(-12deg)}#jefe s.rota{background:#e8343a}
+#jefe i{grid-column:1/-1;height:18px;border:3px solid #0d0e1a;background:linear-gradient(90deg,#ff5ad1 calc(var(--k)*100%),#0d0e1ad9 0);transform:skewX(-12deg)}
+#jefe em{grid-column:1/-1;justify-self:center;font-style:normal;font-size:16px;background:#0d0e1ad9;padding:4px 12px 5px}
+#jefe.abierto i{background:linear-gradient(90deg,var(--amar) calc(var(--k)*100%),#0d0e1ad9 0)}#jefe.abierto em{background:var(--amar);color:#0d0e1a;text-shadow:none;animation:jefe .5s infinite alternate}
+@keyframes jefe{to{scale:1.08}}
+.marca.jefe b.poco{font-size:15px;opacity:.75}
+@media(max-height:480px){#jefe{top:6px;width:min(300px,calc(100vw - 400px));gap:2px 8px}#jefe b{font-size:15px}#jefe i{height:12px;border-width:2px}#jefe s{width:24px;height:9px}#jefe em{font-size:12px;padding:2px 9px 3px}}
+@media(prefers-reduced-motion:reduce){#jefe.abierto em{animation:none}}

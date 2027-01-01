@@ -6,13 +6,13 @@ import { conVuelta, urlsParty } from "./party";
 
 it("cada estilo pone reglas válidas, respeta el clima y se reconoce", () => {
   for (const e of ESTILOS) {
-    const r = { duracion: "normal" as const, ...e.reglas, clima: "noche" as const };
+    const r = { modo: "ultimo" as const, duracion: "normal" as const, ...e.reglas, clima: "noche" as const };
     expect(estiloDe(r)).toBe(e.id);
     expect(leerReglas(Object.keys(REGLAS).map(k => r[k as keyof typeof r]).join("."))).toEqual(r);
   }
   expect(ESTILOS[0]!.reglas.pelea).toBe(REGLAS.pelea);
   expect(estiloDe({ ...REGLAS, relevo: "no" })).toBeNull();
-  expect(textoReglas(REGLAS)).toHaveLength(8);
+  expect(textoReglas(REGLAS)).toHaveLength(9);
 });
 it("al salir se vuelve a la sala, y un código raro no viaja", () => {
   const u = "https://x.test/tools/personajes/minijuegos/arena.html?alv=1";
