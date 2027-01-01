@@ -59,7 +59,7 @@ export function Mesa() {
       const n = nucleo.current = creaNucleo(E, toca.current!, letreros.current!, {
         mazos: () => ahora.current.mazos, agrupa: () => ahora.current.agrupa, cambiaAgrupa: d => ahora.current.otroReparto(d), inicio, montones: leerMontones(guardado, k => mias.has(k)),
         guarda: l => anota(localStorage, clave, l), recuerda: r => anota(sessionStorage, RECUERDO, r), alEstado: setE, salir: atras, album: () => ir("coleccion", "album"), tapete: (lugar, color) => void E.tapete(fondoDe(lugar), color),
-        ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true), tieneFigura: c => figuraDe(c, ahora.current.queridas.has(c.clave), !!ahora.current.catalogo?.catalogo.has(c.id)),
+        ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true), tieneFigura: c => !!figuraDe(c, id => !!ahora.current.catalogo?.catalogo.has(id)),
         guardaDe: k => { const { enFunda: g, ediciones: d } = ahora.current, x = d.get(k); return x && g.has(k) ? guardaDe(x) : null; }, esFavorita: k => ahora.current.queridas.has(k), cuida: (k, que) => ahora.current.cambiaCuidado(k, que),
       });
       if (import.meta.env.DEV) Object.assign(window, { mesaDev: { E, n } });
@@ -71,7 +71,7 @@ export function Mesa() {
   useEffect(() => { const a = antes.current; if (a.mazos === mazos && a.enFunda === enFunda) return; antes.current = { agrupa, mazos, enFunda }; nucleo.current?.refresca(a.agrupa !== agrupa); }, [mazos, agrupa, enFunda]);
 
   if (sin3d) return <Biblioteca alAtras={atras} />;
-  const m = e?.mazo ?? null, c = e?.carta ?? null, cuenta = m ? { mias: m.cartas.length, total: m.total ?? m.cartas.length } : total, enRaiz = e?.nivel === "mazos" && !e.ruta.length;
+  const m = e?.mazo ?? null, c = e?.carta ?? null, idFigura = c ? figuraDe(c, id => !!catalogo?.catalogo.has(id)) : null, cuenta = m ? { mias: m.cartas.length, total: m.total ?? m.cartas.length } : total, enRaiz = e?.nivel === "mazos" && !e.ruta.length;
   const haz = (k: Tecla) => nucleo.current?.haz(k), hombros = e && e.modo !== "dedo" && e.nivel !== "carta" && !enRaiz;
   return (
     <Marco clase="cmz" fondo={<></>} fijo={buscando && <Buscador cartas={cartas.filter(c => c.mia)} alCerrar={() => setBuscando(false)} alElegir={k => { setBuscando(false); nucleo.current?.ver(k); }} />}>
@@ -79,7 +79,7 @@ export function Mesa() {
         <div ref={lienzo} className="cmz-lienzo" aria-hidden="true" />
         <div ref={toca} className="cmz-toca" role="application" aria-label="Mesa con tus cartas. Toca un mazo para abrirlo; arrastra una carta para moverla." />
         <div ref={letreros} className="cmz-letreros" />
-        {e?.figura && c && catalogo && <Figura c={c} catalogo={catalogo} color={ambienteDe(c.saga, subsagaDe(c.id, c.saga)?.id).color} />}
+        {e?.figura && c && catalogo && idFigura && <Figura id={idFigura} catalogo={catalogo} color={ambienteDe(c.saga, subsagaDe(idFigura, c.saga)?.id).color} />}
         <header className="cmz-top">
           <BotonAtras onClick={() => haz("b")}>{enRaiz || !e ? "Atrás" : "Volver"}</BotonAtras>
           <nav className="cmz-ruta" aria-label="Dónde estás">

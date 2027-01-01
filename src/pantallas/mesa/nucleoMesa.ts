@@ -366,7 +366,6 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
       porClave = todas(); if (deNuevo) { ruta = []; abanico = null; foco = null; }
       else { ruta = camino(d.mazos(), ruta.map(m => m.clave)); if (abanico) { const a = abanico, m = nivel().find(x => "m:" + x.clave === a.de); if (m) { a.titulo = m; a.cartas = [...m.cartas]; } else if (montonAbierto) a.cartas = montonAbierto.flatMap(k => porClave.get(k) ?? []); else abanico = null; } }
       const v = viendo?.f.c; for (const f of [...E.fichas.values()]) { const c = ficha(f.c.clave); if (!c) { if (viendo?.f === f) { viendo = null; E.oscurece(0); } E.quita(f); } }
-      if (viendo?.figura && !d.tieneFigura(viendo.f.c)) { viendo.figura = false; sitio(); } // dejó de ser favorita con su figura abierta
       if (deNuevo) cambia(); else { fondo(); acomoda(); avisa(); } E.cuidado(); if (v && !viendo) { const c = porClave.get(v.clave); if (c) mira(c, abanico ? quedan(abanico.cartas) : [c]); }
     },
     ver: clave => { const c = porClave.get(clave); if (!c) return; if (viendo) deja(); // se levanta de su mazo, que queda abierto

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { COMODINES } from "../../content/tienda";
+import { CARTAS_ESPECIALES } from "../../content/cartasEspeciales";
+import { CARTAS_V2 } from "../../content/cartasV2";
+import { sitioDe } from "../album/sitios";
 import type { CartaAlbum } from "../coleccionDatos";
-import { acomodaMazos, alternar, cuidar, figuraDe, ALTO, camino, conFavoritas, dejar, enAbanico, guardaDe, leerCuidado, leerMontones, repartir, sacar, soloMias, type Mazo } from "./mesaDatos";
+import { acomodaMazos, alternar, cuidar, figuraDe, PRINCIPAL, ALTO, camino, conFavoritas, dejar, enAbanico, guardaDe, leerCuidado, leerMontones, repartir, sacar, soloMias, type Mazo } from "./mesaDatos";
 
 const carta = (id: string, mia = true, cuantas = 1) => ({ clave: "personaje:" + id, id, nombre: id, tipo: "personaje", edicion: "comun", rareza: "comun", saga: "marvel", mia, cuantas }) as unknown as CartaAlbum;
 const mazo = (clave: string, cartas: CartaAlbum[], hijos: Mazo[] = []): Mazo => ({ clave, nombre: clave, color: "#fff", color2: "#fff", lugar: "otros", cartas, hijos });
@@ -54,9 +58,17 @@ describe("la mesa del Coleccionador", () => {
     expect(cuidar(marcada, "guardadas", "b")).toEqual({ favoritas: ["a"], guardadas: ["a", "b"] });
     expect(cuidar({ favoritas: [], guardadas: ["a"] }, "favoritas", "a")).toEqual(marcada);
   });
-  it("la figura en 3D es solo de las favoritas que son personaje y tienen figura que corresponde", () => {
-    const p = carta("iron-man", true, 1);
-    expect(figuraDe(p, true, true)).toBe(true);
-    expect([figuraDe(p, false, true), figuraDe(p, true, false), figuraDe({ ...p, tipo: "comodin" } as unknown as typeof p, true, true), figuraDe(carta("harley-quinn", true, 1), true, true)]).toEqual([false, false, false, false]);
+  it("la figura en 3D es de la carta de personaje, sea favorita o no, o del principal de un arte o una táctica", () => {
+    const hay = () => true, suelta = (tipo: string, id: string) => ({ tipo, id, saga: "marvel" }) as unknown as CartaAlbum;
+    expect(figuraDe(carta("iron-man"), hay)).toBe("iron-man");
+    expect(figuraDe(suelta("comodin", "repulsor"), hay)).toBe("iron-man");
+    expect(figuraDe(suelta("coleccionable", "endgame"), hay)).toBe("capitan-america");
+    expect([figuraDe(carta("iron-man"), () => false), figuraDe(suelta("comodin", "jumanji"), hay), figuraDe(carta("harley-quinn"), hay)]).toEqual([null, null, null]);
+  });
+  it("los personajes que salen en artes y tácticas existen", () => {
+    const sueltas = [...CARTAS_ESPECIALES.map(c => ({ tipo: "coleccionable", id: c.id, saga: c.saga })), ...COMODINES.map(c => ({ tipo: "comodin", id: c.id, saga: "" }))];
+    const ids = [...Object.values(PRINCIPAL), ...sueltas.flatMap(c => sitioDe(c).junto ?? [])];
+    expect(ids.filter(id => !Object.hasOwn(CARTAS_V2, id))).toEqual([]);
+    expect(Object.keys(PRINCIPAL).filter(id => !CARTAS_ESPECIALES.some(c => c.id === id))).toEqual([]);
   });
 });

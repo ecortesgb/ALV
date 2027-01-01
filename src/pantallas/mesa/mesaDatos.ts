@@ -132,8 +132,16 @@ export function cuidar(c: Cuidado, que: keyof Cuidado, clave: string): Cuidado {
 }
 /** Personajes cuya figura no corresponde a su carta: sin 3D hasta corregirla. */
 export const SIN_3D: Readonly<Record<string, string>> = { "harley-quinn": "otro traje", "mace-windu": "sin sable", mandaloriano: "sin Grogu", "spider-man-cientifico": "la carta va con traje y máscara, la figura con bata" };
-/** La figura en 3D es de las favoritas: personajes con figura que sí corresponde a su carta. */
-export const figuraDe = (c: CartaAlbum, favorita: boolean, hayFicha: boolean): boolean => favorita && hayFicha && c.tipo === "personaje" && !Object.hasOwn(SIN_3D, c.id);
+/** En los artes sin dueño donde sí sale alguien, el que más destaca en el dibujo. El resto sale de `junto` (album/sitios). */
+export const PRINCIPAL: Readonly<Record<string, string>> = {
+  "x-men-1": "magneto", "vengadores-unidos": "iron-man", endgame: "capitan-america", "doomsday-grupo": "doctor-doom", "guardianes-2": "star-lord-pelicula",
+  "simpson-familia": "bart-simpson", "harry-potter-reliquias": "harry-potter",
+};
+/** La figura en 3D que le toca a una carta: la suya, o la del principal de un arte o una táctica. Solo si la tenemos y corresponde. */
+export function figuraDe(c: CartaAlbum, hayFicha: (id: string) => boolean): string | null {
+  const id = c.tipo === "personaje" ? c.id : PRINCIPAL[c.id] ?? sitioDe(c).junto;
+  return id && !Object.hasOwn(SIN_3D, id) && hayFicha(id) ? id : null;
+}
 /** Lo guardado en el aparato no es confiable. No se quitan las que hoy no son tuyas: eso se revisa al ponerlas en la mesa. */
 export function leerCuidado(crudo: string | null): Cuidado {
   const claves = (v: unknown) => Array.isArray(v) ? [...new Set(v.filter((k): k is string => typeof k === "string" && k.length > 0 && k.length < 90))].slice(0, 3000) : [];
