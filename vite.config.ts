@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { Reparto } from "./tools/reparto-pruebas";
 
 // Versión que se ve en Configuración → Acerca de ALV: la de package.json, el día del build y el commit.
 function version() {
@@ -27,5 +28,5 @@ export default defineConfig({
     },
   },
   // css: la prueba del Design System lee sus estilos copiados (src/ds) para revisar que sean los aprobados.
-  test: { environment: "node", include: ["src/**/*.test.ts"], css: { include: [/src[\\/]ds[\\/].*\.css/] } },
+  test: { environment: "node", sequence: { sequencer: Reparto }, include: ["src/**/*.test.ts"], css: { include: [/src[\\/]ds[\\/].*\.css/] } },
 });

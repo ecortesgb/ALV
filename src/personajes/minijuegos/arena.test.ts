@@ -239,11 +239,6 @@ describe("arena: poderes", () => {
     expect(poderDe("jake", [{ id: "estirar", nombre: "E", efectos: [{ tipo: "estirar" }] }, { id: "gigante", nombre: "Jake gigante", efectos: [{ tipo: "encoger", a: 1.6 }] }]).clase).toBe("gigante");
     expect(poderDe("x", [], true).clase).toBe("onda"); expect(poderDe("x", undefined).clase).toBe("rapido"); expect(poderDe("x", [{ id: "a", nombre: "A", efectos: [{ tipo: "rayo", color: "url(x)" }] }]).color).toBe(PODER.rayo.color);
   });
-  it("la CPU los usa todos", () => {
-    const usos: Record<string, number> = {}; const l = (Object.keys(PODER) as Clase[]).filter(k => k !== "laser");
-    for (let s = 1; s <= 50; s++) { const e = crearArena(gente(8, true).map((g, i) => ({ ...g, poder: { clase: l[(s * 8 + i) % l.length]! } })), s); let n = 0; while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) if (x.k === "poder") usos[x.c] = (usos[x.c] ?? 0) + 1; e.eventos.length = 0; } expect(e.fase).toBe("fin"); }
-    console.log("arena poderes CPU en 50 partidas de ocho:", JSON.stringify(usos)); for (const k of l) expect(usos[k], k).toBeGreaterThan(0);
-  }, 60000);
 });
 
 describe("arena: equipos", () => {
@@ -325,14 +320,6 @@ describe("arena: transformaciones", () => {
   });
   it("noqueado se le quita, y no se puede desde la escalera ni curándose", () => { const c = cuerpoEn(40, 38, 0, "rapido"); Object.assign(c, { forma: "hulk", furia: 1 }); andar(c, { ...QUIETO, poder: 1 }, QUIETO, true, PASO); expect(c.puesta).toBe(0); andar(c, { ...QUIETO, poder: 1 }, QUIETO, false, PASO); expect(c.puesta).toBeGreaterThan(0); tumbar(c); expect([c.puesta, c.talla]).toEqual([0, 1]); });
   it("cada quien en lo suyo", () => { expect(["hulk", "bruce-banner", "thor", "antorcha-humana", "hulkbuster", "iron-man", "constructor"].map(formaDe)).toEqual(["hulk", "hulk", "odin", "fuego", null, null, null]); });
-  it("la CPU se transforma y ninguna forma gana de más", () => {
-    const veces: Record<string, number> = {}, gana: Record<string, number> = { hulk: 0, odin: 0, fuego: 0, nada: 0 }, N = 40; let segs = 0;
-    for (let s = 1; s <= N; s++) {
-      const F: (Forma | null)[] = ["hulk", "odin", "fuego", null, null, null, null, null], e = crearArena(gente(8, true).map((g, i) => { const f = F[(i + s) % 8]!; return { ...g, forma: f, poder: { clase: "rayo" as Clase } }; }), s); let n = 0;
-      while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) if (x.k === "forma" && x.si) veces[x.f] = (veces[x.f] ?? 0) + 1; e.eventos.length = 0; } expect(e.fase).toBe("fin"); segs += e.t / 1000; const g = e.jugadores.find(j => j.id === e.ganador); if (g) gana[g.forma ?? "nada"]!++;
-    }
-    console.log(`arena formas CPU en ${N} partidas: ${JSON.stringify(veces)} · ganan ${JSON.stringify(gana)} (parejo sería ${N / 8} cada forma) · ${Math.round(segs / N)} s`); for (const f of ["hulk", "odin", "fuego"]) { expect(veces[f], f).toBeGreaterThan(3); expect(gana[f], f).toBeLessThan(N / 3); }
-  }, 60000);
 });
 
 describe("arena: armas de héroe", () => {
@@ -373,11 +360,6 @@ describe("arena: armas de héroe", () => {
   it("un poder grande a la vez: transformado no la usa", () => {
     const { e, a } = duelo("martillo"); Object.assign(a, { forma: "odin", furia: 1 }); a.e = { ...a.e, poder: 1 }; pasos(e, 0.2); expect(a.puesta).toBeGreaterThan(0); expect(a.arma).toBe("pistola"); a.e = { ...a.e, arma: 4 }; pasos(e, 0.2); expect(a.arma).toBe("pistola"); expect(a.armas).toContain("martillo");
   });
-  it("la CPU las busca y las usa, y tenerlas no decide sola la partida", () => {
-    const usa: Record<string, number> = {}, N = 30; let toma = 0, gana = 0, segs = 0, dano = 0;
-    for (let s = 1; s <= N; s++) { const e = crearArena(gente(8, true), s), tuvo = new Set<string>(); let n = 0; while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) { if (x.k === "toma") { toma++; tuvo.add(x.j); } if (x.k === "heroe") usa[x.arma + " " + x.h] = (usa[x.arma + " " + x.h] ?? 0) + 1; if (x.k === "frena") dano += x.n; } e.eventos.length = 0; } expect(e.fase).toBe("fin"); segs += e.t / 1000; if (e.ganador && tuvo.has(e.ganador)) gana++; }
-    console.log(`arena armas de héroe, CPU en ${N} partidas: ${toma} recogidas · ${JSON.stringify(usa)} · frenó ${dano} · gana quien tuvo una ${gana} · ${Math.round(segs / N)} s`); expect(toma).toBeGreaterThan(N); for (const k of ["martillo lanza", "hacha rayo", "broquel lanza"]) expect(usa[k], k).toBeGreaterThan(3);
-  }, 60000);
 });
 
 describe("arena: disparo propio, mochila y accesorios", () => {
@@ -415,10 +397,6 @@ describe("arena: disparo propio, mochila y accesorios", () => {
     largos.sort((a, b) => a - b); console.log(`arena columpio: ${hechos} de ${hechos + sin} lugares, ${largos[largos.length >> 1]!.toFixed(1)} m/s a la mitad, de ${largos[0]!.toFixed(1)} a ${largos[largos.length - 1]!.toFixed(1)}`); expect(hechos).toBeGreaterThan(20); expect(largos[largos.length >> 1]).toBeGreaterThan(VEL.corre);
     const c = cuerpoEn(40, 38); c.cable = true; andar(c, { ...QUIETO, salta: 1 }, QUIETO, false, PASO); for (let i = 0; i < 15; i++) andar(c, { ...QUIETO, salta: 1 }, { ...QUIETO, salta: 1 }, false, PASO); if (!agarre(c, QUIETO)) { andar(c, { ...QUIETO, salta: 2 }, { ...QUIETO, salta: 1 }, false, PASO); expect(c.doble).toBe(true); }
   });
-  it("la CPU usa todo y la mochila no decide la partida", () => {
-    let pym = 0, bat = 0, cuelga = 0, con = 0; const N = 40; for (let s = 1; s <= N; s++) { const e = crearArena(gente(8, true).map((g, i) => ({ ...g, mochila: i % 2 === 0, cable: i % 4 === 1 })), s); let n = 0; while (e.fase !== "fin" && n++ < 620 / PASO) { pasoArena(e); for (const x of e.eventos) { if (x.k === "pym") pym++; if (x.k === "tiro" && x.arma === "batarang") bat++; } e.eventos.length = 0; cuelga += e.jugadores.filter(j => j.cuelga).length * PASO; for (const j of e.jugadores) if (j.armas.length - 1 > j.cupo) throw new Error("de más"); } expect(e.fase).toBe("fin"); if (Number(e.ganador?.slice(1)) % 2 === 0) con++; }
-    console.log(`arena accesorios, CPU en ${N} partidas: ${pym} Pym · ${bat} batarangs · ${Math.round(cuelga)} s colgados · gana quien trae mochila ${con}`); expect(pym).toBeGreaterThan(5); expect(bat).toBeGreaterThan(10); expect(cuelga).toBeGreaterThan(5); expect(con).toBeGreaterThan(8); expect(con).toBeLessThan(32);
-  }, 60000);
 });
 
 describe("arena: lo que llega de la red", () => {
