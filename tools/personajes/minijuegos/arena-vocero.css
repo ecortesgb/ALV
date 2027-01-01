@@ -6,5 +6,8 @@
 .vocero b{display:block;font:italic 800 14px/1 "Barlow Condensed",sans-serif;text-transform:uppercase;color:#ffd21a;letter-spacing:.04em}
 .vocero p{margin:2px 0 0;font:800 15px/1.2 "Nunito",sans-serif}
 @media (max-height:480px){.vocero{top:calc(env(safe-area-inset-top) + 40px);max-width:min(340px,34vw);gap:7px;padding:5px 9px 5px 5px}.vocero .vo-foto{width:32px;height:32px;font-size:16px}.vocero b{font-size:12px}.vocero p{font-size:12px}}
+/* En Defensa baja, para dejar ver la vida del gigante y su aviso. */
+body:has(#jefe:not([hidden])) .vocero{top:calc(env(safe-area-inset-top) + 108px)}
+@media (max-height:480px){body:has(#jefe:not([hidden])) .vocero{top:calc(env(safe-area-inset-top) + 66px)}}
 @keyframes voEntra{from{opacity:0;translate:-50% -16px}}
 @media (prefers-reduced-motion:reduce){.vocero{animation:none}}

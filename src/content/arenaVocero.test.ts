@@ -25,6 +25,16 @@ describe("Don ALVur en Arena", () => {
     const v = paso(e, [{ k: "baja", j: "2", de: "1" }], nombre)!;
     expect(textoVoz(v)).toBe("N1 desarmó a N2. Venían todas las piezas, se las juro.");
   });
+  it("en Defensa presenta al gigante y al final habla de todos, no de uno", () => {
+    for (const [ganador, m] of [["1", "salvados"], [null, "perdidos"]] as const) {
+      const paso = crearVocero(() => 0), e = { ...partida(), amenazas: [{ vida: 100 }] };
+      expect(paso(e, [], nombre)?.m).toBe("centinela");
+      e.fase = "fin"; e.ganador = ganador; e.t = 10;
+      expect(paso(e, [], nombre)?.m).toBe(m);
+      e.t = 60000; expect(paso(e, [], nombre)).toBeNull();
+    }
+  });
+
   it("el ganador interrumpe y no repite las últimas", () => {
     const paso = crearVocero(() => 0), e = partida(), salidas: number[] = [];
     paso(e, [], nombre);

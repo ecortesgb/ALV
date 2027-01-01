@@ -115,6 +115,30 @@ export const FRASES = {
     "Ese motor pidió vacaciones permanentes.",
     "Quedó el volante. El volante quedó bien.",
   ],
+  centinela: [
+    "Viene un robot de dieciséis metros. Yo nomás aviso.",
+    "Ese grandote no viene a saludar. Denle en las piernas.",
+    "Centinela en la ciudad. Hoy sí se ocupan amigos.",
+    "Si lo tiran, le brilla el pecho. Ahí le duele.",
+    "Trae rayo en los ojos. No le sostengan la mirada.",
+    "Juntos, pero no amontonados. Pisa parejo.",
+  ],
+  salvados: [
+    "¡Salvaron la ciudad! El estacionamiento no, pero la ciudad sí.",
+    "Cayó el Centinela. ¿Quién barre?",
+    "Un robot menos. Vendo refacciones, buen precio.",
+    "Lo desarmaron entre todos. Qué bonita familia.",
+    "Ganaron los chiquitos. Me sudaron los ojos.",
+    "Se acabó el grandote. Ya pueden presumir toda la semana.",
+  ],
+  perdidos: [
+    "Ganó el robot. Y eso que avisé.",
+    "No quedó nadie en pie. Nomás el Centinela, y está de buenas.",
+    "La ciudad ya tiene dueño. Mide dieciséis metros.",
+    "Los pisaron parejito. Otra, que ya le vieron las piernas.",
+    "Perdieron en equipo. También cuenta como convivencia.",
+    "El Centinela pide rival. A ver si ahora sí.",
+  ],
 } as const;
 export type Momento = keyof typeof FRASES;
 /** Frases que ya tienen grabación en public/audio/don-alvur (arena-<momento>-<número>.mp3). Lo demás solo se lee. */
@@ -129,13 +153,13 @@ export function textoVoz(v: { m?: unknown; i?: unknown; a?: unknown; b?: unknown
   return (FRASES[v.m as Momento][v.i] ?? "").replace(/\{([ab])\}/g, (_, k) => n(k === "a" ? v.a : v.b));
 }
 
-const PRIORIDAD: Record<Momento, number> = { ganador: 9, duelo: 8, tres: 7, nave: 6, empieza: 6, cierra: 5, avisoCierre: 5, boveda: 4, suministros: 4, autoExplota: 3, autoRobado: 3, racha: 2, zona: 1, eliminado: 1 };
+const PRIORIDAD: Record<Momento, number> = { ganador: 9, salvados: 9, perdidos: 9, duelo: 8, tres: 7, nave: 6, empieza: 6, centinela: 6, cierra: 5, avisoCierre: 5, boveda: 4, suministros: 4, autoExplota: 3, autoRobado: 3, racha: 2, zona: 1, eliminado: 1 };
 /** Los de relleno no se encolan: salen si hace rato que no habla, y si no, se pierden. */
 const RELLENO = new Set<Momento>(["eliminado", "zona", "racha"]);
 export const DURA_MS = 4500, ENTRE_MS = 6000;
 const VIGENCIA_MS = 9000, AVISO_MS = 10000;
 
-interface Partida { t: number; fase: string; ganador: string | null; zona: { fase: number; cierra: boolean; hasta: number }; jugadores: readonly { id: string; vivo: boolean; equipo: number; cae?: number }[] }
+interface Partida { t: number; fase: string; ganador: string | null; zona: { fase: number; cierra: boolean; hasta: number }; jugadores: readonly { id: string; vivo: boolean; equipo: number; cae?: number }[]; /** Los gigantes, en Defensa. */ amenazas?: readonly { vida: number }[] }
 type Suceso = { k: string; j?: string; de?: string | null; que?: string; h?: string };
 
 /** El director: recibe la partida de quien la lleva y devuelve lo que toca decir ahora, o nada. */
@@ -153,8 +177,9 @@ export function crearVocero(azar: () => number = Math.random) {
       cola.push({ m, a, b, vence: e.t + VIGENCIA_MS });
     };
     const unaVez = (clave: string, m: Momento, a = "") => { if (!dichos.has(clave)) { dichos.add(clave); pon(m, a); } };
+    const defensa = !!e.amenazas?.length;
     if (e.jugadores.some(j => j.cae === 1)) unaVez("nave", "nave");
-    if (e.fase !== "cuenta") unaVez("empieza", "empieza");
+    if (e.fase !== "cuenta") unaVez("empieza", defensa ? "centinela" : "empieza");
     const z = e.zona;
     if (z.fase >= 0 && z.cierra) unaVez("cierra" + z.fase, "cierra");
     else if (z.fase >= 0 && z.hasta - e.t <= AVISO_MS) unaVez("aviso" + z.fase, "avisoCierre");
@@ -166,11 +191,12 @@ export function crearVocero(azar: () => number = Math.random) {
         if (ev.de) bajas.set(ev.de, n);
         if (ev.de && n >= 3) pon("racha", nombre(ev.de));
         else if (ev.de) pon("eliminado", nombre(ev.de), nombre(ev.j));
-        else pon("zona", "", nombre(ev.j));
+        else if (!defensa) pon("zona", "", nombre(ev.j));
       }
     }
     const vivos = e.jugadores.filter(j => j.vivo), bandos = new Set(vivos.map(j => j.equipo)).size;
-    if (e.fase === "fin") { cola = cola.filter(x => x.m === "ganador"); libre = 0; if (e.ganador) unaVez("ganador", "ganador", nombre(e.ganador)); }
+    if (e.fase === "fin" && defensa) { cola = cola.filter(x => x.m === "salvados" || x.m === "perdidos"); libre = 0; unaVez("final", e.ganador ? "salvados" : "perdidos"); }
+    else if (e.fase === "fin") { cola = cola.filter(x => x.m === "ganador"); libre = 0; if (e.ganador) unaVez("ganador", "ganador", nombre(e.ganador)); }
     else if (bandos === 2 && vivos.length === 2 && e.jugadores.length > 2) unaVez("duelo", "duelo");
     else if (bandos > 1 && vivos.length === 3 && e.jugadores.length > 3) unaVez("tres", "tres");
 

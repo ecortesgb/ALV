@@ -217,7 +217,7 @@ export function calles(): Calles {
   hechas = { de: MAPA + MEDIO, c: { n: mayor.map(i => n[i]!), vecinos: mayor.map(i => v[i]!.map(x => nuevo.get(x)!)) } };
   return hechas.c;
 }
-const nodoCerca = (c: Calles, x: number, z: number) => c.n.reduce((m, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(c.n[m]![0] - x, c.n[m]![1] - z) ? i : m), 0);
+export const nodoCerca = (c: Calles, x: number, z: number) => c.n.reduce((m, p, i) => (Math.hypot(p[0] - x, p[1] - z) < Math.hypot(c.n[m]![0] - x, c.n[m]![1] - z) ? i : m), 0);
 /** Camino más corto por las calles, en nodos. */
 export function ruta(c: Calles, desde: number, hasta: number): number[] {
   const de = new Map<number, number>([[hasta, hasta]]), cola = [hasta];

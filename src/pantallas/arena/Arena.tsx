@@ -36,8 +36,9 @@ const PALABRAS: Record<Regla, Record<string, string>> = {
   espera: { "60": "Poder al minuto", "30": "Poder a los 30 s", "0": "Poder al saltar" },
   relevo: { si: "Con relevo", no: "Sin relevo" },
   duracion: { normal: "9 min", corta: "5 min", larga: "14 min" },
+  modo: { ultimo: "Último en pie", defensa: "Defensa" },
 };
-const MAS: { k: Exclude<Regla, "clima" | "duracion">; icono: IcoId; color: string }[] = [
+const MAS: { k: Exclude<Regla, "clima" | "duracion" | "modo">; icono: IcoId; color: string }[] = [
   { k: "pelea", icono: "estallido", color: "#c8332b" }, { k: "municion", icono: "diana", color: "#1f6fd0" }, { k: "recarga", icono: "cambio", color: "#23864a" },
   { k: "espera", icono: "reloj", color: "#7a3fc4" }, { k: "poder", icono: "rayo", color: "#c45f12" }, { k: "relevo", icono: "si", color: "#0f7c86" },
 ];
@@ -47,7 +48,7 @@ interface Puesto { modalidad: ModalidadParty; cpu: number; nivel: NivelRival; ma
 function leer(): Puesto {
   try {
     const x = JSON.parse(localStorage.getItem(CLAVE) ?? "{}") as Partial<Puesto>;
-    return { modalidad: EQUIPOS.find(e => e.id === x.modalidad)?.id ?? "solos", cpu: Number.isInteger(x.cpu) ? x.cpu! : 9, nivel: nivelValido(x.nivel) ? x.nivel : "normal", mapa: mapaValido(x.mapa) ? x.mapa : "puerto",
+    return { modalidad: EQUIPOS.find(e => e.id === x.modalidad)?.id ?? "solos", cpu: Number.isInteger(x.cpu) ? x.cpu! : 9, nivel: nivelValido(x.nivel) ? x.nivel : "normal", mapa: mapaValido(x.mapa) && x.reglas?.modo !== "defensa" ? x.mapa : "puerto",
       reglas: leerReglas(x.reglas && escribeReglas(x.reglas)) };
   } catch { return { modalidad: "solos", cpu: 9, nivel: "normal", mapa: "puerto", reglas: REGLAS }; }
 }
@@ -61,7 +62,7 @@ export function BotonArena({ alEntrar }: { alEntrar: () => void }) {
 /** Arma la partida. Devuelve la configuración con `alComenzar`; `gente`: cuántas personas van a jugar. */
 export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVolver }: { gente: number; /** Los CPU que ya están en el lobby. */ cpuSala?: number; figura?: FiguraV2 | null; nota: string; alComenzar: (c: ConfigParty) => void; alVolver: () => void }) {
   const ses = useSesion(), nivelMio = useRecursos().nivel, [p, setP] = useState(() => { const x = leer(); return cpuSala ? { ...x, cpu: cpuSala } : x; });
-  const max = MAX_JUGADORES_PARTY - gente, min = Math.min(max, gente === 1 ? 1 : 0), cpu = Math.max(min, Math.min(max, p.cpu));
+  const max = MAX_JUGADORES_PARTY - gente, min = Math.min(max, gente === 1 && p.reglas.modo !== "defensa" ? 1 : 0), cpu = Math.max(min, Math.min(max, p.cpu));
   const pon = (x: Partial<Puesto>) => setP(y => ({ ...y, ...x }));
   useEffect(() => { try { localStorage.setItem(CLAVE, JSON.stringify(p)); } catch { /* sin almacenamiento */ } }, [p]);
   const [mas, setMas] = useState(false), [abre, setAbre] = useState<string | null>(null), [fila, setFila] = useState(0), [masFila, setMasFila] = useState(0), [flechas, setFlechas] = useState(false), [sorprendido, setSorprendido] = useState(0);
@@ -73,11 +74,14 @@ export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVol
   useEffect(() => { const t = setTimeout(() => setPrecarga(true), 600); return () => clearTimeout(t); }, []);
 
   const regla = (k: Regla, icono: IcoId, color: string): Placa => ({ id: k, titulo: ROTULOS[k], icono, color, puesto: p.reglas[k], items: OPCIONES[k].map(o => ({ id: o.id, nombre: PALABRAS[k][o.id]! })), poner: x => setP(y => ({ ...y, reglas: { ...y.reglas, [k]: x } as ReglasArena })) });
+  const defensa = p.reglas.modo === "defensa", cuantos = (n: number) => defensa ? (n === 0 ? "Sin compañeros" : n === 1 ? "1 compañero" : `${n} compañeros`) : n === 1 ? "1 rival" : `${n} rivales`;
   const placas: Placa[] = [
+    // Defensa se juega por ahora solo en El puerto.
+    { ...regla("modo", defensa ? "fuerza" : "estallido", "#0f7c86"), poner: x => setP(y => ({ ...y, mapa: x === "defensa" ? "puerto" : y.mapa, reglas: { ...y.reglas, modo: x as ReglasArena["modo"] } })) },
     regla("clima", "lluvia", "#1f6fd0"),
-    { id: "equipos", titulo: "Se juega", icono: "lista", color: "#23864a", items: EQUIPOS, puesto: p.modalidad, poner: x => pon({ modalidad: x as ModalidadParty }) },
-    { id: "rivales", titulo: "Rivales CPU", icono: "control", color: "#c8332b", cuenta: true, items: Array.from({ length: max - min + 1 }, (_, i) => ({ id: String(min + i), nombre: min + i === 1 ? "1 rival" : `${min + i} rivales` })), puesto: String(cpu), poner: x => pon({ cpu: Number(x) }) },
-    ...(cpu ? [{ id: "nivel", titulo: "Nivel de los rivales", icono: "fuerza" as const, color: "#7a3fc4", items: NIVELES_RIVAL.map(x => ({ id: x.id, nombre: x.nombre })), puesto: p.nivel, poner: (x: string) => pon({ nivel: x as NivelRival }) }] : []),
+    ...(defensa ? [] : [{ id: "equipos", titulo: "Se juega", icono: "lista" as const, color: "#23864a", items: EQUIPOS, puesto: p.modalidad, poner: (x: string) => pon({ modalidad: x as ModalidadParty }) }]),
+    { id: "rivales", titulo: defensa ? "Compañeros CPU" : "Rivales CPU", icono: "control", color: "#c8332b", cuenta: true, items: Array.from({ length: max - min + 1 }, (_, i) => ({ id: String(min + i), nombre: cuantos(min + i) })), puesto: String(cpu), poner: x => pon({ cpu: Number(x) }) },
+    ...(cpu ? [{ id: "nivel", titulo: defensa ? "Nivel de los compañeros" : "Nivel de los rivales", icono: "fuerza" as const, color: "#7a3fc4", items: NIVELES_RIVAL.map(x => ({ id: x.id, nombre: x.nombre })), puesto: p.nivel, poner: (x: string) => pon({ nivel: x as NivelRival }) }] : []),
     regla("duracion", "reloj", "#c45f12"),
   ];
   const otras = MAS.map(m => regla(m.k, m.icono, m.color)), cambiados = MAS.filter(m => p.reglas[m.k] !== REGLAS[m.k]).length;
@@ -86,11 +90,11 @@ export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVol
   const estilo = estiloDe(p.reglas), va = ESTILOS.findIndex(e => e.id === estilo);
   const reglasEstilo = (i: number, y: ReglasArena): ReglasArena => { const e = ESTILOS[i]!; return { ...y, ...e.reglas, duracion: e.reglas.duracion ?? (estiloDe(y) === "relampago" ? "normal" : y.duracion) }; };
   const ponEstilo = (i: number) => { setP(y => ({ ...y, reglas: reglasEstilo((i + ESTILOS.length) % ESTILOS.length, y.reglas) })); sonar("clic"); };
-  const ponMapa = (d: number) => { setP(y => ({ ...y, mapa: MAPAS[(MAPAS.findIndex(m => m.id === y.mapa) + d + MAPAS.length) % MAPAS.length]!.id })); sonar("clic"); };
-  const comenzar = () => { sonar("exito"); alComenzar({ juego: "arena", ambiente: "dia", modalidad: p.modalidad, mapa: p.mapa, reglas: p.reglas, cpu, ...(cpu ? { nivel: p.nivel } : {}) }); };
+  const ponMapa = (d: number) => { if (defensa) return; setP(y => ({ ...y, mapa: MAPAS[(MAPAS.findIndex(m => m.id === y.mapa) + d + MAPAS.length) % MAPAS.length]!.id })); sonar("clic"); };
+  const comenzar = () => { sonar("exito"); alComenzar({ juego: "arena", ambiente: "dia", modalidad: defensa ? "solos" : p.modalidad, mapa: p.mapa, reglas: p.reglas, cpu, ...(cpu ? { nivel: p.nivel } : {}) }); };
   /** Mapa, clima y estilo de un jalón; la gente se queda. */
   const sorpresa = () => { const una = <T,>(l: readonly T[]) => l[Math.floor(Math.random() * l.length)]!;
-    setP(y => ({ ...y, mapa: una(MAPAS.filter(m => m.id !== y.mapa)).id, reglas: reglasEstilo(Math.floor(Math.random() * ESTILOS.length), { ...y.reglas, clima: una(OPCIONES.clima).id }) })); setSorprendido(n => n + 1); sonar("exito"); };
+    setP(y => ({ ...y, mapa: defensa ? "puerto" : una(MAPAS.filter(m => m.id !== y.mapa)).id, reglas: reglasEstilo(Math.floor(Math.random() * ESTILOS.length), { ...y.reglas, clima: una(OPCIONES.clima).id }) })); setSorprendido(n => n + 1); sonar("exito"); };
 
   // Filas que recorre el mando: el estilo y cada placa. El mapa va con LB y RB.
   const filas = ["estilo", ...placas.map(a => a.id)], f = Math.min(fila, filas.length - 1), aqui = flechas ? filas[f] : null;
@@ -105,7 +109,7 @@ export function ArmarArena({ gente, cpuSala = 0, figura, nota, alComenzar, alVol
         <button type="button" data-b="sel" onClick={() => ir("perfil")} aria-label={`${ses.nombre}. Ver mi perfil`}><MedallonNivel id={ses.uid} figura={figura} nivel={nivelMio} tamano="var(--ar-aro)" /></button></span></header>
     <section className="ar-mapas" aria-label="Mapa" data-tira="">
       <button type="button" className="ar-lr" data-b="l1" aria-label="Mapa anterior" onClick={() => ponMapa(-1)}><Gatillo b="l1" /></button>
-      {MAPAS.map(m => <button key={m.id} type="button" className="ar-mapa" aria-pressed={m.id === p.mapa} onClick={() => { pon({ mapa: m.id }); sonar("clic"); alBoton(); }}><img src={FOTO(m.id)} alt="" draggable={false} decoding="async" /><b>{m.nombre}</b></button>)}
+      {MAPAS.map(m => <button key={m.id} type="button" className="ar-mapa" disabled={defensa && m.id !== "puerto"} title={defensa && m.id !== "puerto" ? "Defensa se juega en El puerto" : undefined} aria-pressed={m.id === p.mapa} onClick={() => { pon({ mapa: m.id }); sonar("clic"); alBoton(); }}><img src={FOTO(m.id)} alt="" draggable={false} decoding="async" /><b>{m.nombre}</b></button>)}
       <button type="button" className="ar-lr" data-b="r1" aria-label="Mapa siguiente" onClick={() => ponMapa(1)}><Gatillo b="r1" /></button>
     </section>
     <section className={"ar-estilos" + (aqui === "estilo" ? " fila" : "")} aria-label="Estilo de partida" data-tira="">
