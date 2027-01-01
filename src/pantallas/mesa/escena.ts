@@ -9,7 +9,7 @@ import { CAJA, Fundas, llega } from "./fundas";
 import type { Guarda } from "./mesaDatos";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type T3 = any;
+export type T3 = any;
 /** Dónde va una pieza: lugar, giro y tamaño. */
 export interface Puesto { x: number; y: number; z: number; rx?: number; ry?: number; rz?: number; s: number }
 const lista = (q: Puesto) => [q.x, q.y, q.z, q.rx ?? 0, q.ry ?? 0, q.rz ?? 0, q.s];
@@ -46,14 +46,14 @@ export class Escena {
   readonly fichas = new Map<string, Ficha>(); readonly pilas = new Map<string, Pila>(); readonly libro: Pieza; hayLibro = false;
   ancho = 1; alto = 1; /** Alto de la mesa que se ve, en cartas. */ campoAlto = 9; campoAncho = 16; readonly tilt = TILT;
   alMover?: () => void; alAndar?: (t: number) => boolean;
-  private R: T3; private S: T3; private C: T3; private cuerpos: T3; private geoCara: T3; private geoCuerpo: T3; private matsCuerpo: T3[]; private cajaLibro: T3; private velo: T3; private foco: T3; private cielo: T3; private madera: T3;
+  private R: T3; readonly S: T3; private C: T3; private cuerpos: T3; private geoCara: T3; private geoCuerpo: T3; private matsCuerpo: T3[]; private cajaLibro: T3; private velo: T3; private foco: T3; private cielo: T3; private madera: T3;
   private tapetes: { m: T3; o: number }[] = []; private lugar = ""; private dist = 14; private corre = 0; private antes = 0; private osc = 0; private oscMeta = 0;
   private tex = new Map<string, { t: T3; n: number }>(); private pidiendo = new Map<string, Promise<T3>>(); private cola: (() => void)[] = []; private bajando = 0; private reloj = 0; private fin = false; private chico: boolean;
   private rayo: T3; private fundas: Fundas; private ro: ResizeObserver;
 
   /** El lienzo es nuevo en cada entrada: uno cerrado ya no se puede volver a usar. */
   private lz = document.createElement("canvas");
-  constructor(private T: T3, private caja: HTMLElement) {
+  constructor(readonly T: T3, private caja: HTMLElement) {
     const lz = this.lz; caja.append(lz);
     const t = this.chico = matchMedia("(pointer: coarse)").matches || innerWidth < 760;
     const R = this.R = new T.WebGLRenderer({ canvas: lz, antialias: true, powerPreference: "high-performance" });
@@ -81,8 +81,10 @@ export class Escena {
     for (const t of this.tapetes) this.estira(t.m); this.alMedir?.(); this.pide();
   }
   alMedir?: () => void;
+  /** Lo que se anima junto con la mesa (el libro). */
+  readonly extra = new Set<(t: number, ya: boolean) => boolean>();
   private lienzo(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")!]; }
-  private textura(c: HTMLCanvasElement) { const t = new this.T.CanvasTexture(c); t.encoding = this.T.sRGBEncoding; t.anisotropy = Math.min(8, this.R.capabilities.getMaxAnisotropy()); return t; }
+  textura(c: HTMLCanvasElement) { const t = new this.T.CanvasTexture(c); t.encoding = this.T.sRGBEncoding; t.anisotropy = Math.min(8, this.R.capabilities.getMaxAnisotropy()); return t; }
   private tablas() {
     const [c, x] = this.lienzo(1024, 1024);
     for (let i = 0; i < 8; i++) { const l = 15 + azar(i) * 6; x.fillStyle = `hsl(${20 + azar(i + 9) * 8} 42% ${l}%)`; x.fillRect(0, i * 128, 1024, 128); for (let k = 0; k < 46; k++) { x.globalAlpha = .05 + azar(k * 3 + i) * .1; x.fillStyle = azar(k + i * 50) > .5 ? "#000" : "#c98f5a"; x.fillRect(azar(k + i) * 1024 - 200, i * 128 + azar(k * 7 + i) * 126, 300 + azar(k) * 700, 1 + azar(k * 5) * 2); } x.globalAlpha = .6; x.fillStyle = "#000"; x.fillRect(0, i * 128, 1024, 3); x.globalAlpha = 1; }
@@ -180,7 +182,7 @@ export class Escena {
   }
 
   // ---------- De la pantalla a la mesa y al revés ----------
-  private apunta(x: number, y: number) { this.rayo.setFromCamera({ x: x / this.ancho * 2 - 1, y: 1 - y / this.alto * 2 }, this.C); return this.rayo; }
+  apunta(x: number, y: number) { this.rayo.setFromCamera({ x: x / this.ancho * 2 - 1, y: 1 - y / this.alto * 2 }, this.C); return this.rayo; }
   enMesa(x: number, y: number, z = 0): { x: number; y: number } { const r = this.apunta(x, y).ray, k = (z - r.origin.z) / r.direction.z; return { x: r.origin.x + r.direction.x * k, y: r.origin.y + r.direction.y * k }; }
   enPantalla(x: number, y: number, z = 0): { x: number; y: number } { const v = new this.T.Vector3(x, y, z).project(this.C); return { x: (v.x + 1) / 2 * this.ancho, y: (1 - v.y) / 2 * this.alto }; }
   /** Qué hay bajo el dedo. */
@@ -194,12 +196,12 @@ export class Escena {
   /** Un cuadro; `salto` fuerza el tiempo (para probar con el panel oculto). */
   cuadro(ahora: number, salto?: number) {
     this.corre = 0; if (this.fin) return;
-    const t = salto ?? Math.min(.04, Math.max(.001, (ahora - this.antes) / 1000)), ya = movimientoReducido(); this.antes = ahora; let vivo = this.alAndar?.(t) ?? false;
+    const t = salto ?? Math.min(.04, Math.max(.001, (ahora - this.antes) / 1000)), ya = movimientoReducido(); this.antes = ahora; let vivo = this.alAndar?.(t) ?? false; let otros = false; for (const f of this.extra) if (f(t, ya)) otros = true;
     const pasos = Math.ceil(t / .012); for (let k = 0; k < pasos; k++) { vivo = false || vivo; for (const l of [this.fichas.values(), this.pilas.values(), [this.libro]]) for (const q of l) if (q.anda(t / pasos, ya)) vivo = true; }
     this.fundas.empieza(); let n = 0; const o = new this.T.Object3D(); o.rotation.order = "XYZ";
     for (const f of [...this.fichas.values()]) {
       const [x, y, z, rx, ry, rz, s] = f.p as [number, number, number, number, number, number, number], e = Math.hypot(f.d[0]! - x, f.d[1]! - y);
-      if (f.sale && f.espera <= 0 && e < .25) { this.quita(f); continue; }
+      if (f.sale && f.espera <= 0 && e < .25) { this.quita(f); vivo = true; continue; } // un cuadro más: quien mira las fichas tiene que enterarse
       const meta = f.guardada ? 1 : 0, est = f.esFavorita ? 1 : 0;
       if (f.puesta !== meta) { f.puesta = ya ? meta : f.puesta + Math.sign(meta - f.puesta) * Math.min(Math.abs(meta - f.puesta), t * (f.tipo === "acrilico" ? 1.25 : 2.2)); vivo = true; if (!f.puesta) { this.sinEtiqueta(f); f.tipo = null; } }
       if (f.favor !== est) { f.favor = ya ? est : f.favor + Math.sign(est - f.favor) * Math.min(Math.abs(est - f.favor), t * 2.6); vivo = true; }
@@ -219,7 +221,7 @@ export class Escena {
     { const [x, y, z, rx, ry, rz, s] = this.libro.p as [number, number, number, number, number, number, number], g = this.cajaLibro; g.visible = this.hayLibro || Math.abs(this.libro.d[1]! - y) > .05; g.position.set(x, y, z); g.rotation.set(rx, ry, rz); g.scale.setScalar(s); }
     if (this.osc !== this.oscMeta) { const d = this.oscMeta - this.osc; this.osc = ya || Math.abs(d) < .01 ? this.oscMeta : this.osc + d * (1 - Math.exp(-t * 11)); this.velo.material.opacity = this.osc; this.velo.visible = this.osc > .01; vivo = true; }
     const u = this.tapetes.at(-1); if (u && u.o < 1) { u.o = ya ? 1 : Math.min(1, u.o + t * 2.4); u.m.material.opacity = u.o; vivo = true; if (u.o >= 1) for (const v of this.tapetes.splice(0, this.tapetes.length - 1)) { this.S.remove(v.m); v.m.material.map.dispose(); v.m.material.dispose(); v.m.geometry.dispose(); } }
-    this.R.render(this.S, this.C); this.alMover?.(); if (vivo) this.pide();
+    this.R.render(this.S, this.C); this.alMover?.(); if (vivo || otros) this.pide();
   }
   medidas() { return { llamadas: this.R.info.render.calls as number, texturas: this.tex.size, fichas: this.fichas.size }; }
   cierra() {

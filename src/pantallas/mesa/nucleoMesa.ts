@@ -5,17 +5,18 @@ import { juegoAbierto } from "../../app/marco";
 import { sonar } from "../../app/sonido";
 import type { CartaAlbum } from "../coleccionDatos";
 import { COPIA, Escena, Pila, sinCopia, type Ficha, type Puesto } from "./escena";
+import { creaLibro, type EnchufesLibro, type EstadoLibro, type Libro } from "./libroNucleo";
 import { acomodaMazos, ALTO, camino, dejar, enAbanico, FAVORITAS, guardaDe, LADO, sacar, type Agrupa, type Area, type Guarda, type Mazo, type Monton } from "./mesaDatos";
 
 export type Tecla = "a" | "b" | "x" | "y" | "l1" | "r1" | "l2" | "r2" | "v" | "arr" | "aba";
 type Flecha = "izq" | "der" | "arr" | "aba";
 export interface Accion { tecla: Tecla; texto: string; hace: () => void }
 /** Lo que la pantalla necesita saber para pintar sus letreros. */
-export interface Estado { ruta: string[]; mazo: Mazo | null; nivel: "mazos" | "abanico" | "carta"; carta: CartaAlbum | null; lugar: [number, number] | null; mano: CartaAlbum | null; sueltas: number; acciones: Accion[]; modo: "mando" | "teclado" | "raton" | "dedo"; vuelta: boolean; /** La carta que se mira tiene su figura al lado. */ figura: boolean }
+export interface Estado { ruta: string[]; mazo: Mazo | null; nivel: "mazos" | "abanico" | "carta" | "libro"; /** El libro abierto sobre la mesa. */ libro?: EstadoLibro; carta: CartaAlbum | null; lugar: [number, number] | null; mano: CartaAlbum | null; sueltas: number; acciones: Accion[]; modo: "mando" | "teclado" | "raton" | "dedo"; vuelta: boolean; /** La carta que se mira tiene su figura al lado. */ figura: boolean }
 export interface Recuerdo { agrupa: Agrupa; ruta: string[]; abanico: string | null; carta: string | null }
 export interface Enchufes {
   mazos: () => readonly Mazo[]; agrupa: () => Agrupa; cambiaAgrupa: (d: number) => void; montones: Monton[]; guarda: (l: readonly Monton[]) => void; recuerda: (r: Recuerdo) => void; inicio: Recuerdo | null;
-  alEstado: (e: Estado) => void; salir: () => void; album: () => void; ficha: (c: CartaAlbum) => void; buscar: () => void; guardaDe: (clave: string) => Guarda | null; esFavorita: (clave: string) => boolean; cuida: (clave: string, que: "guardadas" | "favoritas") => void; tieneFigura: (c: CartaAlbum) => boolean; tapete: (lugar: string, color: string) => void;
+  alEstado: (e: Estado) => void; salir: () => void; libro: EnchufesLibro; ficha: (c: CartaAlbum) => void; buscar: () => void; guardaDe: (clave: string) => Guarda | null; esFavorita: (clave: string) => boolean; cuida: (clave: string, que: "guardadas" | "favoritas") => void; tieneFigura: (c: CartaAlbum) => boolean; tapete: (lugar: string, color: string) => void;
 }
 export interface NucleoMesa { refresca: (deNuevo?: boolean) => void; haz: (t: Tecla) => void; subeA: (n: number) => void; ordena: () => void; ver: (clave: string) => void; quita: () => void }
 
@@ -67,6 +68,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
     return r;
   }
   function acomoda(reparte = false) {
+    if (libro) { libro.acomoda(); return; }
     const cab = chico() ? 104 : 84, pie = chico() ? 74 : 78, lado = chico() ? 10 : 26, hayOrilla = ruta.length > 0 || !!abanico, tira = hayOrilla ? (chico() ? 62 : 84) : 0, hayAbajo = montones.length > 0, bajo = hayAbajo ? (chico() ? 84 : 104) : 0;
     const antes = blancos, quiere = new Map<string, { q: Puesto; espera: number }>(), fuera = sueltas(); blancos = []; const pilas = new Set<string>();
     const deDonde = (k: string): Puesto | null => { const clave = sinCopia(k); const b = antes.find(x => x.cartas.has(clave) && x.tipo !== "orilla") ?? antes.find(x => x.cartas.has(clave)); return b ? { x: b.x, y: b.y, z: .12, s: b.s } : null; };
@@ -146,10 +148,22 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
       e.style.width = w + "px"; e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px,${a.y.toFixed(1)}px)`; e.toggleAttribute("data-foco", b.id === foco && modo !== "dedo");
     }
   }
-  E.alMover = sigue; E.alMedir = () => { acomoda(); sitio(); };
+  /** El libro baja de su lugar en la mesa; lo demás se quita de en medio. */
+  let libro: Libro | null = null;
+  function abreLibro() {
+    const b = E.libro, desde = { x: b.p[0]!, y: b.p[1]!, z: .2, s: b.p[6]! };
+    blancos = []; foco = null; for (const e of rotulos.values()) e.remove(); rotulos.clear(); E.pilas.clear(); E.hayLibro = false;
+    libro = creaLibro(E, letreros, d.libro, {
+      viendo: () => viendo?.f.c.clave ?? null, mira: (c, l) => mira(c, l), cambio: () => avisa(), modo: () => modo, franja,
+      sueltas, recoge: k => { if (montones.some(m => m.cartas.includes(k))) { montones = sacar(montones, k); d.guarda(montones); } },
+      cerrado: () => { libro = null; cambia(false); E.libro.p = [...E.libro.d]; },
+    }, desde);
+  }
+  E.alMover = () => { sigue(); libro?.sigue(); }; E.alMedir = () => { acomoda(); sitio(); };
 
   // ---------- Estado para la pantalla ----------
   function avisa() {
+    if (libro && !viendo) { const l = libro.estado(); d.alEstado({ ruta: l.ruta, mazo: null, nivel: "libro", libro: l.libro, carta: null, lugar: null, mano: null, sueltas: montones.length, acciones: l.acciones, modo, vuelta: false, figura: false }); return; }
     const libre = abanico ? quedan(abanico.cartas) : [], i = abanico ? entre(Math.round(abanico.meta), 0, Math.max(0, libre.length - 1)) : 0, carta = viendo?.f.c ?? libre[i] ?? null, b = blancos.find(x => x.id === foco);
     const acciones: Accion[] = [], pon = (tecla: Tecla, texto: string) => acciones.push({ tecla, texto, hace: () => haz(tecla) });
     if (mano) { pon("a", "Soltar"); pon("b", "Regresarla"); }
@@ -159,7 +173,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
     }
     else if (abanico) { pon("a", "Ver de cerca"); pon("b", "Juntar"); }
     else { if (b || modo === "mando" || modo === "teclado") pon("a", b?.tipo === "libro" ? "Abrir álbum" : "Abrir mazo"); if (b?.mazo?.hijos.length) pon("y", "Hojear"); if (!ruta.length) pon("x", "Acomodar"); pon("v", "Buscar"); }
-    d.alEstado({ ruta: ruta.map(m => m.nombre), mazo: abanico ? abanico.titulo : ruta.at(-1) ?? null, nivel: viendo ? "carta" : abanico ? "abanico" : "mazos", carta, lugar: viendo ? [viendo.i + 1, viendo.lista.length] : abanico && libre.length ? [i + 1, libre.length] : null, mano: mano?.f.c ?? null, sueltas: montones.length, acciones, modo, vuelta: !!viendo && Math.cos(viendo.giro) < 0, figura: !!viendo?.figura });
+    d.alEstado({ ruta: libro ? libro.estado().ruta : ruta.map(m => m.nombre), libro: libro ? libro.estado().libro : undefined, mazo: abanico ? abanico.titulo : ruta.at(-1) ?? null, nivel: viendo ? "carta" : abanico ? "abanico" : "mazos", carta, lugar: viendo ? [viendo.i + 1, viendo.lista.length] : abanico && libre.length ? [i + 1, libre.length] : null, mano: mano?.f.c ?? null, sueltas: montones.length, acciones, modo, vuelta: !!viendo && Math.cos(viendo.giro) < 0, figura: !!viendo?.figura });
     d.recuerda({ agrupa: d.agrupa(), ruta: ruta.map(m => m.clave), abanico: abanico?.de ?? null, carta: abanico ? libre[i]?.clave ?? null : null });
   }
   const ponModo = (m: Estado["modo"]) => { if (modo !== m) { modo = m; avisa(); sigue(); } };
@@ -171,7 +185,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   function extiende(de: string, titulo: Mazo | null, cartas: CartaAlbum[], en = 0) { if (!de.startsWith("n:")) montonAbierto = null; abanico = { de, titulo, cartas, pos: en, meta: en }; sonar("barajar"); cambia(); }
   function abre(id: string) {
     const b = blancos.find(x => x.id === id); if (!b || mano || viendo) return;
-    if (b.tipo === "libro") { sonar("tapa"); d.album(); return; }
+    if (b.tipo === "libro") { abreLibro(); return; }
     if (b.monton) { const l = b.monton.cartas.flatMap(c => porClave.get(c) ?? []); if (l.length === 1) return mira(l[0]!, l, b); montonAbierto = b.monton.cartas; extiende(b.id, null, l); return; }
     const m = b.mazo!; foco = null;
     if (b.tipo === "orilla" && !(abanico && !abanico.de.startsWith("n:"))) ruta = ruta.slice(0, -1);
@@ -183,7 +197,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   }
   let montonAbierto: readonly string[] | null = null;
   function sube() {
-    if (viendo) return deja(); if (mano) return suelta(true);
+    if (viendo) return deja(); if (mano) return suelta(true); if (libro) return libro.atras();
     if (abanico) { const de = abanico.de; abanico = null; montonAbierto = null; sonar("juntar"); foco = de; return cambia(); }
     if (ruta.length) { const m = ruta.at(-1)!; ruta = ruta.slice(0, -1); sonar("juntar"); foco = "m:" + m.clave; return cambia(); }
     d.salir();
@@ -248,6 +262,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
     if (k === "b") return sube();
     if (mano) { if (k === "a") suelta(); return; }
     if (viendo) { const c = viendo.f.c; if (k === "y") voltea(); else if (k === "x" && c.tipo === "personaje") d.ficha(c); else if (k === "a") voltea(); else if (k === "arr") cuida(c, "favoritas"); else if (k === "aba") { if (!d.esFavorita(c.clave)) cuida(c, "guardadas"); /* la favorita no sale de su funda */ } else if (k === "v" && d.tieneFigura(c)) { viendo.figura = !viendo.figura; viendo.giro = viendo.inclina = 0; sonar(viendo.figura ? "tomar" : "cartaPon"); sitio(); avisa(); } else if (k === "l1" || k === "l2") otraCarta(-1); else if (k === "r1" || k === "r2") otraCarta(1); return; }
+    if (libro) return libro.haz(k);
     if (k === "l2" || k === "r2") return otraSaga(k === "l2" ? -1 : 1);
     if (k === "l1" || k === "r1") { const n = k === "l1" ? -1 : 1; if (abanico || ruta.length) alLado(n); else camina(n < 0 ? "izq" : "der"); return; }
     if (k === "v") { if (!abanico) d.buscar(); return; }
@@ -259,6 +274,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   const cajaDe = (b: Blanco): Caja => { const p = E.enPantalla(b.x, b.y), a = E.enPantalla(b.x + b.s / 2, b.y + b.s * .7), w = (a.x - p.x) * 2, h = (p.y - a.y) * 2; return { left: p.x - w / 2, top: p.y - h / 2, width: w, height: h }; };
   function camina(f: Flecha) {
     if (viendo) { if (f === "izq" || f === "der") otraCarta(f === "izq" ? -1 : 1); else haz(f); return; }
+    if (libro) return libro.camina(f);
     if (abanico) { if (f === "izq" || f === "der") pasa(f === "izq" ? -1 : 1); else if (f === "arr") alLado(-1); else alLado(1); return; }
     const ya = blancos.find(b => b.id === foco); if (!ya) { enfoca((blancos.find(b => b.tipo === "mazo") ?? blancos[0])?.id ?? null); return; }
     const o = blancos.filter(b => b !== ya), i = vecino(cajaDe(ya), o.map(cajaDe), DIR[f]); if (i < 0) return; enfoca(o[i]!.id);
@@ -266,7 +282,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   }
   const rep = new Map<string, number>(); let sosten = 0, tomada = false;
   function aprieta(k: Tecla | Flecha) {
-    if (k === "a" && !viendo && !mano) { // un toque abre; sostenida, levanta la carta
+    if (k === "a" && !viendo && !mano && !libro) { // un toque abre; sostenida, levanta la carta
       tomada = false; clearTimeout(sosten); sosten = luego(() => { const b = blancos.find(x => x.id === foco), c = abanico ? centro() : b?.monton ? porClave.get(b.monton.cartas.at(-1)!) : b?.tipo === "mazo" ? quedan(b.mazo!.cartas)[0] : undefined, f = c && E.fichas.get(c.clave); if (!c || !f) return; tomada = true; const p = E.enPantalla(f.p[0]!, f.p[1]!); toma(c, p.x, p.y, true); }, 330); return;
     }
     if (mano && esFlecha(k)) { mueve(mano.x + (k === "izq" ? -60 : k === "der" ? 60 : 0), mano.y + (k === "arr" ? -60 : k === "aba" ? 60 : 0)); } else if (esFlecha(k)) camina(k); else haz(k);
@@ -293,7 +309,8 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
       else if (Math.max(Math.abs(x), Math.abs(y)) > ([...previos].some(esFlecha) ? .35 : .55) && ![...n].some(esFlecha)) n.add(Math.abs(x) >= Math.abs(y) ? (x > 0 ? "der" : "izq") : y > 0 ? "aba" : "arr");
       if (n.size) ponModo("mando");
       const v = previos; previos = n; for (const k of n) if (!v.has(k)) aprieta(k); for (const k of v) if (!n.has(k)) libera(k);
-      if (Math.hypot(rx, ry) > .16) { ponModo("mando"); if (viendo) { viendo.giro += rx * .13; viendo.inclina = entre(ry * .6, -.7, .7); quieta = 0; sitio(); } else if (abanico) { abanico.meta = entre(abanico.meta + rx * .32, 0, quedan(abanico.cartas).length - 1); quieta = 0; E.pide(); } else if (correMax) { corrido = entre(corrido - rx * .35, -correMax, 0); acomoda(); } }
+      if (libro && !viendo) { libro.palanca(rx); if (Math.abs(rx) > .16) ponModo("mando"); }
+      else if (Math.hypot(rx, ry) > .16) { ponModo("mando"); if (viendo) { viendo.giro += rx * .13; viendo.inclina = entre(ry * .6, -.7, .7); quieta = 0; sitio(); } else if (abanico) { abanico.meta = entre(abanico.meta + rx * .32, 0, quedan(abanico.cartas).length - 1); quieta = 0; E.pide(); } else if (correMax) { corrido = entre(corrido - rx * .35, -correMax, 0); acomoda(); } }
       else if (!quieta) { quieta = 1; asienta(); }
       return true;
     },
@@ -309,13 +326,16 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   const blancoDe = (que: string | null, x: number, y: number) => { if (!que) return undefined; if (que === "libro") return blancos.find(b => b.tipo === "libro"); const m = montones.find(k => k.cartas.includes(que)); if (m) return blancos.find(b => b.id === "n:" + m.id); const q = E.enMesa(x, y); return blancos.filter(b => b.cartas.has(que)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; };
   const delAbanico = (que: string | null) => !!abanico && !!que && abanico.cartas.some(c => c.clave === que) && !E.fichas.get(que)?.sale && (abanico.de.startsWith("n:") || !sueltas().has(que));
   toca.addEventListener("pointerdown", e => {
-    if (e.button || baja) return; ponModo(e.pointerType === "touch" ? "dedo" : "raton"); const { x, y } = en(e), que = E.toca(x, y); (document.activeElement as HTMLElement | null)?.blur?.();
+    if (e.button || baja) return; ponModo(e.pointerType === "touch" ? "dedo" : "raton");
+    if (libro && !viendo) { (document.activeElement as HTMLElement | null)?.blur?.(); try { toca.setPointerCapture(e.pointerId); } catch { /* simulado */ } libro.baja({ ...en(e), t: e.timeStamp }); return; }
+    const { x, y } = en(e), que = E.toca(x, y); (document.activeElement as HTMLElement | null)?.blur?.();
     baja = { id: e.pointerId, x, y, t: e.timeStamp, que, pos: abanico?.pos ?? corrido, hace: viendo ? "gira" : "nada", giro: viendo?.giro ?? 0, ux: x, ut: e.timeStamp, v: 0 }; try { toca.setPointerCapture(e.pointerId); } catch { /* un toque simulado no se puede tomar */ }
     const c = que && que !== "libro" ? porClave.get(que) : undefined; clearTimeout(sosten);
     if (!viendo && c && !(blancoDe(que, x, y)?.tipo === "orilla" && !delAbanico(que))) sosten = luego(() => { if (baja?.hace === "nada" && toma(c, baja.ux, baja.y)) baja.hace = "mano"; }, 260);
   }, { signal });
   toca.addEventListener("pointermove", e => {
     const { x, y } = en(e);
+    if (libro && !viendo && !baja) { libro.mueve({ x, y, t: e.timeStamp }); return; }
     if (!baja) { if (e.pointerType === "mouse" && !viendo && !abanico && !mano) { const b = blancoDe(E.toca(x, y), x, y); toca.style.cursor = b ? "pointer" : correMax ? "grab" : ""; if (b?.tipo !== "orilla") enfoca(b?.id ?? null); } else if (e.pointerType === "mouse") toca.style.cursor = viendo ? "grab" : E.toca(x, y) ? "grab" : ""; return; }
     if (e.pointerId !== baja.id) return; const dx = x - baja.x, dy = y - baja.y, dt = Math.max(1, e.timeStamp - baja.ut); baja.v = baja.v * .6 + (x - baja.ux) / dt * .4; baja.ux = x; baja.ut = e.timeStamp;
     if (baja.hace === "nada" && Math.hypot(dx, dy) > 9) {
@@ -332,6 +352,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   }, { signal });
   const pasoPx = () => Math.max(34, escalaAbanico * .46 / E.campoAncho * E.ancho);
   const arriba = (e: PointerEvent, cancela = false) => {
+    if (libro && !baja) { libro.sube(en(e), cancela); return; }
     if (!baja || e.pointerId !== baja.id) return; const b = baja, { x, y } = en(e); baja = null; clearTimeout(sosten); sosten = 0; const quieto = Math.hypot(x - b.x, y - b.y) < 9;
     if (b.hace === "mano") return suelta(cancela);
     if (b.hace === "gira" && viendo) { if (quieto) { if (E.toca(x, y) === viendo.f.c.clave) voltea(); else deja(); return; } const v = viendo.giro + b.v * 1.1; viendo.giro = Math.round(v / Math.PI) * Math.PI; viendo.inclina = 0; if (Math.round(v / Math.PI) !== Math.round(b.giro / Math.PI)) sonar("voltear"); sitio(); avisa(); return; }
@@ -344,6 +365,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   toca.addEventListener("pointerup", e => arriba(e), { signal }); toca.addEventListener("pointercancel", e => arriba(e, true), { signal });
   toca.addEventListener("wheel", e => {
     e.preventDefault(); ponModo("raton"); rueda += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(rueda) < 40) return; const n = Math.sign(rueda); rueda = 0;
+    if (libro && !viendo) { libro.haz(n > 0 ? "r1" : "l1"); return; }
     if (viendo) otraCarta(n); else if (abanico) pasa(n); else if (correMax) { corrido = entre(corrido - n * 1.2, -correMax, 0); acomoda(); } else { const p = en(e), b = blancoDe(E.toca(p.x, p.y), p.x, p.y); if (b?.tipo === "mazo" && quedan(b.mazo!.cartas).length > 1) extiende(b.id, b.mazo!, [...b.mazo!.cartas]); }
   }, { passive: false, signal });
 
@@ -360,7 +382,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   const r = d.inicio; if (r) { ruta = camino(d.mazos(), r.ruta); const m = r.abanico?.startsWith("m:") ? nivel().find(x => "m:" + x.clave === r.abanico) : undefined; if (m) { const i = Math.max(0, quedan(m.cartas).findIndex(c => c.clave === r.carta)); abanico = { de: "m:" + m.clave, titulo: m, cartas: [...m.cartas], pos: i, meta: i }; } }
   cambia();
   return {
-    haz, ordena, subeA: n => { if (viendo) deja(); abanico = null; ruta = ruta.slice(0, n); foco = null; sonar("juntar"); cambia(); },
+    haz, ordena, subeA: n => { if (viendo) deja(); if (libro) { if (n) libro.nivel(n - 1); else libro.cierra(false); return; } abanico = null; ruta = ruta.slice(0, n); foco = null; sonar("juntar"); cambia(); },
     /** Cambió el inventario o la forma de repartir. */
     refresca: deNuevo => {
       porClave = todas(); if (deNuevo) { ruta = []; abanico = null; foco = null; }
@@ -368,9 +390,9 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
       const v = viendo?.f.c; for (const f of [...E.fichas.values()]) { const c = ficha(f.c.clave); if (!c) { if (viendo?.f === f) { viendo = null; E.oscurece(0); } E.quita(f); } }
       if (deNuevo) cambia(); else { fondo(); acomoda(); avisa(); } E.cuidado(); if (v && !viendo) { const c = porClave.get(v.clave); if (c) mira(c, abanico ? quedan(abanico.cartas) : [c]); }
     },
-    ver: clave => { const c = porClave.get(clave); if (!c) return; if (viendo) deja(); // se levanta de su mazo, que queda abierto
+    ver: clave => { const c = porClave.get(clave); if (!c) return; if (viendo) deja(); libro?.cierra(false); // se levanta de su mazo, que queda abierto
       const baja2 = (l: readonly Mazo[], va: Mazo[]): [Mazo[], Mazo] | null => { for (const m of l) if (m.clave !== FAVORITAS && m.cartas.some(x => x.clave === clave)) return m.hijos.length ? baja2(m.hijos, [...va, m]) ?? [va, m] : [va, m]; return null; }, h = baja2(d.mazos(), []); if (!h) return;
       ruta = h[0]; foco = null; const l = quedan(h[1].cartas), i = Math.max(0, l.findIndex(x => x.clave === clave)); extiende("m:" + h[1].clave, h[1], [...h[1].cartas], i); luego(() => { if (abanico && !viendo) mira(c, l.includes(c) ? l : [c]); }, 420); },
-    quita: () => { corte.abort(); sueltaMando(); relojes.forEach(clearTimeout); rep.forEach(t => clearTimeout(t)); rotulos.forEach(e => e.remove()); E.alMover = E.alMedir = undefined; E.alAndar = undefined; },
+    quita: () => { libro?.cierra(); corte.abort(); sueltaMando(); relojes.forEach(clearTimeout); rep.forEach(t => clearTimeout(t)); rotulos.forEach(e => e.remove()); E.alMover = E.alMedir = undefined; E.alAndar = undefined; },
   };
 }

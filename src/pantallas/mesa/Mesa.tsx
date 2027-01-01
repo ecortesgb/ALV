@@ -14,6 +14,7 @@ import { ambienteDe } from "../album/ambientes";
 import { sitioDe } from "../album/sitios";
 import { BotonAtras, Ficha, Gatillo } from "../azotea/Mando";
 import { Biblioteca } from "../Coleccion";
+import { leerColocadas, primeraVez } from "./libroDatos";
 import { armarAlbum, avance, type CartaAlbum } from "../coleccionDatos";
 import { Marco } from "../comun";
 import { usePuedeUsar } from "../lobby/ElegirTraje";
@@ -49,16 +50,24 @@ export function Mesa() {
 
   const otroReparto = (d: number) => { const con = AGRUPAS.filter(a => soloMias(repartir(a, cartas, sagas)).length); setAgrupa(a => con[(con.indexOf(a) + d + con.length) % con.length] ?? "sagas"); sonar("barajar"); };
   // El núcleo se arma una sola vez y lee de aquí lo que cambia.
-  const ahora = useRef({ mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado, catalogo }); ahora.current = { mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado, catalogo };
+  const ahora = useRef({ sagas, cartas, mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado, catalogo }); ahora.current = { sagas, cartas, mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado, catalogo };
   useEffect(() => {
     if (!hay || !lienzo.current || !toca.current || !letreros.current) return;
     let vivo = true, cierra = () => {}; const mias = new Set(cartas.filter(c => c.mia).map(c => c.clave)); let guardado: string | null = null; try { guardado = localStorage.getItem(clave); } catch { /* sin almacenamiento */ }
+    // Lo que ya estaba en su bolsa: la primera vez, todo menos lo recién ganado.
+    const claveLibro = `alv-libro-${uid ?? "yo"}`; let antesPuestas: Set<string> | null = null; try { antesPuestas = leerColocadas(localStorage.getItem(claveLibro)); } catch { /* sin almacenamiento */ }
+    const colocadas = antesPuestas ?? primeraVez(cartas, t.nuevas); if (!antesPuestas) anota(localStorage, claveLibro, [...colocadas]);
     void abreEscena(lienzo.current).then(E => {
       if (!vivo) { E.cierra(); return; }
       E.ambiente = c => { const s = c.tipo === "personaje" ? { saga: c.saga, sub: subsagaDe(c.id, c.saga)?.id } : sitioDe(c); return ambienteDe(s.saga, s.sub).color; };
       const n = nucleo.current = creaNucleo(E, toca.current!, letreros.current!, {
         mazos: () => ahora.current.mazos, agrupa: () => ahora.current.agrupa, cambiaAgrupa: d => ahora.current.otroReparto(d), inicio, montones: leerMontones(guardado, k => mias.has(k)),
-        guarda: l => anota(localStorage, clave, l), recuerda: r => anota(sessionStorage, RECUERDO, r), alEstado: setE, salir: atras, album: () => ir("coleccion", "album"), tapete: (lugar, color) => void E.tapete(fondoDe(lugar), color),
+        guarda: l => anota(localStorage, clave, l), recuerda: r => anota(sessionStorage, RECUERDO, r), alEstado: setE, salir: atras, libro: {
+          sagas: () => ahora.current.sagas, colocadas: () => colocadas, coloca: l => { l.forEach(k => colocadas.add(k)); anota(localStorage, claveLibro, [...colocadas]); },
+          figuraEnPie: () => { const c = ahora.current.cartas.find(x => x.clave === "personaje:iron-man" && x.mia), id = c && figuraDe(c, f => !!ahora.current.catalogo?.catalogo.has(f)); return c && id ? { id, color: ambienteDe(c.saga, subsagaDe(id, c.saga)?.id).color } : null; },
+          otraSaga: k => ir("coleccion", k),
+        },
+        tapete: (lugar, color) => void E.tapete(fondoDe(lugar), color),
         ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true), tieneFigura: c => !!figuraDe(c, id => !!ahora.current.catalogo?.catalogo.has(id)),
         guardaDe: k => { const { enFunda: g, ediciones: d } = ahora.current, x = d.get(k); return x && g.has(k) ? guardaDe(x) : null; }, esFavorita: k => ahora.current.queridas.has(k), cuida: (k, que) => ahora.current.cambiaCuidado(k, que),
       });
@@ -71,30 +80,31 @@ export function Mesa() {
   useEffect(() => { const a = antes.current; if (a.mazos === mazos && a.enFunda === enFunda) return; antes.current = { agrupa, mazos, enFunda }; nucleo.current?.refresca(a.agrupa !== agrupa); }, [mazos, agrupa, enFunda]);
 
   if (sin3d) return <Biblioteca alAtras={atras} />;
-  const m = e?.mazo ?? null, c = e?.carta ?? null, idFigura = c ? figuraDe(c, id => !!catalogo?.catalogo.has(id)) : null, cuenta = m ? { mias: m.cartas.length, total: m.total ?? m.cartas.length } : total, enRaiz = e?.nivel === "mazos" && !e.ruta.length;
-  const haz = (k: Tecla) => nucleo.current?.haz(k), hombros = e && e.modo !== "dedo" && e.nivel !== "carta" && !enRaiz;
+  const m = e?.mazo ?? null, c = e?.carta ?? null, idFigura = c ? figuraDe(c, id => !!catalogo?.catalogo.has(id)) : null, libro = e?.libro, cuenta = libro && !libro.entera ? libro : m ? { mias: m.cartas.length, total: m.total ?? m.cartas.length } : total, enRaiz = e?.nivel === "mazos" && !e.ruta.length && !libro;
+  const haz = (k: Tecla) => nucleo.current?.haz(k), hombros = e && e.modo !== "dedo" && e.nivel !== "carta" && !enRaiz && !libro;
   return (
     <Marco clase="cmz" fondo={<></>} fijo={buscando && <Buscador cartas={cartas.filter(c => c.mia)} alCerrar={() => setBuscando(false)} alElegir={k => { setBuscando(false); nucleo.current?.ver(k); }} />}>
-      <div className="cmz-caja" data-nivel={e?.nivel} data-figura={e?.figura ? "" : undefined} data-modo={e?.modo} data-sueltas={e?.sueltas ? "" : undefined} style={{ "--c": m?.color ?? "#ffd23f" } as CSSProperties}>
+      <div className="cmz-caja" data-nivel={e?.nivel} data-figura={e?.figura ? "" : undefined} data-modo={e?.modo} data-sueltas={e?.sueltas && !libro ? "" : undefined} style={{ "--c": libro?.color ?? m?.color ?? "#ffd23f" } as CSSProperties}>
         <div ref={lienzo} className="cmz-lienzo" aria-hidden="true" />
-        <div ref={toca} className="cmz-toca" role="application" aria-label="Mesa con tus cartas. Toca un mazo para abrirlo; arrastra una carta para moverla." />
+        <div ref={toca} className="cmz-toca" role="application" aria-label={libro ? "Tu álbum. Jala la esquina de una hoja para pasarla; toca una bolsa para sacar su carta." : "Mesa con tus cartas. Toca un mazo para abrirlo; arrastra una carta para moverla."} />
         <div ref={letreros} className="cmz-letreros" />
         {e?.figura && c && catalogo && idFigura && <Figura id={idFigura} catalogo={catalogo} color={ambienteDe(c.saga, subsagaDe(idFigura, c.saga)?.id).color} />}
+        {libro?.figura && catalogo && <div className="cmz-pagfigura" style={{ left: libro.figura.x, top: libro.figura.y, width: libro.figura.w, height: libro.figura.h }}><Figura id={libro.figura.id} catalogo={catalogo} color={libro.figura.color} /></div>}
         <header className="cmz-top">
           <BotonAtras onClick={() => haz("b")}>{enRaiz || !e ? "Atrás" : "Volver"}</BotonAtras>
           <nav className="cmz-ruta" aria-label="Dónde estás">
             <button type="button" disabled={enRaiz || !e} onClick={() => nucleo.current?.subeA(0)}>Mi colección</button>
-            {e?.ruta.map((r, k) => <button key={k} type="button" disabled={e.nivel === "mazos" && k === e.ruta.length - 1} onClick={() => nucleo.current?.subeA(k + 1)}>{r}</button>)}
-            {e && e.nivel !== "mazos" && <b>{m && m.nombre !== e.ruta.at(-1) ? m.nombre : m ? "Todas" : "Cartas sueltas"}</b>}
+            {e?.ruta.map((r, k) => <button key={k} type="button" disabled={(e.nivel === "mazos" || e.nivel === "libro") && k === e.ruta.length - 1} onClick={() => nucleo.current?.subeA(k + 1)}>{r}</button>)}
+            {e && e.nivel !== "mazos" && !libro && <b>{m && m.nombre !== e.ruta.at(-1) ? m.nombre : m ? "Todas" : "Cartas sueltas"}</b>}
           </nav>
           {hay && m?.clave === FAVORITAS ? <p className="cmz-avance"><strong>★ {cuenta.mias}</strong></p> : hay && <p className="cmz-avance" aria-label={`Tienes ${cuenta.mias} de ${cuenta.total} cartas`}><strong>{cuenta.mias}<small>/{cuenta.total}</small></strong><i><u style={{ width: `${cuenta.total ? cuenta.mias / cuenta.total * 100 : 0}%` }} /></i></p>}
         </header>
         {!hay && <div className="cmz-espera" role="status">{carga === "cargando" || catalogo ? <p>Sacando tus cartas…</p> : <><p>Los personajes no están disponibles en esta sesión.</p>{banderaV3() && <button type="button" className="sm-b si" onClick={reintentar}>Reintentar</button>}</>}</div>}
-        <p className="cmz-carta" aria-live="polite">{c && e?.nivel !== "mazos" && <><b>{c.nombre}</b><span>{[NOMBRE_EDICION[c.edicion], c.tipo === "comodin" ? "Táctica" : nombreSaga(c.saga), c.cuantas > 1 ? `Tienes ${c.cuantas}` : ""].filter(Boolean).join(" · ")}</span>{e?.lugar && <em>{e.lugar[0]} de {e.lugar[1]}</em>}</>}</p>
+        <p className="cmz-carta" aria-live="polite">{c && e?.nivel !== "mazos" && e?.nivel !== "libro" && <><b>{c.nombre}</b><span>{[NOMBRE_EDICION[c.edicion], c.tipo === "comodin" ? "Táctica" : nombreSaga(c.saga), c.cuantas > 1 ? `Tienes ${c.cuantas}` : ""].filter(Boolean).join(" · ")}</span>{e?.lugar && <em>{e.lugar[0]} de {e.lugar[1]}</em>}</>}</p>
         {e && <footer className="cmz-pie">
           {hombros && <span className="cmz-hombros" aria-hidden="true"><Gatillo b="l1" /><Gatillo b="r1" />Otro mazo</span>}
           {e.acciones.filter(a => a.tecla !== "b" || e.modo !== "dedo").map(a => { const f = FICHA[a.tecla], texto = a.tecla === "x" && enRaiz ? NOMBRE_AGRUPA[agrupa] : a.texto; return <button key={a.tecla} type="button" className="mn-b" tabIndex={-1} aria-label={a.tecla === "x" && enRaiz ? `Mazos: ${texto}. Cambiar` : undefined} onClick={a.hace}>{f && f !== "sel" && <Ficha b={f} />}{(a.tecla === "arr" || a.tecla === "aba") && <i className="cmz-cruz" data-hacia={a.tecla} aria-hidden="true" />}<b>{texto}</b></button>; })}
-          {e.sueltas > 0 && e.nivel === "mazos" && !e.mano && <button type="button" className="mn-b" onClick={() => nucleo.current?.ordena()}><b>Guardar sueltas</b></button>}
+          {e.sueltas > 0 && e.nivel === "mazos" && !libro && !e.mano && <button type="button" className="mn-b" onClick={() => nucleo.current?.ordena()}><b>Guardar sueltas</b></button>}
         </footer>}
       </div>
     </Marco>
