@@ -28,7 +28,7 @@ const PROPIAS: Readonly<Record<Id, Partial<Gustos>>> = {
   "iron-man-mk1": { arr: "chatarra-salida armadura-descarga", der: "chatarra-revisar chatarra-rodar", aba: "armadura-falla" },
   hulkbuster: { arr: "blindaje-festejo blindaje-azote", der: "blindaje-presumir blindaje-embestida", aba: "blindaje-muro", izq: "blindaje-flotar blindaje-remate" },
   bestia: { arr: "fiera-festejo fiera-remate", der: "fiera-lentes fiera-lanzar", aba: "fiera-nervios fiera-pensar", izq: "fiera-barrida fiera-arrancar" },
-  "doctor-doom": { arr: "tirano-poder tirano-azote", der: "tirano-orden tirano-discurso", aba: "tirano-golpeado tirano-furia" },
+  ...Object.fromEntries(["doctor-doom", "doctor-doom-doomsday", "doctor-doom-doomsday-blanco", "doctor-doom-doomsday-sin-capucha", "doctor-doom-doomsday-sin-mascara"].map(id => [id, { arr: "tirano-poder tirano-azote", der: "tirano-orden tirano-discurso", aba: "tirano-golpeado tirano-furia" }])),
   thor: { arr: "trueno-cargar trueno-muro", der: "trueno-pose trueno-lanzar", aba: "trueno-falla" },
   ...Object.fromEntries(["capitan-america", "steve-rogers"].map(id => [id, { arr: "leyenda-guardia leyenda-salto", der: "leyenda-alerta leyenda-golpes", aba: "leyenda-desviar" }])),
   loki: { arr: "engano-risa engano-doble", der: "engano-burla2 engano-hielo", aba: "engano-descubierto engano-amenaza" },

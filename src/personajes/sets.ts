@@ -249,14 +249,14 @@ export const SETS_DE: Readonly<Record<Id, readonly string[]>> = (() => {
   const m: Record<Id, string[]> = {};
   for (const [id, s] of [
     ...usan("chatarra", "iron-man-mk1"), ...usan("armadura", "iron-man iron-man-mk1 iron-man-mk6 iron-man-mk7 iron-man-mk42"),
-    ...usan("blindaje", "hulkbuster"), ...usan("jefe", "centinela"), ...usan("fiera", "bestia"), ...usan("tirano", "doctor-doom"), ...usan("trueno", "thor"),
+    ...usan("blindaje", "hulkbuster"), ...usan("jefe", "centinela"), ...usan("fiera", "bestia"), ...usan("tirano", "doctor-doom doctor-doom-doomsday doctor-doom-doomsday-blanco doctor-doom-doomsday-sin-capucha doctor-doom-doomsday-sin-mascara"), ...usan("trueno", "thor"),
     ...usan("leyenda", "capitan-america steve-rogers"), ...usan("engano", "loki"), ...usan("iman", "magneto"), ...usan("visor", "ciclope ciclope-chamarra ciclope-ojos-rojos ciclope-doomsday ciclope-doomsday-chaqueta ciclope-doomsday-ojos"),
     ...usan("aracnido", "spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-holland spider-man-holland-rojo-azul-rostro spider-man-holland-clasico spider-man-holland-clasico-rostro spider-man-holland-golpeado-mascara spider-man-holland-golpeado-lentes spider-man-holland-arana spider-man-holland-arana-rostro spider-man-holland-rojo-negro spider-man-holland-rojo-negro-lentes spider-man-holland-golpeado spider-man-cientifico spider-man-cientifico-mascara spider-man-cientifico-traje"), ...usan("zarpa", "wolverine"), ...usan("mercenario", "deadpool"), ...usan("viuda", "black-widow"), ...usan("titan", "thanos"), ...usan("bosque", "groot"), ...usan("galactico", "star-lord-pelicula star-lord-pelicula-abierto star-lord-pelicula-casco"), ...usan("flama", "antorcha-humana"), ...usan("roca", "la-mole"), ...usan("elastico", "mr-fantastico"), ...usan("tentaculos", "doctor-octopus"), ...usan("noticiero", "doctor-octopus"), ...usan("cadena", "ghost-rider"), ...usan("telepata", "profesor-x"), ...usan("invierno", "soldado-del-invierno"), ...usan("baraja", "gambito"), ...usan("clima", "tormenta"), ...usan("simbionte", "venom"), ...usan("murcielago", "batman"), ...usan("venganza", "batman-pattinson bruce-pattinson"),
     ...usan("kriptoniano", "superman"), ...usan("velocista", "flash"), ...usan("bromista", "joker"), ...usan("carcajada", "joker"), ...usan("arlequin", "harley-quinn"), ...usan("mazo", "harley-quinn"), ...usan("amazona", "mujer-maravilla"),
     ...usan("espada", `darth-vader darth-maul luke-skywalker anakin-skywalker yoda blade deadpool elektra gamora mujer-maravilla sif
       heimdall psylocke malekith`),
     ...usan("magia", `harry-potter hermione-granger ron-weasley voldemort doctor-strange loki jean-grey fenix fenix-oscura mysterio
-      emma-frost profesor-x magneto polaris doctor-doom mandarin yoda`),
+      emma-frost profesor-x magneto polaris doctor-doom doctor-doom-doomsday doctor-doom-doomsday-blanco doctor-doom-doomsday-sin-capucha doctor-doom-doomsday-sin-mascara mandarin yoda`),
     ...usan("dospistolas", `star-lord nick-fury black-widow mistica deadpool jango-fett`),
     ...usan("pistola", `coulson maria-hill craneo-rojo union-jack rocket viper bullseye buitre taskmaster`),
     ...usan("rifle", `punisher soldado-del-invierno mandaloriano`),

@@ -17,7 +17,7 @@ const DE: Readonly<Record<Categoria, string>> = {
   combate: `batgirl batman batman-excalibur batman-pattinson batman-returns black-widow blade bruce-pattinson bruce-wayne daredevil elektra gata-negra
     han-solo harley-quinn hawkeye hawkeye-pelicula jack-sparrow joker joker-arthur joker-caballero-oscuro joker-clasico joker-leto kingpin
     kraven mary-jane nick-fury punisher robin robin-dimensions taskmaster viper`,
-  tecnologia: `ant-man ant-man-pelicula avispa avispa-pelicula baymax buitre c-3po centinela cyborg doc-brown doctor-doom doctor-octopus falcon hulkbuster
+  tecnologia: `ant-man ant-man-pelicula avispa avispa-pelicula baymax buitre c-3po centinela cyborg doc-brown doctor-doom doctor-doom-doomsday doctor-doom-doomsday-blanco doctor-doom-doomsday-sin-capucha doctor-doom-doomsday-sin-mascara doctor-octopus falcon hulkbuster
     iron-man iron-man-clasico iron-man-mk1 iron-man-mk42 iron-man-mk6 iron-man-mk7 iron-patriot jango-fett mandaloriano mysterio
     mysterio-pelicula mysterio-pelicula-casco pepper-potts rescue rino soldado-del-invierno tony-stark vision war-machine whiplash`,
   experimental: `abominacion bruce-banner capitan-america chico-bestia craneo-rojo deadpool duende-verde duende-verde-pelicula duende-verde-ultimate flash

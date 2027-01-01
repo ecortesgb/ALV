@@ -17,7 +17,7 @@ const INICIALES = new Set([
   "yoda",
 ]);
 const LEGENDARIOS = new Set([
-  "batman-logo-dorado", "cristiano-ronaldo-madrid-2018", "darth-maul", "doctor-doom", "elsa", "emperador-palpatine",
+  "batman-logo-dorado", "cristiano-ronaldo-madrid-2018", "darth-maul", "doctor-doom", "doctor-doom-doomsday", "elsa", "emperador-palpatine",
   "fenix-oscura", "ghost-rider", "homelander", "hulkbuster", "iron-man-mk42", "jack-sparrow",
   "joker-caballero-oscuro", "mace-windu", "magneto", "omni-man", "silver-surfer", "sonic", "superman-ojos-rojos",
   "thanos", "venom-grande", "voldemort",

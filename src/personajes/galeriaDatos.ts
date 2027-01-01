@@ -43,6 +43,7 @@ const NOMBRES_VISIBLES: Record<string, string> = {
   "star-lord-pelicula-casco": "Star-Lord (película)", "star-lord-pelicula-abierto": "Star-Lord (película)", // estilos de la misma carta
   "ciclope-chamarra": "Cíclope", "ciclope-ojos-rojos": "Cíclope", "ciclope-doomsday-chaqueta": "Cíclope (Doomsday)", "ciclope-doomsday-ojos": "Cíclope (Doomsday)",
   "spider-man-maguire-rota": "Spider-Man (Tobey Maguire)", "spider-man-maguire-sin-mascara": "Spider-Man (Tobey Maguire)",
+  "doctor-doom-doomsday-blanco": "Doctor Doom (Doomsday)", "doctor-doom-doomsday-sin-capucha": "Doctor Doom (Doomsday)", "doctor-doom-doomsday-sin-mascara": "Doctor Doom (Doomsday)",
   "spider-man-holland-rojo-azul-rostro": "Spider-Man (Tom Holland)", "spider-man-holland-clasico": "Spider-Man (Tom Holland)", "spider-man-holland-clasico-rostro": "Spider-Man (Tom Holland)", "spider-man-holland-golpeado-mascara": "Spider-Man (Tom Holland)", "spider-man-holland-golpeado-lentes": "Spider-Man (Tom Holland)", "spider-man-holland-arana": "Spider-Man (Tom Holland)", "spider-man-holland-arana-rostro": "Spider-Man (Tom Holland)", "spider-man-holland-rojo-negro": "Spider-Man (Tom Holland)", "spider-man-holland-rojo-negro-lentes": "Spider-Man (Tom Holland)", "spider-man-holland-golpeado": "Spider-Man (Tom Holland)",
   "spider-man-cientifico": "Spider-Man (Andrew Garfield)", "spider-man-cientifico-mascara": "Spider-Man (Andrew Garfield)", "spider-man-cientifico-traje": "Spider-Man (Andrew Garfield)",
 };

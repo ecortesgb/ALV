@@ -23,6 +23,7 @@ const GRUPOS: readonly Grupo[] = [
   { id: "mysterio", nombre: "Mysterio", variantes: [["mysterio", "Cómic"], ["mysterio-pelicula", "Película"]] },
   { id: "duende-verde", nombre: "Duende Verde", variantes: [["duende-verde", "Cómic"], ["duende-verde-pelicula", "Película"], ["duende-verde-ultimate", "Ultimate"]] },
   { id: "ciclope", nombre: "Cíclope", variantes: [["ciclope", "X-Men 97"], ["ciclope-doomsday", "Doomsday"]] },
+  { id: "doctor-doom", nombre: "Doctor Doom", variantes: [["doctor-doom", "Cómic"], ["doctor-doom-doomsday", "Doomsday"]] },
   { id: "batman", nombre: "Batman", variantes: [["batman", "Cómic"], ["batman-pattinson", "The Batman"], ["batman-returns", "Batman Returns"]] },
   { id: "joker", nombre: "Joker", variantes: [["joker", "Cómic"], ["joker-caballero-oscuro", "El Caballero Oscuro"], ["joker-arthur", "Arthur Fleck"], ["joker-leto", "Escuadrón Suicida"]] },
   { id: "mujer-maravilla", nombre: "Mujer Maravilla", variantes: [["mujer-maravilla", "Moderna"], ["mujer-maravilla-clasica", "Clásica"]] },

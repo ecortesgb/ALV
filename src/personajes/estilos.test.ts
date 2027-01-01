@@ -16,7 +16,7 @@ describe("estilos y rangos", () => {
     expect(faltan.filter(id => !SIN_FIGURA.includes(id))).toEqual([]);
   });
   it("las otras versiones heredan el sello y el poder; las de colección, nada", () => {
-    for (const [v, p] of Object.entries(VERSION_DE)) { expect(principalDe(p)).toBe(p); expect(selloDe(v)).toEqual(SELLOS[p]); expect(protaDe(v)).toBe(protaDe(p)); expect(protaDe(v)).not.toBeNull(); }
+    for (const [v, p] of Object.entries(VERSION_DE)) { expect(principalDe(p)).toBe(p); expect(selloDe(v)).toEqual(SELLOS[p]); expect(protaDe(v)).toBe(protaDe(p)); if (p !== "doctor-doom") expect(protaDe(v), v).not.toBeNull(); } // Doctor Doom pelea con su estilo, pero no es protagonista de la Arena
     for (const id of ["bugs-bunny", "daisy", "she-hulk", "constructor"]) { expect(selloDe(id)).toBeNull(); expect(protaDe(id)).toBeNull(); }
   });
 });

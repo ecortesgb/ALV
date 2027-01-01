@@ -30,7 +30,7 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   // Pocos gestos, con estilo.
   ...grupo("elegante", `iron-man iron-man-clasico iron-man-mk42 iron-man-mk1 iron-man-mk7 tony-stark doctor-strange doctor-strange-pelicula black-widow emma-frost
     magneto loki darth-vader voldemort mistica psylocke gata-negra mujer-invisible mr-fantastico tormenta polaris
-    fenix-oscura doctor-doom mandarin gamora viper pepper-potts bruce-wayne arcangel bestia doctor-octopus`),
+    fenix-oscura doctor-doom doctor-doom-doomsday doctor-doom-doomsday-blanco doctor-doom-doomsday-sin-capucha doctor-doom-doomsday-sin-mascara mandarin gamora viper pepper-potts bruce-wayne arcangel bestia doctor-octopus`),
   // Reservados.
   ...grupo("timido", `bruce-banner c-3po lionel-messi baymax`),
   // Tanda 2 y figuras LDraw que no tenían personalidad (27 nov 2026).

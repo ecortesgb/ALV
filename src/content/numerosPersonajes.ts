@@ -247,4 +247,5 @@ export const NUMEROS_PERSONAJES: Readonly<Partial<Record<string, number>>> = {
   "spider-man-maguire": 245,
   "spider-man-holland": 246,
   "spider-man-cientifico": 247,
+  "doctor-doom-doomsday": 249, // 248: Deadpool pistolero
 };
