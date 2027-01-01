@@ -36,8 +36,8 @@
 .D .cmz-figura, .D .cmz-figura iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; background: none; color-scheme: normal; } .D .cmz-figura iframe { opacity: 0; transition: opacity .25s; } .D .cmz-figura[data-estado=lista] iframe { opacity: 1; }
 .D .cmz-figura button { position: absolute; left: 50%; right: 4%; top: 12%; bottom: 20%; border: 0; background: none; pointer-events: auto; cursor: grab; touch-action: none; }
 .D .cmz-figura p { position: absolute; right: 24px; top: 84px; margin: 0; padding: 6px 12px; border-radius: 6px; background: #ffd23f; color: #16120a; font: italic 800 17px/1 "Barlow Condensed", sans-serif; }
-/* El libro: la figura de pie en su página y los botones invisibles sobre cada bolsa (teclado y lector de pantalla). */
-.D .cmz-pagfigura { position: absolute; pointer-events: none; } .D .cmz-pagfigura .cmz-figura { top: 0; left: 0; width: 100%; height: 100%; bottom: auto; } .D .cmz-pagfigura .cmz-figura button { inset: 0; } .D .cmz-pagfigura .cmz-figura p { display: none; }
+/* El libro: sus páginas en puntos y los botones invisibles sobre cada bolsa y separador (teclado y lector de pantalla). */
+.D .cmz-puntos { position: absolute; left: 50%; bottom: calc(57px + env(safe-area-inset-bottom)); display: flex; transform: translateX(-50%); z-index: 1; } .D .cmz-puntos button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; } .D .cmz-puntos i { width: 11px; height: 11px; border-radius: 9px; background: #ffffff59; box-shadow: 0 1px 4px #000a; transition: width .22s cubic-bezier(.2, .9, .3, 1.3), background .2s; } .D .cmz-puntos button:hover i { background: #ffffffb0; } .D .cmz-puntos [aria-current] i { width: 28px; background: #ffd23f; box-shadow: 0 0 12px #ffd23f80; }
 .D .cmz-rotulo.zona { padding: 0; border-radius: 8px; pointer-events: none; text-shadow: none; } .D .cmz-rotulo.zona[data-foco], .D .cmz-rotulo.zona:focus-visible { outline: 3px solid #ffd23f; outline-offset: -2px; box-shadow: 0 0 18px #ffd23f99; } .D .cmz-rotulo.zona[hidden] { display: none; }
 .D .cmz-espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; font: italic 800 24px/1 "Barlow Condensed", sans-serif; }
 
@@ -61,6 +61,7 @@
   .D .cmz-caja[data-nivel=carta] .cmz-pie { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .D .cmz-caja[data-nivel=carta] .cmz-pie .mn-b { min-width: 0; margin: 0; padding-inline: 8px; gap: 5px; justify-content: center; } .D .cmz-caja[data-nivel=carta] .cmz-pie .mn-b b { font-size: 14px; line-height: 1; white-space: normal; text-align: left; } .D .cmz-caja[data-nivel=carta] .cmz-carta { bottom: 150px; }
 }
 @media (max-width: 1000px) and (min-aspect-ratio: 1001/1000) {
+  .D .cmz-puntos button { height: 26px; }
   .D .cmz-caja[data-nivel=carta] .cmz-pie { grid-template-columns: repeat(6, 1fr); gap: 4px; padding-top: 8px; } .D .cmz-caja[data-nivel=carta] .cmz-pie .mn-b { padding-inline: 4px; min-height: 48px; } .D .cmz-caja[data-nivel=carta] .cmz-pie .mn-b b { font-size: 13px; }
   .D .cmz-caja[data-nivel=carta] .cmz-carta { bottom: 74px; } .D .cmz-figura { left: 46%; width: 54%; top: 40px; height: auto; bottom: 104px; } .D .cmz-figura button { inset: 0; } .D .cmz-figura p { right: 12px; top: 20px; font-size: 15px; }
 }

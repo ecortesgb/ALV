@@ -46,7 +46,7 @@ export class Escena {
   readonly fichas = new Map<string, Ficha>(); readonly pilas = new Map<string, Pila>(); readonly libro: Pieza; hayLibro = false;
   ancho = 1; alto = 1; /** Alto de la mesa que se ve, en cartas. */ campoAlto = 9; campoAncho = 16; readonly tilt = TILT;
   alMover?: () => void; alAndar?: (t: number) => boolean;
-  private R: T3; readonly S: T3; private C: T3; private cuerpos: T3; private geoCara: T3; private geoCuerpo: T3; private matsCuerpo: T3[]; private cajaLibro: T3; private velo: T3; private foco: T3; private cielo: T3; private madera: T3;
+  readonly R: T3; readonly S: T3; private C: T3; private cuerpos: T3; private geoCara: T3; private geoCuerpo: T3; private matsCuerpo: T3[]; private cajaLibro: T3; private velo: T3; private foco: T3; private cielo: T3; private madera: T3;
   private tapetes: { m: T3; o: number }[] = []; private lugar = ""; private dist = 14; private corre = 0; private antes = 0; private osc = 0; private oscMeta = 0;
   private tex = new Map<string, { t: T3; n: number }>(); private pidiendo = new Map<string, Promise<T3>>(); private cola: (() => void)[] = []; private bajando = 0; private reloj = 0; private fin = false; private chico: boolean;
   private rayo: T3; private fundas: Fundas; private ro: ResizeObserver;

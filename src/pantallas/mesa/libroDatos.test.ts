@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CartaAlbum } from "../coleccionDatos";
-import { arriba, caras, hojasQueGiran, leerColocadas, lenguetas, paginas, pliegoDeCara, porColocar, primeraCara, primeraVez, sigueSola, totalHojas, ultimoPliego } from "./libroDatos";
+import { arriba, caras, correFila, hojasQueGiran, leePalanca, leerColocadas, paginas, pliegoDeCara, porColocar, primeraCara, primeraVez, puntos, separadores, sigueSola, subsecciones, totalHojas, ultimoPliego, vecinoDe } from "./libroDatos";
 import type { Mazo } from "./mesaDatos";
 
 const carta = (clave: string, mia = true) => ({ clave, mia, cuantas: mia ? 2 : 0, tipo: "personaje" }) as unknown as CartaAlbum;
@@ -14,22 +14,68 @@ const marvel = () => {
 };
 
 describe("las páginas del libro", () => {
-  it("van índice, Marvel, Avengers, Iron Man y X-Men aparte", () => {
+  it("van por secciones: Marvel, Avengers, Iron Man, X-Men y luego las demás sagas", () => {
     const l = paginas(marvel(), false);
-    expect([...new Set(l.map(c => c.seccion))]).toEqual(["indice", "marvel", "avengers", "iron-man", "x-men"]);
-    expect(lenguetas(l).map(x => x.seccion)).toEqual(["indice", "avengers", "iron-man", "x-men"]);
+    expect([...new Set(l.map(c => c.seccion))]).toEqual(["marvel", "avengers", "iron-man", "x-men", "s.dc"]);
+    expect(l.filter(c => c.seccion === "s.dc").map(c => c.tipo)).toEqual(["portada"]);
   });
-  it("la doble página de Iron Man empieza a la izquierda", () => {
-    const l = paginas(marvel(), true), i = l.findIndex(c => c.tipo === "armaduras");
-    expect(i % 2).toBe(1);
-    expect(l[i + 1]!.tipo).toBe("especiales");
-    expect(pliegoDeCara(i, true)).toBe(pliegoDeCara(i + 1, true));
+  it("con dos páginas a la vista, cada sección empieza en su propia vista", () => {
+    const l = paginas(marvel(), true), vista = (i: number) => caras(pliegoDeCara(i, true), l.length, true);
+    for (const s of new Set(l.map(c => c.seccion))) { const { izq, der } = vista(primeraCara(l, s)); for (const i of [izq, der]) if (i >= 0) expect(l[i]!.seccion).toBe(s); }
   });
   it("las armaduras siguen el orden de la serie y lo demás va con las especiales, sin repetir", () => {
-    const l = paginas(marvel(), false), de = (t: string) => l.flatMap(c => c.tipo === t && "huecos" in c ? c.huecos : []);
-    expect(de("armaduras").map(h => h.carta!.clave)).toEqual(["personaje:tony-stark", "personaje:iron-man-mk1", "personaje:iron-man"]);
-    expect(de("especiales").map(h => h.carta?.clave ?? h.pronto![1])).toEqual(["personaje:otra-armadura", "Portada de cine", "Cómic clásico"]);
-    expect(de("bolsas").some(h => h.carta!.clave.includes("iron"))).toBe(false);
+    const l = paginas(marvel(), false), hojas = l.flatMap(c => c.seccion === "iron-man" && c.tipo === "bolsas" ? [c] : []);
+    expect(hojas[0]!.huecos.map(h => h.carta!.clave)).toEqual(["personaje:tony-stark", "personaje:iron-man-mk1", "personaje:iron-man"]);
+    expect(hojas[1]!.titulo).toBe("Especiales");
+    expect(hojas[1]!.huecos.map(h => h.carta?.clave ?? h.pronto![1])).toEqual(["personaje:otra-armadura", "Portada de cine", "Cómic clásico"]);
+    expect(l.flatMap(c => c.seccion === "avengers" && c.tipo === "bolsas" ? c.huecos : []).some(h => h.carta!.clave.includes("iron"))).toBe(false);
+  });
+  it("el mapa lleva a la página donde está cada quien y a cada hoja de la sección", () => {
+    for (const dos of [true, false]) {
+      const l = paginas(marvel(), dos);
+      for (const m of l) if (m.tipo === "mapa") {
+        for (const r of [...m.gente, ...m.apartados.flatMap(a => a.gente)]) { const c = l[r.cara]!; expect(c.tipo === "bolsas" && c.huecos.some(h => h.carta?.clave === r.carta.clave)).toBe(true); }
+        for (const x of m.minis) expect(l[x.cara]!.seccion).toBe(m.seccion);
+      }
+    }
+  });
+});
+
+describe("los separadores", () => {
+  it("arriba van las sagas en el orden de la mesa; a la derecha, las subsecciones de la abierta", () => {
+    const l = paginas(marvel(), true);
+    expect(separadores(l).map(x => x.clave)).toEqual(["s.marvel", "s.dc"]);
+    expect(subsecciones(l, "s.marvel").map(x => x.nombre)).toEqual(["Portada", "s.marvel.avengers", "Iron Man", "s.marvel.x-men"]);
+    expect(subsecciones(l, "s.dc")).toEqual([]);
+    expect(vecinoDe(separadores(l), "s.marvel", 1)!.clave).toBe("s.dc");
+    expect(vecinoDe(separadores(l), "s.dc", 1)).toBeUndefined();
+    expect(vecinoDe(separadores(l), "s.marvel", -1)).toBeUndefined();
+  });
+  it("la fila centra la abierta sin dejar huecos en las orillas", () => {
+    expect(correFila(3, 0, 1, 5)).toBe(-1);
+    expect(correFila(10, 0, 1, 4)).toBe(-1.5);
+    expect(correFila(10, 5, 1, 4)).toBe(-5);
+    expect(correFila(10, 9, 1, 4)).toBe(-7.5);
+  });
+  it("los puntos del pie son las vistas de la sección", () => {
+    const l = paginas(marvel(), false), p = puntos(l, "iron-man", false);
+    expect(p.map(x => x.titulo)[0]).toBe("Mapa");
+    expect(p).toHaveLength(3);
+    for (const x of p) expect(l[x.pliego]!.seccion).toBe("iron-man");
+  });
+});
+
+describe("la palanca derecha", () => {
+  const nada = { eje: null, dado: false } as const;
+  it("de lado jala la hoja, aunque luego se desvíe", () => {
+    const a = leePalanca(nada, .6, .2); expect(a).toMatchObject({ hoja: .6, paso: 0 });
+    expect(leePalanca(a.eje, .3, .9)).toMatchObject({ hoja: .3, paso: 0 });
+  });
+  it("hacia arriba o abajo da un solo paso hasta volver al centro", () => {
+    const a = leePalanca(nada, .1, .8); expect(a.paso).toBe(1);
+    const b = leePalanca(a.eje, .9, .9); expect(b).toMatchObject({ paso: 0, hoja: 0 });
+    const c = leePalanca(b.eje, 0, .05); expect(c.eje).toEqual(nada);
+    expect(leePalanca(c.eje, 0, -.9).paso).toBe(-1);
   });
 });
 
@@ -59,9 +105,8 @@ describe("las hojas", () => {
     expect(sigueSola(.5)).toBe(true);
     expect(sigueSola(.3, 2)).toBe(true);
   });
-  it("«Atrás» sube un nivel", () => {
-    expect(["iron-man", "avengers", "marvel", "indice"].map(s => arriba(s as "indice"))).toEqual(["avengers", "marvel", "indice", null]);
-    expect(primeraCara(paginas(marvel(), true), "avengers")).toBeGreaterThan(0);
+  it("«Mapa» estando en el mapa sube al de arriba", () => {
+    expect(["iron-man", "avengers", "x-men", "marvel", "s.dc"].map(arriba)).toEqual(["avengers", "marvel", "marvel", null, null]);
   });
 });
 

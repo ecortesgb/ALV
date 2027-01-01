@@ -8,8 +8,11 @@ import { cartaV2 } from "../../content/cartasV2";
 /** El poder es el primero de su ficha, como en el selector. Aquí solo los que en su carta hacen otro. */
 const OTRO_PODER: Readonly<Record<string, string>> = { hulkbuster: "golpe", "jack-sparrow": "espada" };
 
-export function Figura({ id, catalogo, color }: { id: string; catalogo: CatalogoV3; color: string }) {
+/** `alFallar`: quien la pide se encarga si no se pudo armar (en el libro, la carta vuelve al centro); sin él, sale el aviso. */
+export function Figura({ id, catalogo, color, alFallar }: { id: string; catalogo: CatalogoV3; color: string; alFallar?: () => void }) {
   const marco = useRef<HTMLIFrameElement>(null), toca = useRef<HTMLButtonElement>(null), visor = useRef<Visor | null>(null), actua = useRef<() => void>(() => {}), [estado, setEstado] = useState<"baja" | "lista" | "falla">("baja");
+  const falla = useRef(alFallar); falla.current = alFallar;
+  useEffect(() => { if (estado === "falla") falla.current?.(); }, [estado]);
   useEffect(() => {
     const corte = new AbortController(), v = visor.current = new Visor(marco.current!, toca.current!, corte.signal); v.alFallar = () => setEstado("falla"); v.activo(true);
     const encuadra = () => v.encuadra(innerHeight >= innerWidth || innerWidth <= 1000 ? { x: 0, y: 0, z: 1 } : { x: .2, y: -.02, z: 1.02 }); encuadra(); addEventListener("resize", encuadra, { signal: corte.signal });
@@ -25,6 +28,6 @@ export function Figura({ id, catalogo, color }: { id: string; catalogo: Catalogo
   return <div className="cmz-figura" data-estado={estado}>
     <iframe ref={marco} src={`${import.meta.env.BASE_URL}personajes/escena-selector.html`} title="Figura en 3D" tabIndex={-1} aria-hidden="true" />
     <button ref={toca} type="button" tabIndex={-1} aria-label={`Repetir la pose de ${cartaV2(id)?.nombre ?? id}`} onClick={() => actua.current()} />
-    {estado !== "lista" && <p role="status">{estado === "baja" ? "Armando la figura…" : "La figura no está disponible"}</p>}
+    {estado !== "lista" && !(alFallar && estado === "falla") && <p role="status">{estado === "baja" ? "Armando la figura…" : "La figura no está disponible"}</p>}
   </div>;
 }
