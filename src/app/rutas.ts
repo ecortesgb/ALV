@@ -35,8 +35,8 @@ export function leerRuta(hash: string): Destino {
   if (ruta === "modos" || ruta === "arena") { const c = codigo(arg); return c ? { ruta, arg: c } : { ruta }; }
   // Enlace directo a una forma de jugar (/ALV/mando, /ALV/solo, /ALV/rapido). Mal escrito: se pregunta.
   if (ruta === "modo") return arg && /^(mando|solo|rapido)$/.test(arg) ? { ruta, arg } : { ruta: "inicio" };
-  // Álbum: «biblioteca», «artes», «comodines», «s.marvel.x-men» (página) o «p.spider-man» (personaje) o «e.iron-man» (página especial).
-  if (ruta === "coleccion") return arg && /^(biblioteca|artes|comodines|[spe]\.[a-z0-9.-]{1,90})$/.test(arg) ? { ruta, arg } : { ruta };
+  // Sin más, la mesa con las cartas. «album» es el libro; «biblioteca», «artes», «comodines», «s.marvel.x-men» (página) o «p.spider-man» (personaje) o «e.iron-man» (página especial).
+  if (ruta === "coleccion") return arg && /^(album|biblioteca|artes|comodines|[spe]\.[a-z0-9.-]{1,90})$/.test(arg) ? { ruta, arg } : { ruta };
   // Configuración: la categoría abierta (en celular, sin categoría se ve la lista).
   if (ruta === "ajustes") return arg && /^(cuenta|experiencia|mando|admin|acerca)$/.test(arg) ? { ruta, arg } : { ruta };
   return { ruta };

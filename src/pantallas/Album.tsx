@@ -41,6 +41,7 @@ import { anotar, inclina, reciente } from "./albumMotion";
 import { armarAlbum, avance, type CartaAlbum } from "./coleccionDatos";
 import { useComprarEnTaller } from "./comprarEnTaller";
 import { aviso } from "./comun";
+import { paso } from "./mesa/paso";
 import { usePuedeUsar } from "./lobby/ElegirTraje";
 import { guardarFiguraNueva } from "./Personalizar";
 import { LogoSeccion } from "./Sagas";
@@ -54,15 +55,17 @@ import "./album/niveles.css";
 type Usar = (id: string) => boolean;
 const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 /** Cambia de página sin sumar un paso a «Atrás» (de una variante a otra, de un personaje al de al lado, de una sección a otra). */
-const cambiarA = (arg?: string) => { if (leerAlbum() === arg) return; reemplazo = true; location.replace(href("coleccion", arg)); };
-const alAlbum = (arg?: string) => ir("coleccion", arg);
-const leerAlbum = () => leerRuta(location.hash).arg;
+const cambiarA = (arg?: string) => { if (leerAlbum() === arg) return; reemplazo = true; location.replace(href("coleccion", arg ?? "album")); };
+const alAlbum = (arg?: string) => ir("coleccion", arg ?? "album");
+/** El índice del libro es «album»; sin nada, la dirección es la de la mesa (mesa/Mesa.tsx). */
+const raiz = (arg?: string) => arg === "album" ? undefined : arg;
+const leerAlbum = () => raiz(leerRuta(location.hash).arg);
 let reemplazo = false;
 
 /** «Atrás» sube un nivel del álbum. Si el nivel de arriba ya se visitó, regresa de verdad hasta él y no se acumulan pasos. Cada paso
  *  del historial lleva su número, así la cuenta no se pierde aunque se use el «Atrás» del navegador. */
 function useSubir(arg: string | undefined) {
-  const pila = useRef<(string | undefined)[]>([arg]);
+  const pila = useRef<(string | undefined)[]>([arg]), deMesa = useRef(!!arg && paso.a === arg).current;
   useEffect(() => {
     const p = pila.current, quita = reemplazo, n = (history.state as { album?: number } | null)?.album; reemplazo = false;
     if (n !== undefined && n < p.length && p[n] === arg) { p.length = n + 1; return; }
@@ -70,6 +73,7 @@ function useSubir(arg: string | undefined) {
     history.replaceState({ ...history.state, album: p.length - 1 }, "");
   }, [arg]);
   return (arriba: string | undefined) => {
+    if (deMesa && pila.current.length === 1) { paso.a = null; history.back(); return; } // se abrió desde la mesa: ahí se regresa
     // De un personaje se vuelve a la página de su saga de donde se salió, aunque fuera otro grupo.
     const p = pila.current, previo = p.at(-2), padre = previo?.startsWith("e.") && arg?.startsWith("p.") ? previo : arg?.startsWith("p.") && arriba && previo && previo.split(".").slice(0, 2).join(".") === arriba.split(".").slice(0, 2).join(".") ? previo : arriba, i = p.lastIndexOf(padre, p.length - 2);
     if (p.length > 1 && i >= 0) history.go(i - p.length + 1); else cambiarA(padre);
@@ -80,7 +84,8 @@ function useSubir(arg: string | undefined) {
 const OTROS_MUNDOS = { nombre: "Otros mundos", color: "#8a4bf0", color2: "#4fe3ff", papel: "#1a1038", fondo: "feria" };
 const esSuelta = (c: CartaAlbum) => c.tipo !== "personaje";
 
-export function Album({ arg }: { arg?: string }) {
+export function Album({ arg: pedido }: { arg?: string }) {
+  const arg = raiz(pedido);
   const t = useTienda(), puedeUsar = usePuedeUsar(true), subir = useSubir(arg);
   const { catalogo, estado, reintentar } = useEstadoCatalogoV3();
   // Las nuevas dejan de serlo al salir de verdad (React monta dos veces en desarrollo y las borraba al entrar).
