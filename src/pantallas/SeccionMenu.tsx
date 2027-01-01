@@ -13,27 +13,25 @@ import "./azotea/azotea.css";
 import "./perfil/perfil.css";
 import "./seccion.css";
 
-export function SeccionMenu({ clase, activa, titulo, alAtras = regresar, enTienda, subs, extra, fijo, detras, children }: {
+export function SeccionMenu({ clase, activa, titulo, alAtras = regresar, enTienda, limpia, subs, extra, fijo, detras, children }: {
   clase: string; /** Pestaña del menú encendida (perfil y configuración no tienen). */ activa?: SeccionForo; titulo: string; alAtras?: () => void; enTienda?: boolean;
+  /** Sin pestañas del menú, monedas, puntos ni ajustes: sección aparte, como el selector (colección; Elías, 31 dic). */ limpia?: boolean;
   /** Pestañas propias. */ subs?: ReactNode; /** A la derecha del título (avance, por ejemplo). */ extra?: ReactNode; /** Fuera de la caja: ventanas encima. */ fijo?: ReactNode;
   /** Entre la pared y los paneles: la figura del perfil. */ detras?: ReactNode; children: ReactNode;
 }) {
-  const r = useRecursos();
+  const r = useRecursos(), cabeza = <div className="sm-cab"><h1 className="sm-titulo">{titulo}</h1>{subs}{extra}</div>;
   return (
     <Marco clase={`az sm ${clase}`} fondo={<></>} fijo={fijo}>
       {detras}
       <div className="sm-caja" data-mando>
-        <header className="sm-top">
+        <header className={"sm-top" + (limpia ? " sm-limpia" : "")}>
           <BotonAtras onClick={alAtras} />
-          <PestanasMenu className="en-cab" activa={activa} />
-          <span className="sm-tit-top" aria-hidden="true">{titulo}</span>
-          <RecursosAzotea monedas={r.monedas} puntos={r.puntos} enTienda={enTienda} />
+          {limpia ? cabeza : <>
+            <PestanasMenu className="en-cab" activa={activa} />
+            <span className="sm-tit-top" aria-hidden="true">{titulo}</span>
+            <RecursosAzotea monedas={r.monedas} puntos={r.puntos} enTienda={enTienda} /></>}
         </header>
-        <div className="sm-cab">
-          <h1 className="sm-titulo">{titulo}</h1>
-          {subs}
-          {extra}
-        </div>
+        {!limpia && cabeza}
         {children}
       </div>
     </Marco>

@@ -14,8 +14,8 @@ describe("carta ganada", () => {
   const mapa = new Map(gente.map(x => [x.id, x]));
   it("va a la página de la mejor carta nueva; las repetidas y las tácticas no cuentan", () => {
     const p = (id: string, cantidad: number) => ({ tipo: "personaje" as const, id, rareza: "comun" as const, cantidad }), arte = { tipo: "coleccionable" as const, id: "endgame", rareza: "legendaria" as const, cantidad: 1 };
-    expect(mejorNueva([p("thor", 1), { tipo: "comodin", id: "turno", especial: false }], mapa)).toEqual({ pagina: "s.marvel", clave: "personaje:thor" });
-    expect(mejorNueva([p("thor", 1), arte], mapa)).toEqual({ pagina: "artes", clave: "coleccionable:endgame" });
+    expect(mejorNueva([p("thor", 1), { tipo: "comodin", id: "turno", especial: false }], mapa)).toEqual({ pagina: "s.marvel.avengers", clave: "personaje:thor" });
+    expect(mejorNueva([p("thor", 1), arte], mapa)).toEqual({ pagina: "s.marvel.avengers", clave: "coleccionable:endgame" });
     expect(mejorNueva([p("thor", 2), { ...arte, cantidad: 3 }], mapa)).toBeNull();
     expect(mejorNueva([p("no-existe", 1)], mapa)).toBeNull();
   });

@@ -85,3 +85,7 @@
 @media (max-height: 480px) { .D.az.sm { --sm-gap: 7px; } .D .sm-subs button, .D .sm-subs.chico button { min-height: 44px; font-size: 17px; padding: 0 12px; } .D.az.sm .pf-bloque { padding: 9px 12px 10px; gap: 7px; } .D.az.sm .pf-bloque .pf-tit { font-size: 20px; } }
 .alv-quieto .D :is(.sm-titulo, .sm-tit-top) { animation: none; }
 @media (prefers-reduced-motion: reduce) { .D .sm-titulo, .D .sm-tit-top { animation: none; } .D .sm-b, .D .sm-subs button { transition: none; } }
+/* Cabecera limpia de la colección (sin menú, monedas, puntos ni ajustes): atrás, título y avance en un solo renglón. */
+.D .sm-limpia { position: relative; gap: 10px clamp(14px, 2vw, 28px); min-height: 56px; } .D .sm-limpia > .sm-cab { flex: 1 1 0; } .D .sm-limpia .sm-titulo { flex: none; }
+@media (max-width: 699px) { .D .sm-limpia { flex-wrap: wrap; min-height: 48px; } .D .sm-limpia > .sm-cab { display: contents; } .D .sm-limpia .sm-titulo, .D.ab-quien .sm-limpia .sm-titulo { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: clamp(24px, 7.6vw, 34px); } }
+@media (min-width: 700px) and (max-width: 1259px) { .D .sm-limpia .sm-titulo { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; flex: 0 1 auto; font-size: clamp(30px, 5vh, 42px); } }

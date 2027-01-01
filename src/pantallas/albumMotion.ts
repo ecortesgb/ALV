@@ -1,15 +1,13 @@
-// Movimiento del álbum: lo que pasa de una página a la siguiente (de dónde despegó la carta, qué universo se tocó, hacia qué sección se
-// salta) y la inclinación de las cartas con el cursor. Solo transform y opacity.
+// Movimiento del álbum: lo que pasa de una página a la siguiente (de dónde despegó la carta, qué hoja gira) y la inclinación de las cartas con el cursor. Solo transform y opacity.
 import type { PointerEvent } from "react";
 import { movimientoReducido } from "../app/preferencias";
 
 interface Pasos {
   /** La carta que se tocó en su bolsa: la ficha la hace crecer desde ahí. */ carta: { rect: DOMRect };
-  /** El universo que se tocó: su imagen crece hasta ser el fondo de la página. */ universo: { rect: DOMRect; src: string };
-  /** Hojas en bloque hacia otra sección (o una sola, hacia la saga de al lado). */ salto: { d: 1 | -1; hojas: number; color: string };
+  /** Hacia dónde gira la hoja y cómo se veía la página que se deja (album/hoja.tsx). */ hoja: { d: 1 | -1; vieja: HTMLElement };
   /** La carta recién ganada que cae en su bolsa. */ llega: { clave: string };
 }
-const VIVE: Record<keyof Pasos, number> = { carta: 900, universo: 900, salto: 900, llega: 4000 };
+const VIVE: Record<keyof Pasos, number> = { carta: 900, hoja: 900, llega: 4000 };
 const pasos: { [K in keyof Pasos]?: Pasos[K] & { t: number } } = {};
 /** Se anota al tocar y lo lee la página que sigue; caduca solo, así regresar después no lo repite. */
 export function anotar<K extends keyof Pasos>(k: K, dato: Pasos[K]): void { if (!movimientoReducido() || k === "llega") (pasos as Record<K, unknown>)[k] = { ...dato, t: performance.now() }; }

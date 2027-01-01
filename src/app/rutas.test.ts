@@ -14,7 +14,7 @@ describe("rutas", () => {
     expect(leerRuta("#/unirse/K7PQ2M")).toEqual({ ruta: "sala", arg: "K7PQ2M" });
   });
   it("#/coleccion abre el álbum, una saga o un personaje; lo raro va a la portada", () => {
-    for (const arg of ["biblioteca", "artes", "comodines", "s.marvel", "s.marvel.mundo-aracnido", "p.spider-man"]) expect(leerRuta("#/coleccion/" + arg)).toEqual({ ruta: "coleccion", arg });
+    for (const arg of ["biblioteca", "artes", "comodines", "s.marvel", "s.marvel.mundo-aracnido", "p.spider-man", "e.iron-man"]) expect(leerRuta("#/coleccion/" + arg)).toEqual({ ruta: "coleccion", arg });
     for (const malo of ["", "/x", "/p.", "/s.%3Cb%3E"]) expect(leerRuta("#/coleccion" + malo)).toEqual({ ruta: "coleccion" });
   });
   it("#/tv/código es la Pantalla", () => {

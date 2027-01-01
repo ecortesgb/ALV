@@ -31,14 +31,14 @@ const NOMBRE_TIPO: Record<TipoAlbum, string> = { personaje: "Personaje", colecci
 const monedas = (n: number) => `${n.toLocaleString("es-MX")} ${n === 1 ? "moneda" : "monedas"}`;
 
 /** La biblioteca: todas las cartas sueltas, con buscador, rarezas y repetidas. El álbum está en Album.tsx. */
-export function Biblioteca({ alAtras }: { alAtras: () => void }) {
+export function Biblioteca({ alAtras, tipo: soloTipo }: { alAtras: () => void; /** Con qué tipo se abre; sin él, todas. */ tipo?: TipoAlbum }) {
   const t = useTienda(), puedeUsar = usePuedeUsar(true);
   const { catalogo, estado: carga, reintentar } = useEstadoCatalogoV3();
   const personajes = useMemo(() => catalogo ? cartasUnicas(tarjetas(catalogo.catalogo)) : [], [catalogo]);
-  const [vista, setVista] = useState<Vista>("rareza");
+  const [vista, setVista] = useState<Vista>(soloTipo ? "saga" : "rareza");
   const [rareza, setRareza] = useState<Edicion>("legendaria");
   const [saga, setSaga] = useState<string>("marvel");
-  const [tipo, setTipo] = useState<TipoAlbum | "todo">("todo");
+  const [tipo, setTipo] = useState<TipoAlbum | "todo">(soloTipo ?? "todo");
   const [estado, setEstado] = useState<EstadoAlbum>("todas");
   const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -82,7 +82,7 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
   };
 
   return (
-    <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Biblioteca" alAtras={alAtras}
+    <SeccionMenu limpia clase="t-coleccionador" activa="coleccion" titulo="Biblioteca" alAtras={alAtras}
       subs={<SubPestanas hombros etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
       extra={<p className="co-total" aria-label={`Tienes ${total.mias} de ${total.total} cartas`}><strong>{total.mias}<small> / {total.total}</small></strong><progress value={total.mias} max={total.total} /></p>}
       fijo={carta && carta.mia && <Detalle c={carta} catalogo={catalogo} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} alVerPagina={carta.tipo === "personaje" ? () => ir("coleccion", "p." + carta.id) : undefined} />}>
