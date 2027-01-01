@@ -71,6 +71,7 @@ const esOpcion = (raiz: ParentNode, e: HTMLElement) => !(e.dataset.b && conBoton
 /** Las pestañas del menú: en una ventana angosta no caben en la cabecera, pero el gatillo sigue sirviendo. */
 const pestana = (raiz: ParentNode, b: BotonMando) => {
   const cual = b === "l1" || b === "l2" ? "l2" : b === "r1" || b === "r2" ? "r2" : null;
+  if (cual && document.querySelectorAll(".sm-limpia").length) return undefined; // la colección va sin menú: el gatillo no se sale de ella
   return cual ? [...raiz.querySelectorAll<HTMLElement>(`[data-b="${cual}"]`)].filter(e => !e.closest("[inert]")).pop() : undefined;
 };
 const escribe = (e: Element | null) => !!e?.closest?.("input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select, [contenteditable=true]");

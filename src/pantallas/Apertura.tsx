@@ -15,6 +15,7 @@ import { NOMBRE_RAREZA } from "../content/rarezas";
 import { comodinPorId, DORSO_SOBRE, rarezaComodin, type SobreVisual } from "../content/tienda";
 import type { Apertura as Resultado, Carta } from "../engine/sobresTienda";
 import { ponermelo } from "../servicios/tienda";
+import { mejorNueva, type NuevaCarta } from "./coleccionDatos";
 import { aviso } from "./comun";
 import { infoPieza } from "./Desbloqueo";
 import { miniatura } from "./Libro";
@@ -22,10 +23,11 @@ import { ComodinIcono, Foil, Momento, srcArte } from "./Tienda";
 import { arteHub } from "./azotea/Cabecera";
 import { BotonMando } from "./azotea/Mando";
 import { foroMenu } from "../foro/ForoMenu";
-import { arteComodin, brilloComodin, reintentarFoto } from "../app/portadas";
+import { arteComodin, brilloComodin, emblemaCategoria, reintentarFoto } from "../app/portadas";
 import { BrilloRareza } from "./BrilloRareza";
 import { CartaPersonaje, REVERSO } from "./CartaPersonaje";
-import { PERSONAJES_OCULTOS, useCatalogoV3, type Tarjeta } from "../personajes/integracion";
+import { CATEGORIAS, categoriaDe } from "../content/categoriasPersonajes";
+import { numeroAlbum, PERSONAJES_OCULTOS, useCatalogoV3, type Tarjeta } from "../personajes/integracion";
 import { cartaEspecial, fotoEspecial } from "../content/cartasEspeciales";
 import { FotoEspecial } from "./CartaEspecial";
 import { Descubrir } from "./Descubrir";
@@ -37,7 +39,7 @@ const quieto = movimientoReducido;
 /** Tarjeta que ilustra la carta: el personaje, o el dueño del traje en una carta de accesorio. */
 export const tarjetaDeCarta = (c: Carta, personajes: ReadonlyMap<string, Tarjeta>) =>
   c.tipo === "personaje" ? personajes.get(c.id) : c.tipo === "accesorio" ? personajes.get(accesorioPorId(c.id)?.donante ?? c.id.split("--")[0]!) : undefined;
-export function Apertura({ sobre, apertura: resultado, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
+export function Apertura({ sobre, apertura: resultado, deEspaldas = false, personajes, alOtro, alColeccion }: { sobre: SobreVisual; apertura: Resultado; deEspaldas?: boolean; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: (/** La mejor carta nueva: el álbum se abre en su lugar. */ nueva?: NuevaCarta) => void }) {
   // Las aperturas anteriores pueden incluir cartas retiradas. Conservamos el resultado contable, no las mostramos.
   const apertura = { ...resultado, cartas: resultado.cartas.filter(c => c.tipo !== "accesorio" && c.tipo !== "pieza" && (c.tipo !== "personaje" || !PERSONAJES_OCULTOS.has(c.id))) };
   const [fase, setFase] = useState<Fase>("rasgar");
@@ -152,7 +154,7 @@ export function Apertura({ sobre, apertura: resultado, deEspaldas = false, perso
 
       {fase === "cartas" && carta && (
         <div className="t-ap-mesa">
-          <p className="t-ap-progreso" aria-live="polite">Carta {vistas + 1} de {n}{revelada ? " · " + nombreCarta(carta, personaje) + ("rareza" in carta ? " · " + (carta.tipo === "personaje" ? NOMBRE_EDICION[edicionDe(carta.id)] : NOMBRE_RAREZA[carta.rareza]) : "") : ""}</p>
+          <p className="t-ap-progreso" aria-live="polite">Carta {vistas + 1} de {n}{revelada && !descubre && <Dato key={vistas} c={carta} t={personaje} />}</p>
           <div className="t-mesa-mazo">
           {n > 1 && <button type="button" className="t-flecha t-izq" data-ir="izq" disabled={!vistas && !todas} onClick={() => pasar(-1)} aria-label="Carta anterior"><i /></button>}
           <button type="button" className="t-mazo"
@@ -277,13 +279,29 @@ export function CartaFrente({ c, personaje }: { c: Carta; personaje?: Tarjeta })
   );
 }
 
+/** Lo que salió: nombre, edición, número y categoría. */
+function Dato({ c, t }: { c: Carta; t?: Tarjeta }) {
+  const p = c.tipo === "personaje", n = p ? numeroAlbum(c.id) : undefined, cat = p ? CATEGORIAS.find(x => x.id === categoriaDe(c.id)) : undefined, emblema = cat && emblemaCategoria(cat.id), edicion = p ? edicionDe(c.id) : "rareza" in c ? c.rareza : "comun";
+  return <span className="t-ap-dato" data-rareza={edicion}><strong>{nombreCarta(c, t)}</strong><span>{"rareza" in c && <em>{p ? NOMBRE_EDICION[edicion] : NOMBRE_RAREZA[c.rareza]}</em>}{n && <i>N.º {n}</i>}{cat && <i>{emblema && <img src={emblema} alt="" />}{cat.nombre}</i>}</span></span>;
+}
+
 /** «¡Nueva!» o cuántas llevas ya de esa carta. */
 function Cuantas({ c }: { c: Carta }) {
   if (c.tipo !== "personaje" && c.tipo !== "coleccionable" || !c.cantidad) return null;
   return c.cantidad === 1 ? <span className="t-cuantas nueva">¡Nueva!</span> : <span className="t-cuantas">Repetida ×{c.cantidad}</span>;
 }
 
-function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resultado; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: () => void }) {
+function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resultado; personajes: ReadonlyMap<string, Tarjeta>; alOtro: () => void; alColeccion: (nueva?: NuevaCarta) => void }) {
+  const lista = useRef<HTMLDivElement>(null), yendo = useRef(false), nueva = mejorNueva(apertura.cartas, personajes);
+  /** Las nuevas vuelan al botón del álbum y la mejor se abre ya en su bolsa. */
+  const guardar = (boton: HTMLElement) => {
+    if (yendo.current) return; yendo.current = true;
+    const van = nueva && !quieto() ? [...lista.current?.querySelectorAll<HTMLElement>("[data-nueva]") ?? []] : [], b = boton.getBoundingClientRect();
+    if (van.length) sonar("separador");
+    van.forEach((e, k) => { const r = e.getBoundingClientRect(), z = r.width / (e.offsetWidth || r.width) || 1;
+      e.animate?.([{ transform: "none", opacity: 1 }, { opacity: 1, offset: .7 }, { transform: `translate(${(b.left + b.width / 2 - r.left - r.width / 2) / z}px, ${(b.top + b.height / 2 - r.top - r.height / 2) / z}px) scale(.12) rotate(12deg)`, opacity: 0 }], { duration: 400, delay: k * 50, easing: "cubic-bezier(.5, 0, .8, .5)", fill: "both" }); });
+    setTimeout(() => alColeccion(nueva ?? undefined), van.length ? 400 + van.length * 50 : 0);
+  };
   const piezas = apertura.cartas.filter((c): c is Extract<Carta, { tipo: "pieza" }> => c.tipo === "pieza");
   const [elegida, setElegida] = useState<string | null>(piezas[piezas.length - 1]?.id ?? null);
   const [puestas, setPuestas] = useState<Set<string>>(new Set());
@@ -310,9 +328,9 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
       )}
       <div className="t-ap-lado">
         <h2 className="t-sfx">{apertura.cartas.length ? "¡Lo que te salió!" : "No hay cartas visibles en esta apertura"}</h2>
-        <div className="t-ap-lista">
+        <div ref={lista} className="t-ap-lista">
           {apertura.cartas.map((c, k) => (
-            <button key={k} type="button" disabled={c.tipo !== "pieza"}
+            <button key={k} type="button" disabled={c.tipo !== "pieza"} style={{ "--k": Math.min(8, k) } as CSSProperties} data-nueva={(c.tipo === "personaje" || c.tipo === "coleccionable") && c.cantidad === 1 || undefined}
               className={"t-ap-item" + (c.tipo === "pieza" && c.id === elegida ? " t-on" : "")}
               onClick={() => { if (c.tipo === "pieza") { sonar("tic"); setElegida(c.id); } }}>
               <CartaFrente c={c} personaje={tarjetaDeCarta(c, personajes)} /><Cuantas c={c} />
@@ -322,7 +340,7 @@ function Resumen({ apertura, personajes, alOtro, alColeccion }: { apertura: Resu
         </div>
         <div className="t-ap-botones">
           <BotonMando b="o" onClick={alOtro}>Volver</BotonMando>
-          <BotonMando b="c" onClick={alColeccion}>Colección</BotonMando>
+          <BotonMando b="c" onClick={e => guardar(e.currentTarget)}>{nueva ? "Ver en el álbum" : "Colección"}</BotonMando>
           {elegida ? <BotonMando b="x" grande disabled={puestas.has(elegida)} onClick={poner}>{puestas.has(elegida) ? "Puesta" : "Ponérmelo"}</BotonMando>
             : <BotonMando b="x" grande onClick={alOtro}>Otro sobre</BotonMando>}
         </div>

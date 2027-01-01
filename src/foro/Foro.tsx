@@ -9,7 +9,7 @@ import "./foro.css";
 
 const TRES = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
 let tres: Promise<unknown> | null = null;
-function cargarTres(): Promise<unknown> {
+export function cargarTres(): Promise<unknown> {
   const w = window as unknown as { THREE?: unknown };
   return tres ??= w.THREE ? Promise.resolve(w.THREE) : new Promise((ok, mal) => {
     const s = document.createElement("script"); s.src = TRES;

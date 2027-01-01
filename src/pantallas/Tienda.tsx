@@ -21,6 +21,7 @@ import { BotonMando, Ficha } from "./azotea/Mando";
 import { useSostener } from "./azotea/sostener";
 import { useGiroLibre } from "../app/giroLibre";
 import { foroMenu, sitioMenu } from "../foro/ForoMenu";
+import { anotar } from "./albumMotion";
 import "./tienda.css";
 import "./tienda-vitrina.css";
 
@@ -58,7 +59,7 @@ export function Tienda() {
     <SeccionMenu clase={"t-tienda" + (abierto ? " t-abriendo" : "")} activa="tienda" titulo="Tienda" enTienda
       extra={t.demo && <p className="t-demo">Monedas de prueba</p>}
       fijo={abierto && <VistaApertura sobre={abierto.sobre} apertura={abierto.apertura} deEspaldas={abierto.deEspaldas} personajes={personajes}
-        alOtro={() => setAbierto(null)} alColeccion={() => ir("coleccion")} />}>
+        alOtro={() => setAbierto(null)} alColeccion={nueva => { if (nueva) anotar("llega", { clave: nueva.clave }); ir("coleccion", nueva?.pagina); }} />}>
       <Sobres ids={[...personajes.keys()]} alAbrir={(sobre, apertura, deEspaldas) => setAbierto({ sobre, apertura, deEspaldas })} />
     </SeccionMenu>
   );

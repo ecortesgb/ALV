@@ -298,3 +298,10 @@
   .t-ap .t-carta-3d { width: 100%; min-width: 0; }
   .t-ap .t-carta-banda { font-size: 12px; }
 }
+
+/* Lo que salió, con su edición, su número y su categoría. El renglón siempre ocupa su lugar para que el mazo no brinque. */
+.t-ap-mesa .t-ap-progreso { min-height: 82px; } .t-ap-dato { display: grid; justify-items: center; gap: 7px; margin-top: 7px; animation: t-dato .3s ease-out; } .t-ap-dato strong { color: #fff; font: 400 clamp(19px, 3vw, 27px)/1 "Russo One", sans-serif; }
+.t-ap-dato > span { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px; } .t-ap-dato em { padding: 4px 9px; border-radius: 4px; color: #101431; background: var(--co, #b9c4e6); font-style: normal; } .t-ap-dato i { display: flex; align-items: center; gap: 5px; font-style: normal; color: #e4ddff; } .t-ap-dato img { height: 24px; }
+@keyframes t-dato { from { opacity: 0; transform: translateY(8px); } }
+.t-ap-resumen .t-ap-item { animation: t-llega .32s calc(var(--k, 0) * 45ms) cubic-bezier(.2, .9, .3, 1.1) backwards; } @keyframes t-llega { from { opacity: 0; transform: translateY(26px) scale(.86); } }
+.alv-quieto :is(.t-ap-dato, .t-ap-item) { animation: none; }

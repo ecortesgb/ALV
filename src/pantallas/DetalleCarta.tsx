@@ -18,6 +18,8 @@ import { CartaOculta, REVERSO } from "./CartaPersonaje";
 import { Habilidades } from "./CartaV2";
 import type { CartaAlbum } from "./coleccionDatos";
 import { aviso, confirmar } from "./comun";
+import { AuraViva, BrilloVivo, useLlegada } from "./AlbumPiezas";
+import { inclina } from "./albumMotion";
 import { LogoSeccion } from "./Sagas";
 import { SubPestanas } from "./SeccionMenu";
 import { BotonMando } from "./azotea/Mando";
@@ -66,9 +68,10 @@ export function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDe
   /** Ver la anterior o la siguiente sin cerrar. */ alPasar?: (d: number) => void; alComprar: (c: CartaAlbum, precio: number, pregunta: boolean) => void; alDescartar: (l: Descarte[], pregunta: string) => void; alCerrar: () => void }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialogo.current?.showModal(); }, []);
-  const giro = useRef<HTMLSpanElement>(null), [medias, setMedias] = useState(0);
+  const giro = useRef<HTMLSpanElement>(null), caja = useRef<HTMLDivElement>(null), [medias, setMedias] = useState(0);
   useEffect(() => setMedias(0), [c.clave]);
   useGiroLibre(giro, n => { sonar("voltear"); setMedias(x => x + n); });
+  useLlegada(caja, giro);
   const conBio = c.tipo === "personaje" && !!BIOS[c.id] && !!catalogo, [vista, setVista] = useState<"datos" | "pelea" | "bio">("datos"), bio = conBio && vista === "bio", pelea = c.tipo === "personaje" && vista === "pelea";
   // La pregunta va encima: primero se cierra la vitrina.
   const cerrarY = (f: () => void) => { dialogo.current?.close(); f(); };
@@ -76,7 +79,7 @@ export function Detalle({ c, catalogo, precio, ocupado, alPasar, alComprar, alDe
   const e = c.tipo === "coleccionable" ? c.especial : null, h = c.tipo === "personaje" ? FICHAS_PERSONAJES[c.id] : undefined, numero = c.tipo === "personaje" ? numeroAlbum(c.id) : undefined, v2 = c.tipo === "personaje" ? cartaV2(c.id) : undefined;
   return <dialog ref={dialogo} className="t-album-detalle ap-vitrina ce-vitrina" role="dialog" aria-modal="true" aria-label={c.nombre}
     onClose={alCerrar} onClick={ev => { if (ev.target === ev.currentTarget) ev.currentTarget.close(); }}>
-    <div className="ap-vitrina-arte">{bio ? <FiguraBio key={c.id} id={c.id} catalogo={catalogo!} /> : <div className="t-album-carta"><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><Frente c={c} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div>}</div>
+    <div className="ap-vitrina-arte">{bio ? <FiguraBio key={c.id} id={c.id} catalogo={catalogo!} /> : <div ref={caja} className="t-album-carta" {...inclina}><span key={c.clave} ref={giro} className="co-giro" style={{ "--giro": medias * 180 + "deg" } as CSSProperties}><span className="co-cara"><AuraViva nivel={c.edicion} /><Frente c={c} /><BrilloVivo nivel={c.edicion} /></span><img className="co-cara co-dorso" src={REVERSO} alt="" /></span>{c.cuantas > 0 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}</div>}</div>
     <div className="ap-vitrina-info">
       {c.tipo !== "comodin" && <div className="ap-vitrina-saga"><LogoSeccion id={c.saga} nombre={nombreSaga(c.saga)} /></div>}
       <h2>{c.nombre}</h2>

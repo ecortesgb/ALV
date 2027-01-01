@@ -64,12 +64,13 @@ const Perfil = lazy(() => import("../pantallas/perfil/Perfil").then(m => ({ defa
 const PanelChat = lazy(() => import("../pantallas/chat/PanelChat").then(m => ({ default: m.PanelChat })));
 const Tienda = lazy(() => import("../pantallas/Tienda").then(m => ({ default: m.Tienda })));
 const Album = lazy(() => import("../pantallas/Album").then(m => ({ default: m.Album })));
+const Mesa = lazy(() => import("../pantallas/mesa/Mesa").then(m => ({ default: m.Mesa })));
 const PantallaTv = lazy(() => import("../roles/pantalla/Pantalla").then(m => ({ default: m.PantallaTv })));
 
 /** Código de las pantallas de menú que se adelanta en ratos libres con el HUB a la vista (30 dic 2026). */
 const ADELANTO = [
   () => import("../pantallas/Tienda"), () => import("../pantallas/ranking/Ranking"), () => import("../pantallas/logros/Logros"),
-  () => import("../pantallas/Album"), () => import("../pantallas/perfil/Perfil"), () => import("../pantallas/Ajustes"),
+  () => import("../pantallas/mesa/Mesa"), () => import("../pantallas/Album"), () => import("../pantallas/perfil/Perfil"), () => import("../pantallas/Ajustes"),
   () => import("../pantallas/modos/ModosJuego"), () => import("../pantallas/formas/FormasJuego"), () => import("../pantallas/chat/PanelChat"),
   () => import("../personajes/MiPersonaje"),
 ];
@@ -158,7 +159,7 @@ export function App() {
     : ruta === "ranking" ? <Ranking />
     : ruta === "logros" ? <Logros />
     : ruta === "tienda" ? <Tienda />
-    : ruta === "coleccion" ? <Album arg={arg} />
+    : ruta === "coleccion" ? arg ? <Album arg={arg} /> : <Mesa />
     : ruta === "perfil" ? <Perfil />
     : ruta === "ajustes" ? <Ajustes />
     : ruta === "admin" ? <Admin />
@@ -177,6 +178,6 @@ export function App() {
     </div>
   ) : null;
   // La pared de piezas es una sola para todo el menú y va detrás de las pantallas.
-  const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta} /> : null;
+  const pared = fase === "dentro" && !inicio && !cerrada && (sinFigura || foroDeRuta(ruta) || conservarHub) ? <ForoMenu ruta={sinFigura ? "personalizar" : ruta === "coleccion" && !arg ? "jugar" : ruta} /> : null;
   return <>{pared}{hub}<Suspense fallback={null}>{pantalla}</Suspense>{cambio && fase === "dentro" && <div className="cambio-perfil"><Acceso cambio={cambio} alVolver={cerrarCambio} /></div>}{fase === "dentro" && <SincroCapsulas />}{fase === "dentro" && ruta !== "tv" && !cerrada && <TemaMusical />}{fase === "dentro" && uid && <ReceptorMando uid={uid} />}{fase === "dentro" && !cerrada && <SinMando />}{fase === "dentro" && uid && !inicio && !sinFigura && !cerrada && DE_GUIA[ruta] && <div className="D az"><GuiaDon tema={DE_GUIA[ruta]!} /></div>}{fase === "dentro" && uid && !inicio && <RegresoAlMando uid={uid} />}{fase === "dentro" && uid && !cerrada && <VolverAlJuego />}{fase === "dentro" && ruta !== "tv" && !cerrada && <VozAbierta />}{chat && fase === "dentro" && ruta !== "tv" && !cerrada && <Suspense fallback={null}><div className="D"><PanelChat /></div></Suspense>}{ruta === "sala" && <VolverAlMando />}{fase === "dentro" && <Recompensas />}{fase === "dentro" && ruta !== "tv" && <AvisoLogro />}{!inicio && fase === "dentro" && invitado && ruta !== "tv" && ruta !== "editor" && <span className="a-prueba" aria-label="Estás en una entrada de prueba">Prueba</span>}<PortadasPrivadas /><ActivarVoz /><Avisos /></>;
 }

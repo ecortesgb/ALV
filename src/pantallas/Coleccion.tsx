@@ -12,6 +12,7 @@ import { RAREZAS } from "../engine/sobresTienda";
 import { banderaV3, cartasUnicas, categorias, nombreSaga, tarjetas, useEstadoCatalogoV3 } from "../personajes/integracion";
 import { cargarTienda, marcarVistas, pagoDescarte, useTienda } from "../servicios/tienda";
 import { acomodo, armarAlbum, avance, filtrarAlbum, repetidas, SAGA_COMODINES, type CartaAlbum, type EstadoAlbum, type TipoAlbum } from "./coleccionDatos";
+import { anotar } from "./albumMotion";
 import { aviso } from "./comun";
 import { Detalle, Frente, precioDe, useAccionesCarta } from "./DetalleCarta";
 import { usePuedeUsar } from "./lobby/ElegirTraje";
@@ -30,14 +31,14 @@ const NOMBRE_TIPO: Record<TipoAlbum, string> = { personaje: "Personaje", colecci
 const monedas = (n: number) => `${n.toLocaleString("es-MX")} ${n === 1 ? "moneda" : "monedas"}`;
 
 /** La biblioteca: todas las cartas sueltas, con buscador, rarezas y repetidas. El álbum está en Album.tsx. */
-export function Biblioteca({ alAtras }: { alAtras: () => void }) {
+export function Biblioteca({ alAtras, tipo: soloTipo }: { alAtras: () => void; /** Con qué tipo se abre; sin él, todas. */ tipo?: TipoAlbum }) {
   const t = useTienda(), puedeUsar = usePuedeUsar(true);
   const { catalogo, estado: carga, reintentar } = useEstadoCatalogoV3();
   const personajes = useMemo(() => catalogo ? cartasUnicas(tarjetas(catalogo.catalogo)) : [], [catalogo]);
-  const [vista, setVista] = useState<Vista>("rareza");
+  const [vista, setVista] = useState<Vista>(soloTipo ? "saga" : "rareza");
   const [rareza, setRareza] = useState<Edicion>("legendaria");
   const [saga, setSaga] = useState<string>("marvel");
-  const [tipo, setTipo] = useState<TipoAlbum | "todo">("todo");
+  const [tipo, setTipo] = useState<TipoAlbum | "todo">(soloTipo ?? "todo");
   const [estado, setEstado] = useState<EstadoAlbum>("todas");
   const [texto, setTexto] = useState("");
   const [abierta, setAbierta] = useState<string | null>(null);
@@ -74,14 +75,14 @@ export function Biblioteca({ alAtras }: { alAtras: () => void }) {
   const { ocupado, descartar, comprar } = useAccionesCarta(ofertas);
 
   // La que falta no se abre (Elías, 27 dic 2026): si se vende suelta, se ofrece; si no, sale en los sobres.
-  const abrir = (c: CartaAlbum) => {
-    if (c.mia) { sonar("voltear"); setAbierta(c.clave); return; }
+  const abrir = (c: CartaAlbum, e: HTMLElement) => {
+    if (c.mia) { sonar("tomar"); anotar("carta", { rect: e.getBoundingClientRect() }); setAbierta(c.clave); return; }
     const precio = precioDe(c, t.preciosReposicion, ofertas, t.personajes);
     if (precio) void comprar(c, precio, true); else { sonar("tic"); aviso("Esta carta sale en los sobres."); }
   };
 
   return (
-    <SeccionMenu clase="t-coleccionador" activa="coleccion" titulo="Biblioteca" alAtras={alAtras}
+    <SeccionMenu limpia clase="t-coleccionador" activa="coleccion" titulo="Biblioteca" alAtras={alAtras}
       subs={<SubPestanas hombros etiqueta="Cómo ver la colección" valor={vista} opciones={VISTAS} alElegir={v => { sonar("clic"); setVista(v); setTexto(""); }} />}
       extra={<p className="co-total" aria-label={`Tienes ${total.mias} de ${total.total} cartas`}><strong>{total.mias}<small> / {total.total}</small></strong><progress value={total.mias} max={total.total} /></p>}
       fijo={carta && carta.mia && <Detalle c={carta} catalogo={catalogo} alPasar={aqui >= 0 && mias.length > 1 ? otraCarta : undefined} ocupado={ocupado} precio={precioDe(carta, t.preciosReposicion, ofertas, t.personajes)} alComprar={comprar} alDescartar={descartar} alCerrar={() => setAbierta(null)} alVerPagina={carta.tipo === "personaje" ? () => ir("coleccion", "p." + carta.id) : undefined} />}>
@@ -125,7 +126,7 @@ function Apartado({ nombre, rareza, saga, activo, a, hacia, alElegir }: { nombre
 }
 
 /** Hojas de cartas: caben las que quepan y se pasa a la siguiente con el dedo o las flechas. */
-function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nuevas: ReadonlySet<string>; alAbrir: (c: CartaAlbum) => void }) {
+function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nuevas: ReadonlySet<string>; alAbrir: (c: CartaAlbum, e: HTMLElement) => void }) {
   const caja = useRef<HTMLDivElement>(null), toque = useRef<number | null>(null), deslizo = useRef(false);
   const [m, setM] = useState({ columnas: 1, filas: 1, carta: 0 });
   const [primera, setPrimera] = useState(0);
@@ -137,7 +138,7 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
   }, []);
   const porHoja = m.columnas * m.filas, hojas = Math.ceil(lista.length / porHoja), hoja = Math.min(Math.floor(primera / porHoja), hojas - 1);
   const enfocar = useRef<"primera" | "ultima" | null>(null);
-  const pasar = (d: number) => { const h = hoja + d; if (h < 0 || h >= hojas) return; sonar("tic"); if (caja.current?.contains(document.activeElement)) enfocar.current = d > 0 ? "primera" : "ultima"; setPrimera(h * porHoja); };
+  const pasar = (d: number) => { const h = hoja + d; if (h < 0 || h >= hojas) return; sonar(d > 0 ? "hoja" : "hojaAtras"); if (caja.current?.contains(document.activeElement)) enfocar.current = d > 0 ? "primera" : "ultima"; setPrimera(h * porHoja); };
   // Con el control, al cambiar de hoja se sigue en la carta de esa orilla.
   useEffect(() => { const l = caja.current?.querySelectorAll<HTMLElement>(".co-carta"), e = enfocar.current; enfocar.current = null; if (e && l?.length) l[e === "primera" ? 0 : Math.min(m.columnas, l.length) - 1]!.focus(); }, [hoja]); // eslint-disable-line react-hooks/exhaustive-deps
   return <>
@@ -145,7 +146,7 @@ function Hojas({ lista, nuevas, alAbrir }: { lista: readonly CartaAlbum[]; nueva
       onPointerUp={e => { const d = toque.current === null ? 0 : e.clientX - toque.current; toque.current = null; if (Math.abs(d) > 45) { deslizo.current = true; pasar(d < 0 ? 1 : -1); } }} onPointerCancel={() => { toque.current = null; }}>
       {m.carta > 0 && <ul key={hoja} style={{ "--cw": `${m.carta}px`, "--cc": m.columnas } as CSSProperties}>
         {lista.slice(hoja * porHoja, (hoja + 1) * porHoja).map((c, k) => <li key={c.clave}>
-          <button type="button" data-primero={k ? undefined : ""} className="co-carta" data-rareza={c.edicion} onClick={() => { if (!deslizo.current) alAbrir(c); deslizo.current = false; }}
+          <button type="button" data-primero={k ? undefined : ""} className="co-carta" data-rareza={c.edicion} onClick={e => { if (!deslizo.current) alAbrir(c, e.currentTarget); deslizo.current = false; }}
             aria-label={`${c.nombre}, ${NOMBRE_TIPO[c.tipo]}, ${NOMBRE_EDICION[c.edicion]}, ${c.cuantas ? `tienes ${c.cuantas}` : c.mia ? "desbloqueada" : "te falta"}${c.mia ? ". Ver carta" : ""}`}>
             <Frente c={c} />
             {c.cuantas > 1 && <span className="t-album-copias" aria-hidden="true">×{c.cuantas}</span>}

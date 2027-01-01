@@ -3,13 +3,23 @@ import { ponerPortadas } from "../app/portadas";
 import { CARTAS_ESPECIALES } from "../content/cartasEspeciales";
 import { COMODINES } from "../content/tienda";
 import type { Tarjeta } from "../personajes/integracion";
-import { SAGA_COMODINES, acomodo, armarAlbum, avance, filtrarAlbum, repetidas } from "./coleccionDatos";
+import { SAGA_COMODINES, acomodo, armarAlbum, avance, filtrarAlbum, mejorNueva, repetidas } from "./coleccionDatos";
 
 const t = (id: string, nombre: string, saga: string): Tarjeta => ({ id, nombre, saga, grupo: saga, bando: "heroe", familia: id, tamano: "normal", foto: null, prueba: false } as Tarjeta);
 const gente = [t("thor", "Thor", "marvel"), t("thanos", "Thanos", "marvel"), t("harry-potter", "Harry Potter", "harry-potter")];
 const todas = () => { ponerPortadas({ base: "x/", nombres: CARTAS_ESPECIALES.map(c => `cartas/${c.id}.webp`) }); return armarAlbum(gente, { "personaje:thor": 3, "coleccionable:endgame": 1 }, { turno: 2 }); };
 afterEach(() => ponerPortadas(null));
 
+describe("carta ganada", () => {
+  const mapa = new Map(gente.map(x => [x.id, x]));
+  it("va a la página de la mejor carta nueva; las repetidas y las tácticas no cuentan", () => {
+    const p = (id: string, cantidad: number) => ({ tipo: "personaje" as const, id, rareza: "comun" as const, cantidad }), arte = { tipo: "coleccionable" as const, id: "endgame", rareza: "legendaria" as const, cantidad: 1 };
+    expect(mejorNueva([p("thor", 1), { tipo: "comodin", id: "turno", especial: false }], mapa)).toEqual({ pagina: "s.marvel.avengers", clave: "personaje:thor" });
+    expect(mejorNueva([p("thor", 1), arte], mapa)).toEqual({ pagina: "s.marvel.avengers", clave: "coleccionable:endgame" });
+    expect(mejorNueva([p("thor", 2), { ...arte, cantidad: 3 }], mapa)).toBeNull();
+    expect(mejorNueva([p("no-existe", 1)], mapa)).toBeNull();
+  });
+});
 describe("colección", () => {
   it("junta los tres tipos, lo mejor primero, y cuenta las que tienes", () => {
     const l = todas();

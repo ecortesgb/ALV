@@ -32,8 +32,9 @@ describe("zona del sistema de personajes nuevo", () => {
   // en la escena vieja, los scripts del motor nuevo. Nada más de la zona se importa desde fuera.
   // ALV Tablero (2026-12-18): el podio que deja el minijuego al volver al tablero (`minijuegos/regresoTablero`, módulo puro).
   // Estilo y rango (2026-12-29): el sello de la carta y la ficha de pelea (`personajes/Sello`), solo lectura.
+  // Álbum, etapa 3 (2026-12-31): el elevador y los lugares del selector por niveles (`personajes/niveles/paraAlbum`), solo reexporta.
   const PUNTOS = [/personajes\/integracion(\.ts)?$/, /personajes\/MiPersonaje(\.tsx)?$/, /personajes\/(motor-personajes|logicas)\.js$/,
-    /personajes\/minijuegos\/regresoTablero(\.ts)?$/, /personajes\/Sello(\.tsx)?$/];
+    /personajes\/minijuegos\/regresoTablero(\.ts)?$/, /personajes\/Sello(\.tsx)?$/, /personajes\/niveles\/paraAlbum(\.ts)?$/];
   it("fuera de la zona solo se usan los puntos de integración de la fase 5", () => {
     const malos = archivos(join(RAIZ, "src")).concat(archivos(join(RAIZ, "tools")))
       .filter(p => CODIGO.test(p) && !enZona(p))

@@ -1,12 +1,14 @@
 // La colección en una sola lista: tarjetas de personaje, coleccionables y comodines, con cuántas tienes de cada una.
-import { CARTAS_ESPECIALES, fotoEspecial, type CartaEspecial } from "../content/cartasEspeciales";
+import { CARTAS_ESPECIALES, cartaEspecial, fotoEspecial, type CartaEspecial } from "../content/cartasEspeciales";
 import { edicionDe, nivelEdicion, type Edicion } from "../content/cartasV2";
 import { rarezaPersonaje } from "../content/personajesTienda";
 import type { Rareza } from "../content/rarezas";
 import { COMODINES, rarezaComodin, type ComodinTienda } from "../content/tienda";
-import { claveCarta } from "../engine/sobresTienda";
-import { estilosDe, nombreSaga, numeroAlbum, type Tarjeta } from "../personajes/integracion";
+import { claveCarta, type Carta } from "../engine/sobresTienda";
+import { estilosDe, nombreSaga, numeroAlbum, subsagaDe, type Tarjeta } from "../personajes/integracion";
 import type { Descarte } from "../servicios/tienda";
+import { ESPECIALES } from "./album/especiales";
+import { paginaDe } from "./album/sitios";
 
 /** Los comodines no son de ninguna saga: van en la suya. */
 export const SAGA_COMODINES = "comodines";
@@ -48,6 +50,18 @@ export function filtrarAlbum(todas: readonly CartaAlbum[], f: FiltroAlbum): Cart
 export const avance = (l: readonly CartaAlbum[]) => ({ mias: l.filter(c => c.mia).length, total: l.length });
 /** Las repetidas que se pueden cambiar de una vez. Los comodines no entran: varias copias sirven para jugar. */
 export const repetidas = (l: readonly CartaAlbum[]): Descarte[] => l.flatMap(c => c.tipo !== "comodin" && c.cuantas > 1 ? [{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: c.cuantas - 1 }] : []);
+
+/** La página de un personaje: la especial si es de su serie, o su sección. */
+const paginaPersonaje = (t: Tarjeta) => { const e = ESPECIALES.find(x => x.piezas.some(p => p[0] === t.id)), sub = subsagaDe(t.id, t.saga); return e ? "e." + e.id : `s.${t.saga}${sub ? "." + sub.id : ""}`; };
+/** Dónde va una carta ganada: su página del álbum y su clave. */
+export interface NuevaCarta { pagina: string; clave: string }
+/** La de mejor edición entre las nuevas; null si todas son repetidas o no van en el álbum. */
+export function mejorNueva(cartas: readonly Carta[], personajes: ReadonlyMap<string, Tarjeta>): NuevaCarta | null {
+  const van = cartas.flatMap(c => { if (c.tipo !== "personaje" && c.tipo !== "coleccionable" || c.cantidad !== 1) return [];
+    const t = c.tipo === "personaje" ? personajes.get(c.id) : undefined, pagina = c.tipo === "coleccionable" ? paginaDe({ ...c, saga: cartaEspecial(c.id)?.saga ?? "otros" }) : t && paginaPersonaje(t);
+    return pagina ? [{ pagina, clave: claveCarta(c.tipo, c.id), nivel: nivelEdicion(c.tipo === "personaje" ? edicionDe(c.id) : c.rareza) }] : []; });
+  const m = van.sort((a, b) => b.nivel - a.nivel)[0]; return m ? { pagina: m.pagina, clave: m.clave } : null;
+}
 
 /** Cuántas cartas (5 × 7) caben sin bajar: las más que se puedan sin pasar del ancho mínimo. */
 export function acomodo(ancho: number, alto: number, minimo: number, hueco: number): { columnas: number; filas: number; carta: number } {
