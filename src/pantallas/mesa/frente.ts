@@ -118,3 +118,16 @@ export async function reverso(c: CartaAlbum, ambiente: string): Promise<HTMLCanv
   const sobra = (H - b.reduce((n, k) => n + k.h, 0)) / Math.max(1, b.length - 1), hueco = v ? sobra : Math.min(sobra, 9); let y = Y; for (const k of b) { k.dibuja(y); y += k.h + hueco; }
   return lz;
 }
+
+/** La etiqueta del acrílico: nombre, edición y número de verdad. No lleva calificación: nadie la gradeó. Mide 1.06 x .25 cartas. */
+export async function etiqueta(c: CartaAlbum): Promise<HTMLCanvasElement> {
+  await conLetras();
+  const lz = document.createElement("canvas"); lz.width = 848; lz.height = 200; const x = lz.getContext("2d")!; x.scale(8, 8);
+  const n = c.tipo === "personaje" ? numeroAlbum(c.id) : 0, m = METAL[c.edicion], g = x.createLinearGradient(0, 0, 106, 25); [0, .35, .6, 1].forEach((p, k) => g.addColorStop(p, m[k]!));
+  x.fillStyle = g; x.fillRect(0, 0, 106, 25); x.fillStyle = "#f6f3ea"; x.fillRect(1.3, 1.3, 103.4, 22.4); x.fillStyle = COLOR_EDICION[c.edicion]; x.fillRect(1.3, 1.3, 3, 22.4);
+  const W = n ? 72 : 94, nombre = acomodaNombre(c.nombre, W, 9, 5, 6.5), L = nombre.letra * 1.12;
+  nombre.lineas.forEach((t, k) => letra(x, t.toUpperCase(), 8, (nombre.lineas.length > 1 ? 7.4 : 8.8) + (k - (nombre.lineas.length - 1) / 2) * L * .92, `italic 800 ${L}px ${BARLOW}`, "#14161f", "left", 0));
+  letra(x, NOMBRE_EDICION[c.edicion].toUpperCase(), 8, 19.2, `700 5.6px ${BARLOW}`, "#4a4f5e", "left", 0);
+  if (n) letra(x, tresCifras(n), 101, 13.2, `12px ${RUSSO}`, "#14161f", "right", 0);
+  return lz;
+}

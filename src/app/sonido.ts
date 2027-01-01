@@ -117,6 +117,11 @@ const SONIDOS = {
   /** El mazo se reparte; se junta. */
   barajar: [0, 0.035, 0.066, 0.094, 0.12, 0.145, 0.168].map((t, i) => ({ f: 2400 + i * 260, a: 1500, t, d: 0.03, ruido: "bandpass" as BiquadFilterType, q: 1.3, v: 0.07 })),
   juntar: [{ f: 3000, a: 900, t: 0, d: 0.12, ruido: "bandpass", q: 0.8, v: 0.08 }, { f: 170, a: 80, t: 0.12, d: 0.07, tipo: "sine", v: 0.1 }, { f: 900, a: 300, t: 0.12, d: 0.05, ruido: "lowpass", v: 0.1 }],
+  /** La carta entra en su funda de plástico; el acrílico cierra con dos golpes secos; sale de cualquiera de los dos. */
+  fundaPon: [{ f: 2600, a: 5200, t: 0, d: 0.2, ruido: "bandpass", q: 1.1, v: 0.07 }, { f: 1500, a: 500, t: 0.21, d: 0.05, ruido: "lowpass", v: 0.1 }],
+  acrilicoCierra: [{ f: 1800, a: 3200, t: 0, d: 0.16, ruido: "bandpass", q: 1.2, v: 0.045 }, { f: 2900, a: 1400, t: 0.24, d: 0.035, tipo: "triangle", v: 0.1 }, { f: 420, a: 190, t: 0.24, d: 0.07, tipo: "sine", v: 0.13 }, { f: 3600, a: 1700, t: 0.32, d: 0.03, tipo: "triangle", v: 0.08 }, { f: 300, a: 140, t: 0.32, d: 0.08, tipo: "sine", v: 0.12 }],
+  guardaQuita: [{ f: 420, a: 900, t: 0, d: 0.05, tipo: "sine", v: 0.08 }, { f: 4800, a: 2200, t: 0.03, d: 0.18, ruido: "bandpass", q: 1.1, v: 0.06 }],
+  favorita: [{ f: 988, t: 0, d: 0.1, tipo: "triangle", v: 0.07 }, { f: 1480, t: 0.08, d: 0.28, tipo: "sine", v: 0.07 }],
   // ---- Aviso de logro (Ranking y Logros) ----
   /** Logro: «ding» suave de dos tonos con brillo. */
   logro: [{ f: 880, t: 0, d: 0.12, tipo: "sine", v: 0.07 }, { f: 1319, t: 0.1, d: 0.3, tipo: "sine", v: 0.07 }, { f: 2637, t: 0.1, d: 0.18, tipo: "triangle", v: 0.02 }],

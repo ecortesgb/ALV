@@ -7,3 +7,5 @@ export { categoria, COLOR as COLOR_EDICION, DE_HABILIDAD, IDEA, LAPIZ, tipoDe } 
 export { fichaDe, logoDe, logoDebut } from "./selectorEstado";
 export { colorSaga, LUGAR_S, logoSaga, portadaSaga as lugarDeSaga } from "./selectorEstado";
 export { COLOR2_SAGA, SUBSAGAS } from "../subsagas";
+/** La escena 3D de una figura: la mesa la pone junto a su carta. */
+export { Visor } from "./visor";

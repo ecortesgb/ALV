@@ -116,3 +116,22 @@ export function leerMontones(crudo: string | null, vale: (clave: string) => bool
     });
   } catch { return []; }
 }
+
+// ---------- Fundas, acrílicos y favoritas ----------
+/** Con qué se cuida una carta: las de mejor edición van en acrílico; las demás, en funda. */
+export type Guarda = "funda" | "acrilico";
+export const guardaDe = (e: Edicion): Guarda => nivelEdicion(e) >= nivelEdicion("epica") ? "acrilico" : "funda";
+/** Lo que la persona decidió de sus cartas. Por ahora vive en el aparato. */
+export interface Cuidado { guardadas: readonly string[]; favoritas: readonly string[] }
+export const alternar = (l: readonly string[], clave: string): string[] => l.includes(clave) ? l.filter(k => k !== clave) : [...l, clave];
+/** Lo guardado en el aparato no es confiable. No se quitan las que hoy no son tuyas: eso se revisa al ponerlas en la mesa. */
+export function leerCuidado(crudo: string | null): Cuidado {
+  const claves = (v: unknown) => Array.isArray(v) ? [...new Set(v.filter((k): k is string => typeof k === "string" && k.length > 0 && k.length < 90))].slice(0, 3000) : [];
+  try { const o = JSON.parse(crudo ?? "{}") as Partial<Record<keyof Cuidado, unknown>> | null; return { guardadas: claves(o?.guardadas), favoritas: claves(o?.favoritas) }; } catch { return { guardadas: [], favoritas: [] }; }
+}
+export const FAVORITAS = "favoritas";
+/** El mazo de favoritas abre la mesa, junto al álbum. Sus cartas siguen también en su saga. La última que se marcó queda arriba. */
+export function conFavoritas(mazos: readonly Mazo[], cartas: readonly CartaAlbum[], favoritas: readonly string[]): Mazo[] {
+  const de = new Map(cartas.filter(c => c.mia).map(c => [c.clave, c])), l = [...favoritas].reverse().flatMap(k => de.get(k) ?? []);
+  return l.length ? [{ clave: FAVORITAS, nombre: "Favoritas", color: "#ffd23f", color2: "#ff8a1f", lugar: "otros", cartas: l, hijos: [] }, ...mazos] : [...mazos];
+}

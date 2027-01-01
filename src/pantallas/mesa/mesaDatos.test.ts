@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CartaAlbum } from "../coleccionDatos";
-import { acomodaMazos, ALTO, camino, dejar, enAbanico, leerMontones, repartir, sacar, soloMias, type Mazo } from "./mesaDatos";
+import { acomodaMazos, alternar, ALTO, camino, conFavoritas, dejar, enAbanico, guardaDe, leerCuidado, leerMontones, repartir, sacar, soloMias, type Mazo } from "./mesaDatos";
 
 const carta = (id: string, mia = true, cuantas = 1) => ({ clave: "personaje:" + id, id, nombre: id, tipo: "personaje", edicion: "comun", rareza: "comun", saga: "marvel", mia, cuantas }) as unknown as CartaAlbum;
 const mazo = (clave: string, cartas: CartaAlbum[], hijos: Mazo[] = []): Mazo => ({ clave, nombre: clave, color: "#fff", color2: "#fff", lugar: "otros", cartas, hijos });
@@ -35,5 +35,15 @@ describe("la mesa del Coleccionador", () => {
   it("lo guardado en el aparato se revisa: ni cartas ajenas, ni repetidas, ni lugares raros", () => {
     expect(leerMontones("no es json", () => true)).toEqual([]); expect(leerMontones('{"a":1}', () => true)).toEqual([]); expect(leerMontones("[null,{}]", () => true)).toEqual([]);
     const l = leerMontones(JSON.stringify([{ x: 9, y: .3, cartas: ["a", "ajena", 4] }, { x: .1, y: .1, cartas: ["a"] }]), k => k === "a"); expect(l).toEqual([{ id: "a@0", x: .5, y: .3, cartas: ["a"] }]);
+  });
+  it("las mejores ediciones van en acrílico y las demás en funda", () => { expect((["comun", "poco", "rara", "epica", "legendaria", "unica"] as const).map(guardaDe)).toEqual(["funda", "funda", "funda", "acrilico", "acrilico", "acrilico"]); });
+  it("las favoritas son un mazo aparte, solo con cartas mías, y no salen de su saga", () => {
+    const l = conFavoritas(soloMias(sagas), [a, b, c], [a.clave, b.clave, "personaje:nadie", c.clave]);
+    expect(l[0]!.cartas).toEqual([c, a]); expect(l.slice(1).flatMap(m => m.cartas)).toEqual([a, c]); expect(conFavoritas(sagas, [a, b, c], [b.clave])).toEqual(sagas);
+  });
+  it("marcar dos veces deja todo como estaba, y lo guardado se revisa", () => {
+    expect(alternar(alternar(["x"], "y"), "y")).toEqual(["x"]);
+    for (const malo of [null, "no es json", "null", "[]", '{"favoritas":7}']) expect(leerCuidado(malo)).toEqual({ guardadas: [], favoritas: [] });
+    expect(leerCuidado(JSON.stringify({ favoritas: ["a", "a", 3, ""], guardadas: ["b"] }))).toEqual({ favoritas: ["a"], guardadas: ["b"] });
   });
 });

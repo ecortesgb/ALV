@@ -4,7 +4,9 @@ import { movimientoReducido } from "../../app/preferencias";
 import { cargarTres } from "../../foro/Foro";
 import type { Edicion } from "../../content/cartasV2";
 import type { CartaAlbum } from "../coleccionDatos";
-import { frente, reverso } from "./frente";
+import { etiqueta, frente, reverso } from "./frente";
+import { CAJA, Fundas, llega } from "./fundas";
+import type { Guarda } from "./mesaDatos";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type T3 = any;
@@ -26,6 +28,8 @@ export class Pieza {
   }
 }
 export class Ficha extends Pieza { grupo: T3; cara: T3; detras: T3 = null; brillo: T3 = null; cuerpo: T3 = null; /** Al llegar se quita. */ sale = false; cerca = false;
+  /** En qué está guardada y cuánto lleva puesto (0 a 1); `favor`, la estrella. Conserva el tipo hasta que termina de quitarse. */
+  tipo: Guarda | null = null; puesta = 0; guardada = false; favor = 0; esFavorita = false; etiquetas: T3[] = [];
   constructor(readonly c: CartaAlbum, en: Puesto) { super(en); } }
 /** El grueso de un mazo: las cartas enterradas, que no se ven por el frente. */
 export class Pila extends Pieza { n = 0; alto = 0; semilla = 1 }
@@ -34,6 +38,10 @@ const GRUESO = .02, TILT = .3, CAMPO = 34, TOPE = 1100;
 const azar = (k: number) => { const s = Math.sin(k * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const LUZ: Readonly<Partial<Record<Edicion, readonly [string, number]>>> = { rara: ["#bfe0ff", .34], epica: ["#f2b8ff", .42], legendaria: ["#ffe2a0", .5], unica: ["#ffc2e6", .55] };
 
+/** La misma carta puede verse dos veces (en su mazo y en Favoritas): la copia lleva esta marca al final de su clave. */
+export const COPIA = "·";
+export const sinCopia = (k: string) => k.endsWith(COPIA) ? k.slice(0, -1) : k;
+
 export class Escena {
   readonly fichas = new Map<string, Ficha>(); readonly pilas = new Map<string, Pila>(); readonly libro: Pieza; hayLibro = false;
   ancho = 1; alto = 1; /** Alto de la mesa que se ve, en cartas. */ campoAlto = 9; campoAncho = 16; readonly tilt = TILT;
@@ -41,7 +49,7 @@ export class Escena {
   private R: T3; private S: T3; private C: T3; private cuerpos: T3; private geoCara: T3; private geoCuerpo: T3; private matsCuerpo: T3[]; private cajaLibro: T3; private velo: T3; private foco: T3; private cielo: T3; private madera: T3;
   private tapetes: { m: T3; o: number }[] = []; private lugar = ""; private dist = 14; private corre = 0; private antes = 0; private osc = 0; private oscMeta = 0;
   private tex = new Map<string, { t: T3; n: number }>(); private pidiendo = new Map<string, Promise<T3>>(); private cola: (() => void)[] = []; private bajando = 0; private reloj = 0; private fin = false; private chico: boolean;
-  private rayo: T3; private ro: ResizeObserver;
+  private rayo: T3; private fundas: Fundas; private ro: ResizeObserver;
 
   /** El lienzo es nuevo en cada entrada: uno cerrado ya no se puede volver a usar. */
   private lz = document.createElement("canvas");
@@ -60,7 +68,8 @@ export class Escena {
     this.matsCuerpo = [new T.MeshStandardMaterial({ color: "#1c2338", roughness: .6 }), new T.MeshStandardMaterial({ color: "#e9e2d2", roughness: .85 })];
     const c = this.cuerpos = new T.InstancedMesh(this.geoCuerpo, this.matsCuerpo, TOPE); c.castShadow = c.receiveShadow = true; c.frustumCulled = false; c.count = 0; S.add(c);
     this.madera = new T.Mesh(new T.PlaneGeometry(60, 60), new T.MeshStandardMaterial({ map: this.tablas(), roughness: .8 })); this.madera.position.z = -.16; this.madera.receiveShadow = true; S.add(this.madera);
-    this.velo = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshBasicMaterial({ color: "#04050a", transparent: true, opacity: 0, depthWrite: false })); this.velo.position.z = 2.6; this.velo.visible = false; S.add(this.velo);
+    this.velo = new T.Mesh(new T.PlaneGeometry(80, 80), new T.MeshBasicMaterial({ color: "#04050a", transparent: true, opacity: 0, depthWrite: false })); this.velo.position.z = 2.6; this.velo.renderOrder = 1; this.velo.visible = false; S.add(this.velo);
+    this.fundas = new Fundas(T, R, S);
     this.libro = new Pieza({ x: 0, y: 14, z: 3, s: 1 }); this.cajaLibro = this.hazLibro(); S.add(this.cajaLibro);
     this.ro = new ResizeObserver(() => this.mide()); this.ro.observe(caja); this.mide();
   }
@@ -108,11 +117,11 @@ export class Escena {
   ficha(c: CartaAlbum, desde: Puesto): Ficha {
     const ya = this.fichas.get(c.clave); if (ya) { ya.sale = false; return ya; }
     const f = new Ficha(c, desde), T = this.T; f.grupo = new T.Group(); f.grupo.rotation.order = "XYZ";
-    f.cara = new T.Mesh(this.geoCara, new T.MeshStandardMaterial({ color: "#2a3046", roughness: .46 })); f.cara.position.z = GRUESO + .0015; f.cara.receiveShadow = true; f.cara.userData.clave = c.clave; f.grupo.add(f.cara);
-    this.S.add(f.grupo); this.fichas.set(c.clave, f); void this.viste(f, false); return f;
+    f.cara = new T.Mesh(this.geoCara, new T.MeshStandardMaterial({ color: "#2a3046", roughness: .46 })); f.cara.position.z = GRUESO + .0015; f.cara.receiveShadow = true; f.cara.userData.clave = sinCopia(c.clave); f.grupo.add(f.cara);
+    this.S.add(f.grupo); this.fichas.set(c.clave, f); void this.viste(f, false); this.cuida(f, true); return f;
   }
-  quita(f: Ficha) { this.aleja(f); this.S.remove(f.grupo); f.cara.material.dispose(); this.fichas.delete(f.c.clave); }
-  private clave(c: CartaAlbum, g: boolean) { return c.clave + (g ? "+" : ""); }
+  quita(f: Ficha) { this.aleja(f); this.sinEtiqueta(f); this.S.remove(f.grupo); f.cara.material.dispose(); this.fichas.delete(f.c.clave); }
+  private clave(c: CartaAlbum, g: boolean) { return sinCopia(c.clave) + (g ? "+" : ""); }
   private turno<X>(f: () => Promise<X>): Promise<X> { return new Promise((ok, mal) => { const corre = () => { this.bajando++; f().then(ok, mal).finally(() => { this.bajando--; this.cola.shift()?.(); }); }; if (this.bajando < 8) corre(); else this.cola.push(corre); }); }
   private imagen(c: CartaAlbum, g: boolean): Promise<T3> {
     const k = this.clave(c, g), ya = this.tex.get(k); if (ya) { ya.n = ++this.reloj; return Promise.resolve(ya.t); }
@@ -146,6 +155,22 @@ export class Escena {
   }
   /** El color del lugar de una carta; lo da quien arma la mesa. */
   ambiente: (c: CartaAlbum) => string = () => "#4f7cff";
+  /** En qué está guardada una carta y si es favorita; lo da quien arma la mesa. */
+  guarda: (clave: string) => Guarda | null = () => null;
+  favorita: (clave: string) => boolean = () => false;
+  /** Algo cambió en lo guardado: cada carta se pone o se quita lo suyo, a la vista. */
+  cuidado() { for (const f of this.fichas.values()) this.cuida(f, false); this.pide(); }
+  private cuida(f: Ficha, ya: boolean) {
+    const k = sinCopia(f.c.clave), g = this.guarda(k); f.guardada = !!g; f.esFavorita = this.favorita(k); if (g) f.tipo = g;
+    if (ya) { f.puesta = g ? 1 : 0; f.favor = f.esFavorita ? 1 : 0; }
+    if (g === "acrilico" && !f.etiquetas.length) this.conEtiqueta(f);
+  }
+  private conEtiqueta(f: Ficha) {
+    const T = this.T, m = new T.MeshStandardMaterial({ color: "#f4f1e8", roughness: .5 }), g = new T.PlaneGeometry(1.06, .25);
+    f.etiquetas = [0, Math.PI].map(ry => { const q = new T.Mesh(g, m); q.rotation.y = ry; q.position.z = ry ? -.002 : GRUESO; q.userData.clave = sinCopia(f.c.clave); f.grupo.add(q); return q; });
+    void etiqueta(f.c).then(l => { if (this.fin || f.etiquetas[0]?.material !== m) return; m.map = this.textura(l); m.color.set("#fff"); m.needsUpdate = true; this.pide(); }, () => {});
+  }
+  private sinEtiqueta(f: Ficha) { const q = f.etiquetas[0]; if (!q) return; for (const e of f.etiquetas) f.grupo.remove(e); q.material.map?.dispose(); q.material.dispose(); q.geometry.dispose(); f.etiquetas = []; }
   aleja(f: Ficha) { if (!f.cerca) return; f.cerca = false; for (const m of [f.detras, f.brillo]) if (m) { f.grupo.remove(m); m.material.map?.dispose(); m.material.dispose(); } if (f.cuerpo) f.grupo.remove(f.cuerpo); f.detras = f.brillo = f.cuerpo = null; void this.viste(f, false); const k = this.clave(f.c, true), g = this.tex.get(k); if (g) setTimeout(() => { if (!f.cerca) { g.t.dispose(); this.tex.delete(k); } }, 900); }
   oscurece(v: number) { this.oscMeta = v; this.pide(); }
   /** Dónde queda una carta que se mira de cerca: de frente, ocupando `alto` de la pantalla; `px`, `py`: corrimiento en fracción de pantalla. */
@@ -160,7 +185,7 @@ export class Escena {
   enPantalla(x: number, y: number, z = 0): { x: number; y: number } { const v = new this.T.Vector3(x, y, z).project(this.C); return { x: (v.x + 1) / 2 * this.ancho, y: (1 - v.y) / 2 * this.alto }; }
   /** Qué hay bajo el dedo. */
   toca(x: number, y: number): string | null {
-    const r = this.apunta(x, y), h = r.intersectObjects([...[...this.fichas.values()].filter(f => !f.sale).map(f => f.cara), ...(this.cajaLibro.visible ? this.cajaLibro.children : [])], false)[0];
+    const r = this.apunta(x, y), h = r.intersectObjects([...[...this.fichas.values()].filter(f => !f.sale).flatMap(f => [f.cara, ...f.etiquetas]), ...(this.cajaLibro.visible ? this.cajaLibro.children : [])], false)[0];
     return !h ? null : h.object.userData.clave ?? "libro";
   }
 
@@ -171,11 +196,18 @@ export class Escena {
     this.corre = 0; if (this.fin) return;
     const t = salto ?? Math.min(.04, Math.max(.001, (ahora - this.antes) / 1000)), ya = movimientoReducido(); this.antes = ahora; let vivo = this.alAndar?.(t) ?? false;
     const pasos = Math.ceil(t / .012); for (let k = 0; k < pasos; k++) { vivo = false || vivo; for (const l of [this.fichas.values(), this.pilas.values(), [this.libro]]) for (const q of l) if (q.anda(t / pasos, ya)) vivo = true; }
-    let n = 0; const o = new this.T.Object3D(); o.rotation.order = "XYZ";
+    this.fundas.empieza(); let n = 0; const o = new this.T.Object3D(); o.rotation.order = "XYZ";
     for (const f of [...this.fichas.values()]) {
       const [x, y, z, rx, ry, rz, s] = f.p as [number, number, number, number, number, number, number], e = Math.hypot(f.d[0]! - x, f.d[1]! - y);
       if (f.sale && f.espera <= 0 && e < .25) { this.quita(f); continue; }
-      f.grupo.position.set(x, y, z + (f.cerca ? 0 : Math.min(.55, e * .16))); f.grupo.rotation.set(rx, ry, rz); f.grupo.scale.setScalar(s);
+      const meta = f.guardada ? 1 : 0, est = f.esFavorita ? 1 : 0;
+      if (f.puesta !== meta) { f.puesta = ya ? meta : f.puesta + Math.sign(meta - f.puesta) * Math.min(Math.abs(meta - f.puesta), t * (f.tipo === "acrilico" ? 1.25 : 2.2)); vivo = true; if (!f.puesta) { this.sinEtiqueta(f); f.tipo = null; } }
+      if (f.favor !== est) { f.favor = ya ? est : f.favor + Math.sign(est - f.favor) * Math.min(Math.abs(est - f.favor), t * 2.6); vivo = true; }
+      // en acrílico, la caja entera ocupa el lugar de la carta; sobre la mesa va más delgada para caber en mazos y abanicos
+      const q = f.tipo === "acrilico" ? llega(f.puesta) : 0, k = s * (1 - q * (1 - CAJA.cabe)), zk = f.cerca ? k : k + (Math.min(k * .38, .26) - k) * q, g = f.grupo;
+      g.position.set(0, -CAJA.centro * k * q, -CAJA.atras * zk * q); g.rotation.set(rx, ry, rz); g.position.applyEuler(g.rotation); g.position.x += x; g.position.y += y; g.position.z += z + (f.cerca ? 0 : Math.min(.55, e * .16)); g.scale.set(k, k, zk);
+      for (const m of f.etiquetas) m.position.y = CAJA.etiqueta - 2.3 * (1 - llega(Math.min(1, f.puesta / .6)));
+      if (f.tipo || f.favor) { g.updateMatrix(); this.fundas.pon(g.matrix, f.tipo, f.puesta, f.favor, f.cerca); }
       if (f.brillo) f.brillo.material.map.offset.x = -.14 + Math.sin(ry) * 1.1 + rx * .3;
       if (!f.cerca && n < TOPE) { f.grupo.updateMatrix(); this.cuerpos.setMatrixAt(n++, f.grupo.matrix); }
     }
@@ -183,7 +215,7 @@ export class Escena {
       const [x, y, z, , , rz, s] = q.p as [number, number, number, number, number, number, number], m = Math.min(16, q.n);
       for (let k = 0; k < m && n < TOPE; k++) { const a = azar(k + q.semilla) - .5, b = azar(k * 3 + q.semilla) - .5; o.position.set(x + a * .035 * s, y + b * .035 * s, z + k / m * q.alto * s); o.rotation.set(0, 0, rz + (a + b) * .035); o.scale.set(s, s, s * Math.max(1, q.alto / m / GRUESO)); o.updateMatrix(); this.cuerpos.setMatrixAt(n++, o.matrix); }
     }
-    this.cuerpos.count = n; this.cuerpos.instanceMatrix.needsUpdate = true;
+    this.fundas.termina(); this.cuerpos.count = n; this.cuerpos.instanceMatrix.needsUpdate = true;
     { const [x, y, z, rx, ry, rz, s] = this.libro.p as [number, number, number, number, number, number, number], g = this.cajaLibro; g.visible = this.hayLibro || Math.abs(this.libro.d[1]! - y) > .05; g.position.set(x, y, z); g.rotation.set(rx, ry, rz); g.scale.setScalar(s); }
     if (this.osc !== this.oscMeta) { const d = this.oscMeta - this.osc; this.osc = ya || Math.abs(d) < .01 ? this.oscMeta : this.osc + d * (1 - Math.exp(-t * 11)); this.velo.material.opacity = this.osc; this.velo.visible = this.osc > .01; vivo = true; }
     const u = this.tapetes.at(-1); if (u && u.o < 1) { u.o = ya ? 1 : Math.min(1, u.o + t * 2.4); u.m.material.opacity = u.o; vivo = true; if (u.o >= 1) for (const v of this.tapetes.splice(0, this.tapetes.length - 1)) { this.S.remove(v.m); v.m.material.map.dispose(); v.m.material.dispose(); v.m.geometry.dispose(); } }
@@ -191,7 +223,7 @@ export class Escena {
   }
   medidas() { return { llamadas: this.R.info.render.calls as number, texturas: this.tex.size, fichas: this.fichas.size }; }
   cierra() {
-    this.fin = true; cancelAnimationFrame(this.corre); this.ro.disconnect(); this.tex.forEach(x => x.t.dispose());
+    this.fin = true; cancelAnimationFrame(this.corre); this.ro.disconnect(); this.fundas.cierra(); this.tex.forEach(x => x.t.dispose());
     this.S.traverse((m: T3) => { m.geometry?.dispose(); for (const k of [m.material].flat()) { k?.map?.dispose(); k?.dispose?.(); } }); this.R.dispose(); this.R.forceContextLoss?.(); this.lz.remove();
   }
 }

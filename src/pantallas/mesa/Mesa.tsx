@@ -18,7 +18,8 @@ import { armarAlbum, avance, type CartaAlbum } from "../coleccionDatos";
 import { Marco } from "../comun";
 import { usePuedeUsar } from "../lobby/ElegirTraje";
 import { abreEscena } from "./escena";
-import { leerMontones, NOMBRE_AGRUPA, porSagas, repartir, soloMias, type Agrupa } from "./mesaDatos";
+import { Figura, tieneFigura } from "./Figura";
+import { alternar, conFavoritas, FAVORITAS, guardaDe, leerCuidado, leerMontones, NOMBRE_AGRUPA, porSagas, repartir, soloMias, type Agrupa, type Cuidado } from "./mesaDatos";
 import { creaNucleo, type Estado, type NucleoMesa, type Recuerdo, type Tecla } from "./nucleoMesa";
 import { paso } from "./paso";
 import "./mesa.css";
@@ -27,6 +28,9 @@ const FICHA: Readonly<Partial<Record<Tecla, "x" | "o" | "c" | "t" | "sel">>> = {
 const AGRUPAS: readonly Agrupa[] = ["sagas", "rarezas", "tipos", "repetidas"], RECUERDO = "alv-mesa-donde";
 const leerRecuerdo = (): Recuerdo | null => { try { const r = JSON.parse(sessionStorage.getItem(RECUERDO) ?? "null") as Partial<Recuerdo> | null; return r && AGRUPAS.includes(r.agrupa!) && Array.isArray(r.ruta) ? { agrupa: r.agrupa!, ruta: r.ruta.filter(x => typeof x === "string"), abanico: r.abanico ?? null, carta: r.carta ?? null } : null; } catch { return null; } };
 const anota = (donde: Storage, k: string, v: unknown) => { try { donde.setItem(k, JSON.stringify(v)); } catch { /* sin almacenamiento: vale solo para esta visita */ } };
+
+const claveCuida = (uid: string | null | undefined) => `alv-mesa-cuida-${uid ?? "yo"}`;
+const cuidadoDe = (uid: string | null | undefined): Cuidado => { try { return leerCuidado(localStorage.getItem(claveCuida(uid))); } catch { return leerCuidado(null); } };
 
 export function Mesa() {
   const t = useTienda(), puedeUsar = usePuedeUsar(true), { uid } = useSesion(), { catalogo, estado: carga, reintentar } = useEstadoCatalogoV3();
@@ -37,12 +41,15 @@ export function Mesa() {
 
   const portadas = versionPortadas(), lista = useMemo(() => catalogo ? tarjetas(catalogo.catalogo) : [], [catalogo]), gente = useMemo(() => principales(lista), [lista]);
   const cartas = useMemo(() => armarAlbum(cartasUnicas(lista), t.cartas ?? {}, t.comodines, puedeUsar), [lista, t.cartas, t.comodines, t.personajes, t.catalogoPersonajes, portadas]); // eslint-disable-line react-hooks/exhaustive-deps
-  const sagas = useMemo(() => porSagas(cartas, gente), [cartas, gente]), mazos = useMemo(() => soloMias(repartir(agrupa, cartas, sagas)), [agrupa, cartas, sagas]);
+  const sagas = useMemo(() => porSagas(cartas, gente), [cartas, gente]), [cuida, setCuida] = useState(() => ({ uid, c: cuidadoDe(uid) }));
+  const suyo = cuida.uid === uid ? cuida : { uid, c: cuidadoDe(uid) }; if (suyo !== cuida) setCuida(suyo);
+  const { favoritas, guardadas } = suyo.c, mazos = useMemo(() => conFavoritas(soloMias(repartir(agrupa, cartas, sagas)), cartas, favoritas), [agrupa, cartas, sagas, favoritas]), enFunda = useMemo(() => new Set(guardadas), [guardadas]), queridas = useMemo(() => new Set(favoritas), [favoritas]), ediciones = useMemo(() => new Map(cartas.map(c => [c.clave, c.edicion] as const)), [cartas]);
+  const cambiaCuidado = (k: string, que: keyof Cuidado) => { const c = { ...suyo.c, [que]: alternar(suyo.c[que], k) }; anota(localStorage, claveCuida(uid), c); setCuida({ uid, c }); };
   const total = avance(cartas), hay = !!catalogo && t.cartas !== null, clave = `alv-mesa-${uid ?? "yo"}`;
 
   const otroReparto = (d: number) => { const con = AGRUPAS.filter(a => soloMias(repartir(a, cartas, sagas)).length); setAgrupa(a => con[(con.indexOf(a) + d + con.length) % con.length] ?? "sagas"); sonar("barajar"); };
   // El núcleo se arma una sola vez y lee de aquí lo que cambia.
-  const ahora = useRef({ mazos, agrupa, otroReparto }); ahora.current = { mazos, agrupa, otroReparto };
+  const ahora = useRef({ mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado }); ahora.current = { mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado };
   useEffect(() => {
     if (!hay || !lienzo.current || !toca.current || !letreros.current) return;
     let vivo = true, cierra = () => {}; const mias = new Set(cartas.filter(c => c.mia).map(c => c.clave)); let guardado: string | null = null; try { guardado = localStorage.getItem(clave); } catch { /* sin almacenamiento */ }
@@ -52,25 +59,27 @@ export function Mesa() {
       const n = nucleo.current = creaNucleo(E, toca.current!, letreros.current!, {
         mazos: () => ahora.current.mazos, agrupa: () => ahora.current.agrupa, cambiaAgrupa: d => ahora.current.otroReparto(d), inicio, montones: leerMontones(guardado, k => mias.has(k)),
         guarda: l => anota(localStorage, clave, l), recuerda: r => anota(sessionStorage, RECUERDO, r), alEstado: setE, salir: atras, album: () => ir("coleccion", "album"), tapete: (lugar, color) => void E.tapete(fondoDe(lugar), color),
-        ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true),
+        ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true), tieneFigura,
+        guardaDe: k => { const { enFunda: g, ediciones: d } = ahora.current, x = d.get(k); return x && g.has(k) ? guardaDe(x) : null; }, esFavorita: k => ahora.current.queridas.has(k), cuida: (k, que) => ahora.current.cambiaCuidado(k, que),
       });
       if (import.meta.env.DEV) Object.assign(window, { mesaDev: { E, n } });
       cierra = () => { n.quita(); nucleo.current = null; E.cierra(); };
     }).catch(() => { if (vivo) setSin3d(true); });
     return () => { vivo = false; cierra(); };
   }, [hay, clave]); // eslint-disable-line react-hooks/exhaustive-deps
-  const antes = useRef({ agrupa, mazos });
-  useEffect(() => { const a = antes.current; if (a.mazos === mazos) return; antes.current = { agrupa, mazos }; nucleo.current?.refresca(a.agrupa !== agrupa); }, [mazos, agrupa]);
+  const antes = useRef({ agrupa, mazos, enFunda });
+  useEffect(() => { const a = antes.current; if (a.mazos === mazos && a.enFunda === enFunda) return; antes.current = { agrupa, mazos, enFunda }; nucleo.current?.refresca(a.agrupa !== agrupa); }, [mazos, agrupa, enFunda]);
 
   if (sin3d) return <Biblioteca alAtras={atras} />;
   const m = e?.mazo ?? null, c = e?.carta ?? null, cuenta = m ? { mias: m.cartas.length, total: m.total ?? m.cartas.length } : total, enRaiz = e?.nivel === "mazos" && !e.ruta.length;
   const haz = (k: Tecla) => nucleo.current?.haz(k), hombros = e && e.modo !== "dedo" && e.nivel !== "carta" && !enRaiz;
   return (
     <Marco clase="cmz" fondo={<></>} fijo={buscando && <Buscador cartas={cartas.filter(c => c.mia)} alCerrar={() => setBuscando(false)} alElegir={k => { setBuscando(false); nucleo.current?.ver(k); }} />}>
-      <div className="cmz-caja" data-nivel={e?.nivel} data-modo={e?.modo} data-sueltas={e?.sueltas ? "" : undefined} style={{ "--c": m?.color ?? "#ffd23f" } as CSSProperties}>
+      <div className="cmz-caja" data-nivel={e?.nivel} data-figura={e?.figura ? "" : undefined} data-modo={e?.modo} data-sueltas={e?.sueltas ? "" : undefined} style={{ "--c": m?.color ?? "#ffd23f" } as CSSProperties}>
         <div ref={lienzo} className="cmz-lienzo" aria-hidden="true" />
         <div ref={toca} className="cmz-toca" role="application" aria-label="Mesa con tus cartas. Toca un mazo para abrirlo; arrastra una carta para moverla." />
         <div ref={letreros} className="cmz-letreros" />
+        {e?.figura && c && catalogo && <Figura c={c} catalogo={catalogo} color={ambienteDe(c.saga, subsagaDe(c.id, c.saga)?.id).color} />}
         <header className="cmz-top">
           <BotonAtras onClick={() => haz("b")}>{enRaiz || !e ? "Atrás" : "Volver"}</BotonAtras>
           <nav className="cmz-ruta" aria-label="Dónde estás">
@@ -78,13 +87,13 @@ export function Mesa() {
             {e?.ruta.map((r, k) => <button key={k} type="button" disabled={e.nivel === "mazos" && k === e.ruta.length - 1} onClick={() => nucleo.current?.subeA(k + 1)}>{r}</button>)}
             {e && e.nivel !== "mazos" && <b>{m && m.nombre !== e.ruta.at(-1) ? m.nombre : m ? "Todas" : "Cartas sueltas"}</b>}
           </nav>
-          {hay && <p className="cmz-avance" aria-label={`Tienes ${cuenta.mias} de ${cuenta.total} cartas`}><strong>{cuenta.mias}<small>/{cuenta.total}</small></strong><i><u style={{ width: `${cuenta.total ? cuenta.mias / cuenta.total * 100 : 0}%` }} /></i></p>}
+          {hay && m?.clave === FAVORITAS ? <p className="cmz-avance"><strong>★ {cuenta.mias}</strong></p> : hay && <p className="cmz-avance" aria-label={`Tienes ${cuenta.mias} de ${cuenta.total} cartas`}><strong>{cuenta.mias}<small>/{cuenta.total}</small></strong><i><u style={{ width: `${cuenta.total ? cuenta.mias / cuenta.total * 100 : 0}%` }} /></i></p>}
         </header>
         {!hay && <div className="cmz-espera" role="status">{carga === "cargando" || catalogo ? <p>Sacando tus cartas…</p> : <><p>Los personajes no están disponibles en esta sesión.</p>{banderaV3() && <button type="button" className="sm-b si" onClick={reintentar}>Reintentar</button>}</>}</div>}
         <p className="cmz-carta" aria-live="polite">{c && e?.nivel !== "mazos" && <><b>{c.nombre}</b><span>{[NOMBRE_EDICION[c.edicion], c.tipo === "comodin" ? "Táctica" : nombreSaga(c.saga), c.cuantas > 1 ? `Tienes ${c.cuantas}` : ""].filter(Boolean).join(" · ")}</span>{e?.lugar && <em>{e.lugar[0]} de {e.lugar[1]}</em>}</>}</p>
         {e && <footer className="cmz-pie">
           {hombros && <span className="cmz-hombros" aria-hidden="true"><Gatillo b="l1" /><Gatillo b="r1" />Otro mazo</span>}
-          {e.acciones.filter(a => a.tecla !== "b" || e.modo !== "dedo").map(a => { const f = FICHA[a.tecla], texto = a.tecla === "x" && enRaiz ? NOMBRE_AGRUPA[agrupa] : a.texto; return <button key={a.tecla} type="button" className="mn-b" tabIndex={-1} aria-label={a.tecla === "x" && enRaiz ? `Mazos: ${texto}. Cambiar` : undefined} onClick={a.hace}>{f && f !== "sel" && <Ficha b={f} />}<b>{texto}</b></button>; })}
+          {e.acciones.filter(a => a.tecla !== "b" || e.modo !== "dedo").map(a => { const f = FICHA[a.tecla], texto = a.tecla === "x" && enRaiz ? NOMBRE_AGRUPA[agrupa] : a.texto; return <button key={a.tecla} type="button" className="mn-b" tabIndex={-1} aria-label={a.tecla === "x" && enRaiz ? `Mazos: ${texto}. Cambiar` : undefined} onClick={a.hace}>{f && f !== "sel" && <Ficha b={f} />}{(a.tecla === "arr" || a.tecla === "aba") && <i className="cmz-cruz" data-hacia={a.tecla} aria-hidden="true" />}<b>{texto}</b></button>; })}
           {e.sueltas > 0 && e.nivel === "mazos" && !e.mano && <button type="button" className="mn-b" onClick={() => nucleo.current?.ordena()}><b>Guardar sueltas</b></button>}
         </footer>}
       </div>
