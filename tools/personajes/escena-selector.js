@@ -106,6 +106,9 @@
     obj.rotation.y = document.hidden ? giro : giroAntes; if (sube) obj.position.y = obj.userData.piso - sube * alto * 2;
     if (d.gesto) p.tocar(d.gesto); p.update(0); encuadra(document.hidden ? 1 : 0.12); dibuja();
     enviar({ tipo: "puesta", rev: d.rev, ok: true, alto, ancho });
+    // Poder que sale solo al elegir la figura (poderes.ts `alElegir`), ya que terminó de entrar.
+    const solo = !misma && !calma.matches && (pl.poderes || []).find(x => x && x.alElegir);
+    if (solo) setTimeout(() => { if (yo === turno && activo && !document.hidden) poder(solo.id); }, 650);
   }
 
   function poder(id) {

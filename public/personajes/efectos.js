@@ -264,6 +264,7 @@
   // c = { scene, fig, ef, u (alto de la figura), P (partículas), col, col2, d (duración) }
   const EFECTOS = {
     rayo(c) {
+      if (c.ef.modo === "furia") return EFECTOS.furia(c);
       // Haz con alma blanca y halo ancho; fogonazo en la mano al salir y chispas donde pega.
       const mat = new T.MeshBasicMaterial({ color: c.col, transparent: true, opacity: 0.8, depthWrite: false, side: T.DoubleSide }), nucleo = aditivo(0xffffff, 0.9), halo = aditivo(c.col, 0.25);
       const geo = new T.CylinderGeometry(1, 1, 1, 10, 1, true); geo.translate(0, 0.5, 0); geo.rotateX(Math.PI / 2);
@@ -294,6 +295,35 @@
           return t < c.d || c.P.vivas() > 0;
         },
         quitar() { c.scene.remove(haz, alma, aura, luz, pega); geo.dispose(); mat.dispose(); nucleo.dispose(); halo.dispose(); luz.material.dispose(); pega.material.dispose(); },
+      };
+    },
+    /** Rayo sin control (Cíclope sin visor): un abanico de haces sale de los dos ojos hacia arriba, tiembla y cambia de largo. */
+    furia(c) {
+      const N = 23, geo = new T.LatheGeometry([[0.2, 0], [0.55, 0.3], [1, 0.72], [0.8, 0.86], [0, 1]].map(q => new T.Vector2(...q)), 6); geo.rotateX(Math.PI / 2); // en punta, como cristal
+      const puro = new T.Color(c.col).lerp(new T.Color(0xff0000), 0.9), rojo = new T.MeshBasicMaterial({ color: puro, transparent: true, opacity: 0.6, depthWrite: false, toneMapped: false }), blanco = aditivo(0xff9a80, 0.7), halo = aditivo(puro, 0.14);
+      const haces = Array.from({ length: N }, (_, i) => {
+        const a = (i / (N - 1) - 0.5) * 2, m = [rojo, blanco, halo].map(x => new T.Mesh(geo, x)); m.forEach(x => c.scene.add(x));
+        return { m, a, lado: a < 0 ? -1 : a > 0 ? 1 : 0, fase: Math.random() * 9, largo: 1.25 + Math.random() * 0.9 - Math.abs(a) * 0.2, sube: 1.35 + (i % 3) * 0.45, gordo: 0.75 + Math.random() * 0.6 };
+      });
+      const luces = [-1, 1].map(() => { const s = new T.Sprite(new T.SpriteMaterial({ map: brillo(), color: c.col, transparent: true, blending: T.AdditiveBlending, depthWrite: false })); c.scene.add(s); return s; });
+      const o = V(), f = V(), l = V(), p = V(), v = V(), fin = V(), arriba = new T.Vector3(0, 1, 0), claro = new T.Color(0xffffff); let salio = false, chis = 0;
+      return {
+        paso(t, dt) {
+          const k = sobre(t, c.d, 0.12, 0.35), pulso = 0.8 + 0.2 * Math.sin(t * 23) * Math.sin(t * 7);
+          origen(c.fig, c.ef.desde, o); frente(c.fig, f); l.crossVectors(arriba, f).normalize(); o.y += 0.14 * c.u; o.addScaledVector(f, 0.12 * c.u);
+          if (!salio && t >= 0) { salio = true; destello(c, o, c.col, 0.5, 0.2); }
+          for (const h of haces) {
+            const tiembla = 0.1 * Math.sin(t * 17 + h.fase), L = h.largo * c.u * Math.min(1, Math.max(0, t) / 0.18) * (0.85 + 0.15 * Math.sin(t * 29 + h.fase * 3)) * Math.max(k, 0.001);
+            p.copy(o).addScaledVector(l, h.lado * 0.05 * c.u); v.copy(f).multiplyScalar(0.75).addScaledVector(l, h.a * 1.7 + tiembla).addScaledVector(arriba, h.sube).normalize(); fin.copy(p).addScaledVector(v, L);
+            const w = 0.055 * c.u * pulso * k + 1e-5; h.m.forEach((x, i) => { x.position.copy(p); x.lookAt(fin); const g = w * h.gordo * [1, 0.28, 1.5][i]; x.scale.set(g, g, L * [1, 0.7, 1.04][i] + 1e-5); });
+            if (k > 0.5 && t < c.d && Math.random() < dt * 2.5) chispas(c, fin, v, 1, Math.random() < 0.6 ? c.col : claro, 1.6);
+          }
+          rojo.opacity = 0.6 * k; blanco.opacity = 0.7 * k; halo.opacity = 0.14 * k;
+          luces.forEach((s, i) => { s.position.copy(o).addScaledVector(l, (i ? 1 : -1) * 0.05 * c.u); s.scale.setScalar((0.17 + 0.04 * Math.sin(t * 40 + i)) * c.u * k + 1e-4); });
+          if (k > 0.5 && t < c.d && (chis -= dt) <= 0) { chis = 0.06; chispas(c, o, arriba, 2, c.col, 1.6); }
+          return t < c.d || c.P.vivas() > 0;
+        },
+        quitar() { haces.forEach(h => h.m.forEach(x => c.scene.remove(x))); luces.forEach(s => { c.scene.remove(s); s.material.dispose(); }); geo.dispose(); [rojo, blanco, halo].forEach(m => m.dispose()); },
       };
     },
     electrico(c) {

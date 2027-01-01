@@ -61,7 +61,7 @@ export function poderesDeFicha(f: Ficha, base: string, catalogo?: Catalogo | nul
 }
 
 const plano = (id: string, d: PoderDef, glb: string, clip: string): PoderPlano =>
-  ({ id, nombre: d.nombre, glb, clip, efectos: [d.efecto, ...(d.efectos ?? [])], ...(d.hasta ? { hasta: d.hasta } : {}), ...(d.bucle ? { bucle: d.bucle } : {}) });
+  ({ id, nombre: d.nombre, glb, clip, efectos: [d.efecto, ...(d.efectos ?? [])], ...(d.hasta ? { hasta: d.hasta } : {}), ...(d.bucle ? { bucle: d.bucle } : {}), ...(d.alElegir ? { alElegir: true } : {}) });
 
 function propiosDe(f: Ficha, base: string): PoderPlano[] {
   const defs = PODERES[f.id], clips = f.poderes?.clips;

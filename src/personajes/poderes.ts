@@ -18,9 +18,9 @@ export interface Efecto {
   dura?: number;
   /** Rayo que baja del cielo (Tormenta, Thor). */
   cielo?: boolean;
-  /** fuego: "cuerpo" (se enciende entero) o bola; telaraña: "arriba" (columpio); rayo: "fino";
+  /** fuego: "cuerpo" (se enciende entero) o bola; telaraña: "arriba" (columpio); rayo: "fino" o "furia" (abanico sin control hacia arriba);
    *  disparo: "doble" (alterna manos), "rafaga" (3 tiros) o "flecha". */
-  modo?: "cuerpo" | "cabeza" | "arriba" | "fino" | "doble" | "rafaga" | "flecha" | "mano" | "barre";
+  modo?: "cuerpo" | "cabeza" | "arriba" | "fino" | "doble" | "rafaga" | "flecha" | "mano" | "barre" | "furia";
   /** disparo: segundo de cada tiro, contado desde `retraso`. */
   tiros?: number[];
   /** No pide su sonido (los movimientos de los sets ya suenan con SONIDOS_MOV). */
@@ -38,7 +38,9 @@ export interface PoderDef { nombre: string; efecto: Efecto; efectos?: Efecto[];
   /** Corta el clip del juego en este segundo (cuando su final se ve mal) y vuelve a reposo. */
   hasta?: number;
   /** Repite el clip este tiempo (s) y luego vuelve a reposo (volar: flotar parado). */
-  bucle?: number }
+  bucle?: number;
+  /** Sale solo al elegir la figura en el selector (Cíclope sin visor, Elías 31 dic 2026). */
+  alElegir?: boolean }
 
 const AZUL = "#7fd8ff", ROJO = "#ff3b30", FUEGO = "#ff6a1a", AMARILLO = "#ffd23a", ELECTRICO = "#bfe3ff", VERDE = "#62ff6e";
 
@@ -71,6 +73,11 @@ export const PODERES: Readonly<Record<Id, Readonly<Record<string, PoderDef>>>> =
     rayo: { nombre: "Rayo óptico", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.15, dura: 1.4 } },
     barrido: { nombre: "Rayo sostenido", clip: "apuntar", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.3, dura: 3 } },
   },
+  // Sin visor no controla el rayo: se le escapa hacia arriba.
+  ...Object.fromEntries(["ciclope-ojos-rojos", "ciclope-doomsday-ojos"].map(id => [id, {
+    furia: { nombre: "Furia sin visor", alElegir: true, efecto: { tipo: "rayo", modo: "furia", desde: "cabeza", color: ROJO, retraso: 0.25, dura: 2 } },
+    barrido: { nombre: "Rayo sostenido", clip: "apuntar", efecto: { tipo: "rayo", desde: "cabeza", color: ROJO, retraso: 0.3, dura: 3 } },
+  } satisfies Record<string, PoderDef>])),
   gambito: { cartas: { nombre: "Cartas cargadas", efecto: { tipo: "rayo", desde: "mano_izq", color: "#ff4fd8", modo: "fino", retraso: 0.2, dura: 0.7 } } },
   "ant-man": {
     // El clip SHRINK del juego ya encoge y regresa: el efecto solo pone las chispas al encoger y al crecer.
@@ -393,5 +400,5 @@ export const PRESTADOS: Readonly<Record<Id, Readonly<Record<string, Prestado>>>>
 };
 
 /** Un poder listo para la escena: el GLB y el clip (null si se dibuja solo el efecto), y sus efectos. */
-export interface PoderPlano { id: string; nombre: string; glb: string; clip: string; efectos: Efecto[]; hasta?: number; bucle?: number;
+export interface PoderPlano { id: string; nombre: string; glb: string; clip: string; efectos: Efecto[]; hasta?: number; bucle?: number; alElegir?: boolean;
   /** Movimientos: sonidos y el segundo del clip en que suenan (sets.ts SONIDOS_MOV). */ sonidos?: { cual: string; t: number }[] }
