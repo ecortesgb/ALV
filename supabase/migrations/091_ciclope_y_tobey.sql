@@ -1,5 +1,5 @@
 -- 091 — Cíclope de Avengers: Doomsday y Spider-Man de Tobey Maguire (Elías, 31 dic 2026). La chaqueta de Cíclope pasa a ser estilo de su carta.
--- SIN APLICAR: se aplica al publicar, con sus figuras ya en el almacén.
+-- Aplicada el 31 dic 2026, con sus figuras ya en el almacén.
 -- Solo apaga y agrega: nadie pierde cartas ni compras. Para volver atrás: activo = true en ciclope-chamarra y false en las dos nuevas.
 insert into privado.catalogo_cartas (tipo, id, rareza) values ('personaje', 'ciclope-doomsday', 'rara'), ('personaje', 'spider-man-maguire', 'rara')
   on conflict (tipo, id) do update set activo = true;
