@@ -14,7 +14,7 @@ export function Figura({ c, catalogo, color }: { c: CartaAlbum; catalogo: Catalo
   const marco = useRef<HTMLIFrameElement>(null), toca = useRef<HTMLButtonElement>(null), visor = useRef<Visor | null>(null), [estado, setEstado] = useState<"baja" | "lista" | "falla">("baja");
   useEffect(() => {
     const corte = new AbortController(), v = visor.current = new Visor(marco.current!, toca.current!, corte.signal); v.alFallar = () => setEstado("falla"); v.activo(true);
-    const encuadra = () => v.encuadra(innerWidth < 760 ? { x: 0, y: 0, z: 1 } : { x: .2, y: -.02, z: 1.02 }); encuadra(); addEventListener("resize", encuadra, { signal: corte.signal });
+    const encuadra = () => v.encuadra(innerHeight >= innerWidth || innerWidth <= 1000 ? { x: 0, y: 0, z: 1 } : { x: .2, y: -.02, z: 1.02 }); encuadra(); addEventListener("resize", encuadra, { signal: corte.signal });
     return () => { corte.abort(); visor.current = null; };
   }, []);
   useEffect(() => {

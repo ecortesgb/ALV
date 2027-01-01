@@ -146,7 +146,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
       e.style.width = w + "px"; e.style.transform = `translate(${(a.x - w / 2).toFixed(1)}px,${a.y.toFixed(1)}px)`; e.toggleAttribute("data-foco", b.id === foco && modo !== "dedo");
     }
   }
-  E.alMover = sigue; E.alMedir = () => acomoda();
+  E.alMover = sigue; E.alMedir = () => { acomoda(); sitio(); };
 
   // ---------- Estado para la pantalla ----------
   function avisa() {
@@ -204,7 +204,7 @@ export function creaNucleo(E: Escena, toca: HTMLElement, letreros: HTMLElement, 
   // ---------- Mirar de cerca ----------
   const LUZ = .8;
   /** De cerca y al centro; con su figura al lado, a la izquierda (o arriba, en el celular). */
-  const enfrente = () => viendo?.figura ? chico() ? E.deFrente(.32, 0, .2) : E.deFrente(.66, -.19, .02) : E.deFrente(chico() ? .56 : .72, 0, chico() ? .05 : .03);
+  const enfrente = () => viendo?.figura ? E.alto >= E.ancho ? E.deFrente(.32, 0, .2) : E.deFrente(E.alto < 500 ? .48 : .66, -.19, E.alto < 500 ? 0 : .02) : E.deFrente(E.alto < 500 ? .5 : chico() ? .56 : .72, 0, E.alto < 500 ? 0 : chico() ? .05 : .03);
   function sitio() { if (!viendo) return; const q = enfrente(); viendo.f.duro = 110; viendo.f.va({ ...q, rx: q.rx! + viendo.inclina, ry: viendo.giro }); E.pide(); }
   function mira(c: CartaAlbum, l: CartaAlbum[], de?: Blanco) {
     intercambia(c, de);
