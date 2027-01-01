@@ -18,8 +18,8 @@ import { armarAlbum, avance, type CartaAlbum } from "../coleccionDatos";
 import { Marco } from "../comun";
 import { usePuedeUsar } from "../lobby/ElegirTraje";
 import { abreEscena } from "./escena";
-import { Figura, tieneFigura } from "./Figura";
-import { alternar, conFavoritas, FAVORITAS, guardaDe, leerCuidado, leerMontones, NOMBRE_AGRUPA, porSagas, repartir, soloMias, type Agrupa, type Cuidado } from "./mesaDatos";
+import { Figura } from "./Figura";
+import { conFavoritas, FAVORITAS, guardaDe, leerCuidado, leerMontones, NOMBRE_AGRUPA, porSagas, repartir, soloMias, type Agrupa, type Cuidado, cuidar, figuraDe } from "./mesaDatos";
 import { creaNucleo, type Estado, type NucleoMesa, type Recuerdo, type Tecla } from "./nucleoMesa";
 import { paso } from "./paso";
 import "./mesa.css";
@@ -44,12 +44,12 @@ export function Mesa() {
   const sagas = useMemo(() => porSagas(cartas, gente), [cartas, gente]), [cuida, setCuida] = useState(() => ({ uid, c: cuidadoDe(uid) }));
   const suyo = cuida.uid === uid ? cuida : { uid, c: cuidadoDe(uid) }; if (suyo !== cuida) setCuida(suyo);
   const { favoritas, guardadas } = suyo.c, mazos = useMemo(() => conFavoritas(soloMias(repartir(agrupa, cartas, sagas)), cartas, favoritas), [agrupa, cartas, sagas, favoritas]), enFunda = useMemo(() => new Set(guardadas), [guardadas]), queridas = useMemo(() => new Set(favoritas), [favoritas]), ediciones = useMemo(() => new Map(cartas.map(c => [c.clave, c.edicion] as const)), [cartas]);
-  const cambiaCuidado = (k: string, que: keyof Cuidado) => { const c = { ...suyo.c, [que]: alternar(suyo.c[que], k) }; anota(localStorage, claveCuida(uid), c); setCuida({ uid, c }); };
+  const cambiaCuidado = (k: string, que: keyof Cuidado) => { const c = cuidar(suyo.c, que, k); anota(localStorage, claveCuida(uid), c); setCuida({ uid, c }); };
   const total = avance(cartas), hay = !!catalogo && t.cartas !== null, clave = `alv-mesa-${uid ?? "yo"}`;
 
   const otroReparto = (d: number) => { const con = AGRUPAS.filter(a => soloMias(repartir(a, cartas, sagas)).length); setAgrupa(a => con[(con.indexOf(a) + d + con.length) % con.length] ?? "sagas"); sonar("barajar"); };
   // El núcleo se arma una sola vez y lee de aquí lo que cambia.
-  const ahora = useRef({ mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado }); ahora.current = { mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado };
+  const ahora = useRef({ mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado, catalogo }); ahora.current = { mazos, agrupa, otroReparto, enFunda, queridas, ediciones, cambiaCuidado, catalogo };
   useEffect(() => {
     if (!hay || !lienzo.current || !toca.current || !letreros.current) return;
     let vivo = true, cierra = () => {}; const mias = new Set(cartas.filter(c => c.mia).map(c => c.clave)); let guardado: string | null = null; try { guardado = localStorage.getItem(clave); } catch { /* sin almacenamiento */ }
@@ -59,7 +59,7 @@ export function Mesa() {
       const n = nucleo.current = creaNucleo(E, toca.current!, letreros.current!, {
         mazos: () => ahora.current.mazos, agrupa: () => ahora.current.agrupa, cambiaAgrupa: d => ahora.current.otroReparto(d), inicio, montones: leerMontones(guardado, k => mias.has(k)),
         guarda: l => anota(localStorage, clave, l), recuerda: r => anota(sessionStorage, RECUERDO, r), alEstado: setE, salir: atras, album: () => ir("coleccion", "album"), tapete: (lugar, color) => void E.tapete(fondoDe(lugar), color),
-        ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true), tieneFigura,
+        ficha: c => { const a = "p." + c.id; paso.a = a; ir("coleccion", a); }, buscar: () => setBuscando(true), tieneFigura: c => figuraDe(c, ahora.current.queridas.has(c.clave), !!ahora.current.catalogo?.catalogo.has(c.id)),
         guardaDe: k => { const { enFunda: g, ediciones: d } = ahora.current, x = d.get(k); return x && g.has(k) ? guardaDe(x) : null; }, esFavorita: k => ahora.current.queridas.has(k), cuida: (k, que) => ahora.current.cambiaCuidado(k, que),
       });
       if (import.meta.env.DEV) Object.assign(window, { mesaDev: { E, n } });

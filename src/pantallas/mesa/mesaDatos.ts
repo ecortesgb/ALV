@@ -124,10 +124,20 @@ export const guardaDe = (e: Edicion): Guarda => nivelEdicion(e) >= nivelEdicion(
 /** Lo que la persona decidió de sus cartas. Por ahora vive en el aparato. */
 export interface Cuidado { guardadas: readonly string[]; favoritas: readonly string[] }
 export const alternar = (l: readonly string[], clave: string): string[] => l.includes(clave) ? l.filter(k => k !== clave) : [...l, clave];
+/** Favorita = protegida: al marcarla recibe su funda o acrílico y no sale de ahí mientras lo sea. Quitarla de favoritas se la deja. */
+export function cuidar(c: Cuidado, que: keyof Cuidado, clave: string): Cuidado {
+  if (que === "guardadas") return c.favoritas.includes(clave) ? c : { ...c, guardadas: alternar(c.guardadas, clave) };
+  const favoritas = alternar(c.favoritas, clave);
+  return { favoritas, guardadas: favoritas.includes(clave) && !c.guardadas.includes(clave) ? [...c.guardadas, clave] : c.guardadas };
+}
+/** Personajes cuya figura no corresponde a su carta: sin 3D hasta corregirla. */
+export const SIN_3D: Readonly<Record<string, string>> = { "harley-quinn": "otro traje", "mace-windu": "sin sable", mandaloriano: "sin Grogu", "spider-man-cientifico": "la carta va con traje y máscara, la figura con bata" };
+/** La figura en 3D es de las favoritas: personajes con figura que sí corresponde a su carta. */
+export const figuraDe = (c: CartaAlbum, favorita: boolean, hayFicha: boolean): boolean => favorita && hayFicha && c.tipo === "personaje" && !Object.hasOwn(SIN_3D, c.id);
 /** Lo guardado en el aparato no es confiable. No se quitan las que hoy no son tuyas: eso se revisa al ponerlas en la mesa. */
 export function leerCuidado(crudo: string | null): Cuidado {
   const claves = (v: unknown) => Array.isArray(v) ? [...new Set(v.filter((k): k is string => typeof k === "string" && k.length > 0 && k.length < 90))].slice(0, 3000) : [];
-  try { const o = JSON.parse(crudo ?? "{}") as Partial<Record<keyof Cuidado, unknown>> | null; return { guardadas: claves(o?.guardadas), favoritas: claves(o?.favoritas) }; } catch { return { guardadas: [], favoritas: [] }; }
+  try { const o = JSON.parse(crudo ?? "{}") as Partial<Record<keyof Cuidado, unknown>> | null; const favoritas = claves(o?.favoritas); return { guardadas: [...new Set([...claves(o?.guardadas), ...favoritas])], favoritas }; } catch { return { guardadas: [], favoritas: [] }; }
 }
 export const FAVORITAS = "favoritas";
 /** El mazo de favoritas abre la mesa, junto al álbum. Sus cartas siguen también en su saga. La última que se marcó queda arriba. */

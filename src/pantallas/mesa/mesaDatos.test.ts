@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CartaAlbum } from "../coleccionDatos";
-import { acomodaMazos, alternar, ALTO, camino, conFavoritas, dejar, enAbanico, guardaDe, leerCuidado, leerMontones, repartir, sacar, soloMias, type Mazo } from "./mesaDatos";
+import { acomodaMazos, alternar, cuidar, figuraDe, ALTO, camino, conFavoritas, dejar, enAbanico, guardaDe, leerCuidado, leerMontones, repartir, sacar, soloMias, type Mazo } from "./mesaDatos";
 
 const carta = (id: string, mia = true, cuantas = 1) => ({ clave: "personaje:" + id, id, nombre: id, tipo: "personaje", edicion: "comun", rareza: "comun", saga: "marvel", mia, cuantas }) as unknown as CartaAlbum;
 const mazo = (clave: string, cartas: CartaAlbum[], hijos: Mazo[] = []): Mazo => ({ clave, nombre: clave, color: "#fff", color2: "#fff", lugar: "otros", cartas, hijos });
@@ -44,6 +44,19 @@ describe("la mesa del Coleccionador", () => {
   it("marcar dos veces deja todo como estaba, y lo guardado se revisa", () => {
     expect(alternar(alternar(["x"], "y"), "y")).toEqual(["x"]);
     for (const malo of [null, "no es json", "null", "[]", '{"favoritas":7}']) expect(leerCuidado(malo)).toEqual({ guardadas: [], favoritas: [] });
-    expect(leerCuidado(JSON.stringify({ favoritas: ["a", "a", 3, ""], guardadas: ["b"] }))).toEqual({ favoritas: ["a"], guardadas: ["b"] });
+    expect(leerCuidado(JSON.stringify({ favoritas: ["a", "a", 3, ""], guardadas: ["b"] }))).toEqual({ favoritas: ["a"], guardadas: ["b", "a"] });
+  });
+  it("favorita = protegida: recibe su funda, no se le quita mientras lo sea y al dejar de serlo la conserva", () => {
+    const marcada = cuidar({ favoritas: [], guardadas: [] }, "favoritas", "a");
+    expect(marcada).toEqual({ favoritas: ["a"], guardadas: ["a"] });
+    expect(cuidar(marcada, "guardadas", "a")).toEqual(marcada);
+    expect(cuidar(marcada, "favoritas", "a")).toEqual({ favoritas: [], guardadas: ["a"] });
+    expect(cuidar(marcada, "guardadas", "b")).toEqual({ favoritas: ["a"], guardadas: ["a", "b"] });
+    expect(cuidar({ favoritas: [], guardadas: ["a"] }, "favoritas", "a")).toEqual(marcada);
+  });
+  it("la figura en 3D es solo de las favoritas que son personaje y tienen figura que corresponde", () => {
+    const p = carta("iron-man", true, 1);
+    expect(figuraDe(p, true, true)).toBe(true);
+    expect([figuraDe(p, false, true), figuraDe(p, true, false), figuraDe({ ...p, tipo: "comodin" } as unknown as typeof p, true, true), figuraDe(carta("harley-quinn", true, 1), true, true)]).toEqual([false, false, false, false]);
   });
 });
