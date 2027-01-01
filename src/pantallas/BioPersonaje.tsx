@@ -7,9 +7,9 @@ import { movimientosDe, poderesDe, trajeDe, type CatalogoV3 } from "../personaje
 import type { FiguraV2 } from "../content/personaje";
 
 const YO = "bio";
-export function FiguraBio({ id, catalogo }: { id: string; catalogo: CatalogoV3 }) {
+export function FiguraBio({ id, catalogo, alLista }: { id: string; catalogo: CatalogoV3; /** La figura ya se ve. */ alLista?: () => void }) {
   const figuras = useMemo(() => { const f = trajeDe(catalogo, id); return f ? [{ id: YO, figura: f as unknown as FiguraV2, color: "#ffd23f", columna: 0 }] : []; }, [catalogo, id]);
-  return <Escena3D modo="sala" figuras={figuras} columnas={1} className="bio-3d" />;
+  return <Escena3D modo="sala" figuras={figuras} columnas={1} className="bio-3d" alAviso={d => { if (d.tipo === "v3") alLista?.(); }} />;
 }
 
 export function BioPersonaje({ id, catalogo }: { id: string; catalogo: CatalogoV3 }) {

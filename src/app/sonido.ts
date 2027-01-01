@@ -87,6 +87,28 @@ const SONIDOS = {
   rara: [{ f: 659, t: 0, d: 0.1, tipo: "triangle" }, { f: 988, t: 0.09, d: 0.22, tipo: "triangle" }],
   epica: [{ f: 523, t: 0, d: 0.1, tipo: "triangle" }, { f: 784, t: 0.09, d: 0.1, tipo: "triangle" }, { f: 1047, t: 0.18, d: 0.3, tipo: "triangle" }, { f: 220, a: 880, t: 0, d: 0.3, tipo: "sawtooth", v: 0.03 }],
   legendaria: [{ f: 110, a: 55, t: 0, d: 0.5, tipo: "sine", v: 0.12 }, { f: 523, t: 0.1, d: 0.12 }, { f: 659, t: 0.22, d: 0.12 }, { f: 784, t: 0.34, d: 0.12 }, { f: 1047, t: 0.46, d: 0.5 }, { f: 1319, t: 0.46, d: 0.5, tipo: "triangle", v: 0.05 }],
+  // ---- Álbum: papel, plástico y argollas ----
+  /** La tapa: golpe de cartón con peso y las argollas que se acomodan. */
+  tapa: [{ f: 500, a: 140, t: 0, d: 0.4, ruido: "lowpass", q: 0.7, v: 0.12 }, { f: 105, a: 52, t: 0.55, d: 0.2, tipo: "sine", v: 0.13 }, { f: 900, a: 300, t: 0.55, d: 0.07, ruido: "lowpass", v: 0.1 },
+    { f: 2960, t: 0.6, d: 0.11, tipo: "triangle", v: 0.018 }, { f: 3520, t: 0.66, d: 0.14, tipo: "triangle", v: 0.014 }],
+  /** Una hoja hacia adelante sube de tono; hacia atrás, baja. */
+  hoja: [{ f: 1300, a: 4200, t: 0, d: 0.2, ruido: "bandpass", q: 0.9, v: 0.1 }, { f: 700, a: 260, t: 0.24, d: 0.07, ruido: "lowpass", v: 0.08 }],
+  hojaAtras: [{ f: 3900, a: 1100, t: 0, d: 0.2, ruido: "bandpass", q: 0.9, v: 0.1 }, { f: 600, a: 220, t: 0.24, d: 0.07, ruido: "lowpass", v: 0.08 }],
+  /** Separador: tres hojas rápidas y el tope. */
+  separador: [...[0, 0.085, 0.17].map((t, i) => ({ f: 1500 + i * 350, a: 4400, t, d: 0.12, ruido: "bandpass" as BiquadFilterType, q: 1, v: 0.085 })), { f: 150, a: 75, t: 0.33, d: 0.1, tipo: "sine", v: 0.09 }],
+  /** Entrar a un universo: golpe suave con una quinta. `sonar(…, tono)` lo afina por saga. */
+  universo: [{ f: 98, a: 49, t: 0, d: 0.34, tipo: "sine", v: 0.13 }, { f: 294, t: 0.03, d: 0.3, tipo: "triangle", v: 0.045 }, { f: 441, t: 0.1, d: 0.42, tipo: "triangle", v: 0.04 }, { f: 400, a: 1800, t: 0, d: 0.38, ruido: "lowpass", q: 0.7, v: 0.06 }],
+  /** El cursor o el foco sobre una carta: apenas un roce. */
+  roce: [{ f: 1900, a: 1500, t: 0, d: 0.018, tipo: "sine", v: 0.014 }],
+  /** La carta sale de su bolsa y crece hasta la ficha. */
+  tomar: [{ f: 2600, a: 5200, t: 0, d: 0.09, ruido: "highpass", v: 0.05 }, { f: 420, a: 980, t: 0.05, d: 0.28, tipo: "sine", v: 0.045 }, { f: 1500, a: 700, t: 0.34, d: 0.05, tipo: "triangle", v: 0.04 }],
+  /** La figura aparece en su base. */
+  figura: [{ f: 2400, a: 1200, t: 0, d: 0.022, v: 0.03 }, { f: 190, a: 90, t: 0.02, d: 0.09, tipo: "sine", v: 0.09 }, { f: 880, t: 0.07, d: 0.16, tipo: "triangle", v: 0.035 }, { f: 1319, t: 0.13, d: 0.24, tipo: "triangle", v: 0.03 }],
+  /** La carta ganada entra a su bolsa. */
+  guardar: [{ f: 5200, a: 2200, t: 0, d: 0.14, ruido: "highpass", v: 0.05 }, { f: 240, a: 110, t: 0.13, d: 0.09, tipo: "sine", v: 0.1 }, { f: 1047, t: 0.17, d: 0.14, tipo: "triangle", v: 0.04 }, { f: 1568, t: 0.25, d: 0.24, tipo: "triangle", v: 0.04 }],
+  /** Sello de completado: cae, golpea y suena una fanfarria corta. */
+  sello: [{ f: 130, a: 42, t: 0.26, d: 0.28, tipo: "sine", v: 0.2 }, { f: 1100, a: 260, t: 0.26, d: 0.09, ruido: "lowpass", v: 0.16 }, { f: 659, t: 0.42, d: 0.1, tipo: "triangle", v: 0.06 }, { f: 784, t: 0.52, d: 0.1, tipo: "triangle", v: 0.06 },
+    { f: 1047, t: 0.62, d: 0.5, tipo: "triangle", v: 0.06 }, { f: 1319, t: 0.62, d: 0.5, tipo: "sine", v: 0.04 }],
   // ---- Aviso de logro (Ranking y Logros) ----
   /** Logro: «ding» suave de dos tonos con brillo. */
   logro: [{ f: 880, t: 0, d: 0.12, tipo: "sine", v: 0.07 }, { f: 1319, t: 0.1, d: 0.3, tipo: "sine", v: 0.07 }, { f: 2637, t: 0.1, d: 0.18, tipo: "triangle", v: 0.02 }],
@@ -184,7 +206,7 @@ export type Sonido = keyof typeof SONIDOS;
 
 /** Momentos que además vibran (si el aparato vibra y la vibración está encendida), aunque el sonido esté apagado. */
 const VIBRA: Partial<Record<Sonido, number | number[]>> = {
-  tiempo: [120, 80, 120], revelar: 60, exito: [40, 40, 80], error: [90, 50, 90], poder: 50, fanfarria: [60, 40, 60, 40, 120], legendaria: [80, 50, 160], logro: 40, logroLegendario: [60, 40, 120],
+  tiempo: [120, 80, 120], revelar: 60, exito: [40, 40, 80], error: [90, 50, 90], poder: 50, fanfarria: [60, 40, 60, 40, 120], legendaria: [80, 50, 160], logro: 40, logroLegendario: [60, 40, 120], sello: [0, 260, 70], guardar: 25,
 };
 
 // Clic de botones con el audio de Elías (public/audio/clic.mp3). Mientras carga (o si falla) suena el clic sintético.
@@ -208,11 +230,12 @@ function tocarClic(): boolean {
   return true;
 }
 
-export const sonar = (s: Sonido) => {
+/** `tono` multiplica las frecuencias: el mismo sonido, afinado distinto (cada saga del álbum tiene el suyo). */
+export const sonar = (s: Sonido, tono = 1) => {
   const v = VIBRA[s];
   if (v) vibrar(v);
   if (s === "clic" && tocarClic()) return;
-  tocar(SONIDOS[s]);
+  tocar(tono === 1 ? SONIDOS[s] : (SONIDOS[s] as Nota[]).map(n => ({ ...n, f: n.f * tono, a: n.a && n.a * tono })));
 };
 
 /** Enciende o apaga los efectos. */

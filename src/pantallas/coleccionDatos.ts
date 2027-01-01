@@ -4,7 +4,7 @@ import { edicionDe, nivelEdicion, type Edicion } from "../content/cartasV2";
 import { rarezaPersonaje } from "../content/personajesTienda";
 import type { Rareza } from "../content/rarezas";
 import { COMODINES, rarezaComodin, type ComodinTienda } from "../content/tienda";
-import { claveCarta } from "../engine/sobresTienda";
+import { claveCarta, type Carta } from "../engine/sobresTienda";
 import { estilosDe, nombreSaga, numeroAlbum, type Tarjeta } from "../personajes/integracion";
 import type { Descarte } from "../servicios/tienda";
 
@@ -48,6 +48,16 @@ export function filtrarAlbum(todas: readonly CartaAlbum[], f: FiltroAlbum): Cart
 export const avance = (l: readonly CartaAlbum[]) => ({ mias: l.filter(c => c.mia).length, total: l.length });
 /** Las repetidas que se pueden cambiar de una vez. Los comodines no entran: varias copias sirven para jugar. */
 export const repetidas = (l: readonly CartaAlbum[]): Descarte[] => l.flatMap(c => c.tipo !== "comodin" && c.cuantas > 1 ? [{ tipo: c.tipo, id: c.id, rareza: c.rareza, cuantas: c.cuantas - 1 }] : []);
+
+/** Dónde va una carta ganada: su página del álbum y su clave. */
+export interface NuevaCarta { pagina: string; clave: string }
+/** La de mejor edición entre las nuevas; null si todas son repetidas o no van en el álbum. */
+export function mejorNueva(cartas: readonly Carta[], personajes: ReadonlyMap<string, Tarjeta>): NuevaCarta | null {
+  const van = cartas.flatMap(c => { if (c.tipo !== "personaje" && c.tipo !== "coleccionable" || c.cantidad !== 1) return [];
+    const t = c.tipo === "personaje" ? personajes.get(c.id) : undefined, pagina = c.tipo === "coleccionable" ? "artes" : t && "s." + t.saga;
+    return pagina ? [{ pagina, clave: claveCarta(c.tipo, c.id), nivel: nivelEdicion(c.tipo === "personaje" ? edicionDe(c.id) : c.rareza) }] : []; });
+  const m = van.sort((a, b) => b.nivel - a.nivel)[0]; return m ? { pagina: m.pagina, clave: m.clave } : null;
+}
 
 /** Cuántas cartas (5 × 7) caben sin bajar: las más que se puedan sin pasar del ancho mínimo. */
 export function acomodo(ancho: number, alto: number, minimo: number, hueco: number): { columnas: number; filas: number; carta: number } {
