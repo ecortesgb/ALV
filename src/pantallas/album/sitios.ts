@@ -10,7 +10,7 @@ const en = (saga: string, sub?: string, junto?: string): Sitio => ({ saga, sub, 
 const M = (sub: string, junto?: string) => en("marvel", sub, junto), DC = (sub: string, junto?: string) => en("dc", sub, junto), SW = (sub: string, junto?: string) => en("star-wars", sub, junto);
 
 const ARTES: Readonly<Record<string, Sitio>> = {
-  "spider-man-debut": M("mundo-aracnido", "spider-man"), "amazing-fantasy": M("mundo-aracnido", "spider-man"), "hulk-340": M("avengers", "hulk"), "x-men-1": M("x-men"), "civil-war-7": M("avengers", "iron-man"),
+  "spider-man-debut": M("mundo-aracnido", "spider-man"), "amazing-spider-man": M("mundo-aracnido", "spider-man"), "amazing-fantasy": M("mundo-aracnido", "spider-man"), "hulk-340": M("avengers", "hulk"), "x-men-1": M("x-men"), "civil-war-7": M("avengers", "iron-man"),
   "infinity-gauntlet": M("villanos-marvel", "thanos"), "vengadores-unidos": M("avengers"), endgame: M("avengers"), "civil-war": M("avengers", "capitan-america"), "guardianes-2": M("guardianes"), "moon-knight": M("otros", "moon-knight"),
   "doomsday-grupo": M("avengers"), "doomsday-doom": M("villanos-marvel", "doctor-doom"), "batman-regreso": DC("gotham", "batman"), "action-comics": DC("liga-justicia", "superman"), "the-batman": DC("gotham", "batman"),
   "star-wars-esperanza": SW("jedi", "luke-skywalker"), "harry-potter-reliquias": en("harry-potter", "gryffindor"), "simpson-familia": en("simpsons"), "volver-al-futuro": en("otros", undefined, "marty-mcfly"),
