@@ -4,11 +4,12 @@
 import { useEffect, useRef } from "react";
 import { useHubVivo } from "../app/hubVivo";
 import type { Ruta } from "../app/rutas";
+import { useAsomada } from "./asomada";
 import { Foro, type MandoForo } from "./Foro";
 import { tinte } from "./tinte";
-import { foroDeRuta, type VistaForo } from "./vista";
+import { foroDeAsomada, foroDeRuta, type VistaForo } from "./vista";
 
-/** La pared montada ahora (null si no hay). El inicio la voltea al asomarse a una pestaña. */
+/** La pared montada ahora (null si no hay). El inicio le pide el acercamiento al entrar a una sección. */
 export const foroMenu: { current: MandoForo | null } = { current: null };
 
 /** Tiñe la pared con dos colores (null: como siempre) y le da su ola. */
@@ -17,7 +18,7 @@ export function tenirPared(c: readonly [string, string] | null) {
 }
 
 export function ForoMenu({ ruta }: { ruta: Ruta }) {
-  const chat = useHubVivo().abierto, destino = foroDeRuta(ruta), toque = useRef({ x: 0, y: 0, t: -9999 });
+  const chat = useHubVivo().abierto, sec = useAsomada(), destino = ruta === "inicio" ? foroDeAsomada(sec) : foroDeRuta(ruta), toque = useRef({ x: 0, y: 0, t: -9999 });
   useEffect(() => {
     const f = (e: PointerEvent) => { toque.current = { x: e.clientX, y: e.clientY, t: performance.now() }; };
     addEventListener("pointerdown", f, { capture: true, passive: true }); return () => removeEventListener("pointerdown", f, { capture: true });
@@ -26,8 +27,12 @@ export function ForoMenu({ ruta }: { ruta: Ruta }) {
     if (!destino) return;
     const t = toque.current, reciente = performance.now() - t.t < 900;
     foroMenu.current?.vista(destino.vista);
-    if (reciente) foroMenu.current?.ir(destino.seccion, t.x, t.y); else foroMenu.current?.ir(destino.seccion);
-  }, [destino]);
+    // Con el control, las flechas o deslizando, la ola sale de la pestaña elegida.
+    const p = ruta === "inicio" && !reciente ? document.querySelector(".hub .mn-tabs [aria-current]")?.getBoundingClientRect() : undefined;
+    if (reciente) foroMenu.current?.ir(destino.seccion, t.x, t.y);
+    else if (p?.width) foroMenu.current?.ir(destino.seccion, p.left + p.width / 2, p.top + p.height / 2);
+    else foroMenu.current?.ir(destino.seccion);
+  }, [destino]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={"fm v-" + (destino?.vista ?? "nada")} aria-hidden="true">
       <Foro ref={m => { foroMenu.current = m; }} pausa={!destino || (ruta === "inicio" && chat)} />

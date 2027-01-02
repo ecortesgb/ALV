@@ -37,7 +37,9 @@ import { useSalaRecordada } from "../pantallas/mando/vista";
 import { VolverAlJuego } from "../pantallas/mando/VolverAlJuego";
 import { MandoEspera, RegresoAlMando, VolverAlMando } from "../pantallas/mando/MandoCelular";
 import { TemaMusical } from "./TemaMusical";
+import { asomar } from "../foro/asomada";
 import { ForoMenu } from "../foro/ForoMenu";
+import { PESTANAS } from "../pantallas/azotea/Mando";
 import { foroDeRuta } from "../foro/vista";
 import { precargarHub } from "./precarga";
 import { adelantar } from "./adelanto";
@@ -101,6 +103,8 @@ export function App() {
   // Con sesión, la figura del HUB empieza a bajar desde la pantalla de inicio (no en la TV: ahí no hay HUB).
   useEffect(() => { if (fase === "dentro" && ruta !== "tv") precargarHub(uid); }, [fase, uid, ruta]);
   useEffect(() => { void refrescarSesion(); }, []);
+  // Dentro de una sección, el menú ya queda asomado a ella: ○ y el atrás del navegador regresan ahí.
+  useEffect(() => { const p = PESTANAS.find(x => x.ruta === ruta); if (p && p.id !== "jugar") asomar(p.id); }, [ruta]);
   useEffect(instalarClics, []);
   useEffect(instalarMando, []);
   // Pantalla de inicio en cada carga o recarga, salvo al entrar por el QR de una sala o de la Pantalla.
