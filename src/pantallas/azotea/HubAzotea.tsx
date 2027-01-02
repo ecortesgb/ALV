@@ -1,6 +1,7 @@
 // Inicio de ALV: foro de piezas en movimiento con tu figura al centro, pestañas y botones de videojuego (estilo aprobado por
-// Elías, 23 dic 2026; antes «La Azotea»). La pared cambia de dibujo al asomarse a cada sección. Mismos datos y acciones.
-import { useEffect, useRef, useState } from "react";
+// Elías, 23 dic 2026; antes «La Azotea»). Las secciones se asoman sin entrar: cada una
+// trae su pared, su cámara y su vista previa; se entra con el botón grande. Mismos datos y acciones.
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { figuraActiva, useCapsulas } from "../../app/figura3d";
 import { horaDePrueba, useMomentoDia } from "../../app/horaDelDia";
 import { abrirChat, useFigurasDe, useHubVivo } from "../../app/hubVivo";
@@ -11,6 +12,7 @@ import { usePuedeEmpezar } from "../../app/anfitrion";
 import { ir } from "../../app/rutas";
 import { useSesion } from "../../app/sesion";
 import { useVidaPropia } from "../../app/vidaPerfil";
+import { asomar, useAsomada } from "../../foro/asomada";
 import type { SeccionForo } from "../../foro/dibujos";
 import { foroMenu, sitioMenu } from "../../foro/ForoMenu";
 import { enlace, type SalaV } from "../../servicios/enlace";
@@ -20,7 +22,8 @@ import { NieveTemporada } from "../clima/Nieve";
 import { useRecursos } from "../Recursos";
 import { CabeceraJugador, RecursosAzotea } from "./Cabecera";
 import { EscenaAzotea, type AccionFigura, type MandoAzotea } from "./EscenaAzotea";
-import { BotonMando, PestanasMenu } from "./Mando";
+import { BotonMando, irPestana, PESTANAS, PestanasMenu } from "./Mando";
+import { DatoSeccion, VISTAS } from "./VistaPrevia";
 import { BotonArena } from "../arena/Arena";
 import { AMBIENTE_FORO, escenarioActual, type MomentoAzotea } from "./paquetes";
 import "./azotea.css";
@@ -64,21 +67,38 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   // daban por leídos sin verse y al volver reaparecía encima del HUB (auditoría 28 nov).
   useEffect(() => { if (oculto) void abrirChat(false); }, [oculto]);
 
-  // Asomarse a una pestaña voltea la pared a esa sección y tu figura reacciona; al salir, la pared regresa.
-  // Escondido ya no manda en la pared: es de la sección que se está viendo (ForoMenu.tsx).
-  const regreso = useRef(0), fuera = useRef(oculto); fuera.current = oculto;
-  const volver = () => { if (fuera.current) return; foroMenu.current?.ir("jugar"); mando.current?.mirarA(null); mando.current?.accion(null); };
-  const asomar = (sec: SeccionForo | null, caja?: DOMRect) => {
-    clearTimeout(regreso.current);
-    if (fuera.current) return;
-    if (!sec || !caja) { regreso.current = window.setTimeout(volver, 250); return; }
-    const x = caja.left + caja.width / 2, y = caja.top + caja.height / 2;
-    foroMenu.current?.ir(sec, x, y); mando.current?.mirarA({ x, y }); mando.current?.accion(REACCION[sec]);
+  const [sale, setSale] = useState(false);
+  // La sección asomada: su pared y su cámara las pone ForoMenu.tsx; aquí tu figura voltea a la pestaña y reacciona.
+  const sec = useAsomada(), previa = sec === "jugar" ? null : VISTAS[sec], caja = useRef<HTMLDivElement>(null), vista = useRef(sec);
+  useEffect(() => {
+    const suelta = () => { mando.current?.mirarA(null); mando.current?.accion(null); };
+    const cambio = vista.current !== sec; vista.current = sec;
+    if (oculto) return;
+    if (!cambio) { suelta(); return; }
+    const p = caja.current?.querySelector(".mn-tabs [aria-current]")?.getBoundingClientRect();
+    if (p) mando.current?.mirarA({ x: p.left + p.width / 2, y: p.top + p.height / 2 });
+    mando.current?.accion(REACCION[sec]);
+    const t = setTimeout(suelta, 2600); return () => clearTimeout(t);
+  }, [sec, oculto]);
+  /** Elegir pestaña no entra. Escondido (L2/R2 desde una pantalla sin pestañas propias) regresa al menú con esa asomada. */
+  const elegir = (id: SeccionForo) => {
+    if (sale) return;
+    if (oculto) { irPestana(PESTANAS.find(p => p.id === id)!.ruta); return; }
+    asomar(id);
+    // El foco pasa al botón grande: otra vez Enter y entra.
+    if (caja.current?.querySelector(".mn-tabs")?.contains(document.activeElement)) caja.current.querySelector<HTMLElement>(".hub-ya")?.focus({ preventScroll: true });
   };
-  useEffect(() => { if (!oculto) volver(); return () => clearTimeout(regreso.current); }, [oculto]);
+  // En el celular se pasa de una a otra deslizando; el arrastre lento sigue girando a tu figura.
+  const dedo = useRef<{ x: number; y: number; t: number } | null>(null);
+  const baja = (e: ReactPointerEvent) => { dedo.current = e.pointerType === "touch" && e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; };
+  const sube = (e: ReactPointerEvent) => {
+    const d = dedo.current; dedo.current = null; if (!d || oculto) return;
+    const x = e.clientX - d.x, y = e.clientY - d.y;
+    if (performance.now() - d.t > 300 || Math.abs(x) < 56 || Math.abs(x) < Math.abs(y) * 1.6) return;
+    const n = PESTANAS.findIndex(p => p.id === sec); elegir(PESTANAS[(n + (x < 0 ? 1 : -1) + PESTANAS.length) % PESTANAS.length]!.id);
+  };
 
   // «¡Jugar!» siempre abre Modos de juego (Elías, 22 nov). Entra con un solo toque; las piezas brincan al salir.
-  const [sale, setSale] = useState(false);
   const salida = useRef<ReturnType<typeof setTimeout>>();
   useEffect(() => {
     if (oculto) { clearTimeout(salida.current); setSale(false); }
@@ -89,6 +109,14 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
     if (movimientoReducido()) { ir("modos"); return; }
     setSale(true); foroMenu.current?.fiesta(); mando.current?.accion("listo");
     salida.current = setTimeout(() => { setSale(false); ir("modos"); }, 430);
+  };
+  /** Entrar a la sección asomada: la cámara se acerca y se abre la pantalla. */
+  const entrar = () => {
+    const ruta = PESTANAS.find(p => p.id === sec)!.ruta;
+    if (sale) return;
+    if (movimientoReducido()) { ir(ruta); return; }
+    setSale(true); foroMenu.current?.vista("entra"); mando.current?.accion("listo");
+    salida.current = setTimeout(() => { setSale(false); ir(ruta); }, 340);
   };
   const hayLobby = Boolean(sala || lobby);
   const sub = sala ? "Tu lobby sigue abierto" : lobby ? "Tus amigos te esperan" : !puede ? "Entras cuando el administrador abra su sala" : "Juegos de mesa, minijuegos y retos";
@@ -101,23 +129,24 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   return (
     <Marco clase="az hub" fondo={<></>}>
       <NieveTemporada />
-      <div className={"hub-caja" + (oculto ? "" : " entra")} data-mando>
+      <div ref={caja} className={"hub-caja" + (oculto ? "" : " entra") + (previa ? " asoma" : "") + (sale && previa ? " entrando" : "")} data-mando onPointerDownCapture={baja} onPointerUpCapture={sube} onPointerCancelCapture={() => { dedo.current = null; }}>
         <EscenaAzotea ref={mando} id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={escenarioActual().plataforma} vida="hub" sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
         <RuedaFigura ref={rueda} jugador={s.uid} figura={f} pistaSobre=".hub .az-figura" />
         <header className="hub-top">
-          <PestanasMenu activa="jugar" alAsomar={asomar} />
+          <PestanasMenu activa={sec} alElegir={elegir} flechas />
           <RecursosAzotea monedas={r.monedas} puntos={r.puntos} />
         </header>
         <CabeceraJugador id={s.uid} nombre={s.nombre} figura={f} nivel={r.nivel} xp={r.xp} costo={r.costo} />
-        <section className="hub-jugar" aria-label="Jugar">
-          <h1>Arma la fiesta</h1>
-          <p className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>
-          <BotonMando b="x" grande className={"hub-ya" + (sale ? " carga" : "")} disabled={sale} aria-busy={sale} onClick={jugar}>{accion}</BotonMando>
-          <div className="hub-fila">
+        <section className="hub-jugar" aria-label={previa?.titulo ?? "Jugar"}>
+          <h1 key={"t" + sec} className={previa ? "largo" : undefined}>{previa?.titulo ?? "Arma la fiesta"}</h1>
+          {previa ? <div key={"d" + sec} className="hub-previa" role="status"><p>{previa.texto}</p>{!oculto && <DatoSeccion sec={sec} uid={s.uid} />}</div>
+            : <p key="sub" className={"hub-sub" + (hayLobby ? " lobby-activo" : "")} role="status">{sub}</p>}
+          <BotonMando key="ya" b="x" grande className={"hub-ya" + (previa ? " hub-entrar" : "") + (sale ? " carga" : "")} disabled={sale} aria-busy={sale} onClick={previa ? entrar : jugar}>{previa?.entrar ?? accion}</BotonMando>
+          {previa ? <div key="otra" className="hub-fila"><BotonMando b="o" className="hub-regresa" disabled={sale} onClick={() => elegir("jugar")}>Volver a Jugar</BotonMando></div> : <div key="fila" className="hub-fila">
             {puede && <><BotonMando b="t" className="hub-solo" onClick={() => { ponerForma(null); ir("formas"); }} disabled={sale}>Cambiar modo</BotonMando></>}
             <button type="button" className="mn-b hub-animar" data-gestos="" onClick={abrirGestos}><i className="mn-cruz" aria-hidden="true" /><b>Animar</b></button>
             <BotonChat mando={mando} />
-          </div>
+          </div>}
         </section>
         {puede && <BotonArena alEntrar={() => ir("arena")} />}
       </div>

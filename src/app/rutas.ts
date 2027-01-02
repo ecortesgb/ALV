@@ -51,10 +51,27 @@ export function destinoJornada(hash: string): string | null {
   const d = leerRuta(hash);
   return (d.ruta === "sala" || d.ruta === "configurar" || d.ruta === "party" || d.ruta === "arena" || d.ruta === "control" || d.ruta === "modo") && d.arg ? href(d.ruta, d.arg) : null;
 }
+/** Secciones del menú: se asoman en el inicio y, al salir de ellas, se regresa ahí. */
+const DEL_MENU = new Set<Ruta>(["personalizar", "tienda", "coleccion", "ranking", "logros"]);
+/** De qué pantalla se vino (queda en el historial, así que sobrevive a recargar). Nada: se abrió con la liga o con «atrás». */
+const deDonde = (): Ruta | undefined => (history.state as { de?: Ruta } | null)?.de;
+
 /** Va a una pantalla. */
-export const ir = (r: Ruta, arg?: string) => { location.hash = href(r, arg).slice(1); };
-/** Regresa a la pantalla anterior; si no hay, al inicio. */
-export const atras = () => { if (history.length > 1) history.back(); else ir("inicio"); };
+export const ir = (r: Ruta, arg?: string) => {
+  const a = href(r, arg);
+  if (location.hash === a) return;
+  const de = leerRuta(location.hash).ruta;
+  location.hash = a.slice(1);
+  history.replaceState({ de }, "");
+};
+/** Regresa al menú sin sumar otra entrada: por donde se vino o, si se llegó con la liga, en el lugar de esta pantalla. */
+export const alMenu = () => { if (deDonde() === "inicio") history.back(); else location.replace(href("inicio")); };
+/** Regresa a la pantalla anterior; si no hay, al inicio. Una sección abierta con su liga también regresa al menú. */
+export const atras = () => {
+  if (DEL_MENU.has(leerRuta(location.hash).ruta) && !deDonde()) alMenu();
+  else if (history.length > 1) history.back();
+  else ir("inicio");
+};
 
 /** La ruta actual; cambia al cambiar el «#». */
 export function useRuta(): Destino {

@@ -7,7 +7,7 @@ import { DIBUJO_PARTIDA, LUZ_PARTIDA, PISO_PARTIDA } from "./dibujosPartida";
 import { columnaEn, escalaFigura, paredLobby, queCambio, type ForoLobby } from "./lobby";
 import type { ParedPartida } from "./partida";
 import { tinte } from "./tinte";
-import { ENCUADRE, type VistaForo } from "./vista";
+import { ENCUADRE, esInicio, type VistaForo } from "./vista";
 
 export type Escena = SeccionMenu | ParedPartida;
 const DIBUJO = { ...DEL_MENU, ...DIBUJO_PARTIDA }, LUZ = { ...LUZ_MENU, ...LUZ_PARTIDA }, PISO = { ...PISO_MENU, ...PISO_PARTIDA };
@@ -129,8 +129,8 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     for (let i = 0; i < n; i++) { const b = vuela[sigVuela++ % N_VUELAN]!, a = Math.random() * 6.28, f = 2 + Math.random() * 4; b.v = 2.4 + Math.random(); b.p.set(x, y, z); b.d.set(Math.cos(a) * f, 4 + Math.random() * 6, Math.sin(a) * f * .7 + 1.2); b.w.set(Math.random() * 12 - 6, Math.random() * 12 - 6, Math.random() * 12 - 6); b.c = cols[i % cols.length]!; }
   };
   // Encuadre del menú: lo que se ve ahora y a dónde va. En una sección la columna se hunde y la pared baja su ritmo.
-  let vista: VistaForo = "inicio", llego = 0; const enc = { ...ENCUADRE.inicio.ancho }; let encListo = false;
-  const enMenu = !op.partida && !op.lobby, calma = () => op.partida || (enMenu && vista !== "inicio" && ahora - llego > 1.4);
+  let vista: VistaForo = "inicio", llego = 0; const enc = { lado: 0, ...ENCUADRE.inicio.ancho }; let encListo = false;
+  const enMenu = !op.partida && !op.lobby, calma = () => op.partida || (enMenu && !esInicio(vista) && ahora - llego > 1.4);
   const raton = { x: 0, y: 0, sx: 0, sy: 0 };
   const mover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; raton.x = e.clientX / innerWidth * 2 - 1; raton.y = e.clientY / innerHeight * 2 - 1; };
   if (!op.quieto && !op.tactil) addEventListener("pointermove", mover, { passive: true });
@@ -222,9 +222,9 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
       const y = (1 - V.set(0, pieLobby(), PODIO.z).project(cam).y) / 2; cam.setViewOffset(an, al, 0, (y - salon.pie) * al, an, al);
     } else if (op.partida) { cam.position.y += .9; cam.position.z = 12.6 * (vert ? 1.5 : lej * 1.08); cam.lookAt(0, vert ? 5 : 4.1, 0); cam.clearViewOffset(); }
     else {
-      const meta = ENCUADRE[vista][vert ? "alto" : "ancho"], ya = op.quieto || !encListo; encListo = true;
-      for (const k of Object.keys(enc) as (keyof typeof enc)[]) enc[k] = ya ? meta[k] : suave(enc[k], meta[k], 5, dt);
-      cam.position.y += enc.sube; cam.position.z *= enc.lejos; cam.lookAt(0, enc.mira, 0);
+      const meta = { lado: 0, ...ENCUADRE[vista][vert ? "alto" : "ancho"] }, ritmo = vista.startsWith("asoma-") || vista === "inicio" ? 3.6 : 5, ya = op.quieto || !encListo; encListo = true;
+      for (const k of Object.keys(enc) as (keyof typeof enc)[]) enc[k] = ya ? meta[k] : suave(enc[k], meta[k], ritmo, dt);
+      cam.position.x += enc.lado; cam.position.y += enc.sube; cam.position.z *= enc.lejos; cam.lookAt(0, enc.mira, 0);
       // Sin pasarse de la orilla de la pared en pantallas muy anchas.
       const tope = Math.max(.1, 15.2 / (2 * Math.tan(17 * Math.PI / 180) * (cam.position.z - Z0) * cam.aspect) - .5);
       cam.setViewOffset(an, al, Math.min(enc.x, tope) * an, enc.y * al, an, al);
