@@ -1,8 +1,7 @@
 // Sagas con su logo: la entrada para elegir personaje (Elías, 27 dic 2026: «al elegir los personajes debe salir los logos de
-// sus sagas») y los logos del álbum. Las fotos son las ya hechas de cada personaje: aquí no se dibuja nada en 3D.
+// sus sagas») y los logos del álbum. Solo el logo, sin personajes, para no confundirla con elegir figura (Elías, 1 ene 2027).
 import type { CSSProperties } from "react";
 import { ASPECTO_SAGA as SAGA, nombreSaga, type PersonajeConTrajes } from "../personajes/integracion";
-import { portadaSaga, reintentarFoto } from "../app/portadas";
 import { LOGOS, logo } from "./CartaPersonaje";
 import "./sagas.css";
 
@@ -30,13 +29,9 @@ export function RejillaSagas({ personajes, alElegir }: { personajes: readonly Pe
   for (const p of personajes) por.set(p.cara.saga, [...(por.get(p.cara.saga) ?? []), p]);
   return <div className="sg-rejilla" role="group" aria-label="Sagas" data-mando>
     {[...por].map(([id, suyos], i) => {
-      const foto = (suyos.find(p => p.id === SAGA[id]?.cara) ?? suyos[0]!).cara.foto, portada = portadaSaga(id);
-      return <button key={id} type="button" className={"sg-losa" + (portada ? " con-portada" : "")} style={{ "--sg": SAGA[id]?.color ?? "#6a49b8", "--k": i } as CSSProperties} onClick={() => alElegir(id)}
+      return <button key={id} type="button" className="sg-losa" style={{ "--sg": SAGA[id]?.color ?? "#6a49b8", "--k": i } as CSSProperties} onClick={() => alElegir(id)}
         aria-label={`${nombreSaga(id)}, ${suyos.length} ${suyos.length === 1 ? "personaje" : "personajes"}`}>
-        {portada ? <img className="sg-portada" src={portada} alt="" decoding="async" draggable={false} onError={reintentarFoto} />
-          : foto && <img className="sg-cara" src={foto} alt="" decoding="async" draggable={false} />}
         <span className="sg-logo"><LogoSeccion id={id} nombre={nombreSaga(id)} /></span>
-        <span className="sg-cuantos" aria-hidden="true">{suyos.length}</span>
       </button>;
     })}
   </div>;

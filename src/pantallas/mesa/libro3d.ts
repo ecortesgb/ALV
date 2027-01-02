@@ -1,7 +1,7 @@
 // El libro en la mesa: tapa dura, lomo, el grosor de las hojas de cada lado, dos páginas quietas y las hojas que se doblan al pasar.
 // Comparte la escena (y el motor) de la mesa. Aquí no hay reglas: solo formas y animación.
 import { movimientoReducido } from "../../app/preferencias";
-import { Pieza, type Escena, type Puesto, type T3 } from "./escena";
+import { Pieza, pintaPortada, type Escena, type Puesto, type T3 } from "./escena";
 import { correFila, PAGINA, type Separador } from "./libroDatos";
 import { ALTO, ANCHO, cabe, calcomania } from "./libroPintar";
 
@@ -38,13 +38,10 @@ export class Tomo {
     const hoja = (lado: Lado) => { const m = new T.Mesh(new T.PlaneGeometry(W, H), new T.MeshStandardMaterial({ color: "#fff", roughness: .62 })); m.position.x = lado === "izq" ? -W / 2 : W / 2; m.receiveShadow = true; (lado === "izq" ? ala : g).add(m); return m; };
     this.hojas = { izq: hoja("izq"), der: hoja("der") };
   }
+  /** La portada es el arte de atrás de las cartas ALV. Mientras llega, el azul de la tapa. */
   private portada() {
-    const c = document.createElement("canvas"); c.width = 720; c.height = 1020; const x = c.getContext("2d")!, g = x.createLinearGradient(0, 0, 720, 1020); g.addColorStop(0, "#2c55e0"); g.addColorStop(1, "#16288f"); x.fillStyle = g; x.fillRect(0, 0, 720, 1020);
-    for (let f = 0; f < 15; f++) for (let k = 0; k < 11; k++) { x.fillStyle = "#ffffff18"; x.beginPath(); x.arc(40 + k * 64, 40 + f * 67, 15, 0, 7); x.fill(); }
-    x.strokeStyle = "#ffc72e"; x.lineWidth = 10; x.strokeRect(48, 40, 624, 940); x.fillStyle = "#0b1550"; x.fillRect(0, 0, 26, 1020);
-    const t = this.E.textura(c);
-    void document.fonts?.load('italic 800 20px "Barlow Condensed"').catch(() => {}).then(() => { x.textAlign = "center"; x.fillStyle = "#ffd23f"; x.font = 'italic 800 280px "Barlow Condensed", sans-serif'; x.fillText("ALV", 366, 520); x.fillStyle = "#fff"; x.font = 'italic 800 92px "Barlow Condensed", sans-serif'; x.fillText("COLLECTION", 366, 636); t.needsUpdate = true; this.E.pide(); });
-    return t;
+    const c = document.createElement("canvas"); c.width = 720; c.height = 1020; const x = c.getContext("2d")!; x.fillStyle = "#16288f"; x.fillRect(0, 0, 720, 1020);
+    const t = this.E.textura(c); pintaPortada(x, 720, 1020, () => { t.needsUpdate = true; this.E.pide(); }); return t;
   }
 
   /** Lo que refleja el metal: un cuarto oscuro con tres luces largas. El brillo se corre solo cuando la hoja gira. */
