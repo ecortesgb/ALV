@@ -1,4 +1,4 @@
-// Pestaña «Torneos» del Ranking (migración 041; Maestro v1.54, T13).
+// Parada «Torneos» de la sala de trofeos: la copa del elegido al centro y las ganadas en la vitrina (migración 041; Maestro v1.54, T13).
 // (a) Torneo de la noche: las copas de la sala en la que estás, en vivo (engine/copas.ts con el historial de la sala).
 // (b) Torneos que abre el administrador: tabla por Puntos ALV, tiempo restante y «a N PA de subir».
 // Sin rondas ni llaves (etapa 3 si se piden).
@@ -6,52 +6,69 @@ import { Ico } from "../../ds/Ico";
 import { useEffect, useMemo, useState } from "react";
 import { calcularCopas, esResultado } from "../../engine/copas";
 import { enlace, type SalaV } from "../../servicios/enlace";
-import { VOTOS, votarNoche, votosDeLaNoche, type CategoriaVoto, type ConteoVoto, type FilaJugador } from "../../servicios/ranking";
+import { VOTOS, votarNoche, votosDeLaNoche, type FilaSalon, type CategoriaVoto, type ConteoVoto, type FilaJugador } from "../../servicios/ranking";
 import { cancelarTorneo, crearTorneo, cuentaRegresiva, tablaTorneo, torneosVigentes, type FilaTorneo, type ModalidadTorneo, type Torneo } from "../../servicios/torneos";
 import { aviso, confirmar } from "../comun";
 import { SubPestanas } from "../SeccionMenu";
 import { arteHub } from "../azotea/Cabecera";
 import { Arte, Fila, Podio } from "./Ranking";
+import { FotoEnSala, Ventana, useSala } from "./Sala3D";
 
 const MODALIDAD: Record<ModalidadTorneo, string> = { todas: "Todas las partidas", individual: "Individual", parejas: "Parejas", equipos: "Equipos" };
 
-export function Torneos({ yo, admin }: { yo: string; admin: boolean }) {
+export function Torneos({ yo, nombre, admin, salon, alFama }: { yo: string; nombre: string; admin: boolean; salon: FilaSalon[]; alFama: () => void }) {
+  const sala3d = useSala();
   const [lista, setLista] = useState<Torneo[] | null | undefined>(undefined);
-  const [abierto, setAbierto] = useState<string | null>(null);
+  const [sala, setSala] = useState<SalaV | null | undefined>(undefined);
+  const [vista, setVista] = useState<string | null>(null);
+  const [tabla, setTabla] = useState<{ de: string; filas: FilaTorneo[] | null } | null>(null);
   const [, setTic] = useState(0);
-  const cargar = () => torneosVigentes().then(l => { setLista(l); if (l && !abierto) setAbierto(l.find(t => t.estado === "activo")?.id ?? null); });
+  const cargar = () => torneosVigentes().then(setLista);
   useEffect(() => { void cargar(); }, []);
+  useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v) setSala(x); }); return () => { v = false; }; }, []);
   // La cuenta regresiva se mueve sola.
   useEffect(() => { const t = setInterval(() => setTic(n => n + 1), 30000); return () => clearInterval(t); }, []);
-
+  const activo = lista?.find(t => t.estado === "activo"), cual = vista ?? activo?.id ?? (sala ? "noche" : lista?.[0]?.id) ?? null;
+  const t = lista?.find(x => x.id === cual), copa = t ?? activo ?? lista?.find(x => x.estado === "proximo"), filas = tabla && tabla.de === t?.id ? tabla.filas : undefined, reloj = copa ? cuentaRegresiva(copa) : "";
+  useEffect(() => { if (!t) return; let v = true; void tablaTorneo(t.id).then(f => { if (v) setTabla({ de: t.id, filas: f }); }); return () => { v = false; }; }, [t?.id]);
+  useEffect(() => {
+    if (lista === undefined) return;
+    const ganadas = [...(lista ?? []).filter(x => x.estado === "terminado").map(x => ({ id: x.id, nombre: x.nombre, quienes: x.campeones ?? [] })),
+      ...salon.filter(x => x.tipo === "torneo" && !lista?.some(l => l.estado === "terminado" && l.nombre === x.etiqueta)).map((x, i) => ({ id: `fama-${i}`, nombre: x.etiqueta, quienes: x.nombres }))]
+      .map(x => ({ id: x.id, nombre: x.nombre, quien: x.quienes.join(" + ") || "Sin campeón", mia: x.quienes.includes(nombre) }));
+    sala3d.pon({ torneo: { copa: copa ? { id: copa.id, nombre: copa.nombre, quien: copa.estado === "terminado" ? copa.campeones?.join(" + ") || reloj : reloj, mia: false } : null, vitrina: ganadas.sort((a, b) => +b.mia - +a.mia).slice(0, 4) } });
+  }, [sala3d, lista, salon, copa?.id, reloj, nombre]);
+  const opciones = [...(sala ? [{ id: "noche", texto: "La noche", largo: "Torneo de la noche" }] : []), ...(lista ?? []).map(x => ({ id: x.id, texto: x.nombre })), ...(admin ? [{ id: "abrir", texto: "+ Abrir", largo: "Abrir un torneo" }] : [])];
+  const aviso_ = lista === undefined ? "Buscando torneos…" : lista === null ? "No se pudieron leer los torneos. Revisa tu conexión." : `No hay torneos abiertos. ${admin ? "Abre el primero con «+ Abrir»." : "Cuando el administrador abra uno, su copa aparece aquí."}`;
   return (
-    <>
-      <TorneoNoche yo={yo} />
-      {lista === undefined ? <p className="sm-aviso" role="status">Buscando torneos…</p>
-        : lista === null ? <p className="sm-aviso" role="status">No se pudieron leer los torneos. Revisa tu conexión.</p>
-        : !lista.length ? <section className="pf-bloque rk-hueco"><p className="pf-suave">No hay torneos abiertos. {admin ? "Abre uno abajo." : "Cuando el administrador abra uno, aparece aquí."}</p></section>
-        : lista.map(t => (
-          <TarjetaTorneo key={t.id} t={t} yo={yo} admin={admin} abierto={abierto === t.id} alAbrir={() => setAbierto(a => (a === t.id ? null : t.id))}
-            alCancelar={async () => { if (await cancelarTorneo(t.id)) { aviso("Torneo cancelado."); void cargar(); } else aviso("No se pudo cancelar."); }} />
-        ))}
-      {admin && <NuevoTorneo alCrear={() => void cargar()} />}
-    </>
+    <div className="rk-dos">
+      {(filas ?? []).slice(0, 2).map((f, i) => f.puntos_alv > 0 && <FotoEnSala key={`${cual}-${f.id}`} sitio={`t${i}`} figura={f.figura} id={f.id} encuadre="cuerpo" />)}
+      <Ventana alTocar={q => { if (!q.startsWith("c:")) return; if (q.startsWith("c:fama-")) alFama(); else setVista(q.slice(2)); }}>
+        {sala3d.plana && ((filas?.length ?? 0) >= 3 ? <Podio filas={completas(filas!).slice(0, 3)} unidad="PA" yo={yo} /> : <span className="rk-plano"><Ico id="trofeo" color /></span>)}
+      </Ventana>
+      <section className="pf-bloque rk-tabla-caja" aria-label="Torneos">
+        {opciones.length > 0 && <SubPestanas chico flechas={["vizq", "vder"]} etiqueta="Torneo" valor={cual} alElegir={setVista} opciones={opciones} />}
+        {cual === "abrir" && admin ? <NuevoTorneo alCrear={() => { setVista(null); void cargar(); }} alCancelar={() => setVista(null)} />
+          : cual === "noche" && sala ? <TorneoNoche sala={sala} yo={yo} />
+          : t ? <TarjetaTorneo key={t.id} t={t} yo={yo} admin={admin} tabla={filas}
+              alCancelar={async () => { if (await cancelarTorneo(t.id)) { aviso("Torneo cancelado."); setVista(null); void cargar(); } else aviso("No se pudo cancelar."); }} />
+          : <p className="pf-suave rk-vacio" role="status">{aviso_}</p>}
+      </section>
+    </div>
   );
 }
+const completas = (l: FilaTorneo[]) => l.map(f => ({ ...f, lugar: f.posicion, valor: f.puntos_alv, mvp: 0, racha: 0, juegos: 0, victorias_azar: 0, victorias_deduccion: 0 }));
 
 /** Copas de la sala en la que estás: se recalculan cada 20 s con lo que ya terminó. */
-function TorneoNoche({ yo }: { yo: string }) {
-  const [sala, setSala] = useState<SalaV | null | undefined>(undefined);
+function TorneoNoche({ sala, yo }: { sala: SalaV; yo: string }) {
   const [hist, setHist] = useState<unknown[]>([]);
-  useEffect(() => { let v = true; void enlace.miSala().then(x => { if (v) setSala(x); }); return () => { v = false; }; }, []);
   useEffect(() => {
-    if (!sala) return;
     let v = true;
     const leer = () => enlace.historial(sala).then(h => { if (v) setHist(h); });
     void leer();
     const t = setInterval(leer, 20000);
     return () => { v = false; clearInterval(t); };
-  }, [sala?.id]);
+  }, [sala.id]);
   const filas = useMemo(() => {
     const rs = hist.filter(esResultado);
     if (!rs.length) return [];
@@ -64,51 +81,45 @@ function TorneoNoche({ yo }: { yo: string }) {
         mvp: 0, racha: 0, juegos: 0, victorias_azar: 0, victorias_deduccion: 0 } satisfies FilaJugador & { lugar: number; valor: number };
     });
   }, [hist]);
-  if (!sala) return null;
   return (
-    <section className="pf-bloque rk-tabla-caja rk-noche" aria-label="Torneo de la noche">
+    <div className="rk-cuerpo-panel sm-desliza">
       <h2 className="pf-tit"><span>Torneo de la noche</span><small className="rk-periodo">Sala {sala.codigo} · en vivo</small></h2>
       {!filas.length ? <p className="pf-suave">Todavía no termina ningún juego en esta sala. La tabla se arma sola al terminar el primero.</p> : (
         <ol className="rk-tabla">{filas.map(f => <Fila key={f.id} f={f} unidad="pts" yo={yo} />)}</ol>
       )}
       <p className="rk-nota">Suma los puntos de cada juego de esta noche. Las copas se entregan al cerrar la sala.</p>
       <VotosNoche evento={sala.id} yo={yo} gente={filas.map(f => ({ id: f.id, nombre: f.nombre }))} />
-    </section>
+    </div>
   );
 }
 
-function TarjetaTorneo({ t, yo, admin, abierto, alAbrir, alCancelar }: { t: Torneo; yo: string; admin: boolean; abierto: boolean; alAbrir: () => void; alCancelar: () => void }) {
-  const [tabla, setTabla] = useState<FilaTorneo[] | null | undefined>(undefined);
-  useEffect(() => { if (abierto && tabla === undefined) void tablaTorneo(t.id).then(setTabla); }, [abierto]);
-  const filas = (tabla ?? []).map(f => ({ ...f, lugar: f.posicion, valor: f.puntos_alv, mvp: 0, racha: 0, juegos: 0, victorias_azar: 0, victorias_deduccion: 0 }));
+function TarjetaTorneo({ t, yo, admin, tabla, alCancelar }: { t: Torneo; yo: string; admin: boolean; tabla: FilaTorneo[] | null | undefined; alCancelar: () => void }) {
+  const filas = completas(tabla ?? []);
   const mia = filas.find(f => f.id === yo);
   const arriba = mia && mia.lugar > 1 ? filas.filter(f => f.valor > mia.valor).at(-1) : undefined;
   return (
-    <section className={`pf-bloque rk-torneo e-${t.estado}`} aria-label={t.nombre}>
-      <button type="button" className="rk-torneo-cab" onClick={alAbrir} aria-expanded={abierto}>
+    <>
+      <div className="rk-torneo-cab">
         <Arte nombre="torneo" alterno={arteHub("icono-ranking")} className="rk-torneo-ico" />
         <span className="rk-torneo-txt">
           <b>{t.nombre}</b>
           <small>{MODALIDAD[t.modalidad]} · {t.participantes} {t.participantes === 1 ? "participante" : "participantes"}{t.premio ? ` · Premio: ${t.premio}` : ""}</small>
         </span>
         <span className={`rk-reloj e-${t.estado}`}>{cuentaRegresiva(t)}</span>
-      </button>
+      </div>
       {t.estado === "terminado" && t.campeones?.length ? <p className="rk-campeones">{t.campeones.length > 1 ? "Campeones" : "Campeón"}: <b>{t.campeones.join(", ")}</b></p> : null}
-      {abierto && (
-        tabla === undefined ? <p className="sm-aviso" role="status">Leyendo la tabla…</p>
-          : tabla === null ? <p className="sm-aviso">No se pudo leer la tabla.</p>
-          : !filas.length ? <p className="pf-suave">Todavía nadie suma. Cada partida terminada {t.modalidad === "todas" ? "" : `en ${MODALIDAD[t.modalidad].toLowerCase()} `}cuenta.</p>
+      {tabla === undefined ? <p className="pf-suave rk-vacio" role="status">Leyendo la tabla…</p>
+          : tabla === null ? <p className="pf-suave rk-vacio">No se pudo leer la tabla.</p>
+          : !filas.length ? <p className="pf-suave rk-vacio">Todavía nadie suma. Cada partida terminada {t.modalidad === "todas" ? "" : `en ${MODALIDAD[t.modalidad].toLowerCase()} `}cuenta.</p>
           : <>
               {t.estado === "activo" && mia && (mia.lugar === 1 ? <p className="rk-subir lider">Vas en primer lugar. ¡Que no te alcancen!</p>
                 : arriba ? <p className="rk-subir">Estás a <b>{arriba.valor - mia.valor} PA</b> de alcanzar el lugar {arriba.lugar}.</p> : null)}
-              {filas.length >= 3 && <Podio filas={filas.slice(0, 3)} unidad="PA" yo={yo} />}
-              <ol className="rk-tabla">{filas.slice(0, 20).map(f => <Fila key={f.id} f={f} unidad="PA" yo={yo} />)}
+              <ol className="rk-tabla sm-desliza">{filas.slice(0, 20).map(f => <Fila key={f.id} f={f} unidad="PA" yo={yo} />)}
                 {mia && mia.lugar > 20 && <><li className="rk-salto" aria-hidden="true">···</li><Fila f={mia} unidad="PA" yo={yo} /></>}
               </ol>
-            </>
-      )}
-      {admin && t.estado !== "terminado" && <button type="button" className="sm-b" onClick={() => void confirmar({ titulo: `¿Cancelar «${t.nombre}»?`, texto: "Desaparece para todos.", si: "Cancelar torneo", no: "Dejarlo", peligro: true }).then(si => { if (si) alCancelar(); })}>Cancelar torneo</button>}
-    </section>
+            </>}
+      {admin && t.estado !== "terminado" && <button type="button" className="sm-b rk-al-pie" onClick={() => void confirmar({ titulo: `¿Cancelar «${t.nombre}»?`, texto: "Desaparece para todos.", si: "Cancelar torneo", no: "Dejarlo", peligro: true }).then(si => { if (si) alCancelar(); })}>Cancelar torneo</button>}
+    </>
   );
 }
 
@@ -122,8 +133,7 @@ function finDe(opcion: "hoy" | "semana" | "mes"): Date {
   return new Date(objetivo.getTime() + desfase);
 }
 
-function NuevoTorneo({ alCrear }: { alCrear: () => void }) {
-  const [abierto, setAbierto] = useState(false);
+function NuevoTorneo({ alCrear, alCancelar }: { alCrear: () => void; alCancelar: () => void }) {
   const [nombre, setNombre] = useState("");
   const [modalidad, setModalidad] = useState<ModalidadTorneo>("todas");
   const [duracion, setDuracion] = useState<"hoy" | "semana" | "mes">("semana");
@@ -135,11 +145,10 @@ function NuevoTorneo({ alCrear }: { alCrear: () => void }) {
     setEnviando(false);
     if (error) { aviso(error); return; }
     aviso(`Torneo «${nombre.trim()}» abierto.`);
-    setNombre(""); setPremio(""); setAbierto(false); alCrear();
+    setNombre(""); setPremio(""); alCrear();
   };
-  if (!abierto) return <button type="button" className="sm-b" onClick={() => setAbierto(true)}>+ Abrir un torneo</button>;
   return (
-    <section className="pf-bloque rk-nuevo" aria-label="Abrir un torneo">
+    <div className="rk-cuerpo-panel sm-desliza rk-nuevo">
       <h2 className="pf-tit"><span>Abrir un torneo</span><span className="pf-pronto">Solo administrador</span></h2>
       <label>Nombre<input value={nombre} maxLength={60} onChange={e => setNombre(e.target.value)} placeholder="ALV Champions" /></label>
       <label>Cuentan las partidas de<select value={modalidad} onChange={e => setModalidad(e.target.value as ModalidadTorneo)}>
@@ -148,10 +157,10 @@ function NuevoTorneo({ alCrear }: { alCrear: () => void }) {
       <label>Premio (texto, opcional)<input value={premio} maxLength={80} onChange={e => setPremio(e.target.value)} placeholder="Insignia de campeón" /></label>
       <p className="rk-nota">Empieza ahora. Suma los Puntos ALV de cada partida terminada hasta el final. Al terminar, quien tenga más gana el logro «Campeón».</p>
       <div className="rk-nuevo-acciones">
-        <button type="button" className="sm-b" onClick={() => setAbierto(false)}>Cancelar</button>
+        <button type="button" className="sm-b" onClick={alCancelar}>Cancelar</button>
         <button type="button" className="sm-b si" disabled={enviando || nombre.trim().length < 3} onClick={() => void enviar()}>{enviando ? "Abriendo…" : "Abrir torneo"}</button>
       </div>
-    </section>
+    </div>
   );
 }
 
