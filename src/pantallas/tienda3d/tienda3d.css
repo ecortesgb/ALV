@@ -61,7 +61,7 @@ button small{display:block;font:600 12px/1.1 "Barlow",sans-serif;opacity:.85;mar
 .mk{text-align:center}.mk b{display:inline-block;padding:3px 7px;border-radius:8px;background:#14275a;font:700 13px/1.1 "Barlow",sans-serif;max-width:100%}.mk.nueva b{background:#1d7f63}.mk.fuera b{background:#f5b81c;color:#1c1a24}
 .paso{display:grid;grid-template-columns:52px 1fr 52px;gap:6px;align-items:center;text-align:center}.paso button{padding:0}.apagado{opacity:.5}
 /* Celular parado y tableta */
-[data-forma=alto] h1{font-size:21px;min-width:86px}[data-forma=alto] header{gap:4px}[data-forma=alto] .centro{gap:8px}[data-forma=alto] .centro button,[data-forma=alto] #b{padding:0 8px}[data-forma=alto] #b span{display:none}[data-forma=alto] #b kbd{height:26px;min-width:26px}
+[data-forma=alto] h1{font-size:21px;min-width:86px}[data-forma=alto] header{gap:4px}[data-forma=alto] .centro{gap:8px}[data-forma=alto] .centro button,[data-forma=alto] #b{padding:0 8px}[data-forma=alto] #b span{display:none}[data-forma=alto]:not(.tableta) #b{padding:0 3px}[data-forma=alto] #b kbd{height:26px;min-width:26px}
 [data-forma=alto] #panel{padding:11px 13px;gap:6px}[data-forma=alto] #panel h2{font-size:27px}[data-forma=alto] .texto{font-size:15px;line-height:1.25}[data-forma=alto] .barras{grid-template-columns:1fr 1fr;gap:5px 14px}[data-forma=alto] .barras div{grid-template-columns:72px 1fr 24px;gap:5px;font-size:13.5px}[data-forma=alto] .prob div{grid-template-columns:72px 1fr 36px}[data-forma=alto] .datos{gap:3px;font-size:14px}[data-forma=alto] .compra{min-height:46px;font-size:20px}
 [data-forma=alto] #panel.menu{padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:end}[data-forma=alto] .hace{grid-column:1/-1;grid-row:1}[data-forma=alto] #panel.menu .compra{min-width:0;flex:1;font-size:21px;padding:0 12px}[data-forma=alto] #panel.menu button{min-height:56px;font-size:20px;padding:0 14px}[data-forma=alto] #panel.menu .va{min-width:0;min-height:52px}[data-forma=alto]:not(.tableta) .datos .mas{display:none}.tableta #panel h2{font-size:32px!important}#tiendaAlv.tableta .barras div{grid-template-columns:96px 1fr 40px}.tableta .texto,.tableta .datos,.tableta .barras div{font-size:16px!important}
 [data-forma=alto] .globo.don{left:12px;right:12px;top:64px;width:auto;font-size:17px;padding:11px 16px}[data-forma=alto] .globo.don::after{left:38%;top:100%;border-color:#fffdf6 transparent transparent}[data-forma=alto] .globo.chico{left:12px;right:12px;transform:none;bottom:158px;white-space:normal;text-align:center;padding:8px 12px;font-size:16px}
@@ -96,5 +96,8 @@ button small{display:block;font:600 12px/1.1 "Barlow",sans-serif;opacity:.85;mar
 .compra.hecha{background:#3a4a78;color:#dfe7fb;cursor:default;box-shadow:none;justify-content:center}
 #monedas{min-height:44px;cursor:default}
 #tiendaAlv[data-demo] #monedas::after{content:"de prueba";font:600 12px/1 "Barlow",sans-serif;color:#dfe7fb}
+#tiendaAlv[data-demo][data-forma=alto]:not(.tableta) #monedas{position:relative}#tiendaAlv[data-demo][data-forma=alto]:not(.tableta) #monedas::after{position:absolute;right:0;top:33px;white-space:nowrap}
+/* Los filtros van en la misma franja: el aviso baja para no quedar tapado */
+[data-forma=alto]:has(#filtros:not([hidden])) #aviso{top:114px}
 .tda-espera{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#fff;font:600 20px "Barlow",sans-serif}
 }

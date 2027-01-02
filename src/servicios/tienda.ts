@@ -140,7 +140,7 @@ export async function comprarPersonajes(modo: "sobre" | "carta", destino: string
   return comoApertura(cartas);
 }
 
-/** Una carta suelta al precio de su rareza. Solo en demostración: en la nube hace falta la función del servidor, que aún no existe. */
+/** Una carta suelta al precio de su rareza. Solo en demostración: en la nube la cobra y entrega `comprar_carta` (migración 096). */
 export function comprarCartaDemo(tipo: "personaje" | "coleccionable" | "comodin", id: string, rareza: Rareza): string | null {
   if (!estado.demo) return "Las cartas sueltas llegan muy pronto.";
   const uid = sesionAhora().uid, d = leerDemo(uid), precio = PRECIO_CARTA[rareza], comodin = tipo === "comodin", clave = tipo === "comodin" ? "" : claveCarta(tipo, id);
