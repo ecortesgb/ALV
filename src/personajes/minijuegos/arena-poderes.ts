@@ -66,7 +66,7 @@ export interface PoderArena { clase: Clase; nombre: string; color: string }
 const DE_EFECTO: Readonly<Record<string, Clase>> = { rayo: "rayo", electrico: "rayo", disparo: "rayo", escudo: "rayo", hormigas: "rayo", fuego: "bomba", hielo: "hielo", hechizo: "fuerza", estirar: "fuerza",
   telarana: "gancho", volar: "vuelo", golpe: "onda", onda: "onda", velocidad: "rapido", invisible: "invisible", campo: "escudo", encoger: "chico" };
 /** Quien trae varios usa el primero, menos estos: así no se repiten tanto. */
-const PREFIERE: Readonly<Record<string, string>> = { "mujer-invisible": "campo", "ant-man-pelicula": "gigante", "avispa-pelicula": "gigante", jake: "gigante", "war-machine": "pecho", falcon: "volar", "wolverine": "furia", "wolverine-mascara": "furia", "deadpool": "puf", "black-panther": "velocidad", "super-skrull": "invisible" };
+const PREFIERE: Readonly<Record<string, string>> = { "mujer-invisible": "campo", "ant-man-pelicula": "gigante", "avispa-pelicula": "gigante", jake: "gigante", "war-machine": "pecho", falcon: "volar", "wolverine": "furia", "wolverine-mascara": "furia", "wolverine-pelicula": "furia", "wolverine-pelicula-sin-mascara": "furia", "wolverine-pelicula-limpio": "furia", "wolverine-pelicula-limpio-sin-mascara": "furia", "deadpool": "puf", "black-panther": "velocidad", "super-skrull": "invisible" };
 interface Ficha { id: string; nombre: string; efectos?: readonly { tipo?: string; modo?: string; color?: string; a?: number }[] }
 /** El poder que usa un personaje en la Arena. `lista`: los suyos, como los da `poderesDeFicha`. Sin poderes: los grandes pisan fuerte y los demás corren. */
 export function poderDe(id: string, lista: readonly Ficha[] | undefined, grande = false): PoderArena {

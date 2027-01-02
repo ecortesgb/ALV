@@ -101,6 +101,9 @@ const GUARDARROPA: readonly (readonly [Id, string])[][] = [
   [["spider-man-holland", "Brand New Day"], ["spider-man-holland-rojo-azul-rostro", "Brand New Day sin máscara"], ["spider-man-holland-clasico", "Homecoming"], ["spider-man-holland-clasico-rostro", "Homecoming sin máscara"], ["spider-man-holland-golpeado-mascara", "Far From Home"], ["spider-man-holland-golpeado-lentes", "Far From Home sin máscara"], ["spider-man-holland-arana", "No Way Home"], ["spider-man-holland-arana-rostro", "No Way Home sin máscara"], ["spider-man-holland-rojo-negro", "Rojo y negro"], ["spider-man-holland-rojo-negro-lentes", "Rojo y negro, lentes"], ["spider-man-holland-golpeado", "Golpeado"]],
   [["spider-man-cientifico", "Científico"], ["spider-man-cientifico-mascara", "Con máscara"], ["spider-man-cientifico-traje", "Sin máscara ni barba"]],
   [["doctor-doom-doomsday", "Con máscara"], ["doctor-doom-doomsday-blanco", "Blanco"], ["doctor-doom-doomsday-sin-capucha", "Sin capucha"], ["doctor-doom-doomsday-sin-mascara", "Sin máscara"]],
+  [["groot-adolescente", "Serio"], ["groot-adolescente-sonriente", "Sonriente"], ["groot-adolescente-seis-brazos", "Seis brazos"], ["groot-adolescente-gancho", "Con gancho"]],
+  [["gambito-pelicula", "Bastón"], ["gambito-pelicula-cargado", "Cargado"]],
+  [["wolverine-pelicula", "Rasgado"], ["wolverine-pelicula-sin-mascara", "Rasgado, Logan"], ["wolverine-pelicula-limpio", "Limpio"], ["wolverine-pelicula-limpio-sin-mascara", "Limpio, Logan"]],
   [["batman-pattinson", "The Batman"], ["bruce-pattinson", "Sin máscara"]],
   [["capitan-america", "Capitán América"], ["steve-rogers", "Steve (Doomsday)"]],
   [["venom", "Venom"], ["venom-grande", "Gigante"]],
@@ -124,7 +127,10 @@ const ESTILOS: Readonly<Record<Id, readonly Id[]>> = { "star-lord-pelicula": ["s
   "spider-man-maguire": ["spider-man-maguire", "spider-man-maguire-rota", "spider-man-maguire-sin-mascara"],
   "spider-man-holland": ["spider-man-holland", "spider-man-holland-rojo-azul-rostro", "spider-man-holland-clasico", "spider-man-holland-clasico-rostro", "spider-man-holland-golpeado-mascara", "spider-man-holland-golpeado-lentes", "spider-man-holland-arana", "spider-man-holland-arana-rostro", "spider-man-holland-rojo-negro", "spider-man-holland-rojo-negro-lentes", "spider-man-holland-golpeado"],
   "spider-man-cientifico": ["spider-man-cientifico", "spider-man-cientifico-mascara", "spider-man-cientifico-traje"],
-  "doctor-doom-doomsday": ["doctor-doom-doomsday", "doctor-doom-doomsday-blanco", "doctor-doom-doomsday-sin-capucha", "doctor-doom-doomsday-sin-mascara"] };
+  "doctor-doom-doomsday": ["doctor-doom-doomsday", "doctor-doom-doomsday-blanco", "doctor-doom-doomsday-sin-capucha", "doctor-doom-doomsday-sin-mascara"],
+  "groot-adolescente": ["groot-adolescente", "groot-adolescente-sonriente", "groot-adolescente-seis-brazos", "groot-adolescente-gancho"],
+  "gambito-pelicula": ["gambito-pelicula", "gambito-pelicula-cargado"],
+  "wolverine-pelicula": ["wolverine-pelicula", "wolverine-pelicula-sin-mascara", "wolverine-pelicula-limpio", "wolverine-pelicula-limpio-sin-mascara"] };
 const CARTA = new Map(Object.entries(ESTILOS).flatMap(([carta, l]) => l.map(id => [id, carta] as const)));
 /** La carta de una figura: la suya, o la de su personaje si es uno de sus estilos. */
 export const cartaDe = (id: Id): Id => CARTA.get(id) ?? id;

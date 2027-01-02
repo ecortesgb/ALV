@@ -59,11 +59,13 @@ export const FICHAS_PERSONAJES: Record<string, FichaPersonaje> = {
   "falcon": f("Sam Wilson, héroe alado y compañero del Capitán América.", "Captain America #117 · septiembre de 1969", "Stan Lee y Gene Colan", "Cuando apareció no tenía alas; las recibió en 1974."),
   "fenix": f("Jean Grey dominada por la Fuerza Fénix, capaz de destruir estrellas.", "The X-Men #134 · junio de 1980 (Fénix Oscura)", "Chris Claremont y John Byrne", "Como Fénix, todavía heroína, había aparecido en 1976, en el número 101."),
   "gambito": f("Remy LeBeau, ladrón de Nueva Orleans que carga de energía sus cartas y las hace explotar.", "Uncanny X-Men #266 · agosto de 1990", "Chris Claremont y Jim Lee", "Salió unas semanas antes en un número anual, así que los coleccionistas discuten cuál fue el primero."),
+  "gambito-pelicula": f("Remy LeBeau con la gabardina y la capucha de Deadpool & Wolverine.", "Uncanny X-Men #266 · agosto de 1990", "Chris Claremont y Jim Lee", "Channing Tatum esperó unos diez años para interpretarlo en el cine."),
   "gamora": f("Hija adoptiva de Thanos y una de las mejores peleadoras de la galaxia.", "Strange Tales #180 · junio de 1975", "Jim Starlin", "Es la última de su pueblo."),
   "gamora-pelicula": f("La guerrera que traiciona a Thanos y se une a los Guardianes.", GOTG, "James Gunn y Marvel Studios", "Zoe Saldaña pasaba horas en maquillaje: la piel verde era pintura, no computadora."),
   "gata-negra": f("Felicia Hardy, ladrona de joyas que da mala suerte a quien se le cruza.", "The Amazing Spider-Man #194 · julio de 1979", "Marv Wolfman y Keith Pollard", "Aprendió el oficio de su papá, un ladrón famoso."),
   "ghost-rider": f("Johnny Blaze, motociclista que hizo un trato con el demonio y arde de noche.", "Marvel Spotlight #5 · agosto de 1972", "Roy Thomas, Gary Friedrich y Mike Ploog", "Su Mirada de Penitencia hace sentir al culpable todo el dolor que causó."),
   "groot": f("Árbol del Planeta X, leal a sus amigos y de muy pocas palabras.", "Tales to Astonish #13 · noviembre de 1960", LK, "Empezó como monstruo invasor y hablaba con frases completas."),
+  "groot-adolescente": f("Groot en plena adolescencia: contesta mal, pero sigue cuidando a sus amigos.", "Tales to Astonish #13 · noviembre de 1960", LK, "Vin Diesel también le pone la voz de adolescente en el cine."),
   "gwen-stacy": f("Estudiante de ciencias y el primer gran amor de Peter Parker.", "The Amazing Spider-Man #31 · diciembre de 1965", LD, "Su muerte, en el número 121 (1973), es de las más recordadas de los cómics."),
   "hawkeye": f("Clint Barton, arquero sin poderes que casi nunca falla.", "Tales of Suspense #57 · septiembre de 1964", "Stan Lee y Don Heck", "Debutó como villano, peleando contra Iron Man."),
   "hawkeye-pelicula": f("El arquero de los Avengers del cine, agente de S.H.I.E.L.D. y papá de familia.", "Thor (película) · 6 de mayo de 2011", "Marvel Studios", "Jeremy Renner salió ahí solo un momento, apuntando su arco desde una grúa."),
@@ -140,6 +142,7 @@ export const FICHAS_PERSONAJES: Record<string, FichaPersonaje> = {
   "whiplash": f("Ingeniero que pelea con látigos cargados de electricidad.", "Tales of Suspense #97 · enero de 1968", "Stan Lee y Gene Colan", "En Iron Man 2 lo interpretó Mickey Rourke, como el ruso Ivan Vanko."),
   "wolverine": f("Logan, mutante con garras de adamantium que se cura solo.", "The Incredible Hulk #181 · noviembre de 1974", "Len Wein, John Romita Sr. y Herb Trimpe", "Un número antes ya se asomaba en la última página."),
   "wolverine-mascara": f("Logan con la máscara de su traje de los X-Men.", "The Incredible Hulk #181 · noviembre de 1974", "Len Wein, John Romita Sr. y Herb Trimpe", "Hugh Jackman la usó en el cine hasta 2024, 24 años después de su primera película."),
+  "wolverine-pelicula": f("Logan con el traje amarillo y la máscara de Deadpool & Wolverine.", "The Incredible Hulk #181 · noviembre de 1974", "Len Wein, John Romita Sr. y Herb Trimpe", "Hugh Jackman lo interpretó 24 años antes de ponerse la máscara amarilla en el cine."),
 
   // ---------- DC ----------
   "batgirl": f("Barbara Gordon, hija del comisionado y genio de las computadoras.", "Detective Comics #359 · enero de 1967", "Gardner Fox y Carmine Infantino", "La pidieron los productores de la serie de televisión de Batman, donde salió ese mismo año."),

@@ -26,7 +26,7 @@ const EPICOS = new Set([
   "abominacion", "anakin-skywalker", "batman-excalibur", "batman-gris-claro", "batman-gris-oscuro",
   "batman-logo-amarillo", "batman-returns", "baymax", "bellatrix-lestrange", "black-panther", "bruja-malvada",
   "c-3po", "carnage", "coloso", "cristiano-ronaldo-united-2008", "darth-vader-minifig", "deadpool", "doc-brown",
-  "doctor-strange", "duende-verde-ultimate", "edna-moda", "et", "fenix", "gamora", "gizmo", "groot", "han-solo",
+  "doctor-strange", "duende-verde-ultimate", "edna-moda", "et", "fenix", "gamora", "gambito-pelicula", "gizmo", "groot", "groot-adolescente", "han-solo",
   "harley-quinn", "harry-potter-chamarra-abierta", "harry-potter-chamarra-azul", "harry-potter-dimensions",
   "harry-potter-quidditch", "hermione-chamarra", "hulk-rojo", "iron-man-mk42-minifig", "iron-man-mk6", "iron-spider",
   "jango-fett", "joker-clasico", "juggernaut", "kingpin", "krusty", "kylian-mbappe", "la-mole", "lagarto", "loki",
@@ -34,7 +34,7 @@ const EPICOS = new Set([
   "monstruo-galletas", "mr-increible", "mujer-maravilla-clasica", "rino", "robin-dimensions", "rocket",
   "sheldon-cooper", "soldado-del-invierno-minifig", "spider-gwen", "spider-man-cientifico", "spider-man-minifig", "spider-man-negro",
   "spider-man-simbionte", "star-lord", "taz", "thor-minifig", "tormenta-minifig", "vampiro", "venom",
-  "vinicius-junior", "voldemort-dimensions", "wolverine-mascara",
+  "vinicius-junior", "voldemort-dimensions", "wolverine-mascara", "wolverine-pelicula",
 ]);
 
 export const rarezaPersonaje = (id: string): Rareza => INICIALES.has(id) ? "comun" : LEGENDARIOS.has(id) ? "legendaria" : EPICOS.has(id) ? "epica" : "rara";

@@ -18,10 +18,10 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   // Inquietos y contentos.
   ...grupo("alegre", `spider-man spider-man-maguire spider-man-maguire-rota spider-man-maguire-sin-mascara spider-man-holland spider-man-holland-rojo-azul-rostro spider-man-holland-clasico spider-man-holland-clasico-rostro spider-man-holland-golpeado-mascara spider-man-holland-golpeado-lentes spider-man-holland-arana spider-man-holland-arana-rostro spider-man-holland-rojo-negro spider-man-holland-rojo-negro-lentes spider-man-holland-golpeado spider-man-cientifico spider-man-cientifico-mascara spider-man-cientifico-traje iron-spider superior-spider-man spider-woman ms-marvel chica-ardilla flash robin
     robin-lego-batman antorcha-humana iceman ant-man avispa star-lord star-lord-pelicula star-lord-pelicula-abierto star-lord-pelicula-casco peter-parker gwen-stacy mary-jane rescue
-    hermione-granger ron-weasley stan-lee tia-may coloso fenix jean-grey groot`),
+    hermione-granger ron-weasley stan-lee tia-may coloso fenix jean-grey groot groot-adolescente groot-adolescente-sonriente groot-adolescente-seis-brazos groot-adolescente-gancho`),
   // Exagerados y bromistas.
   ...grupo("comico", `deadpool howard-el-pato rocket joker joker-caballero-oscuro mysterio sapo arnim-zola modok
-    duende-verde duende-verde-ultimate gambito drax yoda hombre-absorbente shocker`),
+    duende-verde duende-verde-ultimate gambito gambito-pelicula gambito-pelicula-cargado drax yoda hombre-absorbente shocker`),
   // Tensos, presumen fuerza.
   ...grupo("agresivo", `hulk hulk-rojo abominacion la-mole wolverine dientes-de-sable venom venom-grande carnage
     juggernaut thanos rino lagarto kraven craneo-rojo darth-maul ghost-rider spider-man-negro bullseye taskmaster
@@ -43,7 +43,7 @@ export const PERFIL_PERSONAJE: Readonly<Record<Id, PerfilPersonaje>> = {
   ...grupo("comico", `pedro-picapiedra sheldon-cooper jack-sparrow homero-simpson bart-simpson krusty ned-flanders
     bugs-bunny pato-lucas taz coyote silvestre piolin speedy-gonzalez animal fozzie monstruo-galletas pato-donald shaggy
     doc-brown gizmo et harley-quinn joker-clasico marvin-marciano`),
-  ...grupo("agresivo", `wolverine-mascara spider-man-simbionte soldado-del-invierno-minifig omni-man homelander
+  ...grupo("agresivo", `wolverine-mascara wolverine-pelicula wolverine-pelicula-sin-mascara wolverine-pelicula-limpio wolverine-pelicula-limpio-sin-mascara spider-man-simbionte soldado-del-invierno-minifig omni-man homelander
     bellatrix-lestrange vampiro`),
   ...grupo("elegante", `iron-man-mk42-minifig iron-man-mk6 loki-minifig tormenta-minifig darth-vader-minifig
     emperador-palpatine elsa edna-moda miss-piggy daisy marge-simpson lola-bunny bruja-malvada raven voldemort-dimensions
