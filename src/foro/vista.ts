@@ -23,11 +23,11 @@ export const ENCUADRE: Record<VistaForo, { ancho: Encuadre; alto: Encuadre }> = 
   // Desde el pasillo derecho, como quien llega al mostrador.
   "asoma-tienda": { ancho: { sube: .3, mira: 3.35, lejos: .96, x: -.15, y: -.02, columna: 1, lado: 2.6 }, alto: { sube: .3, mira: 3.2, lejos: 1.14, x: 0, y: .118, columna: 1, lado: .8 } },
   // Desde arriba a la izquierda, como quien mira la mesa de cartas.
-  "asoma-coleccion": { ancho: { sube: 2, mira: 3.2, lejos: 1.02, x: -.11, y: -.02, columna: 1, lado: -3.6 }, alto: { sube: 1.8, mira: 3.1, lejos: 1.04, x: 0, y: .15, columna: 1, lado: -1.8 } },
+  "asoma-coleccion": { ancho: { sube: 1.5, mira: 3.1, lejos: .92, x: -.15, y: -.02, columna: 1, lado: -2.6 }, alto: { sube: 1.4, mira: 3.1, lejos: 1.24, x: 0, y: .118, columna: 1, lado: -1 } },
   // Desde el piso: el podio se ve alto.
-  "asoma-ranking": { ancho: { sube: -1.3, mira: 3.6, lejos: .92, x: -.13, y: -.04, columna: 1, lado: 1.3 }, alto: { sube: -1.2, mira: 3.4, lejos: .96, x: 0, y: .15, columna: 1, lado: .7 } },
-  // De lejos: cabe la galería entera.
-  "asoma-logros": { ancho: { sube: .9, mira: 3.7, lejos: 1.16, x: -.1, y: -.03, columna: 1, lado: -2 }, alto: { sube: .8, mira: 3.3, lejos: 1.14, x: 0, y: .15, columna: 1, lado: -1 } },
+  "asoma-ranking": { ancho: { sube: -1, mira: 3.1, lejos: 1.06, x: -.1, y: .03, columna: 1, lado: 1.6 }, alto: { sube: -.9, mira: 3, lejos: 1.14, x: 0, y: .118, columna: 1, lado: .7 } },
+  // Casi de frente, como quien mira la pared del museo.
+  "asoma-logros": { ancho: { sube: .5, mira: 3.2, lejos: .95, x: -.15, y: -.02, columna: 1, lado: -2.2 }, alto: { sube: .4, mira: 3.1, lejos: 1.3, x: 0, y: .118, columna: 1, lado: -.8 } },
   entra: { ancho: { sube: .2, mira: 3.6, lejos: .56, x: 0, y: 0, columna: 1 }, alto: { sube: .2, mira: 3.4, lejos: .6, x: 0, y: .05, columna: 1 } },
 };
 
@@ -49,16 +49,15 @@ export const esInicio = (v: VistaForo) => v === "inicio" || v === "entra" || v.s
 export const foroDeRuta = (r: Ruta) => DE_RUTA[r] ?? null;
 
 // ---------- El escenario largo (1 ene 2027) ----------
-// Las secciones van en fila, en el orden de las pestañas, y la cámara camina de una a otra. Por ahora tienen lugar propio
-// Jugar, Personaje y Tienda; Colección, Ranking y Logros comparten el cuarto, donde la pared se voltea como antes.
+// Las secciones van en fila, en el orden de las pestañas, y la cámara camina de una a otra. Cada una tiene su lugar.
 /** Separación entre dos lugares (par de piezas de pared y entera en piezas de piso, para que las cuadrículas casen). */
 export const PASO_LUGAR = 22;
-export const CASA: readonly SeccionMenu[] = ["jugar", "personaje", "tienda", "coleccion"];
+export const CASA: readonly SeccionMenu[] = ["jugar", "personaje", "tienda", "coleccion", "ranking", "logros"];
 export const lugarX = (l: number) => l * PASO_LUGAR;
 /** En qué lugar se ve una sección. El perfil, el selector y la configuración se abren donde ya estabas: no son un lugar. */
 export function lugarDe(sec: string, vista: VistaForo, actual: number): number {
   if (vista === "perfil" || vista === "elegir" || sec === "ajustes") return actual;
-  const l = CASA.indexOf(sec as SeccionMenu); return l >= 0 ? l : sec === "ranking" || sec === "logros" ? 3 : actual;
+  const l = CASA.indexOf(sec as SeccionMenu); return l >= 0 ? l : actual;
 }
 /** El lugar al que pertenece una columna de la pared o del piso, contada desde el centro del primero. */
 export const lugarEn = (x: number) => Math.max(0, Math.min(CASA.length - 1, Math.round(x / PASO_LUGAR)));

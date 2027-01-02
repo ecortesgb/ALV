@@ -131,7 +131,7 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   // solo usan el primero. Lo pedido se resuelve al dibujar: `vista` e `ir` llegan en dos llamadas seguidas.
   const lugs = (op.partida ? [sec] : CASA).map(s => ({ sec: s as Escena, ant: s as Escena, cambio: -9, ox: ANCHO / 2, oy: 8 }));
   let lugar = 0, pendiente = true, tocado: { x?: number; y?: number } = {}, podX = 0, alza = 1, tras: VistaForo = "inicio"; const viaje = { x: 0, v: 0 };
-  let util: Utileria | null = null, pedida = false; const arriba: [number, number] = [0, 0];
+  let util: Utileria | null = null, pedida = false, arriba = 0;
   const vuela = Array.from({ length: N_VUELAN }, () => ({ v: 0, p: new T.Vector3(), q: new T.Euler(), w: new T.Vector3(), d: new T.Vector3(), c: K.amar as Tono }));
   let sigVuela = 0;
   const estallar = (x: number, y: number, z: number, n: number) => {
@@ -226,13 +226,14 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     if (op.quieto || !encListo) { viaje.x = meta; viaje.v = 0; pisoEn = NaN; }
     if (L.sec !== sec) { const seVe = encListo && Math.abs(meta - viaje.x) < 20; L.ant = seVe ? L.sec : sec; L.sec = sec; if (seVe) desde(tocado.x, tocado.y); else pisoEn = NaN; }
   }
-  /** Un lugar que ya no se ve vuelve a su dibujo. El cuarto lo comparten tres secciones y se queda con el último. */
-  const alSalir = () => lugs.forEach((L, i) => { if (i !== lugar && i < 3 && L.sec !== CASA[i] && Math.abs(lugarX(i) - viaje.x) > 24) { L.sec = L.ant = CASA[i]!; L.cambio = -9; pisoEn = NaN; } });
-  /** Hay una sola columna: está en el lugar más cercano que la lleva (en Tienda va el mostrador) y se muda sin que se vea. */
+  /** Un lugar que ya no se ve vuelve a su dibujo (la configuración se abre donde estabas y lo cambia). */
+  const alSalir = () => lugs.forEach((L, i) => { if (i !== lugar && L.sec !== CASA[i] && Math.abs(lugarX(i) - viaje.x) > 24) { L.sec = L.ant = CASA[i]!; L.cambio = -9; pisoEn = NaN; } });
+  /** Hay una sola columna y se muda sin que se vea. Es de Jugar y Personaje; de Tienda en adelante va lo de cada sección, y
+   *  solo llega si ahí se abre algo con tu figura o con un sobre encima. */
   function colocarColumna(dt: number) {
-    const mostrador = lugar === 2 && tras === "asoma-tienda", seVe = (x: number) => Math.abs(x - cam.position.x) < Math.min(10.5, .306 * (cam.position.z - PODIO.z) * cam.aspect * 1.3 + 1.3);
-    let quiere = podX; for (const l of [0, 1, 2, 3]) if ((l !== 2 || (lugar === 2 && !mostrador)) && Math.abs(lugarX(l) - viaje.x) < Math.abs(quiere - viaje.x) - 1) quiere = lugarX(l);
-    if (mostrador && podX === lugarX(2)) quiere = lugarX(1);
+    const conAlgo = lugar >= 2 && (tras === "perfil" || tras === "elegir" || tras === "taller" || tras === "vitrina"), seVe = (x: number) => Math.abs(x - cam.position.x) < Math.min(10.5, .306 * (cam.position.z - PODIO.z) * cam.aspect * 1.3 + 1.3);
+    let quiere = podX >= lugarX(2) && !(conAlgo && podX === lugarX(lugar)) ? lugarX(1) : podX;
+    for (const l of conAlgo ? [0, 1, lugar] : [0, 1]) if (Math.abs(lugarX(l) - viaje.x) < Math.abs(quiere - viaje.x) - 1) quiere = lugarX(l);
     if (quiere === podX) { alza = op.quieto ? 1 : suave(alza, 1, 6, dt); return; }
     if (op.quieto || alza < .03 || !seVe(podX)) { podX = quiere; alza = op.quieto || !seVe(quiere) ? 1 : 0; ladr.position.x = tapas.position.x = silueta.position.x = podX; }
     else alza = suave(alza, 0, 9, dt);
@@ -241,10 +242,10 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     if (pendiente) decidir();
     caminar(viaje, lugarX(lugar), .44, dt); alSalir(); const x = viaje.x;
     clave.position.x = x - 5.5; clave.target.position.x = x; contras.forEach((l, i) => { l.position.x = x + (i ? 9 : -9); l.target.position.x = x; }); faros.forEach(f => { f.g.position.x = x - 6 + f.i * 4; });
-    // El vestidor y el mostrador se piden cuando el menú ya se ve, para no atrasarlo.
+    // Lo que hay en cada lugar se pide cuando el menú ya se ve, para no atrasarlo.
     const menu = esInicio(vista);
     if (!pedida && menu && ahora > 1.2) { pedida = true; void import("./lugares").then(m => { if (!muerto) util = m.crearUtileria(T, R, S, cam, { pobre, quieto: op.quieto, bloque }); }).catch(() => {}); }
-    if (util) { for (const i of [0, 1]) arriba[i] = op.quieto ? Number(menu) : suave(arriba[i]!, Number(menu), 6, dt); if (util.pinta(ahora, x, arriba) && arriba[0] < .99) R.shadowMap.needsUpdate = true; }
+    if (util) { arriba = op.quieto ? Number(menu) : suave(arriba, Number(menu), 6, dt); if (util.pinta(ahora, x, arriba) && arriba < .99) R.shadowMap.needsUpdate = true; }
   }
   function pintarVuelan(dt: number) {
     let n = 0;
@@ -280,8 +281,10 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if ((op.partida && !salon) || (enMenu && vista === "seccion")) return;
     const base = salon ? pieLobby() : PODIO.y;
-    V.set(podX, base, PODIO.z).project(cam); const x = x0 + (V.x + 1) / 2 * an, y = y0 + (1 - V.y) / 2 * al;
-    V.set(podX, base + ALTO_FIGURA * (salon ? ladoFig : 1), PODIO.z).project(cam); const alto = y - (y0 + (1 - V.y) / 2 * al);
+    // A varios lugares de distancia quedaría detrás de la cámara y la cuenta no sirve: basta con dejarla fuera de cuadro.
+    const fx = enMenu ? Math.max(viaje.x - 30, Math.min(viaje.x + 30, podX)) : podX;
+    V.set(fx, base, PODIO.z).project(cam); const x = x0 + (V.x + 1) / 2 * an, y = y0 + (1 - V.y) / 2 * al;
+    V.set(fx, base + ALTO_FIGURA * (salon ? ladoFig : 1), PODIO.z).project(cam); const alto = y - (y0 + (1 - V.y) / 2 * al);
     if (!ultimo || Math.abs(ultimo.x - x) > .05 || Math.abs(ultimo.y - y) > .05 || Math.abs(ultimo.alto - alto) > .05) { ultimo = { x, y, alto }; oyentes.forEach(f => f(ultimo!)); }
   }
 

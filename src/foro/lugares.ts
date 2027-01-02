@@ -1,8 +1,9 @@
-// La utilería del escenario largo del menú (1 ene 2027): el vestidor de Personaje y el mostrador de Tienda. Llega después
-// del inicio (motor.ts la pide cuando el menú ya se ve) y solo se dibuja el lugar que está cerca de la cámara. Son las
+// La utilería del escenario largo del menú (1 ene 2027): el vestidor de Personaje y el mostrador de Tienda (Colección,
+// Ranking y Logros están en galerias.ts). Llega después del inicio (motor.ts la pide cuando el menú ya se ve) y solo se dibuja el lugar que está cerca de la cámara. Son las
 // secciones en chico, con lo de verdad: los sobres con su portada y su precio, y los retratos de tus figuras guardadas.
 import { portadaPrivada, suscribirPortadas } from "../app/portadas";
 import { SOBRES_ALV } from "../content/tienda";
+import { crearGalerias } from "./galerias";
 import { muestras } from "./muestras";
 import { lugarX } from "./vista";
 
@@ -11,8 +12,8 @@ const urlArte = (r: string) => new URL(`${import.meta.env.BASE_URL}arte/${r}`, d
 /** El sobre dentro de su imagen de 512 × 768 (lo demás es transparente). */
 const CORTE = { x: 53, y: 4, w: 405, h: 760 };
 export interface Utileria {
-  /** `camX`: dónde va la cámara. `arriba`: cuánto se asoma cada lugar (0 hundido en el piso, 1 completo). Dice si algo se ve. */
-  pinta(t: number, camX: number, arriba: readonly [number, number]): boolean;
+  /** `camX`: dónde va la cámara. `arriba`: cuánto se asoman (0 hundidos en el piso, 1 completos). Dice si algo se ve. */
+  pinta(t: number, camX: number, arriba: number): boolean;
   destruir(): void;
 }
 
@@ -27,7 +28,7 @@ export function crearUtileria(T: any, R: any, S: any, cam: any, op: { pobre: boo
   type G = any;
   const malla = (g: G, geo: unknown, m: unknown, x: number, y: number, z: number, sombra = true) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = sombra; o.receiveShadow = true; g.add(o); return o; };
   /** Muchas piezas iguales en un solo dibujo: [x, y, z, color, giro en z]. */
-  const piezas = (g: G, geo: unknown, lista: readonly (readonly [number, number, number, number, number?])[], m = plast(0xffffff)) => {
+  const piezas = (g: G, geo: unknown, lista: readonly (readonly [number, number, number, number, number?])[], m: unknown = plast(0xffffff)) => {
     const o = new T.InstancedMesh(geo, m, lista.length); o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
     lista.forEach(([x, y, z, c, gz = 0], i) => { Q.setFromEuler(E.set(0, 0, gz)); M.compose(P.set(x, y, z), Q, V); o.setMatrixAt(i, M); o.setColorAt(i, C.set(c).convertSRGBToLinear()); });
     g.add(o); return o;
@@ -71,9 +72,9 @@ export function crearUtileria(T: any, R: any, S: any, cam: any, op: { pobre: boo
   // Retratos de tus figuras guardadas, arriba de los percheros. Sin figuras guardadas no hay marcos.
   const SITIOS = [[3.35, 4.35], [4.8, 4.35], [-3.35, 4.35]] as const, FONDOS = ["#2f6bff", "#ff3f8e", "#8a4dff"];
   const cuadros = SITIOS.map(([x, y]) => { const q = new T.Group(); q.position.set(x, y, -1.9); q.visible = false; vestidor.add(q); malla(q, op.bloque(1.3, 1.3, .16, .04), plast(CREMA), 0, 0, 0); q.userData.m = new T.MeshBasicMaterial({ color: 0xffffff }); malla(q, new T.PlaneGeometry(1.08, 1.08), q.userData.m, 0, 0, .09, false); return q; });
-  let colgados = -1;
+  let colgados = -1, retratos: unknown = null;
   const colgar = () => {
-    colgados = muestras.version;
+    colgados = muestras.version; galerias.cuelga(); if (retratos === muestras.retratos) return; retratos = muestras.retratos;
     cuadros.forEach((q, i) => {
       const url = muestras.retratos[i]; if (!url) { q.visible = false; return; }
       imagen(url).then(im => {
@@ -124,18 +125,21 @@ export function crearUtileria(T: any, R: any, S: any, cam: any, op: { pobre: boo
   vestir(); const fuera = suscribirPortadas(vestir);
   void document.fonts?.load(LETRA(40)).catch(() => {});
 
+  const galerias = crearGalerias({ T, R, pobre: op.pobre, focos, perno, grupo, plast, luz, malla, piezas, bloque: op.bloque, deLienzo, suelta, imagen, urlArte, letra: LETRA, vivo: () => vivo });
+  const grupos = [vestidor, tienda, ...galerias.grupos];
   // Se compila ya, para que el primer viaje no dé un tirón.
-  vestidor.visible = tienda.visible = true; for (const x of texturas) R.initTexture(x); R.compile(S, cam); vestidor.visible = tienda.visible = false;
+  colgar(); for (const g of grupos) g.visible = true; for (const x of texturas) R.initTexture(x); R.compile(S, cam); for (const g of grupos) g.visible = false;
 
   const LADO = 20;
   return {
     pinta(t, camX, arriba) {
       if (colgados !== muestras.version) colgar();
-      [vestidor, tienda].forEach((g, i) => { const a = arriba[i]!; g.visible = a > .02 && Math.abs(g.position.x - camX) < LADO; g.position.y = (a - 1) * 7; });
-      if (op.quieto) return vestidor.visible || tienda.visible;
+      let seVe = false; for (const g of grupos) { g.visible = arriba > .02 && Math.abs(g.position.x - camX) < LADO; g.position.y = (arriba - 1) * 7; seVe ||= g.visible; }
+      if (op.quieto || !seVe) return seVe;
+      galerias.anima(t);
       if (tienda.visible) for (const o of sobres) { const k = t * 1.3 + o.userData.i * 1.9; o.rotation.y = Math.sin(k) * .24; o.position.y = o.userData.y + .05 + Math.sin(k * 1.35) * .05; }
-      if (vestidor.visible || tienda.visible) focos.forEach((f, i) => { const b = .78 + .22 * Math.sin(t * 2.4 - i * .8); f.scale.setScalar(.85 + b * .15); f.material.color.copy(CLARO).multiplyScalar(b); });
-      return vestidor.visible || tienda.visible;
+      focos.forEach((f, i) => { const b = .78 + .22 * Math.sin(t * 2.4 - i * .8); f.scale.setScalar(.85 + b * .15); f.material.color.copy(CLARO).multiplyScalar(b); });
+      return true;
     },
     destruir() { vivo = false; fuera(); texturas.forEach(x => x.dispose()); texturas.clear(); },
   };

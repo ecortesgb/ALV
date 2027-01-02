@@ -33,13 +33,13 @@ describe("pared del menú", () => {
 describe("escenario largo", () => {
   it("las secciones van en fila, en el orden de las pestañas", () => {
     expect(lugarDe("jugar", "inicio", 2)).toBe(0); expect(lugarDe("personaje", "asoma-personaje", 0)).toBe(1); expect(lugarDe("tienda", "asoma-tienda", 0)).toBe(2);
-    for (const s of ["coleccion", "ranking", "logros"]) expect(lugarDe(s, "seccion", 0)).toBe(3);
+    ["coleccion", "ranking", "logros"].forEach((s, i) => expect(lugarDe(s, "seccion", 0)).toBe(3 + i));
   });
   it("lo que se abre encima se queda donde estabas", () => {
-    for (const l of [0, 1, 2, 3]) { expect(lugarDe("ajustes", "seccion", l)).toBe(l); expect(lugarDe("personaje", "perfil", l)).toBe(l); expect(lugarDe("personaje", "elegir", l)).toBe(l); }
+    for (const l of [0, 1, 2, 3, 4, 5]) { expect(lugarDe("ajustes", "seccion", l)).toBe(l); expect(lugarDe("personaje", "perfil", l)).toBe(l); expect(lugarDe("personaje", "elegir", l)).toBe(l); }
   });
   it("cada columna de la pared pertenece al lugar que tiene enfrente y las cuadrículas casan", () => {
-    for (const l of [0, 1, 2, 3]) { expect(lugarEn(lugarX(l) - 10.9)).toBe(l); expect(lugarEn(lugarX(l) + 10.9)).toBe(l); }
-    expect(lugarEn(-40)).toBe(0); expect(lugarEn(400)).toBe(3); expect(PASO_LUGAR % 2).toBe(0);
+    for (const l of [0, 1, 2, 3, 4, 5]) { expect(lugarEn(lugarX(l) - 10.9)).toBe(l); expect(lugarEn(lugarX(l) + 10.9)).toBe(l); }
+    expect(lugarEn(-40)).toBe(0); expect(lugarEn(400)).toBe(5); expect(PASO_LUGAR % 2).toBe(0);
   });
 });
