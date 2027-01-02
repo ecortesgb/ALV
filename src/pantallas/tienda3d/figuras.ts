@@ -1,7 +1,7 @@
 // Las minifiguras de verdad dentro del local: las arma el mismo motor del juego y quedan de pie en los pedestales.
 import type { T3 } from "../mesa/escena";
 import { cargarTres } from "../../foro/Foro";
-import type { Plano } from "../../personajes/tipos";
+import type { Plano } from "../../personajes/integracion";
 
 export interface Motor { crear(p: unknown): Promise<Vivo>; }
 export interface Vivo { obj: T3; tocar(cual: string, o?: object): unknown; tocarExt(glb: string, clip: string, o?: object): unknown; update(dt: number): void; alto(): number; quitar?(): void }

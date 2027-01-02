@@ -1,7 +1,6 @@
 // Íconos de cada cosa que se puede elegir o revelar: logo de la saga, gema de la rareza, insignia del rol y letra del nivel.
 import { NOMBRE_RAREZA } from "../../../content/rarezas";
-import { CLASES } from "../../../personajes/insignias";
-import { insigniaDe, LOGO_SUBSAGA, nombreSaga, subsagaDe } from "../../../personajes/integracion";
+import { CLASES, insigniaDe, LOGO_SUBSAGA, nombreSaga, subsagaDe } from "../../../personajes/integracion";
 import type { CartaAlbum } from "../../coleccionDatos";
 import { srcArte } from "../../TarjetasConfig";
 import { limpio } from "./sala";

@@ -23,7 +23,7 @@ import { tarjetas as tarjetasDe } from "./galeriaDatos";
 import { fijarNumeros } from "./numeroAlbum";
 import { PERFIL_PERSONAJE, type PerfilPersonaje } from "./caracter";
 import type { FiguraV3, Plano } from "./tipos";
-export type { FiguraV3 } from "./tipos";
+export type { FiguraV3, Plano } from "./tipos";
 
 /** Lo mínimo de una figura v2 que el puente necesita (el tipo completo vive en el sistema viejo). */
 export interface FiguraV2Puente { version: 2; extensiones?: Record<string, unknown>; [k: string]: unknown }
@@ -414,5 +414,5 @@ export function personajeDeFigura(f: unknown): string | null {
 }
 export { figurasDe, hermanosDe, lugarDe, principalDeFigura, principales, type Principal, type Variante } from "./variantes";
 export { LOGO_SUBSAGA, subsagaDe, subsagasCon } from "./subsagas";
-export { insigniaDe } from "./insignias";
+export { CLASES, insigniaDe } from "./insignias";
 export { numeroAlbum, ordenAlbum, totalAlbum, tresCifras } from "./numeroAlbum";
