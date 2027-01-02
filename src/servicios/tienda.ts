@@ -36,6 +36,9 @@ let estado: EstadoTienda = { activa: !hayNube, demo: !hayNube, monedas: 0, comod
   personajes: new Set(), catalogoAccesorios: null, accesorios: new Set(), cartas: null, racha: RACHA_CERO, nuevas: new Set() };
 const oyentes = new Set<() => void>();
 const fijar = (e: Partial<EstadoTienda>) => { estado = { ...estado, ...e }; oyentes.forEach(f => f()); };
+/** Para la tienda en 3D, que no dibuja con React: lee el estado y se entera de los cambios. */
+export const tiendaAhora = (): EstadoTienda => estado;
+export const suscribirTienda = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 export const useTienda = () => useSyncExternalStore(f => { oyentes.add(f); return () => oyentes.delete(f); }, () => estado);
 
 // ---------- Demostración ----------
@@ -331,6 +334,30 @@ export async function abrirAlv(id: string, pozo: Pozo): Promise<Apertura | strin
   }
   fijar({ monedas: res.monedas, comodines, cartas, personajes: new Set([...estado.personajes, ...trajes(res.cartas)]), nuevas: new Set([...estado.nuevas, ...nuevasDe(res.cartas)]) });
   return comoApertura(res.cartas);
+}
+
+/** Una carta suelta al precio que se ve. El servidor cobra y entrega: `reponer_comodin` las tácticas, `comprar_carta` (096) personajes y artes. */
+export async function comprarCarta(tipo: TipoCarta | "comodin", id: string, rareza: Rareza): Promise<string | null> {
+  if (estado.demo) return comprarCartaDemo(tipo, id, rareza);
+  if (tipo === "comodin") return reponerComodin(id);
+  const clave = claveCarta(tipo, id), precio = PRECIO_CARTA[rareza], uid = sesionAhora().uid;
+  if (!estado.activa || !estado.cartas) return "La tienda todavía no está activa.";
+  if (estado.cartas[clave]) return "Esa carta ya es tuya.";
+  if (estado.monedas < precio) return `Te faltan ${precio - estado.monedas} monedas.`;
+  const r = await pedir("comprar_carta", { p_tipo: tipo, p_carta: id, p_precio: precio });
+  if (uid !== sesionAhora().uid) return "Cambió la sesión.";
+  if (r.error) {
+    const m = r.error.message;
+    console.error("comprar_carta", m);
+    if (/could not find|does not exist|schema cache/i.test(m)) return "Las cartas sueltas llegan muy pronto.";
+    if (m.includes("saldo")) return "No te alcanzan las monedas.";
+    if (m.includes("tienes")) { void cargarTienda(); return "Esa carta ya es tuya."; }
+    return m.includes("precio") ? "El precio cambió. Vuelve a abrir la tienda." : "No se pudo comprar la carta. Intenta otra vez.";
+  }
+  const d = r.data as { monedas: number };
+  fijar({ monedas: d.monedas, cartas: { ...estado.cartas, [clave]: 1 }, nuevas: new Set([...estado.nuevas, clave]),
+    personajes: tipo === "personaje" && !esLibre(id) ? new Set([...estado.personajes, id]) : estado.personajes });
+  return null;
 }
 
 /** Lo que se cambia por monedas: siempre repetidas, nunca la última. */
