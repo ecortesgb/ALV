@@ -1,19 +1,13 @@
-/* Losas de saga: logo arriba, un personaje de la saga abajo a la derecha. Todas caben sin bajar. */
+/* Losas de saga: solo el logo al centro, sobre el color de la saga. Todas caben sin bajar. */
 .D .sg-rejilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 9px; min-height: 0; padding: 3px; }
 .D .sg-losa { position: relative; min-width: 0; min-height: 52px; padding: 0; overflow: hidden; border: 0; border-radius: 8px; color: #fff; cursor: pointer; isolation: isolate;
-  background: radial-gradient(circle at 78% 82%, color-mix(in srgb, var(--sg), #fff 38%), transparent 58%), linear-gradient(150deg, color-mix(in srgb, var(--sg), #0d0e1a 62%), var(--sg)); box-shadow: 0 4px 0 #05060d; animation: smSube .3s calc(var(--k) * 18ms) var(--mn-sal) backwards; }
-.D .sg-logo { position: absolute; left: 9px; top: 9px; right: 9px; height: 40%; display: flex; align-items: center; font: italic 800 clamp(18px, 1.9vw, 25px)/1 var(--mn-letra); text-transform: uppercase; text-shadow: 0 2px 0 #0d0e1a; }
+  background: radial-gradient(circle at 50% 50%, rgba(5, 6, 13, .66), rgba(5, 6, 13, .12) 78%), linear-gradient(150deg, color-mix(in srgb, var(--sg), #0d0e1a 62%), var(--sg)); box-shadow: 0 4px 0 #05060d; animation: smSube .3s calc(var(--k) * 18ms) var(--mn-sal) backwards; }
+.D .sg-logo { position: absolute; inset: 12% 10%; display: flex; align-items: center; justify-content: center; text-align: center; font: italic 800 clamp(18px, 1.9vw, 25px)/1 var(--mn-letra); text-transform: uppercase; text-shadow: 0 2px 0 #0d0e1a; }
 .D .sg-logo img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(5, 6, 13, .75)); }
-.D .sg-cara { position: absolute; z-index: -1; right: -4%; bottom: -44%; height: 118%; width: auto; }
-/* Con portada: escenario y personajes a toda la losa, orilla del color de la saga y sombra arriba para que se lea el logo. */
-.D .sg-portada { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 70% 60%; transition: scale .25s var(--mn-sal); }
-.D .con-portada::after { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--sg), #fff 22%); background: radial-gradient(ellipse 58% 48% at 14% 10%, rgba(5, 6, 13, .7), transparent); }
-.D .con-portada .sg-logo { right: auto; width: 58%; height: 36%; align-items: flex-start; } .D .con-portada .sg-logo img[src*="/marvel."] { max-height: 66%; } /* es un bloque lleno: al mismo alto se ve más grande que los demás */
-.D .sg-cuantos { position: absolute; left: 9px; bottom: 8px; min-width: 26px; padding: 3px 6px; border-radius: 4px; background: rgba(13, 14, 26, .78); font: 800 15px/1 var(--mn-letra); text-align: center; font-variant-numeric: tabular-nums; }
 .D .sg-losa:focus-visible { outline: 3px solid #fff; outline-offset: 1px; } .D .sg-losa:active { translate: 0 4px; box-shadow: none; }
-@media (hover: hover) and (pointer: fine) { .D .sg-losa:hover { translate: 0 -3px; } .D .sg-losa:hover .sg-portada { scale: 1.06; } }
-@media (max-aspect-ratio: 1/1) and (max-width: 699px) { .D .sg-rejilla { grid-auto-rows: 58px; gap: 7px; } .D .sg-logo { top: 5px; left: 7px; right: 34%; height: 48px; font-size: 16px; } .D .sg-cara { right: -9%; bottom: -62%; height: 172%; } .D .con-portada .sg-logo { width: 52%; height: 24px; } .D .sg-cuantos { display: none; } }
-@media (max-height: 480px) { .D .sg-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .D .sg-losa { min-height: 0; } .D .sg-logo { top: 5px; left: 7px; right: 30%; height: calc(100% - 10px); font-size: 16px; } .D .con-portada .sg-logo { width: 50%; height: 40%; } .D .sg-cuantos { display: none; } }
+@media (hover: hover) and (pointer: fine) { .D .sg-losa:hover { translate: 0 -3px; } }
+@media (max-aspect-ratio: 1/1) and (max-width: 699px) { .D .sg-rejilla { grid-auto-rows: 58px; gap: 7px; } .D .sg-logo { inset: 7px 9px; font-size: 16px; } }
+@media (max-height: 480px) { .D .sg-rejilla { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .D .sg-losa { min-height: 0; } .D .sg-logo { inset: 6px 8px; font-size: 16px; } }
 @media (prefers-reduced-motion: reduce) { .D .sg-losa { animation: none; } }
 
 

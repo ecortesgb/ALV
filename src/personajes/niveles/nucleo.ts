@@ -11,7 +11,6 @@ import { Elevador, fondoDe } from "./elevador";
 import { categoria, esc, img, nombreReal, panel, reverso, urlArte } from "./plantillas";
 import { buscar, claveDe, color2De, colorDe, colorSaga, columnasDe, fichaDe, filasDe, inicialDe, logoDe, logoSaga, logoSub, lugarDe, nombreSaga, pisosHasta, plano as sinAcentos, portadaSaga, SIN_FILTRO, type Columna, type Forma, type Grupo, type Persona } from "./selectorEstado";
 import { Visor } from "./visor";
-import { ASPECTO_SAGA } from "../galeriaDatos";
 
 export interface Enchufes {
   todos: Persona[]; /** La forma que ya tiene puesta. */ mia: string | null;
@@ -104,9 +103,8 @@ export function crearNucleo(B: HTMLElement, d: Enchufes): Nucleo {
     ponTexto($("ruta"), l.map(([t, n], i) => `<button data-n="${n}"${i === l.length - 1 ? ' aria-current="step"' : ""}>${esc(t)}</button>`).join("")); $("fav").setAttribute("aria-pressed", String(niv > 1 && esFavorito(P)));
   }
   const pintaSaga: Pinta = (e, i) => {
-    const s = SAGAS[i]!, g = gente(s), mandada = ASPECTO_SAGA[s]?.cara, principal = g.find(p => p.formas.some(f => f.id === mandada)) ?? g[0]!, foto = principal.formas.find(f => f.id === mandada)?.t.foto ?? principal.principal.cara.foto;
-    const otros = g.filter(p => p !== principal), dos = [otros[Math.floor(otros.length * .25)], otros[Math.floor(otros.length * .7)]].filter((p): p is Persona => !!p);
-    e.innerHTML = `<div class="saga" style="--c:${colorSaga(s)}"><span class="pernos"><i></i><i></i><i></i><i></i></span><span class="esc" style="background-image:url('${fondoDe(portadaSaga(s), true)}')"></span>${dos.map((p, j) => img(p.principal.cara.foto, `q q${j}`)).join("")}${img(foto, "cara")}<span class="pie">${img(urlArte(logoSaga(s)), "", nombreSaga(s))}</span></div>`;
+    const s = SAGAS[i]!; // Solo el logo: con personajes se confundía con elegir figura (Elías, 1 ene 2027).
+    e.innerHTML = `<div class="saga" style="--c:${colorSaga(s)}"><span class="pernos"><i></i><i></i><i></i><i></i></span><span class="esc"></span><span class="pie">${img(urlArte(logoSaga(s)), "", nombreSaga(s))}</span></div>`;
   };
   cS.alCambiar = (i, callado) => {
     const s = SAGAS[i]!, g = gente(s), de = SAGAS.indexOf(saga); let h = Math.sign(i - de) || 1; if (Math.abs(i - de) > SAGAS.length / 2) h = -h;

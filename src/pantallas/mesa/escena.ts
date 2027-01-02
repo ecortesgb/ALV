@@ -7,6 +7,7 @@ import type { CartaAlbum } from "../coleccionDatos";
 import { etiqueta, frente, reverso } from "./frente";
 import { CAJA, Fundas, llega } from "./fundas";
 import type { Guarda } from "./mesaDatos";
+import { urlArte } from "../../personajes/niveles/paraAlbum";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type T3 = any;
@@ -41,6 +42,12 @@ const LUZ: Readonly<Partial<Record<Edicion, readonly [string, number]>>> = { rar
 /** La misma carta puede verse dos veces (en su mazo y en Favoritas): la copia lleva esta marca al final de su clave. */
 export const COPIA = "·";
 export const sinCopia = (k: string) => k.endsWith(COPIA) ? k.slice(0, -1) : k;
+
+/** La portada del álbum: el mismo arte de atrás de las cartas ALV (Elías, 1 ene 2027), con la sombra del lomo a la izquierda. */
+export function pintaPortada(x: CanvasRenderingContext2D, w: number, h: number, lista: () => void) {
+  const i = new Image(); i.decoding = "async"; i.src = urlArte("tienda/carta-reverso-alv-v2.webp");
+  void i.decode().then(() => { x.drawImage(i, 0, 0, w, h); const g = x.createLinearGradient(0, 0, w * .07, 0); g.addColorStop(0, "#05070dcc"); g.addColorStop(.55, "#05070d22"); g.addColorStop(.7, "#05070d66"); g.addColorStop(1, "#05070d00"); x.fillStyle = g; x.fillRect(0, 0, w * .07, h); lista(); }, () => { /* se queda la tapa azul */ });
+}
 
 export class Escena {
   readonly fichas = new Map<string, Ficha>(); readonly pilas = new Map<string, Pila>(); readonly libro: Pieza; hayLibro = false;
@@ -105,13 +112,11 @@ export class Escena {
     const m = new this.T.Mesh(new this.T.PlaneGeometry(1, 1), new this.T.MeshStandardMaterial({ map: this.textura(c), roughness: 1, transparent: true, opacity: 0 })); m.receiveShadow = true; m.renderOrder = -10 + this.tapetes.length; m.position.z = -.03; this.estira(m); this.S.add(m); this.tapetes.push({ m, o: 0 }); this.pide();
   }
   private hazLibro() {
-    const T = this.T, [c, x] = this.lienzo(512, 640), g = x.createLinearGradient(0, 0, 512, 640); g.addColorStop(0, "#2c55e0"); g.addColorStop(1, "#16288f"); x.fillStyle = g; x.fillRect(0, 0, 512, 640);
-    for (let f = 0; f < 13; f++) for (let k = 0; k < 10; k++) { x.fillStyle = "#ffffff1c"; x.beginPath(); x.arc(54 + k * 46, 40 + f * 47, 11, 0, 7); x.fill(); }
-    x.strokeStyle = "#ffc72e"; x.lineWidth = 7; x.strokeRect(34, 20, 458, 600); x.fillStyle = "#0b1550"; x.fillRect(0, 0, 20, 640);
+    const T = this.T, [c, x] = this.lienzo(512, 717); x.fillStyle = "#16288f"; x.fillRect(0, 0, 512, 717);
     const t = this.textura(c), lomo = new T.MeshStandardMaterial({ color: "#14247e", roughness: .5 }), hojas = new T.MeshStandardMaterial({ color: "#efe7d4", roughness: .9 }), o = new T.Group();
-    void document.fonts?.load('italic 800 20px "Barlow Condensed"').catch(() => {}).then(() => { x.textAlign = "center"; x.fillStyle = "#ffd23f"; x.font = 'italic 800 190px "Barlow Condensed", sans-serif'; x.fillText("ALV", 262, 330); x.fillStyle = "#fff"; x.font = 'italic 800 62px "Barlow Condensed", sans-serif'; x.fillText("COLLECTION", 262, 400); t.needsUpdate = true; this.pide(); });
+    pintaPortada(x, 512, 717, () => { if (!this.fin) { t.needsUpdate = true; this.pide(); } });
     const pon = (w: number, h: number, z: number, p: readonly number[], m: T3) => { const e = new T.Mesh(new T.BoxGeometry(w, h, z), m); e.position.set(...p); e.castShadow = e.receiveShadow = true; o.add(e); };
-    pon(1.22, 1.5, .03, [0, 0, .015], lomo); pon(1.15, 1.43, .2, [.015, 0, .13], hojas); pon(.03, 1.5, .26, [-.6, 0, .13], lomo); pon(1.22, 1.5, .03, [0, 0, .245], [lomo, lomo, lomo, lomo, new T.MeshStandardMaterial({ map: t, roughness: .42 }), lomo]);
+    pon(1.08, 1.5, .03, [0, 0, .015], lomo); pon(1.01, 1.43, .2, [.015, 0, .13], hojas); pon(.03, 1.5, .26, [-.53, 0, .13], lomo); pon(1.08, 1.5, .03, [0, 0, .245], [lomo, lomo, lomo, lomo, new T.MeshStandardMaterial({ map: t, roughness: .42 }), lomo]);
     o.visible = false; return o;
   }
 
