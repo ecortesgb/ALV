@@ -1,8 +1,8 @@
 // Inicio de ALV: foro de piezas en movimiento con tu figura al centro, pestañas y botones de videojuego (estilo aprobado por
 // Elías, 23 dic 2026; antes «La Azotea»). Las secciones se asoman sin entrar: cada una
 // trae su pared, su cámara y su vista previa; se entra con el botón grande. Mismos datos y acciones.
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { figuraActiva, useCapsulas } from "../../app/figura3d";
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { figuraActiva, useCapsulas, useFoto } from "../../app/figura3d";
 import { horaDePrueba, useMomentoDia } from "../../app/horaDelDia";
 import { abrirChat, useFigurasDe, useHubVivo } from "../../app/hubVivo";
 import { useLobby } from "../../app/lobby";
@@ -15,6 +15,7 @@ import { useVidaPropia } from "../../app/vidaPerfil";
 import { asomar, useAsomada } from "../../foro/asomada";
 import type { SeccionForo } from "../../foro/dibujos";
 import { foroMenu, sitioMenu } from "../../foro/ForoMenu";
+import { colgarRetratos } from "../../foro/muestras";
 import { enlace, type SalaV } from "../../servicios/enlace";
 import { Marco, Retrato } from "../comun";
 import { RuedaFigura, type MandoRueda } from "../gestos/RuedaFigura";
@@ -45,6 +46,14 @@ export function useMomentoAzotea(): MomentoAzotea {
 /** Gesto de tu figura al asomarte a cada pestaña. */
 const REACCION: Record<SeccionForo, AccionFigura> = { jugar: "listo", personaje: "mirarse", tienda: "frotar", coleccion: "orgullo", ranking: "flexionar", logros: "orgullo" };
 
+/** Tus otras figuras guardadas, retratadas para el vestidor del menú (foro/lugares.ts). Se piden cuando el inicio ya cargó. */
+function RetratosVestidor({ uid }: { uid: string }) {
+  const c = useCapsulas(uid), otras = c.slots.flatMap((x, i) => (x?.figura && i !== c.activa ? [x.figura] : []));
+  const a = useFoto(otras[0], undefined, "busto"), b = useFoto(otras[1], undefined, "busto"), d = useFoto(otras[2], undefined, "busto");
+  useEffect(() => { colgarRetratos([a, b, d].filter((x): x is string => x !== null)); }, [a, b, d]);
+  return null;
+}
+
 /** `oculto`: el HUB sigue montado (escondido y en pausa) mientras se ve otra pantalla del menú, para no volver a armar
  *  la escena 3D al regresar (velocidad, 28 nov). Ver App.tsx. */
 export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
@@ -62,7 +71,6 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
 
   // El chat tapa el foro: la figura y las piezas dejan de dibujarse mientras está abierto.
   const quieto = vivo.abierto || oculto;
-  useEffect(() => { mando.current?.pausa(quieto); }, [quieto]);
   // Al irse a otra pantalla (el HUB se queda escondido) el chat se cierra: si no, seguía «abierto», los mensajes nuevos se
   // daban por leídos sin verse y al volver reaparecía encima del HUB (auditoría 28 nov).
   useEffect(() => { if (oculto) void abrirChat(false); }, [oculto]);
@@ -70,6 +78,16 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   const [sale, setSale] = useState(false);
   // La sección asomada: su pared y su cámara las pone ForoMenu.tsx; aquí tu figura voltea a la pestaña y reacciona.
   const sec = useAsomada(), previa = sec === "jugar" ? null : VISTAS[sec], caja = useRef<HTMLDivElement>(null), vista = useRef(sec);
+  // El escenario es largo: lo nuevo entra por el lado hacia el que caminas (hub.css lo lee en --desde).
+  const numero = PESTANAS.findIndex(p => p.id === sec), paso = useRef({ n: numero, hacia: -1 });
+  if (paso.current.n !== numero) paso.current = { n: numero, hacia: numero > paso.current.n ? 1 : -1 };
+  // En Tienda está el mostrador: cuando tu figura ya salió de cuadro, descansa.
+  useEffect(() => {
+    if (quieto || sec !== "tienda") { mando.current?.pausa(quieto); return; }
+    const t = setTimeout(() => mando.current?.pausa(true), 1400); return () => clearTimeout(t);
+  }, [quieto, sec]);
+  const [listo, setListo] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setListo(true), 2500); return () => clearTimeout(t); }, []);
   useEffect(() => {
     const suelta = () => { mando.current?.mirarA(null); mando.current?.accion(null); };
     const cambio = vista.current !== sec; vista.current = sec;
@@ -129,8 +147,9 @@ export function HubAzotea({ oculto = false }: { oculto?: boolean } = {}) {
   return (
     <Marco clase="az hub" fondo={<></>}>
       <NieveTemporada />
-      <div ref={caja} className={"hub-caja" + (oculto ? "" : " entra") + (previa ? " asoma" : "") + (sale && previa ? " entrando" : "")} data-mando onPointerDownCapture={baja} onPointerUpCapture={sube} onPointerCancelCapture={() => { dedo.current = null; }}>
+      <div ref={caja} style={{ "--desde": `${paso.current.hacia * 90}px` } as CSSProperties} className={"hub-caja" + (oculto ? "" : " entra") + (previa ? " asoma" : "") + (sale && previa ? " entrando" : "")} data-mando onPointerDownCapture={baja} onPointerUpCapture={sube} onPointerCancelCapture={() => { dedo.current = null; }}>
         <EscenaAzotea ref={mando} id={s.uid} figura={f} ambiente={AMBIENTE_FORO} plataforma={escenarioActual().plataforma} vida="hub" sitio={sitioMenu} onToque={(x, y) => rueda.current?.abrir(x, y)} />
+        {listo && !oculto && <RetratosVestidor uid={s.uid} />}
         <RuedaFigura ref={rueda} jugador={s.uid} figura={f} pistaSobre=".hub .az-figura" />
         <header className="hub-top">
           <PestanasMenu activa={sec} alElegir={elegir} flechas />

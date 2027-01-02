@@ -40,7 +40,7 @@
 .D .hub-caja.entra .hub-jugar > * { animation: hubLado .5s var(--mn-sal) .1s backwards; }
 .D .hub-caja.entra .hub-jugar > :nth-child(2) { animation-delay: .15s; } .D .hub-caja.entra .hub-jugar > :nth-child(3) { animation-delay: .2s; } .D .hub-caja.entra .hub-jugar > :nth-child(4) { animation-delay: .25s; }
 @keyframes hubBaja { from { opacity: 0; translate: 0 -40px; } }
-@keyframes hubLado { from { opacity: 0; translate: -60px 0; } }
+@keyframes hubLado { from { opacity: 0; translate: var(--desde, -60px) 0; } }
 
 /* ---------- Pantalla baja (laptop chica, celular acostado) ---------- */
 @media (max-height: 640px) and (min-aspect-ratio: 1/1) { .D .hub-jugar { bottom: 26px; gap: 10px; } .D .hub-jugar h1 { font-size: 54px; } }
@@ -130,9 +130,13 @@
 @keyframes hubDato { from { opacity: 0; translate: -18px 0; } }
 .D .hub-ya.hub-entrar.mn-b.ya > b { white-space: nowrap; }
 .D .hub-caja.entra .hub-jugar > .hub-ya { animation: none; }
-/* Al asomarse a una sección, Arena se hace a un lado: sigue a un toque (R1), pero deja ver la pared. */
-.D .hub-caja > .ar-entrada { transition: width .35s var(--mn-sal), translate .15s, opacity .2s; }
-@media (min-aspect-ratio: 1/1) and (min-height: 481px) { .D .hub-caja.asoma > .ar-entrada { width: clamp(190px, 16vw, 230px); } .D .hub-caja.asoma > .ar-entrada b { font-size: 40px; } .D .hub-caja.asoma > .ar-entrada :is(small, i) { display: none; } }
+/* Arena solo acompaña a Jugar: en los demás lugares queda su botón chico (R1), sin el cartel. */
+.D .hub-caja > .ar-entrada { transition: translate .15s, opacity .2s; }
+.D .hub-caja.asoma > .ar-entrada { left: auto; width: auto; height: 58px; aspect-ratio: auto; background: var(--mn-tinta, #0d0e1a); animation: hubArena .3s var(--mn-sal) backwards; }
+.D .hub-caja.asoma > .ar-entrada :is(img, small, i), .D .hub-caja.asoma > .ar-entrada::after { display: none; }
+.D .hub-caja.asoma > .ar-entrada > span:not(.mn-g) { position: static; padding: 0 108px 0 24px; } .D .hub-caja.asoma > .ar-entrada b { font-size: 36px; line-height: 58px; }
+.D .hub-caja.asoma > .ar-entrada > :last-child { top: 50%; right: 16px; translate: 0 -50%; }
+@keyframes hubArena { from { opacity: 0; translate: 40px 0; } }
 /* Al entrar, lo de encima se quita y queda el viaje de la cámara. */
 .D .hub-caja.entrando > :is(.hub-jugar, .hj, .ar-entrada) { opacity: 0; transition: opacity .2s; }
 @media (max-aspect-ratio: 1/1) {
@@ -141,6 +145,9 @@
   .D .hub-previa { gap: 4px; }
   .D .hub-ya.hub-entrar.mn-b.ya > b { font-size: clamp(24px, 7.2vw, 42px); }
   .D .hub-fila > .hub-regresa { grid-column: 1 / -1; }
+  /* En el celular va en la última fila, junto a «Volver a Jugar»: arriba taparía el lugar. */
+  .D .hub-caja.asoma .hub-regresa { margin-right: 124px; }
+  .D .hub-caja.asoma > .ar-entrada { height: 44px; width: 112px; bottom: max(18px, env(safe-area-inset-bottom)); } .D .hub-caja.asoma > .ar-entrada > span:not(.mn-g) { padding: 0 20px; } .D .hub-caja.asoma > .ar-entrada b { font-size: 26px; line-height: 44px; }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) { .D .hub-jugar .hub-previa > p { display: none; } .D .hub-hueco { min-height: 26px; } .D .hub-jugar .hub-dato { display: block; font-size: 16px; line-height: 26px; } .D .hub-dato b { font-size: 26px; line-height: 26px; } }
 .alv-quieto .D :is(.hub-dato, .hub-caja > .ar-entrada) { animation: none; transition: none; }

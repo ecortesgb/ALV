@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALTO, ANCHO, DIBUJO, LUZ, PISO, engrane } from "./dibujos";
-import { ENCUADRE, foroDeRuta } from "./vista";
+import { ENCUADRE, PASO_LUGAR, foroDeRuta, lugarDe, lugarEn, lugarX } from "./vista";
 
 describe("pared del menú", () => {
   it("cada pantalla del menú tiene su dibujo; las que traen fondo propio la duermen", () => {
@@ -27,5 +27,19 @@ describe("pared del menú", () => {
     expect(conEngrane).toBeGreaterThan(900);
     expect(PISO.ajustes).toHaveLength(2); expect(LUZ.ajustes).toHaveLength(2);
     expect([engrane(0, 0, 8, 8, 0), engrane(4, 0, 8, 8, 0), engrane(7.5, 0, 8, 8, 0), engrane(20, 0, 8, 8, 0)]).toEqual([0, 1, 2, 0]);
+  });
+});
+
+describe("escenario largo", () => {
+  it("las secciones van en fila, en el orden de las pestañas", () => {
+    expect(lugarDe("jugar", "inicio", 2)).toBe(0); expect(lugarDe("personaje", "asoma-personaje", 0)).toBe(1); expect(lugarDe("tienda", "asoma-tienda", 0)).toBe(2);
+    for (const s of ["coleccion", "ranking", "logros"]) expect(lugarDe(s, "seccion", 0)).toBe(3);
+  });
+  it("lo que se abre encima se queda donde estabas", () => {
+    for (const l of [0, 1, 2, 3]) { expect(lugarDe("ajustes", "seccion", l)).toBe(l); expect(lugarDe("personaje", "perfil", l)).toBe(l); expect(lugarDe("personaje", "elegir", l)).toBe(l); }
+  });
+  it("cada columna de la pared pertenece al lugar que tiene enfrente y las cuadrículas casan", () => {
+    for (const l of [0, 1, 2, 3]) { expect(lugarEn(lugarX(l) - 10.9)).toBe(l); expect(lugarEn(lugarX(l) + 10.9)).toBe(l); }
+    expect(lugarEn(-40)).toBe(0); expect(lugarEn(400)).toBe(3); expect(PASO_LUGAR % 2).toBe(0);
   });
 });

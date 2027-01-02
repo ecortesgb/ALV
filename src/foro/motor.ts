@@ -7,7 +7,8 @@ import { DIBUJO_PARTIDA, LUZ_PARTIDA, PISO_PARTIDA } from "./dibujosPartida";
 import { columnaEn, escalaFigura, paredLobby, queCambio, type ForoLobby } from "./lobby";
 import type { ParedPartida } from "./partida";
 import { tinte } from "./tinte";
-import { ENCUADRE, esInicio, type VistaForo } from "./vista";
+import type { Utileria } from "./lugares";
+import { CASA, ENCUADRE, PASO_LUGAR, esInicio, lugarDe, lugarEn, lugarX, type VistaForo } from "./vista";
 
 export type Escena = SeccionMenu | ParedPartida;
 const DIBUJO = { ...DEL_MENU, ...DIBUJO_PARTIDA }, LUZ = { ...LUZ_MENU, ...LUZ_PARTIDA }, PISO = { ...PISO_MENU, ...PISO_PARTIDA };
@@ -26,7 +27,7 @@ export interface MotorForo {
   ola(x?: number, y?: number): void;
   /** Lobby: llegó, se fue o dio listo alguien. Solo se voltea su columna. */
   lobby(e: ForoLobby): void;
-  /** Menú: la cámara viaja al encuadre del inicio, de una sección o del perfil (vista.ts). */
+  /** Menú: la cámara camina al lugar de la sección y toma su encuadre (vista.ts). */
   vista(v: VistaForo): void;
   /** Brinco de cámara y lluvia de piezas. */
   fiesta(): void;
@@ -39,6 +40,11 @@ const PX = .5, Z0 = -4.2, LARGO_PISO = 27, ANCHO_PISO = 32, N_LADRILLOS = 8, N_P
 /** Donde pisa la figura y cuánto mide (igual que en la escena de la figura: 2.7 de los pies al casco). */
 const PODIO = { x: 0, y: .6, z: 1.9 }, ALTO_FIGURA = 2.7;
 const easeIO = (p: number) => (p < .5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2);
+/** Camina hasta `meta` sin pasarse ni brincar aunque la meta cambie a medio camino (resorte sin rebote). */
+const caminar = (e: { x: number; v: number }, meta: number, tarda: number, dt: number) => {
+  const w = 2 / tarda, k = w * dt, f = 1 / (1 + k + .48 * k * k + .235 * k * k * k), d = e.x - meta, j = (e.v + w * d) * dt;
+  e.v = (e.v - w * j) * f; e.x = meta + (d + j) * f; if (Math.abs(e.x - meta) < .004 && Math.abs(e.v) < .02) { e.x = meta; e.v = 0; }
+};
 const suave = (a: number, b: number, k: number, dt: number) => a + (b - a) * (1 - Math.exp(-k * dt));
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -86,7 +92,7 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   const ladr = inst(bloque(.985, .485, .985, .025), plast(), op.lobby ? N_PODIOS * 8 : N_LADRILLOS), tapas = inst(new T.CylinderGeometry(.15, .15, .1, lados), plast(), op.lobby ? N_PODIOS * 16 : N_LADRILLOS * 4, false);
   const vuelan = inst(bloque(.3, .18, .3, .02), plast(), N_VUELAN); vuelan.count = 0;
 
-  // Columna de tu figura: no se mueve, se arma una vez.
+  // Columna de tu figura: se arma una vez; en el menú se muda de lugar cuando no se ve (colocarColumna).
   if (op.partida) { ladr.count = 0; tapas.count = 0; } else {
     let n = 0;
     for (let q = 0; q < 4; q++, n++) {
@@ -120,7 +126,12 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   });
 
   // ---------- estado ----------
-  let sec: Escena = op.inicial ?? "jugar", ant: Escena = sec, ahora = 0, cambio = -9, ox = ANCHO / 2, oy = 8, sacude = 0, pausado = false, muerto = false, vueltas = 0;
+  let sec: Escena = op.inicial ?? "jugar", ahora = 0, cambio = -9, sacude = 0, pausado = false, muerto = false, vueltas = 0;
+  // El escenario largo del menú: qué dibujo tiene cada lugar, en cuál estás y por dónde va la cámara. La partida y el lobby
+  // solo usan el primero. Lo pedido se resuelve al dibujar: `vista` e `ir` llegan en dos llamadas seguidas.
+  const lugs = (op.partida ? [sec] : CASA).map(s => ({ sec: s as Escena, ant: s as Escena, cambio: -9, ox: ANCHO / 2, oy: 8 }));
+  let lugar = 0, pendiente = true, tocado: { x?: number; y?: number } = {}, podX = 0, alza = 1, tras: VistaForo = "inicio"; const viaje = { x: 0, v: 0 };
+  let util: Utileria | null = null, pedida = false; const arriba: [number, number] = [0, 0];
   const vuela = Array.from({ length: N_VUELAN }, () => ({ v: 0, p: new T.Vector3(), q: new T.Euler(), w: new T.Vector3(), d: new T.Vector3(), c: K.amar as Tono }));
   let sigVuela = 0;
   const estallar = (x: number, y: number, z: number, n: number) => {
@@ -130,7 +141,7 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   };
   // Encuadre del menú: lo que se ve ahora y a dónde va. En una sección la columna se hunde y la pared baja su ritmo.
   let vista: VistaForo = "inicio", llego = 0; const enc = { lado: 0, ...ENCUADRE.inicio.ancho }; let encListo = false;
-  const enMenu = !op.partida && !op.lobby, calma = () => op.partida || (enMenu && !esInicio(vista) && ahora - llego > 1.4);
+  const enMenu = !op.partida && !op.lobby, calma = () => op.partida || (enMenu && !esInicio(vista) && ahora - llego > 1.4 && viaje.v === 0);
   const raton = { x: 0, y: 0, sx: 0, sy: 0 };
   const mover = (e: PointerEvent) => { if (e.pointerType !== "mouse") return; raton.x = e.clientX / innerWidth * 2 - 1; raton.y = e.clientY / innerHeight * 2 - 1; };
   if (!op.quieto && !op.tactil) addEventListener("pointermove", mover, { passive: true });
@@ -170,15 +181,23 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   const pieLobby = () => .8 * Math.min(ladoFig, anchoCol * .46);
 
   function pintarPared(t: number, edad: number) {
-    const D1 = hoyLobby ?? DIBUJO[sec], D0 = antesLobby ?? DIBUJO[ant]; let i = 0, np = 0;
-    for (let y = 0; y < ALTO; y++) for (let x = 0; x < ANCHO; x++, i++) {
-      const p = op.quieto || (salon && !cambian[columnaEn((x - ANCHO / 2 + .5) * PX / mitad, salon.lugares.length).i]) ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - ox, y - oy) * .021 - azar(x, y) * .1) / .5));
+    let i = 0, np = 0;
+    // La pared es una ventana que sigue a la cámara por piezas enteras: cada columna sabe de qué lugar es.
+    const c0 = Math.round(viaje.x / PX), filas = Array.from({ length: ANCHO }, (_, k) => {
+      const m = c0 + k, l = enMenu ? lugarEn((m - ANCHO / 2 + .5) * PX) : 0, L = lugs[l]!, x = m - l * PASO_LUGAR / PX, d = x - ANCHO / 2 + .5;
+      return { m, x, L, D1: hoyLobby ?? DIBUJO[L.sec], D0: antesLobby ?? DIBUJO[L.ant], orilla: enMenu && (d > 0 ? l < lugs.length - 1 : l > 0) ? PASO_LUGAR - Math.abs(d) : 9, luz: lineal(LUZ[L.sec][0]) };
+    });
+    for (let y = 0; y < ALTO; y++) for (let k = 0; k < ANCHO; k++, i++) {
+      const { m, x, L, D0, D1, orilla, luz } = filas[k]!; if (enMenu) edad = ahora - L.cambio;
+      const p = op.quieto || (salon && !cambian[columnaEn((x - ANCHO / 2 + .5) * PX / mitad, salon.lugares.length).i]) ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - L.ox, y - L.oy) * .021 - azar(x, y) * .1) / .5));
       let [c, sale, poste] = p < .5 ? D0(x, y, t) : D1(x, y, t);
       const tono = enMenu ? (p < .5 ? tinte.antes : tinte.hoy) : null;
       if (tono) c = mezclar(c, mezclar(lineal(tono[0]), lineal(tono[1]), x / (ANCHO - 1)), .55);
+      // Entre un lugar y otro, un pilar con la luz de cada lado.
+      if (orilla < 2) { c = orilla < 1 ? mezclar(luz, K.negro, .8) : y % 6 < 4 ? mezclar(luz, K.blanco, .25) : mezclar(luz, K.negro, .6); sale = orilla < 1 ? .5 : .3; poste = false; }
       const z = Z0 + sale + (p > 0 && p < 1 ? Math.sin(p * Math.PI) * .75 : 0);
-      E3.set(easeIO(p) * Math.PI, 0, 0); Q.setFromEuler(E3); P.set((x - ANCHO / 2 + .5) * PX, (y + .5) * PX, z); V.set(1, 1, 1); M4.compose(P, Q, V); pared.setMatrixAt(i, M4);
-      const l = .9 + azar(y, x) * .2; C.setRGB(c[0] * l, c[1] * l, c[2] * l); pared.setColorAt(i, C);
+      E3.set(easeIO(p) * Math.PI, 0, 0); Q.setFromEuler(E3); P.set((m - ANCHO / 2 + .5) * PX, (y + .5) * PX, z); V.set(1, 1, 1); M4.compose(P, Q, V); pared.setMatrixAt(i, M4);
+      const l = .9 + azar(y, m) * .2; C.setRGB(c[0] * l, c[1] * l, c[2] * l); pared.setColorAt(i, C);
       if (poste && (p <= 0 || p >= 1)) { P.z += .18; Q.identity(); M4.compose(P, Q, V); postes.setMatrixAt(np, M4); postes.setColorAt(np, C); np++; }
     }
     postes.count = np;
@@ -190,14 +209,42 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     return mezclar(lineal(l.color), K.negro, (l.estado === "listo" ? .34 : l.estado === "espera" ? .62 : .86) + par * .1);
   }
   function pintarPiso(edad: number) {
-    let i = 0;
-    for (let z = 0; z < LARGO_PISO; z++) for (let x = 0; x < ANCHO_PISO; x++, i++) {
-      const p = op.quieto ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - ANCHO_PISO / 2, z - 5) * .045) / .45)), k = PISO[p < .5 ? ant : sec];
-      const px = x - ANCHO_PISO / 2 + .5, pz = z - 3.9, gira = !salon && p > 0 && p < 1 && (op.partida || Math.hypot(px - PODIO.x, pz - PODIO.z) > 2.4); // las de junto a la columna no brincan: la atravesaban
+    let i = 0; pisoEn = Math.round(viaje.x);
+    for (let z = 0; z < LARGO_PISO; z++) for (let j = 0; j < ANCHO_PISO; j++, i++) {
+      const x = j + pisoEn, l0 = enMenu ? lugarEn(x - ANCHO_PISO / 2 + .5) : 0, L = lugs[l0]!; if (enMenu) edad = ahora - L.cambio;
+      const p = op.quieto ? 1 : Math.max(0, Math.min(1, (edad - Math.hypot(x - lugarX(l0) - ANCHO_PISO / 2, z - 5) * .045) / .45)), k = PISO[p < .5 ? L.ant : L.sec];
+      const px = x - ANCHO_PISO / 2 + .5, pz = z - 3.9, gira = !salon && p > 0 && p < 1 && (op.partida || Math.hypot(px - podX, pz - PODIO.z) > 2.4); // las de junto a la columna no brincan: la atravesaban
       E3.set(gira ? p * Math.PI * 2 : 0, 0, 0); Q.setFromEuler(E3); P.set(px, -.15 + (gira ? Math.sin(p * Math.PI) * .35 : 0), pz); V.set(1, 1, 1); M4.compose(P, Q, V); piso.setMatrixAt(i, M4);
       const c = salon ? carril(px, pz, (x + z) & 1) : mezclar(k[0], k[1], (x + z) & 1 ? .55 : .15), l = .92 + azar(x, z) * .16; piso.setColorAt(i, C.setRGB(c[0] * l, c[1] * l, c[2] * l));
     }
     piso.instanceMatrix.needsUpdate = true; piso.instanceColor.needsUpdate = true;
+  }
+  // ---------- el recorrido (solo el menú) ----------
+  /** Lo que se pidió: a qué lugar se camina y qué dibujo lleva. Si ya se ve, sus piezas se voltean; si no, llega puesto. */
+  function decidir() {
+    pendiente = false; lugar = lugarDe(sec, vista, lugar); const L = lugs[lugar]!, meta = lugarX(lugar);
+    if (op.quieto || !encListo) { viaje.x = meta; viaje.v = 0; pisoEn = NaN; }
+    if (L.sec !== sec) { const seVe = encListo && Math.abs(meta - viaje.x) < 20; L.ant = seVe ? L.sec : sec; L.sec = sec; if (seVe) desde(tocado.x, tocado.y); else pisoEn = NaN; }
+  }
+  /** Un lugar que ya no se ve vuelve a su dibujo. El cuarto lo comparten tres secciones y se queda con el último. */
+  const alSalir = () => lugs.forEach((L, i) => { if (i !== lugar && i < 3 && L.sec !== CASA[i] && Math.abs(lugarX(i) - viaje.x) > 24) { L.sec = L.ant = CASA[i]!; L.cambio = -9; pisoEn = NaN; } });
+  /** Hay una sola columna: está en el lugar más cercano que la lleva (en Tienda va el mostrador) y se muda sin que se vea. */
+  function colocarColumna(dt: number) {
+    const mostrador = lugar === 2 && tras === "asoma-tienda", seVe = (x: number) => Math.abs(x - cam.position.x) < Math.min(10.5, .306 * (cam.position.z - PODIO.z) * cam.aspect * 1.3 + 1.3);
+    let quiere = podX; for (const l of [0, 1, 2, 3]) if ((l !== 2 || (lugar === 2 && !mostrador)) && Math.abs(lugarX(l) - viaje.x) < Math.abs(quiere - viaje.x) - 1) quiere = lugarX(l);
+    if (mostrador && podX === lugarX(2)) quiere = lugarX(1);
+    if (quiere === podX) { alza = op.quieto ? 1 : suave(alza, 1, 6, dt); return; }
+    if (op.quieto || alza < .03 || !seVe(podX)) { podX = quiere; alza = op.quieto || !seVe(quiere) ? 1 : 0; ladr.position.x = tapas.position.x = silueta.position.x = podX; }
+    else alza = suave(alza, 0, 9, dt);
+  }
+  function recorrer(dt: number) {
+    if (pendiente) decidir();
+    caminar(viaje, lugarX(lugar), .44, dt); alSalir(); const x = viaje.x;
+    clave.position.x = x - 5.5; clave.target.position.x = x; contras.forEach((l, i) => { l.position.x = x + (i ? 9 : -9); l.target.position.x = x; }); faros.forEach(f => { f.g.position.x = x - 6 + f.i * 4; });
+    // El vestidor y el mostrador se piden cuando el menú ya se ve, para no atrasarlo.
+    const menu = esInicio(vista);
+    if (!pedida && menu && ahora > 1.2) { pedida = true; void import("./lugares").then(m => { if (!muerto) util = m.crearUtileria(T, R, S, cam, { pobre, quieto: op.quieto, bloque }); }).catch(() => {}); }
+    if (util) { for (const i of [0, 1]) arriba[i] = op.quieto ? Number(menu) : suave(arriba[i]!, Number(menu), 6, dt); if (util.pinta(ahora, x, arriba) && arriba[0] < .99) R.shadowMap.needsUpdate = true; }
   }
   function pintarVuelan(dt: number) {
     let n = 0;
@@ -224,30 +271,30 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
     else {
       const meta = { lado: 0, ...ENCUADRE[vista][vert ? "alto" : "ancho"] }, ritmo = vista.startsWith("asoma-") || vista === "inicio" ? 3.6 : 5, ya = op.quieto || !encListo; encListo = true;
       for (const k of Object.keys(enc) as (keyof typeof enc)[]) enc[k] = ya ? meta[k] : suave(enc[k], meta[k], ritmo, dt);
-      cam.position.x += enc.lado; cam.position.y += enc.sube; cam.position.z *= enc.lejos; cam.lookAt(0, enc.mira, 0);
+      cam.position.x += enc.lado + viaje.x; cam.position.y += enc.sube; cam.position.z *= enc.lejos; cam.lookAt(viaje.x, enc.mira, 0); colocarColumna(dt);
       // Sin pasarse de la orilla de la pared en pantallas muy anchas.
       const tope = Math.max(.1, 15.2 / (2 * Math.tan(17 * Math.PI / 180) * (cam.position.z - Z0) * cam.aspect) - .5);
       cam.setViewOffset(an, al, Math.min(enc.x, tope) * an, enc.y * al, an, al);
-      const hunde = (enc.columna - 1) * 1.5; ladr.position.y = tapas.position.y = hunde; silueta.position.y = PODIO.y + hunde; silueta.visible = enc.columna > .5 && vista !== "vitrina";
+      const hunde = (Math.min(enc.columna, alza) - 1) * 1.5; ladr.position.y = tapas.position.y = hunde; silueta.position.y = PODIO.y + hunde; silueta.visible = enc.columna > .5 && alza > .5 && vista !== "vitrina";
     }
     cam.updateProjectionMatrix(); cam.updateMatrixWorld();
     if ((op.partida && !salon) || (enMenu && vista === "seccion")) return;
     const base = salon ? pieLobby() : PODIO.y;
-    V.set(PODIO.x, base, PODIO.z).project(cam); const x = x0 + (V.x + 1) / 2 * an, y = y0 + (1 - V.y) / 2 * al;
-    V.set(PODIO.x, base + ALTO_FIGURA * (salon ? ladoFig : 1), PODIO.z).project(cam); const alto = y - (y0 + (1 - V.y) / 2 * al);
+    V.set(podX, base, PODIO.z).project(cam); const x = x0 + (V.x + 1) / 2 * an, y = y0 + (1 - V.y) / 2 * al;
+    V.set(podX, base + ALTO_FIGURA * (salon ? ladoFig : 1), PODIO.z).project(cam); const alto = y - (y0 + (1 - V.y) / 2 * al);
     if (!ultimo || Math.abs(ultimo.x - x) > .05 || Math.abs(ultimo.y - y) > .05 || Math.abs(ultimo.alto - alto) > .05) { ultimo = { x, y, alto }; oyentes.forEach(f => f(ultimo!)); }
   }
 
-  let edadPiso = 0, lluvia = false;
+  let edadPiso = 0, lluvia = false, pisoEn = 0;
   function paso(dt: number) {
-    ahora += dt; const edad = ahora - cambio, volteando = edad < 2.4;
-    medir(); if (an < 2) return;
+    ahora += dt; medir(); if (an < 2) return; if (enMenu) recorrer(dt);
+    const edad = ahora - cambio, volteando = edad < 2.4 || viaje.v !== 0;
     // El lobby pinta según lo que se ve: primero la cámara.
     if (salon) { camara(dt); if (rehacer || volteando || edad < 3) { pintarPodios(); if (rehacer) edadPiso = 0; } rehacer = false; }
     // En reposo la pared se redibuja menos veces: el movimiento es lento y así el celular no se calienta.
     const toca = volteando || calma() || vueltas % (pobre ? 3 : 2) === 0;
     if (toca) { pintarPared(ahora, edad); R.shadowMap.needsUpdate = true; }
-    if (volteando || edadPiso < 2.4) pintarPiso(edad); edadPiso = edad;
+    if (edad < 2.4 || edadPiso < 2.4 || (enMenu && pisoEn !== Math.round(viaje.x))) pintarPiso(edad); edadPiso = edad;
     const hay = lluvia = pintarVuelan(dt); if (hay) R.shadowMap.needsUpdate = true;
     if (!salon) camara(dt);
     contras.forEach((l, k) => { const c = lineal((salon ? LUZ_LOBBY : LUZ[sec])[k]!); l.color.setRGB(suave(l.color.r, c[0], 4, dt), suave(l.color.g, c[1], 4, dt), suave(l.color.b, c[2], 4, dt)); });
@@ -268,7 +315,7 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   function vuelta(n: number) {
     if (muerto || pausado) return;
     const real = (n - antes) / 1000; antes = n; vigilar(real); acumulado += real;
-    const espera = ahora - cambio < 2.4 || lluvia ? 0 : nivel === 2 ? .1 : calma() ? (pobre ? .083 : .033) : 0;
+    const espera = ahora - cambio < 2.4 || viaje.v !== 0 || lluvia ? 0 : nivel === 2 ? .1 : calma() ? (pobre ? .083 : .033) : 0;
     if (acumulado >= espera) { paso(Math.min(.05, Math.max(.001, acumulado))); acumulado = 0; }
     pedir();
   }
@@ -279,10 +326,13 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
   addEventListener("resize", alTamano);
   paso(.001); pedir();
 
-  const desde = (x?: number, y?: number) => { cambio = ahora; ox = x == null ? ANCHO / 2 : x / innerWidth * ANCHO; oy = y == null ? 8 : (1 - y / innerHeight) * ALTO * .8; };
+  const desde = (x?: number, y?: number) => { const L = lugs[lugar]!; cambio = L.cambio = ahora; L.ox = x == null ? ANCHO / 2 : x / innerWidth * ANCHO; L.oy = y == null ? 8 : (1 - y / innerHeight) * ALTO * .8; };
   return {
-    ir(s, x, y) { if (s === sec) return; ant = sec; sec = s; desde(x, y); },
-    ola(x, y) { if (op.quieto) return; ant = sec; desde(x, y); },
+    ir(s, x, y) {
+      if (s === sec) return; if (enMenu) { sec = s; tocado = { x, y }; pendiente = true; return; }
+      const L = lugs[0]!; L.ant = L.sec; L.sec = sec = s; desde(x, y);
+    },
+    ola(x, y) { if (op.quieto) return; const L = lugs[lugar]!; L.ant = L.sec; desde(x, y); },
     lobby(e) {
       if (!salon) return; const nuevo = queCambio(salon, e), mueve = e.lugares.length !== salon.lugares.length || e.solo !== salon.solo, donde = nuevo.indexOf(true);
       if (donde < 0) { salon = e; return; }
@@ -292,12 +342,12 @@ export function crearForo(T: any, lienzo: HTMLCanvasElement, op: OpcionesForo): 
       desde(((donde + .5) / e.lugares.length) * innerWidth, innerHeight * .4);
       if (typeof brinca === "number" && brinca >= 0) estallar((brinca + .5 - e.lugares.length / 2) * anchoCol, 1.6, PODIO.z + .8, 14);
     },
-    vista(v) { if (v === vista) return; vista = v; llego = ahora; },
-    fiesta() { sacude = 1; const d = op.partida || vista === "seccion" ? (al > an ? 1.6 : 5) : 2.6; estallar(-d, 2, 2, 24); estallar(d, 2, 2, 24); },
+    vista(v) { if (v === vista) return; vista = v; llego = ahora; pendiente = true; if (v !== "entra") tras = v; },
+    fiesta() { sacude = 1; const d = op.partida || vista === "seccion" ? (al > an ? 1.6 : 5) : 2.6; estallar(viaje.x - d, 2, 2, 24); estallar(viaje.x + d, 2, 2, 24); },
     pausa(si) { if (si === pausado) return; pausado = si; if (si) parar(); else visible(); },
     alPodio(f) { oyentes.add(f); if (ultimo) f(ultimo); return () => { oyentes.delete(f); }; },
     destruir() {
-      muerto = true; parar(); oyentes.clear(); document.removeEventListener("visibilitychange", visible); removeEventListener("resize", alTamano); removeEventListener("pointermove", mover);
+      muerto = true; parar(); util?.destruir(); oyentes.clear(); document.removeEventListener("visibilitychange", visible); removeEventListener("resize", alTamano); removeEventListener("pointermove", mover);
       S.traverse((o: { geometry?: { dispose(): void }; material?: { dispose(): void } }) => { o.geometry?.dispose(); o.material?.dispose(); }); reflejo.dispose(); R.dispose(); R.forceContextLoss();
     },
   };
