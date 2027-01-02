@@ -367,7 +367,7 @@ function Records({ filtro, yo, elegido, alElegir, arriba, pie }: { filtro: Filtr
                 <div className="rk-detalle-quien"><Retrato f={r} /><span><small>Lo tiene</small><b>{r.nombre}{r.id === yo && <em>Tú</em>}</b></span><span className="rk-marca"><b>{num(r.valor)}</b><small>{d.unidad}</small></span></div>
                 {/* El fiestero no se persigue: la bebida nunca se premia ni se reta (D7). */}
                 {r.id !== yo && d.clave !== "fiestero" && <span className="rk-avance" aria-hidden="true"><i style={{ width: `${Math.min(100, r.valor ? r.mio / r.valor * 100 : 0)}%` }} /></span>}
-                <p className="rk-nota">{d.clave === "fiestero" ? `Solo por diversión: no da puntos ni XP.${r.id === yo ? "" : ` Tú llevas ${num(r.mio)}.`}` : r.id === yo ? "Es tuyo. ¡Que nadie te lo quite!" : `Tú llevas ${num(r.mio)}. Te faltan ${num(r.valor - r.mio + 1)} para quitárselo.`}</p>
+                <p className="rk-nota">{d.clave === "fiestero" ? `Solo por diversión.${r.id === yo ? "" : ` Tú llevas ${num(r.mio)}.`}` : r.id === yo ? "Es tuyo. ¡Que nadie te lo quite!" : `Tú llevas ${num(r.mio)}. Te faltan ${num(r.valor - r.mio + 1)} para quitárselo.`}</p>
               </> : <p className="rk-detalle-libre"><b>Pedestal libre</b>{COMO[d.clave]}</p>}
               <BotonMando b="t" className="rk-al-pie" onClick={() => alElegir(null)}>Ver todos</BotonMando>
             </div>
@@ -381,8 +381,8 @@ function Records({ filtro, yo, elegido, alElegir, arriba, pie }: { filtro: Filtr
               ); })}
             </ul>
           </>}
-        {oculto !== null && (!d || d.clave === "fiestero") && <p className={"rk-privacidad" + (d ? "" : " en-lista")}>{oculto ? "Tu estadística de bebidas está oculta." : "Tus bebidas se muestran en «El fiestero»."}
-          <button type="button" className="sm-b" onClick={() => void alternar()}>{oculto ? "Mostrarlas" : "Ocultarlas"}</button></p>}
+        {oculto !== null && (!d || d.clave === "fiestero") && <p className={"rk-privacidad" + (d ? "" : " en-lista")}><span>{oculto ? "Tu estadística de bebidas está oculta." : "Tus bebidas se muestran en «El fiestero»."}</span>
+          <button type="button" className="sm-b" onClick={() => void alternar()}>{oculto ? "Mostrar bebidas" : "Ocultar bebidas"}</button></p>}
         {pie}
       </section>
     </div>

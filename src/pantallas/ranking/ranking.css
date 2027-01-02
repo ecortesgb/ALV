@@ -139,6 +139,8 @@
   .D .rk-subir { padding-block: 6px; } .D .rk-tabla-caja > .sm-b.rk-al-pie { min-height: 44px; font-size: 16px; } .D .rk-reloj { padding: 7px 9px; font-size: 15px; }
   /* En el celular caben los ocho; ocultar las bebidas queda dentro de «El fiestero». */
   .D .rk-privacidad.en-lista { display: none; }
+  /* En el detalle, su botón comparte renglón con «Ver todos». */
+  .D .rk-detalle + .rk-privacidad { align-self: flex-start; z-index: 1; margin-top: -56px; } .D .rk-detalle + .rk-privacidad > span { display: none; } .D .rk-detalle + .rk-privacidad .sm-b { min-height: 44px; font-size: 16px; padding-inline: 14px; }
   .D .rk-records { grid-auto-rows: minmax(46px, 1fr); gap: 5px; } .D .rk-record { padding: 3px 9px; gap: 9px; } .D .rk-record > :first-child { font-size: 25px; } .D .rk-record b { font-size: 16px; line-height: 1; } .D .rk-record small { font-size: 13px; }
   .D .rk-detalle { gap: 7px; } .D .rk-detalle-quien { padding-block: 8px; } .D .rk-detalle h2 { font-size: 21px; } .D .rk-detalle-quien .rk-retrato { width: 62px; height: 62px; } .D .rk-detalle-quien b { font-size: 21px; } .D .rk-detalle-quien .rk-marca b { font-size: 40px; }
 }
