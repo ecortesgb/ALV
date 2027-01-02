@@ -6,6 +6,7 @@ import { useHubVivo } from "../app/hubVivo";
 import type { Ruta } from "../app/rutas";
 import { useAsomada } from "./asomada";
 import { Foro, type MandoForo } from "./Foro";
+import { useParedTapada } from "./tapada";
 import { tinte } from "./tinte";
 import { foroDeAsomada, foroDeRuta, type VistaForo } from "./vista";
 
@@ -18,7 +19,7 @@ export function tenirPared(c: readonly [string, string] | null) {
 }
 
 export function ForoMenu({ ruta }: { ruta: Ruta }) {
-  const chat = useHubVivo().abierto, sec = useAsomada(), destino = ruta === "inicio" ? foroDeAsomada(sec) : foroDeRuta(ruta), toque = useRef({ x: 0, y: 0, t: -9999 });
+  const chat = useHubVivo().abierto, tapada = useParedTapada(), sec = useAsomada(), destino = ruta === "inicio" ? foroDeAsomada(sec) : foroDeRuta(ruta), toque = useRef({ x: 0, y: 0, t: -9999 });
   useEffect(() => {
     const f = (e: PointerEvent) => { toque.current = { x: e.clientX, y: e.clientY, t: performance.now() }; };
     addEventListener("pointerdown", f, { capture: true, passive: true }); return () => removeEventListener("pointerdown", f, { capture: true });
@@ -35,7 +36,7 @@ export function ForoMenu({ ruta }: { ruta: Ruta }) {
   }, [destino]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={"fm v-" + (destino?.vista ?? "nada")} aria-hidden="true">
-      <Foro ref={m => { foroMenu.current = m; }} pausa={!destino || (ruta === "inicio" && chat)} />
+      <Foro ref={m => { foroMenu.current = m; }} pausa={!destino || tapada || (ruta === "inicio" && chat)} />
     </div>
   );
 }

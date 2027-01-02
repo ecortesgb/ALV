@@ -2,6 +2,7 @@
 // y le pasa los datos de cada parada. Si no hay WebGL o three.js no llega, `plana` queda en true y los paneles siguen igual.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { cargarTres } from "../../foro/Foro";
+import { useTaparPared } from "../../foro/tapada";
 import { calidadAzotea, movimientoReducido, suscribirPreferencias } from "../../app/preferencias";
 import { useFoto, semillaDe, type Encuadre } from "../../app/figura3d";
 import type { FiguraV2 } from "../../content/personaje";
@@ -15,6 +16,7 @@ export const ProveeSala = Ctx.Provider;
 export function usarSala(parada: Parada, elegido: string | null, paso: (d: 1 | -1) => void) {
   const host = useRef<HTMLDivElement>(null), ventana = useRef<HTMLDivElement>(null), sala = useRef<Sala | null>(null), datos = useRef<DatosSala>({}), donde = useRef({ parada, elegido }), pasa = useRef(paso);
   const [plana, setPlana] = useState(false), [lista, setLista] = useState(false), [vuelta, setVuelta] = useState(0);
+  useTaparPared(lista && !plana);
   donde.current = { parada, elegido }; pasa.current = paso;
   const mide = useCallback(() => {
     const h = host.current?.getBoundingClientRect(), v = ventana.current?.getBoundingClientRect(); if (!h || !h.width || !v || !v.width) return;

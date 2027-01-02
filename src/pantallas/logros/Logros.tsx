@@ -7,6 +7,7 @@ import { refrescarSesion, useSesion } from "../../app/sesion";
 import { sonar } from "../../app/sonido";
 import { RAREZA_TEXTO } from "../../content/logros";
 import { cargarTres } from "../../foro/Foro";
+import { useTaparPared } from "../../foro/tapada";
 import { destacarLogro, miProgresoLogros, misObjetivos, reclamarObjetivo, usarTitulo, type FilaLogro, type Objetivo } from "../../servicios/logros";
 import { BotonMando, Ficha, Gatillo } from "../azotea/Mando";
 import { atras as regresar } from "../../app/rutas";
@@ -248,6 +249,7 @@ function Hojas({ clase, etiqueta, titulo, nota, de, inicio = 0, children }: { cl
 /** Monta la escena 3D una sola vez y le pasa dónde estás. Si no hay tarjeta gráfica, el mismo recorrido en plano. */
 function Escena({ salas, nuevos, sala, pieza, cerca, hueco, ref3 }: { salas: SalaLogros[]; nuevos: ReadonlySet<string>; sala: number; pieza: number; cerca: boolean; hueco: Rect; ref3: React.MutableRefObject<Galeria | null> }) {
   const caja = useRef<HTMLDivElement>(null), [estado, setEstado] = useState<"abre" | "lista" | "plana">("abre"), [vez, setVez] = useState(0);
+  useTaparPared(estado === "lista");
   useEffect(() => {
     let g: Galeria | null = null, fuera = false;
     void (async () => {

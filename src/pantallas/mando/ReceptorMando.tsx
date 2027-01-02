@@ -14,6 +14,7 @@ import { aviso } from "../comun";
 import { leerForma, ponerForma } from "../../app/forma";
 import { irPestana, PESTANAS } from "../azotea/Mando";
 import { quitarPase } from "../../app/puerta";
+import { asomada, useAsomada } from "../../foro/asomada";
 
 const campo = () => { const e = document.activeElement; return e instanceof HTMLTextAreaElement || e instanceof HTMLInputElement && /^(text|search|)$/.test(e.type) ? e : null; };
 /** Lo que se está viendo, para que el celular lo diga arriba. */
@@ -32,6 +33,7 @@ const pestana = () => {
   const { ruta } = leerRuta(location.hash);
   if (leerPantallaMando().ve !== "menu" || cerrado() || ruta === "inicio" && !document.querySelector(".mn-menu")) return undefined;
   if (ruta === "sala") return "jugar";
+  if (ruta === "inicio") return asomada(); // en el inicio, la que se ve asomada
   return ruta === "perfil" || ruta === "ajustes" ? "" : PESTANAS.find(p => p.ruta === ruta)?.id;
 };
 
@@ -52,7 +54,7 @@ function abrirPedido(x: unknown): string | null {
 }
 
 export function ReceptorMando({ uid }: { uid: string }) {
-  const p = usePantallaMando(), { ruta } = useRuta(), id = p.sala?.id, mia = p.sala?.anfitrion === uid;
+  const p = usePantallaMando(), { ruta } = useRuta(), sec = useAsomada(), id = p.sala?.id, mia = p.sala?.anfitrion === uid;
   const respuesta = useRef<Respuesta | null>(null);
   const canal = useRef<ReturnType<typeof abrirPantallaDeMandos> | null>(null);
   useEffect(() => {
@@ -117,7 +119,7 @@ export function ReceptorMando({ uid }: { uid: string }) {
     return () => { fuera(); canal.current = null; c.cerrar(); };
   }, [id, mia]);
   // Al cambiar de pantalla se avisa enseguida, sin esperar el latido.
-  useEffect(() => { const t = setTimeout(() => canal.current?.avisar(), 150); return () => clearTimeout(t); }, [p.activa, p.ve, p.equipo.join(), p.manda, ruta]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const t = setTimeout(() => canal.current?.avisar(), 150); return () => clearTimeout(t); }, [p.activa, p.ve, p.equipo.join(), p.manda, ruta, sec]); // eslint-disable-line react-hooks/exhaustive-deps
   // Con celulares el elegido se marca siempre (el navegador solo lo hace con el teclado).
   // Va con un atributo propio porque :focus no se pinta si la ventana de la pantalla no está al frente.
   useEffect(() => {
