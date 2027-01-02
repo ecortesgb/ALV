@@ -76,6 +76,8 @@ export const SOBRES_ALV: SobreAlv[] = [
     disenos: [{ id: "thanos", nombre: "Thanos" }, { id: "moon-knight", nombre: "Moon Knight" }, { id: "superman", nombre: "Superman" }, { id: "cristiano-ronaldo", nombre: "Cristiano Ronaldo" }] },
 ];
 export const sobreAlvPorId = (id: string) => SOBRES_ALV.find(s => s.id === id) ?? null;
+/** Lo que cuesta una carta suelta, igual para personajes, artes y tácticas (Elías, 1 ene 2027). En la nube el precio lo pone el servidor. */
+export const PRECIO_CARTA: Record<Rareza, number> = { comun: 80, rara: 250, epica: 900, legendaria: 3000 };
 /** Monedas por descartar una repetida. Siempre queda una de cada carta. */
 export const PAGO_REPETIDA: Record<Rareza, number> = { comun: 5, rara: 10, epica: 25, legendaria: 75 };
 

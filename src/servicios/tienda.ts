@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { escribirCapsulas, leerCapsulas } from "../app/figura3d";
 import { ponerPieza } from "../app/equiparPieza";
 import { sesionAhora } from "../app/sesion";
-import { COMODINES, MONEDAS_DEMO, PAGO_REPETIDA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
+import { COMODINES, MONEDAS_DEMO, PAGO_REPETIDA, PRECIO_CARTA, TOPE_COMODIN, sobreAlvPorId, sobrePorId } from "../content/tienda";
 import type { Rareza } from "../content/rarezas";
 import { ACCESORIOS, type AccesorioTienda } from "../content/accesoriosTienda";
 import { CARTAS_POR_SOBRE_PERSONAJES, esLibre, PESO_PERSONAJE, precioSobrePersonajes, type PersonajeEnVenta } from "../content/personajesTienda";
@@ -137,6 +137,16 @@ export async function comprarPersonajes(modo: "sobre" | "carta", destino: string
   return comoApertura(cartas);
 }
 
+/** Una carta suelta al precio de su rareza. Solo en demostración: en la nube hace falta la función del servidor, que aún no existe. */
+export function comprarCartaDemo(tipo: "personaje" | "coleccionable" | "comodin", id: string, rareza: Rareza): string | null {
+  if (!estado.demo) return "Las cartas sueltas llegan muy pronto.";
+  const uid = sesionAhora().uid, d = leerDemo(uid), precio = PRECIO_CARTA[rareza], comodin = tipo === "comodin", clave = tipo === "comodin" ? "" : claveCarta(tipo, id);
+  if (comodin ? (d.comodines[id] ?? 0) >= TOPE_COMODIN : (d.cartas[clave] ?? 0) > 0) return comodin ? `Ya tienes ${TOPE_COMODIN} copias, el máximo.` : "Esa carta ya es tuya.";
+  if (d.monedas < precio) return `Te faltan ${precio - d.monedas} monedas.`;
+  const nuevo: Demo = { ...d, monedas: d.monedas - precio, ...(comodin ? { comodines: { ...d.comodines, [id]: (d.comodines[id] ?? 0) + 1 } } : { cartas: { ...d.cartas, [clave]: 1 }, nuevas: [...new Set([...d.nuevas, clave])] }),
+    personajes: tipo === "personaje" && !esLibre(id) ? [...new Set([...d.personajes, id])] : d.personajes };
+  escribirDemo(uid, nuevo); fijar(desdeDemo(nuevo)); return null;
+}
 export async function reponerComodin(id: string): Promise<string | null> {
   const precio = estado.preciosReposicion[id];
   if (!precio) return "Esta carta todavía no está disponible.";
